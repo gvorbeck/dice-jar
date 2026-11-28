@@ -1,0 +1,75 @@
+# Setting up an app's Firebase project
+
+Every app has its own Firebase project. These steps are done once per project, by the owner, in the Google Cloud and Firebase consoles. The deploy workflow can't do them: its service account is deliberately not allowed to change IAM, billing or APIs. Skip one and the first deploy fails partway, after the Firestore rules are already live.
+
+Do them in order before the app's first release. In every URL below, `PROJECT` is the project ID (e.g. `glyph-quest`) and `NUMBER` is the project number (shown in the Firebase console under ⚙ Project settings, and in the `NUMBER-compute@developer.gserviceaccount.com` account on the IAM page). `APP` is the secret prefix the app's deploy workflow uses (e.g. `KNAVE`).
+
+## 1. Plan and billing
+
+The app's Firebase project is on the Blaze plan, linked to the **Firebase Payment** billing account, like every other app. Check: https://console.cloud.google.com/billing → **Your projects**. Functions and App Check's reCAPTCHA Enterprise need Blaze.
+
+## 2. GitHub secrets
+
+At https://github.com/gvorbeck/dice-jar/settings/secrets/actions, one per value the workflow reads (`grep -o 'secrets\.[A-Z_]*' .github/workflows/deploy-<app>.yml`):
+
+- `APP_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_STORAGE_BUCKET`, `_MESSAGING_SENDER_ID`, `_APP_ID`: the web app's config, from Firebase console → ⚙ Project settings → Your apps. An app moved in from an old repo has them in that repo's local `.env*` file; GitHub never shows a secret's value, so they can't be copied repo to repo. Set each without printing it: `grep '^NAME=' file | cut -d= -f2- | tr -d '"\n' | gh secret set APP_FIREBASE_X -R gvorbeck/dice-jar`.
+- `FIREBASE_SERVICE_ACCOUNT_<PROJECT>`: a JSON key for the deploy account (step 3). `gh secret set FIREBASE_SERVICE_ACCOUNT_<PROJECT> -R gvorbeck/dice-jar < ~/Downloads/key.json`, then delete the file.
+- `APP_APPCHECK_SITE_KEY`: step 6. Optional for the first deploy: without it App Check is off.
+
+## 3. The deploy service account
+
+Use the `github-action-…@PROJECT.iam.gserviceaccount.com` account Firebase made for the repo that first deployed Hosting, or make one. At https://console.cloud.google.com/iam-admin/iam?project=PROJECT, it needs:
+
+| Role                   | For                                                          |
+| ---------------------- | ------------------------------------------------------------ |
+| Firebase Hosting Admin | Hosting (with API Keys Viewer and Cloud Run Viewer)          |
+| Firebase Rules Admin   | Firestore rules                                              |
+| Cloud Functions Admin  | Functions                                                    |
+| Service Account User   | Functions run as the compute account                         |
+| Service Usage Consumer | the deploy checks which APIs are on                          |
+| Pub/Sub Editor         | creates the `budget-alerts` topic the kill switch listens on |
+
+Then Service accounts → that account → Keys → Add key → JSON, and step 2.
+
+## 4. Functions: one-time grants and APIs (apps with `functions/`)
+
+A Pub/Sub-triggered Function (the budget kill switch) needs these the first time. Only an owner can grant them.
+
+1. Turn on the Cloud Billing API: https://console.cloud.google.com/apis/library/cloudbilling.googleapis.com?project=PROJECT → Enable.
+2. At https://console.cloud.google.com/iam-admin/iam?project=PROJECT, **Grant access** twice:
+   - `service-NUMBER@gcp-sa-pubsub.iam.gserviceaccount.com`: **Service Account Token Creator**. If it says the account doesn't exist, run the deploy once (it creates it) and try again.
+   - `NUMBER-compute@developer.gserviceaccount.com`: **Cloud Run Invoker**, **Eventarc Event Receiver** and **Project Billing Manager**. The last is what lets the kill switch unlink billing; without it the deploy passes but the switch fails with "permission denied" the day it fires.
+3. Set the image cleanup policy, or every non-interactive Functions deploy fails (the workflow deploys without `--force` on purpose). Logged in to the Firebase CLI as the owner:
+   ```bash
+   npx firebase-tools@15.34.1 functions:artifacts:setpolicy --project PROJECT --location us-east1 --days 1 --force
+   ```
+   If it says there is no repository yet, run the deploy once (it builds the image, then stops on this) and run it again.
+
+## 5. Budget and kill switch
+
+https://console.cloud.google.com/billing/budgets → Create budget: scope the one project, $5, thresholds 50/90/100% of **actual** cost, and under Manage notifications connect the `budget-alerts` topic in that project (the first Functions deploy creates it; without Pub/Sub Editor on the deploy account it fails with "Unexpected error creating Pub/Sub topic"). The app's README has "If the site was shut off for going over budget".
+
+## 6. App Check
+
+1. Enable https://console.cloud.google.com/apis/library/recaptchaenterprise.googleapis.com?project=PROJECT.
+2. https://console.cloud.google.com/security/recaptcha?project=PROJECT → Create key: Web, no checkbox challenge, domains: every custom domain plus `PROJECT.web.app` and `PROJECT.firebaseapp.com`. Copy its ID (starts `6L`).
+3. https://console.firebase.google.com/project/PROJECT/appcheck/apps → the web app → reCAPTCHA Enterprise → paste the key → Save. Don't enforce yet.
+4. Store it as `APP_APPCHECK_SITE_KEY` (step 2).
+5. After a week or two of real traffic, check Firestore's verified share on the App Check page and enforce, as the stonetop item in AGENTS.md "Planned work" describes.
+
+## 7. First deploy
+
+Actions → **Deploy &lt;app&gt;** → Run workflow on `dev` (or release). A step that fails names what's missing; fix it, then `gh run rerun <id> --failed`. Right after a role is granted, Functions can fail with "Validation failed for trigger … Caller does not have required permission": the grant hasn't spread yet, so wait a few minutes and rerun. Check the site loads, opens a game and saves.
+
+## Where each app stands
+
+Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? not checked.
+
+| Step                      | delta-green | stonetop            | bfrpg              | knave      |
+| ------------------------- | ----------- | ------------------- | ------------------ | ---------- |
+| 2 Secrets                 | ✓           | ✓                   | ✓                  | ✓          |
+| 3 Deploy account roles    | ✓           | ✓                   | ✓                  | ✓          |
+| 4 Functions grants, topic | ?           | n/a (no Functions)  | n/a (no Functions) | ✓          |
+| 4 Project Billing Manager | ?           | n/a                 | n/a                | ✗          |
+| 5 Budget and kill switch  | budget ✓    | budget ✓, no switch | ✗ (no Functions)   | ✗          |
+| 6 App Check               | enforced    | monitoring          | ✗                  | monitoring |

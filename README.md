@@ -81,7 +81,7 @@ Adding or removing a Firestore field takes two releases, because open tabs keep 
 
 ## CI
 
-[`.github/workflows/checks.yml`](.github/workflows/checks.yml) runs on every PR to `dev` or `main` and every push to `dev` and `main`. A `repo` job runs format, lint, knip, the `scripts/` tests and the packages' types and tests. One job per app, side by side, runs that app's `typecheck`, `test:coverage`, `build`, `test:rules` and `test:e2e`. A PR gets jobs only for the apps it changes (every app if it changes anything outside `apps/`); a push checks every app. The rulesets require the final `checks` job, which passes only if the others did. Work goes to `dev`; `main` deploys. Each app brings its own deploy workflow.
+[`.github/workflows/checks.yml`](.github/workflows/checks.yml) runs on every PR to `dev` or `main` and every push to `dev` and `main`. A `repo` job runs format, lint, knip, the `scripts/` tests and the packages' types and tests. One job per app, side by side, runs that app's `typecheck`, `test:coverage`, `build`, `test:rules` and `test:e2e`. A PR gets jobs only for the apps it changes (every app if it changes anything outside `apps/`); a push checks every app. The rulesets require the final `checks` job, which passes only if the others did. Work goes to `dev`; `main` deploys. Each app brings its own deploy workflow. Before an app's first deploy, its Firebase project needs the one-time owner steps in [docs/firebase-project.md](docs/firebase-project.md).
 
 [`label-pr.yml`](.github/workflows/label-pr.yml) labels each PR with the name of every app it touches, so PRs can be filtered by app.
 
