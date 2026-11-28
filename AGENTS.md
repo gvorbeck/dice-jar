@@ -63,6 +63,7 @@ An app is ready when all of these are true:
 - It has a workspace entry in `knip.jsonc` (and one for its `functions/`, if it has one).
 - It has a coverage floor, at or above delta-green's.
 - Its Dependabot entries exist (its `functions/` directory, if it has one).
+- Its Firebase project has every step in [docs/firebase-project.md](docs/firebase-project.md) done, and its column in the table at the end of that file is filled in. The deploy can't do those steps itself, and a missing one fails the first deploy after the rules are already live.
 - Nothing in it imports from another app.
 - It has an `apps/<app>/LICENSE` or `NOTICE` stating the terms its game content is under, and its `package.json` `license` field matches (`SEE LICENSE IN LICENSE` if the terms are custom).
 - Every page's footer shows `<DiceJarCredit />` from `@dice-jar/browser` ("Another app pulled from the Dice Jar"). `scripts/apps.test.js` fails without it; the dice-jar landing page is the exception.

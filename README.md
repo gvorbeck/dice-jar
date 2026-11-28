@@ -81,7 +81,7 @@ Adding or removing a Firestore field takes two releases, because open tabs keep 
 
 ## CI
 
-[`.github/workflows/checks.yml`](.github/workflows/checks.yml) runs one `checks` job on every PR to `dev` or `main` and every push to `dev` and `main`: `npm ci`, `npm ci` in each app's `functions/`, `npm run check`, `npm run build`, then `test:rules` and `test:e2e`. Work goes to `dev`; `main` deploys. Each app brings its own deploy workflow.
+[`.github/workflows/checks.yml`](.github/workflows/checks.yml) runs one `checks` job on every PR to `dev` or `main` and every push to `dev` and `main`: `npm ci`, `npm ci` in each app's `functions/`, `npm run check`, `npm run build`, then `test:rules` and `test:e2e`. Work goes to `dev`; `main` deploys. Each app brings its own deploy workflow. Before an app's first deploy, its Firebase project needs the one-time owner steps in [docs/firebase-project.md](docs/firebase-project.md).
 
 [`label-pr.yml`](.github/workflows/label-pr.yml) labels each PR with the name of every app it touches, so PRs can be filtered by app.
 

@@ -103,7 +103,7 @@ Rules go out before the new build. Tabs that are already open keep running the o
 
 After a deploy, an old tab may ask for a file that no longer exists. When that happens the app reloads once. If it fails again within a few seconds it shows the error instead of reloading forever.
 
-The workflow needs these secrets: `KNAVE_FIREBASE_API_KEY`, `KNAVE_FIREBASE_AUTH_DOMAIN`, `KNAVE_FIREBASE_PROJECT_ID`, `KNAVE_FIREBASE_STORAGE_BUCKET`, `KNAVE_FIREBASE_MESSAGING_SENDER_ID`, `KNAVE_FIREBASE_APP_ID`, `KNAVE_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_GLYPH_QUEST`. That service account needs the Firebase Rules Admin role, and for the Functions step Cloud Functions Admin, Service Account User and Service Usage Consumer. The `firebase-tools` version and the hosting action are pinned and have to be bumped by hand. Dependabot does the other Actions.
+The workflow needs these secrets: `KNAVE_FIREBASE_API_KEY`, `KNAVE_FIREBASE_AUTH_DOMAIN`, `KNAVE_FIREBASE_PROJECT_ID`, `KNAVE_FIREBASE_STORAGE_BUCKET`, `KNAVE_FIREBASE_MESSAGING_SENDER_ID`, `KNAVE_FIREBASE_APP_ID`, `KNAVE_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_GLYPH_QUEST`. The service account's roles, and the other one-time setup of the `glyph-quest` project, are in [docs/firebase-project.md](../../docs/firebase-project.md). The `firebase-tools` version and the hosting action are pinned and have to be bumped by hand. Dependabot does the other Actions.
 
 ### First release
 
@@ -112,7 +112,7 @@ This app replaces the Next.js app that used this project, which stored character
 1. Decide whether the old data needs a backup. It was almost unused (about one day of activity in 30), and the plan is to start over.
 2. Release. Open tabs of the old app stop saving.
 3. Once the new app is live on both domains, delete the old `users` collection in the Firebase console (Firestore → Data → `users` → Delete collection). Firebase Auth users can stay or be removed in Authentication.
-4. Create the budget and the `budget-alerts` topic (below) if the project doesn't have them yet.
+4. Finish the project setup in [docs/firebase-project.md](../../docs/firebase-project.md), including the budget and the `budget-alerts` topic.
 
 | Function           | Region   | Does                                              |
 | ------------------ | -------- | ------------------------------------------------- |
