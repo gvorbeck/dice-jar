@@ -1,7 +1,12 @@
 # Refuse updating main on GitHub; the first push (main doesn't exist there yet) is allowed.
 # Also refuse pushing any other branch onto dev: a branch cut with `git switch -c x origin/dev` tracks dev, so a plain
 # push would land its commits on dev with no PR. Only the dev branch itself may update dev.
-while read -r local_ref _ remote_ref remote_sha; do
+head=$(git rev-parse HEAD)
+while read -r local_ref local_sha remote_ref remote_sha; do
+  # The checks run on this checkout, so they only vouch for a push of what is checked out.
+  if [ "$local_sha" != "$head" ] && echo "$local_sha" | grep -qv '^0*$'; then
+    echo "Note: $local_ref is not checked out, so the checks below don't cover it. Check it out and push from there." >&2
+  fi
   if [ "$remote_ref" = refs/heads/main ] && echo "$remote_sha" | grep -qv '^0*$'; then
     echo "Don't push to main: open a PR from dev instead." >&2
     exit 1

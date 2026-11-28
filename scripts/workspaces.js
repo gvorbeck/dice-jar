@@ -14,9 +14,10 @@ const all = ['packages', 'apps'].flatMap((root) =>
 );
 
 // A change in one app affects only that app. Anything else (packages, root config, the lockfile, scripts, workflows)
-// can affect every app, so it runs everything; Markdown outside the apps can't.
+// can affect every app, so it runs everything; Markdown outside the apps can't. --no-renames lists a moved file at both
+// its old and new path, so the workspace it left is checked too.
 function changedSince(ref) {
-  const diff = spawnSync('git', ['diff', '--name-only', `${ref}...HEAD`], { encoding: 'utf8' });
+  const diff = spawnSync('git', ['diff', '--name-only', '--no-renames', `${ref}...HEAD`], { encoding: 'utf8' });
   if (diff.status !== 0) return all; // unknown ref, e.g. origin/dev not fetched: check everything
   const files = diff.stdout.split('\n').filter(Boolean);
   if (files.some((f) => !f.startsWith('apps/') && !f.endsWith('.md'))) return all;
@@ -25,6 +26,11 @@ function changedSince(ref) {
 
 const [script, ...dirs] = process.argv.slice(2);
 const since = process.env.CHANGED_SINCE;
+const unknown = dirs.filter((dir) => !all.includes(dir));
+if (unknown.length) {
+  console.error(`No such workspace: ${unknown.join(', ')}`); // e.g. a typo or a trailing slash, which would otherwise check nothing and pass
+  process.exit(1);
+}
 const selected = dirs.length ? dirs : since ? changedSince(since) : all;
 
 if (script === '--affected') {

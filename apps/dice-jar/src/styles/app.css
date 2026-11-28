@@ -377,39 +377,95 @@ section {
   box-shadow: 0 6px 0 0 var(--cq-amber-700);
 }
 
-/* Glyph Quest: a zine page, black bar over a paper box, hard drop shadow, blackletter title. */
+/* Glyph Quest: a ruled plate from the Knave 2e zine, with flourished corners, a hatched title bar,
+   the blackletter logo in its red-to-yellow gradient, an illuminated first letter and the app's inked button. */
 .card.gq {
-  border: 2px solid var(--gq-ink);
+  border: 4px double var(--gq-ink);
   border-bottom: 0; /* torn off */
-  background: var(--gq-paper);
+  border-radius: 0;
+  background: var(--tex-grain), var(--gq-paper);
+  background-blend-mode: soft-light;
   color: var(--gq-ink);
-  font:
-    400 1.0625rem/1.35 Georgia,
-    'Times New Roman',
-    serif;
+  font: 400 1.0625rem/1.4 var(--gq-font-body);
+}
+.card.gq::after {
+  content: '';
+  inset: 0 0 auto;
+  z-index: 2;
+  width: auto; /* undo the base card's halftone size and fade */
+  height: 1.5rem;
+  opacity: 1;
+  background: var(--gq-ink);
+  mask:
+    var(--gq-corner) top left / 1.5rem no-repeat,
+    var(--gq-corner-tr) top right / 1.5rem no-repeat;
 }
 .card.gq .eyebrow {
-  margin: -1.5rem -1.5rem 0.75rem; /* a full-width bar across the top of the card */
-  padding: 0.2em 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.2em 0.5em;
   background: var(--gq-ink);
-  color: var(--gq-paper);
-  font: 700 0.85rem/1.4 var(--gq-font-label);
-  letter-spacing: 0.06em;
+  color: var(--gq-on-ink);
+  box-shadow: 4px 4px 0 var(--gq-rule);
+  font: 700 0.95rem/1.4 var(--gq-font-label);
+  letter-spacing: 0.12em;
+  text-transform: none;
+}
+/* engraved hatching either side of the words */
+.card.gq .eyebrow::before,
+.card.gq .eyebrow::after {
+  content: '';
+  flex: 1;
+  min-width: 1rem;
+  height: 0.6rem;
+  opacity: 0.7;
+  background: repeating-linear-gradient(-55deg, currentcolor 0 1px, transparent 1px 4px);
 }
 .card.gq h3 {
-  font: 700 clamp(1.75rem, 12cqi, 2.5rem) / 1.05 var(--gq-font-display);
+  font: 700 clamp(1.75rem, 13cqi, 2.5rem) / 1.05 var(--gq-font-display);
+  background: linear-gradient(var(--gq-red), var(--gq-orange) 45%, var(--gq-gold));
+  background-clip: text;
+  color: transparent;
+  /* The logo's ink outline. Not a drop-shadow filter: that would make the h3 the box the link's card-wide overlay fills. */
+  -webkit-text-stroke: 0.75px var(--gq-ink);
+}
+.card.gq h3::after {
+  content: '';
+  display: block;
+  height: 1rem;
+  margin-top: 0.35rem;
+  background: var(--gq-ink);
+  mask: var(--gq-rule-art) left center / contain no-repeat;
+}
+.card.gq h3 + p::first-letter {
+  float: left;
+  margin: 0.1rem 0.5rem 0 0; /* drops exactly two lines, so the third runs back under it */
+  padding: 0.2rem 0.35rem;
+  background: var(--gq-ink);
+  color: var(--gq-on-ink);
+  outline: 1px solid var(--gq-ink);
+  outline-offset: 2px;
+  font: 700 2.2rem / 1 var(--gq-font-display);
+}
+.card.gq h3 + p {
+  margin-bottom: 1rem; /* the button's padding replaces card-meta's, so keep a gap above it here */
 }
 .card.gq p.card-meta {
-  color: var(--gq-ink);
   align-self: flex-start;
-  padding: 0.2rem 0.7rem;
+  padding: 0.2rem 0.8rem;
   border: 2px solid var(--gq-ink);
+  background: var(--gq-ink);
+  color: var(--gq-on-ink);
   box-shadow: 3px 3px 0 var(--gq-orange);
-  font: 700 0.85rem/1.4 var(--gq-font-label);
+  font: 700 0.95rem/1.4 var(--gq-font-label);
   letter-spacing: 0.04em;
 }
 .card.gq:hover {
   background-color: var(--gq-paper);
+}
+.card.gq:hover p.card-meta {
+  box-shadow: 2px 2px 0 var(--gq-ink);
 }
 
 .about p {
