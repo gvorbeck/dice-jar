@@ -56,7 +56,9 @@ for (const app of gameApps)
 for (const app of gameApps) {
   const file = join(apps, app.name, 'firebase.json');
   const csp = statSync(file, { throwIfNoEntry: false })
-    ? JSON.stringify(JSON.parse(readFileSync(file, 'utf8')).hosting).match(/Content-Security-Policy","value":"([^"]*)"/)?.[1]
+    ? JSON.stringify(JSON.parse(readFileSync(file, 'utf8')).hosting).match(
+        /Content-Security-Policy(?:-Report-Only)?","value":"([^"]*)"/,
+      )?.[1]
     : undefined;
   if (csp)
     test(`${app.name}'s Content-Security-Policy lets the page fetch the global alerts file`, () => {
@@ -84,9 +86,9 @@ for (const app of gameApps) {
     const headers = JSON.parse(readFileSync(file, 'utf8')).hosting.headers;
     const keys = headers.find((h) => h.source === '**')?.headers.map((h) => h.key) ?? [];
     for (const key of securityHeaders) assert.ok(keys.includes(key), `${app.name}/firebase.json: add ${key} to the "**" headers`);
-    // shortcut: bfrpg has no Content-Security-Policy yet (Google sign-in popup and its inline JSON-LD need testing under one), add it and drop this exemption.
-    if (app.name !== 'bfrpg')
-      assert.ok(keys.includes('Content-Security-Policy'), `${app.name}/firebase.json: add a Content-Security-Policy to the "**" headers`);
+    // shortcut: bfrpg's policy only reports while production shows what it would block (Google sign-in), switch it to Content-Security-Policy once its console is clean and drop this exemption.
+    const csp = app.name === 'bfrpg' ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy';
+    assert.ok(keys.includes(csp), `${app.name}/firebase.json: add a ${csp} to the "**" headers`);
     // Firebase applies the last matching rule, so the long-lived assets rule has to come after the "**" no-cache one.
     assert.ok(
       headers.findIndex((h) => h.source === '/assets/**') > headers.findIndex((h) => h.source === '**'),
