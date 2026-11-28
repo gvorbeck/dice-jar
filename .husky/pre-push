@@ -11,4 +11,5 @@ while read -r local_ref _ remote_ref remote_sha; do
     exit 1
   fi
 done
-npm run check
+# Only the workspaces changed since dev; CI checks the PR the same way, and every push to dev checks everything.
+CHANGED_SINCE=origin/dev npm run check
