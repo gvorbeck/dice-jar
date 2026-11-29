@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { getAllSampleCharacters } from '@/data/sampleCharacters';
 import { migrateAll, type Backup } from './migrateRun';
@@ -55,4 +57,13 @@ describe('migrateAll', () => {
     expect(updates).toEqual(['users/u1/characters/c3']);
     expect(onMigrated).toHaveBeenCalledWith('users/u1/characters/c3');
   });
+});
+
+// The scripts run under plain node, which can't resolve `@/` or extensionless imports anywhere in what they reach.
+it('loads what the scripts import under plain node', () => {
+  const modules = ['./scripts/migrateRun.ts', './src/data/sampleCharacters.ts', './src/data/sampleGames.ts'];
+  const load = `await Promise.all(${JSON.stringify(modules)}.map((m) => import(m)))`;
+  expect(() =>
+    execFileSync(process.execPath, ['--input-type=module', '-e', load], { cwd: resolve(import.meta.dirname, '..'), stdio: 'pipe' }),
+  ).not.toThrow();
 });

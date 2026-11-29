@@ -61,13 +61,13 @@ export interface CharacterCard {
 }
 const toCard = (id: string, d: DocumentData): CharacterCard => ({
   id,
-  name: d.name ?? '',
-  careers: d.careers ?? '',
-  level: d.level ?? 1,
-  hp: d.hp ?? 0,
-  hpMax: d.hpMax ?? 0,
+  name: d['name'] ?? '',
+  careers: d['careers'] ?? '',
+  level: d['level'] ?? 1,
+  hp: d['hp'] ?? 0,
+  hpMax: d['hpMax'] ?? 0,
 });
-const toRoll = (id: string, d: DocumentData) => ({ ...d, id, createdAt: d.createdAt.toMillis() }) as RollDoc;
+const toRoll = (id: string, d: DocumentData) => ({ ...d, id, createdAt: d['createdAt'].toMillis() }) as RollDoc;
 
 // Offline, a game this browser never opened is "missing" only because the cache is empty, so wait for the server's word on it.
 const subGame: Sub<boolean> = (g, ok, bad) =>

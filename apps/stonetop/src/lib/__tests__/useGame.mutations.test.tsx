@@ -70,7 +70,7 @@ describe('useGame mutations', () => {
   it('gives a game that was saved without a name the empty one, so later saves pass the rules', async () => {
     firestoreStore.set(GAME_PATH, { createdAt: 5, characters: [], schemaVersion: 2 });
     const { result } = renderGame();
-    await waitFor(() => expect(firestoreStore.get(GAME_PATH)?.name).toBe(''));
+    await waitFor(() => expect(firestoreStore.get(GAME_PATH)?.['name']).toBe(''));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(addToastSpy).not.toHaveBeenCalled();
   });
@@ -85,7 +85,7 @@ describe('useGame mutations', () => {
     });
     renderGame();
     await waitFor(() => expect(vi.mocked(runTransaction)).toHaveBeenCalled());
-    await waitFor(() => expect(firestoreStore.get(GAME_PATH)?.name).toBe('Named elsewhere'));
+    await waitFor(() => expect(firestoreStore.get(GAME_PATH)?.['name']).toBe('Named elsewhere'));
   });
 
   it('tries to name a game once per open, even when the write is refused', async () => {
@@ -105,7 +105,7 @@ describe('useGame mutations', () => {
     firestoreStore.set(GAME_PATH, { name: 'Kept', createdAt: 5, characters: [], schemaVersion: 2 });
     const { result } = renderGame();
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(firestoreStore.get(GAME_PATH)?.name).toBe('Kept');
+    expect(firestoreStore.get(GAME_PATH)?.['name']).toBe('Kept');
   });
 
   it('does not show a game still in one document, whose characters would look missing', async () => {
@@ -159,7 +159,7 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.addCharacter(char('b'));
     });
-    const stored = firestoreStore.getGame(GAME_PATH)!.characters as Character[];
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Character[];
     expect(stored.map((c) => c.id)).toEqual(['a', 'b']);
   });
 
@@ -172,7 +172,7 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.addCharacter(char('a'));
     });
-    const stored = firestoreStore.getGame(GAME_PATH)!.characters as Character[];
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Character[];
     expect(stored.map((c) => c.id)).toEqual(['a']);
   });
 
@@ -184,7 +184,7 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.removeCharacter('b');
     });
-    const stored = firestoreStore.getGame(GAME_PATH)!.characters as Character[];
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Character[];
     expect(stored.map((c) => c.id)).toEqual(['a', 'c']);
   });
 
@@ -196,7 +196,7 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.reorderCharacters([char('c'), char('a'), char('b')]);
     });
-    const stored = firestoreStore.getGame(GAME_PATH)!.characters as Character[];
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Character[];
     expect(stored.map((c) => c.id)).toEqual(['c', 'a', 'b']);
     expect(stored).toHaveLength(3);
   });
@@ -210,7 +210,7 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.reorderCharacters([char('b'), char('ghost'), char('a')]);
     });
-    const stored = firestoreStore.getGame(GAME_PATH)!.characters as Character[];
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Character[];
     expect(stored.map((c) => c.id)).toEqual(['b', 'a']);
     expect(stored.every(Boolean)).toBe(true);
   });
@@ -227,7 +227,7 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.reorderCharacters([char('b'), char('a')]);
     });
-    const stored = firestoreStore.getGame(GAME_PATH)!.characters as Character[];
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Character[];
     expect(stored.map((c) => c.id)).toEqual(['b', 'a', 'c']);
   });
 
@@ -244,7 +244,7 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.updateCharacterData('a', { playbookFeatures: { old: 2 } as never });
     });
-    const stored = firestoreStore.getGame(GAME_PATH)!.characters as Array<{
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Array<{
       id: string;
       data?: { playbookFeatures?: Record<string, unknown> };
     }>;
@@ -267,7 +267,7 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.updateCharacterData('a', { deleteFeatureKeys: ['followers'] } as never);
     });
-    const stored = firestoreStore.getGame(GAME_PATH)!.characters as Array<{
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Array<{
       id: string;
       data?: { playbookFeatures?: Record<string, unknown>; deleteFeatureKeys?: unknown };
     }>;
@@ -288,7 +288,10 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.updateCharacterData('a', { typeMoves: { old: true } } as never);
     });
-    const stored = firestoreStore.getGame(GAME_PATH)!.characters as Array<{ id: string; data?: { typeMoves?: Record<string, unknown> } }>;
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Array<{
+      id: string;
+      data?: { typeMoves?: Record<string, unknown> };
+    }>;
     // The concurrently-written `keep` key survives the merge.
     expect(stored[0]!.data?.typeMoves).toEqual({ keep: true, old: true });
   });
@@ -325,7 +328,10 @@ describe('useGame mutations', () => {
         arcanaMinor: [{ id: 'm1', requirementsChecked: { req1: true } }],
       } as never);
     });
-    const stored = firestoreStore.getGame(GAME_PATH)!.characters as Array<{ id: string; data?: { arcanaMinor?: Array<{ id: string }> } }>;
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Array<{
+      id: string;
+      data?: { arcanaMinor?: Array<{ id: string }> };
+    }>;
     const ids = stored[0]!.data?.arcanaMinor?.map((e) => e.id);
     expect(ids).toContain('m1');
     expect(ids).toContain('m2');
@@ -357,7 +363,10 @@ describe('useGame mutations', () => {
         arcanaMinor: [{ id: 'm1', requirementsChecked: { req1: true } }],
       } as never);
     });
-    const stored = firestoreStore.getGame(GAME_PATH)!.characters as Array<{ id: string; data?: { arcanaMinor?: Array<{ id: string }> } }>;
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Array<{
+      id: string;
+      data?: { arcanaMinor?: Array<{ id: string }> };
+    }>;
     expect(stored[0]!.data?.arcanaMinor?.map((e) => e.id)).toContain('m2');
   });
 
@@ -385,7 +394,7 @@ describe('useGame mutations', () => {
         removedArcanaMinorIds: ['m2'],
       } as never);
     });
-    const stored = firestoreStore.getGame(GAME_PATH)!.characters as Array<{
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Array<{
       id: string;
       data?: { arcanaMinor?: Array<{ id: string }>; removedArcanaMinorIds?: unknown };
     }>;
@@ -405,7 +414,7 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.updateCharacterData('a', { notes: 'hi' } as never);
     });
-    const stored = firestoreStore.getGame(GAME_PATH)!.characters as Character[];
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Character[];
     expect(stored.find((c) => c.id === 'b')?.name).toBe('Keep Me');
   });
 
@@ -426,9 +435,9 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.updateCharacterData('a', { statHp: '20' });
     });
-    const stored = firestoreStore.getGame(GAME_PATH)!.characters as Character[];
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Character[];
     const data = stored.find((c) => c.id === 'a')?.data as Record<string, unknown>;
-    expect(data.statHp).toBe('20');
+    expect(data['statHp']).toBe('20');
     expect(Object.values(data).some((v) => v === undefined)).toBe(false);
   });
 
@@ -444,7 +453,7 @@ describe('useGame mutations', () => {
         residents: [{ id: 'n1', name: 'Mara', pronouns: undefined }] as never,
       });
     });
-    const steading = firestoreStore.getGame(GAME_PATH)!.steading as {
+    const steading = firestoreStore.getGame(GAME_PATH)!['steading'] as {
       improvements?: Record<string, boolean>;
       residents?: Array<Record<string, unknown>>;
     };
@@ -480,7 +489,7 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.updateSteading({ residents: [{ id: 'n1', name: 'Mara the Wise' }] as never });
     });
-    const steading = firestoreStore.getGame(GAME_PATH)!.steading as { residents?: Array<{ id: string; name: string }> };
+    const steading = firestoreStore.getGame(GAME_PATH)!['steading'] as { residents?: Array<{ id: string; name: string }> };
     const byId = new Map(steading.residents?.map((r) => [r.id, r.name]));
     expect(byId.get('n1')).toBe('Mara the Wise');
     expect(byId.get('n2')).toBe('Boro');
@@ -507,7 +516,7 @@ describe('useGame mutations', () => {
         removedResidentIds: ['n2'],
       });
     });
-    const steading = firestoreStore.getGame(GAME_PATH)!.steading as { residents?: Array<{ id: string }> };
+    const steading = firestoreStore.getGame(GAME_PATH)!['steading'] as { residents?: Array<{ id: string }> };
     expect(steading.residents?.map((r) => r.id)).toEqual(['n1']);
   });
 
@@ -519,7 +528,7 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.updateSteading({ removedFixedItems: ['Village militia'] });
     });
-    const steading = firestoreStore.getGame(GAME_PATH)!.steading as { removedFixedItems?: string[] };
+    const steading = firestoreStore.getGame(GAME_PATH)!['steading'] as { removedFixedItems?: string[] };
     expect(steading.removedFixedItems).toEqual(['Village militia']);
     expect(result.current.game?.steading?.removedFixedItems).toEqual(['Village militia']);
   });
@@ -540,7 +549,7 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.updateSteading({ removedFixedItems: ['Village militia'] });
     });
-    const steading = firestoreStore.getGame(GAME_PATH)!.steading as { removedFixedItems?: string[] };
+    const steading = firestoreStore.getGame(GAME_PATH)!['steading'] as { removedFixedItems?: string[] };
     expect(steading.removedFixedItems).toEqual(expect.arrayContaining(['Farming (beans, potatoes, oats, barley)', 'Village militia']));
     expect(steading.removedFixedItems).toHaveLength(2);
   });
@@ -570,7 +579,7 @@ describe('useGame mutations', () => {
         gmImprovements: [{ ...gi1, completed: true }] as never,
       });
     });
-    let steading = firestoreStore.getGame(GAME_PATH)!.steading as { gmImprovements?: Array<{ id: string; completed: boolean }> };
+    let steading = firestoreStore.getGame(GAME_PATH)!['steading'] as { gmImprovements?: Array<{ id: string; completed: boolean }> };
     let byId = new Map(steading.gmImprovements?.map((g) => [g.id, g.completed]));
     expect(byId.get('g1')).toBe(true);
     expect(byId.has('g2')).toBe(true);
@@ -581,7 +590,7 @@ describe('useGame mutations', () => {
         removedGmImprovementIds: ['g2'],
       });
     });
-    steading = firestoreStore.getGame(GAME_PATH)!.steading as { gmImprovements?: Array<{ id: string; completed: boolean }> };
+    steading = firestoreStore.getGame(GAME_PATH)!['steading'] as { gmImprovements?: Array<{ id: string; completed: boolean }> };
     byId = new Map(steading.gmImprovements?.map((g) => [g.id, g.completed]));
     expect(byId.has('g2')).toBe(false);
   });
@@ -663,7 +672,7 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.updateSteading({ defenses: 3 });
     });
-    expect((firestoreStore.getGame(GAME_PATH)!.steading as { defenses?: number }).defenses).toBe(3);
+    expect((firestoreStore.getGame(GAME_PATH)!['steading'] as { defenses?: number }).defenses).toBe(3);
   });
 
   it('updateSteading strips undefined keys from a plain-object patch like debilities (#278)', async () => {
@@ -679,7 +688,7 @@ describe('useGame mutations', () => {
         debilities: { diminished: false, lacking: undefined, malcontent: undefined } as never,
       });
     });
-    const steading = firestoreStore.getGame(GAME_PATH)!.steading as { debilities?: Record<string, unknown> };
+    const steading = firestoreStore.getGame(GAME_PATH)!['steading'] as { debilities?: Record<string, unknown> };
     expect(steading.debilities).toEqual({ diminished: false });
     expect('lacking' in steading.debilities!).toBe(false);
     expect('malcontent' in steading.debilities!).toBe(false);
@@ -708,10 +717,10 @@ describe('useGame mutations', () => {
     // CharacterPlaybook always maps `resource: report.resource`, which is undefined for a stat
     // roll — real Firestore rejects the whole write if that key survives to the payload.
     await act(async () => {
-      await result.current.logRoll({ ...roll('r1'), resource: undefined });
+      await result.current.logRoll({ ...roll('r1'), resource: undefined as never });
     });
 
-    const stored = firestoreStore.getGame(GAME_PATH)!.diceRolls as Record<string, unknown>[];
+    const stored = firestoreStore.getGame(GAME_PATH)!['diceRolls'] as Record<string, unknown>[];
     expect('resource' in stored[0]!).toBe(false);
     expect(result.current.game!.diceRolls![0]!.resource).toBeUndefined();
   });
@@ -733,7 +742,7 @@ describe('useGame mutations', () => {
       await result.current.logRoll(roll('mine', { createdAt: 9 }));
     });
 
-    const stored = firestoreStore.getGame(GAME_PATH)!.diceRolls as LoggedRoll[];
+    const stored = firestoreStore.getGame(GAME_PATH)!['diceRolls'] as LoggedRoll[];
     expect(stored.map((r) => r.id)).toEqual(['theirs', 'mine']);
   });
 
@@ -747,7 +756,7 @@ describe('useGame mutations', () => {
       await result.current.logRoll(roll('newest', { createdAt: 99 }));
     });
 
-    const stored = firestoreStore.getGame(GAME_PATH)!.diceRolls as LoggedRoll[];
+    const stored = firestoreStore.getGame(GAME_PATH)!['diceRolls'] as LoggedRoll[];
     expect(stored).toHaveLength(50);
     expect(stored[0]!.id).toBe('r1');
     expect(stored[49]!.id).toBe('newest');
@@ -775,8 +784,8 @@ describe('useGame mutations', () => {
   });
 
   describe('shared notes', () => {
-    const locks = () => firestoreStore.getGame(GAME_PATH)!.notesLocks as Record<string, NotesLock | null> | undefined;
-    const notes = () => firestoreStore.getGame(GAME_PATH)!.notes as Record<string, string> | undefined;
+    const locks = () => firestoreStore.getGame(GAME_PATH)!['notesLocks'] as Record<string, NotesLock | null> | undefined;
+    const notes = () => firestoreStore.getGame(GAME_PATH)!['notes'] as Record<string, string> | undefined;
 
     const loaded = async (seed: Record<string, unknown> = {}) => {
       firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [], ...seed });
@@ -792,7 +801,7 @@ describe('useGame mutations', () => {
         claimed = await result.current.claimNotesLock('gm');
       });
       expect(claimed).toBe(true);
-      expect(locks()?.gm?.clientId).toBe(NOTES_CLIENT_ID);
+      expect(locks()?.['gm']?.clientId).toBe(NOTES_CLIENT_ID);
     });
 
     it("claimNotesLock refuses another tab's fresh lock and leaves it untouched", async () => {
@@ -803,7 +812,7 @@ describe('useGame mutations', () => {
         claimed = await result.current.claimNotesLock('gm');
       });
       expect(claimed).toBe(false);
-      expect(locks()?.gm).toEqual(theirs);
+      expect(locks()?.['gm']).toEqual(theirs);
     });
 
     it("claimNotesLock takes over another tab's abandoned lock", async () => {
@@ -813,7 +822,7 @@ describe('useGame mutations', () => {
         claimed = await result.current.claimNotesLock('gm');
       });
       expect(claimed).toBe(true);
-      expect(locks()?.gm?.clientId).toBe(NOTES_CLIENT_ID);
+      expect(locks()?.['gm']?.clientId).toBe(NOTES_CLIENT_ID);
     });
 
     it('locks are per key', async () => {
@@ -823,7 +832,7 @@ describe('useGame mutations', () => {
         claimed = await result.current.claimNotesLock('steading');
       });
       expect(claimed).toBe(true);
-      expect(locks()?.gm?.clientId).toBe('other-tab');
+      expect(locks()?.['gm']?.clientId).toBe('other-tab');
     });
 
     it('refreshNotesLock re-stamps only a lock this tab holds', async () => {
@@ -833,9 +842,9 @@ describe('useGame mutations', () => {
         await result.current.refreshNotesLock('steading');
         await result.current.refreshNotesLock('missing');
       });
-      expect(locks()?.gm?.at).toBeGreaterThan(1);
-      expect(locks()?.steading?.at).toBe(1);
-      expect(locks()?.missing).toBeUndefined();
+      expect(locks()?.['gm']?.at).toBeGreaterThan(1);
+      expect(locks()?.['steading']?.at).toBe(1);
+      expect(locks()?.['missing']).toBeUndefined();
     });
 
     it("releaseNotesLock saves the content and clears this tab's lock in one write", async () => {
@@ -844,9 +853,9 @@ describe('useGame mutations', () => {
         await result.current.releaseNotesLock('gm', '<p>hello</p>');
       });
       expect(notes()).toEqual({ steading: '<p>keep</p>', gm: '<p>hello</p>' });
-      expect(locks()?.gm).toBeNull();
-      await waitFor(() => expect(result.current.game?.notesLocks?.gm).toBeUndefined());
-      expect(result.current.game?.notes?.gm).toBe('<p>hello</p>');
+      expect(locks()?.['gm']).toBeNull();
+      await waitFor(() => expect(result.current.game?.notesLocks?.['gm']).toBeUndefined());
+      expect(result.current.game?.notes?.['gm']).toBe('<p>hello</p>');
     });
 
     it('releaseNotesLock still saves, but keeps a lock another tab has since taken', async () => {
@@ -855,8 +864,8 @@ describe('useGame mutations', () => {
       await act(async () => {
         await result.current.releaseNotesLock('gm', '<p>mine</p>');
       });
-      expect(notes()?.gm).toBe('<p>mine</p>');
-      expect(locks()?.gm).toEqual(theirs);
+      expect(notes()?.['gm']).toBe('<p>mine</p>');
+      expect(locks()?.['gm']).toEqual(theirs);
     });
 
     it('updateNotes writes one key without touching the others', async () => {

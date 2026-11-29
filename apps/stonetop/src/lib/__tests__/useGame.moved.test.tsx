@@ -119,7 +119,7 @@ describe('saves', () => {
         deleteFeatureKeys: ['sacredPouchTrait'],
       }),
     );
-    const a = movedAsOneDocument().characters as { id: string; data: { typeMoves: object } }[];
+    const a = movedAsOneDocument()['characters'] as { id: string; data: { typeMoves: object } }[];
     expect(a[0]!.data.typeMoves).toEqual({ 'blessed-rites-of-the-land': true, 'blessed-trackless-step': true });
   });
 
@@ -128,7 +128,7 @@ describe('saves', () => {
     await save(moved, (api) => api.reorderCharacters([char('c'), char('a'), char('b')] as unknown as Character[]));
     expect(
       stored(`${V2}/characters`)
-        .sort((x, y) => Number(x.data.order) - Number(y.data.order))
+        .sort((x, y) => Number(x.data['order']) - Number(y.data['order']))
         .map((c) => c.id),
     ).toEqual(['c', 'a', 'b']);
   });
@@ -137,14 +137,14 @@ describe('saves', () => {
     const { moved } = await renderBoth();
     await save(moved, (api) => api.addCharacter(char('d') as unknown as Character));
     await save(moved, (api) => api.reorderCharacters([char('b'), char('a')] as unknown as Character[]));
-    expect((movedAsOneDocument().characters as { id: string }[]).map((c) => c.id)).toEqual(['b', 'a', 'c', 'd']);
+    expect((movedAsOneDocument()['characters'] as { id: string }[]).map((c) => c.id)).toEqual(['b', 'a', 'c', 'd']);
   });
 
   it('puts the named characters first and moves every other one after them', async () => {
     const { moved } = await renderBoth();
     await save(moved, (api) => api.addCharacter(char('d') as unknown as Character));
     await save(moved, (api) => api.reorderCharacters([char('c'), char('b')] as unknown as Character[]));
-    expect((movedAsOneDocument().characters as { id: string }[]).map((c) => c.id)).toEqual(['c', 'b', 'a', 'd']);
+    expect((movedAsOneDocument()['characters'] as { id: string }[]).map((c) => c.id)).toEqual(['c', 'b', 'a', 'd']);
   });
 
   it('logs a roll, and edits it in place by id', async () => {
@@ -161,7 +161,7 @@ describe('saves', () => {
   it('lists rolls by when they were made, also after an older one is edited and gets a new time', async () => {
     const { moved } = await renderBoth();
     await save(moved, (api) => api.logRoll(roll('r1', 50, { mode: 'adv' }) as unknown as LoggedRoll));
-    expect((movedAsOneDocument().diceRolls as { id: string }[]).map((r) => r.id)).toEqual(['r2', 'r1']);
+    expect((movedAsOneDocument()['diceRolls'] as { id: string }[]).map((r) => r.id)).toEqual(['r2', 'r1']);
   });
 
   it('keeps only the newest rolls', async () => {
@@ -200,9 +200,9 @@ describe('a game never saves into the arrays', () => {
       await api().updateSteading({ fortunes: 2 });
     });
     const doc = firestoreStore.get(V2)!;
-    expect(doc.characters).toEqual([]);
+    expect(doc['characters']).toEqual([]);
     expect('diceRolls' in doc).toBe(false);
-    expect(doc.schemaVersion).toBe(2);
+    expect(doc['schemaVersion']).toBe(2);
   });
 
   it('says so when the character being saved has been removed, instead of reporting Saved', async () => {
@@ -295,7 +295,7 @@ describe('a reorder while another player removes someone', () => {
     expect(addToastSpy).not.toHaveBeenCalled();
     expect(
       stored(`${V2}/characters`)
-        .sort((x, y) => Number(x.data.order) - Number(y.data.order))
+        .sort((x, y) => Number(x.data['order']) - Number(y.data['order']))
         .map((c) => c.id),
     ).toEqual(['c', 'a']);
   });
@@ -318,7 +318,7 @@ describe('two restores at once', () => {
     });
     vi.mocked(getDocs).mockImplementation(real);
     expect(addToastSpy).toHaveBeenCalledWith(expect.stringContaining('Someone else restored'), 'error');
-    expect(firestoreStore.get(V2)!.name).toBe('From B');
+    expect(firestoreStore.get(V2)!['name']).toBe('From B');
     expect(stored(`${V2}/characters`).map((c) => c.id)).toEqual(before);
   });
 });
@@ -343,7 +343,7 @@ describe('two restores at once, cleaning up', () => {
     });
     vi.mocked(getDocs).mockImplementation(real);
     expect(stored(`${V2}/characters`).map((c) => c.id)).toEqual(['b1']);
-    expect(firestoreStore.get(V2)!.name).toBe('From B');
+    expect(firestoreStore.get(V2)!['name']).toBe('From B');
   });
 
   it('keeps the restore marker out of the game the app and exports see', async () => {
@@ -351,7 +351,7 @@ describe('two restores at once, cleaning up', () => {
     await act(async () => {
       await moved.result.current.replaceGameData({ name: 'Back', createdAt: 1, characters: [] });
     });
-    expect(firestoreStore.get(V2)!.restoreToken).toEqual(expect.any(String));
+    expect(firestoreStore.get(V2)!['restoreToken']).toEqual(expect.any(String));
     expect(movedAsOneDocument()).not.toHaveProperty('restoreToken');
   });
 });
@@ -380,7 +380,7 @@ describe('exporting a moved game', () => {
     });
     const out = await readMovedGame('new');
     vi.mocked(getDocs).mockImplementation(real);
-    expect((out.characters as { id: string }[]).map((c) => c.id)).toContain('mid');
+    expect((out['characters'] as { id: string }[]).map((c) => c.id)).toContain('mid');
   });
 
   it('gives up with a clear message if the game never stops changing', async () => {

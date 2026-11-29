@@ -33,10 +33,11 @@ export function initFirestore(env: Env) {
   if (missing.length) throw new Error(`Missing Firebase env vars: ${missing.join(', ')}. See .env.example.`);
   const app = initializeApp(Object.fromEntries(Object.entries(envVars).map(([k, v]) => [k, env[v]])));
 
-  const emulator = env.VITE_FIRESTORE_EMULATOR; // "host:port"
-  const siteKey = env.VITE_APPCHECK_SITE_KEY;
+  const emulator = env['VITE_FIRESTORE_EMULATOR']; // "host:port"
+  const siteKey = env['VITE_APPCHECK_SITE_KEY'];
   // Dev only (never in a build): a debug token registered in the console lets localhost pass App Check against production.
-  if (env.DEV && env.VITE_APPCHECK_DEBUG_TOKEN) Object.assign(globalThis, { FIREBASE_APPCHECK_DEBUG_TOKEN: env.VITE_APPCHECK_DEBUG_TOKEN });
+  if (env['DEV'] && env['VITE_APPCHECK_DEBUG_TOKEN'])
+    Object.assign(globalThis, { FIREBASE_APPCHECK_DEBUG_TOKEN: env['VITE_APPCHECK_DEBUG_TOKEN'] });
   if (siteKey && !emulator)
     initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(String(siteKey)), isTokenAutoRefreshEnabled: true });
 

@@ -92,3 +92,28 @@ describe('Harnessing the Stream boxes saved before it was split', () => {
     expect(parseSteading({ improvements: { [UPHILL]: true } })?.improvements).toEqual({ [UPHILL]: true });
   });
 });
+
+// Firestore rejects undefined values, and saves are diffs against the parsed copy, so a missing field must stay missing.
+describe('a field missing from the stored document', () => {
+  const hasUndefined = (v: unknown): boolean =>
+    Array.isArray(v)
+      ? v.some(hasUndefined)
+      : v !== null && typeof v === 'object'
+        ? Object.values(v).some((x) => x === undefined || hasUndefined(x))
+        : false;
+
+  it('is left out, not set to undefined', () => {
+    const [character] = parseCharacters({
+      characters: [{ id: 'c', name: 'C', playbook: 'blessed', data: { inventoryChecked: { rope: true } } }],
+    });
+    const steading = parseSteading({ npcs: [{ id: 'n', name: 'N' }], debilities: { lacking: true } });
+    expect(hasUndefined(character)).toBe(false);
+    expect(hasUndefined(steading)).toBe(false);
+    expect(Object.keys(character!.data!)).toEqual(['inventoryChecked']);
+  });
+
+  it('leaves out data the reader could not use', () => {
+    const [character] = parseCharacters({ characters: [{ id: 'c', name: 'C', playbook: 'blessed', data: 'bad' }] });
+    expect('data' in character!).toBe(false);
+  });
+});

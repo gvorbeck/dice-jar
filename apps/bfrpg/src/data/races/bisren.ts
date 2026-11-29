@@ -1,4 +1,4 @@
-import type { Race } from '@/types';
+import type { Race } from '../../types/index.ts';
 
 export const bisren: Race = {
   name: 'Bisren',

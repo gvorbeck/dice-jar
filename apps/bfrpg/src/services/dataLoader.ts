@@ -1,19 +1,20 @@
 // Spell and equipment lists, loaded on first use so they stay out of the main bundle. The browser keeps a loaded module, so there is no cache here.
 // A file that fails to load (a chunk gone after a deploy) rejects, so the caller's error state or the stale-build reload handles it.
 
-import type { Equipment, Spell } from '@/types';
-import { CHARACTER_CLASSES } from '@/constants';
+import type { Equipment, Spell } from '../types/index.ts';
+import { CHARACTER_CLASSES } from '../constants/index.ts';
 
 const READ_MAGIC = 'Read Magic';
 
 // Valid character class IDs for validation
 const VALID_CLASS_IDS = new Set(Object.values(CHARACTER_CLASSES) as string[]);
 
-const spells = async () => (await import('@/data/magic/spells.json')).default as Spell[];
+// No `with { type: 'json' }` on these lazy imports: Vite's dev server serves JSON as JavaScript, so the browser would refuse it. The node scripts never call them.
+const spells = async () => (await import('../data/magic/spells.json')).default as Spell[];
 
 /** Every item, with none owned. */
 export async function loadAllEquipment(): Promise<Equipment[]> {
-  const { default: allEquipment } = await import('@/data/equipment/equipment.json');
+  const { default: allEquipment } = await import('../data/equipment/equipment.json');
   return allEquipment.map((item) => ({ ...item, amount: 0 })) as Equipment[];
 }
 

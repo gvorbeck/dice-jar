@@ -232,7 +232,7 @@ const SteadingContent = ({ g, id, updateSteading, logRoll, notesActions }: Stead
         activeIndex={activeIndex}
         onActiveChange={handleActiveChange}
       />
-      <SharedNotes notesKey="steading" html={g.notes?.steading} lock={g.notesLocks?.steading} actions={notesActions} />
+      <SharedNotes notesKey="steading" html={g.notes?.['steading']} lock={g.notesLocks?.['steading']} actions={notesActions} />
     </PageLayout>
   );
 };

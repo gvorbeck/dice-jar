@@ -150,14 +150,16 @@ describe('projectCreature', () => {
   });
 
   it('starts HP at hpMax when nothing is saved', () => {
-    const seed: Creature = { ...servant(), hp: undefined, hpMax: '24' };
+    const seed: Creature = { ...servant(), hpMax: '24' };
+    delete seed.hp;
     const next = projectCreature(seed, undefined, consequences, {}, {});
     expect(next.hp).toBe('24');
   });
 
   it('falls back to hpMax when a saved creature has no HP', () => {
     const seed: Creature = { ...servant(), hpMax: '24' };
-    const saved: Creature = { ...servant(), hp: undefined, hpMax: '24' };
+    const saved: Creature = { ...servant(), hpMax: '24' };
+    delete saved.hp;
     const next = projectCreature(seed, saved, consequences, {}, {});
     expect(next.hp).toBe('24');
   });

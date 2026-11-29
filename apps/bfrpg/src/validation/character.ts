@@ -2,11 +2,11 @@
  * Character-specific validation logic
  */
 
-import type { Character, Race, Class } from '@/types';
-import type { ValidationResult, CharacterValidationStep, CharacterValidationPipeline } from '@/types/validation';
-import { validate, createSchema } from './core';
-import { Rules } from './rules';
-import { CHARACTER_CLASSES } from '@/constants';
+import type { Character, Race, Class } from '../types/index.ts';
+import type { ValidationResult, CharacterValidationStep, CharacterValidationPipeline } from '../types/validation.ts';
+import { validate, createSchema } from './core.ts';
+import { Rules } from './rules.ts';
+import { CHARACTER_CLASSES } from '../constants/index.ts';
 import {
   hasCustomRace,
   hasRequiredStartingSpells,
@@ -15,7 +15,7 @@ import {
   isCurrentClassStillValid,
   isCustomClass,
   isRaceEligible,
-} from '@/utils';
+} from '../utils/index.ts';
 
 /**
  * Character validation steps

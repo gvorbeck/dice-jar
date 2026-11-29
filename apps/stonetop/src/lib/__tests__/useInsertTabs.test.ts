@@ -17,11 +17,11 @@ afterEach(() => {
 const NON_INSERT_TAB_COUNT = 5;
 
 const makeCharacter = (data?: CharacterData): Character => ({
+  ...(data && { data }),
   id: 'char-1',
   name: 'Test',
   playbook: 'blessed',
   level: 1,
-  data,
 });
 
 const setup = (data?: CharacterData, onSave = vi.fn().mockResolvedValue(undefined)) => {
@@ -56,7 +56,7 @@ describe('useInsertTabs — add/remove modal state', () => {
 
   it('exposes a per-option remove handler for every insert option', () => {
     const { hook } = setup();
-    act(() => hook.result.current.removeInsertHandlers.Thrall!());
+    act(() => hook.result.current.removeInsertHandlers['Thrall']!());
     expect(hook.result.current.removeInsert).toBe('Thrall');
   });
 });

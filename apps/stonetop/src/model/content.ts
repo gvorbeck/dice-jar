@@ -98,7 +98,7 @@ export interface RadioOption {
 export interface CheckboxGroupItem {
   id: string;
   label: ReactNode;
-  disabled?: boolean | undefined;
+  disabled?: boolean;
 }
 
 interface IntroductionQuestion {
@@ -173,19 +173,19 @@ export interface CreatureQuality {
 // and loyalty is presented book data, not user input.
 export interface Creature {
   id: string;
-  name?: string | undefined;
-  tags?: string | undefined;
-  hp?: string | undefined;
-  hpMax?: string | undefined;
-  armor?: string | undefined;
-  armorNote?: string | undefined;
-  qualities?: CreatureQuality[] | undefined;
-  loyalty?: number | undefined;
+  name?: string;
+  tags?: string;
+  hp?: string;
+  hpMax?: string;
+  armor?: string;
+  armorNote?: string;
+  qualities?: CreatureQuality[];
+  loyalty?: number;
   // Some creatures don't track their own Loyalty (e.g. the Servants of Daagon share the Ring's pool);
   // hide the dot control for them rather than show a stat the player isn't meant to fill.
-  hideLoyalty?: boolean | undefined;
-  moves?: string[] | undefined;
-  notes?: string | undefined;
+  hideLoyalty?: boolean;
+  moves?: string[];
+  notes?: string;
 }
 
 // A declarative mutation a consequence applies to its creature when marked. Book-data fields

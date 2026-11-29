@@ -10,15 +10,7 @@ const code = ['apps/*/src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'];
 
 export default defineConfig(
   {
-    ignores: [
-      '**/dist',
-      '**/.scripts',
-      '**/coverage',
-      '**/test-results',
-      '**/playwright-report',
-      '**/node_modules',
-      'apps/*/functions/lib',
-    ],
+    ignores: ['**/dist', '**/coverage', '**/test-results', '**/playwright-report', '**/node_modules', 'apps/*/functions/lib'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

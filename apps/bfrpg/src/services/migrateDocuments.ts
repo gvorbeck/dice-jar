@@ -1,6 +1,6 @@
 import { diffPaths, type Change } from '@dice-jar/diff';
-import { processCharacterData } from './characterMigration';
-import { characterSchema, gameSchema, problemWith, SCHEMA_VERSION } from './documentSchemas';
+import { processCharacterData } from './characterMigration.ts';
+import { characterSchema, gameSchema, problemWith, SCHEMA_VERSION } from './documentSchemas.ts';
 
 /** `value` with every object's keys sorted: Firestore hands objects back that way, so key order says nothing about a document. */
 const sortKeys = (value: unknown): unknown =>

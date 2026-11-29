@@ -3,7 +3,7 @@
  * Includes equipment items, packs, categories, and restriction validation types
  */
 
-import type { Race, Class } from './character';
+import type { Race, Class } from './character.ts';
 
 // ============================================================================
 // EQUIPMENT CORE TYPES

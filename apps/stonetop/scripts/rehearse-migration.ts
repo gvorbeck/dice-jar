@@ -6,13 +6,13 @@ import { sameGame } from './gameAudit.ts';
 import { assembleGame, type Stored } from '../src/lib/gameShape.ts';
 import { migrateAll, unmigrateGame } from './migrateCore.ts';
 
-if (!process.env.FIRESTORE_EMULATOR_HOST) {
+if (!process.env['FIRESTORE_EMULATOR_HOST']) {
   console.error(
     'Refusing to run: this loads a whole backup, and must only ever write to the emulator (FIRESTORE_EMULATOR_HOST is not set).',
   );
   process.exit(1);
 }
-const file = process.env.BACKUP;
+const file = process.env['BACKUP'];
 if (!file || !fs.existsSync(file)) {
   console.error('Set BACKUP to the path of a backup file.');
   process.exit(1);
@@ -35,7 +35,7 @@ const checkMoved = async () => {
   for (const id of ids) {
     const ref = db.collection('games').doc(id);
     const game = (await ref.get()).data()!;
-    if (game.schemaVersion !== 2) {
+    if (game['schemaVersion'] !== 2) {
       mismatches.push(`${id}: not moved`);
       continue;
     }

@@ -4,8 +4,8 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { clearCheckpoint, gamesFromBackup, loadCheckpoint, movedIds, pendingIds, saveCheckpoint } from './backupFile.ts';
 
-const serviceKeyPath = path.resolve(process.env.GOOGLE_APPLICATION_CREDENTIALS ?? '');
-if (!process.env.GOOGLE_APPLICATION_CREDENTIALS || !fs.existsSync(serviceKeyPath)) {
+const serviceKeyPath = path.resolve(process.env['GOOGLE_APPLICATION_CREDENTIALS'] ?? '');
+if (!process.env['GOOGLE_APPLICATION_CREDENTIALS'] || !fs.existsSync(serviceKeyPath)) {
   console.error('Set GOOGLE_APPLICATION_CREDENTIALS to the path of your Firebase service account JSON.');
   process.exit(1);
 }

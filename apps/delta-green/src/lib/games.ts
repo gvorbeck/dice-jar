@@ -75,19 +75,19 @@ export interface AgentCard {
 }
 const toAgent = (id: string, d: DocumentData): AgentCard => ({
   id,
-  label: agentLabel(d.codename, d.name),
-  name: d.name ?? '',
-  codename: d.codename ?? '',
-  profession: d.profession ?? '',
-  vitals: d.live ? { hp: d.live.hp, wp: d.live.wp, san: d.live.san } : null,
-  character: d.character,
-  live: d.live, // raw: HandlerPanels parses them
+  label: agentLabel(d['codename'], d['name']),
+  name: d['name'] ?? '',
+  codename: d['codename'] ?? '',
+  profession: d['profession'] ?? '',
+  vitals: d['live'] ? { hp: d['live'].hp, wp: d['live'].wp, san: d['live'].san } : null,
+  character: d['character'],
+  live: d['live'], // raw: HandlerPanels parses them
 });
 
 // Older rolls hold a millisecond number, newer ones a Timestamp. Firestore sorts every number before every Timestamp, which is also oldest first.
 // shortcut: the rules no longer allow new numeric times, but stored ones remain; drop the number branch once no game holds one.
 const toRoll = (id: string, d: DocumentData) =>
-  ({ ...d, id, createdAt: typeof d.createdAt === 'number' ? d.createdAt : d.createdAt.toMillis() }) as RollDoc;
+  ({ ...d, id, createdAt: typeof d['createdAt'] === 'number' ? d['createdAt'] : d['createdAt'].toMillis() }) as RollDoc;
 
 // Offline, a game this browser never opened is "missing" only because the cache is empty, so wait for the server's word on it.
 const subGame: Sub<boolean> = (g, ok, bad) =>

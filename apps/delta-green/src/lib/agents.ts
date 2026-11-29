@@ -132,8 +132,8 @@ export const loadAgent = async (g: string, a: string): Promise<{ c: Character; l
   const d = snap.data();
   let c: Character, live: Live | null;
   try {
-    c = parseCharacter(d.character);
-    live = d.live ? parseLive(d.live) : null;
+    c = parseCharacter(d['character']);
+    live = d['live'] ? parseLive(d['live']) : null;
   } catch {
     throw new DamagedAgent();
   }

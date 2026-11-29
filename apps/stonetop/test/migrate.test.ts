@@ -92,13 +92,13 @@ describe('migrateGame', () => {
     await db.doc('games/g/characters/a').set({ id: 'a', name: 'Stray', playbook: 'fox', order: 0 });
     expect(await migrateGame(db, 'g')).toMatchObject({ status: 'refused', problems: ['subcollection documents already exist'] });
     expect(sameGame(await read('g'), game())).toBe(true);
-    expect((await db.doc('games/g/characters/a').get()).data()!.name).toBe('Stray');
+    expect((await db.doc('games/g/characters/a').get()).data()!['name']).toBe('Stray');
   });
 
   it('leaves a game alone that has changed since the backup', async () => {
     await seed('g', game({ name: 'Edited after the backup' }));
     expect(await migrateGame(db, 'g', { expected: game() })).toEqual({ id: 'g', status: 'changed since backup' });
-    expect((await read('g')).schemaVersion).toBeUndefined();
+    expect((await read('g'))['schemaVersion']).toBeUndefined();
     expect(await count('g', 'characters')).toBe(0);
   });
 
@@ -131,7 +131,7 @@ describe('a move that something interrupts or a player touches', () => {
     const outcome = await migrateGame(db, 'g', { expected: game() });
     spy.mockRestore();
     expect(outcome).toEqual({ id: 'g', status: 'moved', characters: 3, rolls: 2, changedAfter: ['characters/a edited'] });
-    expect((await read('g')).schemaVersion).toBe(2);
+    expect((await read('g'))['schemaVersion']).toBe(2);
   });
 
   it('keeps a move that cannot be read back as a move, so it still counts toward a limit', async () => {
@@ -148,7 +148,7 @@ describe('a move that something interrupts or a player touches', () => {
     expect(outcomes).toEqual([
       { id: 'a', status: 'moved', characters: 3, rolls: 2, unverified: 'the game is not marked as moved when read back' },
     ]);
-    expect((await read('b')).schemaVersion).toBeUndefined();
+    expect((await read('b'))['schemaVersion']).toBeUndefined();
   });
 
   it('carries on with the other games when one fails, and says which', async () => {
@@ -166,7 +166,7 @@ describe('a move that something interrupts or a player touches', () => {
       { id: 'a', status: 'failed', error: 'connection dropped' },
       { id: 'b', status: 'moved', characters: 3, rolls: 2 },
     ]);
-    expect((await read('a')).schemaVersion).toBeUndefined();
+    expect((await read('a'))['schemaVersion']).toBeUndefined();
   });
 });
 
@@ -196,13 +196,13 @@ describe('unmigrateGame', () => {
     await ref.update({ restoreToken: 'abc' });
     await unmigrateGame(db, 'g');
     const back = await read('g');
-    expect((back.characters as { id: string; name: string }[]).map((c) => [c.id, c.name])).toEqual([
+    expect((back['characters'] as { id: string; name: string }[]).map((c) => [c.id, c.name])).toEqual([
       ['a', 'Renamed'],
       ['b', 'Char b'],
       ['c', 'Char c'],
       ['d', 'Char d'],
     ]);
-    expect((back.diceRolls as { id: string }[]).map((r) => r.id)).toEqual(['r2', 'r1']);
+    expect((back['diceRolls'] as { id: string }[]).map((r) => r.id)).toEqual(['r2', 'r1']);
     expect(back).not.toHaveProperty('schemaVersion');
     expect(back).not.toHaveProperty('restoreToken');
   });
@@ -256,7 +256,7 @@ describe('migrateAll', () => {
       d: 'refused',
       e: 'refused',
     });
-    expect((await read('e')).schemaVersion).toBeUndefined();
+    expect((await read('e'))['schemaVersion']).toBeUndefined();
   });
 
   it('stops after the limit, so a first run can be a single game', async () => {
@@ -265,7 +265,7 @@ describe('migrateAll', () => {
     await seed('c');
     const outcomes = await migrateAll(db, { write: true, backup: backup(['a', 'b', 'c']), limit: 1 });
     expect(outcomes.map((o) => [o.id, o.status])).toEqual([['a', 'moved']]);
-    expect((await read('b')).schemaVersion).toBeUndefined();
+    expect((await read('b'))['schemaVersion']).toBeUndefined();
   });
 
   it('reports each game as it goes, so a long run shows that it is moving', async () => {
@@ -294,9 +294,9 @@ describe('backupGames', () => {
     await migrateGame(db, 'new');
     const backup = await backupGames(db);
     expect(Object.keys(backup).sort()).toEqual(['new', 'old']);
-    expect(sameGame(backup.new!, game())).toBe(true);
-    expect(sameGame(backup.old!, game())).toBe(true);
-    expect(backup.new).not.toHaveProperty('schemaVersion');
+    expect(sameGame(backup['new']!, game())).toBe(true);
+    expect(sameGame(backup['old']!, game())).toBe(true);
+    expect(backup['new']).not.toHaveProperty('schemaVersion');
   });
 
   it('never loses a game while it is being put back at the same moment', async () => {
@@ -305,7 +305,7 @@ describe('backupGames', () => {
       await seed('g');
       await migrateGame(db, 'g');
       const [backup] = await Promise.all([backupGames(db, { only: ['g'] }), unmigrateGame(db, 'g')]);
-      expect(sameGame(backup.g!, game())).toBe(true);
+      expect(sameGame(backup['g']!, game())).toBe(true);
     }
   });
 

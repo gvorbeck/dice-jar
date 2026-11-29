@@ -193,6 +193,6 @@ Stored characters and games carry `schemaVersion` (3), `createdAt` and `updatedA
 2. `npm run audit-backup -- <file>` and `npm run rehearse-migration` (`BACKUP=<file>` for the real data) use no production reads or writes: the first works from the file, the second runs in the emulator and also checks that a second run does nothing.
 3. `npm run migrate -- --backup <file>` is a dry run. Then `--write --only users/<uid>/characters/<id>` for one document, `--write --limit 200` for batches, then `--write`.
 
-The scripts are built with Vite (`vite build --ssr`) before they run, because the app's code imports through `@/`, which plain `node` can't resolve; stonetop's scripts run directly with `node scripts/x.ts`.
+The scripts run directly with `node scripts/x.ts`, like stonetop's. So every `src/` file they reach (through `src/services/migrateDocuments.ts` and the sample data) imports by relative path with its `.ts` extension, and JSON with `with { type: 'json' }`; a `@/` import there breaks `npm run migrate`.
 
 A document already current costs nothing. One that migrates costs 1 read and 1 write (a transaction that skips it if it changed since the backup, then writes only the changed fields); `--verify` adds 1 read to check it. A document that would not fit its schema is refused and left alone. A run can be stopped and resumed: finished documents are remembered next to the backup file.

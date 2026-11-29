@@ -26,7 +26,7 @@ export const backupGames = async (
             const snap = await tx.get(ref);
             if (!snap.exists) return undefined;
             const game = snap.data() as Raw;
-            if (game.schemaVersion !== 2) return game;
+            if (game['schemaVersion'] !== 2) return game;
             const [characters, rolls] = [await tx.get(ref.collection('characters')), await tx.get(ref.collection('rolls'))];
             return assembleGame(game, stored(characters), stored(rolls));
           },

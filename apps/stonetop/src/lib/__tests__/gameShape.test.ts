@@ -62,14 +62,14 @@ describe('splitGame / joinGame', () => {
 
   it('keeps unknown fields on the game and on each character', () => {
     const s = split(v1());
-    expect(s.game.somethingNew).toEqual({ added: 'later' });
-    expect(s.characters[1]!.data.futureField).toEqual({ nested: [1, 2] });
+    expect(s.game['somethingNew']).toEqual({ added: 'later' });
+    expect(s.characters[1]!.data['futureField']).toEqual({ nested: [1, 2] });
   });
 
   it('marks the game as v2 and leaves the list v1 builds require', () => {
     const { game } = split(v1());
-    expect(game.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(game.characters).toEqual([]);
+    expect(game['schemaVersion']).toBe(SCHEMA_VERSION);
+    expect(game['characters']).toEqual([]);
     expect('diceRolls' in game).toBe(false);
   });
 
@@ -83,7 +83,7 @@ describe('splitGame / joinGame', () => {
   it('puts two characters that ended up with the same order in a steady order', () => {
     const s = split(v1());
     const clash = { ...s, characters: s.characters.map((c, i) => ({ ...c, data: { ...c.data, order: i < 2 ? 0 : 5 } })).reverse() };
-    expect((joinGame(clash).characters as { id: string }[]).map((c) => c.id)).toEqual(['c1', 'c2', 'c3']);
+    expect((joinGame(clash)['characters'] as { id: string }[]).map((c) => c.id)).toEqual(['c1', 'c2', 'c3']);
   });
 
   it('does not change the input', () => {
@@ -147,7 +147,7 @@ describe('assembleGame', () => {
     const s = split(v1());
     const rolls = s.rolls.map((r) => (r.id === 'r-a' ? { ...r, data: { ...r.data, createdAt: 99 } } : r));
     const out = assembleGame({ ...s.game, restoreToken: 'abc' }, s.characters, rolls);
-    expect((out.diceRolls as { id: string }[]).map((r) => r.id)).toEqual(['r-b', 'r-c', 'r-a']);
+    expect((out['diceRolls'] as { id: string }[]).map((r) => r.id)).toEqual(['r-b', 'r-c', 'r-a']);
     expect(out).not.toHaveProperty('restoreToken');
     expect(out).not.toHaveProperty('schemaVersion');
   });
