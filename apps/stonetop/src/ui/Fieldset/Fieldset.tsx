@@ -4,7 +4,7 @@ interface FieldsetProps {
   legend: string;
   legendHidden?: boolean;
   children: React.ReactNode;
-  className?: string;
+  className?: string | undefined;
 }
 
 // Single source of truth for how grouped controls present their label.

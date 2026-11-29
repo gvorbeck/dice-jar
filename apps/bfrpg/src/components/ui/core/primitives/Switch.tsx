@@ -26,7 +26,7 @@ const Switch = forwardRef<HTMLLabelElement, SwitchProps>(
       defaultActive = false,
       checked,
       onCheckedChange,
-      disabled,
+      disabled = false,
       size = 'md',
       helperText,
       id: providedId,
@@ -45,11 +45,10 @@ const Switch = forwardRef<HTMLLabelElement, SwitchProps>(
         <AriaSwitch
           ref={ref}
           id={switchId}
-          isSelected={checked}
-          defaultSelected={checked === undefined ? defaultActive : undefined}
-          onChange={onCheckedChange}
+          {...(checked === undefined ? { defaultSelected: defaultActive } : { isSelected: checked })}
+          {...(onCheckedChange && { onChange: onCheckedChange })}
           isDisabled={disabled}
-          aria-describedby={cn(ariaDescribedBy, helperTextId) || undefined}
+          {...((ariaDescribedBy || helperTextId) && { 'aria-describedby': cn(ariaDescribedBy, helperTextId) })}
           className="switch-row"
           {...props}
         >

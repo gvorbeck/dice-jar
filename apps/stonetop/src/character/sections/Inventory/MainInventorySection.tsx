@@ -12,7 +12,7 @@ interface MainItemRowProps {
   checked: boolean;
   uses: number;
   prosperity: number;
-  weightOverride?: 1 | 2;
+  weightOverride?: 1 | 2 | undefined;
   onCheckedChange: (id: string, checked: boolean) => void;
   onUsesChange: (id: string, n: number) => void;
 }

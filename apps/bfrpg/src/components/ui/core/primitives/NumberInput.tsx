@@ -151,11 +151,11 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         min={minValue}
         max={maxValue}
         step={step}
-        placeholder={placeholder}
+        {...(placeholder && { placeholder })}
         disabled={disabled}
         required={required}
-        aria-label={ariaLabel}
-        aria-describedby={ariaDescribedBy}
+        {...(ariaLabel && { 'aria-label': ariaLabel })}
+        {...(ariaDescribedBy && { 'aria-describedby': ariaDescribedBy })}
         aria-invalid={
           error || (value !== undefined && ((minValue !== undefined && value < minValue) || (maxValue !== undefined && value > maxValue)))
         }

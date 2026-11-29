@@ -2,16 +2,14 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { loadAllEquipment, loadSpellsForClass, loadAllFirstLevelSpells, loadAllSpells, preloadCriticalData } from './dataLoader';
 
 afterEach(() => {
-  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 describe('loadAllEquipment', () => {
-  it('returns every item with none owned, and the same list the second time', async () => {
-    const first = await loadAllEquipment();
-    expect(first.length).toBeGreaterThan(100);
-    expect(first.every((item) => item.amount === 0)).toBe(true);
-    expect(await loadAllEquipment()).toBe(first);
+  it('returns every item with none owned', async () => {
+    const all = await loadAllEquipment();
+    expect(all.length).toBeGreaterThan(100);
+    expect(all.every((item) => item.amount === 0)).toBe(true);
   });
 });
 
@@ -33,16 +31,6 @@ describe('loadSpellsForClass', () => {
   it('gives a combination class its Magic-User spells', async () => {
     const mage = await loadSpellsForClass('magic-user', 1);
     expect((await loadSpellsForClass('fighter-magic-user', 1)).map((s) => s.name)).toEqual(mage.map((s) => s.name));
-  });
-
-  it('answers from the cache until it is 30 minutes old', async () => {
-    vi.useFakeTimers();
-    const first = await loadSpellsForClass('cleric', 2);
-    expect(await loadSpellsForClass('cleric', 2)).toBe(first);
-    vi.advanceTimersByTime(31 * 60 * 1000);
-    const again = await loadSpellsForClass('cleric', 2);
-    expect(again).not.toBe(first);
-    expect(again).toEqual(first);
   });
 
   it('warns about an unknown class but gives it no spells, and lets a custom class through quietly', async () => {
@@ -71,7 +59,20 @@ describe('loading spells for custom classes', () => {
 });
 
 describe('preloadCriticalData', () => {
-  it('warms the cache without failing', async () => {
+  it('fetches the data files without failing', async () => {
     await expect(preloadCriticalData()).resolves.toBeUndefined();
+  });
+});
+
+// After a deploy an open tab's data chunk is gone: the error must reach the caller, whose error state (or the stale-build reload) handles it.
+describe('a data file that fails to load', () => {
+  it('rejects instead of answering with an empty list', async () => {
+    vi.resetModules();
+    vi.doMock('@/data/magic/spells.json', () => {
+      throw new Error('Failed to fetch dynamically imported module');
+    });
+    const loader = await import('./dataLoader');
+    await expect(loader.loadAllSpells()).rejects.toThrow();
+    vi.doUnmock('@/data/magic/spells.json');
   });
 });

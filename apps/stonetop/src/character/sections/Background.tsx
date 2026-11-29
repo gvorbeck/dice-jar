@@ -9,9 +9,9 @@ import type { BackgroundOption, CharacterData } from '@/model';
 
 interface BackgroundProps {
   playbookKey?: string;
-  options?: BackgroundOption[];
+  options?: BackgroundOption[] | undefined;
   level?: number;
-  data?: CharacterData;
+  data?: CharacterData | undefined;
   onSave?: (data: Partial<CharacterData>) => Promise<void>;
 }
 

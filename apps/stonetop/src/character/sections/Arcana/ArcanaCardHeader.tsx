@@ -3,9 +3,9 @@ import { Button, Icon, Text } from '@/ui';
 interface ArcanaCardHeaderProps {
   id: string;
   name: string;
-  tags?: string;
+  tags?: string | undefined;
   // Minor arcana carry a provisions weight; rendered as that many empty-provisions diamonds.
-  weight?: number;
+  weight?: number | undefined;
   onRemove: () => void;
 }
 

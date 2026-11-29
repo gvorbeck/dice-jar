@@ -12,8 +12,8 @@ import type { CharacterData } from '@/model';
 const stopPropagation = (e: React.MouseEvent) => e.stopPropagation();
 
 interface AppearanceProps {
-  rows?: AppearanceRows;
-  data?: CharacterData;
+  rows?: AppearanceRows | undefined;
+  data?: CharacterData | undefined;
   onSave?: (data: Partial<CharacterData>) => Promise<void>;
 }
 

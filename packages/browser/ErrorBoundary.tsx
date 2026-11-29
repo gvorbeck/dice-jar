@@ -6,16 +6,16 @@ interface Props {
   /** What to show once something below has crashed. */
   fallback: ReactNode;
   /** Changing this (e.g. the route) clears a caught error, so navigating away from a broken page recovers without a reload. */
-  resetKey?: string;
+  resetKey?: string | undefined;
 }
 
 /** Catches a render crash so the visitor gets the app's own fallback instead of a blank page. */
-export class ErrorBoundary extends Component<Props, { failed: boolean; resetKey?: string }> {
+export class ErrorBoundary extends Component<Props, { failed: boolean; resetKey: string | undefined }> {
   override state = { failed: false, resetKey: this.props.resetKey };
 
   static getDerivedStateFromError = () => ({ failed: true });
 
-  static getDerivedStateFromProps = (props: Props, state: { resetKey?: string }) =>
+  static getDerivedStateFromProps = (props: Props, state: { resetKey: string | undefined }) =>
     props.resetKey !== state.resetKey ? { failed: false, resetKey: props.resetKey } : null;
 
   override componentDidCatch = (error: unknown, info: ErrorInfo) => {

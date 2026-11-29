@@ -42,16 +42,16 @@ type SimpleProps = {
 };
 
 type FullProps = {
-  simple?: false;
+  simple?: false | undefined;
   title: string;
-  subtitle?: string;
-  icon?: React.ReactElement<SVGSVGElement>;
+  subtitle?: string | undefined;
+  icon?: React.ReactElement<SVGSVGElement> | undefined;
   gameId: string;
-  nav?: GameNav;
+  nav?: GameNav | undefined;
   // Page-specific controls rendered alongside the game ID. A slot rather than a
   // flag so PageHeader stays generic: only the page that owns a control passes
   // one, and no gating is needed to keep it off the pages that don't.
-  actions?: React.ReactNode;
+  actions?: React.ReactNode | undefined;
 } & ({ onSaveTitle: (value: string) => Promise<void>; titleLabel: string } | { onSaveTitle?: never; titleLabel?: never });
 
 type Props = SimpleProps | FullProps;

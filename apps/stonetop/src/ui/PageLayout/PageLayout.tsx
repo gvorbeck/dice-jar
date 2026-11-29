@@ -43,17 +43,17 @@ type SimpleProps = {
 };
 
 type FullProps = {
-  simple?: false;
+  simple?: false | undefined;
   children: React.ReactNode;
   title: string;
-  subtitle?: string;
-  icon?: React.ReactElement<SVGSVGElement>;
+  subtitle?: string | undefined;
+  icon?: React.ReactElement<SVGSVGElement> | undefined;
   gameId: string;
-  nav?: GameNav;
+  nav?: GameNav | undefined;
   // Forwarded to PageHeader's game-ID row — see its `actions` prop.
-  actions?: React.ReactNode;
+  actions?: React.ReactNode | undefined;
   // Mounts the slide-out dice roller; its rolls land in the game's shared roll log via `onRoll`.
-  diceRoller?: { rollerId: string; rollerName: string; onRoll: (roll: LoggedRoll) => Promise<void> };
+  diceRoller?: { rollerId: string; rollerName: string; onRoll: (roll: LoggedRoll) => Promise<void> } | undefined;
 } & ({ onSaveTitle: (value: string) => Promise<void>; titleLabel: string } | { onSaveTitle?: never; titleLabel?: never });
 
 type Props = SimpleProps | FullProps;
@@ -76,7 +76,7 @@ export const PageLayout = (props: Props) => {
        */}
       {simple ? (
         <PageHeader simple />
-      ) : 'onSaveTitle' in props && props.onSaveTitle ? (
+      ) : 'onSaveTitle' in props && props.onSaveTitle !== undefined ? (
         <PageHeader
           title={props.title}
           subtitle={props.subtitle}

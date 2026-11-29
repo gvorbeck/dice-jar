@@ -15,22 +15,22 @@ const aspectDieLabel = (rowLabel: string): string => {
 interface ArcanaFollowerBlockProps {
   arcanaId: string;
   follower: ArcanaFollower;
-  followerHp?: number[];
+  followerHp?: number[] | undefined;
   onFollowerHpChange: (index: number, value: number) => void;
   // A Loyalty-tracked follower (follower.loyalty set) renders an interactive dot tracker; its value and
   // setter come from the same trackerValues path moves use. Absent for HP-tracked followers.
-  loyaltyValue?: number;
-  onLoyaltyChange?: (value: number) => void;
+  loyaltyValue?: number | undefined;
+  onLoyaltyChange?: ((value: number) => void) | undefined;
   // A follower gained only once a consequence is marked renders inactive until then: dimmed, its tracker
   // disabled, with `activationNote` explaining what unlocks it.
-  inactive?: boolean;
-  activationNote?: string;
+  inactive?: boolean | undefined;
+  activationNote?: string | undefined;
   // A rolled-aspects follower (the Servant of Daagon) carries per-row d4 write-in values and per-option
   // Traits/Moves ticks. Absent for ordinary followers.
-  aspectInputs?: Record<string, string>;
-  onAspectInputChange?: (rowId: string, value: string) => void;
-  aspectChecks?: Record<string, boolean>;
-  onAspectCheckChange?: (optionId: string, checked: boolean) => void;
+  aspectInputs?: Record<string, string> | undefined;
+  onAspectInputChange?: ((rowId: string, value: string) => void) | undefined;
+  aspectChecks?: Record<string, boolean> | undefined;
+  onAspectCheckChange?: ((optionId: string, checked: boolean) => void) | undefined;
 }
 
 export const ArcanaFollowerBlock = memo(
@@ -262,7 +262,7 @@ interface AspectDieProps {
   min: number;
   max: number;
   disabled: boolean;
-  onChange?: (rowId: string, value: string) => void;
+  onChange?: ((rowId: string, value: string) => void) | undefined;
 }
 
 // The d4 write-in beside an aspect row: optimistic local state persisted on blur (so a debounced

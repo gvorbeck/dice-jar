@@ -15,8 +15,16 @@ export function diffPaths(prev: unknown, next: unknown, path: string[] = []): Ch
       next[k] === undefined ? [[[...path, k], REMOVED] as Change] : diffPaths(prev[k], next[k], [...path, k]),
     );
   }
-  return JSON.stringify(prev) === JSON.stringify(next) ? [] : [[path, next]];
+  return JSON.stringify(prev) === JSON.stringify(next) ? [] : [[path, defined(next)]];
 }
+
+// Firestore rejects undefined anywhere in a written value; drop those keys from plain objects and arrays, leave anything else as is.
+const defined = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(defined)
+    : isObj(v) && Object.getPrototypeOf(v) === Object.prototype
+      ? Object.fromEntries(Object.entries(v).flatMap(([k, x]) => (x === undefined ? [] : [[k, defined(x)]])))
+      : v;
 
 /** The value at `path` inside `v`, or undefined. */
 export const at = (v: unknown, path: string[]) => path.reduce<unknown>((o, k) => (o as Record<string, unknown> | null)?.[k], v);

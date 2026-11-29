@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect, useRef, memo } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef, memo, useDeferredValue } from 'react';
 import { Button as AriaButton, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 import { cn } from '@dice-jar/cn';
 import { useParams, Link, useLocation } from 'react-router-dom';
@@ -115,6 +115,8 @@ const GameContent = ({
 }: GameContentProps) => {
   const gameName = g.name || DEFAULT_GAME_NAME;
   useTitle(`${gameName} — Hearthfire`);
+  // Open the new game's ID modal one render after the page: in the same render it makes the header inert before React Aria checks its buttons, which warns.
+  const idModalOpen = useDeferredValue(showIdModal, false);
   const [removingCharacter, setRemovingCharacter] = useState<Character | null>(null);
   const [orderedCharacters, setOrderedCharacters] = useState<Character[]>(g.characters);
   const [moveAnnouncement, setMoveAnnouncement] = useState('');
@@ -196,7 +198,7 @@ const GameContent = ({
     <>
       {/* Mounted only while open so per-open UI state (spinners, copy feedback)
           resets on each open without a reset effect. */}
-      {showIdModal && <GameIdModal gameId={id} open={showIdModal} onClose={onCloseIdModal} />}
+      {idModalOpen && <GameIdModal gameId={id} open={idModalOpen} onClose={onCloseIdModal} />}
       {showAddCharacter && (
         <AddCharacterModal
           open={showAddCharacter}

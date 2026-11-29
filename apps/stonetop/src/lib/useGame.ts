@@ -25,10 +25,6 @@ import * as v2 from '@/lib/gameV2';
 import { assembleGame, type Stored } from '@/lib/gameShape';
 import type { AdditiveStat, Character, CharacterData, ContentLists, GameSession, LoggedRoll, SteadingData } from '@/model';
 
-// Re-exported from their new home in lib/gameParsing so existing consumers and tests
-// that import them from this hook keep working.
-export { parseCharacterData, parseCharacters, parseContent, parseSteading } from '@/lib/gameParsing';
-
 export interface UseGameResult {
   game: GameSession | null;
   loading: boolean;
@@ -155,27 +151,6 @@ export const useGame = (gameId: string): UseGameResult => {
   // A parse failure means the stored document is malformed: say so in words a player can use.
   const error = loadError ?? (parseFailed ? "This game's data couldn't be read. Please try again or contact your GM." : null);
 
-  const updateGameName = useCallback(
-    async (name: string) => {
-      await reportSave(() => updateDoc(gameRef, { name }));
-    },
-    [gameRef, reportSave],
-  );
-
-  const updateContent = useCallback(
-    async (field: keyof ContentLists, value: string) => {
-      await reportSave(() => updateDoc(gameRef, { [`content.${field}`]: value }));
-    },
-    [gameRef, reportSave],
-  );
-
-  const updateField = useCallback(
-    async (field: keyof Pick<GameSession, 'threats' | 'iWonder'>, value: string) => {
-      await reportSave(() => updateDoc(gameRef, { [field]: value }));
-    },
-    [gameRef, reportSave],
-  );
-
   // What a write the server refuses after its save was reported done does: take the "Saved" back and show the error.
   const refused = useCallback(
     (error: unknown) => {
@@ -183,6 +158,24 @@ export const useGame = (gameId: string): UseGameResult => {
       addToastRef.current?.(saveErrorMessage(error), 'error');
     },
     [addToastRef, saveStatusRef],
+  );
+
+  // Resolves once the write is queued, like editCharacter: offline the server never answers, and the debounce hook would hold every later edit back in memory, where closing the tab loses it.
+  const queueGameWrite = useCallback(
+    (patch: Record<string, string>) => reportSave(async () => void updateDoc(gameRef, patch).catch(refused)),
+    [gameRef, reportSave, refused],
+  );
+
+  const updateGameName = useCallback((name: string) => queueGameWrite({ name }), [queueGameWrite]);
+
+  const updateContent = useCallback(
+    (field: keyof ContentLists, value: string) => queueGameWrite({ [`content.${field}`]: value }),
+    [queueGameWrite],
+  );
+
+  const updateField = useCallback(
+    (field: keyof Pick<GameSession, 'threats' | 'iWonder'>, value: string) => queueGameWrite({ [field]: value }),
+    [queueGameWrite],
   );
 
   // Changes one character on this tab's local copy, writing only the fields that changed. The save is reported done once it is queued

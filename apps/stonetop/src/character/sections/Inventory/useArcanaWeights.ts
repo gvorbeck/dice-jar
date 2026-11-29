@@ -10,7 +10,7 @@ import type { ArcanaMinorEntry, ArcanaMajorEntry } from '@/model';
 // case) never download anything.
 interface ArcanaWeight {
   name: string;
-  weight?: 1 | 2;
+  weight?: 1 | 2 | undefined;
 }
 
 export type ArcanaWeights = Record<string, ArcanaWeight>;

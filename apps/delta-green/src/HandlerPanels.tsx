@@ -24,7 +24,7 @@ export default function HandlerPanels({
 }: {
   gameId: string;
   agents: AgentCard[];
-  held?: Record<string, HeldSan>;
+  held?: Record<string, HeldSan> | undefined;
 }) {
   // Memoized: the game page re-renders on every new roll, but the sheets only change with `agents`.
   const { sheets, top, conditions } = useMemo(() => {

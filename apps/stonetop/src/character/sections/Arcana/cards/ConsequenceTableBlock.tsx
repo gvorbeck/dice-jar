@@ -5,7 +5,7 @@ import type { ConsequenceTable } from '@/model';
 interface ConsequenceTableBlockProps {
   consequenceId: string;
   table: ConsequenceTable;
-  selectedRowId?: string;
+  selectedRowId?: string | undefined;
   // The table only drives an effect while its consequence is marked, so the rows stay disabled until
   // the box is checked.
   disabled: boolean;

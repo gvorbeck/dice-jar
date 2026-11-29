@@ -69,7 +69,9 @@ describe('character predicates', () => {
     expect(hasSpells(createMockCharacter({ spells: [] }))).toBe(false);
     expect(hasSpells(createMockCharacter({ spells: [{ name: 'Sleep' }] as never }))).toBe(true);
     expect(hasCantrips(createMockCharacter({ cantrips: [{ name: 'Light' }] as never }))).toBe(true);
-    expect(hasCantrips(createMockCharacter({ cantrips: undefined }))).toBe(false);
+    const noCantrips = createMockCharacter({});
+    delete noCantrips.cantrips;
+    expect(hasCantrips(noCantrips)).toBe(false);
   });
 
   it('tells a custom race or class from a built-in one', () => {

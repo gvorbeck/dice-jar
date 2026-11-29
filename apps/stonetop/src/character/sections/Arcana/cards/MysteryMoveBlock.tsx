@@ -5,12 +5,12 @@ import { Move } from '../../../Move';
 interface MysteryMoveBlockProps {
   move: MoveDefinition;
   checked: boolean;
-  trackerValue?: number;
-  bodyChecks?: Record<string, boolean>;
+  trackerValue?: number | undefined;
+  bodyChecks?: Record<string, boolean> | undefined;
   // Lock reasons shown under a Move-shaped entry when its prerequisites aren't met; empty when unlocked.
-  requirement?: string[];
+  requirement?: string[] | undefined;
   // Overrides the move's own rightControl specs — used to widen Mindwalking's Power dots dynamically.
-  rightControlOverride?: RightControlSpec[];
+  rightControlOverride?: RightControlSpec[] | undefined;
   onToggle: (id: string, checked: boolean) => void;
   onTrackerChange: (id: string, value: number) => void;
   onBodyCheckChange: (moveId: string, itemId: string, checked: boolean) => void;
