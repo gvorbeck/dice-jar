@@ -586,22 +586,39 @@ describe('useGame mutations', () => {
     expect(byId.has('g2')).toBe(false);
   });
 
-  it('shows the error toast and rethrows when a write fails (#210)', async () => {
+  it('shows the error toast when the server refuses a queued game write (#210)', async () => {
     firestoreStore.setGame(GAME_PATH, { name: 'Test', createdAt: 0, characters: [char('a')] });
     const { result } = renderGame();
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    // The doc vanishes (e.g. concurrent delete) so the next write throws.
+    // The doc vanishes (e.g. concurrent delete) so the next write is refused.
     firestoreStore.delete(GAME_PATH);
 
     await act(async () => {
-      // Direct save paths only have .finally(); reportSave must surface the
-      // failure itself so it isn't silent. It also rethrows, so callers that
-      // retry (the debounce hook) still see the rejection.
-      await expect(result.current.updateGameName('New Name')).rejects.toThrow();
+      // Resolves once queued; the refusal arrives later and must not be silent.
+      await result.current.updateGameName('New Name');
     });
 
-    expect(addToastSpy).toHaveBeenCalledWith(SAVE_ERROR_MESSAGE, 'error');
+    await waitFor(() => expect(addToastSpy).toHaveBeenCalledWith(SAVE_ERROR_MESSAGE, 'error'));
+  });
+
+  it('game-level text saves resolve once queued, so offline the debounce hook can hand over the next edit', async () => {
+    firestoreStore.setGame(GAME_PATH, { name: 'Test', createdAt: 0, characters: [] });
+    const { result } = renderGame();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const { updateDoc } = await import('firebase/firestore');
+    const offline = () => new Promise<never>(() => {}); // the server never answers
+    (updateDoc as unknown as ReturnType<typeof vi.fn>)
+      .mockImplementationOnce(offline)
+      .mockImplementationOnce(offline)
+      .mockImplementationOnce(offline);
+
+    await act(async () => {
+      await result.current.updateGameName('Renamed');
+      await result.current.updateContent('excluded', 'spiders');
+      await result.current.updateField('iWonder', 'why?');
+    });
+    expect(updateDoc).toHaveBeenCalledTimes(3);
   });
 
   it('a character save throws (not silently no-ops) when the character is gone (#254)', async () => {
@@ -633,9 +650,9 @@ describe('useGame mutations', () => {
     );
 
     await act(async () => {
-      await expect(result.current.updateGameName('New Name')).rejects.toThrow();
+      await result.current.updateGameName('New Name');
     });
-    expect(addToastSpy).toHaveBeenCalledWith(INVALID_WRITE_MESSAGE, 'error');
+    await waitFor(() => expect(addToastSpy).toHaveBeenCalledWith(INVALID_WRITE_MESSAGE, 'error'));
   });
 
   it('updateSteading validates debility booleans pass through as written', async () => {
