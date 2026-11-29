@@ -202,72 +202,72 @@ export interface ArcanaMajorEntry {
 }
 
 export interface CharacterData {
-  inventoryChecked?: Record<string, boolean>;
-  inventoryUses?: Record<string, number>;
-  inventorySmallChecked?: Record<string, boolean>;
-  inventorySmallCustom?: { checked: boolean; text: string }[];
-  inventoryUndefined?: number;
-  inventorySmallUndefined?: number;
-  inventoryOtherThings?: string;
-  inventoryPossessions?: { checked: boolean; text: string; weight: 1 | 2 }[];
-  background?: string;
-  backgroundChoices?: string[];
-  backgroundFreeText?: Record<string, string>;
-  backgroundUses?: Record<string, number>;
-  instinct?: string;
-  instinctCustom?: string;
-  appearance?: Record<string, string>;
-  appearanceCustom?: string;
-  placeOfOrigin?: string;
-  statStr?: string;
-  statDex?: string;
-  statInt?: string;
-  statWis?: string;
-  statCon?: string;
-  statCha?: string;
-  debilityWeakened?: boolean;
-  debilityDazed?: boolean;
-  debilityMiserable?: boolean;
+  inventoryChecked?: Record<string, boolean> | undefined;
+  inventoryUses?: Record<string, number> | undefined;
+  inventorySmallChecked?: Record<string, boolean> | undefined;
+  inventorySmallCustom?: { checked: boolean; text: string }[] | undefined;
+  inventoryUndefined?: number | undefined;
+  inventorySmallUndefined?: number | undefined;
+  inventoryOtherThings?: string | undefined;
+  inventoryPossessions?: { checked: boolean; text: string; weight: 1 | 2 }[] | undefined;
+  background?: string | undefined;
+  backgroundChoices?: string[] | undefined;
+  backgroundFreeText?: Record<string, string> | undefined;
+  backgroundUses?: Record<string, number> | undefined;
+  instinct?: string | undefined;
+  instinctCustom?: string | undefined;
+  appearance?: Record<string, string> | undefined;
+  appearanceCustom?: string | undefined;
+  placeOfOrigin?: string | undefined;
+  statStr?: string | undefined;
+  statDex?: string | undefined;
+  statInt?: string | undefined;
+  statWis?: string | undefined;
+  statCon?: string | undefined;
+  statCha?: string | undefined;
+  debilityWeakened?: boolean | undefined;
+  debilityDazed?: boolean | undefined;
+  debilityMiserable?: boolean | undefined;
   // Set by a consequence's permanentDebility action: the matching debility box is force-checked and
   // disabled in Stats while marked. Cleared (and the debility unmarked) when the consequence is unchecked.
-  debilityWeakenedLocked?: boolean;
-  debilityDazedLocked?: boolean;
-  debilityMiserableLocked?: boolean;
-  statHp?: string;
-  statArmor?: string;
-  statXp?: string;
-  statLevel?: string;
-  typeMoves?: Record<string, boolean>;
-  typeMoveUses?: Record<string, number>;
-  typeMoveUses2?: Record<string, number>;
-  typeMoveTakes?: Record<string, number>;
-  typeMoveCheckList?: Record<string, Record<string, boolean>>;
-  typeMoveCheckListLevels?: Record<string, Record<string, number>>;
-  typeMoveTakeNotes?: Record<string, string>;
+  debilityWeakenedLocked?: boolean | undefined;
+  debilityDazedLocked?: boolean | undefined;
+  debilityMiserableLocked?: boolean | undefined;
+  statHp?: string | undefined;
+  statArmor?: string | undefined;
+  statXp?: string | undefined;
+  statLevel?: string | undefined;
+  typeMoves?: Record<string, boolean> | undefined;
+  typeMoveUses?: Record<string, number> | undefined;
+  typeMoveUses2?: Record<string, number> | undefined;
+  typeMoveTakes?: Record<string, number> | undefined;
+  typeMoveCheckList?: Record<string, Record<string, boolean>> | undefined;
+  typeMoveCheckListLevels?: Record<string, Record<string, number>> | undefined;
+  typeMoveTakeNotes?: Record<string, string> | undefined;
   // Player-authored moves, shown in the Custom Moves collapse. `text` is inline-markdown prose.
-  customMoves?: { id: string; name: string; text: string }[];
-  specialPossessions?: Record<string, boolean>;
-  specialPossessionUses?: Record<string, number>;
-  specialPossessionCustom?: string;
-  sacredPouchStock?: number;
-  herbGardenStock?: number;
-  introductionQuestions?: Record<string, boolean>;
-  introductionAnswers?: Record<string, string>;
-  inserts?: string[];
-  playbookFeatures?: PlaybookFeatures;
-  arcanaMinor?: ArcanaMinorEntry[];
-  arcanaMajor?: ArcanaMajorEntry[];
+  customMoves?: { id: string; name: string; text: string }[] | undefined;
+  specialPossessions?: Record<string, boolean> | undefined;
+  specialPossessionUses?: Record<string, number> | undefined;
+  specialPossessionCustom?: string | undefined;
+  sacredPouchStock?: number | undefined;
+  herbGardenStock?: number | undefined;
+  introductionQuestions?: Record<string, boolean> | undefined;
+  introductionAnswers?: Record<string, string> | undefined;
+  inserts?: string[] | undefined;
+  playbookFeatures?: PlaybookFeatures | undefined;
+  arcanaMinor?: ArcanaMinorEntry[] | undefined;
+  arcanaMajor?: ArcanaMajorEntry[] | undefined;
   // Explicit deletion sentinel for updateCharacterData's playbookFeatures merge: keys
   // named here are deleted from the merged result even though the merge is additive.
   // Omitting a key from playbookFeatures is NOT deletion — the freshly-read doc's value
   // for that key survives the spread and reappears.
-  deleteFeatureKeys?: (keyof PlaybookFeatures)[];
+  deleteFeatureKeys?: (keyof PlaybookFeatures)[] | undefined;
   // Explicit deletion sentinels for updateCharacterData's id-keyed arcana merge: an id
   // named here is removed from the merged array even though the merge is additive.
   // Omitting an entry from arcanaMinor/arcanaMajor is NOT deletion — the freshly-read
   // doc's entry for that id survives the merge and reappears.
-  removedArcanaMinorIds?: string[];
-  removedArcanaMajorIds?: string[];
+  removedArcanaMinorIds?: string[] | undefined;
+  removedArcanaMajorIds?: string[] | undefined;
 }
 
 export interface PlaybookSectionProps {
@@ -280,7 +280,7 @@ export interface Character {
   name: string;
   playbook: PlaybookType;
   level: number;
-  data?: CharacterData;
+  data?: CharacterData | undefined;
 }
 
 // Numeric sheet fields that change by a delta, read-modify-written in one transaction so concurrent edits add up.

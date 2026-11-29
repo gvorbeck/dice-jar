@@ -10,12 +10,12 @@ import { ArcanaTrackerRow } from './ArcanaTrackerRow';
 interface MinorArcanaCardProps {
   arcanum: MinorArcanum;
   requirementsChecked: Record<string, boolean>;
-  marksValue?: number;
-  trackerValue?: number;
-  statusChecks?: Record<string, boolean>;
-  followerHp?: number[];
-  followerLoyalty?: number;
-  notes?: string;
+  marksValue?: number | undefined;
+  trackerValue?: number | undefined;
+  statusChecks?: Record<string, boolean> | undefined;
+  followerHp?: number[] | undefined;
+  followerLoyalty?: number | undefined;
+  notes?: string | undefined;
   onToggleRequirement: (key: string, checked: boolean) => void;
   onMarksChange: (value: number) => void;
   onTrackerChange: (value: number) => void;

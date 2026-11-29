@@ -11,7 +11,7 @@ const handleNumberWheel = (e: React.WheelEvent<HTMLInputElement>) => e.currentTa
 
 interface StatBoxProps {
   label: string;
-  note?: string;
+  note?: string | undefined;
   value: string;
   ariaLabel: string;
   onChange: (value: string) => void;

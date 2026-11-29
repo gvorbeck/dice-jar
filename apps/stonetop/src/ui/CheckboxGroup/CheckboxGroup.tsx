@@ -9,12 +9,12 @@ interface CheckboxGroupProps {
   items: CheckboxGroupItem[] | string[];
   checked: Record<string, boolean>;
   onChange: (id: string, checked: boolean) => void;
-  label?: string;
+  label?: string | undefined;
   pickNote?: string;
-  max?: number;
+  max?: number | undefined;
   disabled?: boolean;
   columns?: 1 | 2 | 4 | 6 | 'responsive-2-4-6';
-  itemGap?: 'sm' | 'md' | 'lg';
+  itemGap?: 'sm' | 'md' | 'lg' | undefined;
 }
 
 const normalizeItems = (items: CheckboxGroupItem[] | string[]): CheckboxGroupItem[] =>

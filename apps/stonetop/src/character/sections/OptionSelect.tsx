@@ -16,22 +16,22 @@ export const toCustomSentinel = (v: string | undefined) => (v === 'custom' ? CUS
 
 export interface OptionSelectProps {
   // `name` attribute shared by the radios, so they form one group.
-  name?: string;
-  title?: string;
-  header?: ReactNode;
-  instruction?: ReactNode;
-  options?: RadioOption[];
+  name?: string | undefined;
+  title?: string | undefined;
+  header?: ReactNode | undefined;
+  instruction?: ReactNode | undefined;
+  options?: RadioOption[] | undefined;
   // Controlled by a value pair rather than a CharacterData slice: most callers
   // store their selection in playbookFeatures under their own key names, and
   // used to fake a CharacterData object just to get the value in here.
-  value?: string;
-  customValue?: string;
+  value?: string | undefined;
+  customValue?: string | undefined;
   // Always receives both halves — picking an option clears the custom text,
   // and editing the custom text implies the Custom… option is selected.
-  onChange?: (value: string, customValue: string) => Promise<void> | void;
-  overrideNote?: string;
-  chooseNote?: string;
-  noCustom?: boolean;
+  onChange?: ((value: string, customValue: string) => Promise<void> | void) | undefined;
+  overrideNote?: string | undefined;
+  chooseNote?: string | undefined;
+  noCustom?: boolean | undefined;
 }
 
 const syncTextareaHeight = (el: HTMLTextAreaElement) => {

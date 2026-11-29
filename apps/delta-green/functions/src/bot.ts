@@ -32,7 +32,7 @@ interface Option {
   type: number;
   value?: string | number;
   focused?: boolean;
-  options?: Option[];
+  options?: Option[] | undefined;
 }
 export interface Interaction {
   type: number; // 1 ping, 2 command, 3 button, 4 autocomplete

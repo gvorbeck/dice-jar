@@ -60,7 +60,7 @@ export interface GameLink {
   /** Why the last save failed, or '' when saved. */
   failed: string;
   /** A SAN loss the Discord bot is holding for this Agent's player. */
-  held?: HeldSan;
+  held?: HeldSan | undefined;
   back: () => void;
   onChange: (l: Live) => void;
   /** Someone else's saved change to merge in (see pages/Agent.tsx). */

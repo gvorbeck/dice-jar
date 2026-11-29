@@ -11,15 +11,15 @@ interface ConsequenceRowProps {
   checkedMarks: boolean[];
   // Number of mark boxes, overriding the count parsed from the text's ◻-glyph prefix. Used by back
   // consequences, which carry an explicit `checkboxes` count instead of glyphs.
-  markCount?: number;
+  markCount?: number | undefined;
   // Locks the mark boxes — e.g. a child consequence whose parent isn't marked yet.
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   onToggle: (id: string, checked: boolean) => void;
   // A "hold up to max" dot tracker shown after the prose (e.g. Sustenance), interactive only while the
   // consequence's first box is marked.
-  tracker?: { label: string; max: number };
-  trackerValue?: number;
-  onTrackerChange?: (id: string, value: number) => void;
+  tracker?: { label: string; max: number } | undefined;
+  trackerValue?: number | undefined;
+  onTrackerChange?: ((id: string, value: number) => void) | undefined;
 }
 
 // Not memoized: each card renders only a handful of consequences and they change rarely, so the

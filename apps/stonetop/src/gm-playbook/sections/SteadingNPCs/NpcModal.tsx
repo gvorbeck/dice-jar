@@ -12,7 +12,7 @@ interface NpcModalProps {
   open: boolean;
   onClose: () => void;
   onSave: (form: NpcFormState) => void;
-  initial?: NpcFormState;
+  initial?: NpcFormState | undefined;
   title: string;
   relationshipGroups: DropdownGroup<RelTarget>[];
 }

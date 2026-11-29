@@ -39,7 +39,7 @@ const Checkbox = forwardRef<HTMLLabelElement, CheckboxProps>(
       defaultChecked = false,
       checked,
       onCheckedChange,
-      disabled,
+      disabled = false,
       size = 'md',
       helperText,
       indeterminate = false,
@@ -59,12 +59,11 @@ const Checkbox = forwardRef<HTMLLabelElement, CheckboxProps>(
         <AriaCheckbox
           ref={ref}
           id={checkboxId}
-          isSelected={checked}
-          defaultSelected={checked === undefined ? defaultChecked : undefined}
+          {...(checked === undefined ? { defaultSelected: defaultChecked } : { isSelected: checked })}
           isIndeterminate={indeterminate}
-          onChange={onCheckedChange}
+          {...(onCheckedChange && { onChange: onCheckedChange })}
           isDisabled={disabled}
-          aria-describedby={cn(ariaDescribedBy, helperTextId) || undefined}
+          {...((ariaDescribedBy || helperTextId) && { 'aria-describedby': cn(ariaDescribedBy, helperTextId) })}
           className="checkbox-row"
           {...props}
         >

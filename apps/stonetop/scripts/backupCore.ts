@@ -12,7 +12,7 @@ const READ_AT_ONCE = 10;
  */
 export const backupGames = async (
   db: Firestore,
-  options: { only?: string[]; onProgress?: (done: number, total: number) => void } = {},
+  options: { only?: string[] | undefined; onProgress?: (done: number, total: number) => void } = {},
 ): Promise<Record<string, Raw>> => {
   const refs = options.only ? options.only.map((id) => db.collection('games').doc(id)) : await db.collection('games').listDocuments();
   const data: Record<string, Raw> = {};

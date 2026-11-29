@@ -181,11 +181,11 @@ const REQUIRED_STAT_KEYS: (keyof StatsState)[] = [
 ];
 
 interface StatsProps {
-  data?: CharacterData;
+  data?: CharacterData | undefined;
   onSave?: (data: Partial<CharacterData>) => Promise<void>;
   hpMax?: number;
   damage?: string;
-  scoreInstruction?: string;
+  scoreInstruction?: string | undefined;
 }
 
 export const Stats = ({ data, onSave, hpMax, damage = 'd6', scoreInstruction = DEFAULT_SCORE_INSTRUCTION }: StatsProps = {}) => {

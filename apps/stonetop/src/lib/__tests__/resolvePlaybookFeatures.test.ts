@@ -20,7 +20,7 @@ describe('resolvePlaybookFeatures', () => {
         foxTallTales: { tale1: true },
         crewIndividuals: [{ name: 'Mira', tag: 'scout', traits: 'brave' }],
         revenantInstinct: null as never,
-        ghostInstinct: undefined,
+        ghostInstinct: undefined as never,
       },
     });
     expect(result.sacredPouchTrait).toBe('iron');

@@ -10,8 +10,8 @@ export interface ProfessionDef {
   bonds: number;
   stats: string[]; // recommended (≥10)
   fixed: string[];
-  choose?: { n: number; from: string[] };
-  agency?: string;
+  choose?: { n: number; from: string[] } | undefined;
+  agency?: string | undefined;
 }
 
 const p = (

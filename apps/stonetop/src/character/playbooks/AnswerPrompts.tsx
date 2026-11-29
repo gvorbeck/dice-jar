@@ -9,7 +9,7 @@ interface AnswerPromptsProps {
   prompts: AnswerPrompt[];
   answers: Record<string, string>;
   onAnswer: (key: string, value: string) => void;
-  onFlush?: () => void;
+  onFlush?: (() => void) | undefined;
 }
 
 export const AnswerPrompts = ({ prompts, answers, onAnswer, onFlush }: AnswerPromptsProps) => (

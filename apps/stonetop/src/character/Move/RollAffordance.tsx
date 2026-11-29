@@ -16,7 +16,7 @@ export interface RollReport {
   stat: RollStat;
   // The non-stat resource this rolled against, when there was one — the log has no other way to say
   // what the modifier stood for.
-  resource?: string;
+  resource?: string | undefined;
   dice: number[];
   dropped: number | null;
   mod: number;
@@ -31,7 +31,7 @@ export interface StatOption {
   stat: RollStat;
   mod: number;
   debilityDisadvantage: boolean;
-  resource?: string;
+  resource?: string | undefined;
 }
 
 interface RollAffordanceProps {
@@ -42,7 +42,7 @@ interface RollAffordanceProps {
   debilityDisadvantage: boolean;
   // Set when the move rolls against something the sheet can't read (+Favor, +Fortunes, +STAT, …). The
   // roll starts at 0 and the player dials the value in on the adjustment stepper.
-  resource?: string;
+  resource?: string | undefined;
   // Multi-stat moves: one entry per rollable stat. When present (length > 1), the trigger area renders
   // a row of per-stat buttons instead of a single trigger.
   statOptions?: StatOption[];

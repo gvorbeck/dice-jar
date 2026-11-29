@@ -58,12 +58,12 @@ describe('useSkillDataByClass', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const thief = allClasses.find((c) => c.id === 'thief')!;
     const saved = thief.skills;
-    thief.skills = undefined;
+    delete thief.skills;
     try {
       expect(run([hero()])).toEqual([{ classId: 'thief', displayName: 'Thief Skills', skills: [] }]);
       expect(warn).toHaveBeenCalledWith('Missing skills data for class: thief');
     } finally {
-      thief.skills = saved;
+      if (saved) thief.skills = saved;
     }
   });
 });

@@ -12,7 +12,7 @@ interface StatBoxProps {
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
   ariaLabel: string;
   /** Renders static text instead of an editable input */
-  staticValue?: string;
+  staticValue?: string | undefined;
   /** Compact 64×52 variant (used inside FollowerCard) */
   compact?: boolean;
   /** Applied to the outer wrapper div */

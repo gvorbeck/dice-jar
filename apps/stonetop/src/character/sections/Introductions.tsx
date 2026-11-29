@@ -7,8 +7,8 @@ import { PlaybookSection } from '@/playbook/PlaybookSection';
 import type { CharacterData, IntroductionsConfig } from '@/model';
 
 interface IntroductionsProps {
-  config?: IntroductionsConfig;
-  data?: CharacterData;
+  config?: IntroductionsConfig | undefined;
+  data?: CharacterData | undefined;
   onSave?: (data: Partial<CharacterData>) => Promise<void>;
 }
 

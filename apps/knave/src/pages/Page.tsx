@@ -4,7 +4,7 @@ import { DiceJarCredit, SkipLink, useFocusMain } from '@dice-jar/browser';
 import { useSiteTitle } from '@/lib/useSiteTitle';
 
 /** Skip link, header, <main> and footer shared by every page. */
-export const Page = ({ title, wide, children }: { title?: string; wide?: boolean; children: ReactNode }) => {
+export const Page = ({ title, wide, children }: { title?: string | undefined; wide?: boolean; children: ReactNode }) => {
   useSiteTitle(title);
   useFocusMain();
   return (

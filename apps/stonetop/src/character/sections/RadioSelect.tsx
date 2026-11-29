@@ -4,18 +4,18 @@ import { OptionSelect } from './OptionSelect';
 import type { CharacterData, RadioOption } from '@/model';
 
 interface RadioSelectProps {
-  playbookKey?: string;
-  title?: string;
-  header?: ReactNode;
-  instruction?: ReactNode;
-  options?: RadioOption[];
-  data?: CharacterData;
-  onSave?: (data: Partial<CharacterData>) => Promise<void>;
-  overrideNote?: string;
-  chooseNote?: string;
-  dataKey?: keyof CharacterData;
-  customKey?: keyof CharacterData;
-  noCustom?: boolean;
+  playbookKey?: string | undefined;
+  title?: string | undefined;
+  header?: ReactNode | undefined;
+  instruction?: ReactNode | undefined;
+  options?: RadioOption[] | undefined;
+  data?: CharacterData | undefined;
+  onSave?: ((data: Partial<CharacterData>) => Promise<void>) | undefined;
+  overrideNote?: string | undefined;
+  chooseNote?: string | undefined;
+  dataKey?: keyof CharacterData | undefined;
+  customKey?: keyof CharacterData | undefined;
+  noCustom?: boolean | undefined;
 }
 
 /**
