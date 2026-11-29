@@ -7,7 +7,7 @@ const DEFAULT_WARN_TEXT = 'This section has unresolved choices — select an opt
 interface PlaybookSectionProps {
   title: string;
   choose?: number;
-  chooseNote?: string;
+  chooseNote?: string | undefined;
   warn?: boolean;
   warnText?: string;
   collapsible?: boolean;
@@ -15,7 +15,7 @@ interface PlaybookSectionProps {
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
   forceChildren?: boolean;
-  overrideNote?: string;
+  overrideNote?: string | undefined;
   children?: React.ReactNode;
 }
 

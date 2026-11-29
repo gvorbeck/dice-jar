@@ -16,11 +16,11 @@ const stopPropagation = (e: React.MouseEvent) => e.stopPropagation();
 type ChooseOverride = { count: number; note?: string };
 
 interface SpecialPossessionsProps {
-  config?: PlaybookSpecialPossessions;
-  data?: CharacterData;
+  config?: PlaybookSpecialPossessions | undefined;
+  data?: CharacterData | undefined;
   onSave?: (data: Partial<CharacterData>) => Promise<void>;
   level?: number;
-  chooseOverride?: ChooseOverride;
+  chooseOverride?: ChooseOverride | undefined;
 }
 
 const subItemKey = (possessionId: string, item: PossessionSubItem, idx: number): string => {

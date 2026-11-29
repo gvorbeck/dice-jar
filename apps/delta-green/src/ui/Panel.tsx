@@ -11,11 +11,23 @@ interface Line {
 /** A row is its first line plus any lines under it (bonds, disorders, notes), all above one dotted rule. */
 export interface Row extends Line {
   key: string;
-  lines?: Line[];
+  lines?: Line[] | undefined;
 }
 
 /** Every Handler box: a titled window with a page reference and a list of rows. `scroll` caps its height. */
-export function Panel({ title, page, rows, scroll, sub }: { title: string; page: string; rows: Row[]; scroll?: boolean; sub?: boolean }) {
+export function Panel({
+  title,
+  page,
+  rows,
+  scroll,
+  sub,
+}: {
+  title: string;
+  page: string;
+  rows: Row[];
+  scroll?: boolean;
+  sub?: boolean | undefined;
+}) {
   const list = (
     <ul className="plain-list panel-rows">
       {rows.map((r) => (

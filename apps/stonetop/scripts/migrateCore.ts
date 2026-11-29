@@ -24,7 +24,11 @@ const stored = (snap: QuerySnapshot): Stored[] => snap.docs.map((d) => ({ id: d.
  * Moves one game to subcollections. `expected` is the game as the backup holds it: a game that has changed since is left
  * alone, so the backup is always exactly what a restore would need. With `dryRun` nothing is written.
  */
-export const migrateGame = async (db: Firestore, id: string, options: { expected?: Raw; dryRun?: boolean } = {}): Promise<Outcome> => {
+export const migrateGame = async (
+  db: Firestore,
+  id: string,
+  options: { expected?: Raw | undefined; dryRun?: boolean } = {},
+): Promise<Outcome> => {
   const ref = db.collection('games').doc(id);
   let written: SplitGame | undefined; // what the committed attempt of the transaction wrote
   const outcome = await db.runTransaction(async (tx): Promise<Outcome> => {
@@ -110,10 +114,10 @@ export interface RunOptions {
   /** Without it nothing is written. */
   write: boolean;
   /** The backup, `{ id: document }`. Required to write: a game not in it, or changed since, is left alone. */
-  backup?: Record<string, Raw>;
-  only?: string[];
+  backup?: Record<string, Raw> | undefined;
+  only?: string[] | undefined;
   /** Stop after this many games have moved (or would). */
-  limit?: number;
+  limit?: number | undefined;
   /** Called after each game, so a long run can show that it is moving. */
   onProgress?: (done: number, total: number, outcome: Outcome) => void;
 }

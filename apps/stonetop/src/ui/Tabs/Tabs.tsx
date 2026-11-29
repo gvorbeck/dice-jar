@@ -10,7 +10,7 @@ interface Tab {
   content: ReactNode;
   badge?: ReactNode;
   badgeTooltip?: string;
-  onRemove?: () => void;
+  onRemove?: (() => void) | undefined;
   removeTooltip?: string;
 }
 
@@ -21,7 +21,7 @@ interface TabsProps {
   onActiveChange?: (index: number) => void;
   className?: string;
   'aria-label': string;
-  onAdd?: () => void;
+  onAdd?: (() => void) | undefined;
 }
 
 export const tabBadgeClass = 'tabs-tab-badge';
@@ -70,7 +70,7 @@ const TabButton = ({
   onActivate: (index: number) => void;
   onKeyDown: (e: KeyboardEvent<HTMLDivElement>, index: number) => void;
   tabRefs: React.MutableRefObject<(HTMLDivElement | null)[]>;
-  onRemove?: () => void;
+  onRemove?: (() => void) | undefined;
 }) => {
   const collectTabNode = useCallback(
     (el: HTMLElement | null) => {

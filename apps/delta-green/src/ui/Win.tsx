@@ -9,7 +9,7 @@ interface WinProps {
   children: ReactNode;
   headingRef?: Ref<HTMLHeadingElement>;
   collapsible?: boolean;
-  sub?: boolean;
+  sub?: boolean | undefined;
 }
 
 /** `collapsible`: the body starts hidden and the title toggles it. `sub`: an h3, for a window inside another. */

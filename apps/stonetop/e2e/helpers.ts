@@ -15,11 +15,15 @@ export const freshPage = async (browser: Browser) => {
 
 /** Creates a game from the home page and returns its ID. Ends on the game page. */
 export const createGame = async (page: Page) => {
+  // The ID dialog used to open in the page's first render, making the header inert before React Aria checked its buttons.
+  const focusWarnings: string[] = [];
+  page.on('console', (m) => m.text().includes('<Focusable>') && focusWarnings.push(m.text()));
   await page.goto('/');
   await page.getByRole('button', { name: 'Create Game' }).click();
   await page.waitForURL(/\/game\/[^/]+$/);
   await page.getByRole('button', { name: 'Got it' }).click(); // the new-game ID dialog
   await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible();
+  expect(focusWarnings).toEqual([]);
   return new URL(page.url()).pathname.split('/').pop()!;
 };
 

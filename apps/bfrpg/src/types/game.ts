@@ -1,3 +1,5 @@
+import type { Equipment } from './equipment';
+
 export interface GameCombatant {
   ac: number;
   avatar?: string;
@@ -47,12 +49,8 @@ export interface CombatCharacterData {
   id: string;
   name: string;
   avatar?: string;
-  equipment?: Array<{
-    name: string;
-    wearing?: boolean;
-    AC?: number;
-    [key: string]: unknown;
-  }>;
+  race?: string;
+  equipment?: Equipment[];
   abilities?: {
     dexterity?: {
       value: number;
@@ -62,7 +60,6 @@ export interface CombatCharacterData {
   hp?: { current?: number; max?: number } | number;
   currentHp?: number;
   maxHp?: number;
-  [key: string]: unknown;
 }
 
 export interface CombatantHP {

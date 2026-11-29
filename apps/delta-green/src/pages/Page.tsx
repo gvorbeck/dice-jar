@@ -6,10 +6,10 @@ import { MenuBar } from '@/ui/MenuBar';
 import { Win } from '@/ui/Win';
 
 interface PageProps {
-  title?: string;
+  title?: string | undefined;
   /** Replaces the default screen-reader-only <h1> (the title). */
   heading?: ReactNode;
-  subtitle?: string;
+  subtitle?: string | undefined;
   /** The page's own menu bar items, aligned right. */
   actions?: ReactNode;
   /** Status bar items before the legal line. */

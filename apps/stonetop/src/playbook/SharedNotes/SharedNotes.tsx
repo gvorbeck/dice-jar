@@ -16,7 +16,7 @@ interface SharedNotesProps {
   html: string | undefined;
   lock: NotesLock | undefined;
   actions: NotesActions;
-  warning?: string;
+  warning?: string | undefined;
 }
 
 // Full-width shared notes for the bottom of a playbook page. One tab types at a time; see useNotesLock.

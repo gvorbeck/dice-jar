@@ -39,8 +39,8 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         isDisabled={disabled ?? false}
         isPending={loading}
-        aria-label={ariaLabel}
-        onPress={onClick}
+        {...(ariaLabel && { 'aria-label': ariaLabel })}
+        {...(onClick && { onPress: onClick })}
         className={cn('btn', `btn-${variant}`, `btn-${size}`, className)}
         // RAC filters title out of the DOM props, so render it back on
         render={(domProps) => <button {...domProps} title={title} />}

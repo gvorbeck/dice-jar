@@ -31,7 +31,7 @@ interface RightControlState {
 interface BodyCheckState {
   checked: Record<string, boolean>;
   onChange: (itemId: string, checked: boolean) => void;
-  forcedIds?: string[];
+  forcedIds?: string[] | undefined;
 }
 
 // Persistent state for a `tracked` body block (per-level checklist).
@@ -39,7 +39,7 @@ interface BodyLevelState {
   levels: Record<string, number>;
   onChange: (itemId: string, level: number | null) => void;
   currentLevel: number;
-  forcedIds?: string[];
+  forcedIds?: string[] | undefined;
 }
 
 const TakeNotesField = ({
@@ -102,23 +102,23 @@ interface MoveProps {
   move: MoveDefinition;
   // Number of left boxes incl. the select box. Defaults to move.leftControl, then 1 when selection
   // is supplied. When neither selection nor leftControl is present the move is display-only.
-  leftControl?: number;
+  leftControl?: number | undefined;
   // First box pre-checked + readOnly (granted starting move).
-  defaultChecked?: boolean;
-  selection?: LeftControlState;
-  rightControl?: RightControlSpec[];
+  defaultChecked?: boolean | undefined;
+  selection?: LeftControlState | undefined;
+  rightControl?: RightControlSpec[] | undefined;
   // Index-aligned with rightControl. At most two slots persist (typeMoveUses / typeMoveUses2).
-  rightControlState?: RightControlState[];
-  bodyCheck?: BodyCheckState;
-  bodyLevel?: BodyLevelState;
+  rightControlState?: RightControlState[] | undefined;
+  bodyCheck?: BodyCheckState | undefined;
+  bodyLevel?: BodyLevelState | undefined;
   // Fully-formed lock reasons (e.g. "Requires Level 6+, Veteran Crew" or "Conflicts with Ambush"),
   // rendered italic and comma-joined. The parent drops met requirements before passing them.
-  requirement?: string[];
-  citation?: string;
-  headerAction?: ReactNode;
+  requirement?: string[] | undefined;
+  citation?: string | undefined;
+  headerAction?: ReactNode | undefined;
   // Cross-playbook move picker: Firestore value + save callback for the debounced textarea.
-  takeNoteValue?: string;
-  onTakeNoteSave?: (value: string) => Promise<void>;
+  takeNoteValue?: string | undefined;
+  onTakeNoteSave?: ((value: string) => Promise<void>) | undefined;
 }
 
 // Private to Move; maps 1:1 to the left-box group. Flat props are intentional — grouping would only

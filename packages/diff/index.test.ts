@@ -23,6 +23,12 @@ describe('diffPaths', () => {
     expect(diffPaths(null, { hp: 1 }, ['live'])).toEqual([[['live'], { hp: 1 }]]);
     expect(diffPaths(undefined, { hp: 1 })).toEqual([[[], { hp: 1 }]]);
   });
+  it('drops undefined keys inside a value written whole, which Firestore rejects', () => {
+    const [[, value]] = diffPaths({ npcs: [] }, { npcs: [{ id: 'a', pronouns: undefined, tags: [{ x: undefined }] }] }) as [
+      [string[], unknown],
+    ];
+    expect(value).toStrictEqual([{ id: 'a', tags: [{}] }]);
+  });
 });
 
 describe('setDelta', () => {

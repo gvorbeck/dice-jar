@@ -60,7 +60,7 @@ interface RelationshipGraphProps {
   game: GameSession;
   // The relationship filter shared with the NPC editors. When set, the graph
   // focuses on that node's ego network.
-  focusId?: string;
+  focusId?: string | undefined;
 }
 
 interface DragState {

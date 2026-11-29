@@ -3,11 +3,11 @@ import { cn } from '@dice-jar/cn';
 import { Text } from '../Text/Text';
 
 interface BaseProps {
-  label?: string;
-  note?: string;
-  id?: string;
-  error?: string;
-  className?: string;
+  label?: string | undefined;
+  note?: string | undefined;
+  id?: string | undefined;
+  error?: string | undefined;
+  className?: string | undefined;
 }
 
 type InputProps = BaseProps & { multiline?: false } & InputHTMLAttributes<HTMLInputElement>;

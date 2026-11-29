@@ -20,7 +20,7 @@ export type Up = (fn: (draft: Character) => void) => void;
 export const Btn = ({
   children,
   onPress,
-  disabled,
+  disabled = false,
   className,
   label,
 }: {
@@ -30,7 +30,7 @@ export const Btn = ({
   className?: string;
   label?: string;
 }) => (
-  <Button className={cn('btn', className)} onPress={onPress} isDisabled={disabled} aria-label={label}>
+  <Button className={cn('btn', className)} onPress={onPress} isDisabled={disabled} {...(label && { 'aria-label': label })}>
     {children}
   </Button>
 );
@@ -115,7 +115,7 @@ export const DetailFields = ({ c, up }: { c: Character; up: Up }) => (
 export const Check = ({
   selected,
   onChange,
-  disabled,
+  disabled = false,
   children,
 }: {
   selected: boolean;

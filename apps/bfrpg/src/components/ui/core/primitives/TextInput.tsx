@@ -129,11 +129,11 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
           onFocus={handleFocus}
           onKeyDown={handleKeyDown}
           maxLength={maxLength}
-          placeholder={placeholder}
+          {...(placeholder && { placeholder })}
           disabled={disabled}
           required={required}
-          aria-label={ariaLabel}
-          aria-describedby={ariaDescribedBy}
+          {...(ariaLabel && { 'aria-label': ariaLabel })}
+          {...(ariaDescribedBy && { 'aria-describedby': ariaDescribedBy })}
           aria-invalid={error || (maxLength !== undefined && inputValue.length > maxLength)}
           className={inputClasses}
           {...props}

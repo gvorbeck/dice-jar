@@ -52,8 +52,8 @@ export const Text = ({
   label: string;
   value: string;
   onChange: (v: string) => void;
-  area?: boolean;
-  onRoll?: () => void;
+  area?: boolean | undefined;
+  onRoll?: (() => void) | undefined;
   max?: number;
 }) => (
   <TextField className="field" value={value} onChange={onChange} maxLength={max}>
@@ -91,7 +91,7 @@ export const Num = ({
 export const Btn = ({
   children,
   onPress,
-  disabled,
+  disabled = false,
   className,
   label,
 }: {
@@ -101,7 +101,7 @@ export const Btn = ({
   className?: string;
   label?: string;
 }) => (
-  <Button className={cn('btn', className)} onPress={onPress} isDisabled={disabled} aria-label={label}>
+  <Button className={cn('btn', className)} onPress={onPress} isDisabled={disabled} {...(label && { 'aria-label': label })}>
     {children}
   </Button>
 );
@@ -249,7 +249,7 @@ export function Select({
   );
 }
 
-export const Choice = ({ value, children, disabled }: { value: string; children: ReactNode; disabled?: boolean }) => (
+export const Choice = ({ value, children, disabled = false }: { value: string; children: ReactNode; disabled?: boolean }) => (
   <Radio className="choice radio" value={value} isDisabled={disabled}>
     <span className="mark" />
     {children}
@@ -261,7 +261,7 @@ export const Pick = ({
   selected,
   onChange,
   children,
-  disabled,
+  disabled = false,
 }: {
   id: string;
   selected: boolean;
@@ -307,7 +307,7 @@ export const TypeInput = ({
       inputValue={value}
       onInputChange={onChange}
       defaultItems={items}
-      defaultFilter={complete ? () => true : undefined}
+      {...(complete && { defaultFilter: () => true })}
       className={inline ? 'combo inline' : 'combo'}
     >
       <ClickInput />

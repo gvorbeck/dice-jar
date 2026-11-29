@@ -5,9 +5,9 @@ import { SkipLink } from '@dice-jar/browser';
 const TITLE = 'YOURCODENA.ME';
 
 interface Props {
-  subtitle?: string;
+  subtitle?: string | undefined;
   /** Called instead of following the logo home, for a page that must confirm leaving first. */
-  onHome?: () => void;
+  onHome?: (() => void) | undefined;
   children?: ReactNode;
 }
 

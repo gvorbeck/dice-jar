@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { parseMoveRoll } from '../parseMoveRoll';
 import type { MoveDefinition } from '@/model';
 
-const move = (body: MoveDefinition['body']): MoveDefinition => ({ id: 'm', name: 'M', body });
+const move = (body: MoveDefinition['body']): MoveDefinition => ({ id: 'm', name: 'M', ...(body && { body }) });
 
 describe('parseMoveRoll', () => {
   it('does not read "roll +2 instead of +1" (a follower rule, not a move roll) as a roll', () => {

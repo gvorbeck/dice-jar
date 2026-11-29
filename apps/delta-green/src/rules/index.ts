@@ -169,7 +169,7 @@ export function derived(c: Character) {
 // ---- Profession kits (pp. 20–26)
 export interface Alt {
   family: string;
-  type?: string;
+  type?: string | undefined;
   askType: boolean;
   rating: number;
 }
@@ -291,7 +291,7 @@ export type StepId = 'stats' | 'profession' | 'bonds' | 'details';
 export interface Issue {
   step: StepId;
   msg: string;
-  warn?: boolean;
+  warn?: boolean | undefined;
 }
 export const blocking = (issues: Issue[]) => issues.filter((i) => !i.warn);
 
