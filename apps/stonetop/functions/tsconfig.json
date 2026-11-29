@@ -1,0 +1,5 @@
+{
+  // Typecheck only: esbuild bundles (see package.json build). Everything else comes from the repo's base config.
+  "extends": "../../../tsconfig.base.json",
+  "include": ["src"]
+}

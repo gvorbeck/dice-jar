@@ -69,10 +69,10 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
-    include: ['src/**/*.test.{ts,tsx}', 'scripts/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/*.test.ts', 'functions/src/**/*.test.ts'],
     // `npm run test:coverage` fails if coverage drops below these. Raise them as tests are added; never lower them to make CI pass.
     coverage: {
-      include: ['src/**'],
+      include: ['src/**', 'functions/src/**'],
       exclude: ['**/*.tsx', 'src/test/**'],
       thresholds: { lines: 94, statements: 92, branches: 83, functions: 89 },
     },
