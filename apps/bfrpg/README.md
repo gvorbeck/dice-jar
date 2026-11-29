@@ -81,11 +81,13 @@ Open the app and use **Sign Up**. The emulators start empty and forget everythin
 # VITE_FIREBASE_STORAGE_BUCKET=your_storage_bucket
 # VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
 # VITE_FIREBASE_APP_ID=your_app_id
-# VITE_FIREBASE_MEASUREMENT_ID=your_measurement_id
+# VITE_APPCHECK_SITE_KEY=your_recaptcha_enterprise_key   (optional, see below)
 
 # Build for production
 npm run build
 ```
+
+`VITE_APPCHECK_SITE_KEY` is optional. If you set it, App Check starts up with reCAPTCHA Enterprise, but it does nothing until you also enable it in the Firebase console and enforce it for Firestore. Once it is enforced, `npm run dev` against production data needs a debug token: Firebase console → App Check → Apps → your web app → ⋮ → Manage debug tokens, then `VITE_APPCHECK_DEBUG_TOKEN` in `.env`. It's only used by the dev server, never in a build. The deploy reads the key from the `BFRPG_APPCHECK_SITE_KEY` secret.
 
 ## Development
 
