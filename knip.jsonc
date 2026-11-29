@@ -11,6 +11,8 @@
     "apps/bfrpg": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "scripts/*.ts", "src/data/sample*.ts", "vitest.rules.config.ts"] },
     "apps/knave": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
     "apps/knave/functions": { "entry": ["src/**/*.test.ts"] },
+    "apps/stonetop/functions": { "entry": ["src/**/*.test.ts"] },
+    "apps/bfrpg/functions": { "entry": ["src/**/*.test.ts"] },
     "apps/delta-green/functions": {
       "entry": ["src/webhookTest.ts", "src/registerCommands.ts", "src/**/*.test.ts"],
       "ignoreDependencies": ["zod"],

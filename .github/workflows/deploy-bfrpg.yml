@@ -7,8 +7,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read # the Functions check finds the last successful deploy
   checks: write # the hosting action reports through the job token
-# Two deploys at once could interleave rules and Hosting; the second waits.
+# Two deploys at once could interleave rules, Functions and Hosting; the second waits.
 concurrency:
   group: deploy-bfrpg
   cancel-in-progress: false
@@ -17,10 +18,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with: { persist-credentials: false }
+        with: { fetch-depth: 0, persist-credentials: false } # full history, so the Functions check below can diff against the previous deploy
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: '**/package-lock.json' }
       - run: npm ci
+      - run: npm ci --prefix apps/bfrpg/functions # esbuild for the Functions build, and the Functions deploy
       # The BFRPG_ prefix keeps these apart from delta-green's VITE_FIREBASE_* secrets in the same repository.
       - run: npm run build -w apps/bfrpg
         env:
@@ -42,6 +44,34 @@ jobs:
         run: |
           printf '%s' "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
           GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" npx --yes firebase-tools@15.34.1 deploy --only firestore:rules --project codex-quest
+          rm -f "$RUNNER_TEMP/sa.json"
+      # The one Function, the budget kill switch, imports only packages/budget, so only a change there or under functions/ redeploys it.
+      # It diffs against the last deploy that succeeded, not the previous push, so a failed Functions deploy is retried by the next run.
+      # Manual runs and runs with no successful deploy to compare with always deploy.
+      - name: Check whether Functions changed
+        id: functions
+        env:
+          EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BEFORE=$(gh run list --workflow deploy-bfrpg.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // empty') || BEFORE= # an API error falls back to deploying
+          if [ "$EVENT" != push ] || [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BEFORE" HEAD -- apps/bfrpg/functions packages/budget; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+      # Before Hosting, so a new build never calls a Function that isn't live yet. No --force: a Function missing from
+      # the code fails the deploy instead of being deleted. The service account needs the roles listed in the README.
+      - name: Deploy Functions
+        if: steps.functions.outputs.deploy == 'true'
+        working-directory: apps/bfrpg
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CODEX_QUEST }}
+        run: |
+          printf '%s' "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" npx --yes firebase-tools@15.34.1 deploy --only functions --project codex-quest --non-interactive
           rm -f "$RUNNER_TEMP/sa.json"
       - uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
         with:
