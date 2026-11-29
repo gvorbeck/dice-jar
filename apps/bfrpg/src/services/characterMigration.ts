@@ -1,9 +1,9 @@
 // Character migration service for handling legacy data formats
-import { EQUIPMENT_CATEGORIES, CURRENCY_TYPES } from '@/constants';
-import { normalizeCurrency } from '@/utils/currency';
-import type { Character } from '@/types';
+import { EQUIPMENT_CATEGORIES, CURRENCY_TYPES } from '../constants/index.ts';
+import { normalizeCurrency } from '../utils/currency.ts';
+import type { Character } from '../types/index.ts';
 
-import { SCHEMA_VERSION } from './documentSchemas';
+import { SCHEMA_VERSION } from './documentSchemas.ts';
 
 // Migration step versions - keep these for historical migration logic
 const VERSION_CUSTOM_CLASSES = 2.4; // Version when custom classes were refactored

@@ -60,14 +60,14 @@ describe('editCharacter writes only what changed', () => {
   it('removes a field with a delete, leaving its siblings', async () => {
     firestoreStore.set(PATH, stored({ data: { playbookFeatures: { sacredPouchTrait: 'sweet', sacredPouchIs: { a: 'x' } } } }));
     await edit((c) => patchCharacterData(c, { deleteFeatureKeys: ['sacredPouchTrait'] }));
-    expect(firestoreStore.get(PATH)!.data).toEqual({ playbookFeatures: { sacredPouchIs: { a: 'x' } } });
+    expect(firestoreStore.get(PATH)!['data']).toEqual({ playbookFeatures: { sacredPouchIs: { a: 'x' } } });
   });
 
   it('writes keys with dots in them as the exact steps they are, in one update with no overlapping paths', async () => {
     firestoreStore.set(PATH, stored({ data: { typeMoves: { 'a.b': true, ok: true } } }));
     await edit((c) => patchCharacterData(c, { typeMoves: { 'a.b': false, ok: false } }));
     expect(written()).toEqual([{ 'data.typeMoves.a.b': false, 'data.typeMoves.ok': false }]);
-    expect(firestoreStore.get(PATH)!.data).toEqual({ typeMoves: { 'a.b': false, ok: false } });
+    expect(firestoreStore.get(PATH)!['data']).toEqual({ typeMoves: { 'a.b': false, ok: false } });
   });
 });
 
@@ -87,7 +87,7 @@ describe('editCharacter and the connection', () => {
   it('builds on its own unconfirmed writes: two quick edits both land', async () => {
     await edit((c) => patchCharacterData(c, { statStr: '+2' }));
     await edit((c) => patchCharacterData(c, { statHp: '7' }));
-    expect(firestoreStore.get(PATH)!.data).toMatchObject({ statStr: '+2', statHp: '7' });
+    expect(firestoreStore.get(PATH)!['data']).toMatchObject({ statStr: '+2', statHp: '7' });
   });
 
   it('tells the caller when the server later refuses the write', async () => {
@@ -102,7 +102,7 @@ describe('editCharacter and the connection', () => {
     firestoreStore.set(PATH, stored({ data: { statStr: '+5', statHp: '4', typeMoves: { a: true } } })); // the other device
     vi.mocked(getDocFromCache).mockImplementationOnce(async () => ({ exists: () => true, data: () => stale }) as never);
     await edit((c) => patchCharacterData(c, { statHp: '9' }));
-    expect(firestoreStore.get(PATH)!.data).toMatchObject({ statStr: '+5', statHp: '9' });
+    expect(firestoreStore.get(PATH)!['data']).toMatchObject({ statStr: '+5', statHp: '9' });
   });
 });
 
@@ -117,7 +117,7 @@ describe('editCharacter repairs what the reader repairs', () => {
   it('drops a sheet key the reader no longer knows, so stray keys never pile up', async () => {
     firestoreStore.set(PATH, stored({ data: { statStr: '+1', garbage: 'x' } }));
     await edit((c) => patchCharacterData(c, { statHp: '5' }));
-    expect(firestoreStore.get(PATH)!.data).toEqual({ statStr: '+1', statHp: '5' });
+    expect(firestoreStore.get(PATH)!['data']).toEqual({ statStr: '+1', statHp: '5' });
   });
 
   it('leaves a field of the document this build does not know, and `order`, alone', async () => {

@@ -1,5 +1,5 @@
-import type { CHARACTER_CLASSES } from '@/constants';
-import type { Equipment } from './equipment';
+import type { CHARACTER_CLASSES } from '../constants/index.ts';
+import type { Equipment } from './equipment.ts';
 
 export interface AbilityScore {
   value: number;

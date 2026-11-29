@@ -1,7 +1,7 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { FieldPath, FieldValue } from 'firebase-admin/firestore';
 import { REMOVED } from '@dice-jar/diff';
-import { planMigration, sameData, type Kind } from '@/services/migrateDocuments';
+import { planMigration, sameData, type Kind } from '../src/services/migrateDocuments.ts';
 
 type Doc = Record<string, unknown>;
 export type Backup = Record<string, { data: Doc; created: number; updated: number }>;

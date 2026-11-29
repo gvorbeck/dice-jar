@@ -174,8 +174,8 @@ const GmPlaybookContent = ({ g, id, updateContent, updateField, logRoll, notesAc
       />
       <SharedNotes
         notesKey="gm"
-        html={g.notes?.gm}
-        lock={g.notesLocks?.gm}
+        html={g.notes?.['gm']}
+        lock={g.notesLocks?.['gm']}
         actions={notesActions}
         warning="Everyone in this game can see these notes. Keep secrets somewhere else."
       />

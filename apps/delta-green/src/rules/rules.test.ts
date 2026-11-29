@@ -74,8 +74,8 @@ describe('skills', () => {
     c.professionId = 'police-officer';
     c.bonus = ['Alertness', 'Alertness', 'Occult', '', '', '', '', ''];
     const s = Object.fromEntries(skillsOf(c).map((l) => [l.key, l.total]));
-    expect(s.Alertness).toBe(99); // 60 + 40 caps at 99; validate() flags >80
-    expect(s.Occult).toBe(30);
+    expect(s['Alertness']).toBe(99); // 60 + 40 caps at 99; validate() flags >80
+    expect(s['Occult']).toBe(30);
     expect(validate(c).some((i) => i.msg.includes('Alertness exceeds'))).toBe(true);
   });
 });

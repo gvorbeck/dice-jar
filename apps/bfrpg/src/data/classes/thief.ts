@@ -1,5 +1,5 @@
-import type { Class } from '@/types';
-import { CHARACTER_CLASSES } from '@/constants';
+import type { Class } from '../../types/index.ts';
+import { CHARACTER_CLASSES } from '../../constants/index.ts';
 
 export const thief: Class = {
   name: 'Thief',

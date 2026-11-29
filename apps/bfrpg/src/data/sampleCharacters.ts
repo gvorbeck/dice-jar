@@ -3,8 +3,8 @@
  * Provides rich demonstration data for contributors and demos
  */
 
-import type { Character } from '@/types';
-import { createEmptyCharacter } from '@/utils/character';
+import type { Character } from '../types/index.ts';
+import { createEmptyCharacter } from '../utils/character.ts';
 
 /**
  * Creates a sample character with the given race and class

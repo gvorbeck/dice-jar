@@ -19,10 +19,10 @@
     "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-bfrpg 'playwright test'",
     "check": "npm run lint && npm run typecheck && npm run knip && npm run test:coverage",
     "test:rules": "firebase emulators:exec --only firestore --project demo-bfrpg 'vitest run --config vitest.rules.config.ts'",
-    "backup": "vite build --ssr scripts/backup.ts --outDir .scripts --emptyOutDir --logLevel error && GOOGLE_APPLICATION_CREDENTIALS=./service-account.json node .scripts/backup.js",
-    "audit-backup": "vite build --ssr scripts/audit-backup.ts --outDir .scripts --emptyOutDir --logLevel error && node .scripts/audit-backup.js",
-    "migrate": "vite build --ssr scripts/migrate.ts --outDir .scripts --emptyOutDir --logLevel error && GOOGLE_APPLICATION_CREDENTIALS=./service-account.json node .scripts/migrate.js",
-    "rehearse-migration": "firebase emulators:exec --only firestore --project demo-bfrpg 'vite build --ssr scripts/rehearse-migration.ts --outDir .scripts --emptyOutDir --logLevel error && node .scripts/rehearse-migration.js'"
+    "backup": "GOOGLE_APPLICATION_CREDENTIALS=./service-account.json node scripts/backup.ts",
+    "audit-backup": "node scripts/audit-backup.ts",
+    "migrate": "GOOGLE_APPLICATION_CREDENTIALS=./service-account.json node scripts/migrate.ts",
+    "rehearse-migration": "firebase emulators:exec --only firestore --project demo-bfrpg 'node scripts/rehearse-migration.ts'"
   },
   "dependencies": {
     "@dice-jar/firebase": "*",

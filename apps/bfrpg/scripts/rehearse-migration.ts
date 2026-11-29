@@ -3,9 +3,9 @@
 import * as fs from 'fs';
 import { adminDb } from '@dice-jar/admin';
 import { migrateAll, planAll, type Backup } from './migrateRun.ts';
-import { sameData } from '@/services/migrateDocuments';
-import { getAllSampleCharacters } from '@/data/sampleCharacters';
-import { getAllSampleGames } from '@/data/sampleGames';
+import { sameData } from '../src/services/migrateDocuments.ts';
+import { getAllSampleCharacters } from '../src/data/sampleCharacters.ts';
+import { getAllSampleGames } from '../src/data/sampleGames.ts';
 
 if (!process.env['FIRESTORE_EMULATOR_HOST']) {
   console.error('Rehearsals run only in the emulator: use `npm run rehearse-migration`.');

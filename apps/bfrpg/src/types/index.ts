@@ -2,8 +2,8 @@
  * Barrel file for all TypeScript types
  *
  * This file re-exports all types from their respective modules,
- * allowing imports like: import { CurrencyKey, Character } from '@/types'
- * instead of: import { CurrencyKey } from '@/types/game'
+ * allowing imports like: import { CurrencyKey, Character } from './index.ts'
+ * instead of: import { CurrencyKey } from './game.ts'
  */
 
 // Character types
@@ -24,7 +24,7 @@ export type {
   SpellSystemType,
   RacialModificationInfo,
   HPGainResult,
-} from './character';
+} from './character.ts';
 
 // Game and currency types
 export type {
@@ -45,25 +45,25 @@ export type {
   UnguardedTreasureLevel,
   SkillTableRow,
   ClassSkillData,
-} from './game';
+} from './game.ts';
 
 // UI types
-export type { BaseButtonProps } from './ui';
+export type { BaseButtonProps } from './ui.ts';
 
 // Encounter types
-export type { EncounterType, CityType, DungeonLevel, WildernessType } from './encounters';
+export type { EncounterType, CityType, DungeonLevel, WildernessType } from './encounters.ts';
 
 // Configuration types
-export type { ServiceErrorOptions } from './config';
+export type { ServiceErrorOptions } from './config.ts';
 
 // Spell types
-export type { SpellWithCategory, SpellTypeInfo } from './spells';
+export type { SpellWithCategory, SpellTypeInfo } from './spells.ts';
 
 // Monster types
-export type { MonsterStats, Monster, MonsterWithCategory } from './monsters';
+export type { MonsterStats, Monster, MonsterWithCategory } from './monsters.ts';
 
 // Validation types
-export type { CharacterValidationPipeline } from './validation';
+export type { CharacterValidationPipeline } from './validation.ts';
 
 // Equipment types
-export type { Equipment, EquipmentPack, PackApplicationResult, RestrictionData, RestrictionResult } from './equipment';
+export type { Equipment, EquipmentPack, PackApplicationResult, RestrictionData, RestrictionResult } from './equipment.ts';

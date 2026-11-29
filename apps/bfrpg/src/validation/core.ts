@@ -2,12 +2,13 @@
  * Core validation engine with development-only runtime checks
  */
 
-import type { ValidationRule, ValidationSchema, ValidationResult, ValidationContext } from '@/types/validation';
+import type { ValidationRule, ValidationSchema, ValidationResult, ValidationContext } from '../types/validation.ts';
 
 // Development-only validation context
+// Plain node (the scripts) has no import.meta.env: treat it as a production build, as the old Vite build of the scripts did.
 const VALIDATION_CONTEXT: ValidationContext = {
-  isDevelopment: import.meta.env.DEV,
-  skipTypeGuards: import.meta.env.PROD,
+  isDevelopment: import.meta.env?.DEV ?? false,
+  skipTypeGuards: import.meta.env?.PROD ?? true,
 };
 
 /**

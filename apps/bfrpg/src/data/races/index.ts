@@ -1,19 +1,19 @@
 // Removed unused individual race exports
 
-import { human } from './human';
-import { elf } from './elf';
-import { dwarf } from './dwarf';
-import { halfling } from './halfling';
-import { dokkalfar } from './dokkalfar';
-import { gnome } from './gnome';
-import { halfElf } from './half-elf';
-import { halfOgre } from './half-ogre';
-import { halfOrc } from './half-orc';
-import { bisren } from './bisren';
-import { canein } from './canein';
-import { chelonian } from './chelonian';
-import { faun } from './faun';
-import { phaerim } from './phaerim';
+import { human } from './human.ts';
+import { elf } from './elf.ts';
+import { dwarf } from './dwarf.ts';
+import { halfling } from './halfling.ts';
+import { dokkalfar } from './dokkalfar.ts';
+import { gnome } from './gnome.ts';
+import { halfElf } from './half-elf.ts';
+import { halfOgre } from './half-ogre.ts';
+import { halfOrc } from './half-orc.ts';
+import { bisren } from './bisren.ts';
+import { canein } from './canein.ts';
+import { chelonian } from './chelonian.ts';
+import { faun } from './faun.ts';
+import { phaerim } from './phaerim.ts';
 
 export const allRaces = [
   human,

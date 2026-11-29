@@ -12,7 +12,7 @@ interface GmImprovementCardProps {
   onFocus: () => void;
   onBlur: () => void;
   onChange: (index: number, patch: Partial<GmImprovement>) => void;
-  onCategoryChange: (index: number, category: GmImprovement['category']) => void;
+  onCategoryChange: (index: number, category: NonNullable<GmImprovement['category']>) => void;
   onCompletedToggle: (index: number) => void;
   onRemove: (index: number) => void;
 }
@@ -208,7 +208,7 @@ export const GmImprovementSlots = ({ gmImprovements, onSave }: GmImprovementSlot
   // These can fire while a title field is still focused. The focus gate is held by
   // focusedRef independently of save settlement, so they need no follow-up re-pin.
   const handleSlotCategoryChange = useCallback(
-    (index: number, category: GmImprovement['category']) => {
+    (index: number, category: NonNullable<GmImprovement['category']>) => {
       saveSlots((prev) => prev.map((s, i) => (i === index ? { ...s, category } : s)));
     },
     [saveSlots],

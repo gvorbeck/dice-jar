@@ -16,7 +16,7 @@ if (!write) {
   console.log(
     !game.exists
       ? `No game found with ID: ${gameId}`
-      : game.data()?.schemaVersion === 2
+      : game.data()?.['schemaVersion'] === 2
         ? 'This game has moved. Pass --write to put it back.'
         : 'This game has not moved; nothing to do.',
   );

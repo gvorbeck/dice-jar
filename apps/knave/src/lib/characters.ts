@@ -59,7 +59,7 @@ export const loadCharacter = async (g: string, id: string): Promise<Character | 
   if (!snap.exists()) return null;
   let c: Character;
   try {
-    c = parseCharacter(snap.data().character);
+    c = parseCharacter(snap.data()['character']);
   } catch {
     throw new DamagedCharacter();
   }

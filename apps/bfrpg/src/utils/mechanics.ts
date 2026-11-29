@@ -3,7 +3,7 @@
  * Contains combat mechanics and game constants
  */
 
-import type { CombatCharacterData, CombatantHP, CombatantWithInitiative } from '@/types';
+import type { CombatCharacterData, CombatantHP, CombatantWithInitiative } from '../types/index.ts';
 
 // ============================================================================
 // GAME CONSTANTS

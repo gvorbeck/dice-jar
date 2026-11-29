@@ -62,7 +62,7 @@ export const buildEnvelope = (gameId: string, game: Record<string, unknown>, exp
   version: EXPORT_VERSION,
   exportedAt: exportedAt.toISOString(),
   gameId,
-  gameName: isString(game.name) ? game.name : '',
+  gameName: isString(game['name']) ? game['name'] : '',
   game,
 });
 
@@ -99,26 +99,26 @@ export const readImportFile = async (text: string): Promise<ImportCheck> => {
     return { ok: false, error: "That file isn't valid JSON. Choose a backup file downloaded from Hearthfire." };
   }
 
-  if (!isPlainObject(raw) || raw.format !== EXPORT_FORMAT) {
+  if (!isPlainObject(raw) || raw['format'] !== EXPORT_FORMAT) {
     return { ok: false, error: "That doesn't look like a Hearthfire game backup. Choose a file downloaded with Export." };
   }
 
-  if (!isNumber(raw.version)) {
+  if (!isNumber(raw['version'])) {
     return { ok: false, error: "That backup is missing its version number and can't be read safely." };
   }
 
-  if (raw.version > EXPORT_VERSION) {
+  if (raw['version'] > EXPORT_VERSION) {
     return {
       ok: false,
-      error: `That backup was made by a newer version of Hearthfire (format v${raw.version}). Reload the page to update, then try again.`,
+      error: `That backup was made by a newer version of Hearthfire (format v${raw['version']}). Reload the page to update, then try again.`,
     };
   }
 
-  if (!isPlainObject(raw.game)) {
+  if (!isPlainObject(raw['game'])) {
     return { ok: false, error: 'That backup has no game data in it.' };
   }
 
-  const game = raw.game;
+  const game = raw['game'];
 
   if (hasNestedArray(game)) {
     return {
@@ -161,17 +161,18 @@ export const readImportFile = async (text: string): Promise<ImportCheck> => {
   // own parser can't read the payload, importing it would produce a game that won't load.
   let summary: ImportSummary;
   try {
-    const parsed = parseGameSession(game, isString(raw.gameId) ? raw.gameId : '');
+    const parsed = parseGameSession(game, isString(raw['gameId']) ? raw['gameId'] : '');
     // The reader drops a character or roll it cannot read (a roll without its dice, a stat it does not know): refuse rather than restore a game with entries silently missing.
     const lost = (what: string, kept: number, all: unknown) =>
       Array.isArray(all) && kept < all.length ? `${all.length - kept} of its ${what} can't be read` : undefined;
     const unreadable =
-      lost('characters', parsed.characters.length, game.characters) ?? lost('dice rolls', parsed.diceRolls?.length ?? 0, game.diceRolls);
+      lost('characters', parsed.characters.length, game['characters']) ??
+      lost('dice rolls', parsed.diceRolls?.length ?? 0, game['diceRolls']);
     if (unreadable) return { ok: false, error: `That backup can't be restored: ${unreadable}.` };
     summary = {
       characters: parsed.characters.length,
       rolls: parsed.diceRolls?.length ?? 0,
-      hasSteading: isPlainObject(game.steading),
+      hasSteading: isPlainObject(game['steading']),
       bytes,
     };
   } catch {
@@ -182,10 +183,10 @@ export const readImportFile = async (text: string): Promise<ImportCheck> => {
     ok: true,
     envelope: {
       format: EXPORT_FORMAT,
-      version: raw.version,
-      exportedAt: isString(raw.exportedAt) ? raw.exportedAt : '',
-      gameId: isString(raw.gameId) ? raw.gameId : '',
-      gameName: isString(raw.gameName) ? raw.gameName : '',
+      version: raw['version'],
+      exportedAt: isString(raw['exportedAt']) ? raw['exportedAt'] : '',
+      gameId: isString(raw['gameId']) ? raw['gameId'] : '',
+      gameName: isString(raw['gameName']) ? raw['gameName'] : '',
       game,
     },
     summary,

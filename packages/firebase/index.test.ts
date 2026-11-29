@@ -70,7 +70,7 @@ describe('initFirestore', () => {
   it('defaults the emulator host, and registers the App Check debug token only in dev', () => {
     initFirestore({ ...env, VITE_FIRESTORE_EMULATOR: ':8080', DEV: true, VITE_APPCHECK_DEBUG_TOKEN: 'tok' });
     expect(m.connectFirestoreEmulator).toHaveBeenCalledWith('db', 'localhost', 8080);
-    expect((globalThis as unknown as Record<string, unknown>).FIREBASE_APPCHECK_DEBUG_TOKEN).toBe('tok');
+    expect((globalThis as unknown as Record<string, unknown>)['FIREBASE_APPCHECK_DEBUG_TOKEN']).toBe('tok');
   });
 });
 

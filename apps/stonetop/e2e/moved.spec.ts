@@ -21,8 +21,8 @@ test('a new game shows its party to another device, and that device can change i
 
   const { game, characters } = await serverGame(id);
   expect(characters.map((c) => c.playbook)).toEqual(['blessed', 'fox', 'judge']);
-  expect(game?.characters).toEqual([]); // nothing was saved back into the old array
-  expect(game?.schemaVersion).toBe(2);
+  expect(game?.['characters']).toEqual([]); // nothing was saved back into the old array
+  expect(game?.['schemaVersion']).toBe(2);
   await other.context().close();
 });
 

@@ -120,10 +120,14 @@ export const projectCreature = (
   const projected = applyEffects(seed, collectEffects(consequences, marked, tableChoice));
   // Carry the player's editable fields over the freshly projected book data, defaulting HP to full
   // until the player has set a value of their own.
+  const hp = saved?.hp ?? projected.hpMax;
+  const armor = saved?.armor ?? projected.armor;
+  const loyalty = saved?.loyalty ?? projected.loyalty;
+  // Left out when there's no value, never set to undefined (Firestore rejects undefined).
   return {
     ...projected,
-    hp: saved?.hp ?? projected.hpMax,
-    armor: saved?.armor ?? projected.armor,
-    loyalty: saved?.loyalty ?? projected.loyalty,
+    ...(hp !== undefined && { hp }),
+    ...(armor !== undefined && { armor }),
+    ...(loyalty !== undefined && { loyalty }),
   };
 };

@@ -6,7 +6,7 @@ import { EXPORT_FORMAT, EXPORT_VERSION } from '../src/lib/gameBackupFormat.ts';
  * and the in-app Export writes a one-game envelope. Returns the first shape for either; throws a message the operator can act on.
  */
 export const gamesFromBackup = (parsed: Record<string, unknown>): Record<string, unknown> => {
-  if (parsed.format !== EXPORT_FORMAT) return parsed;
+  if (parsed['format'] !== EXPORT_FORMAT) return parsed;
   const { version, gameId, game } = parsed;
   if (typeof version !== 'number') throw new Error('Export file is missing its version number — refusing to restore it.');
   if (version > EXPORT_VERSION) {
@@ -20,7 +20,7 @@ export const gamesFromBackup = (parsed: Record<string, unknown>): Record<string,
 };
 
 /** A game moved to subcollections (MIGRATION.md): overwriting its document would leave its characters and rolls behind. */
-export const isMoved = (doc: Record<string, unknown> | undefined) => doc?.schemaVersion === 2;
+export const isMoved = (doc: Record<string, unknown> | undefined) => doc?.['schemaVersion'] === 2;
 
 /** The ids a previous, interrupted run already restored. An unreadable checkpoint counts as none: restoring twice is harmless, skipping a game is not. */
 export const readCheckpoint = (text: string | null): Set<string> => {

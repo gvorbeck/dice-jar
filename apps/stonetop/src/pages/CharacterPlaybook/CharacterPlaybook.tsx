@@ -292,14 +292,14 @@ const CharacterSheet = ({
         characterName: character.name?.trim() || '',
         moveName,
         stat: report.stat,
-        resource: report.resource,
+        ...(report.resource && { resource: report.resource }),
         dice: report.dice,
         dropped: report.dropped,
         mod: report.mod,
         total: report.total,
         mode: report.mode,
         band: report.band,
-        burned: report.burned,
+        ...(report.burned && { burned: report.burned }),
         createdAt,
       };
       logRoll(roll).catch(() => {});

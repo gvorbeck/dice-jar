@@ -3,7 +3,7 @@
  * Contains monster utilities, treasure generation (BFRPG-compliant), and treasure display functions
  */
 
-import type { Monster, MonsterStats } from '@/types';
+import type { Monster, MonsterStats } from '../types/index.ts';
 import type {
   GameCombatant,
   TreasureResult,
@@ -11,8 +11,8 @@ import type {
   LairTreasureType,
   IndividualTreasureType,
   UnguardedTreasureLevel,
-} from '@/types';
-import { COIN_CONFIGS } from '@/constants';
+} from '../types/index.ts';
+import { COIN_CONFIGS } from '../constants/index.ts';
 
 // Note: Using direct import here to avoid circular dependency with barrel file
 import { roll } from '@dice-jar/dice';

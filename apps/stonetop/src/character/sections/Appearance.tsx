@@ -46,7 +46,7 @@ export const Appearance = ({ rows, data, onSave }: AppearanceProps = {}) => {
 
   const handleSelect = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      const rowIndex = Number(e.currentTarget.dataset.row);
+      const rowIndex = Number(e.currentTarget.dataset['row']);
       const value = e.currentTarget.value;
       saveSelected({ ...selectedRef.current, [String(rowIndex)]: value });
     },

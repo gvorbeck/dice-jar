@@ -3,10 +3,10 @@
  * Consolidates common validation patterns from across the codebase
  */
 
-import type { ValidationRule } from '@/types/validation';
-import { createRule } from './core';
-import type { Race, Class } from '@/types';
-import { isCustomClass, isCustomRace } from '@/utils';
+import type { ValidationRule } from '../types/validation.ts';
+import { createRule } from './core.ts';
+import type { Race, Class } from '../types/index.ts';
+import { isCustomClass, isCustomRace } from '../utils/index.ts';
 
 // Ability score constants
 const ABILITY_SCORE_RANGE = {

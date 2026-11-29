@@ -49,11 +49,11 @@ export function fromGreenAgent(r: GAgent): Character {
   const info = r.personalInfo ?? {};
   Object.assign(c.stats, r.stats);
   Object.assign(c.details, {
-    name: info.name,
-    age: String(info.age ?? ''),
-    sex: info.sex,
-    nationality: info.nationality,
-    employer: info.employer,
+    name: info['name'],
+    age: String(info['age'] ?? ''),
+    sex: info['sex'],
+    nationality: info['nationality'],
+    employer: info['employer'],
   });
   for (const { key, max } of DETAIL_FIELDS) c.details[key] = String(c.details[key] ?? '').slice(0, max);
   c.bonds = (r.bonds ?? []).slice(0, 20).map((b) => ({ name: String(b.description ?? '').slice(0, MAX_LINE), note: '' }));

@@ -52,7 +52,7 @@ export interface UseGameResult {
 const nameMissingGame = (gameRef: ReturnType<typeof doc>) =>
   runTransaction(db, async (tx) => {
     const snap = await tx.get(gameRef);
-    if (snap.exists() && typeof snap.data().name !== 'string') tx.update(gameRef, { name: '' });
+    if (snap.exists() && typeof snap.data()['name'] !== 'string') tx.update(gameRef, { name: '' });
   }).catch(() => {});
 
 // The line a failed save shows: the one a player can act on if there is one, else the generic one. The debounce hook's toast uses the same strings, so the Toast dedupe collapses the two.
@@ -74,7 +74,7 @@ const subGame: Sub<Record<string, unknown> | null> = (id, ok, bad) => {
     gameRef,
     (snapshot) => {
       const data = snapshot.exists() ? (snapshot.data() as Record<string, unknown>) : null;
-      if (data?.schemaVersion === 2 && typeof data.name !== 'string' && !nameTried) {
+      if (data?.['schemaVersion'] === 2 && typeof data['name'] !== 'string' && !nameTried) {
         nameTried = true; // once per open: a write the rules refuse is not retried on every snapshot
         nameMissingGame(gameRef);
       }
@@ -246,7 +246,7 @@ export const useGame = (gameId: string): UseGameResult => {
         runTransaction(db, async (tx) => {
           const snap = await tx.get(gameRef);
           if (!snap.exists()) throw new Error('Game not found — it may have been deleted.');
-          const existing = parseSteading(snap.data().steading) ?? {};
+          const existing = parseSteading(snap.data()['steading']) ?? {};
 
           const idArrayFields: Record<string, keyof SteadingData> = STEADING_ID_ARRAY_FIELDS;
           // The write-only sentinel keys (paired to an id-array field above) are consumed via
@@ -322,10 +322,10 @@ export const useGame = (gameId: string): UseGameResult => {
           claimed = false;
           const snap = await tx.get(gameRef);
           if (!snap.exists()) throw new Error('Game not found — it may have been deleted.');
-          const locks = snap.data().notesLocks;
+          const locks = snap.data()['notesLocks'];
           const lock = isPlainObject(locks) ? locks[key] : undefined;
           const heldByOther =
-            isPlainObject(lock) && lock.clientId !== NOTES_CLIENT_ID && isNumber(lock.at) && Date.now() - lock.at < NOTES_STALE_MS;
+            isPlainObject(lock) && lock['clientId'] !== NOTES_CLIENT_ID && isNumber(lock['at']) && Date.now() - lock['at'] < NOTES_STALE_MS;
           if (heldByOther) return;
           tx.update(gameRef, { [`notesLocks.${key}`]: { clientId: NOTES_CLIENT_ID, at: Date.now() } });
           claimed = true;
@@ -343,10 +343,10 @@ export const useGame = (gameId: string): UseGameResult => {
       await runTransaction(db, async (tx) => {
         const snap = await tx.get(gameRef);
         if (!snap.exists()) return;
-        const locks = snap.data().notesLocks;
+        const locks = snap.data()['notesLocks'];
         const lock = isPlainObject(locks) ? locks[key] : undefined;
         // Only re-stamp our own lock — never extend (or recreate) one another tab has since taken.
-        if (!isPlainObject(lock) || lock.clientId !== NOTES_CLIENT_ID) return;
+        if (!isPlainObject(lock) || lock['clientId'] !== NOTES_CLIENT_ID) return;
         tx.update(gameRef, { [`notesLocks.${key}.at`]: Date.now() });
       });
     },
@@ -362,9 +362,9 @@ export const useGame = (gameId: string): UseGameResult => {
         runTransaction(db, async (tx) => {
           const snap = await tx.get(gameRef);
           if (!snap.exists()) throw new Error('Game not found — it may have been deleted.');
-          const locks = snap.data().notesLocks;
+          const locks = snap.data()['notesLocks'];
           const lock = isPlainObject(locks) ? locks[key] : undefined;
-          const ours = isPlainObject(lock) && lock.clientId === NOTES_CLIENT_ID;
+          const ours = isPlainObject(lock) && lock['clientId'] === NOTES_CLIENT_ID;
           tx.update(gameRef, {
             [`notes.${key}`]: html,
             ...(ours ? { [`notesLocks.${key}`]: null } : {}),

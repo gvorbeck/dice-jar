@@ -12,6 +12,7 @@
     "verbatimModuleSyntax": true,
     "noImplicitOverride": true,
     "exactOptionalPropertyTypes": true,
+    "noPropertyAccessFromIndexSignature": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,

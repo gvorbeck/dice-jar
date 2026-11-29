@@ -3,16 +3,16 @@
  * Contains spell management, cantrip handling, and encounter generation
  */
 
-import type { Character, Cantrip, Spell } from '@/types';
-import type { GameCombatant } from '@/types';
-import type { SpellTypeInfo } from '@/types';
-import { cantripData } from '@/data';
-import { CHARACTER_CLASSES } from '@/constants';
-import { loadSpellsForClass, loadAllFirstLevelSpells, loadAllSpells } from '@/services/dataLoader';
+import type { Character, Cantrip, Spell } from '../types/index.ts';
+import type { GameCombatant } from '../types/index.ts';
+import type { SpellTypeInfo } from '../types/index.ts';
+import { cantripData } from '../data/index.ts';
+import { CHARACTER_CLASSES } from '../constants/index.ts';
+import { loadSpellsForClass, loadAllFirstLevelSpells, loadAllSpells } from '../services/dataLoader.ts';
 // Note: Using direct import here to avoid circular dependency with barrel file
 import { roll, shuffle } from '@dice-jar/dice';
-import { canCastSpells, getSpellcastingAbilityModifier } from './character';
-import { allClasses } from '@/data/classes';
+import { canCastSpells, getSpellcastingAbilityModifier } from './character.ts';
+import { allClasses } from '../data/classes/index.ts';
 
 // ============================================================================
 // SPELL CONSTANTS
