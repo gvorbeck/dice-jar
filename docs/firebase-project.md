@@ -72,4 +72,4 @@ Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? no
 | 4 Functions grants, topic | ?           | n/a (no Functions)  | n/a (no Functions) | ✓          |
 | 4 Project Billing Manager | ?           | n/a                 | n/a                | ✗          |
 | 5 Budget and kill switch  | budget ✓    | budget ✓, no switch | ✗ (no Functions)   | ✗          |
-| 6 App Check               | enforced    | monitoring          | ✗                  | monitoring |
+| 6 App Check               | enforced    | monitoring          | monitoring         | monitoring |
