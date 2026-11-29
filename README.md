@@ -2,7 +2,7 @@
 
 Tabletop RPG character apps, one per game, sharing their tooling and, once a second app needs it, their code. Package scope: `@dice-jar/*`.
 
-delta-green, stonetop and bfrpg are in so far (stonetop is the app behind hearthfire.camp, and bfrpg the one behind codex.quest). `apps/dice-jar` is the landing page at dicejar.games, listing the apps. The plan and the conventions every app follows are in [docs/brief.md](docs/brief.md); the rules for changing anything are in [AGENTS.md](AGENTS.md).
+delta-green, stonetop, bfrpg and knave are in so far (stonetop is the app behind hearthfire.camp, bfrpg the one behind codex.quest, and knave the one behind glyph.quest, called Glyph Quest). `apps/dice-jar` is the landing page at dicejar.games, listing the apps. The plan and the conventions every app follows are in [docs/brief.md](docs/brief.md); the rules for changing anything are in [AGENTS.md](AGENTS.md).
 
 | App         | Game              | Rules MCP server      | Access    |
 | ----------- | ----------------- | --------------------- | --------- |
@@ -10,9 +10,9 @@ delta-green, stonetop and bfrpg are in so far (stonetop is the app behind hearth
 | stonetop    | Stonetop          | `stonetop-rules`      | link-only |
 | dice-jar    | none (landing)    | none                  | public    |
 | bfrpg       | Basic Fantasy RPG | `basic-fantasy-rules` | accounts  |
-| glyph-quest | Knave             | `knave-rules`         | accounts  |
+| knave       | Knave             | `knave-rules`         | link-only |
 
-Rules servers are named `<game>-rules`; bfrpg's is `basic-fantasy-rules`, named for the game as its books call it. `delta-green-rules`, `stonetop-rules` and `basic-fantasy-rules` are connected; the Knave one is not yet.
+Rules servers are named `<game>-rules`; bfrpg's is `basic-fantasy-rules`, named for the game as its books call it. `delta-green-rules`, `stonetop-rules`, `basic-fantasy-rules` and `knave-rules` are connected.
 
 ## Licensing
 
@@ -50,7 +50,7 @@ npm ci
 npm run check
 ```
 
-`npm ci` also installs the git hooks. One app's script: `npm run dev -w apps/<app>`. To start an app's dev server: `npm run dj` (the landing page), `npm run dg` (delta-green) or `npm run st` (stonetop).
+`npm ci` also installs the git hooks. One app's script: `npm run dev -w apps/<app>`. To start an app's dev server: `npm run dj` (the landing page), `npm run dg` (delta-green), `npm run st` (stonetop), `npm run bf` (bfrpg) or `npm run kn` (knave).
 
 | Root script                                                                     |                                                                                                                                                    |
 | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -67,7 +67,7 @@ Every workspace uses the same script names: `dev`, `build`, `test`, `lint`, `typ
 
 1. **Start from `dev`.** `git switch dev && git pull`. For anything bigger than a small fix, cut a branch: `git switch -c <name>` from `dev`. Starting from `origin/dev` instead? Add `--no-track`, or the branch will push straight to `dev`.
 2. **Work.** Run `npm run check` as you go, plus `npm run test:rules` and `npm run test:e2e` when [AGENTS.md](AGENTS.md) says to.
-3. **Commit and push the branch.** The hooks check formatting and lint on commit, and run the full `npm run check` on push. They can't be skipped, and they refuse `main`.
+3. **Commit and push the branch.** The hooks check formatting and lint on commit, and run `npm run check` on push, limited to the workspaces changed since `origin/dev` (all of them when anything outside `apps/` changed). They can't be skipped, and they refuse `main`.
 4. **PR into `dev`.** It's the default base. The `checks` job runs; merge when it's green. Dependabot's PRs go through the same step. Nothing is live yet.
 5. **Release.** Open a PR with base `main` and compare `dev`. Merge it with **Create a merge commit**, not squash, or `main` and `dev` drift apart and the next release shows the same changes again. The merge deploys: rules first, then Functions, then Hosting.
 
@@ -76,16 +76,16 @@ Adding or removing a Firestore field takes two releases, because open tabs keep 
 ## Hooks
 
 - `pre-commit`: Prettier (`--check`) and ESLint on staged files. A commit with unformatted or lint-failing code is refused; run `npm run format` and commit again.
-- `pre-push`: `npm run check`, after refusing a push of any branch other than `dev` onto `dev` (a branch cut from `origin/dev` tracks `dev` unless you pass `--no-track`).
+- `pre-push`: `npm run check` for the workspaces changed since `origin/dev` (`CHANGED_SINCE`, see `scripts/workspaces.js`), after refusing a push of any branch other than `dev` onto `dev` (a branch cut from `origin/dev` tracks `dev` unless you pass `--no-track`).
 - Once `main` is on GitHub, both hooks also refuse a commit on `main` and a push to it. Work on `dev` (or another branch) and open a PR into `main`. The first push of `main` is allowed. Branch protection on GitHub enforces the same rule for everyone.
 
 ## CI
 
-[`.github/workflows/checks.yml`](.github/workflows/checks.yml) runs one `checks` job on every PR to `dev` or `main` and every push to `dev` and `main`: `npm ci`, `npm ci` in each app's `functions/`, `npm run check`, `npm run build`, then `test:rules` and `test:e2e`. Work goes to `dev`; `main` deploys. Each app brings its own deploy workflow.
+[`.github/workflows/checks.yml`](.github/workflows/checks.yml) runs on every PR to `dev` or `main` and every push to `dev` and `main`. A `repo` job runs format, lint, knip, the `scripts/` tests and the packages' types and tests. One job per app, side by side, runs that app's `typecheck`, `test:coverage`, `build`, `test:rules` and `test:e2e`. A PR gets jobs only for the apps it changes (every app if it changes anything outside `apps/`); a push checks every app. The rulesets require the final `checks` job, which passes only if the others did. Work goes to `dev`; `main` deploys. Each app brings its own deploy workflow. Before an app's first deploy, its Firebase project needs the one-time owner steps in [docs/firebase-project.md](docs/firebase-project.md).
 
 [`label-pr.yml`](.github/workflows/label-pr.yml) labels each PR with the name of every app it touches, so PRs can be filtered by app.
 
-Dependabot targets `dev`: npm weekly (minor and patch grouped, each major alone), GitHub Actions monthly. Greptile reviews PRs against [AGENTS.md](AGENTS.md) (`greptile.json`).
+Dependabot targets `dev`: npm weekly (minor and patch grouped, each major alone), GitHub Actions monthly. Greptile reviews release PRs into `main` against [AGENTS.md](AGENTS.md) (`greptile.json`); PRs into `dev` get no review, to save its monthly credits.
 
 ## Branch protection
 

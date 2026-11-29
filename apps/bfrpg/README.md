@@ -81,11 +81,13 @@ Open the app and use **Sign Up**. The emulators start empty and forget everythin
 # VITE_FIREBASE_STORAGE_BUCKET=your_storage_bucket
 # VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
 # VITE_FIREBASE_APP_ID=your_app_id
-# VITE_FIREBASE_MEASUREMENT_ID=your_measurement_id
+# VITE_APPCHECK_SITE_KEY=your_recaptcha_enterprise_key   (optional, see below)
 
 # Build for production
 npm run build
 ```
+
+`VITE_APPCHECK_SITE_KEY` is optional. If you set it, App Check starts up with reCAPTCHA Enterprise, but it does nothing until you also enable it in the Firebase console and enforce it for Firestore. Once it is enforced, `npm run dev` against production data needs a debug token: Firebase console → App Check → Apps → your web app → ⋮ → Manage debug tokens, then `VITE_APPCHECK_DEBUG_TOKEN` in `.env`. It's only used by the dev server, never in a build. The deploy reads the key from the `BFRPG_APPCHECK_SITE_KEY` secret.
 
 ## Development
 
@@ -136,6 +138,22 @@ We use a comprehensive two-layer testing approach for quality assurance:
 
 **[Read our comprehensive Style Guide](./src/components/STYLE_GUIDE.md)** for detailed development patterns, TypeScript best practices, performance optimization, and component architecture.
 
+## If the site was shut off for going over budget
+
+The project has a $5/month budget. When this month's actual cost reaches it, the `budgetKillSwitch` Function unlinks the billing account. Everything that costs money stops, and the site, the database or both stop working. You'll have budget emails at 50%, 90% and 100%.
+
+Don't just turn billing back on. This month's cost is still over the budget, so the next budget alert (about every 30 minutes) shuts it off again. Do these in order:
+
+1. **Find what cost money.** In the Google Cloud console, go to Billing → Reports. Set Group by to "SKU" and the time range to the current month. Usually it's Firestore reads or writes.
+2. **Find who did it.** In the Firebase console, check Firestore → Usage for the spike. A single game ID showing up thousands of times is spam.
+3. **Stop the cause before going back online.** Enforce App Check (Firebase console → App Check → Firestore → Enforce), delete the spam game in the Firestore console, or fix whatever rule or code let it through.
+4. **Raise the budget for the rest of the month.** In Billing → Budgets & caps, edit the project's budget. Set the amount above what's already been spent, for example spent + $5. Skip this step if it's the 1st of a new month.
+5. **Turn billing back on.** In the Firebase console, open ⚙ → Usage and billing → Details & settings → Modify plan, and choose Blaze.
+6. **Check it works.** Open the site, sign in and open a character.
+7. **On the 1st of next month,** set the budget back to $5.
+
+Don't leave billing off for long. Google may eventually delete resources in a project with no billing account.
+
 ## License
 
 This project is licensed under the [Creative Commons Attribution-ShareAlike 4.0 International License](http://creativecommons.org/licenses/by-sa/4.0/).
@@ -156,6 +174,16 @@ This project is licensed under the [Creative Commons Attribution-ShareAlike 4.0 
 ## Rules
 
 Rules logic and rules data come from the books, checked with the `basic-fantasy-rules` MCP server (Core Rules and the supplements the app supports). Cite the page in the test or comment, as the saving-throw, attack-bonus, carrying-capacity and spell-slot tests do.
+
+### Known rules gaps
+
+The rules logic and data were compared with the books area by area (tests cite the pages). What is not done is new work, not unchecked work, and each gap is an issue:
+
+- A buckler adds +1 AC against melee only and a tower shield +3 against missiles: [#89](https://github.com/gvorbeck/dice-jar/issues/89).
+- The treasure generator names the kind of magic item but not which one, and doesn't use the jewelry description table: [#90](https://github.com/gvorbeck/dice-jar/issues/90). Type H (dragon) treasure never rolls: [#91](https://github.com/gvorbeck/dice-jar/issues/91).
+- The New Spells Supplement's "(NS)" spells are not in the data: [#92](https://github.com/gvorbeck/dice-jar/issues/92). Three Druid spells carry a different name than the book: [#93](https://github.com/gvorbeck/dice-jar/issues/93).
+- Leveling up heals to the new maximum hit points, which the books don't say: [#94](https://github.com/gvorbeck/dice-jar/issues/94).
+- The Equipment Emporium's magic items and most spell text are not compared: [#95](https://github.com/gvorbeck/dice-jar/issues/95).
 
 ## Data migration
 

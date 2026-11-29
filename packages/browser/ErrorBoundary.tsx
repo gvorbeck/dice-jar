@@ -11,17 +11,17 @@ interface Props {
 
 /** Catches a render crash so the visitor gets the app's own fallback instead of a blank page. */
 export class ErrorBoundary extends Component<Props, { failed: boolean; resetKey?: string }> {
-  state = { failed: false, resetKey: this.props.resetKey };
+  override state = { failed: false, resetKey: this.props.resetKey };
 
   static getDerivedStateFromError = () => ({ failed: true });
 
   static getDerivedStateFromProps = (props: Props, state: { resetKey?: string }) =>
     props.resetKey !== state.resetKey ? { failed: false, resetKey: props.resetKey } : null;
 
-  componentDidCatch = (error: unknown, info: ErrorInfo) => {
+  override componentDidCatch = (error: unknown, info: ErrorInfo) => {
     // A page chunk that vanished in a deploy: reload once onto the new build instead of showing an error.
     if (!(isStaleChunk(error) && reloadForNewBuild())) console.error('ErrorBoundary caught an error:', error, info.componentStack);
   };
 
-  render = () => (this.state.failed ? this.props.fallback : this.props.children);
+  override render = () => (this.state.failed ? this.props.fallback : this.props.children);
 }

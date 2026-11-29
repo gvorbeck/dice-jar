@@ -63,6 +63,20 @@
   --st-radius: 6px; /* --radius-lg */
   --st-font-serif: 'IM Fell English', Georgia, serif;
   --st-font-sans: 'Inter', system-ui, sans-serif;
+  --gq-paper: #fbf8f3; /* knave --paper */
+  --gq-ink: #221f20; /* knave --ink */
+  --gq-on-ink: #fff;
+  --gq-rule: #d1d3d4;
+  --gq-red: #ec2826; /* the logo gradient */
+  --gq-orange: #ec5726;
+  --gq-gold: #bf7a00; /* the logo's yellow (#f9a81a) darkened to 3.3:1 on paper, for large text */
+  --gq-font-display: 'UnifrakturCook', serif;
+  --gq-font-label: 'Alegreya SC', Georgia, serif;
+  --gq-font-body: 'Crimson Text', Georgia, serif;
+  /* knave's ornaments (ornament.css): a corner flourish, its mirror, and the drawn rule under a title */
+  --gq-corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M0 0H24L17 3H9C6 3 3 6 3 9V17L0 24ZM6 6H14C11 7 10 9 10 10C9 10 7 11 6 14ZM14 11l3 3-3 3-3-3Z'/%3E%3C/svg%3E");
+  --gq-corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath transform='matrix(-1 0 0 1 24 0)' d='M0 0H24L17 3H9C6 3 3 6 3 9V17L0 24ZM6 6H14C11 7 10 9 10 10C9 10 7 11 6 14ZM14 11l3 3-3 3-3-3Z'/%3E%3C/svg%3E");
+  --gq-rule-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 16'%3E%3Cpath d='M0 8L130 7V9ZM320 8L190 9V7ZM160 0l8 8-8 8-8-8ZM141 4l4 4-4 4-4-4ZM179 4l4 4-4 4-4-4Z'/%3E%3C/svg%3E");
   --cq-bg: oklch(21% 0.006 285.885); /* bfrpg --zinc-900 */
   --cq-panel: oklch(27.4% 0.006 286.033); /* zinc-800 */
   --cq-rule: oklch(37% 0.013 285.805); /* zinc-700 */

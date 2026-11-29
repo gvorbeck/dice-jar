@@ -14,7 +14,9 @@ function workspace(path, scripts) {
   writeFileSync(join(root, path, 'package.json'), JSON.stringify({ name: path.replace('/', '-'), private: true, scripts }));
 }
 const prints = (marker) => `node -e "console.log('${marker}')"`;
-const run = (script) => spawnSync(process.execPath, [runner, script], { cwd: root, encoding: 'utf8' });
+// CHANGED_SINCE cleared: the pre-push hook sets it, and these tests mean every workspace.
+const env = { ...process.env, CHANGED_SINCE: '' };
+const run = (...args) => spawnSync(process.execPath, [runner, ...args], { cwd: root, encoding: 'utf8', env });
 
 before(() => {
   root = mkdtempSync(join(tmpdir(), 'workspaces-'));
@@ -46,6 +48,56 @@ test('a failing workspace does not stop the others, and the run fails naming it'
   assert.equal(status, 1);
   assert.ok(stdout.includes('RAN-fine'));
   assert.ok(stderr.includes('apps/broken') && !stderr.includes('apps/fine'));
+});
+
+test('runs only the workspaces named after the script', () => {
+  workspace('apps/named', { pick: prints('RAN-named') });
+  workspace('apps/unnamed', { pick: prints('RAN-unnamed') });
+  const { status, stdout } = run('pick', 'apps/named');
+  assert.equal(status, 0);
+  assert.ok(stdout.includes('RAN-named') && !stdout.includes('RAN-unnamed'));
+});
+
+test('a named workspace that does not exist fails instead of checking nothing', () => {
+  const { status, stderr } = run('pick', 'apps/named/');
+  assert.equal(status, 1);
+  assert.match(stderr, /No such workspace: apps\/named\//);
+});
+
+test('CHANGED_SINCE picks the apps a branch changed, and everything once it changes anything outside apps/', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'changed-'));
+  const git = (...args) =>
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd: repo });
+  for (const dir of ['apps/one', 'apps/two', 'packages/lib']) {
+    mkdirSync(join(repo, dir), { recursive: true });
+    writeFileSync(join(repo, dir, 'package.json'), '{}');
+  }
+  git('init', '-q', '-b', 'dev');
+  git('add', '.');
+  git('commit', '-q', '-m', 'base');
+  const affected = (since) =>
+    JSON.parse(
+      spawnSync(process.execPath, [runner, '--affected'], {
+        cwd: repo,
+        encoding: 'utf8',
+        env: { ...process.env, CHANGED_SINCE: since },
+      }).stdout,
+    );
+  const commit = (file) => {
+    writeFileSync(join(repo, file), 'x');
+    git('add', '.');
+    git('commit', '-q', '-m', file);
+  };
+  commit('apps/one/a.ts');
+  commit('README.md');
+  assert.deepEqual(affected('HEAD~2'), ['apps/one'], 'one app and root Markdown: only that app');
+  commit('packages/lib/b.ts');
+  assert.deepEqual(affected('HEAD~3'), ['apps/one', 'apps/two'], 'a package change: every app');
+  assert.deepEqual(affected('no-such-ref'), ['apps/one', 'apps/two'], 'an unknown ref: every app');
+  git('mv', 'apps/one/a.ts', 'apps/two/a.ts');
+  git('commit', '-q', '-m', 'move');
+  assert.deepEqual(affected('HEAD~1'), ['apps/one', 'apps/two'], 'a file moved between apps: both apps');
+  rmSync(repo, { recursive: true, force: true });
 });
 
 // The branch guards in .husky/: GitHub's rulesets are the real wall, these catch it earlier on a developer's machine.

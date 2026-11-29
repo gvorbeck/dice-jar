@@ -12,20 +12,74 @@ concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  checks:
+  # Which apps to check: on a PR, only those it changes (all of them if it changes anything outside apps/); on a push, all.
+  changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 20 # shortcut: both apps' rules and e2e tests run here in a few minutes; raise it if a run nears this
+    outputs:
+      apps: ${{ steps.affected.outputs.apps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false, fetch-depth: 0 } # full history, to find where the PR branched off
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with: { node-version-file: .nvmrc } # the runner's own Node may not be the one the scripts are written for
+      - id: affected
+        env:
+          CHANGED_SINCE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+        run: echo "apps=$(node scripts/workspaces.js --affected)" >> "$GITHUB_OUTPUT"
+
+  # Everything that isn't one app's: format, lint, unused code, the scripts/ tests, and the packages' types and tests.
+  repo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false } # nothing here pushes, so the job token isn't left in .git
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: '**/package-lock.json' }
       - run: npm ci
-      # Each app's functions/ is its own npm package with its own lockfile, not a workspace.
+      # Each app's functions/ is its own npm package with its own lockfile, not a workspace; knip and lint read them.
       - run: for d in apps/*/functions; do if [ -f "$d/package-lock.json" ]; then npm ci --prefix "$d"; fi; done
-      - run: npm run check # format, lint, unused code, then types and unit tests with coverage floors in every workspace
-      - run: npm run build # catches what only the bundler sees, such as a bad import path
+      - run: npx prettier --check .
+      - run: npm run lint
+      - run: npm run knip
+      - run: npm run test:scripts
+      - run: node scripts/workspaces.js typecheck packages/*
+      - run: node scripts/workspaces.js test:coverage packages/*
+
+  # One job per app, side by side. The same steps `npm run check` and the rest run, limited to that app.
+  app:
+    needs: changes
+    if: needs.changes.outputs.apps != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+    name: ${{ matrix.app }}
+    env: { APP: '${{ matrix.app }}' } # read as "$APP", never pasted into a script: the name comes from the PR
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci
+      - run: if [ -f "$APP/functions/package-lock.json" ]; then npm ci --prefix "$APP/functions"; fi
+      - run: node scripts/workspaces.js typecheck "$APP"
+      - run: node scripts/workspaces.js test:coverage "$APP" # with the app's coverage floor
+      - run: node scripts/workspaces.js build "$APP" # catches what only the bundler sees, such as a bad import path
       # Firestore rules in the emulator (Java is preinstalled on ubuntu-latest).
-      - run: npm run test:rules
-      - run: if [ -x node_modules/.bin/playwright ]; then npx playwright install --with-deps chromium; fi
-      - run: npm run test:e2e
+      - run: node scripts/workspaces.js test:rules "$APP"
+      - run: if grep -q '"test:e2e"' "$APP/package.json"; then npx playwright install --with-deps chromium; fi
+      - run: node scripts/workspaces.js test:e2e "$APP"
+
+  # The rulesets require a check named `checks`; this one passes only if every job above passed (or had no app to check).
+  checks:
+    needs: [changes, repo, app]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env: { CHANGES: '${{ needs.changes.result }}', REPO: '${{ needs.repo.result }}', APP: '${{ needs.app.result }}' }
+        run: |
+          echo "changes: $CHANGES, repo: $REPO, apps: $APP"
+          [ "$CHANGES" = success ] && [ "$REPO" = success ] && { [ "$APP" = success ] || [ "$APP" = skipped ]; }

@@ -56,7 +56,9 @@ for (const app of gameApps)
 for (const app of gameApps) {
   const file = join(apps, app.name, 'firebase.json');
   const csp = statSync(file, { throwIfNoEntry: false })
-    ? JSON.stringify(JSON.parse(readFileSync(file, 'utf8')).hosting).match(/Content-Security-Policy","value":"([^"]*)"/)?.[1]
+    ? JSON.stringify(JSON.parse(readFileSync(file, 'utf8')).hosting).match(
+        /Content-Security-Policy(?:-Report-Only)?","value":"([^"]*)"/,
+      )?.[1]
     : undefined;
   if (csp)
     test(`${app.name}'s Content-Security-Policy lets the page fetch the global alerts file`, () => {
@@ -66,4 +68,33 @@ for (const app of gameApps) {
         `${app.name}/firebase.json: add https://dicejar.games to connect-src`,
       );
     });
+}
+
+// Hosting headers every Firebase app sends, so one app can't quietly ship without them (the landing page is on GitHub Pages, which sets none).
+const securityHeaders = [
+  'Cache-Control',
+  'X-Frame-Options',
+  'X-Content-Type-Options',
+  'Referrer-Policy',
+  'Permissions-Policy',
+  'Cross-Origin-Opener-Policy',
+];
+for (const app of gameApps) {
+  const file = join(apps, app.name, 'firebase.json');
+  if (!statSync(file, { throwIfNoEntry: false })) continue;
+  test(`${app.name} sends the shared security headers and caches built assets`, () => {
+    const headers = JSON.parse(readFileSync(file, 'utf8')).hosting.headers;
+    const keys = headers.find((h) => h.source === '**')?.headers.map((h) => h.key) ?? [];
+    for (const key of securityHeaders) assert.ok(keys.includes(key), `${app.name}/firebase.json: add ${key} to the "**" headers`);
+    // shortcut: bfrpg's policy only reports while production shows what it would block (Google sign-in), switch it to Content-Security-Policy once its console is clean and drop this exemption.
+    const csp = app.name === 'bfrpg' ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy';
+    assert.ok(keys.includes(csp), `${app.name}/firebase.json: add a ${csp} to the "**" headers`);
+    // Firebase applies the last matching rule, so the long-lived assets rule has to come after the "**" no-cache one.
+    assert.ok(
+      headers.findIndex((h) => h.source === '/assets/**') > headers.findIndex((h) => h.source === '**'),
+      `${app.name}/firebase.json: put the "/assets/**" rule after "**"`,
+    );
+    const assets = headers.find((h) => h.source === '/assets/**')?.headers.find((h) => h.key === 'Cache-Control')?.value ?? '';
+    assert.match(assets, /immutable/, `${app.name}/firebase.json: serve /assets/** with an immutable Cache-Control`);
+  });
 }

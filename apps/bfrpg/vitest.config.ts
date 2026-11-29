@@ -16,7 +16,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     // Include test files
-    include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}', 'scripts/**/*.test.ts'],
+    include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}', 'scripts/**/*.test.ts', 'functions/src/**/*.test.ts'],
     // Exclude e2e tests
     exclude: ['e2e/**/*', 'node_modules/**/*'],
     // Coverage configuration
@@ -33,6 +33,7 @@ export default defineConfig({
         '**/__tests__/**',
         '**/node_modules/**',
         'src/test/**',
+        'functions/lib/**',
       ],
       thresholds: { lines: 82, statements: 80, branches: 69, functions: 78 },
     },
