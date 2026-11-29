@@ -35,7 +35,7 @@ Then Service accounts → that account → Keys → Add key → JSON, and step 2
 
 A Pub/Sub-triggered Function (the budget kill switch) needs these the first time. Only an owner can grant them.
 
-1. Turn on the Cloud Billing API: https://console.cloud.google.com/apis/library/cloudbilling.googleapis.com?project=PROJECT → Enable.
+1. Turn on the APIs Functions need, all at once: https://console.cloud.google.com/flows/enableapi?apiid=cloudfunctions.googleapis.com,cloudbuild.googleapis.com,artifactregistry.googleapis.com,run.googleapis.com,eventarc.googleapis.com,pubsub.googleapis.com,cloudbilling.googleapis.com&project=PROJECT → Enable. The deploy account can't turn APIs on, so without them the deploy fails with "requires the Cloud Build API to be enabled" or "Permissions denied enabling run.googleapis.com".
 2. At https://console.cloud.google.com/iam-admin/iam?project=PROJECT, **Grant access** twice:
    - `service-NUMBER@gcp-sa-pubsub.iam.gserviceaccount.com`: **Service Account Token Creator**. If it says the account doesn't exist, run the deploy once (it creates it) and try again.
    - `NUMBER-compute@developer.gserviceaccount.com`: **Cloud Run Invoker**, **Eventarc Event Receiver** and **Project Billing Manager**. The last is what lets the kill switch unlink billing; without it the deploy passes but the switch fails with "permission denied" the day it fires.
@@ -59,17 +59,17 @@ https://console.cloud.google.com/billing/budgets → Create budget: scope the on
 
 ## 7. First deploy
 
-Actions → **Deploy &lt;app&gt;** → Run workflow on `dev` (or release). A step that fails names what's missing; fix it, then `gh run rerun <id> --failed`. Right after a role is granted, Functions can fail with "Validation failed for trigger … Caller does not have required permission": the grant hasn't spread yet, so wait a few minutes and rerun. Check the site loads, opens a game and saves.
+Actions → **Deploy &lt;app&gt;** → Run workflow on `dev` (or release). A step that fails names what's missing; fix it, then `gh run rerun <id> --failed`. Right after a role is granted, Functions can fail with "Validation failed for trigger … Caller does not have required permission": the grant hasn't spread yet, so wait a few minutes and rerun. If the project already has Functions the code doesn't (left over from an old repo), the deploy stops and names them, since it never deletes a Function on its own. Check nothing still calls them (their invocations in the Cloud console), then delete them: `npx firebase-tools@15.34.1 functions:delete NAME --region REGION --project PROJECT --force`. Check the site loads, opens a game and saves.
 
 ## Where each app stands
 
 Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? not checked.
 
-| Step                      | delta-green | stonetop          | bfrpg             | knave      |
-| ------------------------- | ----------- | ----------------- | ----------------- | ---------- |
-| 2 Secrets                 | ✓           | ✓                 | ✓                 | ✓          |
-| 3 Deploy account roles    | ✓           | Functions roles ✗ | Functions roles ✗ | ✓          |
-| 4 Functions grants, topic | ?           | ✗                 | ✗                 | ✓          |
-| 4 Project Billing Manager | ?           | ✗                 | ✗                 | ✗          |
-| 5 Budget and kill switch  | budget ✓    | budget ✓, topic ✗ | ✗                 | ✗          |
-| 6 App Check               | enforced    | monitoring        | monitoring        | monitoring |
+| Step                      | delta-green | stonetop   | bfrpg      | knave      |
+| ------------------------- | ----------- | ---------- | ---------- | ---------- |
+| 2 Secrets                 | ✓           | ✓          | ✓          | ✓          |
+| 3 Deploy account roles    | ✓           | ✓          | ✓          | ✓          |
+| 4 Functions grants, topic | ✓           | ✓          | ✓          | ✓          |
+| 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          |
+| 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓          |
+| 6 App Check               | enforced    | monitoring | monitoring | monitoring |
