@@ -1,0 +1,17 @@
+Corpseroll (apps/mork-borg)
+
+Corpseroll is an independent production by J. Garrett Vorbeck and is not
+affiliated with Ockult Örtmästare Games or Stockholm Kartell. It is published
+under the MÖRK BORG Third Party License. MÖRK BORG is copyright Ockult
+Örtmästare Games and Stockholm Kartell.
+
+The code is released under the MIT license in the LICENSE file at the root of
+this repository. That license does not extend to the game's content (the class,
+item, scroll and name tables in src/rules/data, names and trademarks), which
+stays with its owners. The Feretory and Heretic classes are by their credited
+authors and published as MÖRK BORG Cult content.
+
+The Corpseroll logo and design system (src/ui/*.svg, src/styles/tokens.css,
+src/styles/corpseroll.css) belong to J. Garrett Vorbeck.
+
+Fonts are under the SIL Open Font License, installed from @fontsource.

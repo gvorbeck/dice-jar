@@ -1,0 +1,205 @@
+import { serveAlerts } from '@dice-jar/e2e-helpers';
+import { expect, test } from '@playwright/test';
+import { counter, createCharacter, finishCharacter, freshPage, startCharacter } from './helpers';
+
+test.beforeEach(({ context }) => serveAlerts(context));
+
+test('a character goes from creation to the roll log', async ({ page }) => {
+  const { gameUrl } = await createCharacter(page);
+  await expect(page.getByText('Heretical Priest').first()).toBeVisible();
+  await expect(page.getByText('May use Powers while wearing medium armor (p. 54).').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Roll d20' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Test (STR)' })).toBeVisible();
+  await page.getByLabel('Roll type').selectOption('defence');
+  await page.getByRole('button', { name: 'Roll d20' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Defence (AGI)' })).toBeVisible();
+
+  await page.getByLabel('Dice', { exact: true }).fill('2d6+1');
+  await page.getByRole('button', { name: 'Roll dice' }).click();
+  await expect(page.getByRole('status').filter({ hasText: '2d6+1' })).toBeVisible();
+  await page.getByLabel('Dice', { exact: true }).fill('nope');
+  await page.getByRole('button', { name: 'Roll dice' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
+
+  await page.getByRole('link', { name: /Back to game/ }).click();
+  await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
+  await expect(page.getByRole('link', { name: 'Karg' }).first()).toBeVisible();
+  await expect(page.getByText(/Test \(STR\)/)).toBeVisible();
+  await expect(page.getByText(/Defence \(AGI\)/)).toBeVisible();
+});
+
+test('a name is optional, but the rolls are not', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New character' }).click();
+  await expect(page.getByRole('button', { name: 'Begin' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Roll your abilities first' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Roll abilities and hit points' }).click();
+  await page.getByRole('button', { name: 'Roll your equipment' }).click();
+  await page.getByRole('button', { name: 'Begin' }).click();
+  await expect(page.getByRole('heading', { name: 'Unnamed', level: 1 })).toBeVisible();
+  await expect(page.getByText('Classless', { exact: true })).toBeVisible();
+});
+
+test('the name can be rolled from the book', async ({ page }) => {
+  await startCharacter(page);
+  await page.getByRole('button', { name: 'Roll name' }).click();
+  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).not.toHaveValue('');
+});
+
+test('changing the class starts the rolls over', async ({ page }) => {
+  await startCharacter(page);
+  await page.locator('label.choice', { hasText: 'Pale One' }).click();
+  await expect(page.getByRole('button', { name: 'Roll abilities and hit points' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Begin' })).toBeDisabled();
+});
+
+test('a classless character picks at most two abilities for 4d6', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New character' }).click();
+  for (const a of ['Strength', 'Agility']) await page.locator('label.choice', { hasText: a }).click();
+  await expect(page.getByRole('checkbox', { name: 'Presence' })).toBeDisabled();
+});
+
+test('what changes on the sheet reaches the server', async ({ page, browser }) => {
+  const { characterUrl } = await createCharacter(page);
+  const before = Number(await counter(page, 'HP').textContent());
+  await page.getByRole('button', { name: 'Decrease HP' }).click();
+  await page.locator('label.choice', { hasText: 'Infected' }).click();
+  await page.getByRole('textbox', { name: 'Notes' }).fill('Owes the gravedigger');
+
+  const other = await freshPage(browser); // its own cache: only what the server has
+  await expect(async () => {
+    await other.goto(characterUrl);
+    await expect(counter(other, 'HP')).toHaveText(String(before - 1), { timeout: 1000 });
+    await expect(other.getByRole('textbox', { name: 'Notes' })).toHaveValue('Owes the gravedigger', { timeout: 1000 });
+  }).toPass();
+  await expect(other.getByRole('checkbox', { name: 'Infected' })).toBeChecked();
+  await other.context().close();
+});
+
+test('an infected character cannot rest; at 0 HP the broken table appears, and below 0 is dead', async ({ page }) => {
+  await createCharacter(page);
+  await page.locator('label.choice', { hasText: 'Infected' }).click();
+  await expect(page.getByRole('button', { name: 'Breather +d4' })).toBeDisabled();
+  await page.locator('label.choice', { hasText: 'Infected' }).click();
+  await expect(page.getByRole('button', { name: 'Breather +d4' })).toBeEnabled();
+  const hp = Number(await counter(page, 'HP').textContent());
+  for (let i = 0; i < hp; i++) await page.getByRole('button', { name: 'Decrease HP' }).click();
+  await expect(page.getByRole('button', { name: 'Roll on Broken' })).toBeVisible();
+  await page.getByRole('button', { name: 'Decrease HP' }).click();
+  await expect(page.getByText('Dead').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: "Night's sleep +d6" })).toBeDisabled();
+});
+
+test('getting better and omens are logged', async ({ page }) => {
+  const { gameUrl } = await createCharacter(page);
+  await page.getByRole('button', { name: 'Get better' }).click();
+  await page.getByRole('button', { name: 'Roll it' }).click(); // it can't be undone, so it asks first
+  await expect(page.getByRole('button', { name: 'Omens remain' })).toBeDisabled();
+  while (Number(await counter(page, 'Omens').textContent()) > 0) await page.getByRole('button', { name: 'Spend an Omen' }).first().click();
+  await page.getByRole('button', { name: /^Regain d4/ }).click(); // Heretical Priest: d4 Omens (p. 54)
+  await expect(counter(page, 'Omens')).not.toHaveText('0');
+  await page.goto(gameUrl);
+  await expect(page.getByText('Getting better')).toBeVisible();
+  await expect(page.getByText('Omens regained')).toBeVisible();
+});
+
+test('a game lists its characters, and a character can be deleted', async ({ page }) => {
+  const { gameUrl } = await createCharacter(page);
+  await page.getByRole('link', { name: /Back to game/ }).click();
+  await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
+  await page.getByRole('button', { name: 'Delete Karg' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByText('No characters. Empty, for now.')).toBeVisible();
+});
+
+test('a game that does not exist offers to create it', async ({ page }) => {
+  await page.goto('/g/brand-new-game');
+  await expect(page.getByRole('heading', { name: 'No such game' })).toBeVisible();
+  await page.getByRole('button', { name: 'Create game brand-new-game' }).click();
+  await expect(page.getByRole('heading', { name: 'Game brand-new-game' })).toBeVisible();
+});
+
+test('the home page opens a game by ID and remembers it', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await expect(page).toHaveURL(/\/g\/[^/]+$/);
+  const id = new URL(page.url()).pathname.split('/').pop()!;
+  await expect(page.getByRole('heading', { name: `Game ${id}` })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: id })).toBeVisible();
+  await page.getByLabel('Game ID').fill(id);
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/g/${id}$`));
+});
+
+test('a played sheet opens as the sheet, not the creator', async ({ page, browser }) => {
+  const { characterUrl } = await createCharacter(page);
+  const other = await freshPage(browser);
+  await expect(async () => {
+    await other.goto(characterUrl);
+    await expect(other.getByRole('heading', { name: 'Karg', level: 1 })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(other.getByRole('heading', { name: 'A new wretch' })).toBeHidden();
+  await other.context().close();
+});
+
+test('a finished character can still be started and finished', async ({ page }) => {
+  await startCharacter(page, 'Shedding Vicar');
+  await expect(page.getByText('No armor').first()).toBeVisible(); // Heretic p. 14
+  await finishCharacter(page);
+});
+
+test('the sheet rolls from abilities and weapons, and shows the result', async ({ page }) => {
+  await createCharacter(page);
+  await page.getByRole('button', { name: /^Test STR/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Test (STR)' })).toBeVisible();
+  const weapon = page.getByRole('button', { name: /^(Strike|Shoot) with / }).first();
+  const name = (await weapon.textContent())!.replace(/^(Strike|Shoot) with /, '');
+  await weapon.click();
+  await expect(page.getByRole('status').filter({ hasText: `attack with ${name}` })).toBeVisible();
+  await page.getByRole('button', { name: new RegExp(`damage with ${name}$`) }).click();
+  await expect(page.getByRole('status').filter({ hasText: `Damage with ${name}` })).toBeVisible();
+});
+
+test('damage goes through the HP in one go', async ({ page }) => {
+  await createCharacter(page);
+  const before = Number(await counter(page, 'HP').textContent());
+  await page
+    .locator('label.cr-field--select', { hasText: /^Armor/ })
+    .locator('select')
+    .selectOption('0'); // no armor, so the damage is exact
+  await page.getByRole('textbox', { name: 'Damage' }).fill('2');
+  await page.getByRole('textbox', { name: 'Damage' }).press('Tab'); // a number field takes its value on blur
+  await page.getByRole('button', { name: 'Take damage' }).click();
+  await expect(counter(page, 'HP')).toHaveText(String(before - 2));
+  await expect(page.getByRole('status').filter({ hasText: 'Took damage' })).toBeVisible();
+});
+
+test('a dropped item can be put back, and silver cannot go below nothing', async ({ page }) => {
+  await createCharacter(page);
+  const first = page.getByRole('button', { name: /^Remove / }).first();
+  const item = (await first.getAttribute('aria-label'))!.replace('Remove ', '');
+  await first.click();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: `Remove ${item}` })).toBeVisible();
+
+  await page.getByRole('textbox', { name: 'Amount' }).fill('99999');
+  await page.getByRole('textbox', { name: 'Amount' }).press('Tab'); // a number field takes its value on blur
+  await expect(page.getByRole('button', { name: 'Not that much silver' })).toBeDisabled();
+  await page.getByRole('textbox', { name: 'Amount' }).fill('5');
+  await page.getByRole('textbox', { name: 'Amount' }).press('Tab');
+  await page.getByRole('button', { name: 'Gain' }).click();
+});
+
+test('the name is changed from the top of the sheet', async ({ page }) => {
+  await createCharacter(page);
+  await page.getByRole('button', { name: 'Rename' }).click();
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Grym');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('heading', { name: 'Grym', level: 1 })).toBeVisible();
+  await expect(page.getByText('· Saved')).toBeVisible();
+});

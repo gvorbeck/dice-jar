@@ -65,11 +65,11 @@ Actions → **Deploy &lt;app&gt;** → Run workflow on `dev` (or release). A ste
 
 Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? not checked.
 
-| Step                      | delta-green | stonetop   | bfrpg      | knave      |
-| ------------------------- | ----------- | ---------- | ---------- | ---------- |
-| 2 Secrets                 | ✓           | ✓          | ✓          | ✓          |
-| 3 Deploy account roles    | ✓           | ✓          | ✓          | ✓          |
-| 4 Functions grants, topic | ✓           | ✓          | ✓          | ✓          |
-| 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          |
-| 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓          |
-| 6 App Check               | enforced    | monitoring | monitoring | monitoring |
+| Step                      | delta-green | stonetop   | bfrpg      | knave      | mork-borg |
+| ------------------------- | ----------- | ---------- | ---------- | ---------- | --------- |
+| 2 Secrets                 | ✓           | ✓          | ✓          | ✓          | ✗         |
+| 3 Deploy account roles    | ✓           | ✓          | ✓          | ✓          | ✗         |
+| 4 Functions grants, topic | ✓           | ✓          | ✓          | ✓          | ✗         |
+| 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          | ✗         |
+| 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓          | ✗         |
+| 6 App Check               | enforced    | monitoring | monitoring | monitoring | ✗         |
