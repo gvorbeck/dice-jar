@@ -1,6 +1,7 @@
 // What a table does: start a game, build a party, come back later (or from another device) and find it as left.
+import { freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
-import { addCharacter, createGame, freshPage } from './helpers';
+import { addCharacter, createGame } from './helpers';
 
 test('a game and its party survive a visit from another device', async ({ page, browser }) => {
   const id = await createGame(page);

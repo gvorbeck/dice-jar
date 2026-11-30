@@ -30,6 +30,7 @@ const makeSnapshot = (path: string) => {
   return {
     id,
     exists: () => data !== undefined,
+    metadata: { fromCache: false, hasPendingWrites: false },
     // Return a structural clone so callers can't mutate the store in place,
     // mirroring Firestore's snapshot semantics.
     data: () => (data === undefined ? undefined : structuredClone(data)),
@@ -213,7 +214,9 @@ export const firestoreMockModule = () => {
     return { id, path };
   });
 
-  const onSnapshot = vi.fn((ref: Ref, onNext: Listener | CollectionListener): (() => void) => {
+  // The listener comes second, or third after an options object, as in Firestore.
+  const onSnapshot = vi.fn((ref: Ref, second: Listener | CollectionListener | object, third?: unknown): (() => void) => {
+    const onNext = (typeof second === 'function' ? second : third) as Listener | CollectionListener;
     if (ref.__kind === 'collection') {
       let set = collectionListeners.get(ref.path);
       if (!set) {

@@ -15,7 +15,15 @@
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
       {
-        "source": "**",
+        "source": "/u/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/new-character",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/new-game",
         "destination": "/index.html"
       }
     ],

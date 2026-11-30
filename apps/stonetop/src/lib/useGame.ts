@@ -1,6 +1,7 @@
 import { collection, doc, onSnapshot, runTransaction, updateDoc, type FirestoreError } from 'firebase/firestore';
 import { useCallback, useMemo } from 'react';
 import { useSub, type Sub } from '@dice-jar/browser';
+import { watchDoc } from '@dice-jar/firebase';
 import { useLatest } from '@dice-jar/browser';
 import { db } from '@/lib/firebase';
 import { useSaveStatusOptional } from '@/ui/SaveStatus/SaveStatusContext';
@@ -70,7 +71,7 @@ const stored = (snap: { docs: { id: string; data: () => unknown }[] }): Stored[]
 const subGame: Sub<Record<string, unknown> | null> = (id, ok, bad) => {
   const gameRef = doc(db, GAMES_COLLECTION, id);
   let nameTried = false;
-  return onSnapshot(
+  return watchDoc(
     gameRef,
     (snapshot) => {
       const data = snapshot.exists() ? (snapshot.data() as Record<string, unknown>) : null;

@@ -4,15 +4,14 @@ import {
   deleteDoc,
   doc,
   getDocs,
-  limit,
   onSnapshot,
   orderBy,
   query,
-  runTransaction,
   serverTimestamp,
   type DocumentData,
 } from 'firebase/firestore';
 import { useSub, type Sub } from '@dice-jar/browser';
+import { createOnce, watchDoc, watchNewest } from '@dice-jar/firebase';
 import { agentLabel } from '@/model/names';
 import { db } from './firebase';
 import { agentPath, agentsPath, gamePath, pendingSanPath, rollsPath } from './paths';
@@ -36,11 +35,7 @@ export const deleteAgent = (g: string, a: string) => deleteDoc(agentRef(g, a));
 export const rollsCol = (g: string) => collection(db, rollsPath(g));
 
 /** Rejects with Error('taken') when the ID is in use. */
-export const createGame = (id: string) =>
-  runTransaction(db, async (tx) => {
-    if ((await tx.get(gameRef(id))).exists()) throw new Error('taken');
-    tx.set(gameRef(id), { createdAt: Date.now(), schemaVersion: SCHEMA_VERSION });
-  });
+export const createGame = (id: string) => createOnce(gameRef(id), { createdAt: Date.now(), schemaVersion: SCHEMA_VERSION });
 
 /**
  * The whole game as plain data, for a backup file: every Agent (sheet and live play) and the full roll log, oldest first.
@@ -89,24 +84,10 @@ const toAgent = (id: string, d: DocumentData): AgentCard => ({
 const toRoll = (id: string, d: DocumentData) =>
   ({ ...d, id, createdAt: typeof d['createdAt'] === 'number' ? d['createdAt'] : d['createdAt'].toMillis() }) as RollDoc;
 
-// Offline, a game this browser never opened is "missing" only because the cache is empty, so wait for the server's word on it.
-const subGame: Sub<boolean> = (g, ok, bad) =>
-  onSnapshot(
-    gameRef(g),
-    { includeMetadataChanges: true },
-    (s) => {
-      if (s.exists() || !s.metadata.fromCache) ok(s.exists());
-    },
-    bad,
-  );
+const subGame: Sub<boolean> = (g, ok, bad) => watchDoc(gameRef(g), (s) => ok(s.exists()), bad);
 const subAgents: Sub<AgentCard[]> = (g, ok, bad) =>
   onSnapshot(query(agentsCol(g), orderBy('createdAt')), (s) => ok(s.docs.map((d) => toAgent(d.id, d.data()))), bad);
-const subRolls: Sub<RollDoc[]> = (g, ok, bad) =>
-  onSnapshot(
-    query(rollsCol(g), orderBy('createdAt', 'desc'), limit(50)),
-    (s) => ok(s.docs.map((d) => toRoll(d.id, d.data({ serverTimestamps: 'estimate' })))),
-    bad,
-  );
+const subRolls: Sub<RollDoc[]> = (g, ok, bad) => watchNewest(rollsCol(g), toRoll, ok, bad);
 
 /** A SAN loss the Discord bot is holding until its player chooses (project onto a Bond or take it). */
 export interface HeldSan {

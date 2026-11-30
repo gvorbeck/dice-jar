@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { rememberId, useRun } from '@dice-jar/browser';
+import { rememberId, useFocusAfterRemoval, useRun, useSlow, utcTime } from '@dice-jar/browser';
 import { createGame, deleteCharacter, useCharacters, useGameExists, useRolls, type CharacterCard } from '@/lib/games';
 import { isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
@@ -11,10 +11,6 @@ import { Notice, Page } from './Page';
 // Lazy: ui/index brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
 const ConfirmDialog = lazy(() => import('@/ui').then((m) => ({ default: m.ConfirmDialog })));
 
-// UTC and 24-hour, so the whole table agrees across time zones and the time fits on one line.
-const when = (t: number) =>
-  new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
-
 const FAILED = 'Something went wrong. Check your connection and try again.';
 
 export default function Game() {
@@ -23,24 +19,11 @@ export default function Game() {
   const exists = useGameExists(gameId);
   const characters = useCharacters(gameId);
   const rolls = useRolls(gameId);
-  const [slow, setSlow] = useState(false); // a never-opened game can't be read offline, and the page can only wait
-  useEffect(() => {
-    setSlow(false);
-    const t = setTimeout(() => setSlow(true), 10_000);
-    return () => clearTimeout(t);
-  }, [gameId]);
+  const slow = useSlow(gameId);
   const { busy, err, run } = useRun(FAILED);
   const [doomed, setDoomed] = useState<CharacterCard | null>(null);
   const [deleteFailed, setDeleteFailed] = useState(false);
-  // Once a deleted character's row is gone, focus moves to New character instead of falling back to the page body.
-  const removed = useRef<string | null>(null);
-  const newCharacter = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (removed.current && characters.data && !characters.data.some((c) => c.id === removed.current)) {
-      removed.current = null;
-      newCharacter.current?.focus();
-    }
-  }, [characters.data]);
+  const { target: newCharacter, removing } = useFocusAfterRemoval(characters.data);
   const has = (id: string) => !characters.data || characters.data.some((c) => c.id === id);
   const link = location.origin + gameUrl(gameId); // no query or hash the visitor arrived with
   useEffect(() => {
@@ -49,7 +32,7 @@ export default function Game() {
 
   // Not awaited: the write only settles once the server acknowledges it, which never happens offline. The list updates from the local cache.
   const remove = (c: CharacterCard) => {
-    removed.current = c.id;
+    removing(c.id);
     setDeleteFailed(false);
     deleteCharacter(gameId, c.id).catch(() => setDeleteFailed(true));
   };
@@ -199,7 +182,7 @@ export default function Game() {
                       {r.label}
                     </span>
                     <span className="cr-log__what">
-                      {when(r.createdAt)} · <Outcome text={r.detail} />
+                      {utcTime(r.createdAt)} · <Outcome text={r.detail} />
                     </span>
                     <span className="cr-log__res">{r.total}</span>
                   </li>

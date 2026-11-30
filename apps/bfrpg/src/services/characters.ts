@@ -5,6 +5,7 @@ import { FIREBASE_COLLECTIONS } from '@/constants';
 import type { Character } from '@/types';
 import { characterSchema, problemWith, SCHEMA_VERSION } from './documentSchemas';
 import { processCharacterData, needsMigration, OLD_BUILD_VERSION } from './characterMigration';
+import { watchDoc } from '@dice-jar/firebase';
 import { handleServiceError } from '@/utils';
 import { forget, remember, saveDiff } from './diffSave';
 
@@ -66,15 +67,15 @@ export const watchUserCharacters = (userId: string, ok: (characters: CharacterLi
 
 /** Live view of one character; null when it doesn't exist. */
 export const watchCharacter = (userId: string, characterId: string, ok: (character: Character | null) => void, bad: (e: Error) => void) =>
-  onSnapshot(
+  watchDoc(
     characterRef(userId, characterId),
     (snapshot) => {
-      if (!snapshot.exists()) {
+      const data = snapshot.data();
+      if (!data) {
         forget(slot(userId, characterId));
         ok(null);
         return;
       }
-      const data = snapshot.data();
       const character = processCharacterData(data);
       if (needsMigration(data)) persistMigration(userId, snapshot.ref, data, character);
       const problem = problemWith(characterSchema, character);

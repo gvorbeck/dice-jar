@@ -1,9 +1,7 @@
 // Every page, scanned with axe: the home page, the creator as it fills in, the sheet and the game page.
-import { serveAlerts, expectAccessible, expectDiceJarCredit, expectSkipLink } from '@dice-jar/e2e-helpers';
+import { expectAccessible, expectDiceJarCredit, expectSkipLink } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
 import { finishCharacter, startCharacter } from './helpers';
-
-test.beforeEach(({ context }) => serveAlerts(context));
 
 test('home, creator, sheet and game page have no accessibility violations', async ({ page }) => {
   await page.goto('/');

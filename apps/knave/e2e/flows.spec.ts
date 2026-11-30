@@ -1,5 +1,6 @@
+import { freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
-import { createCharacter, finishCharacter, freshPage, hp, startCharacter } from './helpers';
+import { createCharacter, finishCharacter, hp, startCharacter } from './helpers';
 
 test('a character goes from creation to the roll log', async ({ page }) => {
   const { gameUrl } = await createCharacter(page);

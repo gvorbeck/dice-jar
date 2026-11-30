@@ -3,6 +3,7 @@ import { collection, doc, onSnapshot, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { FIREBASE_COLLECTIONS } from '@/constants';
 import type { Game } from '@/types';
+import { watchDoc } from '@dice-jar/firebase';
 import { handleServiceError } from '@/utils';
 import { gameSchema, problemWith, SCHEMA_VERSION } from './documentSchemas';
 import { forget, remember, saveDiff } from './diffSave';
@@ -23,7 +24,7 @@ export const watchUserGames = (userId: string, ok: (games: Game[]) => void, bad:
 
 /** Live view of one game; null when it doesn't exist. */
 export const watchGame = (userId: string, gameId: string, ok: (game: Game | null) => void, bad: (e: Error) => void) =>
-  onSnapshot(
+  watchDoc(
     gameRef(userId, gameId),
     (snapshot) => {
       if (!snapshot.exists()) {

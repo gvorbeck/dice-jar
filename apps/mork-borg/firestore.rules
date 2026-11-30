@@ -11,12 +11,6 @@ service cloud.firestore {
     // (turn on App Check: see VITE_APPCHECK_SITE_KEY in .env.example).
     // Adding a field to a document means adding it to its hasOnly list.
 
-    // The global alert banner (packages/alert, README "Global alert"). Anyone can read the one document; only the owner writes it, in the Firebase console.
-    match /alerts/current {
-      allow get: if true;
-      allow list, write: if false;
-    }
-
     // shortcut: items, features and background are checked for their length only (rules can't walk a list), so one entry's fields are not bounded here; the 1 MiB document limit is the cap.
     function ability(n) {
       return n is int && n >= -6 && n <= 6;

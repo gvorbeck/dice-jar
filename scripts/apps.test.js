@@ -29,9 +29,12 @@ const seo = {
   title: /<title>[^<]+<\/title>/,
   description: /<meta\s+name="description"\s+content="[^"]+"/,
   canonical: /<link rel="canonical"/,
+  'apple-touch-icon': /<link rel="apple-touch-icon" href="[^"]+\.png"/, // what a phone puts on its home screen; iOS wants a PNG
   'color-scheme': /<meta name="color-scheme"/,
   'theme-color': /<meta name="theme-color"/,
   'og:title': /<meta property="og:title"/,
+  'og:site_name': /<meta property="og:site_name"/,
+  'og:image:alt': /<meta property="og:image:alt" content="[^"]+"/,
   'og:image': /<meta property="og:image" content="https:\/\/[^"]+"/, // the card a shared link shows; unfurlers need an absolute URL
   'twitter:card': /<meta name="twitter:card" content="summary_large_image"/,
   noscript: /<noscript>[\s\S]*\S[\s\S]*<\/noscript>/, // what crawlers that don't run JavaScript read
@@ -46,10 +49,27 @@ for (const app of allApps)
     );
   });
 
-for (const app of gameApps)
+for (const app of allApps)
   test(`${app.name} describes itself to search engines and AI crawlers`, () => {
-    assert.match(head(app.name), /<script type="application\/ld\+json">/, `${app.name}/index.html: add the WebApplication JSON-LD`);
+    assert.match(head(app.name), /<script type="application\/ld\+json">/, `${app.name}/index.html: add JSON-LD`);
     assert.ok(readFileSync(join(apps, app.name, 'public/llms.txt'), 'utf8').startsWith('# '), `add ${app.name}/public/llms.txt`);
+  });
+
+for (const app of allApps)
+  test(`${app.name} has a robots.txt, a sitemap of its home page and a real 404 page`, () => {
+    const file = (name) => readFileSync(join(apps, app.name, 'public', name), 'utf8');
+    const home = head(app.name).match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+    assert.ok(
+      file('robots.txt').includes(`Sitemap: ${home}sitemap.xml`),
+      `${app.name}/public/robots.txt: add "Sitemap: ${home}sitemap.xml"`,
+    );
+    assert.ok(file('sitemap.xml').includes(`<loc>${home}</loc>`), `${app.name}/public/sitemap.xml: list ${home}`);
+    assert.match(file('404.html'), /<meta name="robots" content="noindex" \/>/, `${app.name}/public/404.html: add noindex`);
+    // Rewriting every path to the app answers 200 for pages that don't exist, which search engines index as copies of the home page.
+    const config = join(apps, app.name, 'firebase.json');
+    if (!statSync(config, { throwIfNoEntry: false })) return;
+    const sources = JSON.parse(readFileSync(config, 'utf8')).hosting.rewrites.map((r) => r.source);
+    assert.ok(!sources.includes('**'), `${app.name}/firebase.json: rewrite only the app's own routes, so anything else is a 404`);
   });
 
 // A Content-Security-Policy blocks the fetch of the global alerts file unless its host is listed, and the banner hides that failure.

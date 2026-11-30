@@ -66,3 +66,44 @@ export function mergeRemote<T>(base: T, local: T, remote: T, sets: string[] = []
     return setPath(out, p, [...kept, ...add.filter((x) => !kept.includes(x))]);
   }, merged) as T;
 }
+
+/**
+ * What this tab last read or wrote, per key, so a save can send only the leaves that differ from it and a second device
+ * changing other fields isn't overwritten (the same field still goes to whoever writes last).
+ */
+export function trackSaves() {
+  const known = new Map<string, unknown>();
+  // Which send `known` stands for (0 = what was read), so overlapping rejections only ever move it back to an older base.
+  const sends = new Map<string, { n: number; at: number }>();
+  const put = (key: string, v: unknown) => void (v === undefined ? known.delete(key) : known.set(key, v));
+  return {
+    /** What to diff the next save against; undefined when this tab never read or wrote `key`. */
+    base: (key: string) => known.get(key),
+    /** Records what the server holds (undefined: nothing any more). Sends still in flight no longer move it back. */
+    read: (key: string, value: unknown) => {
+      put(key, value);
+      sends.delete(key);
+    },
+    /**
+     * Runs `write`, which sends what turns `base` into `next`. The base moves forward as the write is sent, so a value put back
+     * before the server answers is still sent; a rejected write moves it back, so its changes go out again with the next diff.
+     */
+    send: <T>(key: string, next: unknown, write: () => Promise<T>, base = known.get(key)): Promise<T> => {
+      const sent = write(); // first, so a write that throws before it is sent moves nothing
+      const s = sends.get(key) ?? { n: 0, at: 0 };
+      sends.set(key, s);
+      const baseAt = s.at;
+      s.at = ++s.n;
+      put(key, next);
+      return sent.catch((e) => {
+        // A newer write may already have moved the base on; this one's changes must go out again either way, so go back to its base
+        // unless an older rejection already went further back. A read since then already makes the next diff resend them.
+        if (sends.get(key) === s && baseAt < s.at) {
+          put(key, base);
+          s.at = baseAt;
+        }
+        throw e;
+      });
+    },
+  };
+}
