@@ -1,15 +1,10 @@
 import { serveAlerts } from '@dice-jar/e2e-helpers';
-import { expect, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+test.beforeEach(({ context }) => serveAlerts(context));
 
 /** The value of a − / + counter, by its label. */
 export const counter = (page: Page, name: string) => page.getByRole('group', { name, exact: true }).locator('output');
-
-/** A page in a new browser context: its own offline cache, so it only sees what reached the server. */
-export async function freshPage(browser: Browser) {
-  const context = await browser.newContext();
-  await serveAlerts(context);
-  return context.newPage();
-}
 
 /** Makes a game and a new character, picks a class (react-aria hides the radio under its label), and rolls everything. Ends unnamed, before Begin. */
 export async function startCharacter(page: Page, cls = 'Heretical Priest', atStep?: (page: Page) => Promise<void>) {

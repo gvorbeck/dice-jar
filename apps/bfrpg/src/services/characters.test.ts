@@ -14,7 +14,8 @@ vi.mock('firebase/firestore', () => ({
   getDoc: vi.fn(),
   setDoc: vi.fn(),
   deleteDoc: vi.fn(),
-  onSnapshot: (_ref: unknown, ok: (snap: unknown) => void) => void snapshots.push(ok),
+  onSnapshot: (_ref: unknown, ...args: unknown[]) =>
+    void snapshots.push(args.find((a) => typeof a === 'function') as (snap: unknown) => void),
 }));
 
 import { mockBasicCharacter } from '@/test/mocks/character-data';
@@ -98,7 +99,7 @@ describe('watchCharacter when there is none', () => {
   it('says so with null', () => {
     const ok = vi.fn();
     watchCharacter('alice', 'gone', ok, vi.fn());
-    snapshots.at(-1)?.({ exists: () => false });
+    snapshots.at(-1)?.({ exists: () => false, data: () => undefined, metadata: { fromCache: false } });
     expect(ok).toHaveBeenCalledWith(null);
   });
 });

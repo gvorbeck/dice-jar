@@ -18,3 +18,9 @@ export function reloadForNewBuild(reload = () => location.reload(), now = Date.n
   reload();
   return true;
 }
+
+/** Call once at startup: Vite fires this when a lazily loaded file is missing, which after a deploy means this tab is running an old build. */
+export const reloadOnMissingChunk = () =>
+  addEventListener('vite:preloadError', (e) => {
+    if (reloadForNewBuild()) e.preventDefault();
+  });

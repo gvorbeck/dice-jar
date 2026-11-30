@@ -50,7 +50,8 @@ vi.mock('firebase/firestore', () => {
   };
 });
 
-const { createCharacter, DamagedCharacter, loadCharacter, saveCharacter } = await import('./characters');
+const { DamagedSheet } = await import('@dice-jar/firebase');
+const { createCharacter, loadCharacter, saveCharacter } = await import('./characters');
 const { createGame, deleteCharacter, logRoll } = await import('./games');
 
 /** The hasOnly list of the first match block whose path starts with `path`. */
@@ -134,9 +135,9 @@ describe('saveCharacter sends only what changed', () => {
 
 describe('loadCharacter', () => {
   it('is null for a character that is not there', async () => expect(await loadCharacter('g', 'none')).toBeNull());
-  it('throws DamagedCharacter for data that is not a sheet', async () => {
+  it('throws DamagedSheet for data that is not a sheet', async () => {
     docs.set('games/g/characters/bad', { character: { version: 1 } });
-    await expect(loadCharacter('g', 'bad')).rejects.toBeInstanceOf(DamagedCharacter);
+    await expect(loadCharacter('g', 'bad')).rejects.toBeInstanceOf(DamagedSheet);
   });
 });
 

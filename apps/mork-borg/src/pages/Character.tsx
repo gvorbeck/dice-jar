@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useDebouncedSave, useLoad } from '@dice-jar/browser';
-import { DamagedCharacter, loadCharacter, saveCharacter } from '@/lib/characters';
+import { useDebouncedSave, useLoad, useWriteStatus } from '@dice-jar/browser';
+import { DamagedSheet } from '@dice-jar/firebase';
+import { loadCharacter, saveCharacter } from '@/lib/characters';
 import { logRoll, useRolls } from '@/lib/games';
 import { gameUrl } from '@/lib/paths';
 import { isCreated, type Character as Sheet_ } from '@/model/character';
@@ -26,7 +27,7 @@ export default function Character() {
     return (
       <Notice title={s.error ? 'Cannot open character' : 'No such character'}>
         <p className={s.error ? 'warn' : undefined}>
-          {s.error instanceof DamagedCharacter
+          {s.error instanceof DamagedSheet
             ? "This character's saved data is damaged and can't be opened."
             : s.error
               ? 'This character could not be loaded. Check your connection and reload.'
@@ -44,11 +45,9 @@ export default function Character() {
 function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }) {
   const [c, setC] = useState(init);
   const [mode, setMode] = useState<'create' | 'sheet'>(isCreated(init) ? 'sheet' : 'create');
-  // One flag per kind of write, so one succeeding never hides another still failing. A roll is never retried.
-  const [fails, setFails] = useState({ save: false, roll: false });
+  const { failed, track } = useWriteStatus('character'); // a roll is never retried, so its warning stays until a later roll is logged
   const [saved, setSaved] = useState(false);
   const rolls = useRolls(gameId).data?.slice(0, 4);
-  const report = (k: keyof typeof fails, ok: boolean) => setFails((f) => (f[k] === !ok ? f : { ...f, [k]: !ok }));
   const up: Up = (fn) => {
     setSaved(false); // until this edit is written
     setC((prev) => {
@@ -62,21 +61,11 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
   // A save resolves once queued, because offline the server's answer can take any time and waiting for it would hold every later edit in memory.
   // shortcut: a write the server refuses is reported but not retried by the hook; the next edit resends it through the diff.
   const { onChange: save } = useDebouncedSave((v: Sheet_) => {
-    saveCharacter(gameId, id, v).then(
-      () => {
-        report('save', true);
-        setSaved(true);
-      },
-      () => {
-        report('save', false);
-        setSaved(false);
-      },
-    );
+    void track('save', saveCharacter(gameId, id, v)).then(setSaved);
     return Promise.resolve();
   }, 600);
   useEffect(() => void (c !== init && save(c)), [c, init, save]);
 
-  const failed = fails.save || fails.roll ? 'Not saved: check your connection and reload.' : '';
   return (
     <Page title={c.name.trim() || 'Unnamed'}>
       <Link className="back" to={gameUrl(gameId)}>
@@ -101,10 +90,7 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
           saved={saved}
           rolls={rolls}
           onRoll={(label, detail, total) =>
-            logRoll(gameId, { characterId: id, characterName: c.name, label, detail, total }).then(
-              () => report('roll', true),
-              () => report('roll', false),
-            )
+            track('roll', logRoll(gameId, { characterId: id, characterName: c.name, label, detail, total }))
           }
         />
       )}

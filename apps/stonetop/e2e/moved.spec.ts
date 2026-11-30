@@ -1,6 +1,7 @@
 // Games live in subcollections (MIGRATION.md); a game still in the old shape is refused rather than shown half-empty.
+import { freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
-import { addCharacter, createGame, createOldShapeGame, freshPage, moveGame, serverGame } from './helpers';
+import { addCharacter, createGame, createOldShapeGame, moveGame, serverGame } from './helpers';
 
 test('a new game shows its party to another device, and that device can change it', async ({ page, browser }) => {
   const id = await createGame(page);

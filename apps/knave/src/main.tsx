@@ -9,12 +9,9 @@ import './styles/tokens.css';
 import './styles/app.css';
 import './styles/ornament.css';
 import { App } from './App';
-import { reloadForNewBuild } from '@dice-jar/stale-build';
+import { reloadOnMissingChunk } from '@dice-jar/stale-build';
 
-// Vite fires this when a lazily loaded file is missing, which after a deploy means this tab is running an old build.
-addEventListener('vite:preloadError', (e) => {
-  if (reloadForNewBuild()) e.preventDefault();
-});
+reloadOnMissingChunk();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
