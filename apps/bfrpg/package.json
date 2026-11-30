@@ -7,8 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:emulated": "vite --mode emulator",
-    "emulators": "firebase emulators:start --only auth,firestore --project demo-bfrpg",
+    "dev:local": "firebase emulators:exec --only auth,firestore --ui --project demo-bfrpg 'vite --mode emulator --open'",
     "build": "tsc --noEmit && vite build && npm --prefix functions run build",
     "preview": "vite preview",
     "test": "vitest run",

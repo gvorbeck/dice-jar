@@ -63,8 +63,7 @@ No Firebase project or credentials needed. From the repo root (Java 21 is requir
 
 ```bash
 npm install
-npm run emulators -w apps/bfrpg      # Auth and Firestore emulators, in one terminal
-npm run dev:emulated -w apps/bfrpg   # the app against them (.env.emulator), in another
+npm run bf:local   # the Auth and Firestore emulators and the app against them (.env.emulator)
 ```
 
 Open the app and use **Sign Up**. The emulators start empty and forget everything when stopped. The `demo-` project ID and dummy keys in `.env.emulator` mean nothing can reach the real Firebase project.
@@ -96,8 +95,7 @@ npm run build
 | Command                   | Description                                                               |
 | ------------------------- | ------------------------------------------------------------------------- |
 | `npm run dev`             | Start development server with Firebase (needs `.env`, see `.env.example`) |
-| `npm run dev:emulated`    | Start development server against the emulators                            |
-| `npm run emulators`       | Start the Auth and Firestore emulators                                    |
+| `npm run dev:local`       | Start the Auth and Firestore emulators and the dev server against them    |
 | `npm run build`           | Build for production (TypeScript + Vite)                                  |
 | `npm run preview`         | Preview production build locally                                          |
 | `npm run lint`            | Run ESLint on TypeScript/React files                                      |
