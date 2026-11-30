@@ -26,7 +26,7 @@ import { Hint, SectionTitle } from '@/ui/bits';
 import { Abilities, ClassNotes } from './Abilities';
 import { Inventory } from './Inventory';
 
-const stats = (x: { silver: string; omens: string; hp: string }) => `${x.silver.replace('*', '×')}s · ${x.omens} Omens · HP TOU+${x.hp}`;
+const stats = (x: { silver: string; omens: string; hp: string }) => `${x.silver.replaceAll('*', '×')}s · ${x.omens} Omens · HP TOU+${x.hp}`;
 const OPTIONS = [
   { id: '', name: CLASSLESS.name, flavor: 'The core rules, no class (p. 21).', stats: stats(CLASSLESS) },
   ...CLASSES.map((c) => ({ id: c.id, name: c.name, flavor: c.source, stats: stats(c) })),
