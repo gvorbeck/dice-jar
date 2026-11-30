@@ -6,6 +6,7 @@ import {
   capacity,
   carried,
   drChanges,
+  betterChanges,
   getBetter,
   healed,
   isScroll,
@@ -304,6 +305,21 @@ describe('getting better (p. 33)', () => {
     const r = getBetter({ abilities: { str: 0, agi: 0, pre: 0, tou: 0 }, hpMax: 60, items });
     expect(r.item).toBeNull();
     expect(r.lines.at(-1)).toMatch(/^found Sacred scroll: .*, but can't carry it$/);
+    expect(betterChanges({ abilities: { str: 0, agi: 0, pre: 0, tou: 0 }, hpMax: 60 }, r).at(-1)).toMatch(
+      /^Found Sacred scroll: .* in the debris, but can't carry it\.$/,
+    );
+  });
+  it('says what changed in words: HP, each ability, and the debris (p. 33)', () => {
+    lowest();
+    const c = { abilities: { str: 0, agi: 0, pre: 0, tou: 0 }, hpMax: 7, items: [] };
+    expect(betterChanges(c, getBetter(c))).toEqual([
+      'Max HP stays 7',
+      'Strength ±0 → −1',
+      'Agility ±0 → −1',
+      'Presence ±0 → −1',
+      'Toughness ±0 → −1',
+      'Found nothing in the debris.',
+    ]);
   });
 });
 
@@ -339,6 +355,7 @@ describe('Salt, Spit and Silver', () => {
     expect(pastAnswers(c.background, table('Stench'))).toEqual(['Piss']);
     expect(pastAnswers(c.background, table('Enemy'))).toEqual(['']);
     expect(withPast(c, table('Stench'), ['']).background).toEqual(['You survive by: Begging, badly']); // cleared
+    expect(withPast(c, table('Stench'), ['Piss\n and  old beer']).background).toContain('Stench: Piss and  old beer'); // one line on the sheet
   });
   it("a typed separator can't split an answer, and the longest answers still fit the sheet's 200 characters", () => {
     const c = withPast(scum, table('Stench'), ['Piss · vinegar']);

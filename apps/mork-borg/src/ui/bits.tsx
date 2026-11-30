@@ -42,6 +42,21 @@ export const Tag = ({ children, variant, glyph }: { children: string; variant: '
   </span>
 );
 
+/** A roll's detail with "success" in green and "failure" in pink. The words stay, so colour never carries it alone. */
+export const Outcome = ({ text }: { text: string }) => (
+  <>
+    {text.split(/\b(success|failure)\b/).map((part, i) =>
+      i % 2 ? (
+        <span key={i} className={`outcome outcome--${part}`}>
+          {part}
+        </span>
+      ) : (
+        part
+      ),
+    )}
+  </>
+);
+
 /** One word across something that has ended. */
 export const Stamp = ({ children, className }: { children: string; className?: string }) => (
   <span className={cn('cr-stamp', 'cr-stamp--signal', className)}>{children}</span>

@@ -46,7 +46,11 @@ function Past({ c, up }: { c: Character; up: Up }) {
   const set = (t: PastTable, next: readonly string[]) => up((d) => void Object.assign(d, withPast(d, t, next)));
   return (
     <section aria-labelledby="past">
-      <SectionTitle index="IV" id="past" kicker="Salt, Spit and Silver">
+      <SectionTitle
+        index="IV"
+        id="past"
+        kicker={`Salt, Spit and Silver pp. ${Math.min(...tables.map((t) => t.page))}-${Math.max(...tables.map((t) => t.page))}`}
+      >
         Your past
       </SectionTitle>
       <p>Roll it all, roll one line again, or write your own.</p>
@@ -62,6 +66,7 @@ function Past({ c, up }: { c: Character; up: Up }) {
               {answers.map((a, k) => (
                 <Text
                   key={k}
+                  wrap
                   label={answers.length > 1 ? `${t.label} ${k + 1}` : t.label}
                   value={a}
                   max={pastMax(t)}
@@ -90,7 +95,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
       <p className="lede">Everything here is rolled. It will not be fair.</p>
 
       <section aria-labelledby="class">
-        <SectionTitle index="I" id="class" kicker="Optional (p. 21)">
+        <SectionTitle index="I" id="class" kicker="Optional (Barebones p. 21)">
           Choose a class
         </SectionTitle>
         <Tiles
@@ -104,7 +109,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
       </section>
 
       <section aria-labelledby="flesh">
-        <SectionTitle index="II" id="flesh" kicker="pp. 27, 29, 37">
+        <SectionTitle index="II" id="flesh" kicker="Barebones pp. 27, 29, 37">
           Roll your flesh
         </SectionTitle>
         {!c.classId && (
@@ -152,7 +157,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
       </section>
 
       <section aria-labelledby="gear">
-        <SectionTitle index="III" id="gear" kicker="pp. 21-23">
+        <SectionTitle index="III" id="gear" kicker="Barebones pp. 21-23">
           What you own
         </SectionTitle>
         <Btn
@@ -194,7 +199,11 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
       {pastTables(c.classId).length > 0 && <Past c={c} up={up} />}
 
       <section aria-labelledby="name">
-        <SectionTitle index={pastTables(c.classId).length > 0 ? 'V' : 'IV'} id="name" kicker="If you wish. It will not save you. (p. 21)">
+        <SectionTitle
+          index={pastTables(c.classId).length > 0 ? 'V' : 'IV'}
+          id="name"
+          kicker="If you wish. It will not save you. (Barebones p. 21)"
+        >
           Name it
         </SectionTitle>
         <Text

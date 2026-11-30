@@ -112,6 +112,8 @@ describe('characters', () => {
     await assertFails(updateDoc(ref('c1'), { 'character.omens': 100 }));
     await assertFails(updateDoc(ref('c1'), { 'character.silver': -5 }));
     await assertFails(updateDoc(ref('c1'), { 'character.silver': 10_000_000 }));
+    await assertFails(updateDoc(ref('c1'), { 'character.food': 100 }));
+    await assertFails(updateDoc(ref('c1'), { 'character.food': -1 }));
     await assertFails(updateDoc(ref('c1'), { 'character.infected': 'yes' }));
     await assertFails(updateDoc(ref('c1'), { hp: -100 }));
   });

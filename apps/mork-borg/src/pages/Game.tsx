@@ -5,7 +5,7 @@ import { createGame, deleteCharacter, useCharacters, useGameExists, useRolls, ty
 import { isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
 import { characterUrl, gameUrl, MAX_ID } from '@/lib/paths';
-import { Alert, CopyButton, Hint, Loading, SectionTitle, Stamp, SubList, Tag } from '@/ui/bits';
+import { Alert, CopyButton, Hint, Loading, Outcome, SectionTitle, Stamp, SubList, Tag } from '@/ui/bits';
 import { Notice, Page } from './Page';
 
 // Lazy: ui/index brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
@@ -199,7 +199,7 @@ export default function Game() {
                       {r.label}
                     </span>
                     <span className="cr-log__what">
-                      {when(r.createdAt)} · {r.detail}
+                      {when(r.createdAt)} · <Outcome text={r.detail} />
                     </span>
                     <span className="cr-log__res">{r.total}</span>
                   </li>

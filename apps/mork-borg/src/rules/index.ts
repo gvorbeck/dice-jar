@@ -159,7 +159,8 @@ export function withPast(
   t: PastTable,
   answers: readonly string[],
 ) {
-  const next = answers.map((a) => a.replaceAll(SEP, ' ')); // a typed separator would split the answer in two
+  // A typed separator would split the answer in two, and a line break would split the sheet's line.
+  const next = answers.map((a) => a.replaceAll(SEP, ' ').replace(/\s*\n\s*/g, ' '));
   const items = [...c.items];
   if (t.item)
     pastAnswers(c.background, t).forEach((old, k) => {
@@ -277,6 +278,7 @@ export function rollTest(
     detail: `d20 ${d20} ${signed(c.abilities[ability])} = ${r.total} vs DR${dr}${why ? ` (${why})` : ''}: ${[r.success ? 'success' : 'failure', ...r.notes].join(', ')}`,
     total: r.total,
     d20,
+    success: r.success,
     crit: d20 === 20 && kind !== 'test',
     fumble: d20 === 1 && kind !== 'test',
   };
@@ -344,5 +346,22 @@ export function getBetter(c: { abilities: Scores; hpMax: number; items: readonly
   lines.push(
     silver ? `found ${silver} silver` : scrollFound ? `found ${scrollFound.name}${fits ? '' : ", but can't carry it"}` : 'found nothing',
   );
-  return { hpMax: c.hpMax + gain, abilities, silver, item, lines };
+  return { hpMax: c.hpMax + gain, abilities, silver, scroll: scrollFound, item, lines };
+}
+
+/** What getting better changed, one sentence each, for the player to read. */
+export function betterChanges(c: { abilities: Scores; hpMax: number }, r: ReturnType<typeof getBetter>) {
+  return [
+    r.hpMax > c.hpMax ? `Max HP ${c.hpMax} → ${r.hpMax}` : `Max HP stays ${c.hpMax}`,
+    ...ABILITIES.map((a) =>
+      r.abilities[a] === c.abilities[a]
+        ? `${ABILITY_NAMES[a]} stays ${signed(c.abilities[a])}`
+        : `${ABILITY_NAMES[a]} ${signed(c.abilities[a])} → ${signed(r.abilities[a])}`,
+    ),
+    r.silver
+      ? `Found ${r.silver} silver in the debris.`
+      : r.scroll
+        ? `Found ${r.scroll.name} in the debris${r.item ? '' : ", but can't carry it"}.`
+        : 'Found nothing in the debris.',
+  ];
 }

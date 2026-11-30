@@ -48,12 +48,16 @@ export const Btn = ({
   </Button>
 );
 
-/** `max` matches the character schema: a line or a text area, unless given. `onRandom` adds a Roll button for a random table. */
+/**
+ * `max` matches the character schema: a line or a text area, unless given. `wrap` is one line that wraps as it grows, so Enter adds
+ * nothing. `onRandom` adds a Roll button for a random table.
+ */
 export const Text = ({
   label,
   value,
   onChange,
   area,
+  wrap,
   max = area ? MAX_PROSE : MAX_LINE,
   onRandom,
 }: {
@@ -61,6 +65,7 @@ export const Text = ({
   value: string;
   onChange: (v: string) => void;
   area?: boolean;
+  wrap?: boolean;
   max?: number;
   onRandom?: () => void;
 }) => (
@@ -73,7 +78,25 @@ export const Text = ({
         </Button>
       )}
     </div>
-    {area ? <TextArea /> : <Input />}
+    {area ? <TextArea /> : wrap ? <TextArea onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} /> : <Input />}
+  </TextField>
+);
+
+/** Digits only: "1.5" or "-2" is refused rather than read as 15 or 2. */
+export const readAmount = (v: string, max: number) => (/^\d*$/.test(v) ? Math.min(max, Number(v)) : null);
+
+// Takes every keystroke, unlike NumberField (on blur), so the button beside it is ready while typing.
+export const Amount = ({ label, value, onChange, max }: { label: string; value: number; onChange: (v: number) => void; max: number }) => (
+  <TextField
+    className="cr-field cr-field--num"
+    value={value ? String(value) : ''}
+    onChange={(v) => {
+      const n = readAmount(v, max);
+      if (n !== null) onChange(n);
+    }}
+  >
+    <Label className="cr-label">{label}</Label>
+    <Input inputMode="numeric" placeholder="0" />
   </TextField>
 );
 
@@ -109,7 +132,6 @@ export function Counter({
   value,
   min = 0,
   max,
-  big,
   onChange,
 }: {
   label: string;
@@ -117,18 +139,11 @@ export function Counter({
   value: number;
   min?: number;
   max: number;
-  /** The number a whole panel is about (HP), in the relic numerals. */
-  big?: boolean;
   onChange: (v: number) => void;
 }) {
   const noteId = useId();
   return (
-    <div
-      className={cn('cr-counter', big && 'cr-counter--big')}
-      role="group"
-      aria-label={label}
-      aria-describedby={note ? noteId : undefined}
-    >
+    <div className="cr-counter" role="group" aria-label={label} aria-describedby={note ? noteId : undefined}>
       <span className="cr-label">{label}</span>
       <Button className="cr-step" aria-label={`Decrease ${label}`} isDisabled={value <= min} onPress={() => onChange(value - 1)}>
         −

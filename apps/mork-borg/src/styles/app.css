@@ -626,8 +626,15 @@ ul.cr-roster {
   font: inherit;
   transition: transform 0.06s steps(2);
 }
-.cr-ability--roll:hover {
+.cr-ability--roll:nth-child(odd) {
   transform: rotate(var(--tilt-lean));
+}
+.cr-ability--roll:nth-child(even) {
+  transform: rotate(calc(var(--tilt-lean) * -0.6));
+}
+/* The one under the pointer straightens up */
+.cr-ability--roll:hover {
+  transform: none;
   border-color: var(--slab);
 }
 .cr-ability--roll:active {
@@ -638,11 +645,6 @@ ul.cr-roster {
   outline-offset: 3px;
 }
 
-/* HP as the panel's number */
-.cr-counter--big output {
-  font-size: 88px;
-  line-height: 0.8;
-}
 /* Hit points as pink pixel hearts; a lost one is an empty outline */
 .hearts {
   display: flex;
@@ -682,10 +684,7 @@ ul.cr-roster {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cr-ability--roll,
-  .cr-ability--roll:hover,
-  .cr-ability--roll:active {
-    transform: none;
+  .cr-ability--roll {
     transition: none;
   }
 }
@@ -740,16 +739,6 @@ ul.cr-roster {
 .strip__acts .cr-btn {
   height: var(--control);
 }
-
-/* The HP strip is the panel's point, so its controls are taller */
-.strip--big {
-  --control: 64px;
-  margin-top: 0;
-}
-.strip--big .cr-counter--big output {
-  font-size: 64px;
-  line-height: 1;
-}
 .strip__acts .choice {
   min-height: var(--control);
 }
@@ -772,4 +761,144 @@ ul.cr-roster {
 }
 .past__table p {
   margin: 0;
+}
+/* An answer grows to show all of itself instead of scrolling out of sight */
+.past__table textarea {
+  field-sizing: content;
+  min-height: 0;
+  resize: none;
+  font-size: 20px;
+  line-height: 28px;
+}
+
+/* A note under a field sits a little apart from it */
+.cr-field + p {
+  margin-top: var(--space-4);
+}
+
+/* Flesh: a ledger. Labels in the left column, each row's controls on one centred line at one height. */
+.vitals {
+  display: grid;
+  max-width: none;
+  padding-block: var(--space-3);
+  --control: 36px;
+}
+.vitals__row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  padding-block: var(--space-4);
+}
+.vitals__row + .vitals__row {
+  border-top: var(--stroke-hair) solid var(--rule);
+}
+@media (max-width: 30rem) {
+  .vitals__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+}
+.vitals__val {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.vitals__val--stack {
+  display: grid;
+  gap: var(--space-4);
+}
+.vitals__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.vitals__cur {
+  font-family: var(--font-relic);
+  font-size: 88px;
+  line-height: 0.8;
+}
+.vitals__of {
+  font-family: var(--font-ledger);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+/* Fields keep their names for screen readers; the row's key is what eyes read */
+.vitals .cr-field > .cr-label,
+.vitals .cr-field > .cr-field__row {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.vitals .cr-field.cr-field--num input {
+  width: 6ch;
+  height: var(--control);
+  padding: 0 var(--space-3);
+  font-size: 18px;
+  border-bottom-width: var(--stroke-bar);
+}
+.vitals .cr-step,
+.vitals .cr-btn--sm {
+  height: var(--control);
+}
+.vitals .cr-step {
+  width: var(--control);
+}
+.vitals .cr-btn--sm {
+  padding-block: 0;
+}
+.vitals .choice {
+  min-height: var(--control);
+}
+.vitals .hearts {
+  margin: 0;
+}
+.vitals .cr-hp__note {
+  flex-basis: 100%;
+  margin: 0;
+}
+/* The HP key sits level with the numeral, not between it and the hearts */
+.vitals__row:has(.vitals__val--stack) {
+  align-items: start;
+}
+.vitals__row:has(.vitals__val--stack) .vitals__key {
+  line-height: 70px;
+}
+/* Checkboxes in the ledger sit on the row's centre line, like everything beside them */
+.vitals .choice {
+  margin: 0;
+}
+
+/* Success in green, failure in pink, on the word and on the last roll's numeral; a crit or fumble panel keeps its own colours */
+.outcome {
+  font-weight: 700;
+}
+.outcome--success,
+.last-roll--success .last-roll__num {
+  color: var(--slab);
+}
+.outcome--failure,
+.last-roll--failure .last-roll__num {
+  color: var(--signal-text);
+}
+.last-roll--crit :is(.outcome, .last-roll__num),
+.last-roll--fumble :is(.outcome, .last-roll__num) {
+  color: inherit;
+}
+
+/* What getting better did, one change per line */
+.better {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-ledger);
 }

@@ -49,12 +49,14 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
   const [saved, setSaved] = useState(false);
   const rolls = useRolls(gameId).data?.slice(0, 4);
   const report = (k: keyof typeof fails, ok: boolean) => setFails((f) => (f[k] === !ok ? f : { ...f, [k]: !ok }));
-  const up: Up = (fn) =>
+  const up: Up = (fn) => {
+    setSaved(false); // until this edit is written
     setC((prev) => {
       const d = structuredClone(prev);
       fn(d);
       return d;
     });
+  };
 
   // Each change is written once it has been still for a moment, and at once when the page hides or closes. What was loaded isn't written back.
   // A save resolves once queued, because offline the server's answer can take any time and waiting for it would hold every later edit in memory.

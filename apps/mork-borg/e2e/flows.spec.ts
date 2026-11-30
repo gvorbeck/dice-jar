@@ -98,6 +98,8 @@ test('getting better and omens are logged', async ({ page }) => {
   const { gameUrl } = await createCharacter(page);
   await page.getByRole('button', { name: 'Get better' }).click();
   await page.getByRole('button', { name: 'Roll it' }).click(); // it can't be undone, so it asks first
+  await expect(page.getByRole('status').filter({ hasText: /Max HP/ })).toBeVisible(); // and says what changed
+  await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('button', { name: 'Omens remain' })).toBeDisabled();
   while (Number(await counter(page, 'Omens').textContent()) > 0) await page.getByRole('button', { name: 'Spend an Omen' }).first().click();
   await page.getByRole('button', { name: /^Regain d4/ }).click(); // Heretical Priest: d4 Omens (p. 54)
@@ -173,7 +175,8 @@ test('damage goes through the HP in one go', async ({ page }) => {
     .locator('select')
     .selectOption('0'); // no armor, so the damage is exact
   await page.getByRole('textbox', { name: 'Damage' }).fill('2');
-  await page.getByRole('textbox', { name: 'Damage' }).press('Tab'); // a number field takes its value on blur
+  const soak = page.getByRole('checkbox', { name: /shield/ }); // a rolled shield still takes 1
+  if (await soak.count()) await page.locator('label.choice', { hasText: /shield/ }).click();
   await page.getByRole('button', { name: 'Take damage' }).click();
   await expect(counter(page, 'HP')).toHaveText(String(before - 2));
   await expect(page.getByRole('status').filter({ hasText: 'Took damage' })).toBeVisible();
@@ -188,10 +191,8 @@ test('a dropped item can be put back, and silver cannot go below nothing', async
   await expect(page.getByRole('button', { name: `Remove ${item}` })).toBeVisible();
 
   await page.getByRole('textbox', { name: 'Amount' }).fill('99999');
-  await page.getByRole('textbox', { name: 'Amount' }).press('Tab'); // a number field takes its value on blur
   await expect(page.getByRole('button', { name: 'Not that much silver' })).toBeDisabled();
   await page.getByRole('textbox', { name: 'Amount' }).fill('5');
-  await page.getByRole('textbox', { name: 'Amount' }).press('Tab');
   await page.getByRole('button', { name: 'Gain' }).click();
 });
 
