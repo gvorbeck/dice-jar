@@ -30,7 +30,7 @@ describe('missing', () => {
   });
   it('allows no more than twice Strength + 8 items (p. 28)', () => {
     const items = Array.from({ length: 17 }, () => ({ name: 'rock', note: '' }));
-    expect(missing(done({ items }))).toEqual(['Carry no more than twice Strength + 8 items']);
+    expect(missing(done({ items }))).toEqual(['Carry no more than twice Strength + 8 items, plus your containers']);
     expect(missing(done({ items: items.slice(0, 16) }))).toEqual([]);
   });
 });

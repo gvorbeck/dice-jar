@@ -35,6 +35,7 @@ service cloud.firestore {
         && c.omens is int && c.omens >= 0 && c.omens <= 99
         && c.powers is int && c.powers >= 0 && c.powers <= 99
         && c.silver is int && c.silver >= 0 && c.silver <= 9999999
+        && c.food is int && c.food >= 0 && c.food <= 99
         && c.armor is int && c.armor >= 0 && c.armor <= 3
         && c.armorTier is int && c.armorTier >= 0 && c.armorTier <= 3
         && c.infected is bool

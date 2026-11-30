@@ -27,6 +27,8 @@ const schema = z.object({
   omens: whole(99),
   powers: whole(99),
   silver: whole(MAX_SILVER),
+  /** Days of food (p. 21). Resting without food heals nothing (p. 31). */
+  food: whole(99),
   /** The armor's tier as found (p. 23), and what is left of it after crits and fumbles (p. 31). */
   armor: whole(3),
   armorTier: whole(3),
@@ -51,6 +53,7 @@ export const newCharacter = (classId: Character['classId'] = ''): Character => (
   omens: 0,
   powers: 0,
   silver: 0,
+  food: 0,
   armor: 0,
   armorTier: 0,
   infected: false,
@@ -71,7 +74,7 @@ export const missing = (c: Character) =>
   [
     c.hpMax < 1 && 'Roll abilities and hit points',
     c.silver < 1 && 'Roll your equipment',
-    carried(c.items) > maxCarry(c.abilities.str) && 'Carry no more than twice Strength + 8 items', // p. 28
+    carried(c.items) > maxCarry(c.abilities.str, c.items) && 'Carry no more than twice Strength + 8 items, plus your containers', // p. 28
   ].filter((m): m is string => !!m);
 
 export const className = (c: Pick<Character, 'classId'>) => classById(c.classId)?.name ?? '';

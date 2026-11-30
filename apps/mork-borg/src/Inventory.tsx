@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MAX_ITEMS, type Character } from '@/model/character';
-import { capacity, carried, isCarried, isRanged, maxCarry, weaponDice, type Item } from '@/rules';
+import { capacity, carried, isCarried, isRanged, maxCarry, roomOf, weaponDice, type Item } from '@/rules';
 import { Btn, Text, type Up } from '@/ui';
 import { Alert } from '@/ui/bits';
 
@@ -19,8 +19,8 @@ export function Inventory({
   onAttack?: (weapon: Item) => void;
   onDamage?: (weapon: Item) => void;
 }) {
-  const cap = capacity(c.abilities.str);
-  const hard = maxCarry(c.abilities.str);
+  const cap = capacity(c.abilities.str, c.items);
+  const hard = maxCarry(c.abilities.str, c.items);
   const [name, setName] = useState('');
   const [note, setNote] = useState('');
   // The last removal, so a slip of the finger can be put back.
@@ -52,40 +52,44 @@ export function Inventory({
         </thead>
         <tbody>
           {c.items.map((it, i) => {
-            const held = isCarried(it);
+            const space = roomOf(it);
+            const held = isCarried(it) && !space;
             if (held) slot++;
             const dice = weaponDice(it);
             return (
               <tr key={i} className={held && slot > cap ? 'cr-ledger__over' : undefined}>
-                <td className="cr-ledger__slot">{held ? slot : <span className="sr-only">not carried</span>}</td>
+                <td className="cr-ledger__slot">{held ? slot : <span className="sr-only">{space ? 'container' : 'not carried'}</span>}</td>
                 <td>
                   {it.name}
                   {it.note && <span className="dim small"> · {it.note}</span>}
-                  {!held && <span className="dim small"> · not carried</span>}
+                  {space > 0 && <span className="dim small"> · adds room for {space}</span>}
+                  {!held && !space && <span className="dim small"> · not carried</span>}
                 </td>
                 <td className="cr-ledger__acts">
-                  {dice && onAttack && onDamage && (
-                    <>
-                      <Btn small variant="signal" onPress={() => onAttack(it)}>
-                        {isRanged(it) ? 'Shoot' : 'Strike'}
-                        <span className="sr-only"> with {it.name}</span>
-                      </Btn>
-                      <Btn small onPress={() => onDamage(it)}>
-                        {dice}
-                        <span className="sr-only"> damage with {it.name}</span>
-                      </Btn>
-                    </>
-                  )}
-                  <Btn
-                    small
-                    label={`Remove ${it.name}`}
-                    onPress={() => {
-                      setRemoved({ item: it, at: i });
-                      up((d) => void d.items.splice(i, 1));
-                    }}
-                  >
-                    ✗
-                  </Btn>
+                  <div>
+                    {dice && onAttack && onDamage && (
+                      <>
+                        <Btn small variant="signal" onPress={() => onAttack(it)}>
+                          {isRanged(it) ? 'Shoot' : 'Strike'}
+                          <span className="sr-only"> with {it.name}</span>
+                        </Btn>
+                        <Btn small onPress={() => onDamage(it)}>
+                          {dice}
+                          <span className="sr-only"> damage with {it.name}</span>
+                        </Btn>
+                      </>
+                    )}
+                    <Btn
+                      small
+                      label={`Remove ${it.name}`}
+                      onPress={() => {
+                        setRemoved({ item: it, at: i });
+                        up((d) => void d.items.splice(i, 1));
+                      }}
+                    >
+                      ✗
+                    </Btn>
+                  </div>
                 </td>
               </tr>
             );
@@ -98,7 +102,7 @@ export function Inventory({
         </tbody>
       </table>
       {removed && (
-        <p className="row" role="status">
+        <p className="undo" role="status">
           <span>Dropped {removed.item.name}.</span>
           <Btn
             small

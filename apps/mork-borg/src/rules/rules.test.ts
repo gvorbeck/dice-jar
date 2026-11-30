@@ -11,12 +11,19 @@ import {
   isScroll,
   maxCarry,
   omenDie,
+  pastAnswers,
+  pastItems,
+  pastMax,
+  pastTables,
+  rollPast,
+  withPast,
   isCarried,
   isRanged,
   rollHurt,
   rollTest,
   signed,
   weaponDice,
+  weaponDr,
   rollAbilities,
   rollBroken,
   rollGear,
@@ -26,6 +33,7 @@ import {
   rollPowers,
   testResult,
 } from './index';
+import type { Item } from './index';
 import { CLASSES, classById } from './data/classes';
 import { SALT } from './data/salt';
 import { GEAR_A, GEAR_B, NAMES, WEAPONS } from './data/tables';
@@ -134,6 +142,27 @@ describe('starting gear (pp. 21-23)', () => {
     for (const g of many(() => rollGear('forlorn-philosopher', 0)))
       expect(g.items.some((i) => i.name.startsWith('Tablet of Ochre Obscurity'))).toBe(true); // Feretory p. 64
   });
+  it("a class's starting item goes in the gear, and its weapons can strike (pp. 47, 53)", () => {
+    lowest();
+    expect(rollGear('fanged-deserter', 0).items).toContainEqual({
+      name: 'Crumpled monster mask',
+      note: 'lesser creatures check Morale every round',
+    });
+    const rows = CLASSES.flatMap((c) => c.table?.rows ?? []);
+    const weapons = rows.filter((r) => r.item && weaponDice({ name: r.name, note: r.note ?? '' })).map((r) => r.name);
+    expect(weapons.sort()).toEqual(
+      [
+        "Old Sigûrd's sling",
+        "Sacred shepherd's crook",
+        "The shoe of Death's horse",
+        'Lute of the acute brute',
+        'The blade of your ancestors',
+        'The brown scimitar of Galgenbeck',
+        'The snake-skin gift',
+      ].sort(),
+    );
+    expect(isCarried({ name: 'Hegelian owl', note: '' })).toBe(false); // a companion walks
+  });
   it('a Filthy fingersmith also gets lockpicks (p. 49)', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.2); // d6 2 on the specialty table
     const g = rollGear('gutterborn-scum', 0);
@@ -156,6 +185,12 @@ describe('carrying capacity (p. 28)', () => {
     expect(capacity(2)).toBe(10);
     expect(maxCarry(-3)).toBe(10);
   });
+  it('a backpack adds room for 7 and a sack for 10, and takes none itself (p. 21)', () => {
+    const sack = { name: 'Sack (holds 10 normal-sized items)', note: '' };
+    expect(capacity(1, [sack])).toBe(19);
+    expect(maxCarry(1, [sack, { name: 'Backpack', note: '' }])).toBe(35);
+    expect(carried([sack, { name: 'Rope, 30 feet', note: '' }])).toBe(1);
+  });
 });
 
 describe('Pale One blessings (Feretory p. 60)', () => {
@@ -177,10 +212,11 @@ describe('what counts as carried (p. 28)', () => {
 });
 
 describe('DR changes', () => {
-  const x = { classId: '', armor: 0, items: 0, str: 0 };
+  const x = { classId: '', armor: 0, items: [] as Item[], str: 0 };
+  const rocks = Array.from({ length: 9 }, () => ({ name: 'Rock', note: '' }));
   it('overburdened adds 2 to Strength and Agility tests only (p. 28)', () => {
-    expect(drChanges('melee', 'str', { ...x, items: 9 })).toEqual([{ n: 2, why: 'overburdened (p. 28)' }]);
-    expect(drChanges('test', 'pre', { ...x, items: 9 })).toEqual([]);
+    expect(drChanges('melee', 'str', { ...x, items: rocks })).toEqual([{ n: 2, why: 'overburdened' }]);
+    expect(drChanges('test', 'pre', { ...x, items: rocks })).toEqual([]);
   });
   it('medium armor adds 2 to Agility and defence, heavy 4 to Agility and 2 to defence (p. 23)', () => {
     expect(drChanges('test', 'agi', { ...x, armor: 2 })[0]!.n).toBe(2);
@@ -294,23 +330,38 @@ describe('Salt, Spit and Silver', () => {
     expect(SALT['fanged-deserter']!.names).toContain(rollName('fanged-deserter'));
     expect(NAMES.flat()).toContain(rollName('pale-one'));
   });
-  it('rolls one line per story table and puts the things in the gear (Gutterborn Scum, pp. 8-11)', () => {
-    lowest();
-    const g = rollGear('gutterborn-scum', 0);
-    expect(g.background).toEqual([
-      "You survive by: You don't, and it must change today",
-      'Stench: Open sewers',
-      'Lowest low: Sold out a childhood friend for gin money',
-      "Enemy: A tallow merchant's meat-hook goons (1-in-6 they wait in each new settlement or district)",
-    ]);
-    expect(g.items.some((i) => i.name === 'Toothless skull')).toBe(true); // hidden in your rags, p. 10
+  const scum = { classId: 'gutterborn-scum', background: [] as string[], items: [] as Item[] };
+  const table = (label: string) => pastTables('gutterborn-scum').find((t) => t.label === label)!;
+  it("keeps one line per table, in the book's order, whatever order they were answered in (pp. 8-11)", () => {
+    let c = { ...scum, ...withPast(scum, table('Stench'), ['Piss']) };
+    c = { ...c, ...withPast(c, table('You survive by'), ['Begging, badly']) };
+    expect(c.background).toEqual(['You survive by: Begging, badly', 'Stench: Piss']);
+    expect(pastAnswers(c.background, table('Stench'))).toEqual(['Piss']);
+    expect(pastAnswers(c.background, table('Enemy'))).toEqual(['']);
+    expect(withPast(c, table('Stench'), ['']).background).toEqual(['You survive by: Begging, badly']); // cleared
+  });
+  it("a typed separator can't split an answer, and the longest answers still fit the sheet's 200 characters", () => {
+    const c = withPast(scum, table('Stench'), ['Piss · vinegar']);
+    expect(pastAnswers(c.background, table('Stench'))).toEqual(['Piss vinegar']);
+    const satchel = pastTables('occult-herbmaster').find((t) => t.count === 2)!;
+    const long = 'x'.repeat(pastMax(satchel));
+    const [line] = withPast({ classId: 'occult-herbmaster', background: [], items: [] }, satchel, [long, long]).background;
+    expect(line!.length).toBeLessThanOrEqual(200);
+  });
+  it('an answer that is a thing you carry is put in, renamed and dropped from the gear with it (p. 10)', () => {
+    const rags = table('Hidden in your rags');
+    let c = { ...scum, ...withPast(scum, rags, ['Bone whistle']) };
+    expect(c.items).toEqual([{ name: 'Bone whistle', note: '' }]);
+    c = { ...c, ...withPast(c, rags, ['Rusty spoon']) };
+    expect(c.items).toEqual([{ name: 'Rusty spoon', note: '' }]);
+    expect(pastItems('gutterborn-scum', c.background)).toEqual([{ name: 'Rusty spoon', note: '' }]);
+    expect(withPast(c, rags, ['']).items).toEqual([]);
   });
   it("the Herbmaster's satchel holds two different things (p. 20)", () => {
-    const satchel = SALT['occult-herbmaster']!.tables.find((t) => t.count === 2)!.rows;
-    for (const g of many(() => rollGear('occult-herbmaster', 0)))
-      expect(new Set(g.items.filter((i) => satchel.includes(i.name))).size).toBe(2);
+    const satchel = pastTables('occult-herbmaster').find((t) => t.count === 2)!;
+    for (const picks of many(() => rollPast(satchel))) expect(new Set(picks).size).toBe(2);
   });
-  it('classes the book does not cover get no past', () => expect(rollGear('pale-one', 0).background).toEqual([]));
+  it('classes the book does not cover have no past', () => expect(pastTables('pale-one')).toEqual([]));
 });
 
 describe("the sheet's rolls", () => {
@@ -321,7 +372,7 @@ describe("the sheet's rolls", () => {
       label: 'Test (AGI)',
       total: 1,
       fumble: false,
-      detail: 'd20 1 ±0 = 1 vs DR16: failure',
+      detail: 'd20 1 ±0 = 1 vs DR16 (12 + 4 heavy armor): failure',
     });
   });
   it('an attack names the weapon, and a natural 20 is a crit (p. 31)', () => {
@@ -342,6 +393,15 @@ describe("the sheet's rolls", () => {
     expect(isRanged({ name: 'Bow', note: 'd6, 12 arrows' })).toBe(true);
     expect(isRanged({ name: "Old Sigûrd's sling", note: '2d4' })).toBe(true);
     expect(isRanged({ name: 'Sword', note: 'd6' })).toBe(false);
+  });
+  it('the class weapons attack at the DR their note gives, the rest at DR12 (pp. 47, 53)', () => {
+    const notes = CLASSES.flatMap((c) => c.table?.rows ?? []).filter((r) => r.note && weaponDice({ name: r.name, note: r.note }));
+    const at = (name: string) => weaponDr({ name, note: notes.find((r) => r.name === name)!.note! });
+    expect(at('The brown scimitar of Galgenbeck')).toBe(10);
+    expect(at('The blade of your ancestors')).toBe(10);
+    expect(at("The shoe of Death's horse")).toBe(10);
+    expect(at('Lute of the acute brute')).toBe(12);
+    expect(weaponDr({ name: 'Sword', note: 'd6' })).toBe(12);
   });
   it('animals and the wagon are not carried (p. 28)', () => {
     expect(isCarried({ name: 'Donkey', note: '' })).toBe(false);

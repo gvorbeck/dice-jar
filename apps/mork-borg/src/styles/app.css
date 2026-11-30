@@ -643,22 +643,42 @@ ul.cr-roster {
   font-size: 88px;
   line-height: 0.8;
 }
-.cr-hp .cr-hp__bar {
-  margin: var(--space-4) 0;
+/* Hit points as pink pixel hearts; a lost one is an empty outline */
+.hearts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+}
+.heart {
+  width: 21px;
+  height: 18px;
+  fill: var(--signal);
+}
+.heart--lost {
+  fill: var(--ink-ghost);
 }
 
 /* Weapon rows: strike or shoot, then damage */
+/* Every cell centred on one line; the actions take only the width they need and never wrap */
+.cr-ledger td {
+  vertical-align: middle;
+}
 .cr-ledger__acts {
+  width: 1%;
+  white-space: nowrap;
+}
+.cr-ledger__acts > div {
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
 }
-.silver {
+.undo {
+  display: flex;
   align-items: center;
-}
-.silver .facts {
-  margin: 0;
+  gap: var(--space-4);
+  margin-block: var(--space-4);
+  font-size: 14px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -668,4 +688,88 @@ ul.cr-roster {
     transform: none;
     transition: none;
   }
+}
+
+/* Strips of fields: every label on one top line, every control the same height under it */
+.strip {
+  --control: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4) var(--space-5);
+  margin-block: var(--space-5);
+}
+.strip > * {
+  min-width: 0;
+}
+.strip .cr-field {
+  gap: var(--space-2);
+}
+.strip .cr-field :is(input, select) {
+  height: var(--control);
+  padding-block: 0;
+  border-bottom-width: var(--stroke-bar);
+}
+.strip .cr-counter {
+  grid-template-rows: auto var(--control) auto;
+  row-gap: var(--space-2);
+}
+.strip .cr-step {
+  width: var(--control);
+  height: var(--control);
+}
+.stat {
+  display: grid;
+  gap: var(--space-2);
+}
+.stat__value {
+  display: flex;
+  align-items: center;
+  height: var(--control);
+  font-family: var(--font-relic);
+  font-size: 40px;
+  line-height: 1;
+}
+/* Buttons beside fields: pushed down by a label's height so they sit level with the controls */
+.strip__acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: calc(13px + var(--space-2));
+}
+.strip__acts .cr-btn {
+  height: var(--control);
+}
+
+/* The HP strip is the panel's point, so its controls are taller */
+.strip--big {
+  --control: 64px;
+  margin-top: 0;
+}
+.strip--big .cr-counter--big output {
+  font-size: 64px;
+  line-height: 1;
+}
+.strip__acts .choice {
+  min-height: var(--control);
+}
+
+/* Your past: one field per table, side by side where there's room */
+.past {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+@media (min-width: 52rem) {
+  .past {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.past__table {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+.past__table p {
+  margin: 0;
 }

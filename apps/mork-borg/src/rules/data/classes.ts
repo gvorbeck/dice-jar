@@ -24,8 +24,16 @@ export interface CharClass {
   /** Scrolls the class starts with besides the starting gear's. */
   scrolls?: { kind: 'random' | 'unclean'; count: string };
   tablet?: boolean;
-  /** The class's own table: how many different rows to roll, and the rows. `item` goes in the gear too; `omens` replaces the Omens die; `noArmor` wears none. */
-  table?: { label: string; count: number; rows: readonly { name: string; item?: string; omens?: string; noArmor?: boolean }[] };
+  /**
+   * The class's own table: how many different rows to roll, and the rows. `item` puts a thing in the gear: the row itself (`true`) or
+   * what it names; `note` is that item's note (damage dice first, so the sheet can strike with it). `omens` replaces the Omens die;
+   * `noArmor` wears none.
+   */
+  table?: {
+    label: string;
+    count: number;
+    rows: readonly { name: string; item?: string | true; note?: string; omens?: string; noArmor?: boolean }[];
+  };
   /** Standing rules, one line each, with their page. */
   rules: readonly string[];
   /** DR added to tests of these abilities; defence counts as Agility unless `defence` says otherwise. */
@@ -48,14 +56,14 @@ export const CLASSES: readonly CharClass[] = [
     table: {
       label: 'Starting item',
       count: 1,
-      rows: rows(
-        'Crumpled monster mask',
-        'The brown scimitar of Galgenbeck',
-        'Wizard teeth',
-        "Old Sigûrd's sling",
-        'Ancient gore-hound',
-        "The shoe of Death's horse",
-      ),
+      rows: [
+        { name: 'Crumpled monster mask', item: true, note: 'lesser creatures check Morale every round' },
+        { name: 'The brown scimitar of Galgenbeck', item: true, note: 'd6, attack and defence DR10' },
+        { name: 'Wizard teeth', item: true, note: 'a 6 on each before battle: one max-damage attack' },
+        { name: "Old Sigûrd's sling", item: true, note: '2d4, fist-sized rocks' },
+        { name: 'Ancient gore-hound', item: true, note: 'bite d6 at DR10, 10 HP' },
+        { name: "The shoe of Death's horse", item: true, note: 'd4 at DR10, returns to your hand' },
+      ],
     },
     rules: [
       'Bite attack: DR10, d6 damage, up close; on 1-2 on a d6 the enemy gets a free attack (p. 46).',
@@ -105,14 +113,14 @@ export const CLASSES: readonly CharClass[] = [
     table: {
       label: 'Starting item',
       count: 1,
-      rows: rows(
-        'Master of fate',
-        'Book of boiling blood',
-        'Speaker of truths',
-        'Initiate of the invisible college',
-        'Bard of the undying',
-        'Hawk as weapon',
-      ),
+      rows: [
+        { name: 'Master of fate' },
+        { name: 'Book of boiling blood', item: true, note: 'once a day' },
+        { name: 'Speaker of truths' },
+        { name: 'Initiate of the invisible college' },
+        { name: 'Bard of the undying', item: 'Harp', note: '+d4 on reaction rolls' },
+        { name: 'Hawk as weapon', item: 'Hawk', note: 'claws d4 at DR10, 8 HP' },
+      ],
     },
     rules: ['Starts with one random scroll, sacred or unclean (p. 50).'],
   },
@@ -129,14 +137,14 @@ export const CLASSES: readonly CharClass[] = [
     table: {
       label: 'Starting item',
       count: 2,
-      rows: rows(
-        'The blade of your ancestors',
-        "'Poltroon' the court jester",
-        'Barbarister the incredible horse',
-        'Hamfund the squire',
-        'The snake-skin gift',
-        'Horn of the Schleswig lords',
-      ),
+      rows: [
+        { name: 'The blade of your ancestors', item: true, note: 'd6+1, attack and defence DR10; talks' },
+        { name: "'Poltroon' the court jester", item: true, note: '+2 attack and defence for two rounds' },
+        { name: 'Barbarister the incredible horse', item: true, note: 'talks' },
+        { name: 'Hamfund the squire', item: true, note: 'carries the cursed sword Eurekia (2d6)' },
+        { name: 'The snake-skin gift', item: 'Snake-skin dagger', note: 'd4, a 1 kills by poison' },
+        { name: 'Horn of the Schleswig lords', item: true, note: 'once a day' },
+      ],
     },
     rules: ['Painfully average: no ability adjustments (p. 52).'],
   },
@@ -152,14 +160,14 @@ export const CLASSES: readonly CharClass[] = [
     table: {
       label: 'Starting item',
       count: 1,
-      rows: rows(
-        "Sacred shepherd's crook",
-        'Stolen mitre',
-        'List of sins',
-        'The blasphemous Nechrubel bible',
-        "Stones taken from Thel-Emas' lost temple",
-        '666 (wrong Jesus) crucifix',
-      ),
+      rows: [
+        { name: "Sacred shepherd's crook", item: true, note: '2d4, except to faithless humans' },
+        { name: 'Stolen mitre', item: true, note: 'defence DR10' },
+        { name: 'List of sins', item: true, note: 'Presence DR10 reveals evil' },
+        { name: 'The blasphemous Nechrubel bible', item: true, note: 'once a day' },
+        { name: "Stones taken from Thel-Emas' lost temple", item: true, note: 'reveal danger next door' },
+        { name: '666 (wrong Jesus) crucifix', item: true, note: 'turns undead, trolls, goblins' },
+      ],
     },
     rules: ['May use Powers while wearing medium armor (p. 54).'],
   },
@@ -260,14 +268,14 @@ export const CLASSES: readonly CharClass[] = [
     table: {
       label: 'Starting item',
       count: 1,
-      rows: rows(
-        'Thorns of comprehension',
-        'Hegelian owl',
-        'Prism of ambiguity',
-        'Flute of Tosk',
-        'Sash of the stylite',
-        'Marked by obscurity',
-      ),
+      rows: [
+        { name: 'Thorns of comprehension', item: true, note: 'wearing it costs d2 HP, rising' },
+        { name: 'Hegelian owl', item: true, note: 'claws d4 at DR8' },
+        { name: 'Prism of ambiguity', item: true, note: 'twice a day' },
+        { name: 'Flute of Tosk', item: true, note: 'once per combat' },
+        { name: 'Sash of the stylite', item: true, note: 'no hunger, d4 days at most' },
+        { name: 'Marked by obscurity' },
+      ],
     },
     rules: [
       "Ruthless inquisition: test Presence DR14 to tear through others' deceptions (p. 64).",
@@ -287,14 +295,14 @@ export const CLASSES: readonly CharClass[] = [
     table: {
       label: 'Accursed instrument',
       count: 1,
-      rows: rows(
-        'Gutpipes of destiny',
-        'Hurty-gurdy',
-        'Spinal husk',
-        "The devil's aquifer",
-        'Mouth-to-mouth organ',
-        'Lute of the acute brute',
-      ),
+      rows: [
+        { name: 'Gutpipes of destiny', item: true },
+        { name: 'Hurty-gurdy', item: true, note: 'Presence DR12 or d2, rising each round' },
+        { name: 'Spinal husk', item: true, note: 'drum, doubles as a shield' },
+        { name: "The devil's aquifer", item: true, note: 'Toughness DR14 or drown a round' },
+        { name: 'Mouth-to-mouth organ', item: true, note: 'a broken listener regains d4 HP' },
+        { name: 'Lute of the acute brute', item: true, note: 'd8; swaps Strength and Presence' },
+      ],
     },
     rules: ['Spend a use of your daily Powers to add or subtract d6 from any Morale check (p. 12).'],
   },

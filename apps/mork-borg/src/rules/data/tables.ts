@@ -11,19 +11,14 @@ export const NAMES = [
 ] as const;
 
 /** Barebones p. 21, d6: what you carry things in. */
-export const CONTAINERS = [
-  null,
-  null,
-  'Backpack (holds 7 normal-sized items)',
-  'Sack (holds 10 normal-sized items)',
-  'Small wagon',
-  'Donkey',
-] as const;
+export const CONTAINERS = [null, null, 'Backpack', 'Sack', 'Small wagon', 'Donkey'] as const;
 
 /** An item the starting tables give; `pre` is the Presence it was rolled with, `d` rolls a die. */
 type Make = (pre: number, d: (dice: string) => number) => { name: string; note: string };
 /** A row that is a scroll, so a class that can't read rerolls it (Barebones p. 46) and the weapon and armor dice shrink (p. 23). */
 export type GearRow = Make | 'unclean' | 'sacred';
+
+const doses = (n: number) => `${n} dose${n === 1 ? '' : 's'}`;
 
 /** Barebones p. 22, first d12. */
 export const GEAR_A: readonly GearRow[] = [
@@ -37,13 +32,13 @@ export const GEAR_A: readonly GearRow[] = [
   () => ({ name: 'Metal file and lockpicks', note: '' }),
   () => ({ name: 'Bear trap', note: 'Presence DR14 to spot, d8 damage' }),
   () => ({ name: 'Bomb', note: 'd10 damage' }),
-  (_, d) => ({ name: 'Red poison', note: `${d('d4')} doses: Toughness DR12 or d10 damage` }),
+  (_, d) => ({ name: 'Red poison', note: `${doses(d('d4'))}: Toughness DR12 or d10 damage` }),
   () => ({ name: 'Silver crucifix', note: '' }),
 ];
 
 /** Barebones p. 22, second d12. */
 export const GEAR_B: readonly GearRow[] = [
-  (_, d) => ({ name: 'Life elixir', note: `${d('d4')} doses: heals d6 and removes infection` }),
+  (_, d) => ({ name: 'Life elixir', note: `${doses(d('d4'))}: heals d6 and removes infection` }),
   'sacred',
   (_, d) => ({ name: 'Small but vicious dog', note: `${d('d6+2')} HP, bite d4, obeys only you` }),
   (_, d) => ({ name: `Monkeys ×${d('d4')}`, note: 'd4+2 HP each, punch or bite d4' }),

@@ -5,6 +5,7 @@ import { cn } from '@dice-jar/cn';
 import type { RollDoc } from '@/lib/games';
 import { MAX_SILVER, className, type Character } from '@/model/character';
 import {
+  ABILITIES,
   DEFAULT_DR,
   REST,
   getBetter,
@@ -18,7 +19,9 @@ import {
   rollPowers,
   rollTest,
   signed,
+  testDr,
   weaponDice,
+  weaponDr,
   type Ability,
   type Item,
   type RollKind,
@@ -61,6 +64,10 @@ const LastRoll = ({ last }: { last: Rolled | null }) => (
   </div>
 );
 
+// A 7×6 pixel heart, and its outline for a lost hit point.
+const HEART = 'M1 0h2v1H1zM4 0h2v1H4zM0 1h7v2H0zM1 3h5v1H1zM2 4h3v1H2zM3 5h1v1H3z';
+const HEART_EMPTY = 'M1 0h2v1H1zM4 0h2v1H4zM0 1h1v2H0zM3 1h1v1H3zM6 1h1v2H6zM1 3h1v1H1zM5 3h1v1H5zM2 4h1v1H2zM4 4h1v1H4zM3 5h1v1H3z';
+
 /** HitPoints: 0 is broken, below 0 is dead (p. 29). Damage goes through armor (p. 23); rest heals d4 or d6 unless infected (p. 31). */
 function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
   const [damage, setDamage] = useState(0);
@@ -81,43 +88,48 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
     act({ label: 'Took damage', detail: `${r.detail}: HP ${Math.max(-99, c.hp - r.taken)} of ${c.hpMax}`, total: r.taken });
     setDamage(0);
   };
-  const notches = Math.min(c.hpMax, 30);
-  const left = Math.round((Math.max(0, c.hp) * notches) / Math.max(1, c.hpMax));
+  // One heart per hit point; past 30 each heart stands for several, so the row stays one line.
+  const hearts = Math.min(c.hpMax, 30);
+  const left = Math.round((Math.max(0, c.hp) * hearts) / Math.max(1, c.hpMax));
   return (
     <div className={cn('cr-hp', broken && 'cr-hp--broken')}>
       {(broken || dead) && <span className="cr-hp__state cr-redact cr-redact--signal">{dead ? 'Dead' : 'Broken'}</span>}
-      <div className="row">
+      <div className="strip strip--big">
         <Counter big label="HP" note={`of ${c.hpMax}`} value={c.hp} min={-1} max={c.hpMax} onChange={(v) => up((d) => void (d.hp = v))} />
         <Num label="Max HP" value={c.hpMax} min={1} max={999} onChange={(v) => up((d) => void (d.hpMax = v))} />
       </div>
-      <div className="cr-hp__bar" aria-hidden>
-        {Array.from({ length: notches }, (_, i) => (
-          <span key={i} className={cn('cr-hp__notch', i >= left && 'cr-hp__notch--lost')} />
+      <div className="hearts" aria-hidden>
+        {Array.from({ length: hearts }, (_, i) => (
+          <svg key={i} className={cn('heart', i >= left && 'heart--lost')} viewBox="0 0 7 6" shapeRendering="crispEdges">
+            <path d={i >= left ? HEART_EMPTY : HEART} />
+          </svg>
         ))}
       </div>
       <form
-        className="row"
+        className="strip"
         onSubmit={(e) => {
           e.preventDefault();
           if (damage > 0 && !dead) take();
         }}
       >
         <Num label="Damage" value={damage} max={999} onChange={setDamage} />
-        {armored && (
-          <Check selected={soak} onChange={setSoak}>
-            {[c.armorTier > 0 && `Armor −${ARMOR[c.armorTier]!.reduce}`, shield && 'shield −1'].filter(Boolean).join(', ')}
-          </Check>
-        )}
-        <button className="cr-btn cr-btn--signal cr-btn--sm" disabled={damage < 1 || dead}>
-          {dead ? 'Already dead' : 'Take damage'}
-        </button>
+        <div className="strip__acts">
+          {armored && (
+            <Check selected={soak} onChange={setSoak}>
+              {[c.armorTier > 0 && `Armor −${ARMOR[c.armorTier]!.reduce}`, shield && 'shield −1'].filter(Boolean).join(', ')}
+            </Check>
+          )}
+          <button className="cr-btn cr-btn--signal cr-btn--sm" disabled={damage < 1 || dead}>
+            {dead ? 'Already dead' : 'Take damage'}
+          </button>
+        </div>
       </form>
       <div className="cr-hp__acts">
-        <Btn small disabled={dead || c.infected} onPress={() => rest('breather', 'Breather')}>
-          Breather +d4
+        <Btn small disabled={dead || c.infected || !c.food} onPress={() => rest('breather', 'Breather')}>
+          {c.food ? 'Breather +d4' : 'No food: no healing'}
         </Btn>
-        <Btn small disabled={dead || c.infected} onPress={() => rest('sleep', "Night's sleep")}>
-          Night's sleep +d6
+        <Btn small disabled={dead || c.infected || !c.food} onPress={() => rest('sleep', "Night's sleep")}>
+          {c.food ? "Night's sleep +d6" : 'No food: no healing'}
         </Btn>
         {broken && (
           <Btn
@@ -163,19 +175,20 @@ function Silver({ c, up }: { c: Character; up: Up }) {
     setAmount(0);
   };
   return (
-    <div className="row silver">
-      <p className="facts">
-        <span>
-          <span className="numeral-small">{c.silver}</span> silver
-        </span>
-      </p>
+    <div className="strip">
+      <div className="stat">
+        <span className="cr-label">Silver</span>
+        <output className="stat__value">{c.silver}</output>
+      </div>
       <Num label="Amount" value={amount} max={MAX_SILVER} onChange={setAmount} />
-      <Btn small disabled={amount < 1} onPress={() => change(amount)}>
-        Gain
-      </Btn>
-      <Btn small disabled={amount < 1 || amount > c.silver} onPress={() => change(-amount)}>
-        {amount > c.silver ? 'Not that much silver' : 'Spend'}
-      </Btn>
+      <div className="strip__acts">
+        <Btn small disabled={amount < 1} onPress={() => change(amount)}>
+          Gain
+        </Btn>
+        <Btn small disabled={amount < 1 || amount > c.silver} onPress={() => change(-amount)}>
+          {amount > c.silver ? 'Not that much silver' : 'Spend'}
+        </Btn>
+      </div>
     </div>
   );
 }
@@ -206,7 +219,7 @@ export function Sheet({
     onRoll(r.label, r.detail, r.total);
   };
   const test = (kind: RollKind, ability: Ability, base = DEFAULT_DR, what = '') => act(rollTest(c, kind, ability, base, what));
-  const attack = (w: Item) => (isRanged(w) ? test('ranged', 'pre', DEFAULT_DR, w.name) : test('melee', 'str', DEFAULT_DR, w.name));
+  const attack = (w: Item) => (isRanged(w) ? test('ranged', 'pre', weaponDr(w), w.name) : test('melee', 'str', weaponDr(w), w.name));
   const damage = (w: Item) => {
     const r = roll(weaponDice(w)!);
     act({ label: `Damage with ${w.name}`, detail: `${r.notation} ${r.breakdown} = ${r.total}`, total: r.total });
@@ -285,8 +298,12 @@ export function Sheet({
             <SectionTitle index="II" id="abilities">
               Abilities
             </SectionTitle>
-            <Abilities scores={c.abilities} onTest={(a) => test('test', a)} />
-            <Hint>Click an ability to test it at DR12.</Hint>
+            <Abilities
+              scores={c.abilities}
+              onTest={(a) => test('test', a)}
+              drs={Object.fromEntries(ABILITIES.map((a) => [a, testDr(c, 'test', a).dr])) as Record<Ability, number>}
+            />
+            <Hint>Click an ability to test it. DR12, plus what your armor, load and class add.</Hint>
             <Btn onPress={() => setAskBetter(true)}>Get better</Btn>
             {askBetter && (
               <ConfirmDialog title="Get better?" confirm="Roll it" onClose={() => setAskBetter(false)} onConfirm={better}>
@@ -357,7 +374,7 @@ export function Sheet({
               What you carry
             </SectionTitle>
             <Silver c={c} up={up} />
-            <div className="row">
+            <div className="strip">
               <Select
                 label="Armor"
                 value={c.armor}
@@ -382,6 +399,7 @@ export function Sheet({
                   onChange={(v) => up((d) => void (d.armorTier = v))}
                 />
               )}
+              <Counter label="Days of food" value={c.food} max={99} onChange={(v) => up((d) => void (d.food = v))} />
             </div>
             {armor.agility > 0 && (
               <Hint>

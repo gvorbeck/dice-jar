@@ -1,6 +1,24 @@
 import { useState } from 'react';
 import { missing, newCharacter, type Character } from '@/model/character';
-import { ABILITIES, ABILITY_NAMES, CLASSLESS, rollAbilities, rollGear, rollHp, rollName, omenDie, rollOmens, type Ability } from '@/rules';
+import {
+  ABILITIES,
+  ABILITY_NAMES,
+  CLASSLESS,
+  omenDie,
+  pastAnswers,
+  pastItems,
+  pastMax,
+  pastTables,
+  rollAbilities,
+  rollGear,
+  rollHp,
+  rollName,
+  rollOmens,
+  rollPast,
+  withPast,
+  type Ability,
+} from '@/rules';
+import type { PastTable } from '@/rules/data/salt';
 import { CLASSES } from '@/rules/data/classes';
 import { ARMOR } from '@/rules/data/tables';
 import { Btn, Check, Text, Tiles, type Up } from '@/ui';
@@ -13,6 +31,52 @@ const OPTIONS = [
   { id: '', name: CLASSLESS.name, flavor: 'The core rules, no class (p. 21).', stats: stats(CLASSLESS) },
   ...CLASSES.map((c) => ({ id: c.id, name: c.name, flavor: c.source, stats: stats(c) })),
 ];
+
+/** One row of a table that none of the other answers already holds. */
+const another = (t: PastTable, answers: readonly string[], k: number) => {
+  let row: string;
+  do row = rollPast({ ...t, count: 1 })[0]!;
+  while (answers.some((a, j) => j !== k && a === row));
+  return row;
+};
+
+/** Salt, Spit and Silver's tables for the class: roll them all, one at a time, or write your own. */
+function Past({ c, up }: { c: Character; up: Up }) {
+  const tables = pastTables(c.classId);
+  const set = (t: PastTable, next: readonly string[]) => up((d) => void Object.assign(d, withPast(d, t, next)));
+  return (
+    <section aria-labelledby="past">
+      <SectionTitle index="IV" id="past" kicker="Salt, Spit and Silver">
+        Your past
+      </SectionTitle>
+      <p>Roll it all, roll one line again, or write your own.</p>
+      <Btn onPress={() => up((d) => tables.forEach((t) => Object.assign(d, withPast(d, t, rollPast(t)))))}>
+        {c.background.length ? 'Roll it all again' : 'Roll your past'}
+      </Btn>
+      <div className="past">
+        {tables.map((t) => {
+          const answers = pastAnswers(c.background, t);
+          const put = (k: number, v: string) => set(t, Object.assign([...answers], { [k]: v }));
+          return (
+            <div key={t.label} className="past__table">
+              {answers.map((a, k) => (
+                <Text
+                  key={k}
+                  label={answers.length > 1 ? `${t.label} ${k + 1}` : t.label}
+                  value={a}
+                  max={pastMax(t)}
+                  onChange={(v) => put(k, v)}
+                  onRandom={() => put(k, another(t, answers, k))}
+                />
+              ))}
+              <p className="dim small">{[t.item && 'goes in your gear', t.note, `p. ${t.page}`].filter(Boolean).join(' · ')}</p>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 /** Creation as the book has it (p. 21): a class if you like, abilities and hit points, equipment, a name if you wish. */
 export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () => void }) {
@@ -66,7 +130,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
               d.hp = d.hpMax = rollHp(d.classId, d.abilities.tou);
               d.omens = rollOmens(d.classId);
               // The gear's counts were rolled with the old Presence, so it is rolled again.
-              Object.assign(d, { silver: 0, items: [], features: [], background: [], armor: 0, armorTier: 0 });
+              Object.assign(d, { silver: 0, food: 0, items: [], features: [], armor: 0, armorTier: 0 });
             })
           }
         >
@@ -99,11 +163,11 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
               if (omenDie(d.classId, g.features) !== omenDie(d.classId, d.features)) d.omens = rollOmens(d.classId, g.features); // Feretory p. 60
               Object.assign(d, {
                 silver: g.silver,
-                items: g.items,
+                food: g.food,
+                items: [...g.items, ...pastItems(d.classId, d.background)], // what the past put in your hands stays there
                 armor: g.armor,
                 armorTier: g.armor,
                 features: g.features,
-                background: g.background,
               });
             })
           }
@@ -121,14 +185,16 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                 {armor.reduce && ` (−${armor.reduce} damage)`}
               </span>
             </p>
-            <ClassNotes classId={c.classId} features={c.features} background={c.background} />
+            <ClassNotes classId={c.classId} features={c.features} />
             <Inventory c={c} up={up} />
           </>
         )}
       </section>
 
+      {pastTables(c.classId).length > 0 && <Past c={c} up={up} />}
+
       <section aria-labelledby="name">
-        <SectionTitle index="IV" id="name" kicker="If you wish. It will not save you. (p. 21)">
+        <SectionTitle index={pastTables(c.classId).length > 0 ? 'V' : 'IV'} id="name" kicker="If you wish. It will not save you. (p. 21)">
           Name it
         </SectionTitle>
         <Text

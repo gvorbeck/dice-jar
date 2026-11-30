@@ -1,6 +1,6 @@
 import { roll } from '@dice-jar/dice';
 import { classById, type AbilityKey } from './data/classes';
-import { SALT } from './data/salt';
+import { SALT, type PastTable } from './data/salt';
 import { ARMOR, CONTAINERS, GEAR_A, GEAR_B, NAMES, SACRED_SCROLLS, TABLETS, UNCLEAN_SCROLLS, WEAPONS, type GearRow } from './data/tables';
 
 // Every rule here cites its book and page; "p." alone is Mörk Borg Barebones Edition.
@@ -80,18 +80,19 @@ const distinct = <T>(rows: readonly T[], count: number) => {
 
 export interface Gear {
   silver: number;
+  /** Days of food (p. 21). */
+  food: number;
   items: Item[];
   /** The armor's tier (p. 23): 0 none, 1 light, 2 medium, 3 heavy. */
   armor: number;
   features: string[];
-  /** One line per Salt, Spit and Silver table: "Army: The starving High Guard of Grift". */
-  background: string[];
 }
 
-/** pp. 21-23 with the class's own rolls: silver, food, a container, two items, a weapon and armor; a scroll among them shrinks the weapon and armor dice. Then the class's Salt, Spit and Silver tables. */
+/** pp. 21-23 with the class's own rolls: silver, food, a container, two items, a weapon and armor; a scroll among them shrinks the weapon and armor dice */
 export function rollGear(id: string, pre: number): Gear {
   const cls = classById(id);
-  const items: Item[] = [{ name: 'Waterskin', note: `and ${d('d4')} days of food` }];
+  const food = d('d4');
+  const items: Item[] = [{ name: 'Waterskin', note: '' }];
   const container = pick(CONTAINERS);
   if (container) items.push({ name: container, note: '' });
   items.push(rollRow(GEAR_A, pre, !!cls?.illiterate), rollRow(GEAR_B, pre, !!cls?.illiterate));
@@ -100,13 +101,7 @@ export function rollGear(id: string, pre: number): Gear {
       items.push(scroll(cls.scrolls.kind === 'random' ? pick(['unclean', 'sacred'] as const) : 'unclean'));
   if (cls?.tablet) items.push({ name: `Tablet of Ochre Obscurity: ${pick(TABLETS)}`, note: 'used like a scroll' });
   const rows = cls?.table ? distinct(cls.table.rows, cls.table.count) : [];
-  for (const r of rows) if (r.item) items.push({ name: r.item, note: '' });
-  const background: string[] = [];
-  for (const t of SALT[id]?.tables ?? []) {
-    const picks = distinct(t.rows, t.count ?? 1);
-    if (t.item) items.push(...picks.map((name) => ({ name, note: '' })));
-    else background.push(`${t.label}: ${picks.join(', ')}${t.note ? ` (${t.note})` : ''}`);
-  }
+  for (const r of rows) if (r.item) items.push({ name: r.item === true ? r.name : r.item, note: r.note ?? '' });
 
   const scrolls = items.some(isScroll);
   const w = WEAPONS[d(cls?.weapon ?? (scrolls ? 'd6' : 'd10')) - 1]!;
@@ -116,20 +111,86 @@ export function rollGear(id: string, pre: number): Gear {
     do armor = d(cls?.armor ?? (scrolls ? 'd2' : 'd4')) - 1;
     while (cls?.noHeavy && armor === 3); // p. 52
   }
-  return { silver: d(basics(id).silver), items, armor, features: rows.map((r) => r.name), background };
+  return { silver: d(basics(id).silver), food, items, armor, features: rows.map((r) => r.name) };
 }
 
-/** p. 28: Strength + 8 normal-sized items, and never more than twice that. */
-export const capacity = (str: number) => Math.max(0, str + 8);
-export const maxCarry = (str: number) => 2 * capacity(str);
+/**
+ * p. 21: a backpack holds 7 normal-sized items, a sack 10. We read that as room on top of the Strength + 8 that p. 28 carries
+ * without a problem, the container itself taking none.
+ */
+// shortcut: our reading, since the book doesn't say how the two meet; change ROOM or capacity if a table reads it otherwise.
+const ROOM: readonly [RegExp, number][] = [
+  [/^Backpack\b/, 7],
+  [/^Sack\b/, 10],
+];
+export const roomOf = (i: Item) => ROOM.find(([re]) => re.test(i.name))?.[1] ?? 0;
+const room = (items: readonly Item[]) => items.reduce((n, i) => n + roomOf(i), 0);
+/** Salt, Spit and Silver's tables for this class; none for the others. */
+export const pastTables = (id: string): readonly PastTable[] => SALT[id]?.tables ?? [];
+/** One table's roll: as many different rows as it asks for. */
+export const rollPast = (t: PastTable) => distinct(t.rows, t.count ?? 1);
+const SEP = ' · ';
+const lineOf = (lines: readonly string[], t: PastTable) => lines.find((l) => l.startsWith(`${t.label}: `));
+/** The answers the sheet holds for a table, one per roll, '' where none is given yet. */
+export const pastAnswers = (lines: readonly string[], t: PastTable) => {
+  const got =
+    lineOf(lines, t)
+      ?.slice(t.label.length + 2)
+      .split(SEP) ?? [];
+  return Array.from({ length: t.count ?? 1 }, (_, k) => got[k] ?? '');
+};
+/** The longest one answer may be, so the table's whole line stays under the 200 characters the sheet allows for it. */
+export const pastMax = (t: PastTable) => {
+  const n = t.count ?? 1;
+  return Math.floor((200 - t.label.length - 2 - SEP.length * (n - 1)) / n);
+};
+/** The things the past says you carry, for putting back after the gear is rolled again. */
+export const pastItems = (id: string, lines: readonly string[]): Item[] =>
+  pastTables(id)
+    .filter((t) => t.item)
+    .flatMap((t) => pastAnswers(lines, t).filter(Boolean))
+    .map((name) => ({ name, note: '' }));
+/**
+ * The sheet's past with one table's answers replaced, one line per table in the book's order ("Army: The starving High Guard of
+ * Grift"). An answer that is a thing you carry renames, adds or drops that thing in the gear too.
+ */
+export function withPast(
+  c: { classId: string; background: readonly string[]; items: readonly Item[] },
+  t: PastTable,
+  answers: readonly string[],
+) {
+  const next = answers.map((a) => a.replaceAll(SEP, ' ')); // a typed separator would split the answer in two
+  const items = [...c.items];
+  if (t.item)
+    pastAnswers(c.background, t).forEach((old, k) => {
+      const now = next[k] ?? '';
+      const i = old ? items.findIndex((x) => x.name === old) : -1;
+      if (i >= 0 && now) items[i] = { ...items[i]!, name: now };
+      else if (i >= 0) items.splice(i, 1);
+      else if (now) items.push({ name: now, note: '' });
+    });
+  const background = pastTables(c.classId)
+    .map((x) => (x === t ? (next.some(Boolean) ? `${t.label}: ${next.join(SEP)}` : undefined) : lineOf(c.background, x)))
+    .filter((l): l is string => !!l);
+  return { background, items };
+}
+
+/** p. 28: Strength + 8 normal-sized items without a problem, never more than twice that; containers add their room. */
+export const capacity = (str: number, items: readonly Item[] = []) => Math.max(0, str + 8) + room(items);
+export const maxCarry = (str: number, items: readonly Item[] = []) => 2 * Math.max(0, str + 8) + room(items);
 /** p. 28 counts carried items, so the animals and the wagon of the starting tables (pp. 21-22) don't. */
 // shortcut: matched by name, so a renamed or hand-added animal counts as carried; add a flag to Item if players need that.
-const NOT_CARRIED = /^(Small wagon|Donkey|Small but vicious dog|Monkeys)\b/;
+// Companions from the classes' tables walk on their own too (pp. 47-53, Feretory p. 64).
+const NOT_CARRIED =
+  /^(Small wagon|Donkey|Small but vicious dog|Monkeys|Ancient gore-hound|Hawk|'Poltroon' the court jester|Barbarister the incredible horse|Hamfund the squire|Hegelian owl)\b/;
 export const isCarried = (i: Item) => !NOT_CARRIED.test(i.name);
-export const carried = (items: readonly Item[]) => items.filter(isCarried).length;
+export const carried = (items: readonly Item[]) => items.filter((i) => isCarried(i) && !roomOf(i)).length;
 
 /** A weapon's damage dice, from a note written like the starting weapons' (p. 23): "d6", "d8, 12 bolts", "2d4". */
 export const weaponDice = (i: Item) => /^(\d*d\d+(?:[+-]\d+)?)(?![\d+-])(?!\s*HP)/.exec(i.note)?.[1] ?? null;
+/** A weapon's attack DR, from a note like the class weapons' (pp. 47, 53): "attack and defence DR10", "d4 at DR10"; else DR12. */
+// shortcut: the "defence DR10 while you wield it" half isn't applied; read it here too if players ask for it.
+export const weaponDr = (i: Item) => Number(/(?:\battack\b[^;,]*?|\bat) DR(\d+)/.exec(i.note)?.[1] ?? DEFAULT_DR);
 /** Bows and crossbows come with arrows and bolts (p. 23); slings throw stones. They attack with Presence (p. 30). */
 export const isRanged = (i: Item) => /\b(arrows|bolts)\b/.test(i.note) || /\bsling\b/i.test(i.name);
 
@@ -153,19 +214,19 @@ export interface DrContext {
   classId: string;
   /** The armor's original tier: damage to it doesn't change its penalties (p. 31). */
   armor: number;
-  items: number;
+  items: readonly Item[];
   str: number;
 }
 /** The DR changes that apply to this roll, each with its reason. */
 export function drChanges(kind: RollKind, ability: Ability, x: DrContext) {
   const out: { n: number; why: string }[] = [];
-  if ((ability === 'str' || ability === 'agi') && x.items > capacity(x.str)) out.push({ n: 2, why: 'overburdened (p. 28)' });
+  if ((ability === 'str' || ability === 'agi') && carried(x.items) > capacity(x.str, x.items)) out.push({ n: 2, why: 'overburdened' }); // p. 28;
   const a = ARMOR[x.armor]!;
   const armorN = kind === 'defence' ? a.defence : ability === 'agi' ? a.agility : 0;
-  if (armorN) out.push({ n: armorN, why: `${a.name.toLowerCase()} (p. 23)` });
+  if (armorN) out.push({ n: armorN, why: a.name.toLowerCase() }); // p. 23
   const cls = classById(x.classId);
   if (cls?.dr && cls.dr.abilities.includes(ability) && !(kind === 'defence' && cls.dr.defence === false))
-    out.push({ n: cls.dr.n, why: `${cls.name} (${cls.source})` });
+    out.push({ n: cls.dr.n, why: cls.name });
   return out;
 }
 
@@ -186,6 +247,20 @@ export const signed = (n: number) => (n > 0 ? `+${n}` : n === 0 ? '±0' : `−${
 
 export const KIND_NAMES: Record<RollKind, string> = { test: 'Test', melee: 'Melee attack', ranged: 'Ranged attack', defence: 'Defence' };
 
+/** The DR a roll is made against, and why it isn't the base: "12 + 2 medium armor + 2 Fanged Deserter" ('' when it is). */
+export function testDr(
+  c: { abilities: Scores; classId: string; armor: number; items: readonly Item[] },
+  kind: RollKind,
+  ability: Ability,
+  base = DEFAULT_DR,
+) {
+  const changes = drChanges(kind, ability, { classId: c.classId, armor: c.armor, items: c.items, str: c.abilities.str });
+  return {
+    dr: base + changes.reduce((n, x) => n + x.n, 0),
+    why: changes.length ? `${base} ${changes.map((x) => `${x.n > 0 ? '+' : '−'} ${Math.abs(x.n)} ${x.why}`).join(' ')}` : '',
+  };
+}
+
 /** A d20 test as the sheet rolls it: the ability, the DR with every change that applies, and what came of it. */
 export function rollTest(
   c: { abilities: Scores; classId: string; armor: number; items: readonly Item[] },
@@ -194,17 +269,12 @@ export function rollTest(
   base = DEFAULT_DR,
   what = '',
 ) {
-  const dr =
-    base +
-    drChanges(kind, ability, { classId: c.classId, armor: c.armor, items: carried(c.items), str: c.abilities.str }).reduce(
-      (n, x) => n + x.n,
-      0,
-    );
+  const { dr, why } = testDr(c, kind, ability, base);
   const d20 = d('d20');
   const r = testResult(d20, c.abilities[ability], dr, kind);
   return {
     label: `${KIND_NAMES[kind]}${what ? ` with ${what}` : ''} (${ability.toUpperCase()})`,
-    detail: `d20 ${d20} ${signed(c.abilities[ability])} = ${r.total} vs DR${dr}: ${[r.success ? 'success' : 'failure', ...r.notes].join(', ')}`,
+    detail: `d20 ${d20} ${signed(c.abilities[ability])} = ${r.total} vs DR${dr}${why ? ` (${why})` : ''}: ${[r.success ? 'success' : 'failure', ...r.notes].join(', ')}`,
     total: r.total,
     d20,
     crit: d20 === 20 && kind !== 'test',
@@ -269,7 +339,7 @@ export function getBetter(c: { abilities: Scores; hpMax: number; items: readonly
   const found = d('d6');
   const silver = found === 4 ? d('3d10') : 0;
   const scrollFound = found === 5 ? scroll('unclean') : found === 6 ? scroll('sacred') : null;
-  const fits = carried(c.items) < maxCarry(abilities.str);
+  const fits = carried(c.items) < maxCarry(abilities.str, c.items);
   const item = fits ? scrollFound : null;
   lines.push(
     silver ? `found ${silver} silver` : scrollFound ? `found ${scrollFound.name}${fits ? '' : ", but can't carry it"}` : 'found nothing',

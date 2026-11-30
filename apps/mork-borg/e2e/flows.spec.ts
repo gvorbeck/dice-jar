@@ -203,3 +203,22 @@ test('the name is changed from the top of the sheet', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Grym', level: 1 })).toBeVisible();
   await expect(page.getByText('· Saved')).toBeVisible();
 });
+
+test('the past is rolled, rerolled or written in, and what you carry follows it into the gear', async ({ page }) => {
+  await startCharacter(page, 'Gutterborn Scum');
+  await page.getByRole('button', { name: 'Roll your past' }).click();
+  await expect(page.getByRole('textbox', { name: 'Stench' })).not.toHaveValue('');
+  await page.getByRole('button', { name: 'Roll stench' }).click();
+  await page.getByRole('textbox', { name: 'Hidden in your rags' }).fill('Rusty spoon');
+  await expect(page.getByRole('button', { name: 'Remove Rusty spoon' })).toBeVisible();
+  await finishCharacter(page);
+  await expect(page.getByRole('button', { name: 'Remove Rusty spoon' })).toBeVisible();
+  await expect(page.getByText('Stench', { exact: true })).toBeVisible();
+});
+
+test('without food, rest heals nothing', async ({ page }) => {
+  await createCharacter(page);
+  while (Number(await counter(page, 'Days of food').textContent()) > 0)
+    await page.getByRole('button', { name: 'Decrease Days of food' }).click();
+  await expect(page.getByRole('button', { name: 'No food: no healing' })).toBeDisabled();
+});
