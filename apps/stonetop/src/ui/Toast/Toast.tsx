@@ -7,10 +7,11 @@ import { Text } from '@/ui';
 import type { ToastEntryProps } from '@dice-jar/browser';
 
 /** Stonetop's look for a toast; the timing, dedupe and announcements are @dice-jar/browser's ToastProvider. */
-export const ToastEntry = ({ item, onDismiss, onPause, onResume }: ToastEntryProps) => {
+export const ToastEntry = ({ item, onDismiss, onPause, onResume, onAction }: ToastEntryProps) => {
   const cx = cn('toast', `toast-${item.variant}`, item.exiting && 'toast-exiting');
   const iconCx = cn('toast-icon', `toast-${item.variant}`);
   const handleDismissItem = useCallback(() => onDismiss(item.id), [onDismiss, item.id]);
+  const handleAction = useCallback(() => onAction(item.id), [onAction, item.id]);
   const handlePause = useCallback(() => onPause(item.id), [onPause, item.id]);
   const handleResume = useCallback(() => onResume(item.id), [onResume, item.id]);
   const iconName = ({ error: 'warning', success: 'check', info: 'info' } as const)[item.variant];
@@ -33,6 +34,11 @@ export const ToastEntry = ({ item, onDismiss, onPause, onResume }: ToastEntryPro
       <Text as="span" size="xs" className="toast-body" role={isError ? 'alert' : undefined}>
         {item.message}
       </Text>
+      {item.action && (
+        <Button variant="ghost" size="sm" className="toast-action" onClick={handleAction}>
+          {item.action.label}
+        </Button>
+      )}
       <Button
         variant="ghost"
         size="sm"

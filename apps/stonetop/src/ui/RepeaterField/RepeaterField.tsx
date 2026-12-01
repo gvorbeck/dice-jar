@@ -4,6 +4,7 @@ import { Button } from '@/ui';
 import { Icon } from '@/ui';
 import { useDebouncedSave } from '@dice-jar/browser';
 import { useLatest } from '@dice-jar/browser';
+import { useUndoableRemove } from '@dice-jar/browser';
 
 interface BaseItem {
   id: number;
@@ -306,15 +307,33 @@ export const RepeaterField = (props: RepeaterFieldProps) => {
     });
   }, []);
 
-  const handleRemove = useCallback(
-    (id: number) => {
+  // Undo puts a removed row back into the current list through here, so it saves like any other edit.
+  const update = useCallback(
+    (change: (rows: LocalItem[]) => LocalItem[]) => {
       setLocal((prev) => {
-        const next = prev.filter((r) => r.id !== id);
+        // A row restored by Undo can share an id with one a remote update re-numbered; give the duplicate a new one.
+        const seen = new Set<number>();
+        const next = change(prev).map((r) => (seen.has(r.id) ? { ...r, id: nextId.current++ } : (seen.add(r.id), r)));
         flush(next);
         return next;
       });
     },
     [flush],
+  );
+
+  const removeWithUndo = useUndoableRemove();
+  const localRef = useLatest(local);
+  const handleRemove = useCallback(
+    (id: number) => {
+      const index = localRef.current.findIndex((r) => r.id === id);
+      const item = localRef.current[index];
+      if (!item) return;
+      const label = item.text.trim();
+      // A row with no text has nothing to get back.
+      if (!label) return update((rows) => rows.filter((r) => r.id !== id));
+      removeWithUndo({ label, index, item, update });
+    },
+    [localRef, removeWithUndo, update],
   );
 
   const handleFocusConsumed = useCallback(() => setPendingFocusId(null), []);

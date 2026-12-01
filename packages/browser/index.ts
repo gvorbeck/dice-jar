@@ -95,4 +95,14 @@ export { useDebouncedSave, SAVE_ERROR_MESSAGE, INVALID_WRITE_MESSAGE } from './u
 export { useDebouncedTextField } from './useDebouncedTextField';
 export { useFirestoreSync } from './useFirestoreSync';
 export { useLatest } from './useLatest';
-export { ToastProvider, useToast, useToastOptional, type ToastEntryProps, type ToastItem, type ToastVariant } from './toast';
+export {
+  ToastProvider,
+  useToast,
+  useToastOptional,
+  type ToastAction,
+  type ToastEntryProps,
+  type ToastItem,
+  type ToastVariant,
+} from './toast';
+export { useUndoToast } from './useUndoToast';
+export { useUndoableRemove } from './useUndoableRemove';
