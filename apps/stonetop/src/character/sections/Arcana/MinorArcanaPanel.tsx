@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo, memo, type MutableRefObject } from 'react';
+import { useUndoToast } from '@dice-jar/browser';
 import { Button, Text, Tooltip } from '@/ui';
 import { MINOR_ARCANA } from '@/rules/arcana/minor';
 import type { MinorArcanum, ArcanaMinorEntry } from '@/model';
@@ -110,14 +111,21 @@ export const MinorArcanaPanel = ({ arcanaMinor, arcanaMinorRef, saveMinor }: Min
     handleAddMinor(pick);
   }, [handleAddMinor, arcanaMinorRef]);
 
+  const undoToast = useUndoToast();
   const handleRemoveMinor = useCallback(
     (id: string) => {
+      const removed = arcanaMinorRef.current.find((a) => a.id === id);
       saveMinor(
         arcanaMinorRef.current.filter((a) => a.id !== id),
         id,
       );
+      // Saved without the removed id, so the merge accepts the card again; it comes back last, not in its old place.
+      if (removed)
+        undoToast(`Removed ${MINOR_ARCANA.find((a) => a.id === id)?.name ?? 'arcanum'}`, () => {
+          if (!arcanaMinorRef.current.some((a) => a.id === id)) saveMinor([...arcanaMinorRef.current, removed]);
+        });
     },
-    [saveMinor, arcanaMinorRef],
+    [saveMinor, arcanaMinorRef, undoToast],
   );
 
   const handleToggleRequirement = useCallback(

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { toastModuleMock } from '@/test/toastMock';
+import { addToastSpy, toastModuleMock } from '@/test/toastMock';
 
 // useOptimisticField (via SteadingNPCs) pulls useToast from @/components/app.
 // Mock the barrel so no ToastProvider is needed (its auto-dismiss timer would
@@ -72,6 +72,24 @@ describe('SteadingNPCs mutations', () => {
     const patch = onSave.mock.calls.at(-1)![0]!;
     expect(patch.removedResidentIds).toEqual(['a']);
     expect(patch.residents).toEqual([]);
+  });
+
+  it('offers Undo after a removal, and Undo saves the NPC back without the removed id', async () => {
+    addToastSpy.mockClear();
+    const alda = npc('a', { name: 'Alda' });
+    renderSection([alda, npc('b', { name: 'Bram' })]);
+
+    await userEvent.click(screen.getByRole('button', { name: /remove Alda/i }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(addToastSpy).toHaveBeenLastCalledWith('Removed Alda', 'info', true, expect.objectContaining({ label: 'Undo' }));
+
+    await act(async () => {
+      addToastSpy.mock.lastCall![3].onPress();
+    });
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    const patch = onSave.mock.calls.at(-1)![0]!;
+    expect(patch.residents).toEqual([alda]);
+    expect(patch.removedResidentIds).toBeUndefined();
   });
 
   it('toggles an NPC dead, writing the dead flag without dropping the NPC', async () => {
