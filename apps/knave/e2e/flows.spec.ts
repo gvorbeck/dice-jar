@@ -161,3 +161,14 @@ test('a dead character cannot rest', async ({ page }) => {
   await expect(page.getByText(/this character is dead/)).toBeVisible();
   await expect(rest).toBeDisabled();
 });
+
+test('removed gear can be brought back with Undo', async ({ page }) => {
+  await createCharacter(page);
+  const row = page.getByRole('listitem').filter({ hasText: 'candlestick' });
+  await expect(row).toBeVisible();
+
+  await page.getByRole('button', { name: 'Remove candlestick' }).click();
+  await expect(row).toBeHidden();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(row).toBeVisible();
+});
