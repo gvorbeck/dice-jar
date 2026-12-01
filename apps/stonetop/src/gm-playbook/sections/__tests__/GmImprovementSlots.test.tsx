@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { toastModuleMock } from '@/test/toastMock';
+import { addToastSpy, toastModuleMock } from '@/test/toastMock';
 
 vi.mock('@dice-jar/browser/toast', () => toastModuleMock());
 
@@ -22,6 +22,46 @@ describe('GmImprovementSlots', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     const sent = onSave.mock.calls.at(-1)![0].gmImprovements;
     expect(sent).toEqual([expect.objectContaining({ id: 's1', title: 'Granary' })]);
+  });
+
+  it('removes a slot with its id, and Undo saves it back without one', async () => {
+    addToastSpy.mockClear();
+    const a = { ...makeEmptyGmImprovement(), id: 'a', title: 'Granary' };
+    const b = { ...makeEmptyGmImprovement(), id: 'b', title: 'Mill' };
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<GmImprovementSlots gmImprovements={[a, b]} onSave={onSave} />);
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Remove improvement' })[0]!);
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0]![0].removedGmImprovementIds).toEqual(['a']);
+    expect(addToastSpy).toHaveBeenLastCalledWith('Removed Granary', 'info', true, expect.objectContaining({ label: 'Undo' }));
+
+    await act(async () => {
+      addToastSpy.mock.lastCall![3].onPress();
+    });
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    expect(onSave.mock.calls[1]![0].gmImprovements).toEqual([a]);
+    expect(onSave.mock.calls[1]![0].removedGmImprovementIds).toBeUndefined();
+  });
+
+  it('Undo sends the slot even when pressed before the removal write finished', async () => {
+    addToastSpy.mockClear();
+    const a = { ...makeEmptyGmImprovement(), id: 'a', title: 'Granary' };
+    let release!: () => void;
+    const onSave = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<void>((r) => (release = r)))
+      .mockResolvedValue(undefined);
+    render(<GmImprovementSlots gmImprovements={[a]} onSave={onSave} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove improvement' }));
+    await act(async () => {
+      addToastSpy.mock.lastCall![3].onPress();
+    });
+    release();
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    expect(onSave.mock.calls[1]![0].gmImprovements).toEqual([a]);
   });
 
   it("does not resend another tab's edit that arrived while a field was focused", async () => {

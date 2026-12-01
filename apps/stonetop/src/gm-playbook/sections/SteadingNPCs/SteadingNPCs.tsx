@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
+import { useUndoToast } from '@dice-jar/browser';
 import { Text, Button } from '@/ui';
 import type { DropdownGroup } from '@/ui';
 import { useOptimisticField } from '@/lib/useOptimisticField';
@@ -60,11 +61,15 @@ const NpcSection = ({ title, description, npcs, onUpdate, onToggleDead, relation
     [onUpdate, editNpc],
   );
 
+  const undoToast = useUndoToast();
   const handleRemove = useCallback(
     (id: string) => {
+      const removed = npcs.find((n) => n.id === id);
       onUpdate((current) => current.filter((n) => n.id !== id), id);
+      // Saved without the removed id, so the merge accepts the NPC again; the list is sorted by name, so its place needs no care.
+      if (removed) undoToast(`Removed ${removed.name}`, () => onUpdate((current) => [...current, removed]));
     },
-    [onUpdate],
+    [npcs, onUpdate, undoToast],
   );
 
   return (

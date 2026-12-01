@@ -4,6 +4,7 @@ import { createRef, type MutableRefObject } from 'react';
 import { screen, fireEvent, within } from '@testing-library/react';
 import type { ArcanaMinorEntry } from '@/model';
 import { renderWithProviders } from '@/test/renderWithProviders';
+import { MINOR_ARCANA } from '@/rules/arcana/minor';
 import { MinorArcanaPanel } from '../MinorArcanaPanel';
 
 // Real MINOR_ARCANA ids the panel looks up, so the rendered cards match the shipped data:
@@ -21,7 +22,7 @@ const renderPanel = (entries: ArcanaMinorEntry[]) => {
   const ref = createRef() as MutableRefObject<ArcanaMinorEntry[]>;
   ref.current = entries;
   renderWithProviders(<MinorArcanaPanel arcanaMinor={entries} arcanaMinorRef={ref} saveMinor={saveMinor} />);
-  return { saveMinor };
+  return { saveMinor, ref };
 };
 
 // An unrelated entry carried alongside the one under test: every handler rewrites the whole array,
@@ -92,5 +93,31 @@ describe('MinorArcanaPanel follower Loyalty', () => {
     const { saveMinor } = renderPanel([otherEntry, { id: FLUTE, requirementsChecked: {}, marksValue: 3, followerLoyalty: 1 }]);
     fireEvent.click(within(screen.getByRole('group', { name: 'Loyalty' })).getByRole('button', { name: 'Use 2' }));
     expect(saveMinor).toHaveBeenCalledWith([otherEntry, { id: FLUTE, requirementsChecked: {}, marksValue: 3, followerLoyalty: 2 }]);
+  });
+});
+
+describe('MinorArcanaPanel remove', () => {
+  it('removes with the id, and Undo puts the card back without one', () => {
+    const entry: ArcanaMinorEntry = { id: FLUTE, requirementsChecked: { req0: true }, marksValue: 2 };
+    const { saveMinor, ref } = renderPanel([entry, otherEntry]);
+    const name = MINOR_ARCANA.find((a) => a.id === FLUTE)!.name;
+
+    fireEvent.click(screen.getByRole('button', { name: `Remove ${name}` }));
+    expect(saveMinor).toHaveBeenLastCalledWith([otherEntry], FLUTE);
+
+    ref.current = [otherEntry]; // the real save updates the ref; Undo reads the list as it is after the removal
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(saveMinor).toHaveBeenLastCalledWith([otherEntry, entry]);
+  });
+
+  it('Undo does nothing when the same arcanum has been added back since', () => {
+    const entry: ArcanaMinorEntry = { id: FLUTE, requirementsChecked: {} };
+    const { saveMinor, ref } = renderPanel([entry]);
+    fireEvent.click(screen.getByRole('button', { name: `Remove ${MINOR_ARCANA.find((a) => a.id === FLUTE)!.name}` }));
+
+    ref.current = [{ id: FLUTE, requirementsChecked: {} }];
+    saveMinor.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(saveMinor).not.toHaveBeenCalled();
   });
 });

@@ -98,6 +98,29 @@ test('a removed sheet row can be brought back with Undo, and the server follows 
   await other.context().close();
 });
 
+test('a removed NPC can be brought back with Undo, and another device sees it', async ({ page, browser }) => {
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/steading`);
+  await page.getByRole('tab', { name: 'NPCs' }).click();
+  await page.getByRole('button', { name: 'Add NPC' }).first().click();
+  await page.getByRole('dialog').getByRole('textbox', { name: /^name/i }).fill('Mara');
+  await page.getByRole('button', { name: 'Save NPC' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Mara' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Remove Mara' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Mara' })).toBeHidden();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Mara' })).toBeVisible();
+
+  const other = await freshPage(browser); // its own cache: only what the server has
+  await expect(async () => {
+    await other.goto(`/game/${id}/steading`);
+    await other.getByRole('tab', { name: 'NPCs' }).click();
+    await expect(other.getByRole('button', { name: 'Remove Mara' })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await other.context().close();
+});
+
 test('each page sets its own tab title', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Hearthfire — Stonetop Party Tracker');
