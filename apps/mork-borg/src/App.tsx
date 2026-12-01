@@ -15,7 +15,7 @@ export const App = () => {
     <>
       <GlobalAlerts app="mork-borg" />
       <ErrorBoundary key={pathname}>
-        <Suspense fallback={<Loading />}>
+        <Suspense fallback={<Loading className="boot" />}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/g/:gameId" element={<Game />} />

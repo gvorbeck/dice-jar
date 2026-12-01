@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { className, isCreated, missing, newCharacter, parseCharacter, summary, type Character } from './character';
+import { className, isBlank, isCreated, missing, newCharacter, parseCharacter, summary, type Character } from './character';
 
 /** A character with everything creation (p. 21) asks for. */
 const done = (over: Partial<Character> = {}): Character => ({
@@ -40,5 +40,19 @@ describe('summary', () => {
     expect(summary(done({ name: ' Karg ' }))).toEqual({ name: 'Karg', className: 'Heretical Priest', hp: 6, hpMax: 6 });
     expect(className(newCharacter())).toBe('');
     expect(isCreated(done({ created: true }))).toBe(true);
+  });
+});
+
+describe('isBlank', () => {
+  it('is a new character, with or without a class picked', () => {
+    expect(isBlank(newCharacter())).toBe(true);
+    expect(isBlank(newCharacter('pale-one'))).toBe(true);
+  });
+  it('is not once anything is rolled or written', () => {
+    expect(isBlank(done())).toBe(false);
+    expect(isBlank({ ...newCharacter(), name: 'Karg' })).toBe(false);
+    expect(isBlank({ ...newCharacter(), background: ['a debt'] })).toBe(false);
+    expect(isBlank({ ...newCharacter(), notes: 'x' })).toBe(false);
+    expect(isBlank({ ...newCharacter(), created: true })).toBe(false);
   });
 });

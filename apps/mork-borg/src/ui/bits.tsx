@@ -62,8 +62,8 @@ export const Stamp = ({ children, className }: { children: string; className?: s
   <span className={cn('cr-stamp', 'cr-stamp--signal', className)}>{children}</span>
 );
 
-export const Loading = ({ what }: { what?: string }) => (
-  <p className="dim" role="status">
+export const Loading = ({ what, className }: { what?: string; className?: string }) => (
+  <p className={cn('dim', className)} role="status">
     Loading{what && ` ${what}`}…
   </p>
 );

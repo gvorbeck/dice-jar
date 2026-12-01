@@ -1,6 +1,6 @@
 # Corpseroll
 
-Corpseroll is a character builder and party tracker for Mörk Borg. It is going to run at [corpseroll.com](https://corpseroll.com/) and [mork-borg.dicejar.games](https://mork-borg.dicejar.games/) (shortcut: neither the domains nor the Firebase project exist yet, set them up before the first deploy). The app is `apps/mork-borg`, named for the game, the way knave is Glyph Quest.
+Corpseroll is a character builder and party tracker for Mörk Borg. It is going to run at [corpseroll.dicejar.games](https://corpseroll.dicejar.games/) (shortcut: neither the domain nor the Firebase project exists yet; the launch checklist under "Deploying" sets them up). The app is `apps/mork-borg`, named for the game, the way knave is Glyph Quest.
 
 It rolls a character the way the book does (Barebones p. 21): a class if you like, abilities and hit points, equipment, weapon and armor, and a name if you wish. After that you keep playing from the sheet. A game keeps everyone's characters and rolls in one place. There are no accounts.
 
@@ -93,20 +93,47 @@ games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,
                                       total, createdAt }
 ```
 
-The first four fields of a character are a copy of what the game page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list games or delete a game or a roll. Anyone with the link can delete a character, and that can't be undone. Every write is checked against an allowed set of keys, string lengths and number ranges.
+The first four fields of a character are a copy of what the game page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list games or delete a game or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was rolled, named or written is deleted, so the party doesn't fill with empty cards. Every write is checked against an allowed set of keys, string lengths and number ranges.
 
 If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/characters.test.ts` catches this. Saves send only the fields that changed since that tab last read or wrote them.
 
 ## Deploying
 
-Pushing to `main` will run [the workflow](../../.github/workflows/deploy-mork-borg.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` changed), deploy Hosting to the `corpseroll` project.
+Pushing to `main` will run [the workflow](../../.github/workflows/deploy-mork-borg.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` changed), deploy Hosting to the `corpseroll-4a4e4` project.
 
-Until the Firebase project exists the workflow runs by hand only (shortcut: restore its `push` trigger, kept in a comment at its top, after these steps). Before the first deploy:
+Until the Firebase project exists the workflow runs by hand only (shortcut: its `push` trigger is kept in a comment at its top; restore it in step 12 below).
 
-1. Create the Firebase project and put its ID in `.firebaserc` and the workflow (the placeholder is `corpseroll`).
-2. Do every step in [docs/firebase-project.md](../../docs/firebase-project.md) and fill in the mork-borg column there. The secrets are `MORK_BORG_FIREBASE_*`, `MORK_BORG_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_CORPSEROLL`.
-3. Add `mork-borg` to the DNS of dicejar.games, buy or point `corpseroll.com`, and add both in the Firebase console → Hosting.
-4. List it on the dice-jar landing page (`apps/dice-jar/src/apps.ts`) once it is live.
+### Launch checklist
+
+Everything the owner does by hand to put Corpseroll live at `corpseroll.dicejar.games`, in order. The steps marked **repo** are a PR through `dev` and `main`; the rest are consoles. Tick them off in the mork-borg column of [docs/firebase-project.md](../../docs/firebase-project.md) as you go.
+
+**Firebase and Google Cloud**
+
+1. Create the Firebase project at https://console.firebase.google.com. Done: its ID is `corpseroll-4a4e4` (display name corpseroll), and `.firebaserc` and the workflow use it.
+2. Add a Web app to it (⚙ Project settings → Your apps → Web). Don't tick Firebase Hosting setup there; the deploy does it.
+3. Put the project on the **Blaze** plan, linked to the **Firebase Payment** billing account (firebase-project.md step 1).
+4. Create the Firestore database (Build → Firestore Database → Create, production mode). Any US location works; it can't be changed later. The deploy only writes rules; it can't create the database.
+5. GitHub secrets at https://github.com/gvorbeck/dice-jar/settings/secrets/actions: `MORK_BORG_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_STORAGE_BUCKET`, `_MESSAGING_SENDER_ID`, `_APP_ID` from the Web app's config (step 2). For your own `npm run mb`, copy the same values into `apps/mork-borg/.env` from `.env.example`.
+6. The deploy service account and its six roles, then its JSON key as `FIREBASE_SERVICE_ACCOUNT_CORPSEROLL_4A4E4` (firebase-project.md steps 2 and 3).
+7. Functions: turn on the APIs, grant the Pub/Sub and compute accounts their roles (including **Project Billing Manager**), and set the image cleanup policy (firebase-project.md step 4).
+8. Optional for launch, App Check (firebase-project.md step 6): a reCAPTCHA Enterprise key for `corpseroll.dicejar.games`, `corpseroll-4a4e4.web.app` and `corpseroll-4a4e4.firebaseapp.com`, registered under App Check without enforcing, stored as `MORK_BORG_APPCHECK_SITE_KEY`.
+9. First deploy: Actions → **Deploy mork-borg** → Run workflow (firebase-project.md step 7). Check `https://corpseroll-4a4e4.web.app` loads, makes a game and saves a character.
+10. The $5 budget, connected to the `budget-alerts` topic the first deploy made (firebase-project.md step 5).
+11. Firebase console → Hosting → **Add custom domain** → `corpseroll.dicejar.games`. It lists the DNS records to add; keep the page open for the next part.
+
+**Squarespace** (dicejar.games' DNS is there)
+
+1. Squarespace → Domains → `dicejar.games` → DNS → **Custom records** → Add record, once for each record Firebase listed, with Host `corpseroll`. That is usually an **A** record to Firebase's IP and a **TXT** record `hosting-site=…`; some setups also ask for a TXT on `_acme-challenge.corpseroll`. Copy each value exactly from Firebase.
+2. Don't touch the apex records: the four `A` records to GitHub Pages serve dicejar.games itself.
+3. Back in Firebase → Hosting, wait for the domain to show **Connected** and its certificate to be issued (minutes to a few hours). Check `https://corpseroll.dicejar.games` opens with no certificate warning.
+
+**After it is live**
+
+12. **repo:** in `deploy-mork-borg.yml`, restore the `push` trigger from the comment at its top and delete the shortcut comment, so a release deploys it.
+13. **repo:** on the landing page, give Corpseroll its `url: 'https://corpseroll.dicejar.games/'` and a card look in `apps/dice-jar/src/apps.ts` (it shows as "Coming soon" until then), and update `apps/dice-jar/e2e/home.spec.ts`, which expects it unlinked.
+14. **repo:** drop the shortcut in this README's first paragraph, and fill in the mork-borg column of docs/firebase-project.md.
+15. A week or two later: App Check's verified share, then enforce (firebase-project.md step 6.5).
+16. Before or soon after launch: connect the `mork-borg-rules` MCP server and run the rules audit AGENTS.md asks of every app.
 
 Rules go out before the new build, so adding a field takes two releases (allow it, then use it) and removing one also takes two.
 

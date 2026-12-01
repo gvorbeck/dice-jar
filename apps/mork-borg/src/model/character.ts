@@ -69,6 +69,10 @@ export const parseCharacter = (raw: unknown): Character => schema.parse(raw);
 /** Set by 'Begin' once creation is done, so the creator's rolls never reopen on a played sheet. */
 export const isCreated = (c: Character) => c.created;
 
+/** Nothing rolled, named or written yet (a class may be picked): leaving it loses nothing. */
+export const isBlank = (c: Character) =>
+  !c.created && !c.hpMax && !c.silver && !c.name.trim() && !c.items.length && !c.background.some((b) => b.trim()) && !c.notes.trim();
+
 /** What still blocks the sheet. A name is optional: "Name your character if you wish. It will not save you." (p. 21) */
 export const missing = (c: Character) =>
   [

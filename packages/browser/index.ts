@@ -89,7 +89,7 @@ export { SkipLink, useFocusMain } from './focus';
 export { useTitle } from './useTitle';
 export { useSub, useLoad, type Sub } from './useSub';
 export { useWriteStatus } from './useWriteStatus';
-export { useFocusAfterRemoval, useSlow, utcTime } from './gamePage';
+export { useFocusAfterRemoval, useSlow, rollTime } from './gamePage';
 export { useRun } from './useRun';
 export { useDebouncedSave, SAVE_ERROR_MESSAGE, INVALID_WRITE_MESSAGE } from './useDebouncedSave';
 export { useDebouncedTextField } from './useDebouncedTextField';

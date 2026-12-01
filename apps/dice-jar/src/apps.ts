@@ -32,6 +32,12 @@ export const APPS: GameApp[] = [
     url: 'https://glyph.quest/',
     look: 'gq',
   },
+  // Coming soon until corpseroll.dicejar.games is live; then add its url and a look (apps/mork-borg/README.md "Deploying").
+  {
+    name: 'Corpseroll',
+    game: 'Mörk Borg',
+    blurb: 'Roll a Mörk Borg wretch the way the book does, with or without a class, then keep the party and every roll in a shared game.',
+  },
 ];
 
 /** The host a card shows under its link, e.g. "hearthfire.camp". */

@@ -1,6 +1,6 @@
 name: Deploy mork-borg
-# Ships to production (corpseroll, served at corpseroll.com and mork-borg.dicejar.games). The release PR into main already passed the required `checks` job, so it isn't repeated here.
-# shortcut: the project ID `corpseroll` and the domains are placeholders and the workflow runs by hand only, until the Firebase project exists; then restore this trigger:
+# Ships to production (corpseroll-4a4e4, served at corpseroll.dicejar.games). The release PR into main already passed the required `checks` job, so it isn't repeated here.
+# shortcut: the workflow runs by hand only until the first deploy and the domain are done (apps/mork-borg/README.md "Launch checklist"); then restore this trigger:
 #   push: { branches: [main], paths: [.github/workflows/deploy-mork-borg.yml, .github/workflows/deploy-firebase.yml, apps/mork-borg/**, packages/**, package.json, package-lock.json, .nvmrc] } # root files too: npm ci runs from the root, so a lockfile-only update must rebuild
 on:
   workflow_dispatch:
@@ -15,9 +15,9 @@ concurrency:
 jobs:
   deploy:
     uses: ./.github/workflows/deploy-firebase.yml
-    with: { app: mork-borg, project: corpseroll }
+    with: { app: mork-borg, project: corpseroll-4a4e4 }
     secrets:
-      SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CORPSEROLL }}
+      SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CORPSEROLL_4A4E4 }}
       FIREBASE_API_KEY: ${{ secrets.MORK_BORG_FIREBASE_API_KEY }}
       FIREBASE_AUTH_DOMAIN: ${{ secrets.MORK_BORG_FIREBASE_AUTH_DOMAIN }}
       FIREBASE_PROJECT_ID: ${{ secrets.MORK_BORG_FIREBASE_PROJECT_ID }}
