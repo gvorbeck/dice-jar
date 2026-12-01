@@ -71,6 +71,33 @@ test('a character sheet edit is saved for the next visitor', async ({ page, brow
   await other.context().close();
 });
 
+test('a removed sheet row can be brought back with Undo, and the server follows both steps', async ({ page, browser }) => {
+  const id = await createGame(page);
+  await addCharacter(page, 'The Blessed');
+  await page.goto(`/game/${id}/blessed`);
+  await page.getByRole('tab', { name: 'Inventory' }).click();
+  await page.getByRole('button', { name: 'Add small item' }).click();
+  const row = page.getByRole('textbox', { name: 'Small item 1', exact: true });
+  await row.fill('Lucky coin');
+  await row.blur();
+
+  await page.getByRole('button', { name: 'Remove small item 1' }).click();
+  await expect(page.getByRole('textbox', { name: 'Small item 1', exact: true })).toBeHidden();
+  const other = await freshPage(browser); // its own cache: only what the server has
+  await other.goto(`/game/${id}/blessed`);
+  await other.getByRole('tab', { name: 'Inventory' }).click();
+  await expect(other.getByRole('textbox', { name: 'Small item 1', exact: true })).toBeHidden();
+
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('textbox', { name: 'Small item 1', exact: true })).toHaveValue('Lucky coin');
+  await expect(async () => {
+    await other.goto(`/game/${id}/blessed`);
+    await other.getByRole('tab', { name: 'Inventory' }).click();
+    await expect(other.getByRole('textbox', { name: 'Small item 1', exact: true })).toHaveValue('Lucky coin', { timeout: 1000 });
+  }).toPass();
+  await other.context().close();
+});
+
 test('each page sets its own tab title', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Hearthfire — Stonetop Party Tracker');

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useUndoableRemove } from '@dice-jar/browser';
 import { MAX_ITEMS, type Character } from '@/model/character';
 import { capacity, carried, isCarried, isRanged, maxCarry, roomOf, weaponDice, type Item } from '@/rules';
 import { Btn, Text, type Up } from '@/ui';
@@ -23,8 +24,13 @@ export function Inventory({
   const hard = maxCarry(c.abilities.str, c.items);
   const [name, setName] = useState('');
   const [note, setNote] = useState('');
-  // The last removal, so a slip of the finger can be put back.
-  const [removed, setRemoved] = useState<{ item: Item; at: number } | null>(null);
+  const removeWithUndo = useUndoableRemove();
+  // shortcut: Undo does nothing when new items have filled the list since, upgrade if anyone hits that.
+  const update = (change: (items: Item[]) => Item[]) =>
+    up((d) => {
+      const next = change(d.items);
+      if (next.length <= MAX_ITEMS) d.items = next;
+    });
   const n = carried(c.items);
   const full = c.items.length >= MAX_ITEMS || n >= hard;
   const add = () => {
@@ -79,14 +85,7 @@ export function Inventory({
                         </Btn>
                       </>
                     )}
-                    <Btn
-                      small
-                      label={`Remove ${it.name}`}
-                      onPress={() => {
-                        setRemoved({ item: it, at: i });
-                        up((d) => void d.items.splice(i, 1));
-                      }}
-                    >
+                    <Btn small label={`Remove ${it.name}`} onPress={() => removeWithUndo({ label: it.name, index: i, item: it, update })}>
                       ✗
                     </Btn>
                   </div>
@@ -101,20 +100,6 @@ export function Inventory({
           )}
         </tbody>
       </table>
-      {removed && (
-        <p className="undo" role="status">
-          <span>Dropped {removed.item.name}.</span>
-          <Btn
-            small
-            onPress={() => {
-              up((d) => void d.items.splice(Math.min(removed.at, d.items.length), 0, removed.item));
-              setRemoved(null);
-            }}
-          >
-            Undo
-          </Btn>
-        </p>
-      )}
       <Alert>
         {n > hard
           ? 'More than twice Strength + 8 is impossible to carry (p. 28): drop something.'

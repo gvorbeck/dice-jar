@@ -1899,6 +1899,12 @@ textarea.input {
   min-width: 0;
 }
 
+.toast-action {
+  flex-shrink: 0;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
 /* !important overrides Button ghost variant border/padding — the Button's own rules would otherwise win on specificity */
 .toast-dismiss {
   flex-shrink: 0;

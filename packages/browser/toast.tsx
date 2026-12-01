@@ -3,11 +3,18 @@ import { createPortal } from 'react-dom';
 
 export type ToastVariant = 'error' | 'info' | 'success';
 
+/** A button on a toast, e.g. Undo. Pressing it runs `onPress` once, then closes the toast. */
+export interface ToastAction {
+  label: string;
+  onPress: () => void;
+}
+
 export interface ToastItem {
   id: string;
   message: string;
   variant: ToastVariant;
   exiting: boolean;
+  action?: ToastAction;
 }
 
 /** What an app's toast component gets: it draws the toast; the provider owns timing, dedupe and announcements. */
@@ -16,11 +23,15 @@ export interface ToastEntryProps {
   onDismiss: (id: string) => void;
   onPause: (id: string) => void;
   onResume: (id: string) => void;
+  /** Call this from the action's button: it runs the action once and closes the toast. */
+  onAction: (id: string) => void;
 }
 
 interface ToastContextValue {
   // `repeat` shows the toast even while the same text is up, for news that happens again (a dice result) rather than a lasting condition.
-  addToast: (message: string, variant?: ToastVariant, repeat?: boolean) => void;
+  // A toast with an `action` always shows, since each one undoes something different. Returns the toast's id.
+  addToast: (message: string, variant?: ToastVariant, repeat?: boolean, action?: ToastAction) => string;
+  dismissToast: (id: string) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -35,6 +46,7 @@ export const useToast = (): ToastContextValue => {
 export const useToastOptional = (): ToastContextValue | null => useContext(ToastContext);
 
 const AUTO_DISMISS_MS = 5000;
+const ACTION_DISMISS_MS = 10000; // long enough to notice a mistake and reach the button
 const EXIT_DURATION_MS = 200; // matches the app's exit animation
 
 /**
@@ -48,9 +60,12 @@ export const ToastProvider = ({ children, Entry }: { children: ReactNode; Entry:
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   // `variant:message` per visible toast, so repeats (one failed save per field while offline) don't stack.
   const visibleKeys = useRef<Map<string, string>>(new Map());
+  // Actions still waiting to be pressed; deleting one on press makes a second press do nothing.
+  const actions = useRef<Map<string, ToastAction>>(new Map());
 
   const startExit = useCallback((id: string) => {
     visibleKeys.current.delete(id);
+    actions.current.delete(id);
     setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, exiting: true } : t)));
     const removeTimer = setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -65,37 +80,53 @@ export const ToastProvider = ({ children, Entry }: { children: ReactNode; Entry:
       if (existing) clearTimeout(existing);
       timers.current.set(
         id,
-        setTimeout(() => startExit(id), AUTO_DISMISS_MS),
+        setTimeout(() => startExit(id), actions.current.has(id) ? ACTION_DISMISS_MS : AUTO_DISMISS_MS),
       );
     },
     [startExit],
   );
 
   const addToast = useCallback(
-    (message: string, variant: ToastVariant = 'info', repeat = false) => {
+    (message: string, variant: ToastVariant = 'info', repeat = false, action?: ToastAction) => {
       const dedupeKey = `${variant}:${message}`;
-      if (!repeat)
+      if (!repeat && !action)
         for (const [existingId, key] of visibleKeys.current) {
           // Same message already showing: keep it up while the condition lasts, without stacking.
-          if (key === dedupeKey) return restartTimer(existingId);
+          if (key === dedupeKey) {
+            restartTimer(existingId);
+            return existingId;
+          }
         }
       const id = crypto.randomUUID();
       visibleKeys.current.set(id, dedupeKey);
-      setToasts((prev) => [...prev, { id, message, variant, exiting: false }]);
+      if (action) actions.current.set(id, action);
+      setToasts((prev) => [...prev, { id, message, variant, exiting: false, ...(action && { action }) }]);
       restartTimer(id);
       // A repeated message still changes the text, so screen readers announce it again.
       if (variant !== 'error') setAnnouncement((prev) => (prev === message ? `${message} ` : message));
+      return id;
     },
     [restartTimer],
   );
 
   const dismiss = useCallback(
     (id: string) => {
+      if (!visibleKeys.current.has(id)) return; // already leaving, or gone
       const existing = timers.current.get(id);
       if (existing) clearTimeout(existing);
       startExit(id);
     },
     [startExit],
+  );
+
+  const act = useCallback(
+    (id: string) => {
+      const action = actions.current.get(id);
+      actions.current.delete(id);
+      action?.onPress();
+      dismiss(id);
+    },
+    [dismiss],
   );
 
   // WCAG 2.2.1: hovering or focusing a toast stops its countdown. An exiting toast's timer is its removal, so it is left alone.
@@ -112,7 +143,7 @@ export const ToastProvider = ({ children, Entry }: { children: ReactNode; Entry:
   }, []);
 
   // Stable, so components that only add toasts don't redraw whenever one comes or goes.
-  const value = useMemo(() => ({ addToast }), [addToast]);
+  const value = useMemo(() => ({ addToast, dismissToast: dismiss }), [addToast, dismiss]);
 
   return (
     <ToastContext.Provider value={value}>
@@ -124,7 +155,7 @@ export const ToastProvider = ({ children, Entry }: { children: ReactNode; Entry:
           </div>
           <div role="region" className="toast-region" aria-label="Notifications">
             {toasts.map((item) => (
-              <Entry key={item.id} item={item} onDismiss={dismiss} onPause={pause} onResume={resume} />
+              <Entry key={item.id} item={item} onDismiss={dismiss} onPause={pause} onResume={resume} onAction={act} />
             ))}
           </div>
         </>,

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useUndoableRemove } from '@dice-jar/browser';
 import { MAX_ITEMS, hasRoom, type Character } from '@/model/character';
 import { COINS_PER_SLOT, droppedSlots, slotCount, slotsUsed } from '@/rules';
 import { Btn, Check, Select, Text, type Up } from '@/ui';
@@ -22,6 +23,13 @@ export function Inventory({
   const [slots, setSlots] = useState(1);
   const [armor, setArmor] = useState(false);
   const full = onlyWhatFits ? !hasRoom(c, slots) : c.items.length >= MAX_ITEMS;
+  const removeWithUndo = useUndoableRemove();
+  // shortcut: Undo does nothing when new gear has filled the list since, upgrade if anyone hits that.
+  const update = (change: (items: Character['items']) => Character['items']) =>
+    up((d) => {
+      const next = change(d.items);
+      if (next.length <= MAX_ITEMS) d.items = next;
+    });
   const add = () => {
     up((d) => void d.items.push({ name: name.trim(), slots, armor }));
     setName('');
@@ -49,7 +57,7 @@ export function Inventory({
                 {it.armor && ' (armor)'}
               </span>
               <span className="dim">{it.slots === 1 ? '1 slot' : `${it.slots} slots`}</span>
-              <Btn label={`Remove ${it.name}`} onPress={() => up((d) => void d.items.splice(i, 1))}>
+              <Btn label={`Remove ${it.name}`} onPress={() => removeWithUndo({ label: it.name || 'gear', index: i, item: it, update })}>
                 Remove
               </Btn>
             </li>

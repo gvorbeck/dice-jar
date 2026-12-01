@@ -60,7 +60,8 @@ ul {
   font-size: 14px;
   line-height: 20px;
 }
-.sr-only {
+.sr-only,
+.toast-announcer {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -749,13 +750,6 @@ ul.cr-roster {
   justify-content: flex-end;
   gap: var(--space-2);
 }
-.undo {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  margin-block: var(--space-4);
-  font-size: 14px;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .cr-ability--roll {
@@ -975,4 +969,40 @@ ul.cr-roster {
   padding: 0;
   list-style: none;
   font-family: var(--font-ledger);
+}
+
+/* Toasts: an Undo after dropping an item */
+.toast-region {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 20; /* above the dialog overlay */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: min(24rem, calc(100vw - 2 * var(--space-4)));
+  pointer-events: none;
+}
+.cr-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  background: var(--ground-raised);
+  color: var(--ink);
+  border: 2px solid var(--rule-strong);
+  box-shadow: var(--misprint);
+  font-size: 14px;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cr-toast--exiting {
+    animation: cr-toast-out 0.2s ease-in forwards;
+  }
+}
+@keyframes cr-toast-out {
+  to {
+    opacity: 0;
+  }
 }
