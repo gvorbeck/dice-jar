@@ -1,109 +1,93 @@
 # Stonetop (Hearthfire)
 
-This app lives in the dice-jar monorepo as `apps/stonetop`. It is known as Hearthfire on the web, at [hearthfire.camp](https://hearthfire.camp).
+Hearthfire is a companion for [Stonetop](https://www.kickstarter.com/projects/1956101682/stonetop), the tabletop RPG by Jeremy Strandberg. The app is `apps/stonetop`, and it runs on the web as Hearthfire at [hearthfire.camp](https://hearthfire.camp). Your whole party can manage characters, share game state and look up playbook content from the browser. There are no accounts.
 
 Rules MCP server: `stonetop-rules`.
 
-A digital companion for [Stonetop](https://www.kickstarter.com/projects/1956101682/stonetop) — the tabletop RPG by Jeremy Strandberg. Hearthfire lets your whole party manage characters, share game state, and reference playbook content in real time, all from the browser.
+## What's in it
 
-**Live:** [hearthfire.camp](https://hearthfire.camp)
+- Shared games. You create a game and share its ID. Anyone with the link can join. It's unlisted, not secret, so don't put anything in there you'd mind losing.
+- Character sheets: one digital playbook for each playbook the app supports. The fields save as you type.
+- A GM playbook and a steading playbook for quick reference during play.
+- Live sync. Firestore keeps every player's view up to date without a page refresh.
+- A roll log for each game.
 
----
+## Routes
 
-## Features
+| Path                  |                           |
+| --------------------- | ------------------------- |
+| `/`                   | Create or join a game     |
+| `/game/:id`           | The party and session hub |
+| `/game/:id/gm`        | The GM playbook           |
+| `/game/:id/steading`  | The steading playbook     |
+| `/game/:id/:playbook` | One character's sheet     |
 
-- **Shared game sessions** — create a game and share the ID; anyone with the link can join
-- **Character sheets** — full digital playbooks for all 9 character classes, with persistent form fields
-- **GM playbook** — quick-reference material for the Gamemaster
-- **Real-time sync** — Firestore keeps every player's view in sync without a page refresh
-- **No account required** — access is gated only by the game ID
+Anything else shows a not-found page.
 
----
+## Stack
 
-## Tech Stack
+React 19, TypeScript, Vite, React Router, React Aria Components, plain CSS with tokens, Firebase (Firestore, Hosting, Functions, optional App Check). Tests are Vitest and Playwright with axe, plus the Firestore rules emulator.
 
-| Layer     | Technology                                         |
-| --------- | -------------------------------------------------- |
-| Framework | React 19 + TypeScript                              |
-| Build     | Vite                                               |
-| Routing   | React Router v7                                    |
-| UI        | React Aria Components, plain CSS with tokens       |
-| Database  | Firebase Firestore                                 |
-| Testing   | Vitest, Playwright + axe, Firestore rules emulator |
-| Hosting   | Firebase Hosting (custom domain)                   |
+## Running locally
 
----
-
-## Getting Started
-
-Use Node 24 (see `.nvmrc` at the repo root). From the repo root, `npm install` once. Run everything below from `apps/stonetop`, or add `-w apps/stonetop` from the root.
-
-### Environment Variables
-
-Copy `.env.example` to `.env` and fill in your Firebase project's values (never commit `.env`):
+Use Node 24 (see `.nvmrc`). Install once, at the repo root:
 
 ```bash
-cp .env.example .env
+npm install
 ```
 
-`VITE_APPCHECK_SITE_KEY` is optional. If you set it, App Check starts up with reCAPTCHA Enterprise, but it does nothing until you also enable it in the Firebase console and enforce it for Firestore (see "App Check" below). If you enforce it, `npm run dev` against production data needs a debug token: Firebase console → App Check → Apps → your web app → ⋮ → Manage debug tokens → Add debug token. Put it in `.env` as `VITE_APPCHECK_DEBUG_TOKEN`. It's only used by the dev server, never in a build. Anyone with it can pass App Check, so keep it out of git and revoke it in the same dialog if it leaks.
-
-### Development
+To try the app with no Firebase project, run it against the local emulator. It needs Java 21 and no `.env`, and the data is gone when you stop it:
 
 ```bash
-npm run dev
+npm run st:local
 ```
 
-Starts a Vite dev server at `http://localhost:5173`.
-
-### Testing
+To use the real Firebase project, copy `.env.example` to `.env` and put the project's values in it:
 
 ```bash
-npm test               # unit and component tests (Vitest, Firebase mocked, no .env needed)
-npm run test:rules     # firestore.rules in the emulator (needs Java 21)
-npm run test:e2e       # Playwright against the emulator, with an axe accessibility scan of every page
-npm run check          # lint, types, unused code, tests with the coverage floor
+cp apps/stonetop/.env.example apps/stonetop/.env
 ```
-
-### Production Build
 
 ```bash
-npm run build
+npm run st
 ```
 
-Output goes to `dist/`. Preview the build locally with:
+`VITE_APPCHECK_SITE_KEY` is optional. App Check makes Firestore refuse requests that don't come from the real site. Once it is enforced, the dev server needs a debug token: see [App Check](../../docs/firebase-project.md#6-app-check) in the Firebase project setup.
 
-```bash
-npm run preview
-```
+Other scripts (run with `-w apps/stonetop`):
 
----
+|                      |                                                                         |
+| -------------------- | ----------------------------------------------------------------------- |
+| `npm run build`      | Typecheck, then build to `dist/`                                        |
+| `npm run preview`    | Serve the build                                                         |
+| `npm test`           | Run the tests once (Firebase is mocked, no `.env` needed)               |
+| `npm run check`      | Lint, typecheck, unused code (knip), unit tests with the coverage floor |
+| `npm run test:rules` | `firestore.rules` against the emulator (needs Java 21)                  |
+| `npm run test:e2e`   | Playwright against the emulator, with an axe scan of every page         |
 
-## Project Structure
+The admin scripts (`backup`, `restore`, `audit-backup`, `migrate-games`, `delete-game` and others) are described in [MIGRATION.md](MIGRATION.md).
+
+## Where things are
 
 ```
 src/
-├── ui/                   # Design-system kit and app chrome (Button, Input, Modal, PageLayout, Toast, GameGuard, RepeaterField, …)
-├── character/            # Character sheet sections and per-playbook overrides
-├── gm-playbook/          # GM and steading playbook sections
-├── playbook/             # Parts shared by the playbook pages (notes editor, layout)
-├── pages/
-│   ├── Home/             # Create or join a game
-│   ├── Game/             # Party roster and session hub
-│   ├── CharacterPlaybook/ # Individual character sheet
-│   ├── GmPlaybook/       # GM reference
-│   └── SteadingPlaybook/ # Steading reference
-├── lib/                  # Non-visual code: hooks (useGame, useOptimisticField, …), Firestore access, dice, parsing
-├── model/                # Shared TypeScript types
-├── rules/                # Game data: moves, arcana, character creation
-└── styles/               # tokens.css and app.css, imported once from main.tsx
+  ui/         design-system kit and app chrome (Button, Input, Modal, PageLayout, Toast, GameGuard, RepeaterField, ...)
+  character/  character sheet sections and per-playbook overrides
+  gm-playbook/  GM and steading playbook sections
+  playbook/   parts shared by the playbook pages (notes editor, layout)
+  pages/      Home, Game, CharacterPlaybook, GmPlaybook, SteadingPlaybook, NotFound
+  lib/        non-visual code: hooks (useGame, useOptimisticField, ...), Firestore access, dice, parsing
+  model/      shared TypeScript types
+  rules/      game data: moves, arcana, character creation
+  styles/     tokens.css and app.css, imported once from main.tsx
+firestore.rules
+functions/    the budget kill switch
+scripts/      admin scripts (backup, restore, migration)
 ```
 
----
+## Data
 
-## Firebase Setup
-
-Hearthfire uses Firestore (no authentication). A game keeps its characters and dice rolls in their own documents (`MIGRATION.md` has the history):
+Firestore, no auth. Knowing a game's ID is the only thing that gets you into it. A game keeps its characters and dice rolls in their own documents ([MIGRATION.md](MIGRATION.md) has the history):
 
 ```
 games/{gameId}                    name, createdAt, schemaVersion: 2, content, threats, iWonder, steading, notes, notesLocks, restoreToken
@@ -112,57 +96,26 @@ games/{gameId}/characters/{id}    id, name, playbook, level, data, order
 games/{gameId}/rolls/{id}         id, characterId, characterName, moveName, stat, dice, mod, total, mode, band, createdAt, order, and optionally resource, dropped, burned, notation, breakdown
 ```
 
-Access is unrestricted by user account: anyone with a game ID can read and write that game. Browsers cannot list games or delete a game. They can create, change and delete that game's characters and rolls (deleting is how a character is removed), and the rules do not cap the party size.
+Browsers cannot list games or delete a game. They can create, change and delete that game's characters and rolls (deleting is how a character is removed), and the rules do not cap the party size.
 
 `firestore.rules` limits what can be written. The game document takes only the fields above, and a character or roll only the fields listed for it, with bounded sizes. If you add a field, add it to that list in the rules first and ship that in a release before the app writes it. `src/lib/__tests__/rulesAgree.test.ts` fails when a character or roll the app writes has a field the rules' list lacks, and when the backup import check's limits differ from the rules'. It does not check the fields of the game document.
 
-### App Check
+## Deploying
 
-App Check makes Firestore refuse requests that don't come from the real site, which keeps a script from hammering the database with a leaked game ID. The app is ready for it: the shared Firebase setup starts App Check when `VITE_APPCHECK_SITE_KEY` is set. To turn it on:
+Pushing to `main` runs [deploy-stonetop.yml](../../.github/workflows/deploy-stonetop.yml), which calls the shared [deploy-firebase.yml](../../.github/workflows/deploy-firebase.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` or a shared file it bundles changed), deploy Hosting to the `stonetop-d76fb` project.
 
-1. In Google Cloud console, create a reCAPTCHA Enterprise key for the site (hearthfire.camp).
-2. In Firebase console → App Check → Apps, register the web app with that key.
-3. Add the site key as the repository secret `STONETOP_APPCHECK_SITE_KEY` and deploy (a push to `main`, or run the workflow by hand).
-4. In App Check → APIs → Cloud Firestore, look at the request metrics for a few days. Only when almost all requests are verified, choose **Enforce**.
+Rules go out before the new build, and tabs that are already open keep running the old build for a while. So the rules have to accept writes from both builds at once. Adding a field takes two releases (allow it, then use it), and removing one also takes two (stop writing it, then stop allowing it). After a deploy, an old tab may ask for a file that no longer exists. The app reloads once. If it fails again within a few seconds, it shows the error instead of reloading forever.
 
-Enforcing blocks every request without a token. Tabs still open on a build from before step 3 stop saving until they refresh, and so does anything else that talks to Firestore as a browser. The admin scripts use the Admin SDK and are not affected.
+The workflow needs these repository secrets: `STONETOP_FIREBASE_API_KEY`, `STONETOP_FIREBASE_AUTH_DOMAIN`, `STONETOP_FIREBASE_PROJECT_ID`, `STONETOP_FIREBASE_STORAGE_BUCKET`, `STONETOP_FIREBASE_MESSAGING_SENDER_ID`, `STONETOP_FIREBASE_APP_ID`, `STONETOP_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_STONETOP_D76FB`. Without `STONETOP_APPCHECK_SITE_KEY`, App Check stays off. The service account's roles are in [docs/firebase-project.md](../../docs/firebase-project.md).
 
----
+| Function           | Region   | Does                               |
+| ------------------ | -------- | ---------------------------------- |
+| `budgetKillSwitch` | us-east1 | Turns billing off at the $5 budget |
 
-## Deployment
+If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 
-Pushing to `main` runs [the workflow](../../.github/workflows/deploy-stonetop.yml): build, deploy Firestore rules, deploy Hosting to `stonetop-d76fb`. Rules go first, so a field added or removed takes two releases.
+## Legal
 
-The workflow needs these repository secrets: `STONETOP_FIREBASE_API_KEY`, `STONETOP_FIREBASE_AUTH_DOMAIN`, `STONETOP_FIREBASE_PROJECT_ID`, `STONETOP_FIREBASE_STORAGE_BUCKET`, `STONETOP_FIREBASE_MESSAGING_SENDER_ID`, `STONETOP_FIREBASE_APP_ID`, and `FIREBASE_SERVICE_ACCOUNT_STONETOP_D76FB`. The service account needs the Firebase Rules Admin role. `STONETOP_APPCHECK_SITE_KEY` is optional: without it App Check stays off.
+This app is unofficial fan content. Stonetop is designed by Jeremy Strandberg, and all game content belongs to its owners. The app is not affiliated with or endorsed by the Stonetop team. The contents of this directory are © [J. Garrett Vorbeck](https://iamgarrett.com), excepting the Stonetop intellectual property. The code is MIT (the root [LICENSE](../../LICENSE)). The Stonetop content and trade dress are covered by [NOTICE](NOTICE).
 
----
-
-## If the site was shut off for going over budget
-
-The project has a $5/month budget. When this month's actual cost reaches it, the `budgetKillSwitch` Function unlinks the billing account. Everything that costs money stops, and the site, the database or both stop working. You'll have budget emails at 50%, 90% and 100%.
-
-Don't just turn billing back on. This month's cost is still over the budget, so the next budget alert (about every 30 minutes) shuts it off again. Do these in order:
-
-1. **Find what cost money.** In the Google Cloud console, go to Billing → Reports. Set Group by to "SKU" and the time range to the current month. Usually it's Firestore reads or writes.
-2. **Find who did it.** In the Firebase console, check Firestore → Usage for the spike. A single game ID showing up thousands of times is spam.
-3. **Stop the cause before going back online.** Enforce App Check (Firebase console → App Check → Firestore → Enforce), delete the spam game in the Firestore console, or fix whatever rule or code let it through.
-4. **Raise the budget for the rest of the month.** In Billing → Budgets & caps, edit the project's budget. Set the amount above what's already been spent, for example spent + $5. Skip this step if it's the 1st of a new month.
-5. **Turn billing back on.** In the Firebase console, open ⚙ → Usage and billing → Details & settings → Modify plan, and choose Blaze.
-6. **Check it works.** Open the site, open a character and change something.
-7. **On the 1st of next month,** set the budget back to $5.
-
-Don't leave billing off for long. Google may eventually delete resources in a project with no billing account.
-
-## License
-
-This project is unofficial fan content. _Stonetop_ is designed by Jeremy Strandberg. All game content belongs to its respective owners. This tool is not affiliated with or endorsed by the Stonetop team.
-
-The code is MIT (the root LICENSE). The Stonetop content and trade dress are covered by [NOTICE](NOTICE).
-
----
-
-## Artwork & Trade Dress
-
-The playbook icons, Seasons Change move icons, and monster/artifact/etc. icons used in this project are part of the official _Stonetop_ trade dress. Jeremy Strandberg has [confirmed](https://discord.com/channels/538756448914767872/825767574176137226/1506483106109063208) that the trade dress is free to use in fan projects, provided any such works are released under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) with proper attribution.
-
-Maps and illustrations by Lucie Arnoux are copyright and are **not** included in this project.
+The playbook icons, Seasons Change move icons, and monster and artifact icons are part of the Stonetop trade dress. They are used with permission, and they are under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) with attribution. Jeremy Strandberg has [confirmed](https://discord.com/channels/538756448914767872/825767574176137226/1506483106109063208) that the trade dress is free to use in fan projects on that condition. Maps and illustrations by Lucie Arnoux are copyright and are not included in this project.

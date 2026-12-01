@@ -11,7 +11,7 @@ Rules MCP server: `knave-rules`. Every rule in `src/rules` cites its page.
 - Character creation in four steps, same order as the book. Roll 3d6 for abilities, careers, coins and spell books, or choose.
 - Shared games. You get an ID like `gravedigger-brewer-7f3k2a` and send the link to people. Anyone with the link can read and write the game. It's unlisted, not secret, so don't put anything in there you'd mind losing.
 - A sheet for play: HP, wounds and item slots (gear and coins fill slots, wounds fill them from the top), Armor Class, XP and level-ups, coins, gear, notes. Rest and safe-haven buttons.
-- Checks, attacks and free dice (`2d6+1`) with every roll in the game's log. You can't edit or delete log entries.
+- Checks, attacks and free dice (`2d6+1`), with every roll in the game's log. You can't edit or delete log entries.
 - The home page remembers the last five games you opened in this browser.
 
 Left out for now: a Discord bot, a GM screen, backup and import, standalone sheets, a print stylesheet, and spell and item descriptions (the sheet shows names and points at the book).
@@ -32,23 +32,31 @@ React 19, TypeScript, Vite, React Router, React Aria Components, Zod, Firebase (
 
 ## Running locally
 
-Use Node 24, since that's what CI runs.
+Use Node 24 (see `.nvmrc`). Install once, at the repo root:
 
 ```bash
 npm install
 ```
 
-```bash
-cp .env.example .env
-```
-
-Put your own Firebase project's values in `.env`. `VITE_APPCHECK_SITE_KEY` is optional. If you set it, App Check starts up with reCAPTCHA Enterprise, but it does nothing until you also enable it in the Firebase console and enforce it for Firestore. Once it is enforced, `npm run dev` against production data needs a debug token: Firebase console → App Check → Apps → your web app → ⋮ → Manage debug tokens, then `VITE_APPCHECK_DEBUG_TOKEN` in `.env`. It's only used by the dev server, never in a build.
+To try the app with no Firebase project, run it against the local emulator. It needs Java 21 and no `.env`, and the data is gone when you stop it:
 
 ```bash
-npm run dev -w apps/knave
+npm run kn:local
 ```
 
-Other scripts (run with `-w apps/knave`, or `npm run kn` from the root for the dev server):
+To use the real Firebase project, copy `.env.example` to `.env` and put the project's values in it:
+
+```bash
+cp apps/knave/.env.example apps/knave/.env
+```
+
+```bash
+npm run kn
+```
+
+`VITE_APPCHECK_SITE_KEY` is optional. App Check makes Firestore refuse requests that don't come from the real site. Once it is enforced, the dev server needs a debug token: see [App Check](../../docs/firebase-project.md#6-app-check) in the Firebase project setup.
+
+Other scripts (run with `-w apps/knave`):
 
 |                      |                                                                         |
 | -------------------- | ----------------------------------------------------------------------- |
@@ -97,42 +105,17 @@ When a character saves, it only sends the fields that changed since that tab las
 
 ## Deploying
 
-Pushing to `main` runs [the workflow](../../.github/workflows/deploy-knave.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` changed), deploy Hosting to the `glyph-quest` project. The Firebase project is the old Glyph Quest one, so both domains are Hosting custom domains of its site: `knave.dicejar.games` and `glyph.quest` (add `knave` to the DNS of dicejar.games, then add both in the Firebase console → Hosting).
+Pushing to `main` runs [deploy-knave.yml](../../.github/workflows/deploy-knave.yml), which calls the shared [deploy-firebase.yml](../../.github/workflows/deploy-firebase.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` or a shared file it bundles changed), deploy Hosting to the `glyph-quest` project. The Firebase project is the old Glyph Quest one, so both domains are Hosting custom domains of its site: `knave.dicejar.games` and `glyph.quest` (add `knave` to the DNS of dicejar.games, then add both in the Firebase console → Hosting).
 
-Rules go out before the new build. Tabs that are already open keep running the old build for a while, so the rules have to accept writes from both versions at once. That means adding a field takes two releases (allow it, then use it) and removing one also takes two (stop writing it, then stop allowing it).
+Rules go out before the new build, and tabs that are already open keep running the old build for a while. So the rules have to accept writes from both builds at once. Adding a field takes two releases (allow it, then use it), and removing one also takes two (stop writing it, then stop allowing it). After a deploy, an old tab may ask for a file that no longer exists. The app reloads once. If it fails again within a few seconds, it shows the error instead of reloading forever.
 
-After a deploy, an old tab may ask for a file that no longer exists. When that happens the app reloads once. If it fails again within a few seconds it shows the error instead of reloading forever.
+The workflow needs these repository secrets: `KNAVE_FIREBASE_API_KEY`, `KNAVE_FIREBASE_AUTH_DOMAIN`, `KNAVE_FIREBASE_PROJECT_ID`, `KNAVE_FIREBASE_STORAGE_BUCKET`, `KNAVE_FIREBASE_MESSAGING_SENDER_ID`, `KNAVE_FIREBASE_APP_ID`, `KNAVE_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_GLYPH_QUEST`. The service account's roles, and the other one-time setup of the `glyph-quest` project, are in [docs/firebase-project.md](../../docs/firebase-project.md). The `firebase-tools` version and the hosting action are pinned and have to be bumped by hand. Dependabot does the other Actions.
 
-The workflow needs these secrets: `KNAVE_FIREBASE_API_KEY`, `KNAVE_FIREBASE_AUTH_DOMAIN`, `KNAVE_FIREBASE_PROJECT_ID`, `KNAVE_FIREBASE_STORAGE_BUCKET`, `KNAVE_FIREBASE_MESSAGING_SENDER_ID`, `KNAVE_FIREBASE_APP_ID`, `KNAVE_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_GLYPH_QUEST`. The service account's roles, and the other one-time setup of the `glyph-quest` project, are in [docs/firebase-project.md](../../docs/firebase-project.md). The `firebase-tools` version and the hosting action are pinned and have to be bumped by hand. Dependabot does the other Actions.
+| Function           | Region   | Does                               |
+| ------------------ | -------- | ---------------------------------- |
+| `budgetKillSwitch` | us-east1 | Turns billing off at the $5 budget |
 
-### First release
-
-This app replaces the Next.js app that used this project, which stored characters under `users/{uid}` behind Firebase Auth. The new rules don't mention `users`, so the first deploy closes that data to browsers and the old app stops working. Before the first release:
-
-1. Decide whether the old data needs a backup. It was almost unused (about one day of activity in 30), and the plan is to start over.
-2. Release. Open tabs of the old app stop saving.
-3. Once the new app is live on both domains, delete the old `users` collection in the Firebase console (Firestore → Data → `users` → Delete collection). Firebase Auth users can stay or be removed in Authentication.
-4. Finish the project setup in [docs/firebase-project.md](../../docs/firebase-project.md), including the budget and the `budget-alerts` topic.
-
-| Function           | Region   | Does                                              |
-| ------------------ | -------- | ------------------------------------------------- |
-| `budgetKillSwitch` | us-east1 | Turns billing off at the $5 budget (next section) |
-
-## If the site was shut off for going over budget
-
-The project has a $5/month budget. When this month's actual cost reaches it, the `budgetKillSwitch` Function unlinks the billing account. Everything that costs money stops, and the site, the database or both stop working. You'll have budget emails at 50%, 90% and 100%.
-
-Don't just turn billing back on. This month's cost is still over the budget, so the next budget alert (about every 30 minutes) shuts it off again. Do these in order:
-
-1. **Find what cost money.** In the Google Cloud console, go to Billing → Reports. Set Group by to "SKU" and the time range to the current month. Usually it's Firestore reads or writes.
-2. **Find who did it.** In the Firebase console, check Firestore → Usage for the spike. A single game ID showing up thousands of times is spam.
-3. **Stop the cause before going back online.** Enforce App Check (Firebase console → App Check → Firestore → Enforce), delete the spam game in the Firestore console, or fix whatever rule or code let it through.
-4. **Raise the budget for the rest of the month.** In Billing → Budgets & caps, edit the project's budget. Set the amount above what's already been spent, for example spent + $5. Skip this step if it's the 1st of a new month.
-5. **Turn billing back on.** In the Firebase console, open ⚙ → Usage and billing → Details & settings → Modify plan, and choose Blaze.
-6. **Check it works.** Open the site, open a game and make a roll.
-7. **On the 1st of next month,** set the budget back to $5.
-
-Don't leave billing off for long. Google may eventually delete resources in a project with no billing account.
+If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 
 ## Legal
 
