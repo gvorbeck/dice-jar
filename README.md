@@ -2,7 +2,7 @@
 
 Tabletop RPG character apps, one per game, sharing their tooling and, once a second app needs it, their code. Package scope: `@dice-jar/*`.
 
-delta-green, stonetop, bfrpg, knave and mork-borg are in so far (stonetop is the app behind hearthfire.camp, bfrpg the one behind codex.quest, knave the one behind glyph.quest, called Glyph Quest, and mork-borg the one called Corpseroll). `apps/dice-jar` is the landing page at dicejar.games, listing the apps. The plan and the conventions every app follows are in [docs/brief.md](docs/brief.md); the rules for changing anything are in [AGENTS.md](AGENTS.md).
+delta-green, stonetop, bfrpg, knave and mork-borg are in so far (stonetop is the app behind hearthfire.camp, bfrpg the one behind codex.quest, knave the one behind glyph.quest, called Glyph Quest, and mork-borg the one called Corpseroll). `apps/dice-jar` is the landing page at dicejar.games, listing the apps. The plan and the conventions every app follows are in [docs/brief.md](docs/brief.md). The rules for changing anything, including how an app's README is written, are in [AGENTS.md](AGENTS.md). Setting up an app's Firebase project is in [docs/firebase-project.md](docs/firebase-project.md), and what to do when a site is shut off for going over budget is in [docs/budget-shutoff.md](docs/budget-shutoff.md).
 
 | App         | Game              | Rules MCP server      | Access    |
 | ----------- | ----------------- | --------------------- | --------- |
@@ -35,6 +35,7 @@ Where an app has its own `LICENSE` or `NOTICE`, that file governs the app's dire
 apps/<app>/          one app each: its own firebase.json, .firebaserc, firestore.rules, functions/, e2e/, test/
 packages/<name>/     shared code, created only when a second app needs it
 scripts/             workspaces.js: runs a script in every workspace that has it
+docs/                the brief, Firebase project setup, budget shut-off steps
 .github/             checks workflow, dependabot.yml, rulesets, CODEOWNERS, PR template
 .husky/              git hooks
 ```

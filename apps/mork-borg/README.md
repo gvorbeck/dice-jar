@@ -9,7 +9,7 @@ Rules MCP server: `mork-borg-rules`. Every rule in `src/rules` cites its book an
 ## What's in it
 
 - Classless characters (4d6 drop lowest on two abilities) and twelve optional classes: the six in the Barebones Edition, four from Feretory (Cursed Skinwalker, Pale One, Dead God's Prophet, Forlorn Philosopher) and two from Heretic (Sacrilegious Songbird, Shedding Vicar). Each class rolls its own silver, Omens, HP die, ability adjustments, weapon and armor dice, starting scrolls and its own table (starting items, specialties, gifts, shapes).
-- Shared games. You get an ID like `karg-wemut-7f3k2a` and send the link to people. Anyone with the link can read and write the game. It's unlisted, not secret.
+- Shared games. You get an ID like `karg-wemut-7f3k2a` and send the link to people. Anyone with the link can read and write the game. It's unlisted, not secret, so don't put anything in there you'd mind losing.
 - A sheet for play: HP with broken (and the broken table) and dead, rest, infection, Omens and how to regain them, daily Powers, armor type and tier, silver, carrying capacity, class rules, getting better, notes.
 - Tests, melee and ranged attacks and defence against a DR that already counts armor, burden and class, with crits and fumbles; free dice (`2d6+1`). Every roll goes to the game's log, which can't be edited.
 - The home page remembers the last five games you opened in this browser.
@@ -32,27 +32,29 @@ React 19, TypeScript, Vite, React Router, React Aria Components, Zod, Firebase (
 
 ## Running locally
 
-Use Node 24, since that's what CI runs.
+Use Node 24 (see `.nvmrc`). Install once, at the repo root:
 
 ```bash
 npm install
 ```
 
-```bash
-cp .env.example .env
-```
-
-Until the Firebase project exists, run it against the local emulator instead (Java 21, no `.env`; the data is gone when you stop it):
+To try the app with no Firebase project, run it against the local emulator. It needs Java 21 and no `.env`, and the data is gone when you stop it. This is the only way to run it until the Firebase project exists:
 
 ```bash
 npm run mb:local
 ```
 
-Once it exists, put the Firebase project's values in `.env`. `VITE_APPCHECK_SITE_KEY` is optional; see knave's README for how App Check and its debug token work, which is the same here.
+To use the real Firebase project, copy `.env.example` to `.env` and put the project's values in it:
+
+```bash
+cp apps/mork-borg/.env.example apps/mork-borg/.env
+```
 
 ```bash
 npm run mb
 ```
+
+`VITE_APPCHECK_SITE_KEY` is optional. App Check makes Firestore refuse requests that don't come from the real site. Once it is enforced, the dev server needs a debug token: see [App Check](../../docs/firebase-project.md#6-app-check) in the Firebase project setup.
 
 Other scripts (run with `-w apps/mork-borg`):
 
@@ -79,7 +81,7 @@ firestore.rules
 functions/  the budget kill switch
 ```
 
-The look is the Corpseroll design system: acid bile and pitch, blackletter titles over huge numerals, tilted cards. `src/styles/tokens.css` and `src/styles/corpseroll.css` are copies of the design system's files (minus its Google Fonts import: the fonts are self-hosted from `@fontsource`). Don't edit them by hand; change the design system and copy them again. The design system's own React components are rebuilt in `src/ui` on React Aria, using its `cr-` classes.
+The look is the Corpseroll design system: acid bile and pitch, blackletter titles over huge numerals, tilted cards. `src/styles/tokens.css` and `src/styles/corpseroll.css` are copies of the design system's files (minus its Google Fonts import: the fonts are self-hosted from `@fontsource`). Don't edit them by hand. Change the design system and copy them again. The design system's own React components are rebuilt in `src/ui` on React Aria, using its `cr-` classes.
 
 ## Data
 
@@ -95,24 +97,21 @@ games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,
 
 The first four fields of a character are a copy of what the game page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list games or delete a game or a roll. Anyone with the link can delete a character, and that can't be undone. Every write is checked against an allowed set of keys, string lengths and number ranges.
 
-If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/characters.test.ts` catches this. Saves send only the fields that changed since that tab last read or wrote them.
+If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/characters.test.ts` catches this. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
 
 ## Deploying
 
-Pushing to `main` will run [the workflow](../../.github/workflows/deploy-mork-borg.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` changed), deploy Hosting to the `corpseroll` project.
+Pushing to `main` will run [deploy-mork-borg.yml](../../.github/workflows/deploy-mork-borg.yml), which calls the shared [deploy-firebase.yml](../../.github/workflows/deploy-firebase.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` or a shared file it bundles changed), deploy Hosting to the `corpseroll` project.
 
-Until the Firebase project exists the workflow runs by hand only (shortcut: restore its `push` trigger, kept in a comment at its top, after these steps). Before the first deploy:
+Rules go out before the new build, and tabs that are already open keep running the old build for a while. So the rules have to accept writes from both builds at once. Adding a field takes two releases (allow it, then use it), and removing one also takes two (stop writing it, then stop allowing it). After a deploy, an old tab may ask for a file that no longer exists. The app reloads once. If it fails again within a few seconds, it shows the error instead of reloading forever.
 
-1. Create the Firebase project and put its ID in `.firebaserc` and the workflow (the placeholder is `corpseroll`).
-2. Do every step in [docs/firebase-project.md](../../docs/firebase-project.md) and fill in the mork-borg column there. The secrets are `MORK_BORG_FIREBASE_*`, `MORK_BORG_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_CORPSEROLL`.
-3. Add `mork-borg` to the DNS of dicejar.games, buy or point `corpseroll.com`, and add both in the Firebase console → Hosting.
-4. List it on the dice-jar landing page (`apps/dice-jar/src/apps.ts`) once it is live.
+The workflow needs these repository secrets: `MORK_BORG_FIREBASE_API_KEY`, `MORK_BORG_FIREBASE_AUTH_DOMAIN`, `MORK_BORG_FIREBASE_PROJECT_ID`, `MORK_BORG_FIREBASE_STORAGE_BUCKET`, `MORK_BORG_FIREBASE_MESSAGING_SENDER_ID`, `MORK_BORG_FIREBASE_APP_ID`, `MORK_BORG_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_CORPSEROLL`. The service account's roles, and the other one-time setup of the project, are in [docs/firebase-project.md](../../docs/firebase-project.md).
 
-Rules go out before the new build, so adding a field takes two releases (allow it, then use it) and removing one also takes two.
+| Function           | Region   | Does                               |
+| ------------------ | -------- | ---------------------------------- |
+| `budgetKillSwitch` | us-east1 | Turns billing off at the $5 budget |
 
-| Function           | Region   | Does                                                                     |
-| ------------------ | -------- | ------------------------------------------------------------------------ |
-| `budgetKillSwitch` | us-east1 | Turns billing off at the $5 budget; to recover, see delta-green's README |
+If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 
 ## Legal
 
