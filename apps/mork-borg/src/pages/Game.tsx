@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { rememberId, useFocusAfterRemoval, useRun, useSlow, utcTime } from '@dice-jar/browser';
+import { rememberId, useFocusAfterRemoval, useRun, useSlow, rollTime } from '@dice-jar/browser';
 import { createGame, deleteCharacter, useCharacters, useGameExists, useRolls, type CharacterCard } from '@/lib/games';
 import { isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
@@ -165,7 +165,7 @@ export default function Game() {
         >
           {(list) => (
             <div className="cr-log">
-              <div className="cr-log__head cr-label">Newest first · times in UTC</div>
+              <div className="cr-log__head cr-label">Newest first</div>
               <ol>
                 {list.map((r) => (
                   <li key={r.id}>
@@ -182,7 +182,7 @@ export default function Game() {
                       {r.label}
                     </span>
                     <span className="cr-log__what">
-                      {utcTime(r.createdAt)} · <Outcome text={r.detail} />
+                      {rollTime(r.createdAt)} · <Outcome text={r.detail} />
                     </span>
                     <span className="cr-log__res">{r.total}</span>
                   </li>

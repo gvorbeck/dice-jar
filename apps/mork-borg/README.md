@@ -1,6 +1,6 @@
 # Corpseroll
 
-Corpseroll is a character builder and party tracker for Mörk Borg. It is going to run at [corpseroll.com](https://corpseroll.com/) and [mork-borg.dicejar.games](https://mork-borg.dicejar.games/) (shortcut: neither the domains nor the Firebase project exist yet, set them up before the first deploy). The app is `apps/mork-borg`, named for the game, the way knave is Glyph Quest.
+Corpseroll is a character builder and party tracker for Mörk Borg. It is going to run at [corpseroll.dicejar.games](https://corpseroll.dicejar.games/) (shortcut: neither the domain nor the Firebase project exists yet; the launch checklist under "Deploying" sets them up). The app is `apps/mork-borg`, named for the game, the way knave is Glyph Quest.
 
 It rolls a character the way the book does (Barebones p. 21): a class if you like, abilities and hit points, equipment, weapon and armor, and a name if you wish. After that you keep playing from the sheet. A game keeps everyone's characters and rolls in one place. There are no accounts.
 
@@ -95,7 +95,7 @@ games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,
                                       total, createdAt }
 ```
 
-The first four fields of a character are a copy of what the game page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list games or delete a game or a roll. Anyone with the link can delete a character, and that can't be undone. Every write is checked against an allowed set of keys, string lengths and number ranges.
+The first four fields of a character are a copy of what the game page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list games or delete a game or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was rolled, named or written is deleted, so the party doesn't fill with empty cards. Every write is checked against an allowed set of keys, string lengths and number ranges.
 
 If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/characters.test.ts` catches this. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
 

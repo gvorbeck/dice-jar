@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useDebouncedSave, useLoad, useWriteStatus } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { loadCharacter, saveCharacter } from '@/lib/characters';
-import { logRoll, useRolls } from '@/lib/games';
+import { deleteCharacter, logRoll, useRolls } from '@/lib/games';
 import { gameUrl } from '@/lib/paths';
-import { isCreated, type Character as Sheet_ } from '@/model/character';
+import { isBlank, isCreated, type Character as Sheet_ } from '@/model/character';
 import { Creator } from '@/Creator';
 import { Sheet } from '@/Sheet';
 import type { Up } from '@/ui';
@@ -46,10 +46,10 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
   const [c, setC] = useState(init);
   const [mode, setMode] = useState<'create' | 'sheet'>(isCreated(init) ? 'sheet' : 'create');
   const { failed, track } = useWriteStatus('character'); // a roll is never retried, so its warning stays until a later roll is logged
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<'' | 'saving' | 'saved'>(''); // '' until the first edit, and after a failed write (the warning says so)
   const rolls = useRolls(gameId).data?.slice(0, 4);
   const up: Up = (fn) => {
-    setSaved(false); // until this edit is written
+    setSaved('saving');
     setC((prev) => {
       const d = structuredClone(prev);
       fn(d);
@@ -61,10 +61,24 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
   // A save resolves once queued, because offline the server's answer can take any time and waiting for it would hold every later edit in memory.
   // shortcut: a write the server refuses is reported but not retried by the hook; the next edit resends it through the diff.
   const { onChange: save } = useDebouncedSave((v: Sheet_) => {
-    void track('save', saveCharacter(gameId, id, v)).then(setSaved);
+    void track('save', saveCharacter(gameId, id, v)).then((ok) => setSaved(ok ? 'saved' : ''));
     return Promise.resolve();
   }, 600);
   useEffect(() => void (c !== init && save(c)), [c, init, save]);
+
+  // A character left before anything was rolled or written is deleted, so the party doesn't keep a "Not yet born" card nobody made.
+  // The delete waits a tick so StrictMode's dev-only unmount and remount cancels it.
+  // shortcut: only leaving within the app counts; a closed tab still leaves the card (pagehide would also fire on reload, deleting it from under
+  // the reloaded page). Sweep old blank characters from the game page if strays pile up.
+  const latest = useRef(c);
+  const pending = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => void (latest.current = c), [c]);
+  useEffect(() => {
+    clearTimeout(pending.current);
+    return () => {
+      pending.current = setTimeout(() => void (isBlank(latest.current) && deleteCharacter(gameId, id).catch(console.error)));
+    };
+  }, [gameId, id]);
 
   return (
     <Page title={c.name.trim() || 'Unnamed'}>

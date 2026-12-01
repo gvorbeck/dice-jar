@@ -98,6 +98,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
         <SectionTitle index="I" id="class" kicker="Optional (Barebones p. 21)">
           Choose a class
         </SectionTitle>
+        <Hint>{OPTIONS.length - 1} classes: six from the Barebones Edition, four from Feretory, two from Heretic. Or none.</Hint>
         <Tiles
           label="Class"
           value={c.classId}

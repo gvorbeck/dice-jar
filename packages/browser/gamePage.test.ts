@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useFocusAfterRemoval, useSlow, utcTime } from './gamePage';
+import { rollTime, useFocusAfterRemoval, useSlow } from './gamePage';
 
 afterEach(() => vi.useRealTimers());
 
@@ -35,4 +35,5 @@ describe('useFocusAfterRemoval', () => {
   });
 });
 
-it('utcTime ignores the reader’s time zone', () => expect(utcTime(Date.UTC(2026, 10, 30, 23, 5))).toMatch(/30.*23:05/));
+it('rollTime reads in the reader’s time zone, 24-hour', () =>
+  expect(rollTime(new Date(2026, 10, 30, 23, 5).getTime())).toMatch(/30.*23:05/));

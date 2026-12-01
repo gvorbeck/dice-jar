@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { roll } from '@dice-jar/dice';
 import { cn } from '@dice-jar/cn';
@@ -48,8 +48,9 @@ interface Rolled {
 type Act = (r: Rolled) => void;
 
 /** The Die's big numeral and what it means; the line is announced. */
-const LastRoll = ({ last }: { last: Rolled | null }) => (
+const LastRoll = ({ last, box }: { last: Rolled | null; box?: Ref<HTMLDivElement> }) => (
   <div
+    ref={box}
     className={cn(
       'last-roll',
       last?.success === true && 'last-roll--success',
@@ -72,6 +73,41 @@ const LastRoll = ({ last }: { last: Rolled | null }) => (
         'Nothing rolled yet. Click an ability, a weapon or Roll d20.'
       )}
     </p>
+  </div>
+);
+
+/** Whether the element is on screen; true until measured, so nothing flashes on first paint. */
+function useOnScreen<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    if (!ref.current) return;
+    const io = new IntersectionObserver(([e]) => setOn(e!.isIntersecting));
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, []);
+  return [ref, on] as const;
+}
+
+/** The last roll pinned to the bottom edge while the roll panel is scrolled away, so a test or attack made further down shows its result. Hidden from screen readers: the panel already announced it. */
+const RollBar = ({ last }: { last: Rolled }) => (
+  <div
+    className={cn(
+      'roll-bar',
+      last.success === true && 'roll-bar--success',
+      last.success === false && 'roll-bar--failure',
+      (last.crit || last.fumble) && 'roll-bar--loud',
+    )}
+    aria-hidden
+  >
+    <span className="roll-bar__num">{last.total}</span>
+    <span className="roll-bar__text">
+      <b>
+        {last.crit ? 'Crit · ' : last.fumble ? 'Fumble · ' : ''}
+        {last.label}
+      </b>
+      : <Outcome text={last.detail} />
+    </span>
   </div>
 );
 
@@ -111,17 +147,18 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
         </span>
         <div className="vitals__val vitals__val--stack">
           <div className="vitals__line" role="group" aria-label="HP">
-            <output className="vitals__cur">{c.hp}</output>
-            <span className="vitals__of" aria-hidden>
-              of
-            </span>
-            <Num label="Max HP" value={c.hpMax} min={1} max={999} onChange={(v) => up((d) => void (d.hpMax = v))} />
+            {/* The steppers sit either side of the HP they change, so they don't read as changing the max beside them */}
             <Button className="cr-step" aria-label="Decrease HP" isDisabled={c.hp <= -1} onPress={() => up((d) => void d.hp--)}>
               −
             </Button>
+            <output className="vitals__cur">{c.hp}</output>
             <Button className="cr-step" aria-label="Increase HP" isDisabled={c.hp >= c.hpMax} onPress={() => up((d) => void d.hp++)}>
               +
             </Button>
+            <span className="vitals__of" aria-hidden>
+              of max
+            </span>
+            <Num label="Max HP" value={c.hpMax} min={1} max={999} onChange={(v) => up((d) => void (d.hpMax = v))} />
           </div>
           <div className="hearts" aria-hidden>
             {Array.from({ length: hearts }, (_, i) => (
@@ -285,12 +322,13 @@ export function Sheet({
   c: Character;
   up: Up;
   onRoll: OnRoll;
-  /** The last change reached the server (or its offline queue). */
-  saved: boolean;
+  /** 'saved' once the last change reached the server (or its offline queue); '' before any change. */
+  saved: '' | 'saving' | 'saved';
   /** The table's latest rolls, newest first. */
   rolls?: readonly RollDoc[] | undefined;
 }) {
   const [last, setLast] = useState<Rolled | null>(null);
+  const [panel, panelOnScreen] = useOnScreen<HTMLDivElement>();
   const [renaming, setRenaming] = useState(false);
   const [askBetter, setAskBetter] = useState(false);
   const armor = ARMOR[c.armor]!;
@@ -329,7 +367,7 @@ export function Sheet({
       {renaming && <Text label="Name" value={c.name} onChange={(v) => up((d) => void (d.name = v))} />}
       <p className="cr-label">
         {className(c) || 'Classless'}
-        <span className="saved">{saved ? ' · Saved' : ''}</span>
+        <span className="saved">{saved === 'saved' ? ' · Saved' : saved === 'saving' ? ' · Saving…' : ''}</span>
       </p>
       <div className="tags">
         {c.infected && (
@@ -354,7 +392,7 @@ export function Sheet({
           Roll
         </SectionTitle>
         <div className="roll-panel">
-          <LastRoll last={last} />
+          <LastRoll last={last} box={panel} />
           <Roller c={c} onTest={(k, a, b) => test(k, a, b)} onDice={(label, detail, total) => act({ label, detail, total })} />
         </div>
         {rolls && rolls.length > 0 && (
@@ -377,6 +415,7 @@ export function Sheet({
         )}
       </section>
 
+      {last && !panelOnScreen && <RollBar last={last} />}
       <div className="cols">
         <div>
           <section aria-labelledby="abilities">
