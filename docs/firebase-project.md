@@ -67,9 +67,9 @@ Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? no
 
 | Step                      | delta-green | stonetop   | bfrpg      | knave      | mork-borg |
 | ------------------------- | ----------- | ---------- | ---------- | ---------- | --------- |
-| 2 Secrets                 | ✓           | ✓          | ✓          | ✓          | ✗         |
-| 3 Deploy account roles    | ✓           | ✓          | ✓          | ✓          | ✗         |
-| 4 Functions grants, topic | ✓           | ✓          | ✓          | ✓          | ✗         |
-| 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          | ✗         |
-| 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓          | ✗         |
+| 2 Secrets                 | ✓           | ✓          | ✓          | ✓          | ✓         |
+| 3 Deploy account roles    | ✓           | ✓          | ✓          | ✓          | ✓         |
+| 4 Functions grants, topic | ✓           | ✓          | ✓          | ✓          | ✓         |
+| 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          | ✓         |
+| 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓          | ✓         |
 | 6 App Check               | enforced    | monitoring | monitoring | monitoring | ✗         |

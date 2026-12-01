@@ -8,7 +8,9 @@ test('the landing page links each live app and has no accessibility violations',
   await expect(page.getByRole('link', { name: 'Hearthfire' })).toHaveAttribute('href', 'https://hearthfire.camp/');
   await expect(page.getByRole('link', { name: 'Codex.Quest' })).toHaveAttribute('href', 'https://codex.quest/');
   await expect(page.getByRole('link', { name: 'Glyph Quest' })).toHaveAttribute('href', 'https://glyph.quest/');
-  await expect(page.getByText('Coming soon')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Corpseroll' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Corpseroll' })).toHaveCount(0); // coming soon: no link until it is live
+  await expect(page.getByText('Coming soon')).toHaveCount(1);
   await expectAccessible(page);
 });
 
@@ -70,15 +72,22 @@ test('the Glyph Quest title keeps AA contrast across its gradient', async ({ pag
 test('the cards in a row line up their address labels at the bottom', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
-  const bottoms = await page.locator('.card-meta').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom)));
-  expect(new Set(bottoms).size).toBe(1);
+  const rows = await page.locator('.card').evaluateAll((cards) => {
+    const byRow: Record<number, Set<number>> = {};
+    for (const card of cards)
+      (byRow[Math.round(card.getBoundingClientRect().top)] ??= new Set()).add(
+        Math.round(card.querySelector('.card-meta')!.getBoundingClientRect().bottom),
+      );
+    return Object.values(byRow).map((bottoms) => bottoms.size);
+  });
+  expect(rows.every((n) => n === 1)).toBe(true);
 });
 
 // The title link's overlay makes the whole card clickable; a filter or transform on the h3 would shrink it to the title,
 // and a decoration without pointer-events: none (such as the Glyph Quest corners) would block its strip.
 test('clicking a card anywhere, its address label included, follows its link', async ({ page }) => {
   await page.goto('/');
-  const hits = await page.locator('.card').evaluateAll((cards) =>
+  const hits = await page.locator('.card:not(.soon)').evaluateAll((cards) =>
     cards.map((card) => {
       card.scrollIntoView({ block: 'center' });
       const c = card.getBoundingClientRect();

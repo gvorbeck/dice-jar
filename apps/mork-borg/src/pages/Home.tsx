@@ -28,7 +28,7 @@ export default function Home() {
     });
 
   return (
-    <Page>
+    <Page masthead={false}>
       <section className="hero cr-grain" data-theme="bile" aria-label="Corpseroll">
         <h1 className="hero__title">
           <img className="hero__logo" src={lockup} width="609" height="160" alt="Corpseroll" />

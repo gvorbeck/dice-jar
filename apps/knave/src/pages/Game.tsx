@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { rememberId, useFocusAfterRemoval, useRun, useSlow, utcTime } from '@dice-jar/browser';
+import { rememberId, useFocusAfterRemoval, useRun, useSlow, rollTime } from '@dice-jar/browser';
 import { createGame, deleteCharacter, useCharacters, useGameExists, useRolls, type CharacterCard } from '@/lib/games';
 import { isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
@@ -151,7 +151,7 @@ export default function Game() {
               <table>
                 <thead>
                   <tr>
-                    <th>When (UTC)</th>
+                    <th>When</th>
                     <th>Character</th>
                     <th>Roll</th>
                     <th className="num">Total</th>
@@ -160,7 +160,7 @@ export default function Game() {
                 <tbody>
                   {list.map((r) => (
                     <tr key={r.id}>
-                      <td className="dim">{utcTime(r.createdAt)}</td>
+                      <td className="dim">{rollTime(r.createdAt)}</td>
                       <td>
                         {has(r.characterId) ? (
                           <Link to={characterUrl(gameId, r.characterId)}>{r.characterName || 'Unnamed'}</Link>

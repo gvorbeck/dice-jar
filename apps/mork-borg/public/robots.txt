@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://corpseroll.com/sitemap.xml
+Sitemap: https://corpseroll.dicejar.games/sitemap.xml

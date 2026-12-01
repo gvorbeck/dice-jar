@@ -24,6 +24,6 @@ export function useFocusAfterRemoval(list: { id: string }[] | undefined) {
   return { target, removing: (id: string) => void (removed.current = id) };
 }
 
-/** A roll's time in UTC and 24-hour, so the whole table agrees across time zones and it fits on one line. */
-export const utcTime = (t: number) =>
-  new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
+/** A roll's time in the reader's own time zone, 24-hour so it fits on one line; a log read later is read against the reader's clock. */
+export const rollTime = (t: number) =>
+  new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

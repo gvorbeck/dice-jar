@@ -4,18 +4,20 @@ import { DiceJarCredit, SkipLink, useFocusMain } from '@dice-jar/browser';
 import { useSiteTitle } from '@/lib/useSiteTitle';
 import lockup from '@/ui/lockup-dark.svg';
 
-/** Skip link, header, <main> and footer shared by every page. */
-export const Page = ({ title, children }: { title?: string | undefined; children: ReactNode }) => {
+/** Skip link, header, <main> and footer shared by every page. The home page leaves out the header: its hero carries the wordmark. */
+export const Page = ({ title, masthead = true, children }: { title?: string | undefined; masthead?: boolean; children: ReactNode }) => {
   useSiteTitle(title);
   useFocusMain();
   return (
     <>
       <SkipLink className="skip" />
-      <header className="masthead">
-        <Link to="/" className="wordmark">
-          <img src={lockup} width="609" height="160" alt="Corpseroll" />
-        </Link>
-      </header>
+      {masthead && (
+        <header className="masthead">
+          <Link to="/" className="wordmark">
+            <img src={lockup} width="609" height="160" alt="Corpseroll" />
+          </Link>
+        </header>
+      )}
       <main id="main" tabIndex={-1}>
         {children}
       </main>

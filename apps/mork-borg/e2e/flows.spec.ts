@@ -37,7 +37,7 @@ test('a name is optional, but the rolls are not', async ({ page }) => {
   await page.getByRole('button', { name: 'Roll your equipment' }).click();
   await page.getByRole('button', { name: 'Begin' }).click();
   await expect(page.getByRole('heading', { name: 'Unnamed', level: 1 })).toBeVisible();
-  await expect(page.getByText('Classless', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Classless( · Sav)?/)).toBeVisible(); // the class line, with or without its save mark
 });
 
 test('the name can be rolled from the book', async ({ page }) => {
@@ -220,4 +220,52 @@ test('without food, rest heals nothing', async ({ page }) => {
   while (Number(await counter(page, 'Days of food').textContent()) > 0)
     await page.getByRole('button', { name: 'Decrease Days of food' }).click();
   await expect(page.getByRole('button', { name: 'No food: no healing' })).toBeDisabled();
+});
+
+test('on a phone, a roll made below the roll panel shows at the bottom of the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await createCharacter(page, 'Fanged Deserter');
+  const bar = page.locator('.roll-bar');
+  await expect(bar).toHaveCount(0); // nothing rolled yet
+  const strength = page.getByRole('button', { name: /Test.*Strength/ });
+  await strength.scrollIntoViewIfNeeded();
+  await strength.click();
+  await expect(bar).toBeInViewport();
+  await expect(bar).toContainText('Test (STR)');
+  await page.locator('.last-roll').scrollIntoViewIfNeeded();
+  await expect(bar).toHaveCount(0); // the panel itself is in sight again
+});
+
+test('a character left before anything is rolled leaves no card behind', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page.locator('label.choice', { hasText: 'Pale One' }).click(); // a class alone is not worth keeping
+  await page.getByRole('link', { name: /Back to game/ }).click();
+  await expect(page.getByText('No characters. Empty, for now.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page.getByRole('button', { name: 'Roll abilities and hit points' }).click();
+  await page.getByRole('link', { name: /Back to game/ }).click();
+  await expect(page.getByText('Not yet born.')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Unnamed' })).toBeVisible(); // rolled, so it stays
+});
+
+test('the sheet says when a change is still being saved', async ({ page }) => {
+  await createCharacter(page);
+  await expect(page.getByText('· Saving…')).toHaveCount(0); // nothing changed yet
+  await page.getByRole('button', { name: 'Decrease HP' }).click();
+  await expect(page.getByText('· Saving…')).toBeVisible();
+  await expect(page.getByText('· Saved')).toBeVisible();
+});
+
+test('every class is in sight on a phone, without scrolling sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startCharacter(page);
+  const group = (await page.getByRole('radiogroup', { name: 'Class' }).boundingBox())!;
+  for (const tile of await page.locator('label.choice.cr-tile').all()) {
+    const box = (await tile.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(group.x - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(group.x + group.width + 1);
+  }
 });

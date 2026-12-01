@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { asLoss, pad2, diceLabel, lowHp, testText, wpNote } from '@/rules/outcome';
 import { UNNAMED } from '@/model/names';
-import { downloadJson, rememberId, useFocusAfterRemoval, useRun, useSlow, utcTime } from '@dice-jar/browser';
+import { downloadJson, rememberId, useFocusAfterRemoval, useRun, useSlow, rollTime } from '@dice-jar/browser';
 import {
   createGame,
   deleteAgent,
@@ -330,7 +330,7 @@ export default function Game() {
               <table>
                 <thead>
                   <tr>
-                    <th>When (UTC)</th>
+                    <th>When</th>
                     <th>Agent</th>
                     <th>Test</th>
                     <th className="num">Roll</th>
@@ -340,7 +340,7 @@ export default function Game() {
                 <tbody>
                   {list.map((r) => (
                     <tr key={r.id}>
-                      <td className="dim">{utcTime(r.createdAt)}</td>
+                      <td className="dim">{rollTime(r.createdAt)}</td>
                       <td>
                         {!r.agentId ? (
                           r.agentName

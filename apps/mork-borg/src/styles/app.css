@@ -8,7 +8,7 @@
   min-height: 100vh;
   display: grid;
   grid-template-rows: auto auto 1fr auto;
-  grid-template-columns: minmax(0, 1fr); /* so the sideways class tiles scroll inside the page instead of widening it */
+  grid-template-columns: minmax(0, 1fr); /* so wide content stays inside the page instead of widening it */
   overflow-x: clip; /* slabs and tilted titles bleed past the edge on purpose */
 }
 #root > :is(main, footer, .masthead) {
@@ -125,6 +125,14 @@ footer {
 }
 .cr-section__title {
   font-size: clamp(36px, 7vw, 52px);
+  /* a ground-coloured outline drawn under the letters, so the title stays readable where it crosses the numeral */
+  -webkit-text-stroke: 8px var(--ground);
+  paint-order: stroke fill;
+}
+/* Unavailable, not removed: corpseroll.css strikes disabled buttons through; a dashed edge says "not yet" instead */
+.cr-btn:is([disabled], [data-disabled]) {
+  text-decoration: none;
+  border-style: dashed;
 }
 @media (max-width: 30rem) {
   .cr-section__num {
@@ -359,18 +367,30 @@ fieldset.best {
   padding: var(--space-4);
 }
 
-/* Class tiles: a radio group scrolling sideways, the chosen one on slab */
+/* Class tiles: a radio group in a wrapping grid, so every class is in sight; the chosen one on slab */
 .cr-tiles {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
   gap: var(--space-5);
-  overflow-x: auto;
   padding: var(--space-5) var(--space-3) var(--space-6);
 }
 .cr-tile {
-  flex: none;
-  width: 220px;
-  min-height: 240px;
+  width: auto;
+  min-height: 220px;
   align-items: stretch;
+}
+@media (max-width: 30rem) {
+  .cr-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .cr-tile {
+    min-height: 0;
+    padding: var(--space-4);
+  }
+  .cr-tile__name {
+    font-size: 24px;
+  }
 }
 .cr-tile[data-hovered] {
   transform: rotate(var(--tilt-lean));
@@ -473,6 +493,12 @@ ul.cr-roster {
   color: inherit;
   text-decoration: underline;
 }
+.cr-card__body > .cr-btn {
+  justify-self: start;
+}
+.cr-card__hpnum {
+  min-width: 0;
+}
 .cr-card--unfinished .cr-card__head {
   background: var(--ink-muted);
 }
@@ -562,6 +588,54 @@ ul.cr-roster {
 }
 .saved {
   color: var(--ink-muted);
+}
+
+/* While a page's code loads: placed where the page's content will be, not in the corner */
+.boot {
+  width: min(100% - 2 * var(--space-5), 72rem);
+  margin: var(--space-7) auto;
+}
+
+/* The last roll, pinned to the bottom edge while the roll panel is scrolled out of sight */
+.roll-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--ground-raised);
+  border-top: var(--stroke-bar) solid var(--rule-strong);
+  font-family: var(--font-ledger);
+  font-size: 14px;
+  line-height: 20px;
+}
+.roll-bar__num {
+  font-family: var(--font-relic);
+  font-size: 40px;
+  line-height: 1;
+}
+.roll-bar--success .roll-bar__num {
+  color: var(--slab);
+}
+.roll-bar--failure .roll-bar__num {
+  color: var(--signal-text);
+}
+.roll-bar--loud {
+  background: var(--slab);
+  color: var(--on-slab);
+}
+.roll-bar--loud :is(.roll-bar__num, .outcome) {
+  color: inherit;
+}
+.roll-bar__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* room under the footer, so the bar never hides the page's last lines */
+#root:has(.roll-bar) {
+  padding-bottom: var(--space-8);
 }
 
 /* The roll panel: the last result as a huge relic numeral beside the form */
