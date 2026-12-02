@@ -121,6 +121,29 @@ test('a removed NPC can be brought back with Undo, and another device sees it', 
   await other.context().close();
 });
 
+test('a removed starting fortification can be brought back with Undo, and another device sees it back', async ({ page, browser }) => {
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/steading`);
+  const militia = (p: typeof page) => p.getByText('Village militia', { exact: true });
+  await expect(militia(page)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Remove Village militia' }).click();
+  await expect(militia(page)).toBeHidden();
+  const other = await freshPage(browser); // its own cache: only what the server has
+  await expect(async () => {
+    await other.goto(`/game/${id}/steading`);
+    await expect(militia(other)).toBeHidden({ timeout: 1000 });
+  }).toPass();
+
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(militia(page)).toBeVisible();
+  await expect(async () => {
+    await other.goto(`/game/${id}/steading`);
+    await expect(militia(other)).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await other.context().close();
+});
+
 test('each page sets its own tab title', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Hearthfire — Stonetop Party Tracker');

@@ -77,8 +77,11 @@ export interface SteadingData {
   // removed (e.g. a requisitioned horse died, a trade fell through). Unlike the sentinels
   // above, this is a normal persisted field read back on every load — fixed items are
   // hard-coded constants, not Firestore records, so there's no id to merge against; the
-  // label itself is the key, and this array is overwritten (not id-merged) on save.
+  // label itself is the key. updateSteading unions it with the stored list on save.
   removedFixedItems?: string[];
+  // Write-only, like the sentinels above and never stored: labels to take back out of
+  // removedFixedItems, which the union would otherwise keep forever (the Undo of a removal).
+  restoredFixedItems?: string[];
 }
 
 // A dice roll made from a move card, appended to the shared game doc so the GM sees the party's rolls
