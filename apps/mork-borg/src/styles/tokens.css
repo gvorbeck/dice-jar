@@ -1,0 +1,189 @@
+/* Corpseroll — generated from tokens.json */
+:root,
+[data-theme='pitch'] {
+  --ground: var(--pitch);
+  --ground-raised: var(--soot);
+  --ground-sunk: #000000;
+  --ink: var(--bone);
+  --ink-muted: var(--dust);
+  --ink-ghost: var(--ash);
+  --slab: var(--bile);
+  --on-slab: var(--pitch);
+  --signal: var(--wound);
+  --on-signal: var(--pitch);
+  --signal-text: var(--wound);
+  --gore: var(--rust);
+  --on-gore: var(--bone);
+  --rule: var(--ash);
+  --rule-strong: var(--bone);
+  --focus: var(--wound);
+  --pitch: #0b0a09;
+  --soot: #1a1816;
+  --ash: #5e5a55;
+  --dust: #9a948b;
+  --bone: #ece4d0;
+  --bile: #d4ff00;
+  --wound: #ff2a6d;
+  --rust: #8a1c12;
+  --bruise: #3a0d0a;
+  --misprint: 5px 5px 0 #ff2a6d;
+  --misprint-deep: 10px 12px 0 #d4ff00;
+  --smear: 0 0 24px #000000;
+}
+[data-theme='bile'] {
+  --ground: var(--bile);
+  --ground-raised: #c2ea00;
+  --ground-sunk: #b0d400;
+  --ink: var(--pitch);
+  --ink-muted: #2e3300;
+  --ink-ghost: #7c9500;
+  --slab: var(--pitch);
+  --on-slab: var(--bile);
+  --signal: var(--wound);
+  --on-signal: var(--pitch);
+  --signal-text: var(--rust);
+  --gore: var(--rust);
+  --on-gore: var(--bone);
+  --rule: #6f8500;
+  --rule-strong: var(--pitch);
+  --focus: var(--pitch);
+  --misprint: 5px 5px 0 #0b0a09;
+  --misprint-deep: 10px 12px 0 #ff2a6d;
+}
+[data-theme='bone'] {
+  --ground: var(--bone);
+  --ground-raised: #ddd3bb;
+  --ground-sunk: #cfc4a8;
+  --ink: var(--pitch);
+  --ink-muted: #4a4540;
+  --ink-ghost: #8d867b;
+  --slab: var(--pitch);
+  --on-slab: var(--bone);
+  --signal: var(--wound);
+  --on-signal: var(--pitch);
+  --signal-text: var(--rust);
+  --gore: var(--rust);
+  --on-gore: var(--bone);
+  --rule: #8d867b;
+  --rule-strong: var(--pitch);
+  --focus: var(--rust);
+  --misprint: 5px 5px 0 #ff2a6d;
+  --misprint-deep: 10px 12px 0 #0b0a09;
+}
+:root {
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 20px;
+  --space-6: 32px;
+  --space-7: 52px;
+  --space-8: 84px;
+  --space-9: 136px;
+  --radius-none: 0;
+  --radius-pip: 50%;
+  --tilt-twitch: 0.6deg;
+  --tilt-lean: -1.4deg;
+  --tilt-heresy: -4deg;
+  --tilt-fall: -11deg;
+  --stroke-hair: 1px;
+  --stroke-bar: 3px;
+  --stroke-slab: 10px;
+  --opacity-grain: 0.22;
+  --opacity-dead: 0.45;
+  --font-gothic: 'Grenze Gotisch', 'UnifrakturCook', serif;
+  --font-shout: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif;
+  --font-text: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --font-ledger: 'Courier Prime', 'Courier New', monospace;
+  --font-relic: 'Jacquard 24', 'Grenze Gotisch', serif;
+  --font-scrawl: 'Rubik Wet Paint', 'Big Shoulders Display', Impact, sans-serif;
+}
+.grimoire {
+  font-family: var(--font-gothic);
+  font-size: 128px;
+  line-height: 0.82;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+.title {
+  font-family: var(--font-gothic);
+  font-size: 64px;
+  line-height: 0.9;
+  font-weight: 800;
+}
+.heading {
+  font-family: var(--font-gothic);
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 700;
+}
+.scream {
+  font-family: var(--font-shout);
+  font-size: 112px;
+  line-height: 0.8;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+.banner {
+  font-family: var(--font-shout);
+  font-size: 40px;
+  line-height: 0.9;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+.label {
+  font-family: var(--font-shout);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+.body {
+  font-family: var(--font-text);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+}
+.body-strong {
+  font-family: var(--font-text);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.small {
+  font-family: var(--font-text);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+.ledger {
+  font-family: var(--font-ledger);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+}
+.ledger-small {
+  font-family: var(--font-ledger);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.numeral {
+  font-family: var(--font-relic);
+  font-size: 88px;
+  line-height: 0.8;
+  font-weight: 400;
+}
+.numeral-small {
+  font-family: var(--font-relic);
+  font-size: 40px;
+  line-height: 0.9;
+  font-weight: 400;
+}
+.stamp {
+  font-family: var(--font-scrawl);
+  font-size: 72px;
+  line-height: 0.9;
+  font-weight: 400;
+}

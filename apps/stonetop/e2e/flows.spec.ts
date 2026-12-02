@@ -1,6 +1,7 @@
 // What a table does: start a game, build a party, come back later (or from another device) and find it as left.
+import { freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
-import { addCharacter, createGame, freshPage } from './helpers';
+import { addCharacter, createGame } from './helpers';
 
 test('a game and its party survive a visit from another device', async ({ page, browser }) => {
   const id = await createGame(page);
@@ -67,6 +68,79 @@ test('a character sheet edit is saved for the next visitor', async ({ page, brow
   const other = await freshPage(browser);
   await other.goto(`/game/${id}/blessed`);
   await expect(other.getByLabel('XP', { exact: true })).toHaveValue('3');
+  await other.context().close();
+});
+
+test('a removed sheet row can be brought back with Undo, and the server follows both steps', async ({ page, browser }) => {
+  const id = await createGame(page);
+  await addCharacter(page, 'The Blessed');
+  await page.goto(`/game/${id}/blessed`);
+  await page.getByRole('tab', { name: 'Inventory' }).click();
+  await page.getByRole('button', { name: 'Add small item' }).click();
+  const row = page.getByRole('textbox', { name: 'Small item 1', exact: true });
+  await row.fill('Lucky coin');
+  await row.blur();
+
+  await page.getByRole('button', { name: 'Remove small item 1' }).click();
+  await expect(page.getByRole('textbox', { name: 'Small item 1', exact: true })).toBeHidden();
+  const other = await freshPage(browser); // its own cache: only what the server has
+  await other.goto(`/game/${id}/blessed`);
+  await other.getByRole('tab', { name: 'Inventory' }).click();
+  await expect(other.getByRole('textbox', { name: 'Small item 1', exact: true })).toBeHidden();
+
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('textbox', { name: 'Small item 1', exact: true })).toHaveValue('Lucky coin');
+  await expect(async () => {
+    await other.goto(`/game/${id}/blessed`);
+    await other.getByRole('tab', { name: 'Inventory' }).click();
+    await expect(other.getByRole('textbox', { name: 'Small item 1', exact: true })).toHaveValue('Lucky coin', { timeout: 1000 });
+  }).toPass();
+  await other.context().close();
+});
+
+test('a removed NPC can be brought back with Undo, and another device sees it', async ({ page, browser }) => {
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/steading`);
+  await page.getByRole('tab', { name: 'NPCs' }).click();
+  await page.getByRole('button', { name: 'Add NPC' }).first().click();
+  await page.getByRole('dialog').getByRole('textbox', { name: /^name/i }).fill('Mara');
+  await page.getByRole('button', { name: 'Save NPC' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Mara' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Remove Mara' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Mara' })).toBeHidden();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Mara' })).toBeVisible();
+
+  const other = await freshPage(browser); // its own cache: only what the server has
+  await expect(async () => {
+    await other.goto(`/game/${id}/steading`);
+    await other.getByRole('tab', { name: 'NPCs' }).click();
+    await expect(other.getByRole('button', { name: 'Remove Mara' })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await other.context().close();
+});
+
+test('a removed starting fortification can be brought back with Undo, and another device sees it back', async ({ page, browser }) => {
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/steading`);
+  const militia = (p: typeof page) => p.getByText('Village militia', { exact: true });
+  await expect(militia(page)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Remove Village militia' }).click();
+  await expect(militia(page)).toBeHidden();
+  const other = await freshPage(browser); // its own cache: only what the server has
+  await expect(async () => {
+    await other.goto(`/game/${id}/steading`);
+    await expect(militia(other)).toBeHidden({ timeout: 1000 });
+  }).toPass();
+
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(militia(page)).toBeVisible();
+  await expect(async () => {
+    await other.goto(`/game/${id}/steading`);
+    await expect(militia(other)).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await other.context().close();
 });
 

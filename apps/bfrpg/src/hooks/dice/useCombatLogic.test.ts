@@ -7,8 +7,13 @@ import type { Game } from '@/types';
 import { useCombatLogic } from './useCombatLogic';
 
 const addToast = vi.fn();
+const undoToast = vi.fn();
 const players = { list: [] as unknown[] };
-vi.mock('@dice-jar/browser', async (importOriginal) => ({ ...(await importOriginal<object>()), useToast: () => ({ addToast }) }));
+vi.mock('@dice-jar/browser', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useToast: () => ({ addToast }),
+  useUndoToast: () => undoToast,
+}));
 vi.mock('@/hooks/character', () => ({ usePlayerCharacters: () => ({ playerCharacters: players.list }) }));
 vi.mock('@dice-jar/dice', () => ({ roll: vi.fn() }));
 
@@ -64,7 +69,28 @@ describe('who is in the fight', () => {
     expect(addToast).toHaveBeenLastCalledWith('Ada added to combat', 'success');
     act(() => result.current.removeCombatant(0));
     expect(onUpdateGame.mock.lastCall![0].combatants.map((c: { name: string }) => c.name)).toEqual(['Brom']);
-    expect(addToast).toHaveBeenLastCalledWith('Goblin removed from combat', 'success');
+    expect(undoToast).toHaveBeenLastCalledWith('Goblin removed from combat', expect.any(Function));
+  });
+
+  it('Undo puts the combatant back where it was, with its initiative, on the game as it is by then', () => {
+    const onUpdateGame = vi.fn();
+    const { result, rerender } = renderHook(({ g }) => useCombatLogic(g, onUpdateGame), { initialProps: { g: makeGame() } });
+    const names = (g: Game) => (g.combatants as { name: string }[]).map((c) => c.name);
+    act(() =>
+      result.current.updatePreCombatInitiative(
+        result.current.currentCombatantsWithInitiative.find((c) => c.name === 'Goblin')!,
+        12,
+      ),
+    );
+    act(() => result.current.removeCombatant(0));
+    rerender({ g: onUpdateGame.mock.lastCall![0] }); // the game as saved, without the Goblin
+    expect(result.current.currentCombatantsWithInitiative.map((c) => c.name)).toEqual(['Brom']);
+
+    act(() => undoToast.mock.lastCall![1]());
+    const restored = onUpdateGame.mock.lastCall![0] as Game;
+    expect(names(restored)).toEqual(['Goblin', 'Brom']);
+    rerender({ g: restored });
+    expect(result.current.currentCombatantsWithInitiative.find((c) => c.name === 'Goblin')!.initiative).toBe(12);
   });
 });
 

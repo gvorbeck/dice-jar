@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render as renderBare, screen, fireEvent, act } from '@testing-library/react';
+import { ToastProvider } from '@dice-jar/browser';
+import { ToastEntry } from '@/ui/Toast/Toast';
 import { RepeaterField } from '../RepeaterField';
+
+// Removing a row offers an Undo toast, so every render needs a ToastProvider (kept around rerenders by `wrapper`).
+const render = (ui: React.ReactElement) =>
+  renderBare(ui, { wrapper: ({ children }) => <ToastProvider Entry={ToastEntry}>{children}</ToastProvider> });
 
 // RepeaterField debounces text edits (1500ms) and flushes immediately on blur,
 // check, weight, and remove. Fake timers let us drive the debounce deterministically,
@@ -116,5 +122,59 @@ describe('RepeaterField (checked-weight)', () => {
     });
 
     expect(onSave).toHaveBeenCalledWith([{ checked: false, text: 'tent', weight: 2 }]);
+  });
+});
+
+describe('RepeaterField undo', () => {
+  it('removing a row offers Undo, and Undo puts the row back where it was and saves', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<RepeaterField items={['one', 'two', 'three']} addLabel="Add item" itemLabel="Item" onSave={onSave} />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Remove item 2' }));
+    });
+    expect(onSave).toHaveBeenLastCalledWith(['one', 'three']);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    });
+    expect(onSave).toHaveBeenLastCalledWith(['one', 'two', 'three']);
+    expect(screen.getAllByRole('textbox')).toHaveLength(3);
+  });
+
+  it('keeps a checked row and its weight when restored', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <RepeaterField
+        variant="checked-weight"
+        items={[
+          { checked: true, text: 'rope', weight: 2 },
+          { checked: false, text: 'torch', weight: 1 },
+        ]}
+        addLabel="Add possession"
+        itemLabel="Possession"
+        onSave={onSave}
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Remove possession 1' }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    });
+    expect(onSave).toHaveBeenLastCalledWith([
+      { checked: true, text: 'rope', weight: 2 },
+      { checked: false, text: 'torch', weight: 1 },
+    ]);
+  });
+
+  it('removing a blank row has no Undo', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<RepeaterField items={['one']} addLabel="Add item" itemLabel="Item" onSave={onSave} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add item' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Remove item 2' }));
+    });
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 });

@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { asLoss, pad2, diceLabel, lowHp, testText, wpNote } from '@/rules/outcome';
 import { UNNAMED } from '@/model/names';
-import { downloadJson, rememberId, useRun } from '@dice-jar/browser';
+import { downloadJson, rememberId, useFocusAfterRemoval, useRun, useSlow, rollTime } from '@dice-jar/browser';
 import {
   createGame,
   deleteAgent,
@@ -77,10 +77,6 @@ function EntryCells({ r }: { r: RollDoc }) {
   );
 }
 
-// UTC and 24-hour, so the whole table agrees across time zones and the time fits on one line.
-const when = (t: number) =>
-  new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
-
 const FAILED = 'Something went wrong. Check your connection and try again.';
 
 export default function Game() {
@@ -90,27 +86,14 @@ export default function Game() {
   const agents = useAgents(gameId);
   const rolls = useRolls(gameId);
   const held = useHeldSan(gameId);
-  const [slow, setSlow] = useState(false); // a never-opened game can't be read offline, and the page can only wait
-  useEffect(() => {
-    setSlow(false);
-    const t = setTimeout(() => setSlow(true), 10_000);
-    return () => clearTimeout(t);
-  }, [gameId]);
+  const slow = useSlow(gameId);
   const { busy, err, run } = useRun(FAILED);
   const box = useRun(FAILED); // its own error, shown in the backup box beside the buttons
   const [doomed, setDoomed] = useState<AgentCard | null>(null);
   const [deleteFailed, setDeleteFailed] = useState(false);
   const [advancing, setAdvancing] = useState<AgentCard[] | null>(null); // the agents the confirm dialog will advance
   const [notice, setNotice] = useState('');
-  // Once a deleted agent's row is gone, focus moves to New agent instead of falling back to the page body.
-  const removed = useRef<string | null>(null);
-  const newAgent = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (removed.current && agents.data && !agents.data.some((a) => a.id === removed.current)) {
-      removed.current = null;
-      newAgent.current?.focus();
-    }
-  }, [agents.data]);
+  const { target: newAgent, removing } = useFocusAfterRemoval(agents.data);
   const cards = agents.data;
   const has = (id: string) => !agents.data || agents.data.some((a) => a.id === id);
   const link = location.origin + gameUrl(gameId); // no query or hash the visitor arrived with
@@ -120,7 +103,7 @@ export default function Game() {
 
   // Not awaited: the write only settles once the server acknowledges it, which never happens offline. The list updates from the local cache.
   const remove = (a: AgentCard) => {
-    removed.current = a.id;
+    removing(a.id);
     setDeleteFailed(false);
     deleteAgent(gameId, a.id).catch(() => setDeleteFailed(true));
   };
@@ -347,7 +330,7 @@ export default function Game() {
               <table>
                 <thead>
                   <tr>
-                    <th>When (UTC)</th>
+                    <th>When</th>
                     <th>Agent</th>
                     <th>Test</th>
                     <th className="num">Roll</th>
@@ -357,7 +340,7 @@ export default function Game() {
                 <tbody>
                   {list.map((r) => (
                     <tr key={r.id}>
-                      <td className="dim">{when(r.createdAt)}</td>
+                      <td className="dim">{rollTime(r.createdAt)}</td>
                       <td>
                         {!r.agentId ? (
                           r.agentName

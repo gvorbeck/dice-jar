@@ -1,6 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render as renderBare, screen, fireEvent, waitFor } from '@testing-library/react';
+import { ToastProvider } from '@dice-jar/browser';
+import { ToastEntry } from '@/ui/Toast/Toast';
 import { RepeaterField } from '../RepeaterField';
+
+// RepeaterField's Undo toast needs a ToastProvider; a wrapper keeps it around rerenders too.
+const render = (ui: React.ReactElement) =>
+  renderBare(ui, { wrapper: ({ children }) => <ToastProvider Entry={ToastEntry}>{children}</ToastProvider> });
 
 // Regression test for issue #294: a RepeaterField instance reused across two
 // different characters (no remount) keeps its internal `local` state — an

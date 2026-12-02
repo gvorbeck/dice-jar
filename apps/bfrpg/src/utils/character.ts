@@ -3,16 +3,25 @@
  * characterCreation.ts, characterHelpers.ts, and hitDice.ts
  */
 
-import type { Character, Equipment, Class, Race, RaceRequirement, SpecialAbility, SpellSystemType, RacialModificationInfo } from '@/types';
-import type { ValidationSchema } from '@/validation';
-import { Rules } from '@/validation';
-import { allClasses, allRaces } from '@/data';
-import { CHARACTER_CLASSES } from '@/constants';
-import { SCHEMA_VERSION } from '@/services/documentSchemas';
+import type {
+  Character,
+  Equipment,
+  Class,
+  Race,
+  RaceRequirement,
+  SpecialAbility,
+  SpellSystemType,
+  RacialModificationInfo,
+} from '../types/index.ts';
+import type { ValidationSchema } from '../validation/index.ts';
+import { Rules } from '../validation/index.ts';
+import { allClasses, allRaces } from '../data/index.ts';
+import { CHARACTER_CLASSES } from '../constants/index.ts';
+import { SCHEMA_VERSION } from '../services/documentSchemas.ts';
 // Note: Using direct imports here to avoid circular dependency with barrel file
-import { GAME_MECHANICS } from './mechanics';
-import { CAPACITY_ROUNDING_FACTOR, cleanEquipmentArray, isWornArmor, isWornShield } from '@/utils/equipment';
-import { calculateCoinWeight, calculateTotalCoinCount } from '@/utils/currency';
+import { GAME_MECHANICS } from './mechanics.ts';
+import { CAPACITY_ROUNDING_FACTOR, cleanEquipmentArray, isWornArmor, isWornShield } from './equipment.ts';
+import { calculateCoinWeight, calculateTotalCoinCount } from './currency.ts';
 
 // ============================================================================
 // EQUIPMENT TYPE GUARDS & CALCULATIONS

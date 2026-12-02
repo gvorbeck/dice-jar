@@ -57,7 +57,7 @@ export const discordWebhook = onCall<{ gameId?: unknown; url?: unknown }>({ enfo
 
   if (url === undefined) {
     const s = (await secretRef(gameId).get()).data();
-    return { connected: Boolean(s?.webhookUrl), name: s?.webhookName ?? '' };
+    return { connected: Boolean(s?.['webhookUrl']), name: s?.['webhookName'] ?? '' };
   }
   if (url === '') {
     await secretRef(gameId).delete();

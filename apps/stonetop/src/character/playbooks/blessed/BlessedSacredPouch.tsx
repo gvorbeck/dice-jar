@@ -49,7 +49,7 @@ export const BlessedSacredPouch = ({ data, onSave }: BlessedSacredPouchProps) =>
 
   const handleIs = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      const key = e.currentTarget.dataset.key!;
+      const key = e.currentTarget.dataset['key']!;
       saveIs({ ...isRef.current, [key]: e.currentTarget.value });
     },
     [saveIs, isRef],

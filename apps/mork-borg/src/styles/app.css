@@ -1,0 +1,1008 @@
+/* Layout and the pieces corpseroll.css doesn't have. Every value is a token from tokens.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+#root {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr); /* so wide content stays inside the page instead of widening it */
+  overflow-x: clip; /* slabs and tilted titles bleed past the edge on purpose */
+}
+#root > :is(main, footer, .masthead) {
+  width: min(100% - 2 * var(--space-5), 72rem);
+  margin-inline: auto;
+}
+main {
+  padding-bottom: var(--space-8);
+}
+main:focus {
+  outline: none;
+}
+section {
+  margin-top: var(--space-7);
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0 0 var(--space-4);
+}
+a {
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+a:hover {
+  color: var(--signal-text);
+}
+:is(a, button, input, select, textarea, .choice):is(:focus-visible, [data-focus-visible]) {
+  outline: var(--stroke-bar) solid var(--focus);
+  outline-offset: 3px;
+}
+code {
+  font-family: var(--font-ledger);
+  overflow-wrap: anywhere;
+}
+ul {
+  padding-left: var(--space-5);
+}
+.dim {
+  color: var(--ink-muted);
+}
+.warn {
+  color: var(--signal-text);
+  font-weight: 700;
+}
+.small {
+  font-size: 14px;
+  line-height: 20px;
+}
+.sr-only,
+.toast-announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip {
+  position: absolute;
+  left: var(--space-3);
+  top: -4rem;
+  z-index: 20;
+  padding: var(--space-3) var(--space-4);
+  background: var(--slab);
+  color: var(--on-slab);
+  font-family: var(--font-shout);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.skip:focus {
+  top: var(--space-3);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+  margin-block: var(--space-4);
+}
+
+/* Masthead: the dark lockup, a slab bar under it */
+.masthead {
+  padding-block: var(--space-4);
+  border-bottom: var(--stroke-slab) solid var(--slab);
+}
+.wordmark img {
+  display: block;
+  width: min(240px, 60vw);
+  height: auto;
+}
+footer {
+  padding-block: var(--space-6);
+  border-top: var(--stroke-bar) solid var(--rule-strong);
+}
+
+/* Titles */
+.cr-page-title {
+  font-family: var(--font-gothic);
+  font-weight: 900;
+  font-size: clamp(44px, 9vw, 96px);
+  line-height: 0.86;
+  margin-top: var(--space-6);
+  transform: rotate(var(--tilt-lean));
+  overflow-wrap: anywhere;
+}
+.lede {
+  font-family: var(--font-shout);
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: 24px;
+  line-height: 1;
+}
+.cr-section__title {
+  font-size: clamp(36px, 7vw, 52px);
+  /* a ground-coloured outline drawn under the letters, so the title stays readable where it crosses the numeral */
+  -webkit-text-stroke: 8px var(--ground);
+  paint-order: stroke fill;
+}
+/* Unavailable, not removed: corpseroll.css strikes disabled buttons through; a dashed edge says "not yet" instead */
+.cr-btn:is([disabled], [data-disabled]) {
+  text-decoration: none;
+  border-style: dashed;
+}
+@media (max-width: 30rem) {
+  .cr-section__num {
+    font-size: 120px;
+  }
+}
+.numeral-small {
+  font-family: var(--font-relic);
+  font-size: 40px;
+  line-height: 0.9;
+}
+.ledger,
+.said {
+  font-family: var(--font-ledger);
+}
+
+/* Home: one big bleeding field of bile */
+.hero {
+  background: var(--ground);
+  color: var(--ink);
+  margin: var(--space-6) calc(-1 * var(--space-5)) 0;
+  padding: var(--space-7) var(--space-5);
+  transform: rotate(calc(var(--tilt-heresy) / 4));
+}
+.hero__logo {
+  display: block;
+  width: min(609px, 100%);
+  height: auto;
+}
+.hero__lede {
+  max-width: 36rem;
+  margin-top: var(--space-5);
+  font-family: var(--font-text);
+  font-weight: 700;
+  font-size: 18px;
+}
+.doors {
+  display: grid;
+  gap: 0 var(--space-7);
+}
+@media (min-width: 52rem) {
+  .doors {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.recent {
+  font-family: var(--font-ledger);
+}
+
+/* Two columns on the sheet */
+.cols {
+  display: grid;
+  gap: 0 var(--space-7);
+}
+@media (min-width: 64rem) {
+  .cols {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.cols > * {
+  min-width: 0;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  align-items: baseline;
+  margin-block: var(--space-5);
+  font-family: var(--font-shout);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+/* A class's rules: a raised panel with a slab bar down its side, † for each rule, the page in ledger type */
+.class-notes {
+  max-width: 44rem;
+  margin-block: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  background: var(--ground-raised);
+  border: var(--stroke-bar) solid var(--rule-strong);
+  border-left: var(--stroke-slab) solid var(--slab);
+}
+.class-notes ul {
+  list-style: none;
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+}
+.class-notes li {
+  position: relative;
+  padding-left: var(--space-5);
+  font-size: 15px;
+  line-height: 22px;
+}
+.class-notes li::before {
+  content: '†';
+  position: absolute;
+  left: 0;
+  font-family: var(--font-relic);
+  color: var(--signal-text);
+}
+.class-notes__features {
+  padding-bottom: var(--space-3);
+  border-bottom: var(--stroke-hair) solid var(--rule);
+}
+.class-notes__features .cr-label {
+  margin-right: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  background: var(--slab);
+  color: var(--on-slab);
+}
+.class-notes__past {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-4);
+  border-top: var(--stroke-hair) solid var(--rule);
+}
+.class-notes__past dt {
+  color: var(--signal-text);
+}
+.class-notes__past dd {
+  margin: var(--space-1) 0 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+.class-notes__source {
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-3);
+  border-top: var(--stroke-hair) solid var(--rule);
+  font-family: var(--font-ledger);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.back {
+  display: inline-block;
+  margin-top: var(--space-5);
+  font-family: var(--font-shout);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.back::before {
+  content: '← ';
+}
+
+/* Fields: TextField's look for every input, select and number */
+.cr-field {
+  margin: 0;
+}
+.cr-field select,
+.cr-field--num input {
+  font-family: var(--font-ledger);
+  font-size: 18px;
+  color: var(--ink);
+  background: var(--ground-sunk);
+  border: 0;
+  border-bottom: var(--stroke-bar) solid var(--rule-strong);
+  border-radius: var(--radius-none);
+  padding: var(--space-3);
+  max-width: 100%;
+}
+.cr-field input {
+  width: 100%;
+  min-width: 0;
+}
+.cr-field.cr-field--num input {
+  width: 8ch;
+}
+.cr-btn[data-disabled],
+.cr-step[data-disabled] {
+  cursor: not-allowed;
+}
+
+/* A number with − and + */
+.cr-counter {
+  display: inline-grid;
+  grid-template-columns: auto auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.cr-counter > .cr-label {
+  grid-column: 1 / -1;
+}
+.cr-counter output {
+  font-family: var(--font-relic);
+  font-size: 40px;
+  line-height: 1;
+  min-width: 2ch;
+  text-align: center;
+}
+.cr-counter__note {
+  grid-column: 1 / -1;
+  font-family: var(--font-ledger);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* Checkboxes and radios: react-aria hides the input under its label */
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 36px;
+  cursor: pointer;
+}
+.choice[data-disabled] {
+  opacity: var(--opacity-dead);
+  cursor: not-allowed;
+}
+.choice .mark {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: var(--stroke-bar) solid var(--rule-strong);
+}
+.choice[data-selected] .mark {
+  background: var(--slab);
+  box-shadow: inset 0 0 0 3px var(--ground);
+}
+fieldset.best {
+  border: var(--stroke-hair) solid var(--rule);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+}
+
+/* Class tiles: a radio group in a wrapping grid, so every class is in sight; the chosen one on slab */
+.cr-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-3) var(--space-6);
+}
+.cr-tile {
+  width: auto;
+  min-height: 220px;
+  align-items: stretch;
+}
+@media (max-width: 30rem) {
+  .cr-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .cr-tile {
+    min-height: 0;
+    padding: var(--space-4);
+  }
+  .cr-tile__name {
+    font-size: 24px;
+  }
+}
+.cr-tile[data-hovered] {
+  transform: rotate(var(--tilt-lean));
+}
+.cr-tile[data-selected] {
+  background: var(--slab);
+  color: var(--on-slab);
+  border-color: var(--slab);
+  box-shadow: var(--misprint-deep);
+  transform: rotate(var(--tilt-lean));
+}
+.cr-tile[data-selected] :is(.cr-tile__flavor, .cr-tile__stats) {
+  color: var(--on-slab);
+  border-color: var(--on-slab);
+}
+.cr-tile[data-selected] .cr-tile__sigil {
+  color: var(--on-slab);
+  opacity: 0.18;
+}
+.cr-tile[data-focus-visible] {
+  outline: var(--stroke-bar) solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Abilities in a row of four, two on a phone */
+.cr-abilities {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 148px));
+  gap: var(--space-4);
+  margin: var(--space-5) 0;
+}
+@media (min-width: 40rem) {
+  .cr-abilities {
+    grid-template-columns: repeat(4, minmax(0, 148px));
+  }
+}
+.cr-ability {
+  width: auto;
+}
+.cr-ability dd {
+  margin: 0;
+}
+
+/* HP panel spacing */
+.cr-hp .row {
+  margin-block: var(--space-5);
+}
+.cr-hp .choice {
+  margin-top: var(--space-4);
+}
+.cr-omens__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.cr-omens__row .cr-pip {
+  display: inline-block;
+}
+.cr-pip[data-hovered] {
+  background: var(--signal);
+}
+.cr-pip[data-focus-visible] {
+  outline: var(--stroke-bar) solid var(--focus);
+  outline-offset: 3px;
+}
+.omens {
+  align-items: center;
+}
+.omens output {
+  font-family: var(--font-relic);
+  font-size: 40px;
+  line-height: 1;
+}
+
+/* Inventory */
+.inventory {
+  margin-top: var(--space-5);
+}
+.cr-ledger {
+  max-width: none;
+}
+
+/* Game page */
+ul.cr-roster {
+  list-style: none;
+  padding: var(--space-5) 0;
+  margin: 0;
+}
+.cr-card {
+  max-width: 100%;
+}
+.cr-card__name {
+  color: inherit;
+  text-decoration: none;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.cr-card__name:hover {
+  color: inherit;
+  text-decoration: underline;
+}
+.cr-card__body > .cr-btn {
+  justify-self: start;
+}
+.cr-card__hpnum {
+  min-width: 0;
+}
+.cr-card--unfinished .cr-card__head {
+  background: var(--ink-muted);
+}
+.cr-log {
+  max-width: 40rem;
+}
+.cr-log__who a {
+  color: inherit;
+}
+
+/* Dialogs */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ground-sunk) 75%, transparent);
+}
+.modal {
+  max-width: min(100% - 2 * var(--space-5), 28rem);
+  padding: var(--space-5);
+  background: var(--ground-raised);
+  border: var(--stroke-bar) solid var(--rule-strong);
+  box-shadow: var(--misprint);
+}
+.dialog {
+  outline: none;
+}
+.cr-dialog__title {
+  font-family: var(--font-gothic);
+  font-weight: 900;
+  font-size: 34px;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-tile,
+  .cr-tile[data-hovered],
+  .cr-tile[data-selected] {
+    transform: none;
+  }
+}
+.hero__title {
+  margin: 0;
+}
+.cr-ability__name {
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+}
+.row > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.cr-field--select select {
+  width: 100%;
+}
+
+/* Scrollbars: a square slab thumb on a sunk track. Chromium and Safari take the ::-webkit rules; Firefox only has scrollbar-color. */
+@supports not selector(::-webkit-scrollbar) {
+  :root {
+    scrollbar-color: var(--slab) var(--ground-sunk);
+  }
+}
+::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+  background: var(--ground-sunk);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--slab);
+  border: var(--stroke-bar) solid var(--ground-sunk);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--signal);
+}
+::-webkit-scrollbar-corner {
+  background: var(--ground-sunk);
+}
+
+/* Sheet head: the name with its rename button, and the quiet save mark */
+.sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4) var(--space-5);
+}
+.saved {
+  color: var(--ink-muted);
+}
+
+/* While a page's code loads: placed where the page's content will be, not in the corner */
+.boot {
+  width: min(100% - 2 * var(--space-5), 72rem);
+  margin: var(--space-7) auto;
+}
+
+/* The last roll, pinned to the bottom edge while the roll panel is scrolled out of sight */
+.roll-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--ground-raised);
+  border-top: var(--stroke-bar) solid var(--rule-strong);
+  font-family: var(--font-ledger);
+  font-size: 14px;
+  line-height: 20px;
+}
+.roll-bar__num {
+  font-family: var(--font-relic);
+  font-size: 40px;
+  line-height: 1;
+}
+.roll-bar--success .roll-bar__num {
+  color: var(--slab);
+}
+.roll-bar--failure .roll-bar__num {
+  color: var(--signal-text);
+}
+.roll-bar--loud {
+  background: var(--slab);
+  color: var(--on-slab);
+}
+.roll-bar--loud :is(.roll-bar__num, .outcome) {
+  color: inherit;
+}
+.roll-bar__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* room under the footer, so the bar never hides the page's last lines */
+#root:has(.roll-bar) {
+  padding-bottom: var(--space-8);
+}
+
+/* The roll panel: the last result as a huge relic numeral beside the form */
+.roll-panel {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+  margin-block: var(--space-5);
+}
+@media (min-width: 52rem) {
+  .roll-panel {
+    grid-template-columns: minmax(14rem, 1fr) 2fr;
+  }
+}
+.last-roll {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--ground-raised);
+  border: var(--stroke-bar) solid var(--rule-strong);
+}
+.last-roll__num {
+  font-family: var(--font-relic);
+  font-size: 88px;
+  line-height: 0.8;
+}
+.last-roll__text {
+  margin: 0;
+  font-family: var(--font-ledger);
+  font-size: 14px;
+  line-height: 20px;
+}
+.last-roll__verdict {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  padding: var(--space-1) var(--space-3);
+  background: var(--ink);
+  color: var(--ground);
+  transform: rotate(var(--tilt-twitch));
+}
+.last-roll--crit {
+  background: var(--slab);
+  color: var(--on-slab);
+  border-color: var(--slab);
+  box-shadow: var(--misprint-deep);
+}
+.last-roll--fumble {
+  background: var(--signal);
+  color: var(--on-signal);
+  border-color: var(--signal);
+  box-shadow: var(--misprint);
+}
+
+/* Ability boxes that roll a test when clicked */
+.cr-ability--roll {
+  appearance: none;
+  cursor: pointer;
+  text-align: left;
+  color: var(--ink);
+  font: inherit;
+  transition: transform 0.06s steps(2);
+}
+.cr-ability--roll:nth-child(odd) {
+  transform: rotate(var(--tilt-lean));
+}
+.cr-ability--roll:nth-child(even) {
+  transform: rotate(calc(var(--tilt-lean) * -0.6));
+}
+/* The one under the pointer straightens up */
+.cr-ability--roll:hover {
+  transform: none;
+  border-color: var(--slab);
+}
+.cr-ability--roll:active {
+  transform: translate(3px, 3px);
+}
+.cr-ability--roll:focus-visible {
+  outline: var(--stroke-bar) solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Hit points as pink pixel hearts; a lost one is an empty outline */
+.hearts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+}
+.heart {
+  width: 21px;
+  height: 18px;
+  fill: var(--signal);
+}
+.heart--lost {
+  fill: var(--ink-ghost);
+}
+
+/* Weapon rows: strike or shoot, then damage */
+/* Every cell centred on one line; the actions take only the width they need and never wrap */
+.cr-ledger td {
+  vertical-align: middle;
+}
+.cr-ledger__acts {
+  width: 1%;
+  white-space: nowrap;
+}
+.cr-ledger__acts > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-ability--roll {
+    transition: none;
+  }
+}
+
+/* Strips of fields: every label on one top line, every control the same height under it */
+.strip {
+  --control: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4) var(--space-5);
+  margin-block: var(--space-5);
+}
+.strip > * {
+  min-width: 0;
+}
+.strip .cr-field {
+  gap: var(--space-2);
+}
+.strip .cr-field :is(input, select) {
+  height: var(--control);
+  padding-block: 0;
+  border-bottom-width: var(--stroke-bar);
+}
+.strip .cr-counter {
+  grid-template-rows: auto var(--control) auto;
+  row-gap: var(--space-2);
+}
+.strip .cr-step {
+  width: var(--control);
+  height: var(--control);
+}
+.stat {
+  display: grid;
+  gap: var(--space-2);
+}
+.stat__value {
+  display: flex;
+  align-items: center;
+  height: var(--control);
+  font-family: var(--font-relic);
+  font-size: 40px;
+  line-height: 1;
+}
+/* Buttons beside fields: pushed down by a label's height so they sit level with the controls */
+.strip__acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: calc(13px + var(--space-2));
+}
+.strip__acts .cr-btn {
+  height: var(--control);
+}
+.strip__acts .choice {
+  min-height: var(--control);
+}
+
+/* Your past: one field per table, side by side where there's room */
+.past {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+@media (min-width: 52rem) {
+  .past {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.past__table {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+.past__table p {
+  margin: 0;
+}
+/* An answer grows to show all of itself instead of scrolling out of sight */
+.past__table textarea {
+  field-sizing: content;
+  min-height: 0;
+  resize: none;
+  font-size: 20px;
+  line-height: 28px;
+}
+
+/* A note under a field sits a little apart from it */
+.cr-field + p {
+  margin-top: var(--space-4);
+}
+
+/* Flesh: a ledger. Labels in the left column, each row's controls on one centred line at one height. */
+.vitals {
+  display: grid;
+  max-width: none;
+  padding-block: var(--space-3);
+  --control: 36px;
+}
+.vitals__row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  padding-block: var(--space-4);
+}
+.vitals__row + .vitals__row {
+  border-top: var(--stroke-hair) solid var(--rule);
+}
+@media (max-width: 30rem) {
+  .vitals__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+}
+.vitals__val {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.vitals__val--stack {
+  display: grid;
+  gap: var(--space-4);
+}
+.vitals__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.vitals__cur {
+  font-family: var(--font-relic);
+  font-size: 88px;
+  line-height: 0.8;
+}
+.vitals__of {
+  font-family: var(--font-ledger);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+/* Fields keep their names for screen readers; the row's key is what eyes read */
+.vitals .cr-field > .cr-label,
+.vitals .cr-field > .cr-field__row {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.vitals .cr-field.cr-field--num input {
+  width: 6ch;
+  height: var(--control);
+  padding: 0 var(--space-3);
+  font-size: 18px;
+  border-bottom-width: var(--stroke-bar);
+}
+.vitals .cr-step,
+.vitals .cr-btn--sm {
+  height: var(--control);
+}
+.vitals .cr-step {
+  width: var(--control);
+}
+.vitals .cr-btn--sm {
+  padding-block: 0;
+}
+.vitals .choice {
+  min-height: var(--control);
+}
+.vitals .hearts {
+  margin: 0;
+}
+.vitals .cr-hp__note {
+  flex-basis: 100%;
+  margin: 0;
+}
+/* The HP key sits level with the numeral, not between it and the hearts */
+.vitals__row:has(.vitals__val--stack) {
+  align-items: start;
+}
+.vitals__row:has(.vitals__val--stack) .vitals__key {
+  line-height: 70px;
+}
+/* Checkboxes in the ledger sit on the row's centre line, like everything beside them */
+.vitals .choice {
+  margin: 0;
+}
+
+/* Success in green, failure in pink, on the word and on the last roll's numeral; a crit or fumble panel keeps its own colours */
+.outcome {
+  font-weight: 700;
+}
+.outcome--success,
+.last-roll--success .last-roll__num {
+  color: var(--slab);
+}
+.outcome--failure,
+.last-roll--failure .last-roll__num {
+  color: var(--signal-text);
+}
+.last-roll--crit :is(.outcome, .last-roll__num),
+.last-roll--fumble :is(.outcome, .last-roll__num) {
+  color: inherit;
+}
+
+/* What getting better did, one change per line */
+.better {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-ledger);
+}
+
+/* Toasts: an Undo after dropping an item */
+.toast-region {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 20; /* above the dialog overlay */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: min(24rem, calc(100vw - 2 * var(--space-4)));
+  pointer-events: none;
+}
+.cr-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  background: var(--ground-raised);
+  color: var(--ink);
+  border: 2px solid var(--rule-strong);
+  box-shadow: var(--misprint);
+  font-size: 14px;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cr-toast--exiting {
+    animation: cr-toast-out 0.2s ease-in forwards;
+  }
+}
+@keyframes cr-toast-out {
+  to {
+    opacity: 0;
+  }
+}

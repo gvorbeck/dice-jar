@@ -23,7 +23,7 @@ export const friendlyFirestoreError = (err: FirestoreError): string =>
   FIRESTORE_ERROR_MESSAGES[err.code] ?? 'Something went wrong loading this game. Please try again.';
 
 // A FirestoreError carries a string `code`; other throws (network, mock) don't.
-export const isFirestoreError = (err: unknown): err is FirestoreError => isRecord(err) && isString(err.code);
+export const isFirestoreError = (err: unknown): err is FirestoreError => isRecord(err) && isString(err['code']);
 
 // Merge an id-keyed array against the freshly-read doc's version so a save only touches the
 // entries it names. `incoming` wins for ids it names (edited or added); every other stored entry

@@ -53,11 +53,11 @@ const entries = (name: string, list: unknown, problems: string[]) => {
   const out: { id: string; data: Raw }[] = [];
   list.forEach((item, i) => {
     if (!isObject(item)) return void problems.push(`${name}[${i}] is not an object`);
-    if (!isDocId(item.id)) return void problems.push(`${name}[${i}] has no usable id`);
+    if (!isDocId(item['id'])) return void problems.push(`${name}[${i}] has no usable id`);
     if (ORDER in item) return void problems.push(`${name}[${i}] already has an "${ORDER}" field`);
-    if (seen.has(item.id)) return void problems.push(`${name}[${i}] repeats the id ${item.id}`);
-    seen.add(item.id);
-    out.push({ id: item.id, data: { ...item, [ORDER]: i } });
+    if (seen.has(item['id'])) return void problems.push(`${name}[${i}] repeats the id ${item['id']}`);
+    seen.add(item['id']);
+    out.push({ id: item['id'], data: { ...item, [ORDER]: i } });
   });
   return out;
 };
@@ -67,8 +67,8 @@ export const splitGame = (raw: Raw): SplitResult => {
   const problems: string[] = [];
   if (!isObject(raw)) return { ok: false, problems: ['the document is not an object'] };
   if ('schemaVersion' in raw) problems.push('the document already has a schemaVersion');
-  const characters = entries('characters', raw.characters, problems);
-  const rolls = entries('diceRolls', raw.diceRolls, problems);
+  const characters = entries('characters', raw['characters'], problems);
+  const rolls = entries('diceRolls', raw['diceRolls'], problems);
   if (problems.length) return { ok: false, problems };
   const { diceRolls: _rolls, ...rest } = raw;
   return { ok: true, split: { game: { ...rest, characters: [], schemaVersion: SCHEMA_VERSION }, characters, rolls } };
@@ -93,8 +93,8 @@ export const joinGame = ({ game, characters, rolls }: SplitGame): Raw => {
 export const assembleGame = (game: Raw, characters: Stored[], rolls: Stored[]): Raw => {
   const { restoreToken: _token, ...visible } = game;
   const joined = joinGame({ game: visible, characters, rolls });
-  const byTime = (r: Raw) => Number(r.createdAt) || 0;
-  return Array.isArray(joined.diceRolls)
-    ? { ...joined, diceRolls: [...(joined.diceRolls as Raw[])].sort((a, b) => byTime(a) - byTime(b)) }
+  const byTime = (r: Raw) => Number(r['createdAt']) || 0;
+  return Array.isArray(joined['diceRolls'])
+    ? { ...joined, diceRolls: [...(joined['diceRolls'] as Raw[])].sort((a, b) => byTime(a) - byTime(b)) }
     : joined;
 };

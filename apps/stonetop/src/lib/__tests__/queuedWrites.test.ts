@@ -67,7 +67,7 @@ describe('writes that queue while offline', () => {
       async () => ({ docs: stale.map((d) => ({ id: d.id, data: () => d.data })) }) as never,
     );
     await reorderCharacters('g1', ['b', 'a', 'c'], rejected);
-    const orders = (id: string) => firestoreStore.get(`${G}/characters/${id}`)!.order;
+    const orders = (id: string) => firestoreStore.get(`${G}/characters/${id}`)!['order'];
     expect([orders('b'), orders('a'), orders('c')]).toEqual([0, 1, 2]);
   });
 

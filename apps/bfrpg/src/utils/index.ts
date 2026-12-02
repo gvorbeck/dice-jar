@@ -1,31 +1,31 @@
 /**
  * Utils barrel file - exports all utility functions from consolidated files
- * Import everything from here: import { functionName } from "@/utils"
+ * Import everything from here: import { functionName } from "./index.ts"
  */
 
 // Character utilities
-export * from './character';
+export * from './character.ts';
 
 // Equipment utilities (type checking, packs, calculations)
-export * from './equipment';
+export * from './equipment.ts';
 
 // Game mechanics (dice, combat, constants)
-export * from './mechanics';
+export * from './mechanics.ts';
 
 // Magic (spells, cantrips, encounters)
-export * from './magic';
+export * from './magic.ts';
 
 // UI utilities (formatting, styling, positioning, validation)
-export * from './ui';
+export * from './ui.ts';
 
 // Currency utilities (BFRPG currency conversion, weights, normalization)
-export * from './currency';
+export * from './currency.ts';
 
 // Data utilities (sanitization, logging, errors, GMBinder)
-export * from './data';
+export * from './data.ts';
 
 // Game content (monsters, treasure generation)
-export * from './content';
+export * from './content.ts';
 
 // Re-export validation utilities from validation module
-export { Rules, ABILITY_NAMES } from '@/validation';
+export { Rules, ABILITY_NAMES } from '../validation/index.ts';

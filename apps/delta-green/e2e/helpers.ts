@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { serveAlerts } from '@dice-jar/e2e-helpers';
+import { freshPage as newPage, serveAlerts } from '@dice-jar/e2e-helpers';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
 // firebase-admin is installed under functions/; load it from there so the Discord bot and these helpers share one app.
@@ -25,9 +25,9 @@ export const hp = (page: Page) => page.getByRole('group', { name: 'HP', exact: t
 
 /** A page in a new browser context: its own offline cache, so it only sees what reached the server. */
 export async function freshPage(browser: Browser) {
-  const context = await browser.newContext();
-  await Promise.all([offline(context), serveAlerts(context)]);
-  return context.newPage();
+  const page = await newPage(browser);
+  await offline(page.context());
+  return page;
 }
 
 /** Creates a game and a Physician (13 HP) through every creation step but the last; ends on Final details, unnamed. `atStep` runs on each step's page. */

@@ -1,0 +1,78 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // No auth: a game is gated by its hard-to-guess ID. Anyone with the ID can
+    // read and write that game and delete its characters, but cannot list games or
+    // delete anything else (cleanup goes through admin scripts). Writes are shape-checked: only the
+    // fields below, with bounded strings and numbers, so a document can't be stuffed with
+    // arbitrary keys and the roll log can't hold impossible totals. Rules can't count children or
+    // measure bytes, so the number of characters and rolls per game is not capped here
+    // (turn on App Check: see VITE_APPCHECK_SITE_KEY in .env.example).
+    // Adding a field to a document means adding it to its hasOnly list.
+
+    // shortcut: items, features and background are checked for their length only (rules can't walk a list), so one entry's fields are not bounded here; the 1 MiB document limit is the cap.
+    function ability(n) {
+      return n is int && n >= -6 && n <= 6;
+    }
+    function validCharacter(c) {
+      return c is map
+        && c.keys().size() <= 30
+        && c.version == 1
+        && c.created is bool
+        && c.name is string && c.name.size() <= 100
+        && c.classId is string && c.classId.size() <= 40
+        && c.abilities is map && c.abilities.keys().hasOnly(['str', 'agi', 'pre', 'tou'])
+        && ability(c.abilities.str) && ability(c.abilities.agi) && ability(c.abilities.pre) && ability(c.abilities.tou)
+        && c.hp is int && c.hp >= -99 && c.hp <= 999
+        && c.hpMax is int && c.hpMax >= 0 && c.hpMax <= 999
+        && c.omens is int && c.omens >= 0 && c.omens <= 99
+        && c.powers is int && c.powers >= 0 && c.powers <= 99
+        && c.silver is int && c.silver >= 0 && c.silver <= 9999999
+        && c.food is int && c.food >= 0 && c.food <= 99
+        && c.armor is int && c.armor >= 0 && c.armor <= 3
+        && c.armorTier is int && c.armorTier >= 0 && c.armorTier <= 3
+        && c.infected is bool
+        && c.features is list && c.features.size() <= 8
+        && c.background is list && c.background.size() <= 8
+        && c.items is list && c.items.size() <= 60
+        && c.notes is string && c.notes.size() <= 4000;
+    }
+
+    match /games/{gameId} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.resource.data.keys().hasOnly(['createdAt', 'schemaVersion'])
+        && request.resource.data.createdAt is number
+        && request.resource.data.schemaVersion is number;
+      allow update, delete: if false;
+
+      match /characters/{characterId} {
+        allow read: if true;
+        allow create, update: if request.resource.data.keys().hasOnly(['name', 'className', 'hp', 'hpMax', 'character', 'createdAt', 'updatedAt'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 100
+          && request.resource.data.className is string && request.resource.data.className.size() <= 100
+          && request.resource.data.hp is int && request.resource.data.hp >= -99 && request.resource.data.hp <= 999
+          && request.resource.data.hpMax is int && request.resource.data.hpMax >= 0 && request.resource.data.hpMax <= 999
+          && validCharacter(request.resource.data.character)
+          && request.resource.data.createdAt is number
+          && request.resource.data.updatedAt is number;
+        // Anyone with the ID can already overwrite a character, so deleting adds no new power.
+        allow delete: if true;
+      }
+
+      // Append-only roll log.
+      match /rolls/{rollId} {
+        allow read: if true;
+        allow create: if request.resource.data.keys().hasOnly(['characterId', 'characterName', 'label', 'detail', 'total', 'createdAt'])
+          && request.resource.data.characterId is string && request.resource.data.characterId.size() > 0 && request.resource.data.characterId.size() <= 40
+          && request.resource.data.characterName is string && request.resource.data.characterName.size() <= 100
+          && request.resource.data.label is string && request.resource.data.label.size() > 0 && request.resource.data.label.size() <= 120
+          && request.resource.data.detail is string && request.resource.data.detail.size() <= 1000
+          && request.resource.data.total is int && request.resource.data.total >= -9999999 && request.resource.data.total <= 9999999
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

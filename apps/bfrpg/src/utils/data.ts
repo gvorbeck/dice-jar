@@ -2,8 +2,8 @@
  * Data utilities - consolidated from currency.ts, sanitization.ts, logger.ts, serviceErrorHandler.ts, and gmBinderUtils.ts
  * Contains currency conversion, data sanitization, error handling, and GMBinder utilities
  */
-import { SPELL_CATEGORIES, SPELL_LEVEL_THRESHOLDS, MONSTER_CATEGORIES, MONSTER_NAME_PATTERNS } from '@/constants';
-import type { Monster, Spell, ServiceErrorOptions } from '@/types';
+import { SPELL_CATEGORIES, SPELL_LEVEL_THRESHOLDS, MONSTER_CATEGORIES, MONSTER_NAME_PATTERNS } from '../constants/index.ts';
+import type { Monster, Spell, ServiceErrorOptions } from '../types/index.ts';
 
 // ============================================================================
 // ERROR HANDLING

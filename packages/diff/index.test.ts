@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REMOVED, diffPaths, mergeRemote, setDelta } from './index';
+import { REMOVED, diffPaths, mergeRemote, setDelta, trackSaves } from './index';
 
 describe('diffPaths', () => {
   it('returns nothing for equal values', () => {
@@ -85,5 +85,81 @@ describe('mergeRemote', () => {
   it('does not touch a set nobody changed', () => {
     const b = { checked: ['a'] };
     expect(mergeRemote(b, { ...b }, { ...b }, ['checked'])).toEqual(b);
+  });
+});
+
+describe('trackSaves', () => {
+  /** A write the test settles by hand. */
+  const pending = () => {
+    let resolve!: () => void, reject!: (e: Error) => void;
+    const promise = new Promise<void>((ok, bad) => {
+      resolve = ok;
+      reject = bad;
+    });
+    return { write: () => promise, resolve, reject: () => reject(new Error('denied')) };
+  };
+
+  it('diffs against what was read, then against what was last sent', async () => {
+    const t = trackSaves();
+    expect(t.base('k')).toBeUndefined();
+    t.read('k', 1);
+    const sent = t.send('k', 2, async () => 'ok');
+    expect(t.base('k')).toBe(2); // before the server answers
+    expect(await sent).toBe('ok');
+    expect(t.base('k')).toBe(2);
+    t.read('k', undefined);
+    expect(t.base('k')).toBeUndefined();
+  });
+
+  it('goes back to the oldest rejected base when sends overlap, whichever is refused first', async () => {
+    for (const order of [
+      [0, 1],
+      [1, 0],
+    ]) {
+      const t = trackSaves();
+      t.read('k', 'read');
+      const w = [pending(), pending()];
+      const sent = [t.send('k', 'first', w[0]!.write), t.send('k', 'second', w[1]!.write)];
+      for (const i of order) {
+        w[i]!.reject();
+        await expect(sent[i]).rejects.toThrow('denied');
+      }
+      expect(t.base('k')).toBe('read');
+    }
+  });
+
+  it('resends a refused write even when a later one succeeded', async () => {
+    const t = trackSaves();
+    t.read('k', 'read');
+    const [a, b] = [pending(), pending()];
+    const [first, second] = [t.send('k', 'first', a.write), t.send('k', 'second', b.write)];
+    a.reject();
+    await expect(first).rejects.toThrow();
+    b.resolve();
+    await second;
+    expect(t.base('k')).toBe('read');
+  });
+
+  it('leaves a newer read alone when an older send is refused', async () => {
+    const t = trackSaves();
+    const w = pending();
+    const sent = t.send('k', 'mine', w.write);
+    t.read('k', 'theirs');
+    w.reject();
+    await expect(sent).rejects.toThrow();
+    expect(t.base('k')).toBe('theirs');
+  });
+
+  it('a refused first send leaves nothing known, and a write that throws before it is sent moves nothing', async () => {
+    const t = trackSaves();
+    await expect(t.send('k', 1, () => Promise.reject(new Error('denied')))).rejects.toThrow();
+    expect(t.base('k')).toBeUndefined();
+    t.read('k', 1);
+    expect(() =>
+      t.send('k', 2, () => {
+        throw new Error('bad data');
+      }),
+    ).toThrow('bad data');
+    expect(t.base('k')).toBe(1);
   });
 });

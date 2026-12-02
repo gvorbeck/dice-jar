@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useLatest } from '@dice-jar/browser';
-import { useDebouncedSave } from '@dice-jar/browser';
+import { useDebouncedSave, useUndoToast } from '@dice-jar/browser';
 import { useCollapsibleSection } from '@/lib/useCollapsibleSection';
 import { useOptimisticField } from '@/lib/useOptimisticField';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
@@ -66,16 +66,17 @@ export const Background = ({ playbookKey, options, level = 0, data, onSave }: Ba
     [debouncedFreeText, freeTextRef],
   );
 
-  const handleOptionChange = useCallback(
-    (value: string) => {
+  // Sets the background and its choices together, and puts both back if the save fails.
+  const applyBackground = useCallback(
+    (option: string, choices: string[]) => {
       const prevOption = selectedOptionRef.current;
       const prevChoices = selectedChoicesRef.current;
       selectedOptionPendingRef.current = true;
       selectedChoicesPendingRef.current = true;
-      setSelectedOption(value);
-      setSelectedChoices([]);
+      setSelectedOption(option);
+      setSelectedChoices(choices);
       onSaveRef
-        .current?.({ background: value, backgroundChoices: [] })
+        .current?.({ background: option, backgroundChoices: choices })
         .catch(() => {
           setSelectedOption(prevOption);
           setSelectedChoices(prevChoices);
@@ -96,6 +97,18 @@ export const Background = ({ playbookKey, options, level = 0, data, onSave }: Ba
       selectedOptionPendingRef,
       selectedOptionRef,
     ],
+  );
+
+  const undoToast = useUndoToast();
+  const handleOptionChange = useCallback(
+    (value: string) => {
+      const prevOption = selectedOptionRef.current;
+      const prevChoices = selectedChoicesRef.current;
+      applyBackground(value, []);
+      // Uses and free text are kept per background, so only the choices are lost.
+      if (prevChoices.length > 0) undoToast('Background changed, choices cleared', () => applyBackground(prevOption, prevChoices));
+    },
+    [applyBackground, undoToast, selectedChoicesRef, selectedOptionRef],
   );
 
   const handleChoicesChange = useCallback(

@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { useLatest, useUndoableRemove } from '@dice-jar/browser';
 import { TextInput } from '@/components/ui/core/primitives';
 import { Button, Icon } from '@/components/ui';
 import { Card, Typography, Badge } from '@/components/ui/core/display';
@@ -123,17 +124,24 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
     });
   }, [character, onCharacterChange, automaticLanguages, bonusLanguages]);
 
+  // Undo works on the languages as they are when pressed, so changes made since are kept.
+  const latest = useLatest(character);
+  const removeWithUndo = useUndoableRemove();
+
   const handleRemoveLanguage = useCallback(
     (index: number) => {
-      const updatedBonusLanguages = bonusLanguages.filter((_, i) => i !== index);
-      const allLanguages = [...automaticLanguages, ...updatedBonusLanguages];
+      const language = bonusLanguages[index];
+      const update = (change: (bonus: string[]) => string[]) => {
+        const current = latest.current;
+        const bonus = (current.languages || []).filter((lang) => !automaticLanguages.includes(lang));
+        onCharacterChange({ ...current, languages: [...automaticLanguages, ...change(bonus)] });
+      };
 
-      onCharacterChange({
-        ...character,
-        languages: allLanguages,
-      });
+      // A row with no text has nothing to get back.
+      if (!language?.trim()) return update((bonus) => bonus.filter((_, i) => i !== index));
+      removeWithUndo({ label: language, index, item: language, update });
     },
-    [character, onCharacterChange, automaticLanguages, bonusLanguages],
+    [bonusLanguages, automaticLanguages, onCharacterChange, removeWithUndo, latest],
   );
 
   return (

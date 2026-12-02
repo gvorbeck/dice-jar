@@ -1,5 +1,5 @@
 import { serveAlerts } from '@dice-jar/e2e-helpers';
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(({ context }) => serveAlerts(context));
 
@@ -7,13 +7,6 @@ test.beforeEach(({ context }) => serveAlerts(context));
 const choose = (page: Page, text: string | RegExp) => page.locator('label.choice', { hasText: text }).first().click();
 const next = (page: Page) => page.getByRole('button', { name: 'Next', exact: true }).click();
 export const hp = (page: Page) => page.getByRole('group', { name: 'HP', exact: true }).locator('output');
-
-/** A page in a new browser context: its own offline cache, so it only sees what reached the server. */
-export async function freshPage(browser: Browser) {
-  const context = await browser.newContext();
-  await serveAlerts(context);
-  return context.newPage();
-}
 
 /** Makes a game and a new character, and goes through every creation step but the last; ends on Details, unnamed. `atStep` runs on each step's page. */
 export async function startCharacter(page: Page, atStep?: (page: Page) => Promise<void>) {

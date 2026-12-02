@@ -1,7 +1,7 @@
 import '@/utils'; // first: validation/rules and utils import each other, and this order is the one that loads
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
-import { createMockCharacter, createMockEquipment, createMockAbilityScores } from '@/test/helpers';
+import { renderHook, act, fireEvent, screen } from '@testing-library/react';
+import { createMockCharacter, createMockEquipment, createMockAbilityScores, ToastWrapper } from '@/test/helpers';
 import { getCarryingCapacity } from '@/utils';
 import { useEquipmentManager } from './useEquipmentManager';
 
@@ -33,7 +33,7 @@ const rope = createMockEquipment({ name: 'Rope', weight: 10, amount: 1 });
 const setup = (equipment = [rope], overrides = {}) => {
   const onEquipmentChange = vi.fn();
   const character = createMockCharacter({ equipment, ...overrides });
-  const { result } = renderHook(() => useEquipmentManager(character, onEquipmentChange));
+  const { result } = renderHook(() => useEquipmentManager(character, onEquipmentChange), { wrapper: ToastWrapper });
   return { result, onEquipmentChange, last: () => onEquipmentChange.mock.lastCall![0] };
 };
 
@@ -85,9 +85,56 @@ describe('useEquipmentManager inventory', () => {
   });
 });
 
+// The sheet gets its character from a live listener, so after each change the test hands the hook the saved result.
+const withListener = (equipment: ReturnType<typeof createMockEquipment>[]) => {
+  const onEquipmentChange = vi.fn();
+  const character = createMockCharacter({ equipment });
+  const { result, rerender } = renderHook(({ c }) => useEquipmentManager(c, onEquipmentChange), {
+    wrapper: ToastWrapper,
+    initialProps: { c: character },
+  });
+  const saved = () => onEquipmentChange.mock.lastCall![0] as ReturnType<typeof createMockEquipment>[];
+  const listen = (equipment: ReturnType<typeof createMockEquipment>[]) => rerender({ c: { ...character, equipment } });
+  const undo = () => act(() => void fireEvent.click(screen.getByRole('button', { name: 'Undo' })));
+  return { result, saved, listen, undo };
+};
+
+describe('Undo after a removal', () => {
+  const torch = createMockEquipment({ name: 'Torch', amount: 1 });
+  const sack = createMockEquipment({ name: 'Sack', amount: 1 });
+
+  it('puts a removed item back where it was, keeping a change made since', () => {
+    const { result, saved, listen, undo } = withListener([rope, torch, sack]);
+    act(() => result.current.removeEquipmentFromInventory(1));
+    expect(saved().map((i) => i.name)).toEqual(['Rope', 'Sack']);
+
+    listen([rope, { ...sack, amount: 2 }]);
+    undo();
+    expect(saved().map((i) => [i.name, i.amount])).toEqual([['Rope', 1], ['Torch', 1], ['Sack', 2]]); // prettier-ignore
+  });
+
+  it('gives back one unit of a stack, keeping a change made since', () => {
+    const { result, saved, listen, undo } = withListener([{ ...rope, amount: 3 }, torch]);
+    act(() => result.current.removeEquipmentFromInventory(0));
+    expect(saved()[0]!.amount).toBe(2);
+
+    listen([{ ...rope, amount: 5 }, torch]);
+    undo();
+    expect(saved()[0]!.amount).toBe(6);
+  });
+
+  it('brings back a stack unit as a single item when the row was removed since', () => {
+    const { result, saved, listen, undo } = withListener([{ ...rope, amount: 2 }, torch]);
+    act(() => result.current.removeEquipmentFromInventory(0));
+    listen([torch]);
+    undo();
+    expect(saved().map((i) => [i.name, i.amount])).toEqual([['Torch', 1], ['Rope', 1]]); // prettier-ignore
+  });
+});
+
 describe('with no character', () => {
   it('does nothing', () => {
-    const { result } = renderHook(() => useEquipmentManager(undefined));
+    const { result } = renderHook(() => useEquipmentManager(undefined), { wrapper: ToastWrapper });
     expect(() => result.current.toggleWearing(0)).not.toThrow();
   });
 });

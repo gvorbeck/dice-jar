@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo, memo, type MutableRefObject } from 'react';
+import { useUndoToast } from '@dice-jar/browser';
 import { Button, Text } from '@/ui';
 import { MAJOR_ARCANA } from '@/rules/arcana/major';
 import { applyConsequenceActions, hasConsequenceActions } from '@/lib/consequenceActions';
@@ -136,14 +137,21 @@ export const MajorArcanaPanel = ({
     [saveMajor, arcanaMajorRef],
   );
 
+  const undoToast = useUndoToast();
   const handleRemoveMajor = useCallback(
     (id: string) => {
+      const removed = arcanaMajorRef.current.find((a) => a.id === id);
       saveMajor(
         arcanaMajorRef.current.filter((a) => a.id !== id),
         id,
       );
+      // Saved without the removed id, so the merge accepts the card again; it comes back last, not in its old place.
+      if (removed)
+        undoToast(`Removed ${MAJOR_ARCANA.find((a) => a.id === id)?.name ?? 'arcanum'}`, () => {
+          if (!arcanaMajorRef.current.some((a) => a.id === id)) saveMajor([...arcanaMajorRef.current, removed]);
+        });
     },
-    [saveMajor, arcanaMajorRef],
+    [saveMajor, arcanaMajorRef, undoToast],
   );
 
   const handleMajorMarksChange = useCallback(

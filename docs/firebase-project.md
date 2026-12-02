@@ -47,7 +47,7 @@ A Pub/Sub-triggered Function (the budget kill switch) needs these the first time
 
 ## 5. Budget and kill switch
 
-https://console.cloud.google.com/billing/budgets → Create budget: scope the one project, $5, thresholds 50/90/100% of **actual** cost, and under Manage notifications connect the `budget-alerts` topic in that project (the first Functions deploy creates it; without Pub/Sub Editor on the deploy account it fails with "Unexpected error creating Pub/Sub topic"). The app's README has "If the site was shut off for going over budget".
+https://console.cloud.google.com/billing/budgets → Create budget: scope the one project, $5, thresholds 50/90/100% of **actual** cost, and under Manage notifications connect the `budget-alerts` topic in that project (the first Functions deploy creates it; without Pub/Sub Editor on the deploy account it fails with "Unexpected error creating Pub/Sub topic"). What to do when the kill switch fires is in [budget-shutoff.md](budget-shutoff.md).
 
 ## 6. App Check
 
@@ -55,7 +55,13 @@ https://console.cloud.google.com/billing/budgets → Create budget: scope the on
 2. https://console.cloud.google.com/security/recaptcha?project=PROJECT → Create key: Web, no checkbox challenge, domains: every custom domain plus `PROJECT.web.app` and `PROJECT.firebaseapp.com`. Copy its ID (starts `6L`).
 3. https://console.firebase.google.com/project/PROJECT/appcheck/apps → the web app → reCAPTCHA Enterprise → paste the key → Save. Don't enforce yet.
 4. Store it as `APP_APPCHECK_SITE_KEY` (step 2).
-5. After a week or two of real traffic, check Firestore's verified share on the App Check page and enforce, as the stonetop item in AGENTS.md "Planned work" describes.
+5. After a week or two of real traffic, check Firestore's verified share on the App Check page (App Check → APIs → Cloud Firestore) and enforce, as the stonetop item in AGENTS.md "Planned work" describes. Enforcing blocks every request without a token. Tabs still open on a build from before App Check stop saving until they refresh, and so does anything else that talks to Firestore as a browser. The admin scripts use the Admin SDK and are not affected.
+
+Each app's App Check state (off, monitoring or enforced) is in the table at the end of this file. Update it when you change it.
+
+### Running the dev server against production
+
+Once App Check is enforced, `npm run dev` against production data needs a debug token. In the Firebase console, go to App Check → Apps → your web app → ⋮ → Manage debug tokens → Add debug token. Put it in the app's `.env` as `VITE_APPCHECK_DEBUG_TOKEN`. Only the dev server reads it, and a build never does. Anyone with the token can pass App Check, so keep it out of git, and revoke it in the same dialog if it leaks. Without `VITE_APPCHECK_SITE_KEY`, App Check does not start at all.
 
 ## 7. First deploy
 
@@ -65,11 +71,11 @@ Actions → **Deploy &lt;app&gt;** → Run workflow on `dev` (or release). A ste
 
 Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? not checked.
 
-| Step                      | delta-green | stonetop   | bfrpg      | knave      |
-| ------------------------- | ----------- | ---------- | ---------- | ---------- |
-| 2 Secrets                 | ✓           | ✓          | ✓          | ✓          |
-| 3 Deploy account roles    | ✓           | ✓          | ✓          | ✓          |
-| 4 Functions grants, topic | ✓           | ✓          | ✓          | ✓          |
-| 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          |
-| 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓          |
-| 6 App Check               | enforced    | monitoring | monitoring | monitoring |
+| Step                      | delta-green | stonetop   | bfrpg      | knave      | mork-borg |
+| ------------------------- | ----------- | ---------- | ---------- | ---------- | --------- |
+| 2 Secrets                 | ✓           | ✓          | ✓          | ✓          | ✓         |
+| 3 Deploy account roles    | ✓           | ✓          | ✓          | ✓          | ✓         |
+| 4 Functions grants, topic | ✓           | ✓          | ✓          | ✓          | ✓         |
+| 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          | ✓         |
+| 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓          | ✓         |
+| 6 App Check               | enforced    | monitoring | monitoring | monitoring | ✗         |

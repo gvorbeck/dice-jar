@@ -10,7 +10,9 @@ import { vi } from 'vitest';
 // addToastSpy records every (message, variant) so error-toast paths stay testable.
 export const addToastSpy = vi.fn();
 
-const value = { addToast: addToastSpy };
+export const dismissToastSpy = vi.fn();
+
+const value = { addToast: addToastSpy, dismissToast: dismissToastSpy };
 
 export const toastModuleMock = () => ({
   useToast: () => value,

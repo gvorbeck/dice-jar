@@ -4,11 +4,24 @@ import {
   FieldPath,
   connectFirestoreEmulator,
   deleteField,
+  doc,
+  getDoc,
   initializeFirestore,
+  limit,
+  onSnapshot,
+  orderBy,
   persistentLocalCache,
   persistentMultipleTabManager,
+  query,
+  runTransaction,
+  setDoc,
+  updateDoc,
+  type CollectionReference,
+  type DocumentData,
+  type DocumentReference,
+  type DocumentSnapshot,
 } from 'firebase/firestore';
-import { REMOVED, type Change } from '@dice-jar/diff';
+import { REMOVED, diffPaths, trackSaves, type Change } from '@dice-jar/diff';
 
 // Config field -> the Vite env var it reads (see the app's .env.example). Fail loud at startup rather than as opaque Firestore errors.
 const envVars = {
@@ -33,10 +46,11 @@ export function initFirestore(env: Env) {
   if (missing.length) throw new Error(`Missing Firebase env vars: ${missing.join(', ')}. See .env.example.`);
   const app = initializeApp(Object.fromEntries(Object.entries(envVars).map(([k, v]) => [k, env[v]])));
 
-  const emulator = env.VITE_FIRESTORE_EMULATOR; // "host:port"
-  const siteKey = env.VITE_APPCHECK_SITE_KEY;
+  const emulator = env['VITE_FIRESTORE_EMULATOR']; // "host:port"
+  const siteKey = env['VITE_APPCHECK_SITE_KEY'];
   // Dev only (never in a build): a debug token registered in the console lets localhost pass App Check against production.
-  if (env.DEV && env.VITE_APPCHECK_DEBUG_TOKEN) Object.assign(globalThis, { FIREBASE_APPCHECK_DEBUG_TOKEN: env.VITE_APPCHECK_DEBUG_TOKEN });
+  if (env['DEV'] && env['VITE_APPCHECK_DEBUG_TOKEN'])
+    Object.assign(globalThis, { FIREBASE_APPCHECK_DEBUG_TOKEN: env['VITE_APPCHECK_DEBUG_TOKEN'] });
   if (siteKey && !emulator)
     initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(String(siteKey)), isTokenAutoRefreshEnabled: true });
 
@@ -55,3 +69,98 @@ export const updatePairs = (changes: Change[], prefix: string[] = []) =>
     unknown,
     ...unknown[],
   ];
+
+/** Creates the document at `ref`; rejects with Error('taken') when there is one already. */
+export const createOnce = (ref: DocumentReference, data: DocumentData) =>
+  runTransaction(ref.firestore, async (tx) => {
+    if ((await tx.get(ref)).exists()) throw new Error('taken');
+    tx.set(ref, data);
+  });
+
+/**
+ * Live view of one document. Offline, one this browser never opened is "missing" only because the cache is empty, so that is not
+ * reported until the server confirms it. A snapshot that only says the server caught up is not reported either.
+ */
+export const watchDoc = (ref: DocumentReference, ok: (snap: DocumentSnapshot) => void, bad: (e: Error) => void) => {
+  let last: string | undefined; // the data last reported, '' for a missing document
+  return onSnapshot(
+    ref,
+    { includeMetadataChanges: true },
+    (snap) => {
+      if (!snap.exists() && snap.metadata.fromCache && !last) return;
+      const now = snap.exists() ? JSON.stringify(snap.data()) : '';
+      if (now === last) return;
+      last = now;
+      ok(snap);
+    },
+    bad,
+  );
+};
+
+/** Live view of the 50 newest documents (by `createdAt`), newest first; one still being sent counts as created now. */
+export const watchNewest = <T>(
+  col: CollectionReference,
+  read: (id: string, data: DocumentData) => T,
+  ok: (list: T[]) => void,
+  bad: (e: Error) => void,
+) =>
+  onSnapshot(
+    query(col, orderBy('createdAt', 'desc'), limit(50)),
+    (snap) => ok(snap.docs.map((d) => read(d.id, d.data({ serverTimestamps: 'estimate' })))),
+    bad,
+  );
+
+/** The stored sheet doesn't match the shape the app reads, so reloading won't help. */
+export class DamagedSheet extends Error {}
+
+interface SheetStore<T> {
+  /** A game's characters, and one of them. The app owns every path. */
+  collection: (gameId: string) => CollectionReference;
+  ref: (gameId: string, id: string) => DocumentReference;
+  /** Throws for data that is not a sheet. */
+  parse: (raw: unknown) => T;
+  /** Fields copied beside the sheet for the game page's list, so it never has to parse a whole sheet. */
+  summary: (sheet: T) => DocumentData;
+}
+
+/**
+ * Creates, loads and saves the sheets a game keeps as `{ ...summary, character, createdAt, updatedAt }`, one document each.
+ * shortcut: an open sheet doesn't show what another device saved until it is reloaded; add a snapshot listener that merges remote
+ * changes into the open sheet (see mergeRemote in @dice-jar/diff) when a table plays one character from two devices.
+ */
+export function sheetStore<T>({ collection, ref, parse, summary }: SheetStore<T>) {
+  const saves = trackSaves();
+  const slot = (g: string, id: string) => `${g}/${id}`;
+  return {
+    // shortcut: the write is not awaited (the promise only settles once the server acknowledges it, which never happens offline). The character
+    // page reads it back from the local cache; a write the rules reject shows up there as "no such character". Add a toast if that proves confusing.
+    create: (g: string, sheet: T) => {
+      const created = doc(collection(g));
+      const now = Date.now();
+      setDoc(created, { ...summary(sheet), character: sheet, createdAt: now, updatedAt: now }).catch(console.error);
+      return created.id;
+    },
+    /** Sends only the leaves this tab changed. */
+    save: (g: string, id: string, sheet: T) => {
+      const leaves = diffPaths(saves.base(slot(g, id)), sheet);
+      const pairs = [
+        ...(leaves.length ? updatePairs(leaves, ['character']) : []),
+        ...Object.entries({ ...summary(sheet), updatedAt: Date.now() }).flat(),
+      ] as [string, unknown, ...unknown[]];
+      return saves.send(slot(g, id), sheet, () => updateDoc(ref(g, id), ...pairs));
+    },
+    /** One read, not a subscription: the open page is the source of truth while editing, so a snapshot echo can't clobber typing. */
+    load: async (g: string, id: string): Promise<T | null> => {
+      const snap = await getDoc(ref(g, id));
+      if (!snap.exists()) return null;
+      let sheet: T;
+      try {
+        sheet = parse(snap.data()['character']);
+      } catch {
+        throw new DamagedSheet();
+      }
+      saves.read(slot(g, id), sheet);
+      return sheet;
+    },
+  };
+}

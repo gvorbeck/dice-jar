@@ -119,6 +119,9 @@
   .notification-body[data-dismissible] {
     padding-right: calc(var(--space) * 12);
   }
+  .notification-action {
+    margin-top: calc(var(--space) * 2);
+  }
   .notification-body .typography[data-variant='h6'] {
     margin-bottom: calc(var(--space) * 2);
     font-weight: 600;

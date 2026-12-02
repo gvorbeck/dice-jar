@@ -2,8 +2,8 @@ import { FieldPath, arrayRemove, arrayUnion, doc, getDoc, onSnapshot, setDoc, wr
 import { characterFrom, newCharacter, parseCharacter, type Character } from '@/model/character';
 import { advanceSkills, parseLive, type Live } from '@/model/live';
 import { professionOf } from '@/rules';
-import { REMOVED, at, diffPaths, setDelta, type Change } from '@dice-jar/diff';
-import { updatePairs } from '@dice-jar/firebase';
+import { REMOVED, at, diffPaths, setDelta, trackSaves, type Change } from '@dice-jar/diff';
+import { DamagedSheet, updatePairs } from '@dice-jar/firebase';
 import { db } from './firebase';
 import { agentRef, agentsCol } from './games';
 
@@ -35,15 +35,8 @@ export function readImport(raw: unknown): { c: Character; live: Live | null }[] 
   return found;
 }
 
-/**
- * What this tab last read or wrote, per agent field. Saves send only the leaves that differ from it, so a second
- * device changing other fields isn't overwritten (the same field still goes to whoever writes last). It moves
- * forward when a write is sent, so a value put back before the server answers is still sent; a rejected write
- * moves it back, so its changes go out again with the next diff.
- */
-const known = new Map<string, unknown>();
-// Which send `known` stands for (0 = what was loaded), so overlapping rejections only ever move it back to an older base.
-const sends = new Map<string, { n: number; at: number }>();
+/** What this tab last read or wrote, per agent field. */
+const saves = trackSaves();
 const slot = (g: string, a: string, field: string) => `${g}/${a}/${field}`;
 
 // Arrays in `live` that other writers also add to (the Discord bot checks failed skills): saved and merged as additions and removals, not replaced.
@@ -52,7 +45,7 @@ type Pairs = (string | FieldPath | unknown)[];
 
 function saveField(g: string, a: string, field: 'character' | 'live', value: unknown, extra: Record<string, unknown> = {}) {
   const k = slot(g, a, field);
-  const before = known.get(k);
+  const before = saves.base(k);
   // shortcut: with no live sheet on the server yet, the first one is written whole, so if the Discord bot or another device writes
   // one in the same second, the last write wins (watchLive merges any that arrive first). A transaction would close it, but not offline.
   const leaves = diffPaths(before, value); // one whole-value leaf when `before` is missing or null
@@ -74,20 +67,7 @@ function saveField(g: string, a: string, field: 'character' | 'live', value: unk
   };
   if (removals.length) update(removals);
   update([...main, 'updatedAt', Date.now(), ...Object.entries(extra).flat()]);
-  const s = sends.get(k) ?? { n: 0, at: 0 };
-  sends.set(k, s);
-  const baseAt = s.at;
-  s.at = ++s.n;
-  known.set(k, value);
-  return batch.commit().catch((e) => {
-    // A newer write may already have moved `known` on; this one's changes must go out again either way, so go back to its base unless an older rejection already went further back.
-    // `known` was replaced since (a reload, or someone else's save arrived): the diff to the next save is against that, which already resends this one's changes.
-    if (sends.get(k) === s && baseAt < s.at) {
-      known.set(k, before);
-      s.at = baseAt;
-    }
-    throw e;
-  });
+  return saves.send(k, value, () => batch.commit());
 }
 
 /**
@@ -102,7 +82,7 @@ export function watchLive(g: string, a: string, onRemote: (remote: Live, base: L
   return onSnapshot(
     agentRef(g, a),
     (snap) => {
-      const base = known.get(k) as Live | null | undefined;
+      const base = saves.base(k) as Live | null | undefined;
       if (snap.metadata.hasPendingWrites || !snap.exists() || base === undefined) return; // not loaded yet
       let remote: Live;
       try {
@@ -111,8 +91,7 @@ export function watchLive(g: string, a: string, onRemote: (remote: Live, base: L
         return;
       } // missing or unreadable: keep what's on screen
       if (base && !diffPaths(base, remote).length) return; // nothing new (key order doesn't matter)
-      known.set(k, remote);
-      sends.delete(k);
+      saves.read(k, remote);
       onRemote(remote, base);
     },
     () => {},
@@ -122,9 +101,6 @@ export function watchLive(g: string, a: string, onRemote: (remote: Live, base: L
 export const saveCharacter = (g: string, a: string, c: Character) => saveField(g, a, 'character', c, summary(c));
 export const saveLive = (g: string, a: string, live: Live) => saveField(g, a, 'live', live);
 
-/** The stored agent doesn't match the sheet's shape, so reloading won't help. */
-export class DamagedAgent extends Error {}
-
 /** One read, not a subscription: the open page is the source of truth while editing, so a snapshot echo can't clobber typing. */
 export const loadAgent = async (g: string, a: string): Promise<{ c: Character; live: Live | null } | null> => {
   const snap = await getDoc(agentRef(g, a));
@@ -132,14 +108,13 @@ export const loadAgent = async (g: string, a: string): Promise<{ c: Character; l
   const d = snap.data();
   let c: Character, live: Live | null;
   try {
-    c = parseCharacter(d.character);
-    live = d.live ? parseLive(d.live) : null;
+    c = parseCharacter(d['character']);
+    live = d['live'] ? parseLive(d['live']) : null;
   } catch {
-    throw new DamagedAgent();
+    throw new DamagedSheet();
   }
-  for (const field of ['character', 'live']) sends.delete(slot(g, a, field));
-  known.set(slot(g, a, 'character'), c);
-  known.set(slot(g, a, 'live'), live);
+  saves.read(slot(g, a, 'character'), c);
+  saves.read(slot(g, a, 'live'), live);
   return { c, live };
 };
 
@@ -154,7 +129,7 @@ export async function advanceAll(g: string, ids: string[]) {
     ids.map(async (id) => {
       try {
         const a = await loadAgent(g, id).catch((e) => {
-          if (e instanceof DamagedAgent) return null;
+          if (e instanceof DamagedSheet) return null;
           throw e;
         });
         if (!a?.live?.checked.length) return;

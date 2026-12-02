@@ -181,7 +181,7 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
   // same element rather than relying on events bubbling up to the SVG.
   const handleNodePointerDown = useCallback(
     (e: React.PointerEvent<SVGGElement>) => {
-      const id = e.currentTarget.dataset.id;
+      const id = e.currentTarget.dataset['id'];
       const node = id ? nodeById.get(id) : undefined;
       if (!id || !node) return;
       // Claim the gesture so the background doesn't also start panning.

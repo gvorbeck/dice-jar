@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
 /** Fails with the list of accessibility violations (axe) on whatever the page shows now. */
 export const expectAccessible = async (page: Page) => {
@@ -27,3 +27,10 @@ export const serveAlerts = (context: BrowserContext, alerts: object[] = []) =>
   context.route('https://dicejar.games/alerts.json', (r) =>
     r.fulfill({ json: { alerts }, headers: { 'access-control-allow-origin': '*' } }),
   );
+
+/** A page in a new browser context: its own offline cache, so it only sees what reached the server. Close it with `await page.context().close()` when the test is done. */
+export const freshPage = async (browser: Browser) => {
+  const context = await browser.newContext();
+  await serveAlerts(context);
+  return context.newPage();
+};

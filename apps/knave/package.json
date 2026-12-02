@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:local": "firebase emulators:exec --only firestore --ui --project demo-knave 'vite --mode emulator --open'",
     "build": "tsc --noEmit && vite build && npm --prefix functions run build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -32,7 +33,6 @@
     "@dice-jar/browser": "*",
     "@dice-jar/cn": "*",
     "@dice-jar/dice": "*",
-    "@dice-jar/diff": "*",
     "@dice-jar/e2e-helpers": "*",
     "@dice-jar/firebase": "*",
     "@dice-jar/game-id": "*",

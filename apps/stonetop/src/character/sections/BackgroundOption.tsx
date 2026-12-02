@@ -30,7 +30,7 @@ const BoundedCheckboxList = ({ choices, level, disabled, selected, onSave }: Bou
       choices.items.map((c) => ({
         id: c.value,
         label: c.label,
-        disabled: disabled || c.locked,
+        disabled: Boolean(disabled || c.locked),
       })),
     [choices.items, disabled],
   );

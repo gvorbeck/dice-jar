@@ -70,7 +70,8 @@ code {
 .warn {
   color: var(--warn);
 }
-.sr-only {
+.sr-only,
+.toast-announcer {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -587,6 +588,49 @@ ul.callout {
 .items li > :first-child,
 .characters li > :first-child {
   flex: 1 1 12rem;
+}
+
+/* Toasts: an Undo after removing gear */
+.toast-region {
+  position: fixed;
+  right: var(--gap);
+  bottom: var(--gap);
+  z-index: 20; /* above the dialog overlay */
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: min(24rem, calc(100vw - 2 * var(--gap)));
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: 0.5rem 0.75rem;
+  background: var(--paper);
+  border: var(--border) solid var(--ink);
+  box-shadow: var(--lift);
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toast-in 0.18s ease-out;
+  }
+  .toast-exiting {
+    animation: toast-out 0.2s ease-in forwards;
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+  }
 }
 
 /* Tables */

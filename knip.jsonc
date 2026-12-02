@@ -3,6 +3,7 @@
   // One entry per app, added when it comes in, e.g. "apps/delta-green": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] }.
   // An app's functions/ is not an npm workspace, so it gets its own entry: "apps/<app>/functions": { "entry": [..., "src/**/*.test.ts"] }.
   // The test glob is needed: the app's vitest runs those tests, but knip can't see that from inside functions/.
+  "ignoreUnresolved": ["\\$ENTRY"], // the deploy workflow's shell variable, which knip reads as a file
   "workspaces": {
     ".": {},
     "apps/dice-jar": { "entry": ["e2e/*.spec.ts"] },
@@ -11,6 +12,8 @@
     "apps/bfrpg": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "scripts/*.ts", "src/data/sample*.ts", "vitest.rules.config.ts"] },
     "apps/knave": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
     "apps/knave/functions": { "entry": ["src/**/*.test.ts"] },
+    "apps/mork-borg": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
+    "apps/mork-borg/functions": { "entry": ["src/**/*.test.ts"] },
     "apps/stonetop/functions": { "entry": ["src/**/*.test.ts"] },
     "apps/bfrpg/functions": { "entry": ["src/**/*.test.ts"] },
     "apps/delta-green/functions": {

@@ -27,7 +27,7 @@ import type { Character, LoggedRoll } from '@/model';
 
 type Raw = Record<string, unknown>;
 
-export const isMoved = (game: Raw | undefined) => game?.schemaVersion === 2;
+export const isMoved = (game: Raw | undefined) => game?.['schemaVersion'] === 2;
 
 const charactersCol = (gameId: string) => collection(db, GAMES_COLLECTION, gameId, 'characters');
 const rollsCol = (gameId: string) => collection(db, GAMES_COLLECTION, gameId, 'rolls');
@@ -46,7 +46,7 @@ const cachedDocs = async (col: ReturnType<typeof collection>): Promise<Stored[]>
 
 const isNotFound = (error: unknown) => (error as { code?: string } | null)?.code === 'not-found';
 
-const nextOrder = (items: Stored[]) => Math.max(-1, ...items.map((i) => Number(i.data.order) || 0)) + 1;
+const nextOrder = (items: Stored[]) => Math.max(-1, ...items.map((i) => Number(i.data['order']) || 0)) + 1;
 
 const readOnce = async (gameId: string): Promise<{ game: Raw; characters: Stored[]; rolls: Stored[] } | undefined> => {
   const [game, characters, rolls] = await Promise.all([
@@ -136,7 +136,7 @@ export const reorderCharacters = async (gameId: string, ids: string[], onRejecte
     const current = await cachedDocs(charactersCol(gameId));
     const named = new Set(ids);
     const known = new Set(current.map((c) => c.id));
-    const rest = [...current].sort((a, b) => Number(a.data.order) - Number(b.data.order)).filter((c) => !named.has(c.id));
+    const rest = [...current].sort((a, b) => Number(a.data['order']) - Number(b.data['order'])).filter((c) => !named.has(c.id));
     const inOrder = [...ids.filter((id) => known.has(id)), ...rest.map((c) => c.id)];
     // Every position is written, not only the ones this tab's copy says moved: skipping any could leave two characters on one place after another device reordered meanwhile.
     const batch = writeBatch(db);
@@ -165,10 +165,10 @@ export const logRoll = async (gameId: string, logged: LoggedRoll, onRejected: (e
   };
   const before = await cachedDocs(rollsCol(gameId));
   const prior = before.find((r) => r.id === roll.id);
-  const order = prior ? Number(prior.data.order) : nextOrder(before);
+  const order = prior ? Number(prior.data['order']) : nextOrder(before);
   // The log is trimmed once the server has accepted the roll, so a refused roll never costs the log its oldest one (offline, the trim waits for the connection).
   const trim = async () => {
-    const all = (await cachedDocs(rollsCol(gameId))).map((r) => ({ id: r.id, createdAt: Number(r.data.createdAt) || 0 }));
+    const all = (await cachedDocs(rollsCol(gameId))).map((r) => ({ id: r.id, createdAt: Number(r.data['createdAt']) || 0 }));
     const oldest = all.sort((a, b) => a.createdAt - b.createdAt).slice(0, Math.max(0, all.length - ROLL_LOG_CAP));
     oldest.forEach((old) => void deleteDoc(rollRef(gameId, old.id)).catch(() => {})); // best effort: the next roll trims what this misses
   };
@@ -179,12 +179,12 @@ export const logRoll = async (gameId: string, logged: LoggedRoll, onRejected: (e
 export const replaceGame = async (gameId: string, backup: Raw): Promise<void> => {
   const gameRef = doc(db, GAMES_COLLECTION, gameId);
   // Read before the party: a restore that lands after this makes the transaction below refuse, so two restores never mix.
-  const before = (await getDoc(gameRef)).data()?.restoreToken;
+  const before = (await getDoc(gameRef)).data()?.['restoreToken'];
   const [characters, rolls] = await Promise.all([storedDocs(charactersCol(gameId)), storedDocs(rollsCol(gameId))]);
   // A backup from before characters had a level has none: give it the level the reader would, which the rules require.
-  const repaired = Array.isArray(backup.characters)
-    ? backup.characters.map((c) => (isPlainObject(c) ? { ...c, level: restoredLevel(c.level) ?? c.level } : c))
-    : backup.characters;
+  const repaired = Array.isArray(backup['characters'])
+    ? backup['characters'].map((c) => (isPlainObject(c) ? { ...c, level: restoredLevel(c['level']) ?? c['level'] } : c))
+    : backup['characters'];
   const result = splitGame({ ...backup, characters: repaired });
   if (!result.ok) throw new UserFacingError(`That backup can't be restored: ${result.problems.join('; ')}`);
   const { split } = result;
@@ -194,7 +194,7 @@ export const replaceGame = async (gameId: string, backup: Raw): Promise<void> =>
   // Marks this restore as the latest, so the clean-up below never deletes what a later restore wrote.
   const token = generateId();
   await runTransaction(db, async (tx) => {
-    if ((await tx.get(gameRef)).data()?.restoreToken !== before) {
+    if ((await tx.get(gameRef)).data()?.['restoreToken'] !== before) {
       throw new UserFacingError('Someone else restored this game while this was running. Nothing was changed; try again.');
     }
     tx.set(gameRef, { ...split.game, restoreToken: token });
@@ -216,7 +216,7 @@ export const replaceGame = async (gameId: string, backup: Raw): Promise<void> =>
   await Promise.all(
     strays.map((ref) =>
       runTransaction(db, async (tx) => {
-        if ((await tx.get(gameRef)).data()?.restoreToken === token) tx.delete(ref);
+        if ((await tx.get(gameRef)).data()?.['restoreToken'] === token) tx.delete(ref);
       }),
     ),
   );

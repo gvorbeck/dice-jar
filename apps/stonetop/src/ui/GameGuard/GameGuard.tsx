@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useTitle } from '@dice-jar/browser';
+import { useSlow, useTitle } from '@dice-jar/browser';
 import { Heading, Text, Button, Spinner } from '@/ui';
 import type { GameSession } from '@/model';
 
@@ -20,6 +20,14 @@ const PageTitle = ({ title }: { title: string }) => {
   return null;
 };
 
+// Mounted only while loading, so the wait is counted from then.
+const StillTrying = () =>
+  useSlow('') && (
+    <Text color="muted" role="alert">
+      Still trying to reach the game. Check your connection.
+    </Text>
+  );
+
 export const GameGuard = ({
   loading,
   error,
@@ -34,6 +42,7 @@ export const GameGuard = ({
     return (
       <main className="game-guard-centered" aria-live="polite" aria-busy={true}>
         <Spinner label={loadingText} />
+        <StillTrying />
       </main>
     );
   }

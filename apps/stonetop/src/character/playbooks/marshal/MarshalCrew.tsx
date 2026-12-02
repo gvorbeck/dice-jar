@@ -339,7 +339,7 @@ export const MarshalCrew = ({ data, prosperity, onSave }: MarshalCrewProps) => {
 
   const handleTagCustomChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      const i = Number(e.currentTarget.dataset.index);
+      const i = Number(e.currentTarget.dataset['index']);
       const val = e.currentTarget.value;
       const next = [...tagsCustomRef.current];
       next[i] = val;

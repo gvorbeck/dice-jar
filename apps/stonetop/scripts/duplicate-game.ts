@@ -9,7 +9,7 @@ if (!sourceId) {
   process.exit(1);
 }
 
-const credentialsEnv = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+const credentialsEnv = process.env['GOOGLE_APPLICATION_CREDENTIALS'];
 if (!credentialsEnv) {
   console.error('Set GOOGLE_APPLICATION_CREDENTIALS to the path of your Firebase service account JSON.');
   process.exit(1);
@@ -39,7 +39,7 @@ const duplicate = async () => {
   const destRef = process.argv[3] ? db.collection('games').doc(process.argv[3]) : db.collection('games').doc();
 
   // Characters and rolls of a moved game live in subcollections that a document copy would leave behind.
-  if (data.schemaVersion === 2) {
+  if (data['schemaVersion'] === 2) {
     console.error('This game has moved to subcollections; duplicating only its document would give a game with no characters.');
     process.exit(1);
   }

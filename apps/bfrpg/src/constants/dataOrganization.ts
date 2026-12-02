@@ -2,9 +2,9 @@
  * Data Organization & Categorization Constants
  * Configuration for sorting, grouping, and categorizing application data
  */
-import type { IndividualTreasureType, LairTreasureType, UnguardedTreasureLevel } from '@/types';
-import { CURRENCY_UI_CONFIG } from './uiDesignSystem';
-import type { TreasureTypeConfig, CoinConfig } from '@/types';
+import type { IndividualTreasureType, LairTreasureType, UnguardedTreasureLevel } from '../types/index.ts';
+import { CURRENCY_UI_CONFIG } from './uiDesignSystem.ts';
+import type { TreasureTypeConfig, CoinConfig } from '../types/index.ts';
 
 // Treasure Generation Configuration
 

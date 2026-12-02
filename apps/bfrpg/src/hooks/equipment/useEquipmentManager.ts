@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { useLatest, useUndoToast, useUndoableRemove } from '@dice-jar/browser';
 import type { Equipment, Character } from '@/types';
 import {
   cleanEquipmentArray,
@@ -52,30 +53,49 @@ function useEquipmentManagerCore(character: Character | undefined, onEquipmentCh
     [cleanedEquipment, onEquipmentChange, character],
   );
 
+  // Undo works on the equipment as it is when pressed, so changes made since are kept.
+  const latestEquipment = useLatest(character?.equipment);
+  const undoToast = useUndoToast();
+  const removeWithUndo = useUndoableRemove();
+
   const removeEquipmentFromInventory = useCallback(
     (index: number) => {
       if (!onEquipmentChange || !character) return;
 
       // The index is into character.equipment, like update and toggle: cleanedEquipment drops empty items and shifts it.
-      const updatedEquipment = [...character.equipment];
-      const item = updatedEquipment[index];
+      const item = character.equipment[index];
 
       if (!item) return;
 
       if (item.amount > 1) {
         // Decrease amount by 1
+        const updatedEquipment = [...character.equipment];
         updatedEquipment[index] = {
           ...item,
           amount: item.amount - 1,
         };
-      } else {
-        // Remove item completely if amount is 1 or less
-        updatedEquipment.splice(index, 1);
+        onEquipmentChange(updatedEquipment);
+        // Undo gives the one unit back, wherever the row is now; a row removed since comes back as one unit.
+        undoToast(`Removed 1 ${item.name}`, () => {
+          const current = [...(latestEquipment.current ?? [])];
+          const at = current.findIndex((e) => e.name === item.name);
+          const found = current[at];
+          if (found) current[at] = { ...found, amount: found.amount + 1 };
+          else current.push({ ...item, amount: 1 });
+          onEquipmentChange(current);
+        });
+        return;
       }
 
-      onEquipmentChange(updatedEquipment);
+      // Remove item completely if amount is 1 or less
+      removeWithUndo({
+        label: item.name,
+        index,
+        item,
+        update: (change) => onEquipmentChange(change(latestEquipment.current ?? [])),
+      });
     },
-    [onEquipmentChange, character],
+    [onEquipmentChange, character, undoToast, removeWithUndo, latestEquipment],
   );
 
   const updateEquipmentInInventory = useCallback(

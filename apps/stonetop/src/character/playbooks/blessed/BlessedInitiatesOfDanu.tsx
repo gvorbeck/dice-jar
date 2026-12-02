@@ -149,7 +149,7 @@ const InitiateSection = memo(
     const handleHpWheel = useCallback((e: React.WheelEvent<HTMLInputElement>) => e.currentTarget.blur(), []);
 
     const handlePickChange = useCallback(
-      (e: React.ChangeEvent<HTMLInputElement>) => onPickChange(e.currentTarget.dataset.lineKey!, e.currentTarget.value),
+      (e: React.ChangeEvent<HTMLInputElement>) => onPickChange(e.currentTarget.dataset['lineKey']!, e.currentTarget.value),
       [onPickChange],
     );
 

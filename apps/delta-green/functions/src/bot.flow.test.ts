@@ -118,7 +118,7 @@ const press = (custom_id: string, user = DANIEL, permissions = '0') =>
     type: number;
     data: { content: string; flags?: number; components?: { components: { custom_id: string }[] }[] };
   }>;
-const live = () => store.get('games/g/agents/A1')!.live as { san: number; wp: number; bonds: number[] };
+const live = () => store.get('games/g/agents/A1')!['live'] as { san: number; wp: number; bonds: number[] };
 const rolls = () => [...store.entries()].filter(([k]) => k.startsWith('games/g/rolls/')).map(([, v]) => v);
 
 beforeEach(() => {
@@ -162,7 +162,7 @@ describe('/dg san projection buttons', () => {
     expect(first.data.components?.[0]?.components.map((b) => b.custom_id)).toEqual(['san:bond:A1:0:0']);
     const again = await press('san:project:A1:0'); // a double click shows the same roll, never a new one
     expect(again.data.content).toContain('Rolled **3**');
-    expect(store.get('discordPending/A1')!.n).toBe(3);
+    expect(store.get('discordPending/A1')!['n']).toBe(3);
 
     const done = await press('san:bond:A1:0:0');
     expect(done.data.content).toContain('loses **3** SAN');
@@ -171,7 +171,7 @@ describe('/dg san projection buttons', () => {
   });
 
   it('a projection that would leave 0 WP spends it and the loss stands', async () => {
-    store.get('games/g/agents/A1')!.live = { ...live(), wp: 2 };
+    store.get('games/g/agents/A1')!['live'] = { ...live(), wp: 2 };
     const r = await press('san:project:A1:0');
     expect(r.data.content).toContain('none is left: the loss stands');
     expect(live()).toMatchObject({ san: 44, wp: 0, bonds: [10] });
@@ -288,7 +288,7 @@ describe('/dg san projection buttons', () => {
     const [test, loss] = rolls();
     expect(test).toMatchObject({ label: 'SAN (loss)', answered: true }); // not posted on its own
     expect(loss).toMatchObject({ kind: 'loss', testLine: expect.stringContaining('SAN \\(loss\\)') });
-    expect(loss?.answered).toBeUndefined();
+    expect(loss?.['answered']).toBeUndefined();
   });
 
   const rollSkill = (key: string) =>
@@ -306,17 +306,17 @@ describe('/dg san projection buttons', () => {
   it('/dg roll ticks a failed skill for improvement', async () => {
     store.set('discordGuilds/G', { gameId: 'g' });
     const a = store.get('games/g/agents/A1')!;
-    a.character = { ...(a.character as object), adjust: { Anthropology: 2 } }; // 2%, so the fixed roll of 3 fails
+    a['character'] = { ...(a['character'] as object), adjust: { Anthropology: 2 } }; // 2%, so the fixed roll of 3 fails
     const r = await rollSkill('Anthropology');
     expect(r.data.content).toContain('marked for improvement');
     expect(rolls()).toEqual([expect.objectContaining({ label: 'Anthropology', outcome: 'failure' })]);
-    expect((store.get('games/g/agents/A1')!.live as { checked: string[] }).checked).toEqual(['Anthropology']);
+    expect((store.get('games/g/agents/A1')!['live'] as { checked: string[] }).checked).toEqual(['Anthropology']);
   });
 
   it('/dg roll never ticks Unnatural or a 0% skill (p. 29)', async () => {
     store.set('discordGuilds/G', { gameId: 'g' });
     for (const key of ['Unnatural', 'Anthropology']) expect((await rollSkill(key)).data.content).not.toContain('marked for improvement');
-    expect((store.get('games/g/agents/A1')!.live as { checked: string[] }).checked).toEqual([]);
+    expect((store.get('games/g/agents/A1')!['live'] as { checked: string[] }).checked).toEqual([]);
   });
 });
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { isStaleChunk, reloadForNewBuild } from './index';
+import { isStaleChunk, reloadForNewBuild, reloadOnMissingChunk } from './index';
 
 describe('stale build recovery', () => {
   beforeEach(() => {
@@ -47,4 +47,12 @@ describe('stale build recovery', () => {
     expect(reload).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
   });
+});
+
+it('leaves a missing chunk to show its error when the tab has only just reloaded', () => {
+  reloadOnMissingChunk();
+  window.name = `reloaded-for-new-build=${Date.now()}`;
+  const e = new Event('vite:preloadError', { cancelable: true });
+  window.dispatchEvent(e);
+  expect(e.defaultPrevented).toBe(false);
 });

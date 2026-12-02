@@ -172,7 +172,7 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
   const link = game ? '' : encodeSheet(c, l);
   // The URL is the save file. Debounced and guarded: Safari throws past 100 replaceState calls per 30 s.
   useEffect(() => {
-    if (game) return; // saved to Firestore instead
+    if (!link) return; // in a game: saved to Firestore instead
     const t = setTimeout(() => {
       try {
         history.replaceState(null, '', link);
@@ -181,7 +181,6 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
       }
     }, 300);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `game` only decides whether to skip; `link` is what changes
   }, [link]);
   const set = <K extends keyof Live>(k: K, v: Live[K]) => setL((p) => ({ ...p, [k]: v }));
   const bonds = activeBonds(c);

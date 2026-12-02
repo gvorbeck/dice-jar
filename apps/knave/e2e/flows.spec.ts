@@ -1,5 +1,6 @@
+import { freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
-import { createCharacter, finishCharacter, freshPage, hp, startCharacter } from './helpers';
+import { createCharacter, finishCharacter, hp, startCharacter } from './helpers';
 
 test('a character goes from creation to the roll log', async ({ page }) => {
   const { gameUrl } = await createCharacter(page);
@@ -159,4 +160,15 @@ test('a dead character cannot rest', async ({ page }) => {
   for (let i = 0; i < 11; i++) await page.getByRole('button', { name: 'Increase Wounds' }).click();
   await expect(page.getByText(/this character is dead/)).toBeVisible();
   await expect(rest).toBeDisabled();
+});
+
+test('removed gear can be brought back with Undo', async ({ page }) => {
+  await createCharacter(page);
+  const row = page.getByRole('listitem').filter({ hasText: 'candlestick' });
+  await expect(row).toBeVisible();
+
+  await page.getByRole('button', { name: 'Remove candlestick' }).click();
+  await expect(row).toBeHidden();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(row).toBeVisible();
 });

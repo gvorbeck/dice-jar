@@ -1,6 +1,7 @@
 import { collection, doc, onSnapshot, runTransaction, updateDoc, type FirestoreError } from 'firebase/firestore';
 import { useCallback, useMemo } from 'react';
 import { useSub, type Sub } from '@dice-jar/browser';
+import { watchDoc } from '@dice-jar/firebase';
 import { useLatest } from '@dice-jar/browser';
 import { db } from '@/lib/firebase';
 import { useSaveStatusOptional } from '@/ui/SaveStatus/SaveStatusContext';
@@ -52,7 +53,7 @@ export interface UseGameResult {
 const nameMissingGame = (gameRef: ReturnType<typeof doc>) =>
   runTransaction(db, async (tx) => {
     const snap = await tx.get(gameRef);
-    if (snap.exists() && typeof snap.data().name !== 'string') tx.update(gameRef, { name: '' });
+    if (snap.exists() && typeof snap.data()['name'] !== 'string') tx.update(gameRef, { name: '' });
   }).catch(() => {});
 
 // The line a failed save shows: the one a player can act on if there is one, else the generic one. The debounce hook's toast uses the same strings, so the Toast dedupe collapses the two.
@@ -70,11 +71,11 @@ const stored = (snap: { docs: { id: string; data: () => unknown }[] }): Stored[]
 const subGame: Sub<Record<string, unknown> | null> = (id, ok, bad) => {
   const gameRef = doc(db, GAMES_COLLECTION, id);
   let nameTried = false;
-  return onSnapshot(
+  return watchDoc(
     gameRef,
     (snapshot) => {
       const data = snapshot.exists() ? (snapshot.data() as Record<string, unknown>) : null;
-      if (data?.schemaVersion === 2 && typeof data.name !== 'string' && !nameTried) {
+      if (data?.['schemaVersion'] === 2 && typeof data['name'] !== 'string' && !nameTried) {
         nameTried = true; // once per open: a write the rules refuse is not retried on every snapshot
         nameMissingGame(gameRef);
       }
@@ -246,13 +247,14 @@ export const useGame = (gameId: string): UseGameResult => {
         runTransaction(db, async (tx) => {
           const snap = await tx.get(gameRef);
           if (!snap.exists()) throw new Error('Game not found — it may have been deleted.');
-          const existing = parseSteading(snap.data().steading) ?? {};
+          const existing = parseSteading(snap.data()['steading']) ?? {};
 
           const idArrayFields: Record<string, keyof SteadingData> = STEADING_ID_ARRAY_FIELDS;
           // The write-only sentinel keys (paired to an id-array field above) are consumed via
           // patch[idArrayFields[k]] below and never written under their own name — unlike
           // removedFixedItems, which has no paired incoming array and is a real persisted field.
-          const sentinelKeys = new Set(Object.values(idArrayFields));
+          // restoredFixedItems is write-only too: it is read below, with removedFixedItems.
+          const sentinelKeys = new Set<string>([...Object.values(idArrayFields), 'restoredFixedItems']);
 
           const dotted: Record<string, unknown> = {};
           for (const [k, v] of Object.entries(patch)) {
@@ -279,9 +281,12 @@ export const useGame = (gameId: string): UseGameResult => {
               // Fortifications, and Assets sections each hold their own optimistic copy of this
               // one shared field, so a stale copy's write must not drop another section's
               // concurrent removal (or another client's).
+              // A label in restoredFixedItems (an Undo) is taken back out of the union.
+              // shortcut: a stale tab that still lists the label re-adds it on its next save, upgrade: only if that shows up in practice.
+              const restored = new Set(patch.restoredFixedItems);
               const merged = new Set([...(existing.removedFixedItems ?? []), ...(v as string[])]);
-              dotted[`steading.${k}`] = [...merged];
-            } else if (!(k in idArrayFields) && !sentinelKeys.has(k as keyof SteadingData)) {
+              dotted[`steading.${k}`] = [...merged].filter((label) => !restored.has(label));
+            } else if (!(k in idArrayFields) && !sentinelKeys.has(k)) {
               dotted[`steading.${k}`] = Array.isArray(v) || isPlainObject(v) ? stripUndefined(v) : v;
             }
           }
@@ -322,10 +327,10 @@ export const useGame = (gameId: string): UseGameResult => {
           claimed = false;
           const snap = await tx.get(gameRef);
           if (!snap.exists()) throw new Error('Game not found — it may have been deleted.');
-          const locks = snap.data().notesLocks;
+          const locks = snap.data()['notesLocks'];
           const lock = isPlainObject(locks) ? locks[key] : undefined;
           const heldByOther =
-            isPlainObject(lock) && lock.clientId !== NOTES_CLIENT_ID && isNumber(lock.at) && Date.now() - lock.at < NOTES_STALE_MS;
+            isPlainObject(lock) && lock['clientId'] !== NOTES_CLIENT_ID && isNumber(lock['at']) && Date.now() - lock['at'] < NOTES_STALE_MS;
           if (heldByOther) return;
           tx.update(gameRef, { [`notesLocks.${key}`]: { clientId: NOTES_CLIENT_ID, at: Date.now() } });
           claimed = true;
@@ -343,10 +348,10 @@ export const useGame = (gameId: string): UseGameResult => {
       await runTransaction(db, async (tx) => {
         const snap = await tx.get(gameRef);
         if (!snap.exists()) return;
-        const locks = snap.data().notesLocks;
+        const locks = snap.data()['notesLocks'];
         const lock = isPlainObject(locks) ? locks[key] : undefined;
         // Only re-stamp our own lock — never extend (or recreate) one another tab has since taken.
-        if (!isPlainObject(lock) || lock.clientId !== NOTES_CLIENT_ID) return;
+        if (!isPlainObject(lock) || lock['clientId'] !== NOTES_CLIENT_ID) return;
         tx.update(gameRef, { [`notesLocks.${key}.at`]: Date.now() });
       });
     },
@@ -362,9 +367,9 @@ export const useGame = (gameId: string): UseGameResult => {
         runTransaction(db, async (tx) => {
           const snap = await tx.get(gameRef);
           if (!snap.exists()) throw new Error('Game not found — it may have been deleted.');
-          const locks = snap.data().notesLocks;
+          const locks = snap.data()['notesLocks'];
           const lock = isPlainObject(locks) ? locks[key] : undefined;
-          const ours = isPlainObject(lock) && lock.clientId === NOTES_CLIENT_ID;
+          const ours = isPlainObject(lock) && lock['clientId'] === NOTES_CLIENT_ID;
           tx.update(gameRef, {
             [`notes.${key}`]: html,
             ...(ours ? { [`notesLocks.${key}`]: null } : {}),

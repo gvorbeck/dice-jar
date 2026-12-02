@@ -3,8 +3,8 @@ import { getFirestore } from 'firebase-admin/firestore';
 import * as path from 'path';
 import * as fs from 'fs';
 
-const serviceKeyPath = path.resolve(process.env.GOOGLE_APPLICATION_CREDENTIALS ?? '');
-if (!process.env.GOOGLE_APPLICATION_CREDENTIALS || !fs.existsSync(serviceKeyPath)) {
+const serviceKeyPath = path.resolve(process.env['GOOGLE_APPLICATION_CREDENTIALS'] ?? '');
+if (!process.env['GOOGLE_APPLICATION_CREDENTIALS'] || !fs.existsSync(serviceKeyPath)) {
   console.error('Set GOOGLE_APPLICATION_CREDENTIALS to the path of your Firebase service account JSON.');
   process.exit(1);
 }
@@ -37,20 +37,20 @@ const inspect = async () => {
     console.log(`  ${k}: ${t}`);
   }
 
-  const steading = data.steading as Record<string, unknown> | undefined;
+  const steading = data['steading'] as Record<string, unknown> | undefined;
   if (steading && typeof steading === 'object') {
     console.log('\n=== steading KEYS ===');
     for (const [k, v] of Object.entries(steading)) {
       const t = Array.isArray(v) ? `array(${(v as unknown[]).length})` : typeof v;
       console.log(`  steading.${k}: ${t}`);
     }
-    if (Array.isArray(steading.residents)) {
+    if (Array.isArray(steading['residents'])) {
       console.log('\n=== steading.residents ===');
-      console.log(JSON.stringify(steading.residents, null, 2));
+      console.log(JSON.stringify(steading['residents'], null, 2));
     }
-    if (Array.isArray(steading.neighbors)) {
+    if (Array.isArray(steading['neighbors'])) {
       console.log('\n=== steading.neighbors ===');
-      console.log(JSON.stringify(steading.neighbors, null, 2));
+      console.log(JSON.stringify(steading['neighbors'], null, 2));
     }
   } else {
     console.log('\n  (no steading key found — checking top-level for NPC-like fields)');

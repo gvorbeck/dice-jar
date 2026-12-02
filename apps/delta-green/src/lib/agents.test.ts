@@ -230,7 +230,7 @@ describe('advanceAll ends the session for every agent (p. 28)', () => {
     expect(gains).toEqual({ b1: [['Alertness', expect.any(Number)]] });
     expect(failed).toEqual([]);
     expect(writes.updates).toEqual([
-      [{ 'live.checked': { remove: ['Alertness'] } }, { 'live.advance.Alertness': gains.b1![0]![1], updatedAt: expect.any(Number) }],
+      [{ 'live.checked': { remove: ['Alertness'] } }, { 'live.advance.Alertness': gains['b1']![0]![1], updatedAt: expect.any(Number) }],
     ]);
   });
   it('a failed save is reported for that agent and the others still advance', async () => {

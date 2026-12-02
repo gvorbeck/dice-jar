@@ -2,12 +2,12 @@
  * Equipment utilities - extracted from character.ts for better organization
  */
 
-import type { Character, Equipment, EquipmentPack, PackApplicationResult, RestrictionData, RestrictionResult } from '@/types';
-import { allClasses } from '@/data';
-import { convertToGoldFromAbbreviation, formatCurrency } from '@/utils/currency';
-import { CURRENCY_TYPES, WEAPON_ID_MAPPING, ARMOR_ID_MAPPING } from '@/constants';
-import equipmentData from '@/data/equipment/equipment.json';
-import equipmentPacks from '@/data/equipment/equipmentPacks.json';
+import type { Character, Equipment, EquipmentPack, PackApplicationResult, RestrictionData, RestrictionResult } from '../types/index.ts';
+import { allClasses } from '../data/index.ts';
+import { convertToGoldFromAbbreviation, formatCurrency } from './currency.ts';
+import { CURRENCY_TYPES, WEAPON_ID_MAPPING, ARMOR_ID_MAPPING } from '../constants/index.ts';
+import equipmentData from '../data/equipment/equipment.json' with { type: 'json' };
+import equipmentPacks from '../data/equipment/equipmentPacks.json' with { type: 'json' };
 
 // ============================================================================
 // CONSTANTS

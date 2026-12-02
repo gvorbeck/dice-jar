@@ -162,3 +162,88 @@ describe('ToastProvider', () => {
     }
   });
 });
+
+const ActionEntry = ({ item, onAction, onPause, onResume }: ToastEntryProps) => (
+  <div>
+    <span data-testid="toast">{item.message}</span>
+    {item.action && (
+      <button onClick={() => onAction(item.id)} onFocus={() => onPause(item.id)} onBlur={() => onResume(item.id)}>
+        {item.action.label}
+      </button>
+    )}
+  </div>
+);
+
+const ActionTrigger = ({ onPress }: { onPress: () => void }) => {
+  const { addToast } = useToast();
+  return <button onClick={() => addToast('Removed torch', 'info', false, { label: 'Undo', onPress })}>Remove</button>;
+};
+
+describe('ToastProvider actions', () => {
+  it('runs the action once and closes the toast', () => {
+    vi.useFakeTimers();
+    try {
+      const onPress = vi.fn();
+      render(
+        <ToastProvider Entry={ActionEntry}>
+          <ActionTrigger onPress={onPress} />
+        </ToastProvider>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+      const undo = screen.getByRole('button', { name: 'Undo' });
+      fireEvent.click(undo);
+      fireEvent.click(undo);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      act(() => void vi.advanceTimersByTime(300));
+      expect(screen.queryByTestId('toast')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows two toasts for the same message, since each undoes something different', () => {
+    render(
+      <ToastProvider Entry={ActionEntry}>
+        <ActionTrigger onPress={vi.fn()} />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(screen.getAllByRole('button', { name: 'Undo' })).toHaveLength(2);
+  });
+
+  it('stays up longer than a plain toast, and not forever', () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <ToastProvider Entry={ActionEntry}>
+          <ActionTrigger onPress={vi.fn()} />
+        </ToastProvider>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+      act(() => void vi.advanceTimersByTime(9000));
+      expect(screen.getByTestId('toast')).toBeTruthy();
+      act(() => void vi.advanceTimersByTime(1500));
+      expect(screen.queryByTestId('toast')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the action up while its button has focus', () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <ToastProvider Entry={ActionEntry}>
+          <ActionTrigger onPress={vi.fn()} />
+        </ToastProvider>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+      fireEvent.focus(screen.getByRole('button', { name: 'Undo' }));
+      act(() => void vi.advanceTimersByTime(30000));
+      expect(screen.getByTestId('toast')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

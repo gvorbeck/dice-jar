@@ -3,7 +3,7 @@
  * Provides demonstration game sessions for contributors and demos
  */
 
-import type { Game } from '@/types';
+import type { Game } from '../types/index.ts';
 
 /**
  * Pre-built sample games showcasing different scenarios

@@ -122,7 +122,7 @@ describe('what the app writes against firestore.rules', () => {
       { id: 'c3', name: 'Cy', playbook: 'fox', level: 4 },
     ];
     await replaceGame('g1', { name: 'Back', createdAt: 1, characters });
-    expect([1, 2, 3].map((n) => firestoreStore.get(`games/g1/characters/c${n}`)!.level)).toEqual([1, 2, 4]);
+    expect([1, 2, 3].map((n) => firestoreStore.get(`games/g1/characters/c${n}`)!['level'])).toEqual([1, 2, 4]);
   });
 
   it('uses the limits the rules state for a character and a roll', () => {
@@ -176,7 +176,7 @@ describe('what the app writes against firestore.rules', () => {
       createdAt: 1,
     };
     await logRoll('g1', roll as LoggedRoll, () => {});
-    const moveName = firestoreStore.get('games/g1/rolls/r8')!.moveName as string;
+    const moveName = firestoreStore.get('games/g1/rolls/r8')!['moveName'] as string;
     expect(moveName).toBe('x'.repeat(ROLL_TEXT_MAX_LENGTH - 1));
     expect(moveName).not.toMatch(/[\uD800-\uDBFF]$/);
   });

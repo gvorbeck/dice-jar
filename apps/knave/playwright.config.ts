@@ -6,23 +6,13 @@ const PORT = 5184; // its own port: delta-green has 5180, and a reused server th
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? 'github' : 'list',
+  forbidOnly: !!process.env['CI'],
+  retries: process.env['CI'] ? 1 : 0,
+  reporter: process.env['CI'] ? 'github' : 'list',
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
   webServer: {
-    command: `npx vite --port ${PORT} --strictPort`,
+    command: `npx vite --mode emulator --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    env: {
-      VITE_FIRESTORE_EMULATOR: '127.0.0.1:8080',
-      VITE_FIREBASE_PROJECT_ID: 'demo-knave',
-      VITE_FIREBASE_API_KEY: 'demo',
-      VITE_FIREBASE_AUTH_DOMAIN: 'demo',
-      VITE_FIREBASE_STORAGE_BUCKET: 'demo',
-      VITE_FIREBASE_MESSAGING_SENDER_ID: 'demo',
-      VITE_FIREBASE_APP_ID: 'demo',
-      VITE_APPCHECK_SITE_KEY: '',
-    },
+    reuseExistingServer: !process.env['CI'],
   },
 });

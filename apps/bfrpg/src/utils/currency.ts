@@ -3,9 +3,9 @@
  * Handles gold/silver/copper conversions and equipment weight calculations
  */
 
-import { ENCUMBRANCE } from './mechanics';
-import { CURRENCY_TO_COPPER_RATES, CURRENCY_ORDER } from '@/constants';
-import type { CurrencyKey } from '@/types';
+import { ENCUMBRANCE } from './mechanics.ts';
+import { CURRENCY_TO_COPPER_RATES, CURRENCY_ORDER } from '../constants/index.ts';
+import type { CurrencyKey } from '../types/index.ts';
 
 // Shared currency interface
 export interface CurrencyAmount {

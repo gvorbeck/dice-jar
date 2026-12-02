@@ -2,7 +2,7 @@
  * Shared type definitions for spell data (extends character types)
  */
 
-import type { Spell } from './character';
+import type { Spell } from './character.ts';
 
 export interface SpellWithCategory extends Spell {
   category: string;

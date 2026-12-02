@@ -8,9 +8,9 @@ export interface ContentLists {
 }
 
 interface SteadingDebilities {
-  diminished?: boolean | undefined;
-  lacking?: boolean | undefined;
-  malcontent?: boolean | undefined;
+  diminished?: boolean;
+  lacking?: boolean;
+  malcontent?: boolean;
 }
 
 export interface NpcRelationship {
@@ -23,12 +23,12 @@ export interface NpcRelationship {
 export interface SteadingNPC {
   id: string;
   name: string;
-  pronouns?: string | undefined;
-  occupation?: string | undefined;
-  traits?: string[] | undefined;
-  relationships?: NpcRelationship[] | undefined;
-  notes?: string | undefined;
-  dead?: boolean | undefined;
+  pronouns?: string;
+  occupation?: string;
+  traits?: string[];
+  relationships?: NpcRelationship[];
+  notes?: string;
+  dead?: boolean;
 }
 
 export type SteadingSize = 'hamlet' | 'village' | 'town' | 'city';
@@ -40,45 +40,48 @@ export interface GmImprovement {
   requirements: string;
   effects: string;
   completed: boolean;
-  category?: 'resource' | 'fortification' | 'asset' | null | undefined;
+  category?: 'resource' | 'fortification' | 'asset' | null;
 }
 
 export interface SteadingData {
-  size?: SteadingSize | undefined;
-  fortunes?: number | undefined;
-  population?: number | undefined;
-  prosperity?: number | undefined;
-  defenses?: number | undefined;
-  surplus?: number | undefined;
-  debilities?: SteadingDebilities | undefined;
-  resources?: string[] | undefined;
-  fortifications?: string[] | undefined;
-  improvements?: Record<string, boolean> | undefined;
-  gmImprovements?: GmImprovement[] | undefined;
-  assetsList?: string[] | undefined;
-  silverPurses?: number | undefined;
-  silverHandfuls?: number | undefined;
-  silverCoins?: number | undefined;
-  goldPurses?: number | undefined;
-  goldHandfuls?: number | undefined;
-  goldCoins?: number | undefined;
-  residents?: SteadingNPC[] | undefined;
-  neighbors?: SteadingNPC[] | undefined;
-  neighborNotes?: Record<string, string> | undefined;
-  placesOfInterest?: string[] | undefined;
+  size?: SteadingSize;
+  fortunes?: number;
+  population?: number;
+  prosperity?: number;
+  defenses?: number;
+  surplus?: number;
+  debilities?: SteadingDebilities;
+  resources?: string[];
+  fortifications?: string[];
+  improvements?: Record<string, boolean>;
+  gmImprovements?: GmImprovement[];
+  assetsList?: string[];
+  silverPurses?: number;
+  silverHandfuls?: number;
+  silverCoins?: number;
+  goldPurses?: number;
+  goldHandfuls?: number;
+  goldCoins?: number;
+  residents?: SteadingNPC[];
+  neighbors?: SteadingNPC[];
+  neighborNotes?: Record<string, string>;
+  placesOfInterest?: string[];
   // Explicit deletion sentinels for updateSteading's id-keyed array merge: an id named
   // here is removed from the merged array even though the merge is additive. Omitting
   // an entry is NOT deletion — the freshly-read doc's entry for that id survives the
   // merge and reappears (mirrors CharacterData's deleteFeatureKeys/removedArcana*Ids).
-  removedResidentIds?: string[] | undefined;
-  removedNeighborIds?: string[] | undefined;
-  removedGmImprovementIds?: string[] | undefined;
+  removedResidentIds?: string[];
+  removedNeighborIds?: string[];
+  removedGmImprovementIds?: string[];
   // Labels of fixed/improvement-derived resources, fortifications, and assets the GM has
   // removed (e.g. a requisitioned horse died, a trade fell through). Unlike the sentinels
   // above, this is a normal persisted field read back on every load — fixed items are
   // hard-coded constants, not Firestore records, so there's no id to merge against; the
-  // label itself is the key, and this array is overwritten (not id-merged) on save.
-  removedFixedItems?: string[] | undefined;
+  // label itself is the key. updateSteading unions it with the stored list on save.
+  removedFixedItems?: string[];
+  // Write-only, like the sentinels above and never stored: labels to take back out of
+  // removedFixedItems, which the union would otherwise keep forever (the Undo of a removal).
+  restoredFixedItems?: string[];
 }
 
 // A dice roll made from a move card, appended to the shared game doc so the GM sees the party's rolls
@@ -91,7 +94,7 @@ export interface LoggedRoll {
   stat: RollStat;
   // The non-stat resource the roll was against (+Favor, +Prosperity, …), when there was one. Without it
   // the log can't say what the modifier stood for.
-  resource?: string | undefined;
+  resource?: string;
   dice: number[];
   // Index into `dice` of the die advantage/disadvantage discarded, so the log can leave it out of the
   // arithmetic. Absent on normal rolls and on entries logged before this was recorded.
@@ -99,7 +102,7 @@ export interface LoggedRoll {
   mod: number;
   total: number;
   mode: 'normal' | 'adv' | 'dis';
-  burned?: boolean | undefined; // the player spent 2 XP to Burn Brightly: `mod` and `total` already include the +1
+  burned?: boolean; // the player spent 2 XP to Burn Brightly: `mod` and `total` already include the +1
   band: string | null; // the outcome band label the total landed in, e.g. '7-9'
   // Set on free-form rolls from the dice roller drawer (any dice notation) instead of a move roll:
   // `notation` is what was rolled ("4d6kh3+2"), `breakdown` the working ("[6, 5, 3, (1)] + 2"). On
@@ -122,16 +125,16 @@ export interface GameSession {
   name: string;
   createdAt: number;
   characters: Character[];
-  content?: ContentLists | undefined;
-  threats?: string | undefined;
-  iWonder?: string | undefined;
-  steading?: SteadingData | undefined;
+  content?: ContentLists;
+  threats?: string;
+  iWonder?: string;
+  steading?: SteadingData;
   // Shared roll log, newest-last, capped to the most recent rolls. Id-merged like the steading arrays;
   // `removedDiceRollIds` is the explicit-removal sentinel (a trimmed-off id must not resurrect on merge).
-  diceRolls?: LoggedRoll[] | undefined;
-  removedDiceRollIds?: string[] | undefined;
+  diceRolls?: LoggedRoll[];
+  removedDiceRollIds?: string[];
   // Shared rich-text notes (HTML) at the bottom of each playbook page, keyed by 'gm', 'steading', or a
   // character id. `notesLocks` holds the matching typing lock for each key (see NotesLock).
-  notes?: Record<string, string> | undefined;
-  notesLocks?: Record<string, NotesLock> | undefined;
+  notes?: Record<string, string>;
+  notesLocks?: Record<string, NotesLock>;
 }

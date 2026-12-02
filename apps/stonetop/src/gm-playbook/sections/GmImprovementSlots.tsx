@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { useUndoToast } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
 import { Button, Heading, Text, Checkbox, Input, Radio, RadioGroup } from '@/ui';
 import { useOptimisticField } from '@/lib/useOptimisticField';
@@ -12,7 +13,7 @@ interface GmImprovementCardProps {
   onFocus: () => void;
   onBlur: () => void;
   onChange: (index: number, patch: Partial<GmImprovement>) => void;
-  onCategoryChange: (index: number, category: GmImprovement['category']) => void;
+  onCategoryChange: (index: number, category: NonNullable<GmImprovement['category']>) => void;
   onCompletedToggle: (index: number) => void;
   onRemove: (index: number) => void;
 }
@@ -208,7 +209,7 @@ export const GmImprovementSlots = ({ gmImprovements, onSave }: GmImprovementSlot
   // These can fire while a title field is still focused. The focus gate is held by
   // focusedRef independently of save settlement, so they need no follow-up re-pin.
   const handleSlotCategoryChange = useCallback(
-    (index: number, category: GmImprovement['category']) => {
+    (index: number, category: NonNullable<GmImprovement['category']>) => {
       saveSlots((prev) => prev.map((s, i) => (i === index ? { ...s, category } : s)));
     },
     [saveSlots],
@@ -225,12 +226,20 @@ export const GmImprovementSlots = ({ gmImprovements, onSave }: GmImprovementSlot
     saveSlots((prev) => [...prev, makeEmptyGmImprovement()]);
   }, [saveSlots]);
 
+  const undoToast = useUndoToast();
   const handleRemove = useCallback(
     (index: number) => {
-      const removedId = localSlotsRef.current[index]?.id;
-      saveSlots((prev) => prev.filter((_, i) => i !== index), removedId);
+      const removed = localSlotsRef.current[index];
+      saveSlots((prev) => prev.filter((_, i) => i !== index), removed?.id);
+      if (!removed) return;
+      // Saved without the removed id, so the merge accepts the slot again; it comes back last, not in its old place.
+      undoToast(`Removed ${removed.title || 'improvement'}`, () => {
+        // Drop it from the baseline so it diffs as new even if the removal write has not landed yet.
+        baselineRef.current = baselineRef.current.filter((s) => s.id !== removed.id);
+        saveSlots((prev) => (prev.some((s) => s.id === removed.id) ? prev : [...prev, removed]));
+      });
     },
-    [saveSlots, localSlotsRef],
+    [saveSlots, localSlotsRef, undoToast],
   );
 
   return (

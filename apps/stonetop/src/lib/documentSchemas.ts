@@ -96,8 +96,8 @@ const problemWith = (schema: typeof characterSchema | typeof rollSchema, piece: 
 /** The first character or roll in a backup that could not be restored, as "character 2 needs…", or undefined when all can. */
 export const piecesProblem = (game: Record<string, unknown>): string | undefined => {
   const lists = [
-    ['character', game.characters, characterSchema],
-    ['roll', game.diceRolls, rollSchema],
+    ['character', game['characters'], characterSchema],
+    ['roll', game['diceRolls'], rollSchema],
   ] as const;
   for (const [what, list, schema] of lists) {
     if (!Array.isArray(list)) continue;

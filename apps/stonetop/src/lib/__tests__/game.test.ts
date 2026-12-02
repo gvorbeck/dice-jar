@@ -16,7 +16,7 @@ describe('createGame', () => {
     expect(id).toMatch(/^[a-z]+-[a-z]+-[a-z0-9]{6}$/);
     const stored = firestoreStore.get(`games/${id}`);
     expect(stored).toMatchObject({ name: '', characters: [], schemaVersion: 2 });
-    expect(typeof stored?.createdAt).toBe('number');
+    expect(typeof stored?.['createdAt']).toBe('number');
   });
 });
 

@@ -36,7 +36,7 @@ export const migrateGame = async (
     const snap = await tx.get(ref);
     if (!snap.exists) return { id, status: 'missing' };
     const data = snap.data() as Raw;
-    if (data.schemaVersion === 2) return { id, status: 'already moved' };
+    if (data['schemaVersion'] === 2) return { id, status: 'already moved' };
     if (options.expected && !sameGame(data, options.expected)) return { id, status: 'changed since backup' };
 
     const result = splitGame(data);
@@ -64,7 +64,7 @@ export const migrateGame = async (
     try {
       const [game, characters, rolls] = await Promise.all([ref.get(), ref.collection('characters').get(), ref.collection('rolls').get()]);
       const back = game.data() as Raw | undefined;
-      if (back?.schemaVersion !== 2) return { ...outcome, unverified: 'the game is not marked as moved when read back' };
+      if (back?.['schemaVersion'] !== 2) return { ...outcome, unverified: 'the game is not marked as moved when read back' };
       const changedAfter = changedAfterMove(written, { game: back, characters: stored(characters), rolls: stored(rolls) });
       if (changedAfter.length) return { ...outcome, changedAfter };
     } catch (e) {
@@ -99,7 +99,7 @@ export const unmigrateGame = async (db: Firestore, id: string): Promise<Outcome>
     const snap = await tx.get(ref);
     if (!snap.exists) return { id, status: 'missing' };
     const data = snap.data() as Raw;
-    if (data.schemaVersion !== 2) return { id, status: 'not moved' };
+    if (data['schemaVersion'] !== 2) return { id, status: 'not moved' };
     const [characters, rolls] = [await tx.get(ref.collection('characters')), await tx.get(ref.collection('rolls'))];
     if (characters.size + rolls.size + 1 > MAX_WRITES)
       return { id, status: 'refused', problems: ['too many documents for one transaction'] };
