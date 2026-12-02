@@ -5,7 +5,11 @@ import '@/components'; // the barrel first: SectionWrapper imports it back, so l
 import CombatTrackerModal from './CombatTrackerModal';
 
 vi.mock('@/hooks/character', async (orig) => ({ ...(await orig<object>()), usePlayerCharacters: () => ({ playerCharacters: [] }) }));
-vi.mock('@dice-jar/browser', async (orig) => ({ ...(await orig<object>()), useToast: () => ({ addToast: vi.fn() }) }));
+vi.mock('@dice-jar/browser', async (orig) => ({
+  ...(await orig<object>()),
+  useToast: () => ({ addToast: vi.fn() }),
+  useUndoToast: () => vi.fn(),
+}));
 
 const game = { id: 'g1', name: 'Test', combatants: [{ name: 'Goblin', ac: 13 }] } as Game;
 const isActive = () => JSON.parse(localStorage.getItem('combat:g1')!).combatState.isActive;

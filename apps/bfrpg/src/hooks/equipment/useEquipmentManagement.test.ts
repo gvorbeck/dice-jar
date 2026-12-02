@@ -1,16 +1,21 @@
 import '@/utils'; // first: validation/rules and utils import each other, and this order is the one that loads
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
-import { createMockCharacter, createMockEquipment } from '@/test/helpers';
+import { renderHook, act, fireEvent, screen } from '@testing-library/react';
+import { createMockCharacter, createMockEquipment, ToastWrapper } from '@/test/helpers';
 import { useEquipmentManagement } from './useEquipmentManagement';
 
 const rope = createMockEquipment({ name: 'Rope', costValue: 2, costCurrency: 'gp', weight: 5, amount: 1 });
 const setup = (overrides = {}) => {
   const onCharacterChange = vi.fn();
   const character = createMockCharacter({ currency: { gold: 10 }, equipment: [], ...overrides });
-  const { result } = renderHook(() => useEquipmentManagement(character, onCharacterChange));
+  const { result, rerender } = renderHook(({ c }) => useEquipmentManagement(c, onCharacterChange), {
+    wrapper: ToastWrapper,
+    initialProps: { c: character },
+  });
   const last = () => onCharacterChange.mock.lastCall![0];
-  return { result, onCharacterChange, last };
+  const listen = (next: object) => rerender({ c: { ...character, ...next } }); // what the wizard hands back after a change
+  const undo = () => act(() => void fireEvent.click(screen.getByRole('button', { name: 'Undo' })));
+  return { result, onCharacterChange, last, listen, undo };
 };
 
 describe('useEquipmentManagement', () => {
@@ -63,6 +68,36 @@ describe('useEquipmentManagement', () => {
     expect(last().equipment).toEqual([]);
     expect(last().currency.gold).toBe(12);
     expect(result.current.startingGold).toBe(12);
+  });
+
+  it('Undo takes one unit back and charges the same currency the removal refunded', () => {
+    const silverRing = createMockEquipment({ name: 'Ring', costValue: 5, costCurrency: 'sp', amount: 2 });
+    const { result, last, listen, undo } = setup({ currency: { gold: 3, silver: 1 }, equipment: [silverRing] });
+    act(() => result.current.handleEquipmentRemove('Ring'));
+    listen({ currency: { gold: 3, silver: 6 }, equipment: [{ ...silverRing, amount: 1 }] });
+    undo();
+    expect(last().currency).toMatchObject({ gold: 3, silver: 1 });
+    expect(last().equipment).toEqual([expect.objectContaining({ name: 'Ring', amount: 2 })]);
+  });
+
+  it('Undo puts a removed last item back, takes its price from the gold, and updates the starting gold', () => {
+    const { result, last, listen, undo } = setup({ equipment: [rope] });
+    act(() => result.current.handleEquipmentRemove('Rope'));
+    listen({ currency: { gold: 12 }, equipment: [] });
+    undo();
+    expect(last().equipment).toEqual([expect.objectContaining({ name: 'Rope', amount: 1 })]);
+    expect(last().currency.gold).toBe(10);
+    expect(result.current.startingGold).toBe(10);
+  });
+
+  it('Undo does nothing, and says so, when the purse can no longer cover the refund', () => {
+    const { result, onCharacterChange, listen, undo } = setup({ equipment: [rope] });
+    act(() => result.current.handleEquipmentRemove('Rope'));
+    listen({ currency: { gold: 1 }, equipment: [] }); // spent since
+    onCharacterChange.mockClear();
+    undo();
+    expect(onCharacterChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Not enough gold to undo removing Rope.');
   });
 
   it('ignores removing something not carried', () => {

@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
+import { useLatest, useToast, useUndoToast } from '@dice-jar/browser';
 import type { Equipment, Character, CurrencyType } from '@/types';
 import { cleanEquipmentArray, ensureEquipmentAmount } from '@/utils';
 import {
@@ -68,13 +69,40 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
     [character, onCharacterChange, cleanedEquipment],
   );
 
+  // Undo works on the character as it is when pressed, so changes made since are kept.
+  const latest = useLatest(character);
+  const { addToast } = useToast();
+  const undoToast = useUndoToast();
+
   const handleEquipmentRemove = useCallback(
     (equipmentName: string) => {
-      const existingItem = character.equipment.find((item) => item.name === equipmentName && item.amount > 0);
+      const index = character.equipment.findIndex((item) => item.name === equipmentName && item.amount > 0);
+      const existingItem = character.equipment[index];
 
       if (existingItem) {
         // Determine the refund currency type
         const refundCurrencyType = getCurrencyTypeFromAbbreviation(existingItem.costCurrency);
+
+        // Undo takes the refund back from the same currency and returns one unit, so it is the exact opposite of the removal.
+        const offerUndo = () =>
+          undoToast(`Removed ${equipmentName}`, () => {
+            const current = latest.current;
+            const key = refundCurrencyType as keyof CurrencyAmount;
+            const held = current.currency[key as keyof typeof current.currency] || 0;
+            if (held < existingItem.costValue) {
+              addToast(`Not enough ${key} to undo removing ${equipmentName}.`, 'error');
+              return;
+            }
+            const charged = updateCharacterCurrency(current, key, held - existingItem.costValue);
+            if (refundCurrencyType === 'gold') setStartingGold(charged.currency.gold);
+
+            const equipment = [...current.equipment];
+            const at = equipment.findIndex((item) => item.name === equipmentName);
+            const found = equipment[at];
+            if (found) equipment[at] = { ...found, amount: found.amount + 1 };
+            else equipment.splice(Math.min(index, equipment.length), 0, { ...existingItem, amount: 1 });
+            onCharacterChange({ ...charged, equipment });
+          });
 
         if (existingItem.amount > 1) {
           const updatedEquipment = character.equipment.map((item) =>
@@ -98,6 +126,7 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
             ...updatedCharacter,
             equipment: updatedEquipment,
           });
+          offerUndo();
         } else {
           const updatedEquipment = character.equipment.filter((item) => item.name !== equipmentName);
 
@@ -118,10 +147,11 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
             ...updatedCharacter,
             equipment: updatedEquipment,
           });
+          offerUndo();
         }
       }
     },
-    [character, onCharacterChange],
+    [character, onCharacterChange, latest, addToast, undoToast],
   );
 
   const totalWeight = useMemo(() => {
