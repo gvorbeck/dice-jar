@@ -76,6 +76,18 @@ describe('clearSpellPreparation', () => {
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 
+  it('Undo leaves a replacement prepared in that slot since alone, so a slot never holds two spells', () => {
+    const { result, saved, listen, undo, onCharacterChange } = setup([missile, sleep]);
+    act(() => result.current.clearSpellPreparation(1, 0));
+
+    const replacement = spell('Light', { slotLevel: 1, slotIndex: 0 }); // prepared into the cleared slot
+    listen([sleep, replacement]);
+    undo();
+    const spells = (onCharacterChange.mock.lastCall![0] as { spells: Spell[] }).spells;
+    expect(saved()).toEqual(['Sleep', 'Light']);
+    expect(spells.filter((s) => s.preparation?.slotLevel === 1 && s.preparation?.slotIndex === 0)).toHaveLength(1);
+  });
+
   it('Undo puts the spell back with its slot, keeping a spell prepared since', () => {
     const { result, saved, listen, undo, onCharacterChange } = setup([missile, sleep]);
     act(() => result.current.clearSpellPreparation(1, 0));

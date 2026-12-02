@@ -95,17 +95,17 @@ games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,
                                       total, createdAt }
 ```
 
-The first four fields of a character are a copy of what the game page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list games or delete a game or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was rolled, named or written is deleted, so the party doesn't fill with empty cards. Every write is checked against an allowed set of keys, string lengths and number ranges.
+The first four fields of a character are a copy of what the game page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list games or delete a game or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was rolled, named or written is deleted, so the party doesn't fill with empty cards. The delete checks the stored sheet is still blank, so one that another tab has filled in since is kept. Every write is checked against an allowed set of keys, string lengths and number ranges.
 
 If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/characters.test.ts` catches this. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
 
 ## Deploying
 
-Pushing to `main` will run [deploy-mork-borg.yml](../../.github/workflows/deploy-mork-borg.yml), which calls the shared [deploy-firebase.yml](../../.github/workflows/deploy-firebase.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` or a shared file it bundles changed), deploy Hosting to the `corpseroll` project.
+Pushing to `main` will run [deploy-mork-borg.yml](../../.github/workflows/deploy-mork-borg.yml), which calls the shared [deploy-firebase.yml](../../.github/workflows/deploy-firebase.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` or a shared file it bundles changed), deploy Hosting to the `corpseroll-4a4e4` project.
 
 Rules go out before the new build, and tabs that are already open keep running the old build for a while. So the rules have to accept writes from both builds at once. Adding a field takes two releases (allow it, then use it), and removing one also takes two (stop writing it, then stop allowing it). After a deploy, an old tab may ask for a file that no longer exists. The app reloads once. If it fails again within a few seconds, it shows the error instead of reloading forever.
 
-The workflow needs these repository secrets: `MORK_BORG_FIREBASE_API_KEY`, `MORK_BORG_FIREBASE_AUTH_DOMAIN`, `MORK_BORG_FIREBASE_PROJECT_ID`, `MORK_BORG_FIREBASE_STORAGE_BUCKET`, `MORK_BORG_FIREBASE_MESSAGING_SENDER_ID`, `MORK_BORG_FIREBASE_APP_ID`, `MORK_BORG_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_CORPSEROLL`. The service account's roles, and the other one-time setup of the project, are in [docs/firebase-project.md](../../docs/firebase-project.md).
+The workflow needs these repository secrets: `MORK_BORG_FIREBASE_API_KEY`, `MORK_BORG_FIREBASE_AUTH_DOMAIN`, `MORK_BORG_FIREBASE_PROJECT_ID`, `MORK_BORG_FIREBASE_STORAGE_BUCKET`, `MORK_BORG_FIREBASE_MESSAGING_SENDER_ID`, `MORK_BORG_FIREBASE_APP_ID`, `MORK_BORG_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_CORPSEROLL_4A4E4`. The service account's roles, and the other one-time setup of the project, are in [docs/firebase-project.md](../../docs/firebase-project.md).
 
 | Function           | Region   | Does                               |
 | ------------------ | -------- | ---------------------------------- |

@@ -20,6 +20,7 @@ import {
   withPast,
   isCarried,
   isRanged,
+  isShield,
   rollHurt,
   rollTest,
   signed,
@@ -38,6 +39,7 @@ import type { Item } from './index';
 import { CLASSES, classById } from './data/classes';
 import { SALT } from './data/salt';
 import { GEAR_A, GEAR_B, NAMES, WEAPONS } from './data/tables';
+import { MAX_LINE } from '@/model/character';
 
 afterEach(() => vi.restoreAllMocks());
 /** Every die lands on its lowest face. */
@@ -277,6 +279,14 @@ describe('rest and broken (pp. 29, 31)', () => {
   });
 });
 
+describe('shields', () => {
+  it('a shield soaks 1 more from each hit (p. 23), and the Songbird\'s Spinal husk "Also doubles as a shield" (Heretic, Sacrilegious Songbird, printed p. 10)', () => {
+    expect(isShield({ name: 'Shield', note: '' })).toBe(true);
+    expect(isShield({ name: 'Spinal husk', note: 'drum, doubles as a shield' })).toBe(true);
+    expect(isShield({ name: 'Hurty-gurdy', note: '' })).toBe(false);
+    expect(isShield({ name: 'Shieldmaiden’s hat', note: '' })).toBe(false);
+  });
+});
 describe('getting better (p. 33)', () => {
   it('abilities from −3 to +1 rise unless the d6 is 1, never below −3', () => {
     expect(betterAbility(-3, 2)).toBe(-2);
@@ -290,29 +300,38 @@ describe('getting better (p. 33)', () => {
   });
   it('6d10 at or over max HP adds d6; a 6 in the debris is a sacred scroll', () => {
     highest();
-    const r = getBetter({ abilities: { str: 0, agi: 0, pre: 0, tou: 0 }, hpMax: 60, items: [] });
+    const r = getBetter({ abilities: { str: 0, agi: 0, pre: 0, tou: 0 }, hpMax: 60, items: [] }, 60);
     expect(r.hpMax).toBe(66);
     expect(r.abilities).toEqual({ str: 1, agi: 1, pre: 1, tou: 1 });
     expect(r.item?.name).toMatch(/^Sacred scroll: /);
   });
   it('under max HP, the maximum stays', () => {
     lowest();
-    expect(getBetter({ abilities: { str: 0, agi: 0, pre: 0, tou: 0 }, hpMax: 7, items: [] }).hpMax).toBe(7);
+    expect(getBetter({ abilities: { str: 0, agi: 0, pre: 0, tou: 0 }, hpMax: 7, items: [] }, 60).hpMax).toBe(7);
   });
   it('a scroll found at the carrying limit is left behind (p. 28)', () => {
     highest(); // STR rises to +1, so the limit is 18
     const items = Array.from({ length: 18 }, () => ({ name: 'Rock', note: '' }));
-    const r = getBetter({ abilities: { str: 0, agi: 0, pre: 0, tou: 0 }, hpMax: 60, items });
+    const r = getBetter({ abilities: { str: 0, agi: 0, pre: 0, tou: 0 }, hpMax: 60, items }, 60);
     expect(r.item).toBeNull();
     expect(r.lines.at(-1)).toMatch(/^found Sacred scroll: .*, but can't carry it$/);
     expect(betterChanges({ abilities: { str: 0, agi: 0, pre: 0, tou: 0 }, hpMax: 60 }, r).at(-1)).toMatch(
       /^Found Sacred scroll: .* in the debris, but can't carry it\.$/,
     );
   });
+  it('a scroll found with a full list of items is left behind, whatever the carrying room (the sheet saves at most 60)', () => {
+    highest();
+    const items = Array.from({ length: 5 }, () => ({ name: 'Rock', note: '' }));
+    const c = { abilities: { str: 0, agi: 0, pre: 0, tou: 0 }, hpMax: 60, items };
+    expect(getBetter(c, 60).item?.name).toMatch(/^Sacred scroll: /); // room to carry, room in the list
+    const r = getBetter(c, 5); // the list is as long as it may be
+    expect(r.item).toBeNull();
+    expect(r.lines.at(-1)).toMatch(/, but can't carry it$/);
+  });
   it('says what changed in words: HP, each ability, and the debris (p. 33)', () => {
     lowest();
     const c = { abilities: { str: 0, agi: 0, pre: 0, tou: 0 }, hpMax: 7, items: [] };
-    expect(betterChanges(c, getBetter(c))).toEqual([
+    expect(betterChanges(c, getBetter(c, 60))).toEqual([
       'Max HP stays 7',
       'Strength ±0 → −1',
       'Agility ±0 → −1',
@@ -365,6 +384,20 @@ describe('Salt, Spit and Silver', () => {
     const [line] = withPast({ classId: 'occult-herbmaster', background: [], items: [] }, satchel, [long, long]).background;
     expect(line!.length).toBeLessThanOrEqual(200);
   });
+  it("an answer that becomes an item's name can't be longer than the sheet allows for a name", () => {
+    const itemTables = Object.keys(SALT).flatMap((id) => pastTables(id).filter((t) => t.item));
+    expect(itemTables.length).toBeGreaterThan(0);
+    for (const t of itemTables) {
+      expect(pastMax(t), t.label).toBeLessThanOrEqual(MAX_LINE);
+      for (const row of t.rows) expect(row.length, `${t.label}: ${row}`).toBeLessThanOrEqual(pastMax(t));
+    }
+  });
+  it('an answer longer than the name allows is cut when it becomes an item, so the saved sheet still opens', () => {
+    const rags = table('Hidden in your rags');
+    const long = 'x'.repeat(MAX_LINE + 50);
+    const c = withPast(scum, rags, [long]);
+    expect(c.items[0]!.name.length).toBeLessThanOrEqual(MAX_LINE);
+  });
   it('an answer that is a thing you carry is put in, renamed and dropped from the gear with it (p. 10)', () => {
     const rags = table('Hidden in your rags');
     let c = { ...scum, ...withPast(scum, rags, ['Bone whistle']) };
@@ -373,6 +406,17 @@ describe('Salt, Spit and Silver', () => {
     expect(c.items).toEqual([{ name: 'Rusty spoon', note: '' }]);
     expect(pastItems('gutterborn-scum', c.background)).toEqual([{ name: 'Rusty spoon', note: '' }]);
     expect(withPast(c, rags, ['']).items).toEqual([]);
+  });
+  it('a new item from the past is left out once the gear holds the most the sheet can save, but a rename still works', () => {
+    const rags = table('Hidden in your rags');
+    const full = Array.from({ length: 60 }, (_, i) => ({ name: `Thing ${i}`, note: '' }));
+    expect(withPast({ ...scum, items: full }, rags, ['Bone whistle'], 60).items).toHaveLength(60);
+    expect(withPast({ ...scum, items: full }, rags, ['Bone whistle'], 60).items.some((i) => i.name === 'Bone whistle')).toBe(false);
+    const withOne = [...full.slice(0, 59), { name: 'Rusty spoon', note: '' }];
+    const base = { ...scum, ...withPast({ ...scum, items: withOne }, rags, ['Rusty spoon'], 60) };
+    const renamed = withPast({ ...scum, background: base.background, items: base.items }, rags, ['Bone whistle'], 60);
+    expect(renamed.items).toHaveLength(60);
+    expect(renamed.items.some((i) => i.name === 'Bone whistle')).toBe(true);
   });
   it("the Herbmaster's satchel holds two different things (p. 20)", () => {
     const satchel = pastTables('occult-herbmaster').find((t) => t.count === 2)!;

@@ -81,7 +81,11 @@ export function useSpellPreparation({
         item,
         update: (change) => {
           const current = latest.current;
-          if (current) onCharacterChange({ ...current, spells: change(current.spells || []) });
+          if (!current) return;
+          const list = current.spells || [];
+          // A spell prepared into this slot since keeps it: Undo must not put the cleared one beside it.
+          const taken = list.some((x) => x.preparation?.slotLevel === slotLevel && x.preparation?.slotIndex === slotIndex);
+          onCharacterChange({ ...current, spells: change(list).filter((x) => x !== item || !taken) });
         },
       });
     },
