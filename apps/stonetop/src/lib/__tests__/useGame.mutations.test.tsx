@@ -554,6 +554,40 @@ describe('useGame mutations', () => {
     expect(steading.removedFixedItems).toHaveLength(2);
   });
 
+  it('updateSteading takes a restored label back out of removedFixedItems, keeps the others, and never stores the marker', async () => {
+    firestoreStore.setGame(GAME_PATH, {
+      name: '',
+      createdAt: 0,
+      characters: [],
+      steading: { removedFixedItems: ['Village militia', 'Farming (beans, potatoes, oats, barley)'] },
+    });
+    const { result } = renderGame();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    // What an Undo sends: the section's list without the label, and the label as restored.
+    await act(async () => {
+      await result.current.updateSteading({
+        removedFixedItems: ['Farming (beans, potatoes, oats, barley)'],
+        restoredFixedItems: ['Village militia'],
+      });
+    });
+    const steading = firestoreStore.getGame(GAME_PATH)!['steading'] as Record<string, unknown>;
+    expect(steading['removedFixedItems']).toEqual(['Farming (beans, potatoes, oats, barley)']);
+    expect(steading).not.toHaveProperty('restoredFixedItems');
+  });
+
+  it('updateSteading still unions a removal sent without the restored marker', async () => {
+    firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [], steading: { removedFixedItems: ['Village militia'] } });
+    const { result } = renderGame();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.updateSteading({ removedFixedItems: [] });
+    });
+    const steading = firestoreStore.getGame(GAME_PATH)!['steading'] as { removedFixedItems?: string[] };
+    expect(steading.removedFixedItems).toEqual(['Village militia']);
+  });
+
   it('updateSteading id-merges gmImprovements so a concurrently-added slot survives, and removes via removedGmImprovementIds (#244)', async () => {
     const gi1 = { id: 'g1', title: 'Wall', summary: '', requirements: '', effects: '', completed: false };
     const gi2 = { id: 'g2', title: 'Well', summary: '', requirements: '', effects: '', completed: false };

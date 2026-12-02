@@ -253,7 +253,8 @@ export const useGame = (gameId: string): UseGameResult => {
           // The write-only sentinel keys (paired to an id-array field above) are consumed via
           // patch[idArrayFields[k]] below and never written under their own name — unlike
           // removedFixedItems, which has no paired incoming array and is a real persisted field.
-          const sentinelKeys = new Set(Object.values(idArrayFields));
+          // restoredFixedItems is write-only too: it is read below, with removedFixedItems.
+          const sentinelKeys = new Set<string>([...Object.values(idArrayFields), 'restoredFixedItems']);
 
           const dotted: Record<string, unknown> = {};
           for (const [k, v] of Object.entries(patch)) {
@@ -280,9 +281,12 @@ export const useGame = (gameId: string): UseGameResult => {
               // Fortifications, and Assets sections each hold their own optimistic copy of this
               // one shared field, so a stale copy's write must not drop another section's
               // concurrent removal (or another client's).
+              // A label in restoredFixedItems (an Undo) is taken back out of the union.
+              // shortcut: a stale tab that still lists the label re-adds it on its next save, upgrade: only if that shows up in practice.
+              const restored = new Set(patch.restoredFixedItems);
               const merged = new Set([...(existing.removedFixedItems ?? []), ...(v as string[])]);
-              dotted[`steading.${k}`] = [...merged];
-            } else if (!(k in idArrayFields) && !sentinelKeys.has(k as keyof SteadingData)) {
+              dotted[`steading.${k}`] = [...merged].filter((label) => !restored.has(label));
+            } else if (!(k in idArrayFields) && !sentinelKeys.has(k)) {
               dotted[`steading.${k}`] = Array.isArray(v) || isPlainObject(v) ? stripUndefined(v) : v;
             }
           }

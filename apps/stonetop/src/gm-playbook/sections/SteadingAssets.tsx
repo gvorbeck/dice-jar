@@ -3,6 +3,7 @@ import { Heading, Text, Input } from '@/ui';
 import { useOptimisticField } from '@/lib/useOptimisticField';
 import { useLatest } from '@dice-jar/browser';
 import { ImprovementList } from './ImprovementList';
+import { useRemovedFixedItems } from './useRemovedFixedItems';
 import type { SteadingData } from '@/model';
 
 const DRAFT_HORSES =
@@ -105,9 +106,7 @@ export const SteadingAssets = ({ steading, onSave }: SteadingAssetsProps) => {
 
   const { value: localAssetsList, save: saveAssetsList } = useOptimisticField(assetsList, (next: string[]) => onSave({ assetsList: next }));
 
-  const { value: localRemovedFixed, save: saveRemovedFixed } = useOptimisticField(removedFixedItems, (next: string[]) =>
-    onSave({ removedFixedItems: next }),
-  );
+  const { localRemovedFixed, handleRemoveFixed } = useRemovedFixedItems(removedFixedItems, onSave);
 
   const firestoreCurrency = useMemo<Record<CurrencyKey, number>>(
     () => ({ silverPurses, silverHandfuls, silverCoins, goldPurses, goldHandfuls, goldCoins }),
@@ -143,10 +142,6 @@ export const SteadingAssets = ({ steading, onSave }: SteadingAssetsProps) => {
   }, [improvementItems]);
 
   const handleSaveList = useCallback((items: string[]) => saveAssetsList(() => items), [saveAssetsList]);
-  const handleRemoveFixed = useCallback(
-    (label: string) => saveRemovedFixed((current) => (current.includes(label) ? current : [...current, label])),
-    [saveRemovedFixed],
-  );
   const handleCurrencySave = useCallback(
     (key: CurrencyKey, v: number) => {
       saveCurrency((c) => ({ ...c, [key]: v }), key);

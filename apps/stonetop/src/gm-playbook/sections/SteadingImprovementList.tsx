@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import type { GmImprovement, SteadingData } from '@/model';
 import { useOptimisticField } from '@/lib/useOptimisticField';
 import { ImprovementList } from './ImprovementList';
+import { useRemovedFixedItems } from './useRemovedFixedItems';
 
 interface ImprovementOption {
   id: string;
@@ -49,16 +50,9 @@ export const SteadingImprovementList = ({
   const firestoreItems = items ?? [];
   const { value: localItems, save } = useOptimisticField(firestoreItems, (next: string[]) => onSave({ [fieldKey]: next }));
 
-  const firestoreRemovedFixed = removedFixedItems ?? [];
-  const { value: localRemovedFixed, save: saveRemovedFixed } = useOptimisticField(firestoreRemovedFixed, (next: string[]) =>
-    onSave({ removedFixedItems: next }),
-  );
+  const { localRemovedFixed, handleRemoveFixed } = useRemovedFixedItems(removedFixedItems ?? [], onSave);
 
   const handleSave = useCallback((next: string[]) => save(() => next), [save]);
-  const handleRemoveFixed = useCallback(
-    (label: string) => saveRemovedFixed((current) => (current.includes(label) ? current : [...current, label])),
-    [saveRemovedFixed],
-  );
 
   // Hide any improvement that a chosen upgrade replaces (e.g. Palisade once Stone Wall is enabled).
   const visibleImprovements = useMemo(() => {
