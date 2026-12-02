@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { useLatest, useUndoableRemove } from '@dice-jar/browser';
 import type { Character, Spell } from '@/types';
 
 interface UseSpellPreparationProps {
@@ -59,21 +60,32 @@ export function useSpellPreparation({
     [character, onCharacterChange, availableSpells],
   );
 
+  // Undo puts the spell back with its slot, on the character as it is when pressed, so a spell prepared since is kept.
+  const latest = useLatest(character);
+  const removeWithUndo = useUndoableRemove();
+
   const clearSpellPreparation = useCallback(
     (slotLevel: number, slotIndex: number) => {
       if (!character || !onCharacterChange) return;
 
       const currentSpells = character.spells || [];
-      const filteredSpells = currentSpells.filter(
-        (spell) => !(spell.preparation?.slotLevel === slotLevel && spell.preparation?.slotIndex === slotIndex),
+      const index = currentSpells.findIndex(
+        (spell) => spell.preparation?.slotLevel === slotLevel && spell.preparation?.slotIndex === slotIndex,
       );
+      const item = currentSpells[index];
+      if (!item) return;
 
-      onCharacterChange({
-        ...character,
-        spells: filteredSpells,
+      removeWithUndo({
+        label: item.name,
+        index,
+        item,
+        update: (change) => {
+          const current = latest.current;
+          if (current) onCharacterChange({ ...current, spells: change(current.spells || []) });
+        },
       });
     },
-    [character, onCharacterChange],
+    [character, onCharacterChange, removeWithUndo, latest],
   );
 
   const getPreparedSpellForSlot = useCallback(

@@ -2,14 +2,15 @@ import '@/utils'; // first: validation/rules and utils import each other, and th
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMockCharacter } from '@/test/helpers';
+import { createMockCharacter, ToastWrapper } from '@/test/helpers';
 import AvatarSelector from './AvatarSelector';
 
 const setup = (overrides = {}) => {
   const onCharacterChange = vi.fn();
   const character = createMockCharacter({ name: 'Brom', ...overrides });
-  render(<AvatarSelector character={character} onCharacterChange={onCharacterChange} />);
-  return { onCharacterChange, user: userEvent.setup() };
+  const view = (c: typeof character) => <AvatarSelector character={c} onCharacterChange={onCharacterChange} />;
+  const { rerender } = render(view(character), { wrapper: ToastWrapper });
+  return { onCharacterChange, user: userEvent.setup(), character, listen: (c: typeof character) => rerender(view(c)) };
 };
 const lastAvatar = (fn: ReturnType<typeof vi.fn>) => fn.mock.lastCall![0].avatar;
 
@@ -32,6 +33,17 @@ describe('AvatarSelector', () => {
     expect(screen.getByText('Avatar 2')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Remove Avatar' }));
     expect(onCharacterChange.mock.lastCall![0]).not.toHaveProperty('avatar');
+  });
+
+  it('Undo puts the avatar back on the character as it is by then', async () => {
+    const { onCharacterChange, user, character, listen } = setup({ avatar: 'data:image/png;base64,AAAA' });
+    await user.click(screen.getByRole('button', { name: 'Remove Avatar' }));
+    expect(onCharacterChange.mock.lastCall![0]).not.toHaveProperty('avatar');
+
+    const { avatar: _gone, ...without } = character;
+    listen({ ...without, name: 'Brom the Bold' }); // a change made since
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onCharacterChange.mock.lastCall![0]).toMatchObject({ name: 'Brom the Bold', avatar: 'data:image/png;base64,AAAA' });
   });
 
   it('calls an uploaded image a custom upload', () => {

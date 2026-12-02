@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, memo, forwardRef } from 'react';
 import { cn } from '@dice-jar/cn';
+import { useLatest, useUndoableRemove } from '@dice-jar/browser';
 import { useModal } from '@/hooks';
 import { Card, Typography } from '@/components/ui/core/display';
 import { Button } from '@/components/ui/core/primitives';
@@ -56,11 +57,19 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
     }
   }, [availableCantrips, selectedCantripName, knownCantrips, onCantripChange, closeModal]);
 
+  // Undo works on the list as it is when pressed, so a cantrip added since is kept.
+  const knownRef = useLatest(knownCantrips);
+  const onChangeRef = useLatest(onCantripChange);
+  const removeWithUndo = useUndoableRemove();
+
   const handleRemoveCantrip = useCallback(
     (cantripName: string) => {
-      onCantripChange(knownCantrips.filter((c) => c.name !== cantripName));
+      const index = knownCantrips.findIndex((c) => c.name === cantripName);
+      const item = knownCantrips[index];
+      if (!item) return;
+      removeWithUndo({ label: cantripName, index, item, update: (change) => onChangeRef.current(change(knownRef.current)) });
     },
-    [knownCantrips, onCantripChange],
+    [knownCantrips, removeWithUndo, knownRef, onChangeRef],
   );
 
   const handleCloseModal = useCallback(() => {

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useEffect, useState } from 'react';
 import { usePlayerCharacters } from '../character';
-import { useToast } from '@dice-jar/browser';
+import { useLatest, useToast, useUndoToast } from '@dice-jar/browser';
 import { store } from '@dice-jar/browser';
 import type { CombatantWithInitiative, Game, GameCombatant, CombatCharacterData } from '@/types';
 import { calculateArmorClass, getAbilityModifier, findById, normalizeCombatantHP, sortCombatantsByInitiative } from '@/utils';
@@ -60,6 +60,7 @@ const readCombat = (key: string): SavedCombat => {
 
 export function useCombatLogic(game?: Game, onUpdateGame?: (updatedGame: Game) => void) {
   const { addToast } = useToast();
+  const undoToast = useUndoToast();
   const { playerCharacters } = usePlayerCharacters(game || ({} as Game));
 
   const gameId = game?.id || 'temp';
@@ -211,6 +212,10 @@ export function useCombatLogic(game?: Game, onUpdateGame?: (updatedGame: Game) =
     [game, onUpdateGame, addToast],
   );
 
+  // Undo works on the game and initiatives as they are when pressed, so changes made since are kept.
+  const latestGame = useLatest(game);
+  const latestInitiatives = useLatest(preCombatInitiatives);
+
   // Remove combatant from combat
   const removeCombatant = useCallback(
     (combatantIndex: number) => {
@@ -219,6 +224,9 @@ export function useCombatLogic(game?: Game, onUpdateGame?: (updatedGame: Game) =
       const combatantToRemove = currentCombatants[combatantIndex];
       if (!combatantToRemove) return;
 
+      const removed = (game.combatants || [])[combatantIndex];
+      const name = combatantToRemove.name;
+      const initiative = preCombatInitiatives[name];
       const updatedCombatants = (game.combatants || []).filter((_, index) => index !== combatantIndex);
       const updatedGame = {
         ...game,
@@ -227,13 +235,21 @@ export function useCombatLogic(game?: Game, onUpdateGame?: (updatedGame: Game) =
 
       // Remove the combatant's initiative value from pre-combat storage
       const updatedPreCombatInitiatives = { ...preCombatInitiatives };
-      delete updatedPreCombatInitiatives[combatantToRemove.name];
+      delete updatedPreCombatInitiatives[name];
       updatePreCombatInitiatives(updatedPreCombatInitiatives);
 
       onUpdateGame(updatedGame);
-      addToast(`${combatantToRemove.name} removed from combat`, 'success');
+      // Undo puts back both the combatant, where it was, and the initiative stored under its name.
+      undoToast(`${name} removed from combat`, () => {
+        const current = latestGame.current;
+        if (!current) return;
+        const combatants = [...(current.combatants || [])];
+        if (removed) combatants.splice(Math.min(combatantIndex, combatants.length), 0, removed);
+        onUpdateGame({ ...current, combatants });
+        if (initiative !== undefined) updatePreCombatInitiatives({ ...latestInitiatives.current, [name]: initiative });
+      });
     },
-    [game, onUpdateGame, currentCombatants, preCombatInitiatives, updatePreCombatInitiatives, addToast],
+    [game, onUpdateGame, currentCombatants, preCombatInitiatives, updatePreCombatInitiatives, undoToast, latestGame, latestInitiatives],
   );
 
   // Initialize combat with all combatants

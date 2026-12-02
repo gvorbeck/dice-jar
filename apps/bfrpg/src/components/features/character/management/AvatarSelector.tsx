@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useLatest, useUndoToast } from '@dice-jar/browser';
 import { FileUpload } from '@/components/ui/core/primitives';
 import { Button, Icon, Image } from '@/components/ui';
 import { Card, Typography } from '@/components/ui/core/display';
@@ -90,12 +91,18 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
     [character, onCharacterChange],
   );
 
+  // Undo puts the avatar back on the character as it is when pressed, so changes made since are kept. An upload can be 2 MB.
+  const latest = useLatest(character);
+  const undoToast = useUndoToast();
+
   const handleClearAvatar = useCallback(() => {
+    const previous = character.avatar;
     const updatedCharacter = { ...character };
     delete updatedCharacter.avatar;
     onCharacterChange(updatedCharacter);
     setUploadError('');
-  }, [character, onCharacterChange]);
+    if (previous) undoToast('Removed avatar', () => onCharacterChange({ ...latest.current, avatar: previous }));
+  }, [character, onCharacterChange, undoToast, latest]);
 
   const getAvatarDisplayName = useCallback((filename: string): string => {
     // Simply return the index position + 1 for a neutral numbering system

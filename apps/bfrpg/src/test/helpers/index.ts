@@ -1,7 +1,10 @@
 // Test helpers and utilities
 // Provides utility functions for testing including mock data generators and common assertions
 
+import { createElement, type ReactNode } from 'react';
 import { vi, expect } from 'vitest';
+import { ToastProvider } from '@dice-jar/browser';
+import { Notification } from '@/components/ui/core/feedback/Notification';
 import type { Character, AbilityScore, Equipment } from '@/types';
 import { mockBasicCharacter, mockAbilityScores } from '../mocks/character-data';
 
@@ -118,3 +121,6 @@ export const mockLocalStorage = () => {
     }),
   };
 };
+
+/** Wraps a component in the app's real toast provider, for code that offers Undo. Pass as `wrapper` to render or renderHook. */
+export const ToastWrapper = ({ children }: { children: ReactNode }) => createElement(ToastProvider, { Entry: Notification, children });
