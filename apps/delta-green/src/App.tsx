@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { GlobalAlerts } from '@dice-jar/browser';
+import { GlobalAlerts, ToastProvider } from '@dice-jar/browser';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Loading } from './ui/bits';
+import { ToastEntry } from './ui/Toast';
 
 // Each page is its own chunk, so the landing page doesn't download the sheet editor (and react-aria) it never shows.
 const Home = lazy(() => import('./pages/Home'));
@@ -29,7 +30,7 @@ const Root = () => {
 export const App = () => {
   const { pathname } = useLocation();
   return (
-    <>
+    <ToastProvider Entry={ToastEntry}>
       <GlobalAlerts app="delta-green" />
       <ErrorBoundary key={pathname}>
         <Suspense fallback={<Loading className="dim page" />}>
@@ -41,6 +42,6 @@ export const App = () => {
           </Routes>
         </Suspense>
       </ErrorBoundary>
-    </>
+    </ToastProvider>
   );
 };

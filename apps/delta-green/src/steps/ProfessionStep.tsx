@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useUndoToast } from '@dice-jar/browser';
 import { PROFESSIONS, GROUP_LABEL, POSTINGS, type Group } from '@/rules/data/professions';
 import { PACKAGES } from '@/rules/data/creation';
 import {
@@ -32,6 +33,7 @@ export function ProfessionStep({ c, up }: StepProps) {
   const p = professionOf(c);
   const kit = p && slotsOf(p);
   const [adjusting, setAdjusting] = useState(''); // skill being picked; added once a typed skill has its type
+  const undoToast = useUndoToast();
   const setType = (slot: string, v: string) =>
     up((d) => {
       d.types[slot] = v;
@@ -303,11 +305,17 @@ export function ProfessionStep({ c, up }: StepProps) {
             }
           />
           <Btn
-            onPress={() =>
+            onPress={() => {
               up((d) => {
                 delete d.adjust[k];
-              })
-            }
+              });
+              // Not restored over a skill adjusted again since.
+              undoToast(`Removed ${k} adjustment`, () =>
+                up((d) => {
+                  if (!(k in d.adjust)) d.adjust[k] = n;
+                }),
+              );
+            }}
           >
             Remove
           </Btn>

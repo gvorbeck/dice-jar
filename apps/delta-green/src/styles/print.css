@@ -21,6 +21,7 @@
     font-size: 8pt;
   }
   .noprint,
+  .toast-region,
   .menubar,
   .statusbar,
   .shell > .win:first-child,
