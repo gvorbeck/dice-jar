@@ -101,7 +101,7 @@ If you add a field to a document you have to add it to that document's `hasOnly`
 
 ## Deploying
 
-You deploy by hand: in GitHub, open Actions, pick "Deploy mork-borg" and press Run workflow. [deploy-mork-borg.yml](../../.github/workflows/deploy-mork-borg.yml) calls the shared [deploy-firebase.yml](../../.github/workflows/deploy-firebase.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` or a shared file it bundles changed), deploy Hosting to the `corpseroll-4a4e4` project. A push to `main` does not deploy it yet; the step that turns that on is under "Planned work" in [AGENTS.md](../../AGENTS.md).
+Pushing to `main` runs [deploy-mork-borg.yml](../../.github/workflows/deploy-mork-borg.yml) when `apps/mork-borg/` or a shared file changed, and you can also run it by hand from the Actions tab. It calls the shared [deploy-firebase.yml](../../.github/workflows/deploy-firebase.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` or a shared file it bundles changed), deploy Hosting to the `corpseroll-4a4e4` project.
 
 Rules go out before the new build, and tabs that are already open keep running the old build for a while. So the rules have to accept writes from both builds at once. Adding a field takes two releases (allow it, then use it), and removing one also takes two (stop writing it, then stop allowing it). After a deploy, an old tab may ask for a file that no longer exists. The app reloads once. If it fails again within a few seconds, it shows the error instead of reloading forever.
 
