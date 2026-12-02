@@ -1,8 +1,17 @@
 name: Deploy mork-borg
 # Ships to production (corpseroll-4a4e4, served at corpseroll.dicejar.games). The release PR into main already passed the required `checks` job, so it isn't repeated here.
-# shortcut: the workflow runs by hand only until the first deploy and the domain are done (AGENTS.md "Planned work"); then restore this trigger:
-#   push: { branches: [main], paths: [.github/workflows/deploy-mork-borg.yml, .github/workflows/deploy-firebase.yml, apps/mork-borg/**, packages/**, package.json, package-lock.json, .nvmrc] } # root files too: npm ci runs from the root, so a lockfile-only update must rebuild
 on:
+  push:
+    branches: [main]
+    paths: [
+        .github/workflows/deploy-mork-borg.yml,
+        .github/workflows/deploy-firebase.yml,
+        apps/mork-borg/**,
+        packages/**,
+        package.json,
+        package-lock.json,
+        .nvmrc,
+      ] # root files too: npm ci runs from the root, so a lockfile-only update must rebuild
   workflow_dispatch:
 permissions:
   contents: read
