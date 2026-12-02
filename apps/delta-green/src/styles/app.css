@@ -203,7 +203,8 @@ button.mark,
 main:focus {
   outline: none;
 }
-.sr-only {
+.sr-only,
+.toast-announcer {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1056,6 +1057,40 @@ a.btn {
   padding-top: 0.4rem;
   padding-bottom: 0.4rem;
 } /* same row height as the live sheet tables */
+
+/* Toasts: an Undo after removing something */
+.toast-region {
+  position: fixed;
+  right: var(--gap);
+  bottom: var(--gap);
+  z-index: 20; /* above the dialog overlay */
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: min(24rem, calc(100vw - 2 * var(--gap)));
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: 0.5rem 0.75rem;
+  border: var(--border) solid var(--line);
+  background: var(--panel);
+  color: var(--fg);
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast-exiting {
+    animation: toast-out 0.2s ease-in forwards; /* the provider removes the toast after 200ms */
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+  }
+}
 
 /* Confirm dialog */
 .overlay {

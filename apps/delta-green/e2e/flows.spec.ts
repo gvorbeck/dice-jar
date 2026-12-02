@@ -236,6 +236,24 @@ test('a Handler adjustment takes a typed skill like Foreign Language(Spanish)', 
   await expect(page.locator('.row.adjust')).toContainText('Foreign Language(Spanish)');
 });
 
+test('a removed Handler adjustment can be brought back with Undo', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New agent' }).click();
+  await page.waitForURL(/\/a\//);
+  await page.getByRole('button', { name: 'Next >' }).click();
+  await page.getByLabel('Adjust skill', { exact: true }).selectOption('Accounting');
+  const adjustment = page.getByRole('textbox', { name: 'Accounting adjustment' });
+  await adjustment.fill('15');
+  await adjustment.blur();
+
+  await page.locator('.row.adjust').getByRole('button', { name: 'Remove' }).click();
+  await expect(page.locator('.row.adjust')).toBeHidden();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('.row.adjust')).toContainText('Accounting');
+  await expect(page.getByRole('textbox', { name: 'Accounting adjustment' })).toHaveValue('15');
+});
+
 test('a game this browser cannot reach is not reported as missing', async ({ page, browser }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Generate game' }).click();
