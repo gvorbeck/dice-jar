@@ -139,10 +139,14 @@ export const pastAnswers = (lines: readonly string[], t: PastTable) => {
       .split(SEP) ?? [];
   return Array.from({ length: t.count ?? 1 }, (_, k) => got[k] ?? '');
 };
-/** The longest one answer may be, so the table's whole line stays under the 200 characters the sheet allows for it. */
+// An answer that is a thing you carry becomes an item's name, which the sheet saves at 100 characters at most.
+// It equals MAX_LINE in model/character.ts, which imports this file, so it can't be imported here; the tests keep the two equal.
+const ITEM_NAME_MAX = 100;
+/** The longest one answer may be, so the table's whole line stays under the 200 characters the sheet allows for it (and a name under 100 for a thing you carry). */
 export const pastMax = (t: PastTable) => {
   const n = t.count ?? 1;
-  return Math.floor((200 - t.label.length - 2 - SEP.length * (n - 1)) / n);
+  const line = Math.floor((200 - t.label.length - 2 - SEP.length * (n - 1)) / n);
+  return t.item ? Math.min(line, ITEM_NAME_MAX) : line;
 };
 /** The things the past says you carry, for putting back after the gear is rolled again. */
 export const pastItems = (id: string, lines: readonly string[]): Item[] =>
@@ -158,9 +162,16 @@ export function withPast(
   c: { classId: string; background: readonly string[]; items: readonly Item[] },
   t: PastTable,
   answers: readonly string[],
+  // The most things the sheet can hold: a new thing is left out once the gear is that long (the sheet's save would be refused).
+  maxItems = Infinity,
 ) {
-  // A typed separator would split the answer in two, and a line break would split the sheet's line.
-  const next = answers.map((a) => a.replaceAll(SEP, ' ').replace(/\s*\n\s*/g, ' '));
+  // A typed separator would split the answer in two, and a line break would split the sheet's line. A pasted answer is cut to what fits.
+  const next = answers.map((a) =>
+    a
+      .replaceAll(SEP, ' ')
+      .replace(/\s*\n\s*/g, ' ')
+      .slice(0, pastMax(t)),
+  );
   const items = [...c.items];
   if (t.item)
     pastAnswers(c.background, t).forEach((old, k) => {
@@ -168,7 +179,7 @@ export function withPast(
       const i = old ? items.findIndex((x) => x.name === old) : -1;
       if (i >= 0 && now) items[i] = { ...items[i]!, name: now };
       else if (i >= 0) items.splice(i, 1);
-      else if (now) items.push({ name: now, note: '' });
+      else if (now && items.length < maxItems) items.push({ name: now, note: '' });
     });
   const background = pastTables(c.classId)
     .map((x) => (x === t ? (next.some(Boolean) ? `${t.label}: ${next.join(SEP)}` : undefined) : lineOf(c.background, x)))
@@ -185,6 +196,9 @@ export const maxCarry = (str: number, items: readonly Item[] = []) => 2 * Math.m
 const NOT_CARRIED =
   /^(Small wagon|Donkey|Small but vicious dog|Monkeys|Ancient gore-hound|Hawk|'Poltroon' the court jester|Barbarister the incredible horse|Hamfund the squire|Hegelian owl)\b/;
 export const isCarried = (i: Item) => !NOT_CARRIED.test(i.name);
+/** p. 23: a shield soaks 1 more from each hit. The Songbird's Spinal husk "Also doubles as a shield" (Heretic, Sacrilegious Songbird, printed p. 10). */
+// shortcut: matched by name like NOT_CARRIED, so a renamed shield stops counting; add a flag to Item if players need that.
+export const isShield = (i: Item) => /^(Shield|Spinal husk)\b/.test(i.name);
 export const carried = (items: readonly Item[]) => items.filter((i) => isCarried(i) && !roomOf(i)).length;
 
 /** A weapon's damage dice, from a note written like the starting weapons' (p. 23): "d6", "d8, 12 bolts", "2d4". */
@@ -327,7 +341,7 @@ export const betterAbility = (a: number, d6: number) => {
 };
 
 /** p. 33: getting better, when the GM says so. HP: 6d10 at or over the maximum adds d6. Then every ability, then the debris, left behind at the carrying limit (p. 28). */
-export function getBetter(c: { abilities: Scores; hpMax: number; items: readonly Item[] }) {
+export function getBetter(c: { abilities: Scores; hpMax: number; items: readonly Item[] }, maxItems: number) {
   const lines: string[] = [];
   const hpRoll = d('6d10');
   const gain = hpRoll >= c.hpMax ? d('d6') : 0;
@@ -341,7 +355,8 @@ export function getBetter(c: { abilities: Scores; hpMax: number; items: readonly
   const found = d('d6');
   const silver = found === 4 ? d('3d10') : 0;
   const scrollFound = found === 5 ? scroll('unclean') : found === 6 ? scroll('sacred') : null;
-  const fits = carried(c.items) < maxCarry(abilities.str, c.items);
+  // Room to carry it (p. 28) and room for it on the sheet, which saves at most maxItems.
+  const fits = carried(c.items) < maxCarry(abilities.str, c.items) && c.items.length < maxItems;
   const item = fits ? scrollFound : null;
   lines.push(
     silver ? `found ${silver} silver` : scrollFound ? `found ${scrollFound.name}${fits ? '' : ", but can't carry it"}` : 'found nothing',

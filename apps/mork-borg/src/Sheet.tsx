@@ -3,7 +3,7 @@ import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-compone
 import { roll } from '@dice-jar/dice';
 import { cn } from '@dice-jar/cn';
 import type { RollDoc } from '@/lib/games';
-import { MAX_SILVER, className, type Character } from '@/model/character';
+import { MAX_ITEMS, MAX_SILVER, className, type Character } from '@/model/character';
 import {
   ABILITIES,
   DEFAULT_DR,
@@ -26,6 +26,7 @@ import {
   type Ability,
   type Item,
   type RollKind,
+  isShield,
 } from '@/rules';
 import { classById } from '@/rules/data/classes';
 import { ARMOR } from '@/rules/data/tables';
@@ -121,7 +122,7 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
   const [soak, setSoak] = useState(true);
   const dead = c.hp < 0;
   const broken = c.hp === 0;
-  const shield = c.items.some((i) => /^Shield\b/.test(i.name));
+  const shield = c.items.some(isShield);
   const armored = c.armorTier > 0 || shield;
   const lose = (n: number) => up((d) => void (d.hp = Math.max(-99, d.hp - n)));
   const rest = (kind: keyof typeof REST, label: string) => {
@@ -345,7 +346,7 @@ export function Sheet({
     act({ label: `Damage with ${w.name}`, detail: `${r.notation} ${r.breakdown} = ${r.total}`, total: r.total });
   };
   const better = () => {
-    const r = getBetter(c);
+    const r = getBetter(c, MAX_ITEMS);
     up((d) => {
       d.hpMax = r.hpMax;
       d.abilities = r.abilities;

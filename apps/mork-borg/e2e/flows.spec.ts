@@ -251,6 +251,34 @@ test('a character left before anything is rolled leaves no card behind', async (
   await expect(page.getByRole('link', { name: 'Unnamed' })).toBeVisible(); // rolled, so it stays
 });
 
+test('leaving a character that looks blank in this tab keeps what another tab saved', async ({ page, browser }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
+  const characterUrl = page.url();
+  const gameUrl = characterUrl.replace(/\/c\/[^/]+$/, '');
+
+  const stale = await freshPage(browser); // opens the character while it is still blank, and keeps that copy
+  await stale.goto(characterUrl);
+  await expect(stale.getByRole('button', { name: 'Roll abilities and hit points' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Roll abilities and hit points' }).click();
+  await page.getByRole('link', { name: /Back to game/ }).click();
+  const server = await freshPage(browser); // its own cache: only what the server has
+  await expect(async () => {
+    await server.goto(gameUrl);
+    await expect(server.getByText(/of \d+ HP/)).toBeVisible({ timeout: 1000 });
+  }).toPass();
+
+  await stale.getByRole('link', { name: /Back to game/ }).click();
+  await expect(stale.getByText(/of \d+ HP/)).toBeVisible();
+  await stale.waitForTimeout(1500); // a wrong delete lands a moment after leaving
+  await expect(stale.getByText(/of \d+ HP/)).toBeVisible();
+  await stale.context().close();
+  await server.context().close();
+});
+
 test('the sheet says when a change is still being saved', async ({ page }) => {
   await createCharacter(page);
   await expect(page.getByText('· Saving…')).toHaveCount(0); // nothing changed yet

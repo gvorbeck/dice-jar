@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { missing, newCharacter, type Character } from '@/model/character';
+import { MAX_ITEMS, missing, newCharacter, type Character } from '@/model/character';
 import {
   ABILITIES,
   ABILITY_NAMES,
@@ -43,7 +43,7 @@ const another = (t: PastTable, answers: readonly string[], k: number) => {
 /** Salt, Spit and Silver's tables for the class: roll them all, one at a time, or write your own. */
 function Past({ c, up }: { c: Character; up: Up }) {
   const tables = pastTables(c.classId);
-  const set = (t: PastTable, next: readonly string[]) => up((d) => void Object.assign(d, withPast(d, t, next)));
+  const set = (t: PastTable, next: readonly string[]) => up((d) => void Object.assign(d, withPast(d, t, next, MAX_ITEMS)));
   return (
     <section aria-labelledby="past">
       <SectionTitle
@@ -54,7 +54,7 @@ function Past({ c, up }: { c: Character; up: Up }) {
         Your past
       </SectionTitle>
       <p>Roll it all, roll one line again, or write your own.</p>
-      <Btn onPress={() => up((d) => tables.forEach((t) => Object.assign(d, withPast(d, t, rollPast(t)))))}>
+      <Btn onPress={() => up((d) => tables.forEach((t) => Object.assign(d, withPast(d, t, rollPast(t), MAX_ITEMS))))}>
         {c.background.length ? 'Roll it all again' : 'Roll your past'}
       </Btn>
       <div className="past">
