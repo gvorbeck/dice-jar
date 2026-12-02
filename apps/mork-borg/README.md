@@ -1,6 +1,6 @@
 # Corpseroll
 
-Corpseroll is a character builder and party tracker for Mörk Borg. It is going to run at [corpseroll.dicejar.games](https://corpseroll.dicejar.games/) (shortcut: neither the domain nor the Firebase project exists yet; the launch checklist under "Deploying" sets them up). The app is `apps/mork-borg`, named for the game, the way knave is Glyph Quest.
+Corpseroll is a character builder and party tracker for Mörk Borg. It runs at [corpseroll.dicejar.games](https://corpseroll.dicejar.games/). The app is `apps/mork-borg`, named for the game, the way knave is Glyph Quest.
 
 It rolls a character the way the book does (Barebones p. 21): a class if you like, abilities and hit points, equipment, weapon and armor, and a name if you wish. After that you keep playing from the sheet. A game keeps everyone's characters and rolls in one place. There are no accounts.
 
@@ -101,7 +101,7 @@ If you add a field to a document you have to add it to that document's `hasOnly`
 
 ## Deploying
 
-Pushing to `main` will run [deploy-mork-borg.yml](../../.github/workflows/deploy-mork-borg.yml), which calls the shared [deploy-firebase.yml](../../.github/workflows/deploy-firebase.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` or a shared file it bundles changed), deploy Hosting to the `corpseroll-4a4e4` project.
+You deploy by hand: in GitHub, open Actions, pick "Deploy mork-borg" and press Run workflow. [deploy-mork-borg.yml](../../.github/workflows/deploy-mork-borg.yml) calls the shared [deploy-firebase.yml](../../.github/workflows/deploy-firebase.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` or a shared file it bundles changed), deploy Hosting to the `corpseroll-4a4e4` project. A push to `main` does not deploy it yet; the step that turns that on is under "Planned work" in [AGENTS.md](../../AGENTS.md).
 
 Rules go out before the new build, and tabs that are already open keep running the old build for a while. So the rules have to accept writes from both builds at once. Adding a field takes two releases (allow it, then use it), and removing one also takes two (stop writing it, then stop allowing it). After a deploy, an old tab may ask for a file that no longer exists. The app reloads once. If it fails again within a few seconds, it shows the error instead of reloading forever.
 
