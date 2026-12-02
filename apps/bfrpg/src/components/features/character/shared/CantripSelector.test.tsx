@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { cantripData } from '@/data';
-import { createMockCharacter } from '@/test/helpers';
+import { createMockCharacter, ToastWrapper } from '@/test/helpers';
 import CantripSelector from './CantripSelector';
 
 vi.mock('@/components/modals/LazyModals', () => ({
@@ -30,7 +30,7 @@ const magicUserCantrips = cantripData.filter((c) => c.classes.includes('magic-us
 const mage = (over = {}) => createMockCharacter({ class: 'magic-user', cantrips: [], ...over });
 const setup = (character = mage(), mode: 'creation' | 'edit' = 'edit') => {
   const onCantripChange = vi.fn();
-  render(<CantripSelector mode={mode} character={character} onCantripChange={onCantripChange} />);
+  render(<CantripSelector mode={mode} character={character} onCantripChange={onCantripChange} />, { wrapper: ToastWrapper });
   return { onCantripChange };
 };
 
@@ -38,6 +38,7 @@ describe('CantripSelector', () => {
   it('shows nothing for a character who cannot cast spells', () => {
     const { container } = render(
       <CantripSelector mode="edit" character={createMockCharacter({ class: 'fighter' })} onCantripChange={vi.fn()} />,
+      { wrapper: ToastWrapper },
     );
     expect(container).toBeEmptyDOMElement();
   });
@@ -78,6 +79,23 @@ describe('CantripSelector', () => {
     expect(screen.getByRole('button', { name: /Add or change cantrips/ })).toHaveTextContent('Change Selection');
     await user.click(screen.getAllByRole('button', { name: /remove/i })[0]!);
     expect(onCantripChange).toHaveBeenCalledWith([expect.objectContaining({ name: known[1]!.name })]);
+  });
+
+  it('offers Undo after a removal, which puts the cantrip back where it was and keeps one added since', async () => {
+    const user = userEvent.setup();
+    const [a, b, c] = magicUserCantrips;
+    const onCantripChange = vi.fn();
+    const view = (cantrips: typeof magicUserCantrips) => (
+      <CantripSelector mode="edit" character={mage({ cantrips })} onCantripChange={onCantripChange} />
+    );
+    const { rerender } = render(view([a!, b!]), { wrapper: ToastWrapper });
+
+    await user.click(screen.getAllByRole('button', { name: /remove/i })[0]!);
+    expect(onCantripChange).toHaveBeenLastCalledWith([b]);
+
+    rerender(view([b!, c!])); // the saved list, plus a cantrip added since
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onCantripChange).toHaveBeenLastCalledWith([a, b, c]);
   });
 
   it('adds nothing when no cantrip was picked', async () => {

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/core/primitives';
 import './Notification.css';
 
 /** Codex.Quest's look for a toast; the timing, dedupe and announcements are @dice-jar/browser's ToastProvider. */
-export const Notification = ({ item, onDismiss, onPause, onResume }: ToastEntryProps) => (
+export const Notification = ({ item, onDismiss, onPause, onResume, onAction }: ToastEntryProps) => (
   <Group
     aria-label={`${item.variant} notification`}
     className="notification"
@@ -31,6 +31,11 @@ export const Notification = ({ item, onDismiss, onPause, onResume }: ToastEntryP
       <Typography variant="body" color="slate" role={item.variant === 'error' ? 'alert' : undefined}>
         {item.message}
       </Typography>
+      {item.action && (
+        <Button onClick={() => onAction(item.id)} variant="secondary" size="sm" className="notification-action">
+          {item.action.label}
+        </Button>
+      )}
     </div>
   </Group>
 );

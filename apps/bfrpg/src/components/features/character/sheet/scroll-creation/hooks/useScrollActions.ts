@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { useLatest, useUndoableRemove } from '@dice-jar/browser';
 import type { Character, ScrollCreationProject } from '@/types';
 import { formatSpellLevel } from '@/utils';
 import { generateId, createScrollCreationObject } from './useScrollCreation';
@@ -124,26 +125,34 @@ export const useScrollActions = ({
     [character, onCharacterChange, projects, scrollCreationBonuses],
   );
 
+  // Undo works on the character as it is when pressed, not as it was at the click, so edits made since are kept.
+  const latest = useLatest({ character, scrollCreationBonuses });
+  const removeWithUndo = useUndoableRemove();
+
   const deleteProject = useCallback(
     (projectId: string) => {
       if (!onCharacterChange) return;
 
-      const updatedProjects = projects.filter((project) => project.id !== projectId);
+      const index = projects.findIndex((project) => project.id === projectId);
+      const item = projects[index];
+      if (!item) return;
 
-      const scrollCreation = createScrollCreationObject(
-        updatedProjects,
-        character.scrollCreation?.totalScrollsCreated,
-        scrollCreationBonuses || undefined,
-      );
-
-      const updatedCharacter: Character = {
-        ...character,
-        scrollCreation,
-      };
-
-      onCharacterChange(updatedCharacter);
+      removeWithUndo({
+        label: `${item.spellName} scroll`,
+        index,
+        item,
+        update: (change) => {
+          const { character: current, scrollCreationBonuses: bonuses } = latest.current;
+          const scrollCreation = createScrollCreationObject(
+            change(current.scrollCreation?.projects || []),
+            current.scrollCreation?.totalScrollsCreated,
+            bonuses || undefined,
+          );
+          onCharacterChange({ ...current, scrollCreation });
+        },
+      });
     },
-    [character, onCharacterChange, projects, scrollCreationBonuses],
+    [onCharacterChange, projects, removeWithUndo, latest],
   );
 
   return {
