@@ -1,9 +1,9 @@
 name: Label PRs by app
 # Adds a label named after each app a PR touches (apps/<app>/), so PRs can be filtered by app.
-# pull_request_target gives Dependabot and fork PRs a token that can label. It is safe here because nothing is checked out
-# and no PR code runs: the job only reads the list of changed file names.
+# Uses pull_request, not pull_request_target: GitHub refuses to start pull_request_target on a public repo unless an Actions policy allows it.
+# Dependabot and fork PRs get a read-only token there, so the job skips them; label those by hand.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize]
 permissions:
   contents: read
@@ -11,6 +11,7 @@ permissions:
   issues: write # creating a label that doesn't exist yet
 jobs:
   label:
+    if: github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - env:

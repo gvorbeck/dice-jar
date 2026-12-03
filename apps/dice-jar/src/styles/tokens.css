@@ -77,6 +77,19 @@
   --gq-corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M0 0H24L17 3H9C6 3 3 6 3 9V17L0 24ZM6 6H14C11 7 10 9 10 10C9 10 7 11 6 14ZM14 11l3 3-3 3-3-3Z'/%3E%3C/svg%3E");
   --gq-corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath transform='matrix(-1 0 0 1 24 0)' d='M0 0H24L17 3H9C6 3 3 6 3 9V17L0 24ZM6 6H14C11 7 10 9 10 10C9 10 7 11 6 14ZM14 11l3 3-3 3-3-3Z'/%3E%3C/svg%3E");
   --gq-rule-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 16'%3E%3Cpath d='M0 8L130 7V9ZM320 8L190 9V7ZM160 0l8 8-8 8-8-8ZM141 4l4 4-4 4-4-4ZM179 4l4 4-4 4-4-4Z'/%3E%3C/svg%3E");
+  --cr-pitch: #0b0a09; /* mork-borg --pitch */
+  --cr-bone: #ece4d0;
+  --cr-dust: #9a948b;
+  --cr-bile: #d4ff00;
+  --cr-wound: #ff2a6d;
+  --cr-rust: #8a1c12;
+  --cr-bruise: #3a0d0a;
+  --cr-font-gothic: 'Grenze Gotisch', serif;
+  --cr-font-shout: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif;
+  --cr-font-scrawl: 'Rubik Wet Paint', 'Big Shoulders Display', Impact, sans-serif;
+  --cr-font-ledger: 'Courier Prime', 'Courier New', monospace;
+  /* Blood running down from the top edge, as an alpha mask tile. */
+  --cr-drips: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='56'%3E%3Cpath d='M0 0H90V9H0Z'/%3E%3Cpath d='M8 0h7v34a3.5 3.5 0 0 1-7 0ZM26 0h9v20a4.5 4.5 0 0 1-9 0ZM46 0h6v50a3 3 0 0 1-6 0ZM60 0h8v14a4 4 0 0 1-8 0ZM76 0h7v28a3.5 3.5 0 0 1-7 0Z'/%3E%3C/svg%3E");
   --cq-bg: oklch(21% 0.006 285.885); /* bfrpg --zinc-900 */
   --cq-panel: oklch(27.4% 0.006 286.033); /* zinc-800 */
   --cq-rule: oklch(37% 0.013 285.805); /* zinc-700 */
@@ -92,14 +105,6 @@
   --cq-radius: 0.5rem; /* --radius-lg */
   --cq-font-title: 'Wellfleet', serif;
   --cq-font-sans: ui-sans-serif, system-ui, sans-serif;
-  --cr-pitch: #0b0a09; /* corpseroll --pitch */
-  --cr-bone: #ece4d0;
-  --cr-dust: #9a948b;
-  --cr-ash: #5e5a55;
-  --cr-bile: #d4ff00;
-  --cr-wound: #ff2a6d;
-  --cr-font-shout: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif;
-  --cr-font-text: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
   /* A torn paper edge, tiled along a card's bottom; --tear is its height. */
   --tear: 14px;
   --tex-torn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='151' height='14'%3E%3Cpath d='M0 0H151V8L144 12 137 5 129 11 120 3 112 13 104 7 95 10 87 2 79 12 70 6 62 14 53 4 45 9 36 1 28 11 19 6 11 13 4 4 0 7Z'/%3E%3C/svg%3E");

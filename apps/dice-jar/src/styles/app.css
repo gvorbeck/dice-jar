@@ -468,38 +468,97 @@ section {
   box-shadow: 2px 2px 0 var(--gq-ink);
 }
 
-/* Corpseroll: the app's pitch-black page with a bone title, a bile slab label and the hot pink misprint shadow. */
+/* Corpseroll: a slab of pitch with a bile frame, blood running off the top, a misprinted title and a bile button. */
 .card.cr {
-  border: 2px solid var(--cr-ash);
+  border: 3px solid var(--cr-bile);
   border-bottom: 0; /* torn off */
-  background: var(--cr-pitch);
+  border-radius: 0;
+  background: radial-gradient(circle at 0 100%, var(--cr-bruise), transparent 65%), var(--tex-grain), var(--cr-pitch);
+  background-blend-mode: normal, soft-light, normal;
+  box-shadow:
+    inset 0 0 0 4px var(--cr-pitch),
+    inset 0 0 0 7px var(--cr-wound);
   color: var(--cr-bone);
-  font: 400 1rem/1.5 var(--cr-font-text);
+  font: 400 1rem/1.5 var(--cr-font-ledger);
+}
+.card.cr::before {
+  content: '';
+  inset: 0 0 auto;
+  z-index: -1;
+  width: auto;
+  height: 3.5rem;
+  background: var(--cr-rust);
+  mask: var(--cr-drips) top left / 90px 56px repeat-x;
+  opacity: 0.9;
+  clip-path: none;
+}
+.card.cr::after {
+  content: '';
+  inset: auto 0 var(--tear);
+  z-index: -1;
+  width: auto;
+  height: 0.75rem;
+  opacity: 1;
+  background: repeating-linear-gradient(-45deg, var(--cr-bile) 0 10px, var(--cr-pitch) 10px 20px); /* hazard tape */
+  mask: none;
 }
 .card.cr .eyebrow {
-  font: 700 0.8rem/1.4 var(--cr-font-shout);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--cr-dust);
-}
-.card.cr h3 {
-  font: 800 clamp(1.75rem, 13cqi, 2.5rem) / 1 var(--cr-font-shout);
-  text-transform: uppercase;
-  color: var(--cr-bone);
-  text-shadow: 3px 3px 0 var(--cr-wound);
-}
-.card.cr p.card-meta {
   align-self: flex-start;
-  padding: 0.2rem 0.75rem;
+  margin: 0.25rem 0 0.75rem -0.5rem;
+  padding: 0.1em 0.6em;
+  transform: rotate(-3deg);
   background: var(--cr-bile);
   color: var(--cr-pitch);
-  font: 700 0.875rem/1.4 var(--cr-font-shout);
+  box-shadow: 4px 4px 0 var(--cr-wound);
+  font: 900 1.25rem/1.2 var(--cr-font-shout);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+.card.cr h3 {
+  /* Misprint: the title again in pink, then bile, knocked off register. */
+  color: var(--cr-bone);
+  text-shadow:
+    3px 3px 0 var(--cr-wound),
+    6px 7px 0 var(--cr-rust);
+  font: 400 clamp(1.75rem, 14cqi, 2.75rem) / 1.05 var(--cr-font-scrawl);
+  letter-spacing: 0.01em;
+}
+.card.cr h3 + p {
+  margin-bottom: 1.25rem; /* room above the hazard tape and the button */
+}
+.card.cr h3 + p::first-letter {
+  float: left;
+  margin: 0.05rem 0.4rem 0 0;
+  color: var(--cr-wound);
+  font: 900 3.1rem / 0.85 var(--cr-font-gothic);
+}
+.card.cr p.card-meta {
+  align-self: flex-start;
+  margin-top: auto;
+  max-width: calc(100% - 6px); /* leaves room for the pink shadow inside the frame */
+  padding: 0.3rem 0.75rem;
+  border: 3px solid var(--cr-bone);
+  background: var(--cr-bile);
+  box-shadow: 5px 5px 0 var(--cr-wound);
+  color: var(--cr-pitch);
+  font: 900 clamp(0.8rem, 5.4cqi, 1.05rem) / 1.2 var(--cr-font-shout);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition:
+    transform 0.06s steps(2),
+    box-shadow 0.06s steps(2);
+}
 .card.cr:hover {
   background-color: var(--cr-pitch);
-  border-color: var(--cr-wound);
+}
+.card.cr:hover h3 {
+  text-shadow:
+    -3px 3px 0 var(--cr-wound),
+    -7px 7px 0 var(--cr-rust);
+}
+.card.cr:hover p.card-meta {
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0 var(--cr-wound);
 }
 
 .about p {
