@@ -6,6 +6,11 @@ describe('APPS', () => {
     for (const { url } of APPS.filter((a) => a.url)) expect(url).toMatch(/^https:\/\/[^/]+\/$/);
   });
 
+  it('lists the apps alphabetically by name', () => {
+    const names = APPS.map((a) => a.name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })));
+  });
+
   it('names each app once', () => {
     expect(new Set(APPS.map((a) => a.name)).size).toBe(APPS.length);
   });

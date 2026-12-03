@@ -8,9 +8,7 @@ test('the landing page links each live app and has no accessibility violations',
   await expect(page.getByRole('link', { name: 'Hearthfire' })).toHaveAttribute('href', 'https://hearthfire.camp/');
   await expect(page.getByRole('link', { name: 'Codex.Quest' })).toHaveAttribute('href', 'https://codex.quest/');
   await expect(page.getByRole('link', { name: 'Glyph Quest' })).toHaveAttribute('href', 'https://glyph.quest/');
-  await expect(page.getByRole('heading', { name: 'Corpseroll' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Corpseroll' })).toHaveCount(0); // coming soon: no link until it is live
-  await expect(page.getByText('Coming soon')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Corpseroll' })).toHaveAttribute('href', 'https://corpseroll.dicejar.games/');
   await expectAccessible(page);
 });
 
@@ -99,5 +97,11 @@ test('clicking a card anywhere, its address label included, follows its link', a
       return [...new Set(points.map(([x, y]) => document.elementFromPoint(x!, y!)?.closest('a')?.href))];
     }),
   );
-  expect(hits).toEqual([['https://yourcodena.me/'], ['https://hearthfire.camp/'], ['https://codex.quest/'], ['https://glyph.quest/']]);
+  expect(hits).toEqual([
+    ['https://codex.quest/'],
+    ['https://corpseroll.dicejar.games/'],
+    ['https://glyph.quest/'],
+    ['https://hearthfire.camp/'],
+    ['https://yourcodena.me/'],
+  ]);
 });
