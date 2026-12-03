@@ -83,21 +83,29 @@ test('the cards in a row line up their address labels at the bottom', async ({ p
 
 // The title link's overlay makes the whole card clickable; a filter or transform on the h3 would shrink it to the title,
 // and a decoration without pointer-events: none (such as the Glyph Quest corners) would block its strip.
+// The label is hovered first: a card that moves it on hover (a transform) would lift it above the overlay.
 test('clicking a card anywhere, its address label included, follows its link', async ({ page }) => {
   await page.goto('/');
-  const hits = await page.locator('.card:not(.soon)').evaluateAll((cards) =>
-    cards.map((card) => {
-      card.scrollIntoView({ block: 'center' });
-      const c = card.getBoundingClientRect();
-      const points = [...card.querySelectorAll('.eyebrow, .card-meta')].map((e) => {
-        const r = e.getBoundingClientRect();
-        return [r.x + r.width / 2, r.y + r.height / 2];
-      });
-      points.push([c.x + 8, c.y + 8], [c.right - 8, c.y + 8]); // the top corners
-      return [...new Set(points.map(([x, y]) => document.elementFromPoint(x!, y!)?.closest('a')?.href))];
-    }),
-  );
-  expect(hits).toEqual([
+  const hits: (string | undefined)[][] = [];
+  for (const card of await page.locator('.card:not(.soon)').all()) {
+    await card.scrollIntoViewIfNeeded();
+    const meta = (await card.locator('.card-meta').boundingBox())!;
+    await page.mouse.move(meta.x + meta.width / 2, meta.y + meta.height / 2); // not hover(): it waits for the overlay to let it through
+    await expect.poll(() => card.evaluate((el) => el.matches(':hover'))).toBe(true);
+    await page.waitForTimeout(200); // the label's hover transition (60ms) has settled
+    hits.push(
+      await card.evaluate((el) => {
+        const c = el.getBoundingClientRect();
+        const points = [...el.querySelectorAll('.eyebrow, .card-meta')].map((e) => {
+          const r = e.getBoundingClientRect();
+          return [r.x + r.width / 2, r.y + r.height / 2];
+        });
+        points.push([c.x + 8, c.y + 8], [c.right - 8, c.y + 8]); // the top corners
+        return [...new Set(points.map(([x, y]) => document.elementFromPoint(x!, y!)?.closest('a')?.href))];
+      }),
+    );
+  }
+  expect(hits).toStrictEqual([
     ['https://codex.quest/'],
     ['https://corpseroll.dicejar.games/'],
     ['https://glyph.quest/'],

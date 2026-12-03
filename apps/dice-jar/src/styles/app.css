@@ -544,6 +544,7 @@ section {
   font: 900 clamp(0.8rem, 5.4cqi, 1.05rem) / 1.2 var(--cr-font-shout);
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  pointer-events: none; /* its hover transform lifts it above the title link's overlay, so clicks must fall through to the link */
   transition:
     transform 0.06s steps(2),
     box-shadow 0.06s steps(2);
