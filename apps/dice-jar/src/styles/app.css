@@ -468,6 +468,40 @@ section {
   box-shadow: 2px 2px 0 var(--gq-ink);
 }
 
+/* Corpseroll: the app's pitch-black page with a bone title, a bile slab label and the hot pink misprint shadow. */
+.card.cr {
+  border: 2px solid var(--cr-ash);
+  border-bottom: 0; /* torn off */
+  background: var(--cr-pitch);
+  color: var(--cr-bone);
+  font: 400 1rem/1.5 var(--cr-font-text);
+}
+.card.cr .eyebrow {
+  font: 700 0.8rem/1.4 var(--cr-font-shout);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cr-dust);
+}
+.card.cr h3 {
+  font: 800 clamp(1.75rem, 13cqi, 2.5rem) / 1 var(--cr-font-shout);
+  text-transform: uppercase;
+  color: var(--cr-bone);
+  text-shadow: 3px 3px 0 var(--cr-wound);
+}
+.card.cr p.card-meta {
+  align-self: flex-start;
+  padding: 0.2rem 0.75rem;
+  background: var(--cr-bile);
+  color: var(--cr-pitch);
+  font: 700 0.875rem/1.4 var(--cr-font-shout);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.card.cr:hover {
+  background-color: var(--cr-pitch);
+  border-color: var(--cr-wound);
+}
+
 .about p {
   max-width: 60ch;
   margin: 0;
