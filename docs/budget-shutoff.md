@@ -17,10 +17,10 @@ Don't just turn billing back on. This month's cost is still over the budget, so 
 
 Don't leave billing off for long. Google may eventually delete resources in a project with no billing account.
 
-| App         | Project ID       | Check it works                                                                                                                                                  |
-| ----------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| delta-green | `codename-dg`    | Open [yourcodena.me](https://yourcodena.me/), open a game and make a roll. If Functions don't respond after 10 minutes, run `firebase deploy --only functions`. |
-| stonetop    | `stonetop-d76fb` | Open [hearthfire.camp](https://hearthfire.camp/), open a character and change something.                                                                        |
-| bfrpg       | `codex-quest`    | Open [codex.quest](https://codex.quest/), sign in and open a character.                                                                                         |
-| knave       | `glyph-quest`    | Open [glyph.quest](https://glyph.quest/), open a game and make a roll.                                                                                          |
-| mork-borg   | `corpseroll`     | Not live yet. Once it is: open the site, open a game and make a roll.                                                                                           |
+| App         | Project ID         | Check it works                                                                                                                                                  |
+| ----------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| delta-green | `codename-dg`      | Open [yourcodena.me](https://yourcodena.me/), open a game and make a roll. If Functions don't respond after 10 minutes, run `firebase deploy --only functions`. |
+| stonetop    | `stonetop-d76fb`   | Open [hearthfire.camp](https://hearthfire.camp/), open a character and change something.                                                                        |
+| bfrpg       | `codex-quest`      | Open [codex.quest](https://codex.quest/), sign in and open a character.                                                                                         |
+| knave       | `glyph-quest`      | Open [glyph.quest](https://glyph.quest/), open a game and make a roll.                                                                                          |
+| mork-borg   | `corpseroll-4a4e4` | Open [corpseroll.dicejar.games](https://corpseroll.dicejar.games/), open a game and make a roll.                                                                |
