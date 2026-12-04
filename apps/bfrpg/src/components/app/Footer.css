@@ -3,16 +3,17 @@
     margin-top: auto;
     padding-block: calc(var(--space) * 8);
     border-top: 1px solid color-mix(in oklab, var(--zinc-600) 50%, transparent);
-  }
-  .site-footer-inner {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: calc(var(--space) * 2);
-    max-width: var(--page-w);
-    margin-inline: auto;
-    padding-inline: calc(var(--space) * 4);
+    /* The border runs edge to edge; the content keeps the page width. */
+    padding-inline: max(calc(var(--space) * 4), (100% - var(--page-w)) / 2);
     text-align: center;
+  }
+  .site-footer-credit {
+    font-size: var(--text-sm);
+    line-height: 1.625;
   }
   .site-footer-links {
     display: flex;
