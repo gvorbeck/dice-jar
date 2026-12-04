@@ -122,4 +122,8 @@ If the site is shut off for going over budget, follow [docs/budget-shutoff.md](.
 
 ## Legal
 
-The contents of this directory are licensed under the [Creative Commons Attribution-ShareAlike 4.0 International License](http://creativecommons.org/licenses/by-sa/4.0/). See [LICENSE](LICENSE). Thanks to the Basic Fantasy RPG community for the open-source game system.
+The contents of this directory are licensed under the [Creative Commons Attribution-ShareAlike 4.0 International License](http://creativecommons.org/licenses/by-sa/4.0/). See [LICENSE](LICENSE).
+
+The game content is adapted from the [Basic Fantasy Role-Playing Game](https://basicfantasy.org), 4th Edition, Release 142, Copyright © 2006-2025 Chris Gonnerman and contributors. The book's text is under CC BY-SA 4.0. Its artwork belongs to the artists and is not under that license. The book's copyright page lists the contributors. The footer of every page shows this credit.
+
+Codex.Quest is not affiliated with or endorsed by the Basic Fantasy Role-Playing Game Project.
