@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { DiceJarCredit, SkipLink, useFocusMain } from '@dice-jar/browser';
+import { DiceJarFooter, SkipLink, useFocusMain } from '@dice-jar/browser';
 import { useSiteTitle } from '@/lib/useSiteTitle';
 
 /** Skip link, header, <main> and footer shared by every page. */
@@ -18,7 +18,7 @@ export const Page = ({ title, wide, children }: { title?: string | undefined; wi
       <main id="main" tabIndex={-1} className={wide ? 'wide' : undefined}>
         {children}
       </main>
-      <footer>
+      <DiceJarFooter creditClassName="dim">
         <p className="dim">
           <small>
             Knave is by Ben Milton, with art by Peter Mullen. This app is an independent production of{' '}
@@ -28,8 +28,7 @@ export const Page = ({ title, wide, children }: { title?: string | undefined; wi
             and is not affiliated with Questing Beast LLC.
           </small>
         </p>
-        <DiceJarCredit className="dim" />
-      </footer>
+      </DiceJarFooter>
     </>
   );
 };

@@ -16,8 +16,8 @@ const sources = (dir) =>
 for (const app of gameApps)
   test(`${app.name} shows "Another app pulled from the Dice Jar"`, () => {
     assert.ok(
-      sources(join(apps, app.name, 'src')).some((s) => s.includes('<DiceJarCredit')),
-      `render <DiceJarCredit /> from @dice-jar/browser in ${app.name}'s footer`,
+      sources(join(apps, app.name, 'src')).some((s) => s.includes('<DiceJarFooter')),
+      `render <DiceJarFooter /> from @dice-jar/browser in ${app.name}'s footer`,
     );
   });
 

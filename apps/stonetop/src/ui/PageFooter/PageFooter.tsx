@@ -1,4 +1,4 @@
-import { DiceJarCredit } from '@dice-jar/browser';
+import { DiceJarFooter } from '@dice-jar/browser';
 
 /*
  * PageFooter — the legal/credit text at the bottom of every page.
@@ -9,7 +9,8 @@ import { DiceJarCredit } from '@dice-jar/browser';
 const CURRENT_YEAR = new Date().getFullYear();
 
 export const PageFooter = () => (
-  <footer className="page-footer">
+  <DiceJarFooter className="page-footer" linkClassName="page-footer-link field-focus-visible">
+    <br />
     {/* Game credit line — required by the CC BY-SA 4.0 license. */}
     Stonetop is written by Jeremy Strandberg and published by Lampblack &amp; Brimstone. Text released under CC BY-SA 4.0. Some concepts
     derived from Dungeon World by Sage LaTorra &amp; Adam Koebel (CC BY). Logo icon commissioned from{' '}
@@ -27,7 +28,5 @@ export const PageFooter = () => (
     <a className="page-footer-link field-focus-visible" href="https://github.com/gvorbeck/dice-jar" target="_blank" rel="noreferrer">
       GitHub
     </a>
-    <br />
-    <DiceJarCredit linkClassName="page-footer-link field-focus-visible" />
-  </footer>
+  </DiceJarFooter>
 );
