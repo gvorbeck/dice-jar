@@ -25,12 +25,6 @@ export function Footer() {
           Privacy Policy
         </a>
       </nav>
-      <Typography variant="bodySmall" color="secondary">
-        &copy; {new Date().getFullYear()}{' '}
-        <a href="https://iamgarrett.com" target="_blank" rel="noopener noreferrer" className="footer-link">
-          J. Garrett Vorbeck
-        </a>
-      </Typography>
       {/* CC BY-SA 4.0 section 3(a) asks for the creator, the copyright notice, the license and a note that we changed the text. */}
       <Typography variant="bodySmall" color="secondary">
         Game content is adapted from the{' '}
@@ -42,6 +36,12 @@ export function Footer() {
           CC BY-SA 4.0
         </a>
         . Codex.Quest is not affiliated with or endorsed by the Basic Fantasy Role-Playing Game Project.
+      </Typography>
+      <Typography variant="bodySmall" color="secondary">
+        &copy; {new Date().getFullYear()}{' '}
+        <a href="https://iamgarrett.com" target="_blank" rel="noopener noreferrer" className="footer-link">
+          J. Garrett Vorbeck
+        </a>
       </Typography>
     </DiceJarFooter>
   );

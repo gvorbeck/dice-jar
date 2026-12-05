@@ -103,8 +103,13 @@ ul {
   height: auto;
 }
 footer {
+  display: grid;
+  gap: var(--space-3);
   padding-block: var(--space-6);
   border-top: var(--stroke-bar) solid var(--rule-strong);
+}
+footer p {
+  margin: 0;
 }
 
 /* Titles */

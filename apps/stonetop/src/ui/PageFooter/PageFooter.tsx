@@ -17,10 +17,7 @@ export const PageFooter = () => (
     <a className="page-footer-link field-focus-visible" href="https://www.macteg.com/" target="_blank" rel="noreferrer">
       Macteg
     </a>
-    .
-    <br />
-    {/* App credit line — links to the developer's site and the GitHub repo. */}
-    &copy; {CURRENT_YEAR}{' '}
+    .&nbsp;&copy; {CURRENT_YEAR}{' '}
     <a className="page-footer-link field-focus-visible" href="https://iamgarrett.com" target="_blank" rel="noreferrer">
       J. Garrett Vorbeck
     </a>

@@ -20,13 +20,11 @@ export const Page = ({ title, wide, children }: { title?: string | undefined; wi
       </main>
       <DiceJarFooter creditClassName="dim">
         <p className="dim">
-          <small>
-            Knave is by Ben Milton, with art by Peter Mullen. This app is an independent production of{' '}
-            <a href="https://iamgarrett.com" rel="noopener noreferrer" target="_blank">
-              J. Garrett Vorbeck
-            </a>{' '}
-            and is not affiliated with Questing Beast LLC.
-          </small>
+          Knave is by Ben Milton, with art by Peter Mullen. This app is an independent production of{' '}
+          <a href="https://iamgarrett.com" rel="noopener noreferrer" target="_blank">
+            J. Garrett Vorbeck
+          </a>{' '}
+          and is not affiliated with Questing Beast LLC.
         </p>
       </DiceJarFooter>
     </>

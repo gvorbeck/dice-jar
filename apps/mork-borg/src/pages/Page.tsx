@@ -21,7 +21,7 @@ export const Page = ({ title, masthead = true, children }: { title?: string | un
       <main id="main" tabIndex={-1}>
         {children}
       </main>
-      <DiceJarFooter creditClassName="dim">
+      <DiceJarFooter creditClassName="dim small">
         <p className="dim small">
           Corpseroll is an independent production by{' '}
           <a href="https://iamgarrett.com" rel="noopener noreferrer" target="_blank">
