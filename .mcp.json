@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "basic-fantasy-rules": {
+      "command": "node",
+      "args": ["../basic-fantasy-rules-mcp/rules-server/dist/index.js"]
+    },
+    "delta-green-rules": {
+      "command": "node",
+      "args": ["../delta-green-rules-mcp/rules-server/dist/index.js"]
+    },
+    "knave-rules": {
+      "command": "node",
+      "args": ["../knave-rules-mcp/rules-server/dist/index.js"]
+    },
+    "stonetop-rules": {
+      "command": "node",
+      "args": ["../stonetop-rules-mcp/rules-server/dist/index.js"]
+    },
+    "mork-borg-rules": {
+      "command": "node",
+      "args": ["../mork-borg-rules-mcp/rules-server/dist/index.js"]
+    }
+  }
+}

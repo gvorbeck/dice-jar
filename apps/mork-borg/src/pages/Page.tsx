@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { DiceJarCredit, SkipLink, useFocusMain } from '@dice-jar/browser';
+import { DiceJarFooter, SkipLink, useFocusMain } from '@dice-jar/browser';
 import { useSiteTitle } from '@/lib/useSiteTitle';
 import lockup from '@/ui/lockup-dark.svg';
 
@@ -21,7 +21,7 @@ export const Page = ({ title, masthead = true, children }: { title?: string | un
       <main id="main" tabIndex={-1}>
         {children}
       </main>
-      <footer>
+      <DiceJarFooter creditClassName="dim small">
         <p className="dim small">
           Corpseroll is an independent production by{' '}
           <a href="https://iamgarrett.com" rel="noopener noreferrer" target="_blank">
@@ -30,8 +30,7 @@ export const Page = ({ title, masthead = true, children }: { title?: string | un
           and is not affiliated with Ockult Örtmästare Games or Stockholm Kartell. It is published under the MÖRK BORG Third Party License.
           MÖRK BORG is copyright Ockult Örtmästare Games and Stockholm Kartell.
         </p>
-        <DiceJarCredit className="dim" />
-      </footer>
+      </DiceJarFooter>
     </>
   );
 };

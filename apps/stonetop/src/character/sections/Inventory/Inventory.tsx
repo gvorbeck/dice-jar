@@ -1,7 +1,7 @@
 import { useMemo, useCallback } from 'react';
 import { useLatest } from '@dice-jar/browser';
 import { useCharacterField } from '@/lib/useCharacterField';
-import { Divider, PlaybookColumns } from '@/ui';
+import { ArrangeableColumn, Divider, PlaybookColumns } from '@/ui';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import type { PlaybookSectionProps } from '@/model';
 import { computeTotalLoad, getShieldWeight } from './inventoryData';
@@ -164,18 +164,26 @@ export const Inventory = ({ data, prosperity, onSave }: InventoryProps) => {
         </PlaybookSection>
       }
       right={
-        <>
-          <SmallInventorySection
-            smallChecked={smallChecked}
-            undefinedSmall={undefinedSmall}
-            smallCustom={data?.inventorySmallCustom ?? []}
-            onSmallChecked={handleSmallChecked}
-            onUndefinedChange={handleUndefinedSmall}
-            onSaveSmallCustom={handleSaveSmallCustom}
-          />
-
-          <ProsperitySection prosperity={prosperity} />
-        </>
+        <ArrangeableColumn
+          id="inventory-right"
+          items={[
+            {
+              key: 'small-items',
+              label: 'Small items',
+              node: (
+                <SmallInventorySection
+                  smallChecked={smallChecked}
+                  undefinedSmall={undefinedSmall}
+                  smallCustom={data?.inventorySmallCustom ?? []}
+                  onSmallChecked={handleSmallChecked}
+                  onUndefinedChange={handleUndefinedSmall}
+                  onSaveSmallCustom={handleSaveSmallCustom}
+                />
+              ),
+            },
+            { key: 'prosperity', label: 'Prosperity', node: <ProsperitySection prosperity={prosperity} /> },
+          ]}
+        />
       }
     />
   );

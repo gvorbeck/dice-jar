@@ -161,7 +161,7 @@ export const SteadingStats = ({ steading, onSave }: SteadingStatsProps) => {
       <div className="steading-stats-grid">
         <StatStepper
           label="Fortunes"
-          description="Morale & social cohesion. Rolls for Seasons Change & Requisition. Resets to +1 each season."
+          description="Morale & social cohesion. Rolls for Seasons Change & Requisition. Resets to +1 each season (+0 if malcontent)."
           value={stats.fortunes}
           onChange={saveFortunes}
         />

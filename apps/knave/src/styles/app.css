@@ -179,9 +179,15 @@ code {
   font-size: 1.25rem;
 }
 footer {
+  display: grid;
+  gap: 0.5rem;
   padding-block: 1.5rem;
   border-top: var(--border-thin) solid var(--rule);
   margin-top: 2rem;
+  font-size: 0.875rem;
+}
+footer p {
+  margin: 0;
 }
 
 /* The way back to the game, above the title of a character */

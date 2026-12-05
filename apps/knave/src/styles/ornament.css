@@ -126,7 +126,7 @@ footer::before {
   content: '';
   display: block;
   height: 1.6rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.75rem;
   background: var(--ink);
   opacity: 0.55;
   /* `space` keeps whole tiles only: spare width goes between them, so none is cut off */

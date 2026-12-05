@@ -6,6 +6,18 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "--port", "5182", "--strictPort", "apps/dice-jar"],
       "port": 5182
+    },
+    {
+      "name": "mork-borg",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", "--port", "5186", "--strictPort", "apps/mork-borg"],
+      "port": 5186
+    },
+    {
+      "name": "knave",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", "--port", "5187", "--strictPort", "apps/knave"],
+      "port": 5187
     }
   ]
 }

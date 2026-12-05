@@ -14,6 +14,7 @@ import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { GameGuard } from '@/ui/GameGuard/GameGuard';
 import { DEFAULT_GAME_NAME, getPlaybook } from '@/lib/constants';
 import { SteadingStats } from '@/gm-playbook/sections/SteadingStats';
+import { SeasonsChange } from '@/gm-playbook/sections/SeasonsChange';
 import { SteadingImprovements } from '@/gm-playbook/sections/SteadingImprovements';
 import { SteadingAssets } from '@/gm-playbook/sections/SteadingAssets';
 import { SteadingNPCs } from '@/gm-playbook/sections/SteadingNPCs/SteadingNPCs';
@@ -85,9 +86,14 @@ interface SteadingTabProps {
 const SteadingTab = ({ steading, updateSteading }: SteadingTabProps) => (
   <PlaybookColumns
     left={
-      <PlaybookSection title="Stats & Debilities">
-        <SteadingStats steading={steading} onSave={updateSteading} />
-      </PlaybookSection>
+      <>
+        <PlaybookSection title="Stats & Debilities">
+          <SteadingStats steading={steading} onSave={updateSteading} />
+        </PlaybookSection>
+        <PlaybookSection title="Seasons">
+          <SeasonsChange steading={steading} onSave={updateSteading} />
+        </PlaybookSection>
+      </>
     }
     right={
       <>

@@ -29,4 +29,20 @@ describe('useDebouncedTextField', () => {
     rerender({ v: 'new' });
     expect(result.current.value).toBe('new');
   });
+
+  it('keeps newer typing when the echo of an older save arrives', async () => {
+    vi.useFakeTimers();
+    let finish = () => {};
+    const save = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const { result, rerender } = renderHook(({ v }) => useDebouncedTextField(v, save, 100), { initialProps: { v: '' } });
+
+    act(() => result.current.onChange('abc'));
+    await act(async () => vi.advanceTimersByTime(100)); // save('abc') is in flight
+    act(() => result.current.onChange('abcd')); // newer typing, still on the timer
+    rerender({ v: 'abc' }); // the echo of the older save
+    await act(async () => finish()); // the older save settles
+    rerender({ v: 'abc' });
+
+    expect(result.current.value).toBe('abcd');
+  });
 });

@@ -7,7 +7,7 @@ Rules MCP server: `stonetop-rules`.
 ## What's in it
 
 - Shared games. You create a game and share its ID. Anyone with the link can join. It's unlisted, not secret, so don't put anything in there you'd mind losing.
-- Character sheets: one digital playbook for each playbook the app supports. The fields save as you type.
+- Character sheets: one digital playbook for each playbook the app supports. The fields save as you type. Each player can arrange the order of a sheet's sections, and that order is kept in their own browser only.
 - A GM playbook and a steading playbook for quick reference during play.
 - Live sync. Firestore keeps every player's view up to date without a page refresh.
 - A roll log for each game.
@@ -97,6 +97,8 @@ games/{gameId}/rolls/{id}         id, characterId, characterName, moveName, stat
 ```
 
 Browsers cannot list games or delete a game. They can create, change and delete that game's characters and rolls (deleting is how a character is removed), and the rules do not cap the party size.
+
+The game's `steading` holds a free-text note for each season: `springNotes`, `summerNotes`, `autumnNotes` and `winterNotes`, all optional. Each note saves to its own field, so editing one season never overwrites another.
 
 `firestore.rules` limits what can be written. The game document takes only the fields above, and a character or roll only the fields listed for it, with bounded sizes. If you add a field, add it to that list in the rules first and ship that in a release before the app writes it. `src/lib/__tests__/rulesAgree.test.ts` fails when a character or roll the app writes has a field the rules' list lacks, and when the backup import check's limits differ from the rules'. It does not check the fields of the game document.
 

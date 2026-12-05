@@ -144,6 +144,69 @@ test('a removed starting fortification can be brought back with Undo, and anothe
   await other.context().close();
 });
 
+test('a player can arrange their sheet’s sections, it stays that way for them only, and Reset puts it back', async ({ page, browser }) => {
+  const id = await createGame(page);
+  await addCharacter(page, 'The Blessed');
+  await page.goto(`/game/${id}/blessed`);
+  // Section titles carry extras like "(Choose 1)", so compare only their first word.
+  const order = async (p: typeof page) =>
+    (await p.locator('.playbook-section-title').allTextContents())
+      .map((t) => t.trim().split(/[\s(]/)[0])
+      .filter((w) => w === 'Stats' || w === 'Background');
+  await expect.poll(() => order(page)).toEqual(['Stats', 'Background']);
+
+  await page.getByRole('button', { name: 'Arrange sections' }).click();
+  await expect(page.getByRole('button', { name: 'Move Stats up' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Move Background up' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Background moved to position 1 of 2.' })).toBeAttached();
+  // Up is now disabled, so focus moves to the section's other button instead of dropping to the page.
+  await expect(page.getByRole('button', { name: 'Move Background down' })).toBeFocused();
+  await page.getByRole('button', { name: 'Done arranging' }).click();
+  await expect(page.getByRole('button', { name: 'Move Background up' })).toBeHidden();
+  await expect.poll(() => order(page)).toEqual(['Background', 'Stats']);
+
+  await page.reload();
+  await expect.poll(() => order(page)).toEqual(['Background', 'Stats']);
+
+  const other = await freshPage(browser); // another player's browser keeps the book's order
+  await other.goto(`/game/${id}/blessed`);
+  await expect.poll(() => order(other)).toEqual(['Stats', 'Background']);
+  await other.context().close();
+
+  await page.getByRole('button', { name: 'Arrange sections' }).click();
+  await page.getByRole('button', { name: 'Reset layout' }).click();
+  await expect.poll(() => order(page)).toEqual(['Stats', 'Background']);
+  await expect(page.getByRole('status').filter({ hasText: "Layout reset to the book's order." })).toBeAttached();
+
+  await page.getByRole('tab', { name: 'Arcana' }).click(); // nothing to arrange there
+  await expect(page.getByRole('button', { name: 'Done arranging' })).toBeHidden();
+});
+
+test('Seasons Change notes are saved per season, and another device sees them', async ({ page, browser }) => {
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/steading`);
+  await page.getByRole('textbox', { name: 'Spring notes' }).fill('Mill: 1 Surplus on a 7+');
+  await page.getByRole('textbox', { name: 'Winter notes' }).fill('Smokehouse: consume 1 less');
+  await page.getByRole('textbox', { name: 'Spring notes' }).click(); // blur winter, so it saves now
+
+  const other = await freshPage(browser); // its own cache: only what the server has
+  await expect(async () => {
+    await other.goto(`/game/${id}/steading`);
+    await expect(other.getByRole('textbox', { name: 'Spring notes' })).toHaveValue('Mill: 1 Surplus on a 7+', { timeout: 1000 });
+    await expect(other.getByRole('textbox', { name: 'Winter notes' })).toHaveValue('Smokehouse: consume 1 less', { timeout: 1000 });
+  }).toPass();
+
+  // The other device writes a different season; neither device loses a season to the other's save.
+  await other.getByRole('textbox', { name: 'Summer notes' }).fill('Orchard: pick 1 more gain');
+  await other.getByRole('textbox', { name: 'Spring notes' }).click(); // blur summer, so it saves now
+  for (const p of [page, other]) {
+    await expect(p.getByRole('textbox', { name: 'Summer notes' })).toHaveValue('Orchard: pick 1 more gain');
+    await expect(p.getByRole('textbox', { name: 'Spring notes' })).toHaveValue('Mill: 1 Surplus on a 7+');
+    await expect(p.getByRole('textbox', { name: 'Winter notes' })).toHaveValue('Smokehouse: consume 1 less');
+  }
+  await other.context().close();
+});
+
 test('each page sets its own tab title', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Hearthfire — Stonetop Party Tracker');
