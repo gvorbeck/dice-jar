@@ -1,8 +1,5 @@
-import { useState, useRef, useCallback } from 'react';
-import { useLatest } from '@dice-jar/browser';
-import { useFirestoreSync } from '@dice-jar/browser';
-import { useDebouncedSave } from '@dice-jar/browser';
 import { Heading, Input, Stack } from '@/ui';
+import { useDebouncedTextField } from '@dice-jar/browser';
 import type { CharacterData } from '@/model';
 
 interface OtherThingsFieldProps {
@@ -11,38 +8,7 @@ interface OtherThingsFieldProps {
 }
 
 export const OtherThingsField = ({ value, onSave }: OtherThingsFieldProps) => {
-  const onSaveRef = useLatest(onSave);
-
-  const [otherThings, setOtherThings] = useState<string>(() => value);
-  const otherThingsPendingRef = useRef(false);
-
-  const otherThingsSave = (next: Partial<CharacterData>) =>
-    onSaveRef.current(next).finally(() => {
-      otherThingsPendingRef.current = false;
-    });
-  const { onChange: otherThingsDebounced, flush: otherThingsFlush } = useDebouncedSave<Partial<CharacterData>>(otherThingsSave);
-
-  useFirestoreSync(value, setOtherThings, otherThingsPendingRef);
-
-  const handleOtherThingsChange = useCallback(
-    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      const val = e.target.value;
-      setOtherThings(val);
-      otherThingsPendingRef.current = true;
-      otherThingsDebounced({ inventoryOtherThings: val });
-    },
-    [otherThingsDebounced],
-  );
-
-  const handleOtherThingsBlur = useCallback(
-    (e: React.FocusEvent<HTMLTextAreaElement>) => {
-      otherThingsFlush({ inventoryOtherThings: e.target.value }).finally(() => {
-        otherThingsPendingRef.current = false;
-      });
-    },
-    [otherThingsFlush],
-  );
-
+  const field = useDebouncedTextField(value, (v) => onSave({ inventoryOtherThings: v }));
   return (
     <Stack gap={2}>
       <Heading as="h4" size="sm">
@@ -50,12 +16,12 @@ export const OtherThingsField = ({ value, onSave }: OtherThingsFieldProps) => {
       </Heading>
       <Input
         multiline
-        value={otherThings}
+        value={field.value}
+        onChange={(e) => field.onChange(e.target.value)}
+        onBlur={field.onBlur}
         placeholder="Notes…"
         aria-label="Other things"
         rows={3}
-        onChange={handleOtherThingsChange}
-        onBlur={handleOtherThingsBlur}
       />
     </Stack>
   );
