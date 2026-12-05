@@ -182,6 +182,31 @@ test('a player can arrange their sheet’s sections, it stays that way for them 
   await expect(page.getByRole('button', { name: 'Done arranging' })).toBeHidden();
 });
 
+test('Seasons Change notes are saved per season, and another device sees them', async ({ page, browser }) => {
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/steading`);
+  await page.getByRole('textbox', { name: 'Spring notes' }).fill('Mill: 1 Surplus on a 7+');
+  await page.getByRole('textbox', { name: 'Winter notes' }).fill('Smokehouse: consume 1 less');
+  await page.getByRole('textbox', { name: 'Spring notes' }).click(); // blur winter, so it saves now
+
+  const other = await freshPage(browser); // its own cache: only what the server has
+  await expect(async () => {
+    await other.goto(`/game/${id}/steading`);
+    await expect(other.getByRole('textbox', { name: 'Spring notes' })).toHaveValue('Mill: 1 Surplus on a 7+', { timeout: 1000 });
+    await expect(other.getByRole('textbox', { name: 'Winter notes' })).toHaveValue('Smokehouse: consume 1 less', { timeout: 1000 });
+  }).toPass();
+
+  // The other device writes a different season; neither device loses a season to the other's save.
+  await other.getByRole('textbox', { name: 'Summer notes' }).fill('Orchard: pick 1 more gain');
+  await other.getByRole('textbox', { name: 'Spring notes' }).click(); // blur summer, so it saves now
+  for (const p of [page, other]) {
+    await expect(p.getByRole('textbox', { name: 'Summer notes' })).toHaveValue('Orchard: pick 1 more gain');
+    await expect(p.getByRole('textbox', { name: 'Spring notes' })).toHaveValue('Mill: 1 Surplus on a 7+');
+    await expect(p.getByRole('textbox', { name: 'Winter notes' })).toHaveValue('Smokehouse: consume 1 less');
+  }
+  await other.context().close();
+});
+
 test('each page sets its own tab title', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Hearthfire — Stonetop Party Tracker');

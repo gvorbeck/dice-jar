@@ -86,6 +86,9 @@ const subGame: Sub<Record<string, unknown> | null> = (id, ok, bad) => {
 };
 // An empty id means the game is missing or not moved yet: nothing to listen to, and a rules refusal on its subcollections must not hide that.
 const nothing = () => () => {};
+
+// The steading fields updateSteading merges with the server's copy, so only a save that has one needs a transaction.
+const MERGED_STEADING_FIELDS = new Set<string>([...Object.keys(STEADING_ID_ARRAY_FIELDS), 'removedFixedItems']);
 const subCharacters: Sub<Stored[]> = (id, ok, bad) =>
   id ? onSnapshot(collection(db, GAMES_COLLECTION, id, 'characters'), (snap) => ok(stored(snap)), bad) : nothing();
 const subRolls: Sub<Stored[]> = (id, ok, bad) =>
@@ -163,7 +166,7 @@ export const useGame = (gameId: string): UseGameResult => {
 
   // Resolves once the write is queued, like editCharacter: offline the server never answers, and the debounce hook would hold every later edit back in memory, where closing the tab loses it.
   const queueGameWrite = useCallback(
-    (patch: Record<string, string>) => reportSave(async () => void updateDoc(gameRef, patch).catch(refused)),
+    (patch: Record<string, unknown>) => reportSave(async () => void updateDoc(gameRef, patch).catch(refused)),
     [gameRef, reportSave, refused],
   );
 
@@ -243,29 +246,25 @@ export const useGame = (gameId: string): UseGameResult => {
 
   const updateSteading = useCallback(
     async (patch: Partial<SteadingData>) => {
-      await reportSave(() =>
-        runTransaction(db, async (tx) => {
-          const snap = await tx.get(gameRef);
-          if (!snap.exists()) throw new Error('Game not found — it may have been deleted.');
-          const existing = parseSteading(snap.data()['steading']) ?? {};
+      const writes = (existing: SteadingData) => {
+        const idArrayFields: Record<string, keyof SteadingData> = STEADING_ID_ARRAY_FIELDS;
+        // The write-only sentinel keys (paired to an id-array field above) are consumed via
+        // patch[idArrayFields[k]] below and never written under their own name — unlike
+        // removedFixedItems, which has no paired incoming array and is a real persisted field.
+        // restoredFixedItems is write-only too: it is read below, with removedFixedItems.
+        const sentinelKeys = new Set<string>([...Object.values(idArrayFields), 'restoredFixedItems']);
 
-          const idArrayFields: Record<string, keyof SteadingData> = STEADING_ID_ARRAY_FIELDS;
-          // The write-only sentinel keys (paired to an id-array field above) are consumed via
-          // patch[idArrayFields[k]] below and never written under their own name — unlike
-          // removedFixedItems, which has no paired incoming array and is a real persisted field.
-          // restoredFixedItems is write-only too: it is read below, with removedFixedItems.
-          const sentinelKeys = new Set<string>([...Object.values(idArrayFields), 'restoredFixedItems']);
-
-          const dotted: Record<string, unknown> = {};
-          for (const [k, v] of Object.entries(patch)) {
-            if (k === 'improvements' && isRecord(v)) {
-              // Only write entries whose value is actually boolean — the patch is
-              // cast at the Firestore boundary, so guard against a non-boolean slipping
-              // into the dotted write.
-              for (const [ik, iv] of Object.entries(v)) {
-                if (isBoolean(iv)) dotted[`steading.improvements.${ik}`] = iv;
-              }
-            } else if (k in idArrayFields && Array.isArray(v)) {
+        const dotted: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(patch)) {
+          if (k === 'improvements' && isRecord(v)) {
+            // Only write entries whose value is actually boolean — the patch is
+            // cast at the Firestore boundary, so guard against a non-boolean slipping
+            // into the dotted write.
+            for (const [ik, iv] of Object.entries(v)) {
+              if (isBoolean(iv)) dotted[`steading.improvements.${ik}`] = iv;
+            }
+          } else if (MERGED_STEADING_FIELDS.has(k) && Array.isArray(v)) {
+            if (k in idArrayFields) {
               // Id-merge instead of overwriting the whole array, so a concurrent edit to a
               // different entry (e.g. another NPC) survives rather than being reverted by a
               // stale snapshot. Removal uses the explicit removedXIds sentinel.
@@ -276,8 +275,8 @@ export const useGame = (gameId: string): UseGameResult => {
                 removedIds,
               );
               dotted[`steading.${k}`] = stripUndefined(merged);
-            } else if (k === 'removedFixedItems' && Array.isArray(v)) {
-              // Union against the freshly-read doc rather than overwrite: the Resources,
+            } else {
+              // removedFixedItems: union against the freshly-read doc rather than overwrite: the Resources,
               // Fortifications, and Assets sections each hold their own optimistic copy of this
               // one shared field, so a stale copy's write must not drop another section's
               // concurrent removal (or another client's).
@@ -286,15 +285,24 @@ export const useGame = (gameId: string): UseGameResult => {
               const restored = new Set(patch.restoredFixedItems);
               const merged = new Set([...(existing.removedFixedItems ?? []), ...(v as string[])]);
               dotted[`steading.${k}`] = [...merged].filter((label) => !restored.has(label));
-            } else if (!(k in idArrayFields) && !sentinelKeys.has(k)) {
-              dotted[`steading.${k}`] = Array.isArray(v) || isPlainObject(v) ? stripUndefined(v) : v;
             }
+          } else if (!(k in idArrayFields) && !sentinelKeys.has(k)) {
+            dotted[`steading.${k}`] = Array.isArray(v) || isPlainObject(v) ? stripUndefined(v) : v;
           }
-          tx.update(gameRef, dotted);
+        }
+        return dotted;
+      };
+      // Only the merged lists need the server's copy; every other field is its own path, so it queues offline like the game's other text.
+      if (!Object.keys(patch).some((k) => MERGED_STEADING_FIELDS.has(k))) return queueGameWrite(writes({}));
+      await reportSave(() =>
+        runTransaction(db, async (tx) => {
+          const snap = await tx.get(gameRef);
+          if (!snap.exists()) throw new Error('Game not found — it may have been deleted.');
+          tx.update(gameRef, writes(parseSteading(snap.data()['steading']) ?? {}));
         }),
       );
     },
-    [gameRef, reportSave],
+    [gameRef, reportSave, queueGameWrite],
   );
 
   // Append a roll to the shared log: a discrete event, written straight through (not debounced), then the log is trimmed to the newest ROLL_LOG_CAP.

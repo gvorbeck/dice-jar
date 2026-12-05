@@ -271,6 +271,10 @@ export const parseSteading = (raw: unknown): SteadingData | undefined => {
       ? (Object.fromEntries(Object.entries(r['neighborNotes']).filter(([, iv]) => isString(iv))) as Record<string, string>)
       : undefined,
     placesOfInterest: filterByType(r['placesOfInterest'], isString),
+    springNotes: isString(r['springNotes']) ? r['springNotes'] : undefined,
+    summerNotes: isString(r['summerNotes']) ? r['summerNotes'] : undefined,
+    autumnNotes: isString(r['autumnNotes']) ? r['autumnNotes'] : undefined,
+    winterNotes: isString(r['winterNotes']) ? r['winterNotes'] : undefined,
     removedFixedItems: filterByType(r['removedFixedItems'], isString),
   });
 };

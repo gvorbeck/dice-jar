@@ -93,6 +93,13 @@ describe('Harnessing the Stream boxes saved before it was split', () => {
   });
 });
 
+describe('Seasons Change notes', () => {
+  it('keeps each season’s notes and drops one that is not text', () => {
+    const notes = { springNotes: 'Mill: +1 Surplus on 7+', summerNotes: '', autumnNotes: 'Granary: +1d4', winterNotes: 3 };
+    expect(parseSteading(notes)).toEqual({ springNotes: 'Mill: +1 Surplus on 7+', summerNotes: '', autumnNotes: 'Granary: +1d4' });
+  });
+});
+
 // Firestore rejects undefined values, and saves are diffs against the parsed copy, so a missing field must stay missing.
 describe('a field missing from the stored document', () => {
   const hasUndefined = (v: unknown): boolean =>

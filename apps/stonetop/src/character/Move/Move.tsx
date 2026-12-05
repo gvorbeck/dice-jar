@@ -1,12 +1,10 @@
 import { cn } from '@dice-jar/cn';
-import { useState, useRef, useCallback, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Checkbox, CheckboxGroup, Divider, Icon, Input, List, Text, UseDots } from '@/ui';
 import type { MoveBlock, MoveDefinition, RightControlSpec } from '@/model';
 import { parseMoveRoll } from '@/lib/parseMoveRoll';
 import { resolveRollStat } from '@/lib/rollDice';
-import { useDebouncedSave } from '@dice-jar/browser';
-import { useFirestoreSync } from '@dice-jar/browser';
-import { useLatest } from '@dice-jar/browser';
+import { useDebouncedTextField } from '@dice-jar/browser';
 import { RollAffordance, type StatOption } from './RollAffordance';
 import { useCharacterRollOptional } from './CharacterRollContext';
 
@@ -42,57 +40,18 @@ interface BodyLevelState {
   forcedIds?: string[] | undefined;
 }
 
-const TakeNotesField = ({
-  value: firestoreValue,
-  onSave,
-  disabled,
-}: {
-  value: string;
-  onSave: (value: string) => Promise<void>;
-  disabled: boolean;
-}) => {
-  const [local, setLocal] = useState(firestoreValue);
-  const pendingRef = useRef(false);
-  const onSaveRef = useLatest(onSave);
-  const saveFn = useCallback(
-    (v: string) =>
-      onSaveRef.current(v).finally(() => {
-        pendingRef.current = false;
-      }),
-    [onSaveRef],
-  );
-  const { onChange: debouncedChange, flush } = useDebouncedSave(saveFn, 1000);
-  useFirestoreSync(firestoreValue, setLocal, pendingRef);
-
-  const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      const val = e.target.value;
-      setLocal(val);
-      pendingRef.current = true;
-      debouncedChange(val);
-    },
-    [debouncedChange],
-  );
-
-  const handleBlur = useCallback(
-    (e: React.FocusEvent<HTMLTextAreaElement>) => {
-      flush(e.target.value).finally(() => {
-        pendingRef.current = false;
-      });
-    },
-    [flush],
-  );
-
+const TakeNotesField = ({ value, onSave, disabled }: { value: string; onSave: (value: string) => Promise<void>; disabled: boolean }) => {
+  const text = useDebouncedTextField(value, onSave, 1000);
   return (
     <Input
       multiline
-      value={local}
+      value={text.value}
+      onChange={(e) => text.onChange(e.target.value)}
+      onBlur={text.onBlur}
       placeholder="Note which move you chose…"
       aria-label="Take notes"
       rows={2}
       disabled={disabled}
-      onChange={handleChange}
-      onBlur={handleBlur}
     />
   );
 };
