@@ -27,3 +27,4 @@ export { Table } from './Table/Table';
 export { Callout } from './Callout/Callout';
 export { PlaybookColumns } from './PlaybookColumns/PlaybookColumns';
 export { CreatureCard } from './CreatureCard/CreatureCard';
+export { ArrangeableColumn, ArrangeContext } from './ArrangeableColumn/ArrangeableColumn';

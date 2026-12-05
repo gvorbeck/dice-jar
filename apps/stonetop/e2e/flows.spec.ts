@@ -144,6 +144,44 @@ test('a removed starting fortification can be brought back with Undo, and anothe
   await other.context().close();
 });
 
+test('a player can arrange their sheet’s sections, it stays that way for them only, and Reset puts it back', async ({ page, browser }) => {
+  const id = await createGame(page);
+  await addCharacter(page, 'The Blessed');
+  await page.goto(`/game/${id}/blessed`);
+  // Section titles carry extras like "(Choose 1)", so compare only their first word.
+  const order = async (p: typeof page) =>
+    (await p.locator('.playbook-section-title').allTextContents())
+      .map((t) => t.trim().split(/[\s(]/)[0])
+      .filter((w) => w === 'Stats' || w === 'Background');
+  await expect.poll(() => order(page)).toEqual(['Stats', 'Background']);
+
+  await page.getByRole('button', { name: 'Arrange sections' }).click();
+  await expect(page.getByRole('button', { name: 'Move Stats up' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Move Background up' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Background moved to position 1 of 2.' })).toBeAttached();
+  // Up is now disabled, so focus moves to the section's other button instead of dropping to the page.
+  await expect(page.getByRole('button', { name: 'Move Background down' })).toBeFocused();
+  await page.getByRole('button', { name: 'Done arranging' }).click();
+  await expect(page.getByRole('button', { name: 'Move Background up' })).toBeHidden();
+  await expect.poll(() => order(page)).toEqual(['Background', 'Stats']);
+
+  await page.reload();
+  await expect.poll(() => order(page)).toEqual(['Background', 'Stats']);
+
+  const other = await freshPage(browser); // another player's browser keeps the book's order
+  await other.goto(`/game/${id}/blessed`);
+  await expect.poll(() => order(other)).toEqual(['Stats', 'Background']);
+  await other.context().close();
+
+  await page.getByRole('button', { name: 'Arrange sections' }).click();
+  await page.getByRole('button', { name: 'Reset layout' }).click();
+  await expect.poll(() => order(page)).toEqual(['Stats', 'Background']);
+  await expect(page.getByRole('status').filter({ hasText: "Layout reset to the book's order." })).toBeAttached();
+
+  await page.getByRole('tab', { name: 'Arcana' }).click(); // nothing to arrange there
+  await expect(page.getByRole('button', { name: 'Done arranging' })).toBeHidden();
+});
+
 test('each page sets its own tab title', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Hearthfire — Stonetop Party Tracker');

@@ -20,6 +20,9 @@ test('every page has no accessibility violations', async ({ page }) => {
   await page.goto(`/game/${id}/blessed`);
   await expectAccessible(page);
   await expectDiceJarCredit(page);
+  await page.getByRole('button', { name: 'Arrange sections' }).click();
+  await expectAccessible(page); // the sheet with its move buttons showing
+  await page.getByRole('button', { name: 'Done arranging' }).click();
 
   await page.goto(`/game/${id}/gm`);
   await expectAccessible(page);
