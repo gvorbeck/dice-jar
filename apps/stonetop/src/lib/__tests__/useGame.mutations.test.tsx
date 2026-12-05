@@ -664,6 +664,21 @@ describe('useGame mutations', () => {
     expect(updateDoc).toHaveBeenCalledTimes(3);
   });
 
+  it('plain steading saves resolve once queued, so notes typed offline are not lost', async () => {
+    firestoreStore.setGame(GAME_PATH, { name: 'Test', createdAt: 0, characters: [], steading: {} });
+    const { result } = renderGame();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const { runTransaction, updateDoc } = await import('firebase/firestore');
+    const transactions = vi.mocked(runTransaction).mock.calls.length;
+    (updateDoc as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise<never>(() => {})); // offline
+
+    await act(async () => {
+      await result.current.updateSteading({ springNotes: 'Mill: 1 Surplus on a 7+' });
+    });
+    expect(updateDoc).toHaveBeenLastCalledWith(expect.anything(), { 'steading.springNotes': 'Mill: 1 Surplus on a 7+' });
+    expect(vi.mocked(runTransaction).mock.calls.length).toBe(transactions);
+  });
+
   it('a character save throws (not silently no-ops) when the character is gone (#254)', async () => {
     firestoreStore.setGame(GAME_PATH, { name: 'Test', createdAt: 0, characters: [char('a')] });
     const { result } = renderGame();
