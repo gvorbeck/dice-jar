@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { moveKey, orderKeys, parseLayout, useSectionLayout } from './useSectionLayout';
 
 beforeEach(() => localStorage.clear());
@@ -71,5 +71,17 @@ describe('useSectionLayout', () => {
     localStorage.setItem('layout:fox', '{"right":["d","c"]}');
     act(() => result.current.move('left', ['a', 'b'], 'b', -1));
     expect(JSON.parse(localStorage.getItem('layout:fox')!)).toEqual({ left: ['b', 'a'], right: ['d', 'c'] });
+  });
+
+  it('keeps every move in the shown order when the browser cannot save it', () => {
+    localStorage.setItem('layout:fox', '{"left":["a","b","c"]}');
+    const { result } = renderHook(() => useSectionLayout('layout:fox'));
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    act(() => result.current.move('left', ['a', 'b', 'c'], 'c', -1));
+    act(() => result.current.move('left', ['a', 'b', 'c'], 'c', -1));
+    full.mockRestore();
+    expect(result.current.order('left', ['a', 'b', 'c'])).toEqual(['c', 'a', 'b']);
   });
 });

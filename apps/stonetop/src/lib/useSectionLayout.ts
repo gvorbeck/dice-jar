@@ -47,9 +47,8 @@ export const useSectionLayout = (storageKey: string) => {
 
   const order = (column: string, defaults: string[]) => orderKeys(defaults, layout[column]);
   const move = (column: string, defaults: string[], key: string, delta: -1 | 1) => {
-    // Read storage again, so a move made in another tab of this browser since this one loaded is kept.
-    const current = parseLayout(store.get(storageKey));
-    const next = { ...current, [column]: moveKey(orderKeys(defaults, current[column]), key, delta) };
+    // This column moves from the order on screen, which holds moves storage may have refused; other columns are read again, so another tab's moves to them are kept.
+    const next = { ...layout, ...parseLayout(store.get(storageKey)), [column]: moveKey(orderKeys(defaults, layout[column]), key, delta) };
     store.set(storageKey, JSON.stringify(next));
     setSaved({ storageKey, layout: next });
   };
