@@ -37,9 +37,9 @@
     "@dice-jar/browser": "*",
     "@dice-jar/e2e-helpers": "*",
     "@playwright/test": "^1.65.0",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.2.1",
-    "vite": "^8.3.6"
+    "vite": "^8.4.0"
   }
 }
