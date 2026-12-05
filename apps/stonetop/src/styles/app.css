@@ -1684,6 +1684,25 @@ textarea.input {
   min-width: 0;
 }
 
+/* A section while the person is arranging the page: outlined, with its move buttons above it. */
+.arrangeable-item {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-2);
+}
+
+.arrangeable-item-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-1);
+  margin-bottom: var(--spacing-2);
+}
+
+.arrangeable-item-controls > :first-child {
+  margin-right: auto;
+}
+
 /* ── ui/CreatureCard/CreatureCard ── */
 .creature-card {
   display: flex;
@@ -6887,4 +6906,12 @@ label.arcana-card-mystery-move-header {
 
 .wrap {
   flex-wrap: wrap;
+}
+
+/* The Arrange sections toggle (and Reset layout while arranging), right-aligned above the tabs. */
+.character-playbook-arrange {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-8);
 }

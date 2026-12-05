@@ -1,20 +1,22 @@
-import { useRef, useCallback, useMemo, useInsertionEffect, lazy, Suspense } from 'react';
+import { useRef, useCallback, useMemo, useInsertionEffect, useState, lazy } from 'react';
 import { useHashTabs } from '@/lib/useHashTabs';
-import type { ComponentType, ReactNode } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useTitle } from '@dice-jar/browser';
+import { useSectionLayout } from '@/lib/useSectionLayout';
 import { SITE_TITLE } from '@/lib/siteTitle';
 import { useGame } from '@/lib/useGame';
 import { useNotesActions } from '@/lib/useNotesActions';
 import { SharedNotes, type NotesActions } from '@/playbook/SharedNotes/SharedNotes';
 import { PLAYBOOKS, getPlaybook } from '@/lib/constants';
-import { Heading, Button, ScrollToTop, Tabs, tabBadgeClass, Icon, Text, PlaybookColumns, Stack, Spinner } from '@/ui';
+import { Heading, Button, ScrollToTop, Tabs, tabBadgeClass, Icon, Text, ArrangeContext } from '@/ui';
 import { AddInsertModal } from './modals/AddInsertModal';
 import { RemoveInsertModal } from './modals/RemoveInsertModal';
 import { GameGuard } from '@/ui/GameGuard/GameGuard';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
 import { buildGameNav, type GameNav } from '@/ui/PageHeader/gameNav';
-import { Background, RadioSelect, Appearance, Stats, Moves, SpecialPossessions, Introductions, Inventory } from '@/character/sections';
+import { Inventory } from '@/character/sections';
+import { PCPlaybookTab } from './PCPlaybookTab';
+import { getPlaybookTabs, lazyTab } from './playbookTabs';
 // The Arcana tab pulls in ~2,850 lines of card data plus its panel UI. It's
 // only ever shown when the user opens the Arcana tab, so lazy-load it to keep
 // that weight out of the initial CharacterPlaybook bundle. Tabs already gates
@@ -24,12 +26,6 @@ const ArcanaTab = lazy(() =>
     default: m.ArcanaTab,
   })),
 );
-import { BACKGROUND_OPTIONS, FOX_LIFE_OF_CRIME_BACKGROUND } from '@/rules/characterCreation/backgroundOptions';
-import { INSTINCT_OPTIONS } from '@/rules/characterCreation/instinctOptions';
-import { APPEARANCE_OPTIONS } from '@/rules/characterCreation/appearanceOptions';
-import { PLACE_OF_ORIGIN_OPTIONS } from '@/rules/characterCreation/placeOfOriginOptions';
-import { SPECIAL_POSSESSIONS_OPTIONS } from '@/rules/characterCreation/specialPossessionsOptions';
-import { INTRODUCTIONS_OPTIONS } from '@/rules/characterCreation/introductionsOptions';
 import { featurePatch, resolvePlaybookFeatures } from '@/lib/resolvePlaybookFeatures';
 import { getMarkedInstinctOverride } from '@/lib/consequenceActions';
 import { useAutoFollowers } from '@/lib/useAutoFollowers';
@@ -38,55 +34,11 @@ import { useInsertTabs } from '@/lib/useInsertTabs';
 // labels, lazy components and removal cleanup all come from there.
 import { INSERT_TABS, getInsertTab } from '@/lib/insertTabs';
 import { computeInvocationBadge } from '@/lib/useInvocationBadge';
-// Each playbook's panel + tab components are lazy-loaded so a character page
-// only downloads the active playbook's chunk, not all nine. Lazy calls that
-// import from the same per-playbook barrel share a single Rollup chunk, so e.g.
-// BlessedSacredPouch and BlessedEarthMother land together in the blessed chunk.
-const BlessedInitiatesOfDanu = lazy(() => import('@/character/playbooks/blessed').then((m) => ({ default: m.BlessedInitiatesOfDanu })));
-const BlessedSacredPouch = lazy(() => import('@/character/playbooks/blessed').then((m) => ({ default: m.BlessedSacredPouch })));
-const BlessedEarthMother = lazy(() => import('@/character/playbooks/blessed').then((m) => ({ default: m.BlessedEarthMother })));
-const FoxTallTales = lazy(() => import('@/character/playbooks/fox').then((m) => ({ default: m.FoxTallTales })));
-const HeavyViolence = lazy(() => import('@/character/playbooks/heavy').then((m) => ({ default: m.HeavyViolence })));
-const JudgeChronicle = lazy(() => import('@/character/playbooks/judge').then((m) => ({ default: m.JudgeChronicle })));
-const JudgeLawkeeper = lazy(() => import('@/character/playbooks/judge').then((m) => ({ default: m.JudgeLawkeeper })));
-const LightbearerPraiseTheDay = lazy(() =>
-  import('@/character/playbooks/lightbearer').then((m) => ({ default: m.LightbearerPraiseTheDay })),
-);
-const LightbearerInvocations = lazy(() => import('@/character/playbooks/lightbearer').then((m) => ({ default: m.LightbearerInvocations })));
-const MarshalWarStories = lazy(() => import('@/character/playbooks/marshal').then((m) => ({ default: m.MarshalWarStories })));
-const MarshalCrew = lazy(() => import('@/character/playbooks/marshal').then((m) => ({ default: m.MarshalCrew })));
-const RangerSomethingWicked = lazy(() => import('@/character/playbooks/ranger').then((m) => ({ default: m.RangerSomethingWicked })));
-const RangerAnimalCompanion = lazy(() => import('@/character/playbooks/ranger').then((m) => ({ default: m.RangerAnimalCompanion })));
-const SeekerCollection = lazy(() => import('@/character/playbooks/seeker').then((m) => ({ default: m.SeekerCollection })));
-const WouldBeHeroFearAnger = lazy(() => import('@/character/playbooks/would-be-hero').then((m) => ({ default: m.WouldBeHeroFearAnger })));
 import { BURN_BRIGHTLY_COST, canBurnBrightly, requireBurnBrightly } from '@/lib/burnBrightly';
 import type { SheetGuard } from '@/lib/statDeltas';
 import type { AdditiveStat, Character, CharacterData, GameSession, LoggedRoll, NotesLock, PlaybookType, PlaybookFeatures } from '@/model';
 import type { RollReport } from '@/character/Move/RollAffordance';
 import { CharacterRollContext } from '@/character/Move/CharacterRollContext';
-
-type PlaybookSectionComponent = ComponentType<{ data: CharacterData | undefined; onSave: (data: Partial<CharacterData>) => Promise<void> }>;
-type PlaybookSectionEntry = { key: string; Component: PlaybookSectionComponent };
-
-const PLAYBOOK_SECTIONS: Partial<Record<PlaybookType, PlaybookSectionEntry[]>> = {
-  blessed: [
-    { key: 'sacred-pouch', Component: BlessedSacredPouch },
-    { key: 'earth-mother', Component: BlessedEarthMother },
-  ],
-  fox: [{ key: 'tall-tales', Component: FoxTallTales }],
-  heavy: [{ key: 'violence', Component: HeavyViolence }],
-  judge: [
-    { key: 'chronicle', Component: JudgeChronicle },
-    { key: 'lawkeeper', Component: JudgeLawkeeper },
-  ],
-  lightbearer: [{ key: 'praise-the-day', Component: LightbearerPraiseTheDay }],
-  marshal: [{ key: 'war-stories', Component: MarshalWarStories }],
-  ranger: [{ key: 'something-wicked', Component: RangerSomethingWicked }],
-  seeker: [{ key: 'collection', Component: SeekerCollection }],
-  'would-be-hero': [{ key: 'fear-anger', Component: WouldBeHeroFearAnger }],
-};
-
-const WOULD_BE_HERO_SCORE_INSTRUCTION = 'Assign these scores: 1, 0, 0, 0, 0, -1. When a debility is marked, you roll with disadvantage.';
 
 const getCharacterLevel = (character: Character): number => {
   const parsed = parseInt(character.data?.statLevel ?? '', 10);
@@ -98,105 +50,6 @@ const INSERT_INSTINCT_KEYS: { feature: keyof PlaybookFeatures; label: string }[]
   { feature: 'ghostInstinct', label: 'Ghost' },
   { feature: 'thrallInstinct', label: 'Thrall' },
 ];
-
-const PCPlaybookTab = ({
-  playbook,
-  data,
-  level,
-  playbookOption,
-  onSave,
-  insertInstinctNote,
-}: {
-  playbook: PlaybookType;
-  data: CharacterData | undefined;
-  level: number;
-  playbookOption: (typeof PLAYBOOKS)[number];
-  onSave: (data: Partial<CharacterData>) => Promise<void>;
-  insertInstinctNote: string | undefined;
-}) => {
-  const foxChooseOverride =
-    playbook === 'fox' && data?.background === FOX_LIFE_OF_CRIME_BACKGROUND ? { count: 3, note: '+1 from A Life of Crime' } : undefined;
-
-  const pfgLevels = playbook === 'would-be-hero' ? data?.typeMoveCheckListLevels?.['wbh-potential-for-greatness'] : undefined;
-  const pfgDamageUpgrade = !!pfgLevels?.['pfg-damage'];
-  const pfgHpUpgrade = !!pfgLevels?.['pfg-hp'];
-  const damage = pfgDamageUpgrade ? 'd8' : playbookOption?.damage;
-  const hpMax = pfgHpUpgrade ? (playbookOption?.hpMax ?? 0) + 4 : playbookOption?.hpMax;
-
-  return (
-    <div className="col gap-6">
-      <PlaybookColumns
-        left={
-          <>
-            <Stats
-              data={data}
-              onSave={onSave}
-              hpMax={hpMax}
-              damage={damage}
-              scoreInstruction={playbook === 'would-be-hero' ? WOULD_BE_HERO_SCORE_INSTRUCTION : undefined}
-            />
-            <Background playbookKey={playbook} options={BACKGROUND_OPTIONS[playbook]} level={level} data={data} onSave={onSave} />
-          </>
-        }
-        right={
-          <>
-            <RadioSelect
-              playbookKey={playbook}
-              options={INSTINCT_OPTIONS[playbook]}
-              data={data}
-              onSave={onSave}
-              customKey="instinctCustom"
-              overrideNote={insertInstinctNote}
-            />
-            <Appearance rows={APPEARANCE_OPTIONS[playbook]} data={data} onSave={onSave} />
-            <RadioSelect
-              playbookKey={playbook}
-              title="Place of Origin"
-              options={PLACE_OF_ORIGIN_OPTIONS[playbook]}
-              data={data}
-              onSave={onSave}
-              dataKey="placeOfOrigin"
-              noCustom
-              instruction="Stonetop is your home, or close enough, but where are you (or your family) from originally? Pick an origin, then choose a matching name or make up your own — edit it in the header above."
-            />
-          </>
-        }
-      />
-      <PlaybookColumns full={<Moves playbook={playbook} data={data} onSave={onSave} level={level} />} />
-      <PlaybookColumns
-        full={
-          <SpecialPossessions
-            config={SPECIAL_POSSESSIONS_OPTIONS[playbook]}
-            data={data}
-            onSave={onSave}
-            level={level}
-            chooseOverride={foxChooseOverride}
-          />
-        }
-      />
-      <PlaybookColumns
-        left={
-          PLAYBOOK_SECTIONS[playbook] ? (
-            <Suspense
-              fallback={
-                <div className="character-playbook-centered">
-                  <Spinner />
-                </div>
-              }
-            >
-              <Stack gap={6}>
-                {PLAYBOOK_SECTIONS[playbook]!.map(({ key, Component }) => (
-                  <Component key={key} data={data} onSave={onSave} />
-                ))}
-              </Stack>
-            </Suspense>
-          ) : undefined
-        }
-        right={<Introductions config={INTRODUCTIONS_OPTIONS[playbook]} data={data} onSave={onSave} />}
-      />
-    </div>
-  );
-};
 
 interface SheetProps {
   character: Character;
@@ -213,56 +66,6 @@ interface SheetProps {
   notesActions: NotesActions;
 }
 
-type PlaybookTabConfig = {
-  id: string;
-  label: string;
-  render: (data: CharacterData | undefined, onSave: (data: Partial<CharacterData>) => Promise<void>, prosperity: number) => ReactNode;
-  when?: (data: CharacterData | undefined) => boolean;
-};
-
-const lazyTab = (node: ReactNode): ReactNode => (
-  <Suspense
-    fallback={
-      <div className="character-playbook-centered">
-        <Spinner />
-      </div>
-    }
-  >
-    {node}
-  </Suspense>
-);
-
-const PLAYBOOK_TAB_CONFIGS: Partial<Record<PlaybookType, PlaybookTabConfig[]>> = {
-  lightbearer: [
-    { id: 'invocations', label: 'Invocations', render: (data, onSave) => lazyTab(<LightbearerInvocations data={data} onSave={onSave} />) },
-  ],
-  ranger: [
-    {
-      id: 'animal-companion',
-      label: 'Animal Companion',
-      render: (data, onSave) => lazyTab(<RangerAnimalCompanion data={data} onSave={onSave} />),
-    },
-  ],
-  marshal: [
-    {
-      id: 'crew',
-      label: 'Crew',
-      render: (data, onSave, prosperity) => lazyTab(<MarshalCrew data={data} prosperity={prosperity} onSave={onSave} />),
-    },
-  ],
-  blessed: [
-    {
-      id: 'initiates-of-danu',
-      label: 'Initiates of Danu',
-      render: (data, onSave) => lazyTab(<BlessedInitiatesOfDanu data={data} onSave={onSave} />),
-      when: (data) => data?.background === 'initiate',
-    },
-  ],
-};
-
-const getPlaybookTabs = (playbook: PlaybookType, data: CharacterData | undefined) =>
-  (PLAYBOOK_TAB_CONFIGS[playbook] ?? []).filter(({ when }) => !when || when(data));
-
 const CharacterSheet = ({
   character,
   playbookOption,
@@ -278,6 +81,16 @@ const CharacterSheet = ({
   notesActions,
 }: SheetProps) => {
   const headerRef = useRef<HTMLDivElement>(null);
+  // Section order is per playbook (each has its own sections) and per browser, so one player's layout never changes another's.
+  const sectionLayout = useSectionLayout(`hearthfire-layout-${character.playbook}`);
+  const [arranging, setArranging] = useState(false);
+  // One live region for the page, so a reset replaces the last move's message instead of leaving it stale.
+  const [arrangeStatus, setArrangeStatus] = useState('');
+  const arrange = { ...sectionLayout, arranging, announce: setArrangeStatus };
+  const resetLayout = () => {
+    sectionLayout.reset();
+    setArrangeStatus("Layout reset to the book's order.");
+  };
 
   // Turn a move roll into a shared-log entry stamped with this character's identity and the current time,
   // then fire-and-forget the write (a dropped log entry is acceptable UX; reportSave surfaces failures).
@@ -456,6 +269,8 @@ const CharacterSheet = ({
   );
 
   const { activeIndex, setActiveIndex: setActiveIndexFn, handleActiveChange: hashHandleActiveChange } = useHashTabs(tabs);
+  // Only these tabs have sections in an ArrangeableColumn.
+  const canArrange = ['pc-playbook', 'inventory'].includes(tabs[activeIndex]?.id ?? '');
   // Mirror the latest tab setter into a ref (written post-commit, not during
   // render) so the stable badge-dismiss callback at line ~253 can call it.
   useInsertionEffect(() => {
@@ -495,14 +310,31 @@ const CharacterSheet = ({
             {playbookOption.description}
           </Text>
         )}
-        <Tabs
-          aria-label="Character sections"
-          className="mt-8"
-          tabs={tabs}
-          activeIndex={activeIndex}
-          onActiveChange={handleActiveChange}
-          onAdd={canAddInsert ? handleOpenAddTab : undefined}
-        />
+        <div className="character-playbook-arrange">
+          {canArrange && arranging && (
+            <Button variant="ghost" size="sm" onClick={resetLayout}>
+              Reset layout
+            </Button>
+          )}
+          {canArrange && (
+            <Button variant="secondary" size="sm" onClick={() => setArranging((a) => !a)}>
+              {arranging ? 'Done arranging' : 'Arrange sections'}
+            </Button>
+          )}
+        </div>
+        <div className="field-sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {arrangeStatus}
+        </div>
+        <ArrangeContext.Provider value={arrange}>
+          <Tabs
+            aria-label="Character sections"
+            className="mt-2"
+            tabs={tabs}
+            activeIndex={activeIndex}
+            onActiveChange={handleActiveChange}
+            onAdd={canAddInsert ? handleOpenAddTab : undefined}
+          />
+        </ArrangeContext.Provider>
         <SharedNotes notesKey={character.id} html={notesHtml} lock={notesLock} actions={notesActions} />
         {/* Mounted only while open so per-open UI state resets on each open. */}
         {addTabOpen && (
