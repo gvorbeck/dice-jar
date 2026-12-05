@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { DiceJarCredit, useFocusMain } from '@dice-jar/browser';
+import { DiceJarFooter, useFocusMain } from '@dice-jar/browser';
 import { useSiteTitle } from '@/lib/useSiteTitle';
 import { Legal } from '@/ui/Legal';
 import { MenuBar } from '@/ui/MenuBar';
@@ -28,11 +28,10 @@ export const Notice = ({ page, title, children }: { page?: string; title: string
 
 /** The status bar at the foot of every page, the live sheet included. */
 export const Footer = ({ children }: { children?: ReactNode }) => (
-  <footer className="statusbar noprint">
+  <DiceJarFooter className="statusbar noprint" creditClassName="legal dim">
     {children}
     <Legal />
-    <DiceJarCredit className="legal dim" />
-  </footer>
+  </DiceJarFooter>
 );
 
 /** Menu bar, <main> and status bar shared by every page except the live sheet. */

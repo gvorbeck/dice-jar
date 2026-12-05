@@ -135,7 +135,7 @@ h6 {
 @media print {
   /* Hide header and footer */
   header[role='banner'],
-  footer[role='contentinfo'] {
+  .site-footer {
     display: none !important;
   }
 
