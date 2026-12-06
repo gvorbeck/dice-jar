@@ -5421,6 +5421,14 @@ a.page-nav-pill:hover {
 .small-inventory-section-small-item-row {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: var(--spacing-3);
+}
+
+.small-inventory-section-item-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
 }
 
 /* ── character/sections/Inventory/ProsperitySection ── */

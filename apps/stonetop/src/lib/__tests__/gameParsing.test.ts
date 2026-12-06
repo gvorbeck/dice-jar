@@ -119,6 +119,20 @@ describe('a field missing from the stored document', () => {
     expect(Object.keys(character!.data!)).toEqual(['inventoryChecked']);
   });
 
+  it('keeps small item counts and drops entries that are not whole numbers of 1 or more', () => {
+    const [character] = parseCharacters({
+      characters: [
+        {
+          id: 'c',
+          name: 'C',
+          playbook: 'blessed',
+          data: { inventorySmallCounts: { waterskin: 2, gloves: 'two', cup: 0, comb: -3, awl: 1.5, chalk: Number.NaN } },
+        },
+      ],
+    });
+    expect(character!.data!.inventorySmallCounts).toEqual({ waterskin: 2 });
+  });
+
   it('leaves out data the reader could not use', () => {
     const [character] = parseCharacters({ characters: [{ id: 'c', name: 'C', playbook: 'blessed', data: 'bad' }] });
     expect('data' in character!).toBe(false);

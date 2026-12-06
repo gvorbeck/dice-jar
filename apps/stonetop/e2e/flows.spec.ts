@@ -71,6 +71,43 @@ test('a character sheet edit is saved for the next visitor', async ({ page, brow
   await other.context().close();
 });
 
+test("a player can carry two of a small item and track a whisky skin's uses, and the server keeps both", async ({ page, browser }) => {
+  const id = await createGame(page);
+  await addCharacter(page, 'The Blessed');
+  await page.goto(`/game/${id}/blessed`);
+  await page.getByRole('tab', { name: 'Inventory' }).click();
+  await page.locator('label.checkbox-label', { hasText: 'Waterskin' }).click();
+  await page.getByRole('button', { name: 'More Waterskin' }).click();
+  await expect(page.getByText('×2 Waterskin', { exact: true })).toBeVisible();
+  await page.locator('label.checkbox-label', { hasText: /^Whisky, skin/ }).click();
+  await page.getByRole('group', { name: 'Whisky', exact: true }).getByRole('button', { name: 'Use 1' }).click();
+
+  const other = await freshPage(browser);
+  await expect(async () => {
+    await other.goto(`/game/${id}/blessed`);
+    await other.getByRole('tab', { name: 'Inventory' }).click();
+    await expect(other.getByText('×2 Waterskin', { exact: true })).toBeVisible({ timeout: 1000 });
+    await expect(other.getByRole('group', { name: 'Whisky', exact: true }).getByRole('button', { name: 'Use 1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+      {
+        timeout: 1000,
+      },
+    );
+  }).toPass();
+
+  // a dropped item starts again at one when it is marked again
+  await page.locator('label.checkbox-label', { hasText: 'Waterskin' }).click();
+  await page.locator('label.checkbox-label', { hasText: 'Waterskin' }).click();
+  await expect(page.getByText('×1 Waterskin', { exact: true })).toBeVisible();
+  await expect(async () => {
+    await other.reload();
+    await other.getByRole('tab', { name: 'Inventory' }).click();
+    await expect(other.getByText('×1 Waterskin', { exact: true })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await other.context().close();
+});
+
 test('a removed sheet row can be brought back with Undo, and the server follows both steps', async ({ page, browser }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');

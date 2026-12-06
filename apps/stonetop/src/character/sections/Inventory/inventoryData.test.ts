@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeTotalLoad, getShieldWeight, loadBand } from './inventoryData';
+import { computeTotalLoad, getShieldWeight, loadBand, MAIN_ITEMS, SMALL_ITEMS } from './inventoryData';
 import type { CharacterData } from '@/model';
 import type { ArcanaWeights } from './useArcanaWeights';
 
@@ -90,5 +90,12 @@ describe('loadBand', () => {
     [14, 'overloaded'],
   ] as const)('puts a load of %i in the %s band', (load, band) => {
     expect(loadBand(load)).toBe(band);
+  });
+});
+
+describe('item ids', () => {
+  it('never repeat between main and small items, since both keep their uses in inventoryUses', () => {
+    const main = new Set(MAIN_ITEMS.map((i) => i.id));
+    expect(SMALL_ITEMS.filter((i) => main.has(i.id))).toEqual([]);
   });
 });
