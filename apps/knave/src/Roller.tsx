@@ -76,7 +76,7 @@ export function Roller({ c, onRoll }: { c: Character; onRoll: (label: string, de
         ) : (
           <Num label="Target Armor Class" value={ac} max={30} onChange={setAc} />
         )}
-        <Btn className="primary" onPress={check}>
+        <Btn className="btn--primary" onPress={check}>
           Roll d20
         </Btn>
       </div>

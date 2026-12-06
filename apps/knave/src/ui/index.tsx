@@ -74,13 +74,18 @@ export function Counter({
 }) {
   const noteId = useId();
   return (
-    <div className={card ? 'counter card' : 'counter'} role="group" aria-label={label} aria-describedby={note ? noteId : undefined}>
+    <div
+      className={card ? 'counter counter--card' : 'counter'}
+      role="group"
+      aria-label={label}
+      aria-describedby={note ? noteId : undefined}
+    >
       <strong>{label}</strong>
-      <Btn className="minus" label={`Decrease ${label}`} disabled={value <= min} onPress={() => onChange(value - 1)}>
+      <Btn className="counter__minus" label={`Decrease ${label}`} disabled={value <= min} onPress={() => onChange(value - 1)}>
         −
       </Btn>
       <output className={warn ? 'warn' : undefined}>{value}</output>
-      <Btn className="plus" label={`Increase ${label}`} disabled={value >= max} onPress={() => onChange(value + 1)}>
+      <Btn className="counter__plus" label={`Increase ${label}`} disabled={value >= max} onPress={() => onChange(value + 1)}>
         +
       </Btn>
       {note && (
@@ -113,7 +118,7 @@ export const Check = ({
   children: ReactNode;
 }) => (
   <Checkbox className="choice" isSelected={selected} onChange={onChange} isDisabled={disabled}>
-    <span className="mark" />
+    <span className="choice__mark" />
     {children}
   </Checkbox>
 );
@@ -158,7 +163,7 @@ export const ConfirmDialog = ({
     <p>{children}</p>
     <div className="row">
       <Btn
-        className="primary"
+        className="btn--primary"
         onPress={() => {
           onClose();
           onConfirm();

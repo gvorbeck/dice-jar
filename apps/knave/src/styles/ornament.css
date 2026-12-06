@@ -92,7 +92,7 @@ main section section > .table-title {
 }
 
 /* A drawn rule under each page title */
-main h1:not(.logo)::after {
+main h1:not(.title-plate__logo)::after {
   content: '';
   display: block;
   width: min(100%, 20rem);

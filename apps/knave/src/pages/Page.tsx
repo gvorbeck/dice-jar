@@ -11,7 +11,7 @@ export const Page = ({ title, wide, children }: { title?: string | undefined; wi
     <>
       <SkipLink className="skip" />
       <header className="masthead">
-        <Link to="/" className="wordmark">
+        <Link to="/" className="masthead__wordmark">
           Glyph Quest
         </Link>
       </header>
