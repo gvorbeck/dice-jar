@@ -205,6 +205,7 @@ export interface CharacterData {
   inventoryChecked?: Record<string, boolean>;
   inventoryUses?: Record<string, number>;
   inventorySmallChecked?: Record<string, boolean>;
+  inventorySmallCounts?: Record<string, number>;
   inventorySmallCustom?: { checked: boolean; text: string }[];
   inventoryUndefined?: number;
   inventorySmallUndefined?: number;

@@ -86,6 +86,7 @@ export const parseCharacterData = (v: unknown): CharacterData | undefined => {
     inventoryChecked: filterRecordByType(r['inventoryChecked'], isBoolean),
     inventoryUses: filterRecordByType(r['inventoryUses'], isNumber),
     inventorySmallChecked: filterRecordByType(r['inventorySmallChecked'], isBoolean),
+    inventorySmallCounts: filterRecordByType(r['inventorySmallCounts'], (x): x is number => Number.isInteger(x) && (x as number) >= 1),
     inventorySmallCustom: filterByType(
       r['inventorySmallCustom'],
       (x): x is { checked: boolean; text: string } => isRecord(x) && isBoolean(x['checked']) && isString(x['text']),
