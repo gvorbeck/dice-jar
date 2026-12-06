@@ -141,7 +141,7 @@ const Toolbar = ({ editor, disabled, controlsId }: ToolbarProps) => {
   return (
     <div className="flex wrap gap-1" role="toolbar" aria-label="Formatting" aria-controls={controlsId} onKeyDown={handleKeyDown}>
       {TOOLS.map((tool, i) => {
-        const buttonCx = cn('shared-notes-tool-button field-focus-visible', active[i] && 'shared-notes-tool-button-active');
+        const buttonCx = cn('shared-notes-tool-button field-focus-visible', active[i] && 'shared-notes-tool-button--active');
         return (
           <button
             key={tool.id}

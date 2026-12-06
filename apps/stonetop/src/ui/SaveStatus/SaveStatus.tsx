@@ -56,7 +56,7 @@ export const SaveStatus = () => {
   const label = isSaving ? 'Saving…' : lastSavedAt !== null ? `Saved · ${formatRelative(lastSavedAt, now)}` : 'Saved';
   const isDismissed = status === 'saved' && lastSavedAt === dismissedAt;
   const isIdle = !ctx || status === 'idle' || isDismissed;
-  const cx = cn('save-status', !isIdle && 'save-status-visible');
+  const cx = cn('save-status', !isIdle && 'save-status--visible');
 
   // The role="status" live region is always mounted so screen readers announce
   // the first "Saving…" — a region added to the DOM together with its text is
@@ -66,9 +66,9 @@ export const SaveStatus = () => {
       {isIdle ? null : (
         <>
           {isSaving ? (
-            <span className="save-status-spinner" aria-hidden="true" />
+            <span className="save-status__spinner" aria-hidden="true" />
           ) : (
-            <Icon name="check" size="small" className="save-status-icon" aria-hidden="true" />
+            <Icon name="check" size="small" className="save-status__icon" aria-hidden="true" />
           )}
           <Text as="span" size="xs" color={isSaving ? 'default' : 'muted'}>
             {label}
@@ -77,7 +77,7 @@ export const SaveStatus = () => {
             <Button
               variant="ghost"
               icon="close"
-              className="save-status-dismiss"
+              className="save-status__dismiss"
               onClick={() => setDismissedAt(lastSavedAt)}
               aria-label="Dismiss saved indicator"
             />

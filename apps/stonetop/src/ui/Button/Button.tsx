@@ -32,11 +32,11 @@ const ButtonInner = (
 ) => {
   const Tag = (as ?? 'button') as ElementType;
   const cx = cn(
-    'button-base field-focus-visible',
-    `button-${variant}`,
-    `button-${size}`,
-    icon && !children && 'button-icon-only',
-    fullWidth && 'button-full-width',
+    'button field-focus-visible',
+    `button--${variant}`,
+    `button--${size}`,
+    icon && !children && 'button--icon-only',
+    fullWidth && 'button--full-width',
     className,
   );
 

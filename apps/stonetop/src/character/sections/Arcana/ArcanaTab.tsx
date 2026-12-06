@@ -81,7 +81,7 @@ export const ArcanaTab = ({ data, onSave, adjustCharacterStats }: ArcanaTabProps
 
         <Suspense
           fallback={
-            <div className="arcana-tab-loading">
+            <div className="arcana-tab__loading">
               <Spinner />
             </div>
           }

@@ -354,9 +354,9 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
               }
               return (
                 <g key={edge.id} className="relationship-graph-edge">
-                  <line x1={x1} y1={y1} x2={x2} y2={y2} className="relationship-graph-edge-line" markerEnd="url(#rel-arrow)" />
+                  <line x1={x1} y1={y1} x2={x2} y2={y2} className="relationship-graph-edge__line" markerEnd="url(#rel-arrow)" />
                   {edge.type && (
-                    <text x={midX} y={midY} className="relationship-graph-edge-label" dy="-2">
+                    <text x={midX} y={midY} className="relationship-graph-edge__label" dy="-2">
                       {edge.type}
                     </text>
                   )}
@@ -385,8 +385,8 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
                   onLostPointerCapture={handleNodePointerUp}
                 >
                   <title>{node.label}</title>
-                  <circle r={NODE_RADIUS} className="relationship-graph-node-circle" />
-                  <text x={NODE_RADIUS + 4} y={4} className="relationship-graph-node-label">
+                  <circle r={NODE_RADIUS} className="relationship-graph-node__circle" />
+                  <text x={NODE_RADIUS + 4} y={4} className="relationship-graph-node__label">
                     {truncateLabel(node.label)}
                   </text>
                 </g>

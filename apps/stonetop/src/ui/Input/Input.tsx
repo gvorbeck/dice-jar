@@ -23,7 +23,7 @@ export const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, Props>(
     const noteId = note ? `${generatedId}-note` : undefined;
     // Merge any caller-supplied aria-describedby with the note/error ids we own.
     const describedBy = [ariaDescribedBy, noteId, errorId].filter((x): x is string => Boolean(x)).join(' ') || undefined;
-    const cx = cn('input field-focus-visible', error && 'input-has-error', className);
+    const cx = cn('input field-focus-visible', error && 'input--has-error', className);
 
     const el = multiline ? (
       <textarea
@@ -53,7 +53,7 @@ export const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, Props>(
             </Text>
           )}
           {error && (
-            <span id={errorId} className="input-error">
+            <span id={errorId} className="input__error">
               {error}
             </span>
           )}
@@ -62,9 +62,9 @@ export const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, Props>(
     }
 
     return (
-      <div className="input-wrapper col gap-1">
-        <div className="input-label-row">
-          <label htmlFor={resolvedId} className="input-label field-label">
+      <div className="input__wrapper col gap-1">
+        <div className="input__label-row">
+          <label htmlFor={resolvedId} className="input__label field-label">
             {label}
           </label>
           {note && (
@@ -75,7 +75,7 @@ export const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, Props>(
         </div>
         {el}
         {error && (
-          <span id={errorId} className="input-error">
+          <span id={errorId} className="input__error">
             {error}
           </span>
         )}

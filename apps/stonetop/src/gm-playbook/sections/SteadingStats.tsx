@@ -25,17 +25,17 @@ const StatStepper = ({ label, description, value, min = -1, max = 3, onChange }:
   const handleDecrement = useCallback(() => onChange(Math.max(min, value - 1)), [onChange, min, value]);
   const handleIncrement = useCallback(() => onChange(Math.min(max, value + 1)), [onChange, max, value]);
   const valueCx = cn(
-    'steading-stats-stat-value',
-    value > 0 && 'steading-stats-stat-value-positive',
-    value < 0 && 'steading-stats-stat-value-negative',
+    'steading-stats-stat__value',
+    value > 0 && 'steading-stats-stat__value--positive',
+    value < 0 && 'steading-stats-stat__value--negative',
   );
   return (
     <div className="steading-stats-stat">
-      <div className="steading-stats-stat-top">
-        <div className="steading-stats-stat-meta">
-          <span className="steading-stats-stat-label">{label}</span>
+      <div className="steading-stats-stat__top">
+        <div className="steading-stats-stat__meta">
+          <span className="steading-stats-stat__label">{label}</span>
         </div>
-        <div className="steading-stats-stat-control" role="group" aria-label={`${label} rating`} aria-describedby={descId}>
+        <div className="steading-stats-stat__control" role="group" aria-label={`${label} rating`} aria-describedby={descId}>
           <Button
             variant="ghost"
             size="sm"
@@ -129,9 +129,9 @@ export const SteadingStats = ({ steading, onSave }: SteadingStatsProps) => {
   return (
     <div className="col gap-6">
       <div className="steading-stats-stat">
-        <div className="steading-stats-stat-top">
-          <div className="steading-stats-stat-meta">
-            <span className="steading-stats-stat-label">Size</span>
+        <div className="steading-stats-stat__top">
+          <div className="steading-stats-stat__meta">
+            <span className="steading-stats-stat__label">Size</span>
             <Text as="span" size="xs" color="muted" leading="normal">
               Starts at village
             </Text>
@@ -186,9 +186,9 @@ export const SteadingStats = ({ steading, onSave }: SteadingStatsProps) => {
       </div>
 
       <div className="steading-stats-surplus-row">
-        <div className="steading-stats-stat-top">
-          <span className="steading-stats-stat-label">Surplus</span>
-          <div className="steading-stats-stat-control" role="group" aria-label="Surplus amount">
+        <div className="steading-stats-stat__top">
+          <span className="steading-stats-stat__label">Surplus</span>
+          <div className="steading-stats-stat__control" role="group" aria-label="Surplus amount">
             <Button
               variant="ghost"
               size="sm"
@@ -197,7 +197,7 @@ export const SteadingStats = ({ steading, onSave }: SteadingStatsProps) => {
               disabled={stats.surplus <= 0}
               aria-label="Decrease Surplus"
             />
-            <span className="steading-stats-stat-value">{stats.surplus}</span>
+            <span className="steading-stats-stat__value">{stats.surplus}</span>
             <Button variant="ghost" size="sm" icon="plus" onClick={handleIncrementSurplus} aria-label="Increase Surplus" />
           </div>
         </div>

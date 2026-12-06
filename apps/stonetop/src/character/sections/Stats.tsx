@@ -104,7 +104,7 @@ interface DebilityRowProps {
 
 const DebilityRow = ({ label, debilityKey, checked, locked, onChange }: DebilityRowProps) => {
   const isChecked = checked || !!locked;
-  const braceCx = cn('stats-debility-brace', isChecked && 'stats-debility-brace-active');
+  const braceCx = cn('stats-debility__brace', isChecked && 'stats-debility__brace--active');
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => onChange(debilityKey, e.target.checked),
     [onChange, debilityKey],

@@ -22,9 +22,9 @@ const ALL_MOVES = [
 ].sort((a, b) => a.name.localeCompare(b.name));
 
 const MoveList = ({ moves }: { moves: MoveDefinition[] }) => (
-  <ul className="move-search-list">
+  <ul className="move__search-list">
     {moves.map((move) => (
-      <li key={move.id} className="move-search-item">
+      <li key={move.id} className="move__search-item">
         <Move title={move.name} move={move} />
       </li>
     ))}
@@ -58,11 +58,11 @@ export const MoveSearch = () => {
       <div id={resultHintId} aria-live="polite" aria-atomic="true">
         {query.trim() &&
           (results.length === 0 ? (
-            <Text font="serif" color="muted" className="move-search-empty">
+            <Text font="serif" color="muted" className="move__search-empty">
               No moves match "{query}".
             </Text>
           ) : (
-            <Text as="span" className="move-search-visually-hidden field-sr-only">
+            <Text as="span" className="move__search-visually-hidden field-sr-only">
               {results.length} move{results.length === 1 ? '' : 's'} found.
             </Text>
           ))}

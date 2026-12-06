@@ -46,7 +46,7 @@ export const MajorArcanaCard = ({
   const poolTrackers = frontTrackers.filter((t) => t.role !== 'marks');
   const { unlocked, projectedCreature, getConsequenceCheckedMarks, getMoveGating } = useArcanumGating(arcanum, entry);
 
-  const cx = cn('arcana-card', unlocked && 'arcana-card-unlocked');
+  const cx = cn('arcana-card', unlocked && 'arcana-card--unlocked');
 
   // Legacy/hand-edited docs can have an arcanaMajor entry predating these fields; default so every
   // lookup below is safe without repeating the guard at each call site. Memoized so the fallback `{}`
@@ -102,7 +102,7 @@ export const MajorArcanaCard = ({
       {proseBefore && <div className="col gap-2">{parseMarkdown(proseBefore)}</div>}
 
       {tasks ? (
-        <div className="arcana-card-task-list">
+        <div className="arcana-card__task-list">
           {tasks.map((task, i) => {
             // The persisted mark key is positional (`task-i`) so a saved mark survives re-renders; the
             // React key also encodes the task text so it stays stable if the list is ever reordered.
@@ -149,7 +149,7 @@ export const MajorArcanaCard = ({
       {/* Base moves (e.g. the Codex's Cast a Codex Spell) render inline after the description prose so
           their typed body and dot controls show — in the same two-column grid the mystery moves use. */}
       {arcanum.baseMoves && arcanum.baseMoves.length > 0 && (
-        <div className="arcana-card-move-grid">
+        <div className="arcana-card__move-grid">
           {arcanum.baseMoves.map((move) => (
             <MysteryMoveBlock
               key={move.id}
@@ -166,8 +166,8 @@ export const MajorArcanaCard = ({
       )}
 
       {unlocked && back && (
-        <div className="arcana-card-mysteries">
-          <Text font="serif" size="xs" weight="bold" className="arcana-card-mysteries-label">
+        <div className="arcana-card__mysteries">
+          <Text font="serif" size="xs" weight="bold" className="arcana-card__mysteries-label">
             {back.label}
           </Text>
           {back.sections.map((section) => (
@@ -208,7 +208,7 @@ interface DotRowProps {
 // The dot-tracker row shared by the front Marks tracker and any extra front pools (frontTrackers, e.g.
 // Acumen): dots on the left, a "N / max label" counter on the right.
 const DotRow = ({ total, value, label, ariaLabel, onChange }: DotRowProps) => (
-  <div className="arcana-card-marks-row">
+  <div className="arcana-card__marks-row">
     <UseDots total={total} checked={value} onChange={onChange} ariaLabel={ariaLabel} />
     <Text as="span" font="serif" size="xs" color="muted">
       {value} / {total} {label}

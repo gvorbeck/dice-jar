@@ -187,7 +187,7 @@ test('a player can arrange their sheet’s sections, it stays that way for them 
   await page.goto(`/game/${id}/blessed`);
   // Section titles carry extras like "(Choose 1)", so compare only their first word.
   const order = async (p: typeof page) =>
-    (await p.locator('.playbook-section-title').allTextContents())
+    (await p.locator('.playbook-section__title').allTextContents())
       .map((t) => t.trim().split(/[\s(]/)[0])
       .filter((w) => w === 'Stats' || w === 'Background');
   await expect.poll(() => order(page)).toEqual(['Stats', 'Background']);

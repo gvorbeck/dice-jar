@@ -103,7 +103,7 @@ export const ImportGameModal = ({ open, gameId, currentName, envelope, summary, 
 
         <div className="import-game-modal-warning">
           <Text size="xs" color="muted">
-            <strong className="import-game-modal-warning-label">Everything in this game will be overwritten.</strong> Characters, steading,
+            <strong className="import-game-modal-warning__label">Everything in this game will be overwritten.</strong> Characters, steading,
             and notes added since the backup was taken will be lost, and anyone with the game open will see it change. This cannot be undone
             from inside the app.
           </Text>

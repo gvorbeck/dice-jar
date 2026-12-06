@@ -23,12 +23,12 @@ interface StatBoxProps {
 const StatBox = memo(({ label, note, value, ariaLabel, onChange, onBlur }: StatBoxProps) => {
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value), [onChange]);
   return (
-    <div className="creature-card-stat-box">
+    <div className="creature-card__stat-box">
       <Text as="span" font="serif" size="sm" weight="bold" className="nowrap">
         {label}
       </Text>
       <Input
-        className="creature-card-stat-input field-focus-visible"
+        className="creature-card__stat-input field-focus-visible"
         type="number"
         value={value}
         min={0}
@@ -69,13 +69,13 @@ export const CreatureCard = memo(({ creature, onFieldChange, onBlur, className }
 
   return (
     <section className={cx} aria-labelledby={headingId}>
-      <Heading as="h3" id={headingId} className="creature-card-sr-only field-sr-only">
+      <Heading as="h3" id={headingId} className="creature-card__sr-only field-sr-only">
         {creatureLabel}
       </Heading>
-      <div className="creature-card-body">
-        <div className="creature-card-main">
+      <div className="creature-card__body">
+        <div className="creature-card__main">
           <Input
-            className="creature-card-name-input"
+            className="creature-card__name-input"
             type="text"
             value={creature.name ?? ''}
             placeholder="Name"
@@ -84,7 +84,7 @@ export const CreatureCard = memo(({ creature, onFieldChange, onBlur, className }
             onBlur={onBlur}
           />
           {creature.tags && (
-            <Text as="span" font="serif" italic color="muted" className="creature-card-tags">
+            <Text as="span" font="serif" italic color="muted" className="creature-card__tags">
               {creature.tags}
             </Text>
           )}
@@ -105,8 +105,8 @@ export const CreatureCard = memo(({ creature, onFieldChange, onBlur, className }
             </div>
           )}
           {!creature.hideLoyalty && (
-            <div className="creature-card-loyalty">
-              <Text as="span" font="serif" weight="bold" className="creature-card-field-label">
+            <div className="creature-card__loyalty">
+              <Text as="span" font="serif" weight="bold" className="creature-card__field-label">
                 Loyalty
               </Text>
               <UseDots total={3} checked={creature.loyalty ?? 0} onChange={handleLoyalty} ariaLabel="Loyalty" />
@@ -114,7 +114,7 @@ export const CreatureCard = memo(({ creature, onFieldChange, onBlur, className }
           )}
           {(creature.moves ?? []).length > 0 && (
             <div className="col gap-1">
-              <Text as="span" font="serif" weight="bold" className="creature-card-field-label">
+              <Text as="span" font="serif" weight="bold" className="creature-card__field-label">
                 Moves
               </Text>
               <List variant="bullet" items={creature.moves ?? []} keyPrefix={`move-${creature.id}`} />
@@ -123,7 +123,7 @@ export const CreatureCard = memo(({ creature, onFieldChange, onBlur, className }
           {creature.notes && <Text font="serif">{creature.notes}</Text>}
         </div>
 
-        <div className="creature-card-stat-boxes">
+        <div className="creature-card__stat-boxes">
           <StatBox label="HP" note={hpNote} value={creature.hp ?? ''} ariaLabel="Current HP" onChange={handleHp} onBlur={onBlur} />
           <StatBox
             label="Armor"

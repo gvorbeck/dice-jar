@@ -25,16 +25,16 @@ export const Text = ({
   ...props
 }: TextProps) => {
   const cx = cn(
-    'text-base',
-    `text-${size}`,
-    `text-${color}`,
-    `text-${font}`,
-    weight === 'semibold' && 'text-semibold',
-    weight === 'bold' && 'text-bold',
-    italic && 'text-italic',
-    leading === 'tight' && 'text-leading-tight',
-    leading === 'normal' && 'text-leading-normal',
-    leading === 'loose' && 'text-leading-loose',
+    'text',
+    `text--${size}`,
+    `text--${color}`,
+    `text--${font}`,
+    weight === 'semibold' && 'text--semibold',
+    weight === 'bold' && 'text--bold',
+    italic && 'text--italic',
+    leading === 'tight' && 'text--leading-tight',
+    leading === 'normal' && 'text--leading-normal',
+    leading === 'loose' && 'text--leading-loose',
     className,
   );
 

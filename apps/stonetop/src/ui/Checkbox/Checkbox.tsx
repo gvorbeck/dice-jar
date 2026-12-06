@@ -13,7 +13,7 @@ export const Checkbox = ({ label, className, variant = 'default', weight = 1, ..
   const id = useId();
   const cx = cn('checkbox-label', variant === 'provision' && 'checkbox-label-provision', className);
   const iconName = props.checked ? 'filled-provisions' : 'empty-provisions';
-  const iconCx = cn('checkbox-provision-icon', props.checked && 'checkbox-provision-icon-checked');
+  const iconCx = cn('checkbox-provision-icon', props.checked && 'checkbox-provision-icon--checked');
 
   return (
     <label htmlFor={id} className={cx}>

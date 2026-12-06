@@ -138,22 +138,22 @@ export const PageHeader = (props: Props) => {
     const titleLabel = (props as FullProps).titleLabel;
 
     pageIdentity = (
-      <div className="page-header-body">
+      <div className="page-header__body">
         {nav && (
-          <div className="page-header-nav-row">
+          <div className="page-header__nav-row">
             <PageNav nav={nav} dropdownId={navDropdownId} />
           </div>
         )}
         <div className="row gap-3">
           {icon && (
-            <span className="page-header-title-icon" aria-hidden="true">
+            <span className="page-header__title-icon" aria-hidden="true">
               {icon}
             </span>
           )}
           {onSaveTitle && editing ? (
             <Input
               ref={inputRef as React.Ref<HTMLInputElement>}
-              className="page-header-title-input field-focus-visible"
+              className="page-header__title-input field-focus-visible"
               value={value}
               onChange={handleChange}
               onBlur={commit}
@@ -173,7 +173,7 @@ export const PageHeader = (props: Props) => {
                     variant="ghost"
                     icon="pencil"
                     size="sm"
-                    className="page-header-edit-btn field-focus-visible"
+                    className="page-header__edit-btn field-focus-visible"
                     onClick={startEditing}
                     aria-label={titleLabel!}
                   />
@@ -187,7 +187,7 @@ export const PageHeader = (props: Props) => {
             {subtitle}
           </Text>
         )}
-        <div className="page-header-game-id">
+        <div className="page-header__game-id">
           <Text color="muted" size="xs">
             Game ID:{' '}
             <Text as="span" color="accent" size="xs">
@@ -199,12 +199,12 @@ export const PageHeader = (props: Props) => {
               variant="ghost"
               icon={copied ? 'check' : 'copy'}
               size="sm"
-              className="page-header-copy-btn field-focus-visible"
+              className="page-header__copy-btn field-focus-visible"
               onClick={copyGameId}
               aria-label={copyLabel}
             />
           </Tooltip>
-          {actions && <div className="page-header-actions">{actions}</div>}
+          {actions && <div className="page-header__actions">{actions}</div>}
         </div>
         <RuleDivider className="mt-6" />
       </div>
@@ -225,9 +225,9 @@ export const PageHeader = (props: Props) => {
        * own hero treatment and don't need the wordmark here.
        */}
       {!simple && (
-        <div className="page-header-top-bar">
-          <Heading as="h1" size="md" className="page-header-wordmark">
-            <Link to="/" className="page-header-wordmark-link field-focus-visible">
+        <div className="page-header__top-bar">
+          <Heading as="h1" size="md" className="page-header__wordmark">
+            <Link to="/" className="page-header__wordmark-link field-focus-visible">
               Hearthfire
             </Link>
           </Heading>

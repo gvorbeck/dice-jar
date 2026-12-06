@@ -27,7 +27,7 @@ const itemFingerprint = (node: React.ReactNode): string => {
 
 export const List = ({ variant, items, keyPrefix, className }: ListProps) => {
   const Tag = variant === 'numbered' ? 'ol' : 'ul';
-  const cx = cn('list', `list-${variant}`, className);
+  const cx = cn('list', `list--${variant}`, className);
   const prefix = keyPrefix ?? `list-item-${variant}`;
 
   return (
@@ -35,7 +35,7 @@ export const List = ({ variant, items, keyPrefix, className }: ListProps) => {
       {items.map((item, i) => {
         const isStringItem = typeof item === 'string';
         return (
-          <li key={`${prefix}-${itemFingerprint(item)}-${i}`} className="list-item">
+          <li key={`${prefix}-${itemFingerprint(item)}-${i}`} className="list__item">
             {isStringItem ? (
               <Text as="span" font="serif" leading="tight">
                 {item}

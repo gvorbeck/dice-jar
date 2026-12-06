@@ -42,16 +42,16 @@ export const PlaybookSection = ({
   const handleToggle = isUncontrolled ? handleSelfToggle : onToggleCollapse;
 
   const showCollapse = collapsible && !overrideNote;
-  const chevronCx = cn('playbook-section-collapse-chevron', !collapsed && 'playbook-section-collapse-chevron-open');
-  const collapseCx = cn('playbook-section-collapse-toggle field-focus-visible', warn && 'playbook-section-collapse-toggle-hidden');
-  const chooseCx = cn('playbook-section-title-choose', (!warn || !!overrideNote) && 'playbook-section-title-choose-hidden');
-  const warnCx = cn('playbook-section-title-warn', (!warn || !!overrideNote) && 'playbook-section-title-warn-hidden');
-  const sectionCx = cn('playbook-section', overrideNote && 'playbook-section-override');
+  const chevronCx = cn('playbook-section__collapse-chevron', !collapsed && 'playbook-section__collapse-chevron--open');
+  const collapseCx = cn('playbook-section__collapse-toggle field-focus-visible', warn && 'playbook-section__collapse-toggle--hidden');
+  const chooseCx = cn('playbook-section__title-choose', (!warn || !!overrideNote) && 'playbook-section__title-choose--hidden');
+  const warnCx = cn('playbook-section__title-warn', (!warn || !!overrideNote) && 'playbook-section__title-warn--hidden');
+  const sectionCx = cn('playbook-section', overrideNote && 'playbook-section__override');
 
   return (
     <section className={sectionCx}>
-      <div className="playbook-section-header">
-        <Heading as="h3" size="label" className="playbook-section-title">
+      <div className="playbook-section__header">
+        <Heading as="h3" size="label" className="playbook-section__title">
           {title}
           {(choose !== undefined || chooseNote) && (
             <Text as="span" className={chooseCx}>
@@ -63,7 +63,7 @@ export const PlaybookSection = ({
           </Tooltip>
         </Heading>
         {overrideNote && (
-          <Text as="span" className="playbook-section-override-note">
+          <Text as="span" className="playbook-section__override-note">
             {overrideNote}
           </Text>
         )}

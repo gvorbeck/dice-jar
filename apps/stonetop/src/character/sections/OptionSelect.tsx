@@ -169,7 +169,7 @@ export const OptionSelect = ({
               onChange={handleSelect}
               label={
                 <span className="col gap-1">
-                  <span className="option-select-option-title">{opt.label}</span>
+                  <span className="option-select-option__title">{opt.label}</span>
                   {opt.description && (
                     <Text as="span" size="sm" color="muted">
                       {opt.description}

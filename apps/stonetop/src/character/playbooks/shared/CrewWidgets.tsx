@@ -36,7 +36,7 @@ export const StatBox = memo(
     className,
     children,
   }: StatBoxProps) => {
-    const inputCx = cn('crew-widgets-stat-input field-focus-visible', compact && 'crew-widgets-stat-input-sm');
+    const inputCx = cn('crew-widgets-stat-input field-focus-visible', compact && 'crew-widgets-stat-input--sm');
 
     return (
       <div className={cn('crew-widgets-stat-box', className)}>

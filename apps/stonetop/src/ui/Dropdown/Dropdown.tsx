@@ -56,7 +56,7 @@ const DropdownInner = <T extends string>(
           {label}
         </label>
       )}
-      <div className="dropdown-select-wrapper">
+      <div className="dropdown-select__wrapper">
         <select ref={ref} id={id} className={selectCx} value={value} onChange={handleChange} {...props}>
           <option value="" disabled>
             {placeholder}

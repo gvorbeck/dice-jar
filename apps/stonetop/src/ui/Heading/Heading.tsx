@@ -11,7 +11,7 @@ interface HeadingProps {
 }
 
 export const Heading = ({ as: Tag = 'h2', size = 'lg', className, id, children }: HeadingProps) => {
-  const cx = cn('heading-base', `heading-${size}`, className);
+  const cx = cn('heading', `heading--${size}`, className);
   const content = typeof children === 'string' ? parseInlineMarkdown(children) : children;
 
   return (

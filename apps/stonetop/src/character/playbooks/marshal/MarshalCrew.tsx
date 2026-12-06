@@ -176,9 +176,9 @@ const IndividualSlot = memo(({ index, name, tag, traits, onChange, onBlur }: Ind
 
   return (
     <div className="marshal-crew-individual">
-      <div className="marshal-crew-individual-fields">
+      <div className="marshal-crew-individual__fields">
         <Input
-          className="marshal-crew-individual-input field-focus-visible"
+          className="marshal-crew-individual__input field-focus-visible"
           type="text"
           value={name}
           placeholder="Name"
@@ -187,7 +187,7 @@ const IndividualSlot = memo(({ index, name, tag, traits, onChange, onBlur }: Ind
           onBlur={onBlur}
         />
         <Input
-          className="marshal-crew-individual-input field-focus-visible"
+          className="marshal-crew-individual__input field-focus-visible"
           type="text"
           value={tag}
           placeholder="Tag"
@@ -198,7 +198,7 @@ const IndividualSlot = memo(({ index, name, tag, traits, onChange, onBlur }: Ind
       </div>
       <Input
         multiline
-        className="marshal-crew-individual-traits field-focus-visible"
+        className="marshal-crew-individual__traits field-focus-visible"
         value={traits}
         placeholder="Traits"
         aria-label={`Individual ${index + 1} traits`}

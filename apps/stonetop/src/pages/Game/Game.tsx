@@ -223,7 +223,7 @@ const GameContent = ({
         actions={<GameDataActions gameId={id} gameName={gameName} onReplaceGameData={onReplaceGameData} />}
       >
         <div className="game-sections">
-          <div className="game-section-characters game-section">
+          <div className="game-section__characters game-section">
             <Heading as="h2" size="label">
               Characters
             </Heading>
@@ -260,7 +260,7 @@ const GameContent = ({
             </Button>
           </div>
 
-          <div className="game-section-right">
+          <div className="game-section__right">
             <div className="game-section">
               <Heading as="h2" size="label">
                 Stonetop

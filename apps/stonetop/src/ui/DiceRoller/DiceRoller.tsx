@@ -125,15 +125,15 @@ export const DiceRoller = ({ rollerId, rollerName, onRoll }: DiceRollerProps) =>
     setError(undefined);
   }, []);
 
-  const panelId = 'dice-roller-panel';
+  const panelId = 'dice-roller__panel';
   const [last, ...earlier] = history;
 
   return (
-    <div className={cn('dice-roller', open && 'dice-roller-open')}>
+    <div className={cn('dice-roller', open && 'dice-roller--open')}>
       <button
         ref={tabRef}
         type="button"
-        className="dice-roller-tab field-focus-visible"
+        className="dice-roller__tab field-focus-visible"
         onClick={handleToggle}
         aria-expanded={open}
         aria-controls={panelId}
@@ -142,10 +142,10 @@ export const DiceRoller = ({ rollerId, rollerName, onRoll }: DiceRollerProps) =>
         Dice
       </button>
 
-      <section id={panelId} className="dice-roller-panel" aria-label="Dice roller">
+      <section id={panelId} className="dice-roller__panel" aria-label="Dice roller">
         {/* The tab already toggles the drawer; this gives keyboard and touch users a close control
             right where they're working. */}
-        <div className="dice-roller-header">
+        <div className="dice-roller__header">
           <Heading as="h2" size="label" className="row gap-2">
             <Icon name="dice" size="small" />
             Dice Roller
@@ -169,15 +169,15 @@ export const DiceRoller = ({ rollerId, rollerName, onRoll }: DiceRollerProps) =>
             enterKeyHint="go"
           />
 
-          <div className="dice-roller-dice" role="group" aria-label="Add a die">
+          <div className="dice-roller__dice" role="group" aria-label="Add a die">
             {DICE.map((sides) => (
-              <Button key={sides} type="button" variant="secondary" size="sm" className="dice-roller-die" onClick={() => handleDie(sides)}>
+              <Button key={sides} type="button" variant="secondary" size="sm" className="dice-roller__die" onClick={() => handleDie(sides)}>
                 d{sides}
               </Button>
             ))}
           </div>
 
-          <div className="dice-roller-mods" role="group" aria-label="Modifier">
+          <div className="dice-roller__mods" role="group" aria-label="Modifier">
             <Button
               type="button"
               variant="ghost"
@@ -199,7 +199,7 @@ export const DiceRoller = ({ rollerId, rollerName, onRoll }: DiceRollerProps) =>
             />
           </div>
 
-          <div className="dice-roller-actions">
+          <div className="dice-roller__actions">
             <Button type="submit" icon="dice" className="grow">
               Roll
             </Button>
@@ -210,20 +210,20 @@ export const DiceRoller = ({ rollerId, rollerName, onRoll }: DiceRollerProps) =>
         </form>
 
         {/* Polite live region so the result is announced to screen readers when a roll lands. */}
-        <div className="dice-roller-result" aria-live="polite">
+        <div className="dice-roller__result" aria-live="polite">
           {last ? (
             // Keyed on the roll so each new result replays the pop-in animation.
-            <div key={last.id} className="dice-roller-result-card">
-              <Text as="span" size="xs" color="muted" className="dice-roller-result-notation">
+            <div key={last.id} className="dice-roller__result-card">
+              <Text as="span" size="xs" color="muted" className="dice-roller__result-notation">
                 {last.notation}
               </Text>
-              <span className="dice-roller-total">{last.total}</span>
-              <Text as="span" size="sm" color="muted" className="dice-roller-breakdown">
+              <span className="dice-roller__total">{last.total}</span>
+              <Text as="span" size="sm" color="muted" className="dice-roller__breakdown">
                 {last.breakdown}
               </Text>
             </div>
           ) : (
-            <Text size="sm" color="muted" className="dice-roller-empty">
+            <Text size="sm" color="muted" className="dice-roller__empty">
               Your roll appears here.
             </Text>
           )}
@@ -234,17 +234,17 @@ export const DiceRoller = ({ rollerId, rollerName, onRoll }: DiceRollerProps) =>
             <Heading as="h3" size="label">
               Earlier
             </Heading>
-            <ul className="dice-roller-history-list">
+            <ul className="dice-roller__history-list">
               {earlier.map((h) => (
                 <li key={h.id}>
                   <button
                     type="button"
-                    className="dice-roller-history-item field-focus-visible"
+                    className="dice-roller__history-item field-focus-visible"
                     onClick={() => handleReuse(h.notation)}
                     aria-label={`Reuse ${h.notation}, rolled ${h.total}`}
                   >
-                    <span className="dice-roller-history-notation">{h.notation}</span>
-                    <span className="dice-roller-history-total">{h.total}</span>
+                    <span className="dice-roller__history-notation">{h.notation}</span>
+                    <span className="dice-roller__history-total">{h.total}</span>
                   </button>
                 </li>
               ))}

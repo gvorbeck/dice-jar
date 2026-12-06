@@ -93,7 +93,7 @@ export const NpcModal = ({ open, onClose, onSave, initial = EMPTY_FORM, title, r
           <RelationshipRepeater relationships={form.relationships} groups={relationshipGroups} onChange={handleRelationshipsChange} />
         </Fieldset>
         <Input multiline label="Notes" value={form.notes} onChange={handleNotesChange} rows={3} placeholder="Other notes about this NPC" />
-        <div className="npc-modal-form-actions">
+        <div className="npc-modal-form__actions">
           <Button variant="ghost" size="md" type="button" onClick={onClose}>
             Cancel
           </Button>

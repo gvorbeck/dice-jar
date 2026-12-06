@@ -44,7 +44,7 @@ export const GameIdModal = ({ gameId, open, onClose }: GameIdModalProps) => {
 
       <div className="game-id-modal-warning">
         <Text size="xs" color="muted">
-          <strong className="game-id-modal-warning-label">Save this ID somewhere safe.</strong> It's the only way to access this game. If
+          <strong className="game-id-modal-warning__label">Save this ID somewhere safe.</strong> It's the only way to access this game. If
           you lose it, there's no way to recover it.
         </Text>
       </div>
