@@ -35,7 +35,7 @@ legend,
 .statusbar .legal,
 .alerts p,
 .dossier p,
-.modal p {
+.modal__panel p {
   text-transform: none;
 }
 #root {
@@ -1093,7 +1093,7 @@ a.btn {
 }
 
 /* Confirm dialog */
-.overlay {
+.modal {
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -1102,20 +1102,20 @@ a.btn {
   padding: var(--gap);
   background: rgb(0 0 0 / 0.6);
 }
-.modal {
+.modal__panel {
   max-width: min(32rem, 100%);
   border: var(--border) solid var(--line);
   background: var(--panel);
   color: var(--fg);
   padding: var(--gap);
 }
-.dialog {
+.modal__dialog {
   outline: none;
 }
-.dialog p {
+.modal__dialog p {
   margin: 0.75rem 0;
 }
-.dialog .row {
+.modal__dialog .row {
   margin-top: 1rem;
 }
 

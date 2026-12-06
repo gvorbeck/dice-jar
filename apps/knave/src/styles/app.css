@@ -661,7 +661,7 @@ td {
 }
 
 /* Dialogs */
-.overlay {
+.modal {
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -669,14 +669,14 @@ td {
   place-items: center;
   background: rgb(0 0 0 / 0.55);
 }
-.modal {
+.modal__panel {
   background: var(--paper);
   border: var(--border) solid var(--ink);
   max-width: min(100% - 2rem, 28rem);
   padding: var(--gap);
   box-shadow: var(--lift);
 }
-.dialog {
+.modal__dialog {
   outline: none;
 }
 

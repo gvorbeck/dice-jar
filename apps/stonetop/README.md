@@ -71,7 +71,7 @@ The admin scripts (`backup`, `restore`, `audit-backup`, `migrate-games`, `delete
 
 ```
 src/
-  ui/         design-system kit and app chrome (Button, Input, Modal, PageLayout, Toast, GameGuard, RepeaterField, ...)
+  ui/         design-system kit and app chrome (Button, Input, PageLayout, Toast, GameGuard, RepeaterField, ...)
   character/  character sheet sections and per-playbook overrides
   gm-playbook/  GM and steading playbook sections
   playbook/   parts shared by the playbook pages (notes editor, layout)

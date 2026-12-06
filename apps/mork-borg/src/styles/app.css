@@ -516,7 +516,7 @@ ul.cr-roster {
 }
 
 /* Dialogs */
-.overlay {
+.modal {
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -524,14 +524,14 @@ ul.cr-roster {
   place-items: center;
   background: color-mix(in srgb, var(--ground-sunk) 75%, transparent);
 }
-.modal {
+.modal__panel {
   max-width: min(100% - 2 * var(--space-5), 28rem);
   padding: var(--space-5);
   background: var(--ground-raised);
   border: var(--stroke-bar) solid var(--rule-strong);
   box-shadow: var(--misprint);
 }
-.dialog {
+.modal__dialog {
   outline: none;
 }
 .cr-dialog__title {

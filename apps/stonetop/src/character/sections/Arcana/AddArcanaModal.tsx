@@ -1,7 +1,8 @@
 import { useState, useId, useMemo, useCallback } from 'react';
 import { ListBox, ListBoxItem, type Key } from 'react-aria-components';
 import { cn } from '@dice-jar/cn';
-import { Modal, Heading, Button, Input, Text } from '@/ui';
+import { Heading, Button, Input, Text } from '@/ui';
+import { Modal } from '@dice-jar/browser';
 
 interface ArcanaItem {
   id: string;

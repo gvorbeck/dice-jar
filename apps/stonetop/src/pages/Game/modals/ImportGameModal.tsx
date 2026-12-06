@@ -1,5 +1,6 @@
 import { useCallback, useId, useState } from 'react';
-import { Button, Heading, Modal, Text } from '@/ui';
+import { Button, Heading, Text } from '@/ui';
+import { Modal } from '@dice-jar/browser';
 import type { GameExportEnvelope, ImportSummary } from '@/lib/gameBackup';
 
 interface ImportGameModalProps {

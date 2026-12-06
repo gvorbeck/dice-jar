@@ -1,19 +1,8 @@
-import {
-  Button,
-  Checkbox,
-  Dialog,
-  Heading,
-  Input,
-  Label,
-  Modal,
-  ModalOverlay,
-  NumberField,
-  TextArea,
-  TextField,
-} from 'react-aria-components';
+import { Button, Checkbox, Heading, Input, Label, NumberField, TextArea, TextField } from 'react-aria-components';
 import { useId, type ReactNode } from 'react';
 import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
 import { cn } from '@dice-jar/cn';
+import { Modal } from '@dice-jar/browser';
 
 export type Up = (fn: (draft: Character) => void) => void;
 
@@ -164,31 +153,20 @@ export const ConfirmDialog = ({
   onConfirm: () => void;
   onClose: () => void;
 }) => (
-  <ModalOverlay
-    isOpen
-    onOpenChange={(o) => {
-      if (!o) onClose();
-    }}
-    isDismissable
-    className="overlay"
-  >
-    <Modal className="modal">
-      <Dialog role="alertdialog" className="dialog">
-        <Heading slot="title">{title}</Heading>
-        <p>{children}</p>
-        <div className="row">
-          <Btn
-            className="primary"
-            onPress={() => {
-              onClose();
-              onConfirm();
-            }}
-          >
-            {confirm}
-          </Btn>
-          <Btn onPress={onClose}>Cancel</Btn>
-        </div>
-      </Dialog>
-    </Modal>
-  </ModalOverlay>
+  <Modal open onClose={onClose} role="alertdialog">
+    <Heading slot="title">{title}</Heading>
+    <p>{children}</p>
+    <div className="row">
+      <Btn
+        className="primary"
+        onPress={() => {
+          onClose();
+          onConfirm();
+        }}
+      >
+        {confirm}
+      </Btn>
+      <Btn onPress={onClose}>Cancel</Btn>
+    </div>
+  </Modal>
 );

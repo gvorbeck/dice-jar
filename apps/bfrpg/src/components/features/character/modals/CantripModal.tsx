@@ -69,7 +69,7 @@ export default function CantripModal({
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title={modalTitle} size="md">
-      <div className="cantrip-pick" role="dialog" aria-labelledby="cantrip-modal-title">
+      <div className="cantrip-pick">
         <Typography variant="body" id={descriptionId}>
           {instructionText}
         </Typography>

@@ -62,7 +62,8 @@ a {
    natively once the class is present. Do not use for sibling-combinator
    patterns (`.input:focus-visible + .indicator`) where the focused element
    and the styled element differ from one another. */
-.field-focus-visible:focus-visible {
+.field-focus-visible:focus-visible,
+.modal__panel:focus-visible {
   outline: 2px solid var(--color-gold-400);
   outline-offset: 2px;
 }
@@ -1005,8 +1006,8 @@ textarea.input {
   field-sizing: content;
 }
 
-/* ── ui/Modal/Modal ── */
-.modal-backdrop {
+/* ── @dice-jar/browser Modal ── */
+.modal {
   position: fixed;
   inset: 0;
   background-color: rgba(0, 0, 0, 0.75);
@@ -1018,7 +1019,7 @@ textarea.input {
   backdrop-filter: blur(2px);
 }
 
-.modal-panel {
+.modal__panel {
   background-color: var(--surface-panel);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
@@ -1035,12 +1036,12 @@ textarea.input {
   overflow-y: auto;
 }
 
-.modal-panel:focus:not(:focus-visible) {
+.modal__panel:focus:not(:focus-visible) {
   outline: none;
 }
 
 /* Subtle gold top-edge glow */
-.modal-panel::before {
+.modal__panel::before {
   content: '';
   position: absolute;
   top: 0;
@@ -1052,7 +1053,7 @@ textarea.input {
 }
 
 /* The Dialog is the panel's content box; the panel keeps the look. */
-.modal-dialog {
+.modal__dialog {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-6);

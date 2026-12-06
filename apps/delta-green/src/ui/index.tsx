@@ -3,14 +3,11 @@ import {
   Checkbox,
   ComboBox,
   ComboBoxStateContext,
-  Dialog,
   Heading,
   Input,
   Label,
   ListBox,
   ListBoxItem,
-  Modal,
-  ModalOverlay,
   NumberField,
   Popover,
   Radio,
@@ -24,6 +21,7 @@ import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
 import { SKILL_FAMILIES, TYPED_SKILLS, TYPE_SUGGESTIONS, familyOf, makeKey, typeOf } from '@/rules/data/skills';
 import { clamp, filterSkills, skillsOf } from '@/rules';
 import { cn } from '@dice-jar/cn';
+import { Modal } from '@dice-jar/browser';
 
 export type Up = (fn: (draft: Character) => void) => void;
 export interface StepProps {
@@ -180,33 +178,22 @@ export const ConfirmDialog = ({
   onConfirm: () => void;
   onClose: () => void;
 }) => (
-  <ModalOverlay
-    isOpen={open}
-    onOpenChange={(o) => {
-      if (!o) onClose();
-    }}
-    isDismissable
-    className="overlay"
-  >
-    <Modal className="modal">
-      <Dialog role="alertdialog" className="dialog">
-        <Heading slot="title">{title}</Heading>
-        <p>{children}</p>
-        <div className="row">
-          <Btn
-            className="primary"
-            onPress={() => {
-              onClose();
-              onConfirm();
-            }}
-          >
-            {confirm}
-          </Btn>
-          <Btn onPress={onClose}>Cancel</Btn>
-        </div>
-      </Dialog>
-    </Modal>
-  </ModalOverlay>
+  <Modal open={open} onClose={onClose} role="alertdialog">
+    <Heading slot="title">{title}</Heading>
+    <p>{children}</p>
+    <div className="row">
+      <Btn
+        className="primary"
+        onPress={() => {
+          onClose();
+          onConfirm();
+        }}
+      >
+        {confirm}
+      </Btn>
+      <Btn onPress={onClose}>Cancel</Btn>
+    </div>
+  </Modal>
 );
 
 /** A native select, labelled for screen readers; `visible` also shows the label beside it (clicking it focuses the select). */

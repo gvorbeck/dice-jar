@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
-import { useCopy } from '@dice-jar/browser';
-import { Button, Heading, Modal, Text } from '@/ui';
+import { useCopy, Modal } from '@dice-jar/browser';
+import { Button, Heading, Text } from '@/ui';
 
 interface GameIdModalProps {
   gameId: string;

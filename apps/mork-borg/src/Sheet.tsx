@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
-import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Button, Heading } from 'react-aria-components';
+import { Modal } from '@dice-jar/browser';
 import { roll } from '@dice-jar/dice';
 import { cn } from '@dice-jar/cn';
 import type { RollDoc } from '@/lib/games';
@@ -247,43 +248,39 @@ function GetBetter({ onRoll, onClose }: { onRoll: () => string[]; onClose: () =>
   // Roll it leaves with the roll, so focus goes to what came of it instead of falling out of the dialog.
   useEffect(() => void (result && title.current?.focus()), [result]);
   return (
-    <ModalOverlay isOpen onOpenChange={(o) => void (!o && onClose())} isDismissable className="overlay">
-      <Modal className="modal">
-        <Dialog role={result ? 'dialog' : 'alertdialog'} className="dialog">
-          <Heading slot="title" className="cr-dialog__title" ref={title} tabIndex={-1}>
-            {result ? 'Better. Or worse.' : 'Get better?'}
-          </Heading>
-          {result ? (
-            <div role="status">
-              <ul className="better">
-                {result.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p>
-              Only when the GM says so (Barebones p. 33). HP may rise, every ability shifts on a d6, and you search the debris. The whole
-              table sees it, and it can't be undone.
-            </p>
-          )}
-          <div className="row">
-            {result ? (
-              <Btn variant="slab" onPress={onClose}>
-                Done
-              </Btn>
-            ) : (
-              <>
-                <Btn variant="gore" onPress={() => setResult(onRoll())}>
-                  Roll it
-                </Btn>
-                <Btn onPress={onClose}>Cancel</Btn>
-              </>
-            )}
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+    <Modal open onClose={onClose} role={result ? 'dialog' : 'alertdialog'}>
+      <Heading slot="title" className="cr-dialog__title" ref={title} tabIndex={-1}>
+        {result ? 'Better. Or worse.' : 'Get better?'}
+      </Heading>
+      {result ? (
+        <div role="status">
+          <ul className="better">
+            {result.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p>
+          Only when the GM says so (Barebones p. 33). HP may rise, every ability shifts on a d6, and you search the debris. The whole table
+          sees it, and it can't be undone.
+        </p>
+      )}
+      <div className="row">
+        {result ? (
+          <Btn variant="slab" onPress={onClose}>
+            Done
+          </Btn>
+        ) : (
+          <>
+            <Btn variant="gore" onPress={() => setResult(onRoll())}>
+              Roll it
+            </Btn>
+            <Btn onPress={onClose}>Cancel</Btn>
+          </>
+        )}
+      </div>
+    </Modal>
   );
 }
 

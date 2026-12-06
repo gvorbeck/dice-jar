@@ -1,5 +1,6 @@
 import { useState, useCallback, useId } from 'react';
-import { Heading, Button, Modal, Input, Fieldset } from '@/ui';
+import { Heading, Button, Input, Fieldset } from '@/ui';
+import { Modal } from '@dice-jar/browser';
 import { TagInput } from '@/ui/TagInput/TagInput';
 import type { DropdownGroup } from '@/ui';
 import { randomNpcName } from '@/lib/npcNames';

@@ -1,5 +1,5 @@
 @layer components {
-  .modal-backdrop {
+  .modal {
     position: fixed;
     inset: 0;
     z-index: 50;
@@ -10,7 +10,7 @@
     background: color-mix(in srgb, var(--black) 50%, transparent);
     backdrop-filter: blur(8px);
   }
-  .modal-panel {
+  .modal__panel {
     box-sizing: border-box;
     width: 100%;
     margin: 0 calc(var(--space) * 4);
@@ -21,16 +21,16 @@
     border-radius: var(--radius-lg);
     box-shadow: 0 8px 0 0 var(--zinc-700);
   }
-  .modal-panel[data-size='sm'] {
+  .modal__panel[data-size='sm'] {
     max-width: 28rem;
   }
-  .modal-panel[data-size='md'] {
+  .modal__panel[data-size='md'] {
     max-width: 32rem;
   }
-  .modal-panel[data-size='lg'] {
+  .modal__panel[data-size='lg'] {
     max-width: 42rem;
   }
-  .modal-dialog {
+  .modal__dialog {
     outline: none;
   }
   .modal-header {

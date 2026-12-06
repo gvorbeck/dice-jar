@@ -1,5 +1,6 @@
 import { useState, useId, useCallback, useMemo } from 'react';
-import { Button, Heading, Modal, Radio, RadioGroup } from '@/ui';
+import { Button, Heading, Radio, RadioGroup } from '@/ui';
+import { Modal } from '@dice-jar/browser';
 import { INSERT_TABS, type InsertOption } from '@/lib/insertTabs';
 
 interface AddInsertModalProps {

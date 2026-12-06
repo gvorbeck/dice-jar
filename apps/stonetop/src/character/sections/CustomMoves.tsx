@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useCharacterField } from '@/lib/useCharacterField';
-import { Button, Collapse, Heading, Input, Modal, Stack, Text } from '@/ui';
+import { Button, Collapse, Heading, Input, Stack, Text } from '@/ui';
+import { Modal } from '@dice-jar/browser';
 import { generateId } from '@/lib/id';
 import { Move } from '../Move';
 import type { CharacterData } from '@/model';
