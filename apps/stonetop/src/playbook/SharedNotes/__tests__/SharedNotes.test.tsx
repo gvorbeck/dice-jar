@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { useLayoutEffect } from 'react';
 import { render, screen } from '@testing-library/react';
 import { SharedNotes, type NotesActions } from '../SharedNotes';
 import { NOTES_CLIENT_ID } from '@/lib/sharedNotes';
@@ -58,5 +59,25 @@ describe('SharedNotes', () => {
     const toolbar = screen.getByRole('toolbar', { name: 'Formatting' });
     const tabbable = [...toolbar.querySelectorAll('button')].filter((b) => b.tabIndex === 0);
     expect(tabbable).toHaveLength(1);
+  });
+
+  // The toolbar's aria-controls must resolve from the first paint, before passive effects run: axe flagged
+  // the gap in CI (aria-valid-attr-value). A later sibling's layout effect sees the DOM at that point.
+  it('gives the textbox its id and label in the same commit as the toolbar', () => {
+    let seen: Element | null = null;
+    const Probe = () => {
+      useLayoutEffect(() => {
+        const id = document.querySelector('[role="toolbar"]')?.getAttribute('aria-controls') ?? '';
+        seen = document.getElementById(id);
+      }, []);
+      return null;
+    };
+    render(
+      <>
+        <SharedNotes notesKey="gm" html={undefined} lock={undefined} actions={actions()} />
+        <Probe />
+      </>,
+    );
+    expect(seen).toHaveAttribute('aria-label', 'Notes');
   });
 });
