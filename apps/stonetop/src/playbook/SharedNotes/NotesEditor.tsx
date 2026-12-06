@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { cn } from '@dice-jar/cn';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import { StarterKit } from '@tiptap/starter-kit';
@@ -192,9 +192,26 @@ export const NotesEditor = ({ html, lock, label, onSave, onClaim, onRefresh, onR
     },
   });
 
+  // Given at creation, so the id the toolbar's aria-controls names exists from the first paint.
+  const editorProps = useMemo(
+    () => ({
+      attributes: {
+        id: contentId,
+        class: 'shared-notes-content'!,
+        role: 'textbox',
+        'aria-multiline': 'true',
+        'aria-label': label,
+        'aria-readonly': String(othersTyping),
+        'aria-describedby': statusId,
+      },
+    }),
+    [contentId, statusId, label, othersTyping],
+  );
+
   const editor = useEditor({
     extensions: EXTENSIONS,
     content: html,
+    editorProps,
     onUpdate: noteChange,
     onBlur: noteBlur,
   });
@@ -204,24 +221,11 @@ export const NotesEditor = ({ html, lock, label, onSave, onClaim, onRefresh, onR
   }, [editor]);
 
   // Lock the editor while someone else types. setOptions (not setEditable) so no update event fires — an
-  // update would count as a keystroke here and try to claim the lock. The editable element's attributes
-  // live here too (applied on mount) since aria-readonly has to follow the lock.
+  // update would count as a keystroke here and try to claim the lock. editorProps goes along since
+  // aria-readonly has to follow the lock.
   useEffect(() => {
-    editor.setOptions({
-      editable: !othersTyping,
-      editorProps: {
-        attributes: {
-          id: contentId,
-          class: 'shared-notes-content'!,
-          role: 'textbox',
-          'aria-multiline': 'true',
-          'aria-label': label,
-          'aria-readonly': String(othersTyping),
-          'aria-describedby': statusId,
-        },
-      },
-    });
-  }, [editor, othersTyping, contentId, statusId, label]);
+    editor.setOptions({ editable: !othersTyping, editorProps });
+  }, [editor, othersTyping, editorProps]);
 
   // Apply remote content only when this tab has nothing of its own in play; a value that lands mid-edit is
   // deferred and applied once the edit settles (see useFirestoreSync).
