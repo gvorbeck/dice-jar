@@ -101,7 +101,7 @@ export const PageLayout = (props: Props) => {
       {/*
        * In simple mode, <main> has no padding or max-width — Home and NotFound
        * own their full layout. In full mode, <main> applies the shared
-       * 1200px constraint and padding used by all inner pages.
+       * content-width constraint and padding used by all inner pages.
        */}
       <main id="main" tabIndex={-1} className={simple ? 'page-layout-main-simple' : 'page-layout-main'}>
         {children}
