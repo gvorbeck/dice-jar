@@ -73,11 +73,11 @@ export function Roller({
           free();
         }}
       >
-        <label className="cr-field">
-          <span className="cr-label">Dice</span>
+        <label className="field">
+          <span className="micro-label">Dice</span>
           <input value={dice} onChange={(e) => setDice(e.target.value)} autoComplete="off" spellCheck={false} />
         </label>
-        <button className="cr-btn cr-btn--ghost">Roll dice</button>
+        <button className="btn btn--ghost">Roll dice</button>
       </form>
       <Alert>{bad}</Alert>
     </div>

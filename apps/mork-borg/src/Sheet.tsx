@@ -64,8 +64,8 @@ const LastRoll = ({ last, box }: { last: Rolled | null; box?: Ref<HTMLDivElement
     <span className="last-roll__num" aria-hidden>
       {last ? last.total : '?'}
     </span>
-    {last?.crit && <span className="last-roll__verdict cr-label">Crit</span>}
-    {last?.fumble && <span className="last-roll__verdict cr-label">Fumble</span>}
+    {last?.crit && <span className="last-roll__verdict micro-label">Crit</span>}
+    {last?.fumble && <span className="last-roll__verdict micro-label">Fumble</span>}
     <p role="status" className="last-roll__text">
       {last ? (
         <>
@@ -141,20 +141,20 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
   const hearts = Math.min(c.hpMax, 30);
   const left = Math.round((Math.max(0, c.hp) * hearts) / Math.max(1, c.hpMax));
   return (
-    <div className={cn('cr-hp vitals', broken && 'cr-hp--broken')}>
-      {(broken || dead) && <span className="cr-hp__state cr-redact cr-redact--signal">{dead ? 'Dead' : 'Broken'}</span>}
+    <div className={cn('hp vitals', broken && 'hp--broken')}>
+      {(broken || dead) && <span className="hp__state redact redact--signal">{dead ? 'Dead' : 'Broken'}</span>}
       <div className="vitals__row">
-        <span className="vitals__key cr-label" aria-hidden>
+        <span className="vitals__key micro-label" aria-hidden>
           HP
         </span>
         <div className="vitals__val vitals__val--stack">
           <div className="vitals__line" role="group" aria-label="HP">
             {/* The steppers sit either side of the HP they change, so they don't read as changing the max beside them */}
-            <Button className="cr-step" aria-label="Decrease HP" isDisabled={c.hp <= -1} onPress={() => up((d) => void d.hp--)}>
+            <Button className="step" aria-label="Decrease HP" isDisabled={c.hp <= -1} onPress={() => up((d) => void d.hp--)}>
               −
             </Button>
             <output className="vitals__cur">{c.hp}</output>
-            <Button className="cr-step" aria-label="Increase HP" isDisabled={c.hp >= c.hpMax} onPress={() => up((d) => void d.hp++)}>
+            <Button className="step" aria-label="Increase HP" isDisabled={c.hp >= c.hpMax} onPress={() => up((d) => void d.hp++)}>
               +
             </Button>
             <span className="vitals__of" aria-hidden>
@@ -178,12 +178,12 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
           if (damage > 0 && !dead) take();
         }}
       >
-        <span className="vitals__key cr-label" aria-hidden>
+        <span className="vitals__key micro-label" aria-hidden>
           Damage
         </span>
         <div className="vitals__val">
           <Amount label="Damage" value={damage} max={999} onChange={setDamage} />
-          <button className="cr-btn cr-btn--signal cr-btn--sm" disabled={damage < 1 || dead}>
+          <button className="btn btn--signal btn--sm" disabled={damage < 1 || dead}>
             {dead ? 'Already dead' : 'Take damage'}
           </button>
           {armored && (
@@ -194,7 +194,7 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
         </div>
       </form>
       <div className="vitals__row">
-        <span className="vitals__key cr-label" aria-hidden>
+        <span className="vitals__key micro-label" aria-hidden>
           Rest
         </span>
         <div className="vitals__val">
@@ -233,8 +233,8 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
           <Check selected={c.infected} onChange={(v) => up((d) => void (d.infected = v))}>
             Infected
           </Check>
-          {c.infected && <p className="cr-hp__note">Infected: rest heals nothing; lose d6 HP a day (p. 31).</p>}
-          {broken && <p className="cr-hp__note">Broken: roll on the table (p. 29).</p>}
+          {c.infected && <p className="hp__note">Infected: rest heals nothing; lose d6 HP a day (p. 31).</p>}
+          {broken && <p className="hp__note">Broken: roll on the table (p. 29).</p>}
         </div>
       </div>
     </div>
@@ -249,7 +249,7 @@ function GetBetter({ onRoll, onClose }: { onRoll: () => string[]; onClose: () =>
   useEffect(() => void (result && title.current?.focus()), [result]);
   return (
     <Modal open onClose={onClose} role={result ? 'dialog' : 'alertdialog'}>
-      <Heading slot="title" className="cr-dialog__title" ref={title} tabIndex={-1}>
+      <Heading slot="title" className="modal__title" ref={title} tabIndex={-1}>
         {result ? 'Better. Or worse.' : 'Get better?'}
       </Heading>
       {result ? (
@@ -294,7 +294,7 @@ function Silver({ c, up }: { c: Character; up: Up }) {
   return (
     <div className="strip">
       <div className="stat">
-        <span className="cr-label">Silver</span>
+        <span className="micro-label">Silver</span>
         <output className="stat__value">{c.silver}</output>
       </div>
       <Amount label="Amount" value={amount} max={MAX_SILVER} onChange={setAmount} />
@@ -357,13 +357,13 @@ export function Sheet({
   return (
     <>
       <div className="sheet-head">
-        <h1 className="cr-page-title">{c.name.trim() || 'Unnamed'}</h1>
+        <h1 className="page-title">{c.name.trim() || 'Unnamed'}</h1>
         <Btn small onPress={() => setRenaming(!renaming)}>
           {renaming ? 'Done' : 'Rename'}
         </Btn>
       </div>
       {renaming && <Text label="Name" value={c.name} onChange={(v) => up((d) => void (d.name = v))} />}
-      <p className="cr-label">
+      <p className="micro-label">
         {className(c) || 'Classless'}
         <span className="saved">{saved === 'saved' ? ' · Saved' : saved === 'saving' ? ' · Saving…' : ''}</span>
       </p>
@@ -394,18 +394,18 @@ export function Sheet({
           <Roller c={c} onTest={(k, a, b) => test(k, a, b)} onDice={(label, detail, total) => act({ label, detail, total })} />
         </div>
         {rolls && rolls.length > 0 && (
-          <div className="cr-log">
-            <div className="cr-log__head cr-label">At the table, newest first</div>
+          <div className="log">
+            <div className="log__head micro-label">At the table, newest first</div>
             <ol>
               {rolls.map((r) => (
                 <li key={r.id}>
-                  <span className="cr-log__who">
+                  <span className="log__who">
                     {r.characterName || 'Unnamed'} · {r.label}
                   </span>
-                  <span className="cr-log__what">
+                  <span className="log__what">
                     <Outcome text={r.detail} />
                   </span>
-                  <span className="cr-log__res">{r.total}</span>
+                  <span className="log__res">{r.total}</span>
                 </li>
               ))}
             </ol>
@@ -442,10 +442,10 @@ export function Sheet({
               {powers ? 'Omens and Powers' : 'Omens'}
             </SectionTitle>
             <div className="omens row" role="group" aria-label="Omens">
-              <span className="cr-label">Omens</span>
-              <span className="cr-omens__row">
+              <span className="micro-label">Omens</span>
+              <span className="omens__row">
                 {Array.from({ length: Math.min(c.omens, 12) }, (_, i) => (
-                  <Button key={i} className="cr-pip" aria-label="Spend an Omen" onPress={() => up((d) => void d.omens--)} />
+                  <Button key={i} className="pip" aria-label="Spend an Omen" onPress={() => up((d) => void d.omens--)} />
                 ))}
               </span>
               <output>{c.omens}</output>

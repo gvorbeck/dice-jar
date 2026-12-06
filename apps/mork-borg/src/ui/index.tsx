@@ -4,7 +4,7 @@ import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
 import { cn } from '@dice-jar/cn';
 import { Modal } from '@dice-jar/browser';
 
-// The design system's components (Button, TextField, ClassTile...) rebuilt on react-aria, styled by its cr- classes.
+// The design system's components (Button, TextField, ClassTile...) rebuilt on react-aria, styled by the classes in corpseroll.css.
 
 export type Up = (fn: (draft: Character) => void) => void;
 type Variant = 'slab' | 'signal' | 'gore' | 'ghost';
@@ -26,7 +26,7 @@ export const Btn = ({
   label?: string;
 }) => (
   <Button
-    className={cn('cr-btn', variant !== 'slab' && `cr-btn--${variant}`, small && 'cr-btn--sm')}
+    className={cn('btn', variant !== 'slab' && `btn--${variant}`, small && 'btn--sm')}
     onPress={onPress}
     isDisabled={disabled}
     {...(label && { 'aria-label': label })}
@@ -56,11 +56,11 @@ export const Text = ({
   max?: number;
   onRandom?: () => void;
 }) => (
-  <TextField className="cr-field" value={value} onChange={onChange} maxLength={max}>
-    <div className="cr-field__row">
-      <Label className="cr-label">{label}</Label>
+  <TextField className="field" value={value} onChange={onChange} maxLength={max}>
+    <div className="field__row">
+      <Label className="micro-label">{label}</Label>
       {onRandom && (
-        <Button className="cr-field__dice" onPress={onRandom} aria-label={`Roll ${label.toLowerCase()}`}>
+        <Button className="field__dice" onPress={onRandom} aria-label={`Roll ${label.toLowerCase()}`}>
           Roll
         </Button>
       )}
@@ -75,14 +75,14 @@ export const readAmount = (v: string, max: number) => (/^\d*$/.test(v) ? Math.mi
 // Takes every keystroke, unlike NumberField (on blur), so the button beside it is ready while typing.
 export const Amount = ({ label, value, onChange, max }: { label: string; value: number; onChange: (v: number) => void; max: number }) => (
   <TextField
-    className="cr-field cr-field--num"
+    className="field field--num"
     value={value ? String(value) : ''}
     onChange={(v) => {
       const n = readAmount(v, max);
       if (n !== null) onChange(n);
     }}
   >
-    <Label className="cr-label">{label}</Label>
+    <Label className="micro-label">{label}</Label>
     <Input inputMode="numeric" placeholder="0" />
   </TextField>
 );
@@ -100,14 +100,8 @@ export const Num = ({
   min?: number;
   max: number;
 }) => (
-  <NumberField
-    className="cr-field cr-field--num"
-    value={value}
-    minValue={min}
-    maxValue={max}
-    onChange={(v) => Number.isFinite(v) && onChange(v)}
-  >
-    <Label className="cr-label">{label}</Label>
+  <NumberField className="field field--num" value={value} minValue={min} maxValue={max} onChange={(v) => Number.isFinite(v) && onChange(v)}>
+    <Label className="micro-label">{label}</Label>
     <Input />
   </NumberField>
 );
@@ -130,17 +124,17 @@ export function Counter({
 }) {
   const noteId = useId();
   return (
-    <div className="cr-counter" role="group" aria-label={label} aria-describedby={note ? noteId : undefined}>
-      <span className="cr-label">{label}</span>
-      <Button className="cr-step" aria-label={`Decrease ${label}`} isDisabled={value <= min} onPress={() => onChange(value - 1)}>
+    <div className="counter" role="group" aria-label={label} aria-describedby={note ? noteId : undefined}>
+      <span className="micro-label">{label}</span>
+      <Button className="step" aria-label={`Decrease ${label}`} isDisabled={value <= min} onPress={() => onChange(value - 1)}>
         −
       </Button>
       <output>{value}</output>
-      <Button className="cr-step" aria-label={`Increase ${label}`} isDisabled={value >= max} onPress={() => onChange(value + 1)}>
+      <Button className="step" aria-label={`Increase ${label}`} isDisabled={value >= max} onPress={() => onChange(value + 1)}>
         +
       </Button>
       {note && (
-        <span className="cr-counter__note" id={noteId}>
+        <span className="counter__note" id={noteId}>
           {note}
         </span>
       )}
@@ -160,7 +154,7 @@ export const Check = ({
   children: ReactNode;
 }) => (
   <Checkbox className="choice" isSelected={selected} onChange={onChange} isDisabled={disabled}>
-    <span className="mark" />
+    <span className="choice__mark" />
     {children}
   </Checkbox>
 );
@@ -177,15 +171,15 @@ export const Tiles = ({
   onChange: (v: string) => void;
   options: readonly { id: string; name: string; flavor: string; stats: string }[];
 }) => (
-  <RadioGroup className="cr-tiles" aria-label={label} value={value} onChange={onChange} orientation="horizontal">
+  <RadioGroup className="tiles" aria-label={label} value={value} onChange={onChange} orientation="horizontal">
     {options.map((o) => (
-      <Radio key={o.id} value={o.id} className="choice cr-tile" aria-label={`${o.name}: ${o.stats}`}>
-        <span className="cr-tile__sigil" aria-hidden>
+      <Radio key={o.id} value={o.id} className="choice tile" aria-label={`${o.name}: ${o.stats}`}>
+        <span className="tile__sigil" aria-hidden>
           {o.name[0]}
         </span>
-        <span className="cr-tile__name">{o.name}</span>
-        <span className="cr-tile__flavor">{o.flavor}</span>
-        <span className="cr-tile__stats">{o.stats}</span>
+        <span className="tile__name">{o.name}</span>
+        <span className="tile__flavor">{o.flavor}</span>
+        <span className="tile__stats">{o.stats}</span>
       </Radio>
     ))}
   </RadioGroup>
@@ -203,8 +197,8 @@ export const Select = ({
   onChange: (v: string) => void;
   children: ReactNode;
 }) => (
-  <label className="cr-field cr-field--select">
-    <span className="cr-label">{label}</span>
+  <label className="field field--select">
+    <span className="micro-label">{label}</span>
     <select value={value} onChange={(e) => onChange(e.target.value)}>
       {children}
     </select>
@@ -226,7 +220,7 @@ export const ConfirmDialog = ({
   onClose: () => void;
 }) => (
   <Modal open onClose={onClose} role="alertdialog">
-    <Heading slot="title" className="cr-dialog__title">
+    <Heading slot="title" className="modal__title">
       {title}
     </Heading>
     <p>{children}</p>

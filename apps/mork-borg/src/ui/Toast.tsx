@@ -7,7 +7,7 @@ import { Btn } from '@/ui';
 export const ToastEntry = ({ item, onPause, onResume, onAction }: ToastEntryProps) => (
   <Group
     aria-label="Notification"
-    className={cn('cr-toast', item.exiting && 'cr-toast--exiting')}
+    className={cn('toast', item.exiting && 'toast--exiting')}
     onHoverStart={() => onPause(item.id)}
     onHoverEnd={() => onResume(item.id)}
     onFocus={() => onPause(item.id)}

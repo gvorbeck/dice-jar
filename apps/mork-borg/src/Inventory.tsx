@@ -41,8 +41,8 @@ export function Inventory({
   let slot = 0;
   return (
     <div className="inventory">
-      <table className="cr-ledger">
-        <caption className="cr-label">
+      <table className="inventory__ledger">
+        <caption className="micro-label">
           Carried {n} of {cap}
         </caption>
         <thead>
@@ -63,15 +63,15 @@ export function Inventory({
             if (held) slot++;
             const dice = weaponDice(it);
             return (
-              <tr key={i} className={held && slot > cap ? 'cr-ledger__over' : undefined}>
-                <td className="cr-ledger__slot">{held ? slot : <span className="sr-only">{space ? 'container' : 'not carried'}</span>}</td>
+              <tr key={i} className={held && slot > cap ? 'inventory__over' : undefined}>
+                <td className="inventory__slot">{held ? slot : <span className="sr-only">{space ? 'container' : 'not carried'}</span>}</td>
                 <td>
                   {it.name}
                   {it.note && <span className="dim small"> · {it.note}</span>}
                   {space > 0 && <span className="dim small"> · adds room for {space}</span>}
                   {!held && !space && <span className="dim small"> · not carried</span>}
                 </td>
-                <td className="cr-ledger__acts">
+                <td className="inventory__acts">
                   <div>
                     {dice && onAttack && onDamage && (
                       <>
@@ -94,7 +94,7 @@ export function Inventory({
             );
           })}
           {c.items.length === 0 && (
-            <tr className="cr-ledger__empty">
+            <tr className="inventory__empty">
               <td colSpan={3}>Empty, for now.</td>
             </tr>
           )}
@@ -114,7 +114,7 @@ export function Inventory({
       >
         <Text label="New item" value={name} onChange={setName} />
         <Text label="Note" value={note} onChange={setNote} />
-        <button className="cr-btn cr-btn--ghost cr-btn--sm" disabled={!name.trim() || full}>
+        <button className="btn btn--ghost btn--sm" disabled={!name.trim() || full}>
           {full ? 'No more room' : name.trim() ? 'Add item' : 'Name an item'}
         </button>
       </form>

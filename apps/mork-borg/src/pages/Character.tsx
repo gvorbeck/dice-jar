@@ -33,7 +33,7 @@ export default function Character() {
               ? 'This character could not be loaded. Check your connection and reload.'
               : 'This game has no character with that ID.'}
         </p>
-        <Link className="cr-btn cr-btn--ghost" to={gameUrl(gameId)}>
+        <Link className="btn btn--ghost" to={gameUrl(gameId)}>
           Back to game {gameId}
         </Link>
       </Notice>

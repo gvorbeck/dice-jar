@@ -64,10 +64,10 @@ export default function Game() {
           No game has the ID <b>{gameId}</b>.
         </p>
         <div className="row">
-          <button className="cr-btn" onClick={() => run(() => createGame(gameId))} disabled={busy || !valid}>
+          <button className="btn" onClick={() => run(() => createGame(gameId))} disabled={busy || !valid}>
             Create game {gameId}
           </button>
-          <Link className="cr-btn cr-btn--ghost" to="/">
+          <Link className="btn btn--ghost" to="/">
             Back
           </Link>
         </div>
@@ -79,7 +79,7 @@ export default function Game() {
 
   return (
     <Page title={gameId}>
-      <h1 className="cr-page-title">Game {gameId}</h1>
+      <h1 className="page-title">Game {gameId}</h1>
       <p className="dim">Anyone with this link can see the game's characters and rolls. Share it with your table.</p>
       <div className="row">
         <code className="link">{link}</code>
@@ -92,27 +92,27 @@ export default function Game() {
         </SectionTitle>
         <SubList sub={characters} error="Could not load characters. Reload to retry." empty="No characters. Empty, for now.">
           {(list) => (
-            <ul className="cr-roster">
+            <ul className="roster">
               {list.map((c) => {
                 const status = !c.hpMax ? 'unfinished' : c.hp < 0 ? 'dead' : c.hp === 0 ? 'broken' : 'alive';
                 return (
-                  <li key={c.id} className={`cr-card cr-card--${status}`}>
-                    <div className="cr-card__head cr-grain">
-                      <Link className="cr-card__name" to={characterUrl(gameId, c.id)}>
+                  <li key={c.id} className={`card card--${status}`}>
+                    <div className="card__head grain">
+                      <Link className="card__name" to={characterUrl(gameId, c.id)}>
                         {c.name || 'Unnamed'}
                       </Link>
-                      <span className="cr-card__class cr-label">{c.className || 'Classless'}</span>
+                      <span className="card__class micro-label">{c.className || 'Classless'}</span>
                     </div>
-                    <div className="cr-card__body">
+                    <div className="card__body">
                       {c.hpMax > 0 ? (
-                        <div className="cr-card__hp">
-                          <span className="cr-card__hpnum">{c.hp}</span>
+                        <div className="card__hp">
+                          <span className="card__hpnum">{c.hp}</span>
                           <span className="dim small">of {c.hpMax} HP</span>
                         </div>
                       ) : (
                         <p className="dim small">Not yet born.</p>
                       )}
-                      <div className="cr-card__tags">
+                      <div className="card__tags">
                         {status === 'broken' && (
                           <Tag variant="signal" glyph="‡">
                             Broken
@@ -120,7 +120,7 @@ export default function Game() {
                         )}
                       </div>
                       <button
-                        className="cr-btn cr-btn--ghost cr-btn--sm"
+                        className="btn btn--ghost btn--sm"
                         onClick={() =>
                           run(async () => {
                             await import('@/ui');
@@ -133,14 +133,14 @@ export default function Game() {
                         Delete
                       </button>
                     </div>
-                    {status === 'dead' && <Stamp className="cr-card__stamp">Dead</Stamp>}
+                    {status === 'dead' && <Stamp className="card__stamp">Dead</Stamp>}
                   </li>
                 );
               })}
             </ul>
           )}
         </SubList>
-        <button ref={newCharacter} className="cr-btn" onClick={add} disabled={busy}>
+        <button ref={newCharacter} className="btn" onClick={add} disabled={busy}>
           New character
         </button>
         <Alert>{err}</Alert>
@@ -164,12 +164,12 @@ export default function Game() {
           empty="No rolls yet. Rolls made on a sheet appear here for everyone."
         >
           {(list) => (
-            <div className="cr-log">
-              <div className="cr-log__head cr-label">Newest first</div>
+            <div className="log">
+              <div className="log__head micro-label">Newest first</div>
               <ol>
                 {list.map((r) => (
                   <li key={r.id}>
-                    <span className="cr-log__who">
+                    <span className="log__who">
                       {has(r.characterId) ? (
                         <Link to={characterUrl(gameId, r.characterId)}>{r.characterName || 'Unnamed'}</Link>
                       ) : (
@@ -181,10 +181,10 @@ export default function Game() {
                       {' · '}
                       {r.label}
                     </span>
-                    <span className="cr-log__what">
+                    <span className="log__what">
                       {rollTime(r.createdAt)} · <Outcome text={r.detail} />
                     </span>
-                    <span className="cr-log__res">{r.total}</span>
+                    <span className="log__res">{r.total}</span>
                   </li>
                 ))}
               </ol>

@@ -19,23 +19,23 @@ export const Hint = ({ children, className }: { children: ReactNode; className?:
 
 /** SectionTitle: the title over a huge numeral, closed by a slab bar. `id` labels the section. */
 export const SectionTitle = ({ index, id, kicker, children }: { index?: string; id: string; kicker?: string; children: ReactNode }) => (
-  <div className="cr-section">
+  <div className="section">
     {index && (
-      <span className="cr-section__num" aria-hidden>
+      <span className="section__num" aria-hidden>
         {index}
       </span>
     )}
-    <h2 className="cr-section__title" id={id}>
+    <h2 className="section__title" id={id}>
       {children}
     </h2>
-    {kicker && <span className="cr-section__kicker cr-label">{kicker}</span>}
+    {kicker && <span className="section__kicker micro-label">{kicker}</span>}
   </div>
 );
 
 /** A condition, always with its word so color never carries it alone. */
 export const Tag = ({ children, variant, glyph }: { children: string; variant: 'signal' | 'gore'; glyph: string }) => (
-  <span className={`cr-tag cr-tag--${variant}`}>
-    <span className="cr-tag__glyph" aria-hidden>
+  <span className={`tag tag--${variant}`}>
+    <span className="tag__glyph" aria-hidden>
       {glyph}
     </span>
     {children}
@@ -59,7 +59,7 @@ export const Outcome = ({ text }: { text: string }) => (
 
 /** One word across something that has ended. */
 export const Stamp = ({ children, className }: { children: string; className?: string }) => (
-  <span className={cn('cr-stamp', 'cr-stamp--signal', className)}>{children}</span>
+  <span className={cn('rubber-stamp', 'rubber-stamp--signal', className)}>{children}</span>
 );
 
 export const Loading = ({ what, className }: { what?: string; className?: string }) => (
@@ -73,7 +73,7 @@ export function CopyButton({ text, label }: { text: () => string; label: string 
   const [copied, copy] = useCopy();
   return (
     <>
-      <button className="cr-btn cr-btn--ghost cr-btn--sm" onClick={() => copy(text())}>
+      <button className="btn btn--ghost btn--sm" onClick={() => copy(text())}>
         {copyLabel(copied, label)}
       </button>
       <span className="sr-only" role="status">
