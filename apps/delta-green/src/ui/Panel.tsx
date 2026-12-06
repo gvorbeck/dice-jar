@@ -33,7 +33,7 @@ export function Panel({
       {rows.map((r) => (
         <li key={r.key}>
           {[r, ...(r.lines ?? [])].map((l, i) => (
-            <div key={i} className={l.warn ? 'pair warn' : 'pair'}>
+            <div key={i} className={l.warn ? 'panel-rows__pair warn' : 'panel-rows__pair'}>
               <span>{l.left}</span>
               {l.right !== undefined && <span>{l.right}</span>}
             </div>

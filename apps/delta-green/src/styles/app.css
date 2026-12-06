@@ -104,8 +104,8 @@ h3::after {
 /* Bare buttons: no browser chrome, just a pointer; each rule below adds its own look. */
 .menubar button,
 .rollable,
-button.mark,
-.win-toggle,
+button.skillname__mark,
+.win__toggle,
 .steps button {
   all: unset;
   cursor: pointer;
@@ -132,7 +132,7 @@ button.mark,
 .menubar .dim {
   color: var(--inv-dim);
 }
-.menubar .grow {
+.menubar .menubar__grow {
   flex: 1;
   text-align: right;
 }
@@ -146,7 +146,7 @@ button.mark,
   color: inherit;
   text-decoration: none;
 }
-.menubar .logo {
+.menubar .menubar__logo {
   width: 1.1em;
   height: 0.66em;
   margin-right: 0.75ch;
@@ -172,10 +172,10 @@ button.mark,
   flex-wrap: nowrap;
   margin-bottom: 0.5rem;
 }
-.counter.noted {
+.counter.counter--noted {
   flex-wrap: wrap;
 }
-.counter .note {
+.counter .counter__note {
   flex: 1 1 100%;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -230,28 +230,28 @@ html {
   border: var(--border) solid var(--line);
   background: var(--panel);
 }
-.rollbar .latest::before {
+.rollbar .rollbar__latest::before {
   content: '> ';
   content: '> ' / '';
 }
 .rollbar > * {
   flex: none;
 }
-.rollbar .hint {
+.rollbar .rollbar__hint {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 } /* one line always, so the bar keeps the height html's scroll-padding assumes; older rolls run off the right edge */
-.rollbar .latest {
+.rollbar .rollbar__latest {
   padding: 0 0.5ch;
 }
-.rollbar .latest b {
+.rollbar .rollbar__latest b {
   font-size: 1.5rem;
   line-height: 1;
   color: var(--accent);
 }
-.rollbar .latest .strong {
+.rollbar .rollbar__latest .strong {
   display: inline-block;
 } /* so the burst below can move it */
 .strong {
@@ -269,16 +269,16 @@ html {
   border-bottom-color: currentColor;
 } /* dotted underline marks the one thing under the pointer; row rules in the live sheet are solid */
 .rollable:focus-visible,
-button.mark:focus-visible,
+button.skillname__mark:focus-visible,
 .log:focus-visible {
   outline: 2px solid var(--fg);
   outline-offset: 2px;
 } /* keyboard focus needs a ring, not just a hairline */
-button.mark {
+button.skillname__mark {
   padding: 0.6rem 1ch;
   margin: -0.6rem -1ch;
 } /* 1ch keeps the tap target over 24px wide */
-button.mark:hover {
+button.skillname__mark:hover {
   text-decoration: line-through;
 }
 .skillname {
@@ -286,7 +286,7 @@ button.mark:hover {
   align-items: center;
   gap: 0.6ch;
 }
-.skillname .mark {
+.skillname .skillname__mark {
   flex: none;
 }
 .live-note {
@@ -310,7 +310,7 @@ button.mark:hover {
   font: inherit;
   color: inherit;
 } /* the bar's inverted color, not h3's dim */
-.win-toggle:focus-visible {
+.win__toggle:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
@@ -321,7 +321,7 @@ button.mark:hover {
   margin: 0.15rem 0;
   align-self: center;
 }
-.win > .body {
+.win > .win__body {
   padding: var(--gap);
 }
 
@@ -355,14 +355,14 @@ button.mark:hover {
   outline-color: var(--inv-fg);
   outline-offset: -3px;
 }
-.steps .n {
+.steps .steps__number {
   flex: none;
   min-width: 2ch;
 }
-.steps .flag {
+.steps .steps__flag {
   margin-left: auto;
 }
-.steps button[aria-current='step'] .flag:not(:empty) {
+.steps button[aria-current='step'] .steps__flag:not(:empty) {
   background: var(--panel);
   padding: 0 0.5ch;
 } /* the green/red marks are unreadable straight on the inverted bar */
@@ -426,24 +426,24 @@ button[data-rac].btn {
   outline: none;
 }
 /* Primary: the one filled button a screen leads with. Danger: deletes. */
-.btn.primary,
-button[data-rac].btn.primary {
+.btn.btn--primary,
+button[data-rac].btn.btn--primary {
   background: var(--inv-bg);
   color: var(--inv-fg);
 }
-.btn.primary:is(:hover, [data-hovered], :focus-visible, [data-focus-visible]):not(:disabled, [data-disabled]) {
+.btn.btn--primary:is(:hover, [data-hovered], :focus-visible, [data-focus-visible]):not(:disabled, [data-disabled]) {
   background: var(--accent);
   border-color: var(--accent);
 }
-.btn.primary:is(:focus-visible, [data-focus-visible]) {
+.btn.btn--primary:is(:focus-visible, [data-focus-visible]) {
   outline: 2px solid var(--fg);
   outline-offset: 2px;
 } /* already filled, so focus needs a ring */
-.btn.danger {
+.btn.btn--danger {
   color: var(--warn);
   border-color: var(--warn);
 }
-.btn.danger:is(:hover, :focus-visible):not(:disabled) {
+.btn.btn--danger:is(:hover, :focus-visible):not(:disabled) {
   background: var(--warn);
   color: var(--panel);
 }
@@ -490,19 +490,19 @@ button.btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
-.choice .mark::before {
+.choice .choice__mark::before {
   content: '[ ]';
   content: '[ ]' / '';
 }
-.choice[data-selected] .mark::before {
+.choice[data-selected] .choice__mark::before {
   content: '[X]';
   content: '[X]' / '';
 }
-.choice.radio .mark::before {
+.choice.choice--radio .choice__mark::before {
   content: '( )';
   content: '( )' / '';
 }
-.choice.radio[data-selected] .mark::before {
+.choice.choice--radio[data-selected] .choice__mark::before {
   content: '(•)';
   content: '(•)' / '';
 }
@@ -556,7 +556,7 @@ th.num {
   padding: 0 0.5rem;
   transform: rotate(-4deg);
 }
-.stamp.ok {
+.stamp.stamp--ok {
   border-color: var(--ok);
   color: var(--ok);
 }
@@ -598,15 +598,15 @@ th.num {
     opacity: 0;
   }
 }
-.choice .mark {
+.choice .choice__mark {
   flex: none;
   white-space: pre;
 }
 
-.split {
+.grid--split {
   grid-template-columns: minmax(16rem, 1fr) minmax(18rem, 1.4fr);
 }
-.btn.phone-only {
+.btn.btn--phone-only {
   display: none;
 }
 @media (max-width: 800px) {
@@ -616,27 +616,27 @@ th.num {
   .shell {
     grid-template-columns: minmax(0, 1fr);
   }
-  .btn.phone-only {
+  .btn.btn--phone-only {
     display: inline-block;
   }
-  .live-skills .btn.phone-only {
+  .live-skills .btn.btn--phone-only {
     margin-bottom: 0.5rem;
   }
-  .split {
+  .grid--split {
     grid-template-columns: minmax(0, 1fr);
   }
   .shell {
     padding: 0.5rem;
     gap: 0.5rem;
   }
-  .win > .body {
+  .win > .win__body {
     padding: 0.5rem;
   }
   .menubar {
     padding: 0.25rem 0.5rem;
     gap: 0.5rem;
   }
-  .menubar .grow {
+  .menubar .menubar__grow {
     flex-basis: 100%;
     display: flex;
     flex-wrap: wrap;
@@ -660,7 +660,7 @@ th.num {
     gap: 0.5rem;
     padding: 0.25rem 0.5rem;
   }
-  .steps button:not([aria-current='step']) .n + span {
+  .steps button:not([aria-current='step']) .steps__number + span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -668,15 +668,15 @@ th.num {
     clip-path: inset(50%);
     white-space: nowrap;
   } /* copy of .sr-only for phones only; CSS can't reuse a rule inside a media query. Still the button's name */
-  .steps button[aria-current='step'] .n + span {
+  .steps button[aria-current='step'] .steps__number + span {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .steps .n {
+  .steps .steps__number {
     min-width: 0;
   }
-  .steps .flag {
+  .steps .steps__flag {
     margin-left: 0.25rem;
   }
   .group-list {
@@ -686,9 +686,9 @@ th.num {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
   }
-  .grid.wide,
-  .grid.split,
-  .grid.bonds {
+  .grid.grid--wide,
+  .grid.grid--split,
+  .grid.grid--bonds {
     grid-template-columns: minmax(0, 1fr);
   }
   .bond {
@@ -705,7 +705,7 @@ th.num {
   :root {
     --control-padding-y: 0.35rem;
   }
-  .with-roll .btn.roll {
+  .with-roll .btn.btn--roll {
     font-size: 16px;
   } /* em-based height must match the 16px inputs */
   input,
@@ -717,10 +717,10 @@ th.num {
     gap: 0.25rem 1rem;
     padding: 0.25rem 0.5rem;
   }
-  .agents .info {
+  .agents .agents__info {
     justify-content: flex-start;
   }
-  .agents .info > * {
+  .agents .agents__info > * {
     flex-basis: 100%;
   } /* one left-aligned line each */
   .rollbar {
@@ -768,7 +768,7 @@ th.num {
   flex: 1;
   min-width: 0;
 }
-.with-roll .btn.roll {
+.with-roll .btn.btn--roll {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -778,12 +778,12 @@ th.num {
   aspect-ratio: 1;
   height: var(--control-h);
 } /* outranks button[data-rac].btn padding */
-.btn.roll svg {
+.btn.btn--roll svg {
   flex: none;
   width: 1.1rem;
   height: 1.1rem;
 }
-.grid.wide {
+.grid.grid--wide {
   grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
 }
 .alerts {
@@ -803,18 +803,18 @@ th.num {
   margin-bottom: 0.75rem;
 }
 /* Bonds: player-written name and note on their own lines, so their length never stretches the stepper. */
-.live .win :is(.counter.noted, .live-bonds .counter) {
+.live .win :is(.counter.counter--noted, .live-bonds .counter) {
   row-gap: 0.25rem;
 } /* label/note lines sit snug against their stepper, beating .live .win .row's gap */
 .live-bonds .counter {
   display: grid;
   grid-template-columns: auto auto auto 1fr;
 }
-.live-bonds .counter :is(strong, .note) {
+.live-bonds .counter :is(strong, .counter__note) {
   grid-column: 1 / -1;
   width: auto;
 }
-.live-bonds .note {
+.live-bonds .counter__note {
   grid-row: 2;
 } /* the note comes before the stepper, though it follows it in the DOM */
 .live-bonds .counter + .counter {
@@ -877,10 +877,10 @@ th.num {
   height: 1.25rem;
   border: var(--border) solid var(--line);
 }
-.pips i.on {
+.pips i[data-on] {
   background: var(--fg);
 }
-.row.even > .btn {
+.row.row--even > .btn {
   flex: 1 1 16ch;
 }
 
@@ -919,7 +919,7 @@ th.num {
     display: flex;
     flex-direction: column;
   } /* stays in reach while Status scrolls; below the sticky roll bar */
-  .live-skills > .body {
+  .live-skills > .win__body {
     overflow-y: auto;
     min-height: 0;
   } /* only the list scrolls, so the scrollbar stops under the title bar */
@@ -990,14 +990,14 @@ a.btn {
   border-bottom: var(--border-thin) dotted var(--dim);
 }
 /* The details wrap among themselves; the Delete button keeps its own column. */
-.agents .info {
+.agents .agents__info {
   flex: 1;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.25rem 1.5rem;
 }
-.agents .info > :first-child {
+.agents .agents__info > :first-child {
   flex: 1 1 16ch;
 }
 /* Handler boxes: two balanced columns. Inline-block keeps each box's bottom margin at a column's end (block margins are dropped there); the negative margin then cancels it so the page grid's gap stays even. */
@@ -1020,30 +1020,30 @@ a.btn {
 .panel-rows li:last-child {
   border-bottom: none;
 }
-.panel-rows .pair {
+.panel-rows .panel-rows__pair {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
 }
-.panel-rows .pair > :last-child:not(:first-child) {
+.panel-rows .panel-rows__pair > :last-child:not(:first-child) {
   white-space: nowrap;
 }
-.panel-rows .term {
+.panel-rows .panel-rows__term {
   display: block;
   color: var(--accent);
 } /* GM screen: the rule's name, so long rows scan */
 /* A title bar only: its boxes carry their own frames. */
-.win.bare {
+.win.win--bare {
   border: 0;
   background: none;
 }
-.win.bare > header {
+.win.win--bare > header {
   border: var(--border) solid var(--line);
 } /* title bar as tall as a bordered window's */
-.win.bare > .body {
+.win.win--bare > .win__body {
   padding-inline: 0;
   padding-bottom: 0;
-} /* top padding still follows .win > .body, phones included */
+} /* top padding still follows .win > .win__body, phones included */
 @media (max-width: 800px) {
   .masonry {
     columns: 1;
@@ -1082,7 +1082,7 @@ a.btn {
   pointer-events: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .toast-exiting {
+  .toast--exiting {
     animation: toast-out 0.2s ease-in forwards; /* the provider removes the toast after 200ms */
   }
 }
@@ -1145,16 +1145,16 @@ a.btn {
   flex: 1;
   min-width: 0;
 }
-.combo.inline {
+.combo.combo--inline {
   flex: none;
   width: 12rem;
   margin-left: 0.5rem;
   display: inline-block;
 }
-.row.nowrap {
+.row.row--nowrap {
   flex-wrap: nowrap;
 }
-.row.nowrap > select {
+.row.row--nowrap > select {
   flex: 1;
   min-width: 0;
   width: auto;
@@ -1208,12 +1208,12 @@ code.link {
   .live .win > header :is(h2, h3) {
     animation: none;
   } /* keep live-play headings steady */
-  /* A new roll remounts .latest, so these replay: the result flashes inverted, and a critical or fumble tears like the title. */
-  .rollbar .latest,
-  .rollbar .latest * {
+  /* A new roll remounts .rollbar__latest, so these replay: the result flashes inverted, and a critical or fumble tears like the title. */
+  .rollbar .rollbar__latest,
+  .rollbar .rollbar__latest * {
     animation: rolled 0.5s steps(1);
   }
-  .rollbar .latest .strong {
+  .rollbar .rollbar__latest .strong {
     animation:
       rolled 0.5s steps(1),
       burst 0.3s steps(1) 3;
@@ -1364,16 +1364,16 @@ body::after {
   }
 }
 
-.row.adjust {
+.row.row--adjust {
   align-items: flex-end;
   flex-wrap: wrap;
 }
-.row.adjust > span {
+.row.row--adjust > span {
   flex: 0 1 min(18rem, 100%);
   min-width: 0;
   padding-bottom: 0.4rem;
 }
-.row.adjust .field {
+.row.row--adjust .field {
   flex: 0 1 min(14rem, 100%);
 }
 /* Home hero: pixel-art case file beside the title, stacked on narrow screens. */
@@ -1395,13 +1395,13 @@ body::after {
   height: auto;
   shape-rendering: crispEdges;
 }
-.hero .fg {
+.hero .hero__fg {
   fill: var(--fg);
 }
-.hero .panel {
+.hero .hero__panel {
   fill: var(--panel);
 }
-.hero .accent {
+.hero .hero__accent {
   fill: var(--accent);
 }
 .hero path.dim {

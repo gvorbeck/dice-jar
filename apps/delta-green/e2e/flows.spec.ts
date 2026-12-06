@@ -142,7 +142,7 @@ test('the GM screen opens to the rules boxes', async ({ page }) => {
   await expect(lethality).toBeHidden();
   await toggle.click();
   await expect(lethality).toContainText('1D6 per 3%');
-  await expect(lethality.locator('.term').first()).toHaveText('Hit'); // 'Hit: …' rows show the term as its own heading
+  await expect(lethality.locator('.panel-rows__term').first()).toHaveText('Hit'); // 'Hit: …' rows show the term as its own heading
 });
 
 test('the live sheet rolls plain dice', async ({ page }) => {
@@ -233,7 +233,7 @@ test('a Handler adjustment takes a typed skill like Foreign Language(Spanish)', 
   await page.getByRole('combobox', { name: 'Adjust skill type' }).click();
   await page.keyboard.type('Spanish');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(page.locator('.row.adjust')).toContainText('Foreign Language(Spanish)');
+  await expect(page.locator('.row.row--adjust')).toContainText('Foreign Language(Spanish)');
 });
 
 test('a removed Handler adjustment can be brought back with Undo', async ({ page }) => {
@@ -247,10 +247,10 @@ test('a removed Handler adjustment can be brought back with Undo', async ({ page
   await adjustment.fill('15');
   await adjustment.blur();
 
-  await page.locator('.row.adjust').getByRole('button', { name: 'Remove' }).click();
-  await expect(page.locator('.row.adjust')).toBeHidden();
+  await page.locator('.row.row--adjust').getByRole('button', { name: 'Remove' }).click();
+  await expect(page.locator('.row.row--adjust')).toBeHidden();
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.locator('.row.adjust')).toContainText('Accounting');
+  await expect(page.locator('.row.row--adjust')).toContainText('Accounting');
   await expect(page.getByRole('textbox', { name: 'Accounting adjustment' })).toHaveValue('15');
 });
 
@@ -279,7 +279,7 @@ test("Luck is pure chance: the sheet's penalty does not touch it", async ({ page
   await createAgent(page);
   await page.getByRole('button', { name: 'Increase Penalty %' }).click();
   await page.getByRole('button', { name: 'Luck', exact: true }).click();
-  await expect(page.locator('.rollbar .latest')).toContainText('Luck 50%:');
+  await expect(page.locator('.rollbar .rollbar__latest')).toContainText('Luck 50%:');
 });
 
 test('undo drops a half-resolved SAN loss but keeps the typed loss', async ({ page }) => {
@@ -372,7 +372,7 @@ test('HP turns red at 2 or fewer, SAN only at the Breaking Point, and each roll 
   await expect(hp(page)).not.toHaveClass(/warn/);
   await page.getByRole('button', { name: 'Luck', exact: true }).click();
   await page.getByRole('button', { name: 'Luck', exact: true }).click();
-  await expect(page.locator('.rollbar .latest')).toHaveCount(1);
+  await expect(page.locator('.rollbar .rollbar__latest')).toHaveCount(1);
   await expect(page.locator('.rollbar > span')).toHaveCount(2);
 });
 

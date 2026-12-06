@@ -11,7 +11,7 @@ const Pips = ({ label, n }: { label: string; n: number }) => (
   <div className="pips" role="img" aria-label={`Adaptation to ${label.toLowerCase()}: ${n} of 3`}>
     <span>{label}</span>
     {[0, 1, 2].map((i) => (
-      <i key={i} className={i < n ? 'on' : ''} />
+      <i key={i} data-on={i < n || undefined} />
     ))}
   </div>
 );
@@ -107,7 +107,7 @@ export function SanSection({ c, l, set, setL, act, say, test, onRollSan, undone 
           )}
         </div>
         {pending && (
-          <div className="row even">
+          <div className="row row--even">
             <Btn onPress={applySan}>Apply</Btn>
             <Btn onPress={project} disabled={bond === undefined}>
               Project onto Bond (1D4 WP)

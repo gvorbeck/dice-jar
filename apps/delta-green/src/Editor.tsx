@@ -125,9 +125,9 @@ export function Editor({ agentId, c, issues, setC, gameId, failed, onLive }: Edi
               return (
                 <li key={s.id}>
                   <button aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)}>
-                    <span className="n">{i + 1}.</span>
+                    <span className="steps__number">{i + 1}.</span>
                     <span>{s.title}</span>
-                    <span className={`flag ${bad ? 'warn' : 'ok'}`}>
+                    <span className={`steps__flag ${bad ? 'warn' : 'ok'}`}>
                       {s.id === 'review' ? '' : bad ? '!' : '✓'}
                       {s.id !== 'review' && <span className="sr-only">{bad ? ' has open items' : ' complete'}</span>}
                     </span>
@@ -157,11 +157,11 @@ export function Editor({ agentId, c, issues, setC, gameId, failed, onLive }: Edi
             </Btn>
             {/* The last step leads on to play instead of ending on a dead Next. */}
             {cur.id === 'review' ? (
-              <Btn className="primary" disabled={open > 0} onPress={onLive}>
+              <Btn className="btn--primary" disabled={open > 0} onPress={onLive}>
                 Live sheet &gt;
               </Btn>
             ) : (
-              <Btn className="primary" onPress={() => setStep(step + 1)}>
+              <Btn className="btn--primary" onPress={() => setStep(step + 1)}>
                 Next &gt;
               </Btn>
             )}

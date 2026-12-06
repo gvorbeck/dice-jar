@@ -22,7 +22,7 @@ export const Win = ({ title, right, children, headingRef, className, collapsible
       <header>
         <H id={id} tabIndex={headingRef ? -1 : undefined} ref={headingRef}>
           {collapsible ? (
-            <button className="win-toggle" aria-expanded={open} aria-controls={`${id}-b`} onClick={() => setOpen((o) => !o)}>
+            <button className="win__toggle" aria-expanded={open} aria-controls={`${id}-b`} onClick={() => setOpen((o) => !o)}>
               {open ? '▾' : '▸'} {title}
             </button>
           ) : (
@@ -31,7 +31,7 @@ export const Win = ({ title, right, children, headingRef, className, collapsible
         </H>
         <span>{right}</span>
       </header>
-      <div className="body" id={`${id}-b`} hidden={!open}>
+      <div className="win__body" id={`${id}-b`} hidden={!open}>
         {children}
       </div>
     </section>

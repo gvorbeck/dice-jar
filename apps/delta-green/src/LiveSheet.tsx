@@ -240,14 +240,14 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
         <h1 className="sr-only">Live sheet: {name}</h1>
         <div className="shell live">
           <div className="rollbar noprint">
-            <Btn className="phone-only" onPress={() => jump('.live-skills', '.skill-find')}>
+            <Btn className="btn--phone-only" onPress={() => jump('.live-skills', '.skill-find')}>
               Skills ↓
             </Btn>
             {rolls.length === 0 ? (
-              <span className="dim hint">Tap a stat, Luck or skill name to roll d% against it (at or below passes).</span>
+              <span className="dim rollbar__hint">Tap a stat, Luck or skill name to roll d% against it (at or below passes).</span>
             ) : (
               rolls.map((r, i) => (
-                <span key={r.id} className={i === 0 ? 'latest' : 'dim'}>
+                <span key={r.id} className={i === 0 ? 'rollbar__latest' : 'dim'}>
                   <RollLine r={r} />
                 </span>
               ))
@@ -313,7 +313,7 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
             {fumble && (
               <div className="alerts noprint">
                 <p>Fumble on {fumble.label} (p. 44). The Handler picks a cost:</p>
-                <div className="row even">
+                <div className="row row--even">
                   <Btn onPress={strain}>Strain: −1D6 HP</Btn>
                   <Btn onPress={burnout}>Burnout: −1D6 WP</Btn>
                   <Btn onPress={exhaust}>Exhaustion</Btn>
@@ -351,7 +351,7 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
             <Counter label="Penalty %" value={l.penalty} step={10} max={60} onChange={(v) => set('penalty', v)} />
             {l.exhausted && <p className="warn">Exhausted: −20% to every test until a full night's sleep (p. 47).</p>}
             {once > 0 && <p className="warn">Distracted: your next test is at −{once}%.</p>}
-            <div className="row even noprint">
+            <div className="row row--even noprint">
               {l.hp > 0 && l.hp <= 2 && (
                 <Btn onPress={injuryTest} disabled={!canInjuryTest(l)}>
                   CON×5 injury test
@@ -484,7 +484,7 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
           </Win>
 
           <Win className="live-skills" title="SKILLS">
-            <Btn className="phone-only noprint" onPress={() => jump('.live-status', '.live-status .btn')}>
+            <Btn className="btn--phone-only noprint" onPress={() => jump('.live-status', '.live-status .btn')}>
               ↑ Status
             </Btn>
             <input
