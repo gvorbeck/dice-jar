@@ -31,6 +31,25 @@ test('the sheet blocks Open sheet until creation is complete', async ({ page }) 
   await finishCharacter(page);
 });
 
+test('a creation counter is a card, and the home page is wide', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('main')).toHaveAttribute('data-wide', 'true');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New character' }).click();
+  await expect(page.getByRole('group', { name: 'STR strength' })).toHaveAttribute('data-card', 'true');
+});
+
+test('a counter warns at 0 HP and when there are wounds', async ({ page }) => {
+  await createCharacter(page);
+  await expect(hp(page)).not.toHaveAttribute('data-warn');
+  const decrease = page.getByRole('button', { name: 'Decrease HP' });
+  while (await decrease.isEnabled()) await decrease.click();
+  await expect(hp(page)).toHaveText('0');
+  await expect(hp(page)).toHaveAttribute('data-warn', 'true');
+  await page.getByRole('button', { name: 'Increase Wounds' }).click();
+  await expect(page.getByRole('group', { name: 'Wounds' }).locator('output')).toHaveAttribute('data-warn', 'true');
+});
+
 test('what changes on the sheet reaches the server', async ({ page, browser }) => {
   const { characterUrl } = await createCharacter(page);
   const before = Number(await hp(page).textContent());

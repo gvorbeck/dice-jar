@@ -15,7 +15,7 @@ export const Page = ({ title, wide, children }: { title?: string | undefined; wi
           Glyph Quest
         </Link>
       </header>
-      <main id="main" tabIndex={-1} className={wide ? 'wide' : undefined}>
+      <main id="main" tabIndex={-1} data-wide={wide || undefined}>
         {children}
       </main>
       <DiceJarFooter creditClassName="dim">

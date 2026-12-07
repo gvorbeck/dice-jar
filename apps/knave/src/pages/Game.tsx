@@ -99,7 +99,7 @@ export default function Game() {
                     <Link to={characterUrl(gameId, c.id)}>{c.name || 'Unnamed'}</Link>
                     <span className="dim">{c.hpMax ? ` · level ${c.level} · ${c.careers}` : ' · not finished'}</span>
                     {c.hpMax > 0 && (
-                      <span className={c.hp === 0 ? 'warn' : undefined}>
+                      <span data-warn={c.hp === 0 || undefined}>
                         {' '}
                         · HP {c.hp}/{c.hpMax}
                       </span>
