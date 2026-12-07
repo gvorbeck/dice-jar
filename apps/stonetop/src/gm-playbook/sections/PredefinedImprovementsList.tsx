@@ -1,4 +1,3 @@
-import { cn } from '@dice-jar/cn';
 import { Heading, List, Text, Checkbox } from '@/ui';
 import { IMPROVEMENTS, type CheckItem } from './steadingImprovementsData';
 
@@ -47,9 +46,8 @@ export const PredefinedImprovementsList = ({ improvements, onToggleKey }: Predef
   <div className="predefined-improvements-list">
     {IMPROVEMENTS.map((imp) => {
       const completed = !!improvements[imp.id];
-      const itemCx = cn('improvement-card-item', completed && 'improvement-card-item--completed');
       return (
-        <div key={imp.id} className={itemCx}>
+        <div key={imp.id} className="improvement-card-item" data-completed={completed || undefined}>
           <div className="improvement-card-item__header">
             <Checkbox
               checked={completed}

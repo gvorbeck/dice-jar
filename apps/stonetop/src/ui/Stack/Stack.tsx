@@ -8,10 +8,8 @@ interface StackProps extends ComponentPropsWithoutRef<'div'> {
 }
 
 export const Stack = ({ direction = 'column', gap = 4, align = 'stretch', className, children, ...rest }: StackProps) => {
-  const cx = cn('stack', `stack--${direction}`, gap !== undefined && `stack--gap-${gap}`, `stack--align-${align}`, className);
-
   return (
-    <div className={cx} {...rest}>
+    <div className={cn('stack', className)} data-direction={direction} data-gap={gap} data-align={align} {...rest}>
       {children}
     </div>
   );

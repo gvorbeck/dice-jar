@@ -13,11 +13,11 @@ interface CollapseProps {
 export const Collapse = ({ label, defaultOpen = false, children, className, action }: CollapseProps) => {
   const [open, setOpen] = useState(defaultOpen);
   const id = useId();
-  const cx = cn('collapse', open && 'collapse--open', className);
+  const cx = cn('collapse', className);
   const handleToggle = () => setOpen((v) => !v);
 
   return (
-    <div className={cx}>
+    <div className={cx} data-open={open || undefined}>
       <div className="collapse__header">
         <button
           type="button"

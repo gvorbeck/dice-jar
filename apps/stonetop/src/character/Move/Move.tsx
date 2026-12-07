@@ -1,4 +1,3 @@
-import { cn } from '@dice-jar/cn';
 import type { ReactNode } from 'react';
 import { Checkbox, CheckboxGroup, Divider, Icon, Input, List, Text, UseDots } from '@/ui';
 import type { MoveBlock, MoveDefinition, RightControlSpec } from '@/model';
@@ -155,10 +154,8 @@ export const Move = ({
     console.error(`Move "${move.id}": rightControl persists at most 2 slots, got ${rightControlState.length}.`);
   }
 
-  const moveCx = cn('move', selected && 'move--selected');
-  const nameCx = cn('move__name', selected && 'move__name--selected');
   const nameEl = (
-    <Text as="span" className={nameCx}>
+    <Text as="span" className="move__name" data-selected={selected || undefined}>
       {title}
     </Text>
   );
@@ -217,9 +214,8 @@ export const Move = ({
         return <Divider key={key} className="move__body-divider" />;
       case 'para': {
         if (block.icon) {
-          const iconParaCx = cn('flex start gap-2', block.indent && 'move__indent');
           return (
-            <div key={key} className={iconParaCx}>
+            <div key={key} className="flex start gap-2" data-indent={block.indent || undefined}>
               <Icon name={block.icon} size="small" className="move__body-icon" aria-hidden="true" />
               <Text font="serif" color="muted" leading="tight">
                 {block.text}
@@ -227,16 +223,14 @@ export const Move = ({
             </div>
           );
         }
-        const paraCx = cn(block.indent && 'move__indent');
         return (
-          <Text key={key} font="serif" color="muted" leading="tight" className={paraCx}>
+          <Text key={key} font="serif" color="muted" leading="tight" data-indent={block.indent || undefined}>
             {block.text}
           </Text>
         );
       }
       case 'list': {
-        const listCx = cn(block.indent && 'move__indent');
-        return <List key={key} variant="bullet" items={block.items} keyPrefix={key} className={listCx} />;
+        return <List key={key} variant="bullet" items={block.items} keyPrefix={key} indent={block.indent} />;
       }
       case 'checkbox': {
         const checked = bodyCheck?.checked ?? {};
@@ -298,7 +292,7 @@ export const Move = ({
   };
 
   return (
-    <div className={moveCx}>
+    <div className="move" data-selected={selected || undefined}>
       <div className="move__header">
         {selection !== undefined ? (
           takeCount > 0 ? (
@@ -337,9 +331,9 @@ export const Move = ({
               const count = Math.max(1, spec.number ?? 1);
               // The preceding control's `divider` flag draws a separator before this one, rendered as a
               // left border on this slot rather than a separate element.
-              const dividedCx = cn('move__uses-slot', rightSpecs.length > 1 && rightSpecs[i - 1]?.divider && 'move__uses-slot--divided');
+              const divided = rightSpecs.length > 1 && rightSpecs[i - 1]?.divider;
               return (
-                <span key={`${move.id}-rc-${i}`} className={dividedCx}>
+                <span key={`${move.id}-rc-${i}`} className="move__uses-slot" data-divided={divided || undefined}>
                   {spec.type === 'dot' ? (
                     <UseDots
                       total={count}

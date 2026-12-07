@@ -294,3 +294,16 @@ test('a stat stops at +2, and advantage cancels a marked debility', async ({ pag
   await page.getByRole('button', { name: 'Adv', exact: true }).first().click();
   await expect(page.getByText('Advantage cancels your debility.')).toHaveCount(1);
 });
+
+test('the open tab and the Join hint show their state as data attributes', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Game ID').fill('no-such-game-zz');
+  await expect(page.locator('.home-id-hint')).toHaveAttribute('data-status', 'taken');
+
+  const id = await createGame(page);
+  await addCharacter(page, 'The Blessed');
+  await page.goto(`/game/${id}/blessed`);
+  const inventory = page.getByRole('tab', { name: 'Inventory' });
+  await inventory.click();
+  await expect(inventory).toHaveAttribute('data-active', 'true');
+});

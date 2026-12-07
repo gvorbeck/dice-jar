@@ -50,10 +50,15 @@ const SuggestionItem = memo(({ suggestion, index, isActive, listboxId, onAdd }: 
     [suggestion, onAdd],
   );
 
-  const cx = cn('tag-input__option', isActive && 'tag-input__option--active');
-
   return (
-    <div id={`${listboxId}-option-${index}`} role="option" aria-selected={isActive} className={cx} onPointerDown={handlePointerDown}>
+    <div
+      id={`${listboxId}-option-${index}`}
+      role="option"
+      aria-selected={isActive}
+      className="tag-input__option"
+      data-active={isActive || undefined}
+      onPointerDown={handlePointerDown}
+    >
       {suggestion}
     </div>
   );

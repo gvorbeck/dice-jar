@@ -1,5 +1,4 @@
 import { Fragment, useCallback, useEffect, useRef, useState, memo } from 'react';
-import { cn } from '@dice-jar/cn';
 import { Checkbox, CheckboxGroup, Input, Text } from '@/ui';
 import { parseMarkdown } from '@/lib/parseMarkdown';
 import type { MinorArcanum } from '@/model';
@@ -100,11 +99,10 @@ export const MinorArcanaCard = ({
     [onToggleRequirement],
   );
 
-  const cx = cn('minor-arcana-card', isUnlocked && 'minor-arcana-card--unlocked');
   const { move } = arcanum;
 
   return (
-    <div className={cx}>
+    <div className="minor-arcana-card" data-unlocked={isUnlocked || undefined}>
       <ArcanaCardHeader id={arcanum.id} name={arcanum.name} tags={arcanum.tags} weight={arcanum.weight} onRemove={onRemove} />
 
       <div className="col gap-2">{parseMarkdown(arcanum.description)}</div>

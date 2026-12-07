@@ -1,4 +1,3 @@
-import { cn } from '@dice-jar/cn';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Text } from '@/ui';
 import type { RollBand, RollStat } from '@/model';
@@ -208,7 +207,6 @@ export const RollAffordance = ({
 
   const hitBand = result && !tumbling ? bandFor(result.total, bands) : null;
   const label = rollLabel(activeStat, activeResource);
-  const triggerCx = cn('roll-affordance__trigger', open && 'roll-affordance__reroll-icon');
   const atMin = adjust <= ADJUST_MIN;
   const atMax = adjust >= ADJUST_MAX;
 
@@ -233,7 +231,8 @@ export const RollAffordance = ({
                   variant="ghost"
                   size="sm"
                   icon="dice"
-                  className={cn('roll-affordance__trigger', isActive && 'roll-affordance__stat-trigger--active')}
+                  className="roll-affordance__trigger"
+                  data-active={isActive || undefined}
                   onClick={() => handleStatClick(option)}
                   disabled={paying}
                   aria-label={`Roll ${optLabel}`.trim()}
@@ -253,7 +252,8 @@ export const RollAffordance = ({
             variant="ghost"
             size="sm"
             icon="dice"
-            className={triggerCx}
+            className="roll-affordance__trigger"
+            data-open={open || undefined}
             onClick={handleButton}
             disabled={paying}
             aria-label={open ? 'Re-roll' : `Roll ${label}`.trim()}
@@ -272,10 +272,8 @@ export const RollAffordance = ({
             <button
               key={m.value}
               type="button"
-              className={cn(
-                'roll-affordance__mode-button field-focus-visible',
-                chosen === m.value && 'roll-affordance__mode-button--active',
-              )}
+              className="roll-affordance__mode-button field-focus-visible"
+              data-active={chosen === m.value || undefined}
               aria-pressed={chosen === m.value}
               aria-label={m.value === 'normal' ? m.title : undefined}
               title={m.title}
@@ -326,11 +324,9 @@ export const RollAffordance = ({
             {result.dice.map((face, i) => (
               <span
                 key={`die-${i}-${face}`}
-                className={cn(
-                  'roll-affordance__die',
-                  tumbling && 'roll-affordance__die--tumbling',
-                  !tumbling && result.dropped === i && 'roll-affordance__die--dropped',
-                )}
+                className="roll-affordance__die"
+                data-tumbling={tumbling || undefined}
+                data-dropped={(!tumbling && result.dropped === i) || undefined}
               >
                 {face}
               </span>
@@ -338,7 +334,9 @@ export const RollAffordance = ({
             <Text as="span" size="xs" color="muted" className="roll-affordance__mod-text">
               {modText(result)}
             </Text>
-            <span className={cn('roll-affordance__total', !tumbling && 'roll-affordance__total--settled')}>= {result.total}</span>
+            <span className="roll-affordance__total" data-settled={!tumbling || undefined}>
+              = {result.total}
+            </span>
           </div>
           {burn?.available && !burned && !tumbling && (
             <Button variant="ghost" size="sm" onClick={handleBurn} disabled={paying}>

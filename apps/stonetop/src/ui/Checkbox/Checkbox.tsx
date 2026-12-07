@@ -11,17 +11,22 @@ interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'typ
 
 export const Checkbox = ({ label, className, variant = 'default', weight = 1, ...props }: CheckboxProps) => {
   const id = useId();
-  const cx = cn('checkbox-label', variant === 'provision' && 'checkbox-label-provision', className);
+  const cx = cn('checkbox-label', className);
   const iconName = props.checked ? 'filled-provisions' : 'empty-provisions';
-  const iconCx = cn('checkbox-provision-icon', props.checked && 'checkbox-provision-icon--checked');
 
   return (
-    <label htmlFor={id} className={cx}>
+    <label htmlFor={id} className={cx} data-variant={variant === 'provision' ? variant : undefined}>
       <input id={id} type="checkbox" className="checkbox-input field-sr-only" {...props} />
       {variant === 'provision' ? (
         <span className="checkbox-provision-icons">
           {Array.from({ length: weight }, (_, i) => (
-            <Icon key={`provision-icon-${props.checked ? 'filled' : 'empty'}-${i}`} name={iconName} size="small" className={iconCx} />
+            <Icon
+              key={`provision-icon-${props.checked ? 'filled' : 'empty'}-${i}`}
+              name={iconName}
+              size="small"
+              className="checkbox-provision-icon"
+              data-checked={props.checked || undefined}
+            />
           ))}
         </span>
       ) : (

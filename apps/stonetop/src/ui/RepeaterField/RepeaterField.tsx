@@ -90,13 +90,10 @@ const Row = memo(
     );
     const handleRemove = useCallback(() => onRemove(item.id), [item.id, onRemove]);
 
-    const provisionWrapCx = cn('repeater-field-provision-wrap', weight === 2 && 'repeater-field-provision-wrap__double');
-    const provisionIconCx = cn('repeater-field-provision-icon', checked && 'repeater-field-provision-icon--checked');
-
     return (
       <li className="repeater-field-item">
         {hasCheckbox ? (
-          <span className={provisionWrapCx}>
+          <span className="repeater-field-provision-wrap">
             <input
               type="checkbox"
               id={checkId}
@@ -107,7 +104,7 @@ const Row = memo(
             />
             <label htmlFor={checkId} className="repeater-field-provision-label" aria-hidden="true">
               {Array.from({ length: weight }, (_, i) => (
-                <span key={`provision-icon-${item.id}-${i}`} className={provisionIconCx}>
+                <span key={`provision-icon-${item.id}-${i}`} className="repeater-field-provision-icon" data-checked={checked || undefined}>
                   <Icon name={checked ? 'filled-provisions' : 'empty-provisions'} size="small" />
                 </span>
               ))}

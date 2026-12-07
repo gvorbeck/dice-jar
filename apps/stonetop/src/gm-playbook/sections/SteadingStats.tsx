@@ -1,5 +1,4 @@
 import { useCallback, useId } from 'react';
-import { cn } from '@dice-jar/cn';
 import { Heading, Text, Checkbox, Button, Radio } from '@/ui';
 import { useOptimisticField } from '@/lib/useOptimisticField';
 import type { SteadingData, SteadingSize } from '@/model';
@@ -24,11 +23,6 @@ const StatStepper = ({ label, description, value, min = -1, max = 3, onChange }:
   const descId = useId();
   const handleDecrement = useCallback(() => onChange(Math.max(min, value - 1)), [onChange, min, value]);
   const handleIncrement = useCallback(() => onChange(Math.min(max, value + 1)), [onChange, max, value]);
-  const valueCx = cn(
-    'steading-stats-stat__value',
-    value > 0 && 'steading-stats-stat__value--positive',
-    value < 0 && 'steading-stats-stat__value--negative',
-  );
   return (
     <div className="steading-stats-stat">
       <div className="steading-stats-stat__top">
@@ -44,7 +38,9 @@ const StatStepper = ({ label, description, value, min = -1, max = 3, onChange }:
             disabled={value <= min}
             aria-label={`Decrease ${label}`}
           />
-          <span className={valueCx}>{value > 0 ? `+${value}` : value}</span>
+          <span className="steading-stats-stat__value" data-sign={value > 0 ? 'positive' : value < 0 ? 'negative' : undefined}>
+            {value > 0 ? `+${value}` : value}
+          </span>
           <Button
             variant="ghost"
             size="sm"

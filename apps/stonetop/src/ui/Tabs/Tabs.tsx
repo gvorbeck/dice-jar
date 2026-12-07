@@ -82,8 +82,7 @@ const TabButton = ({
     },
     [tabRefs, index],
   );
-  const cx = cn('tabs-tab field-focus-visible', isActive && 'tabs-active', onRemove && 'tabs-tab--has-remove');
-  const slotCx = cn('tabs-tab__slot', isActive && 'tabs-tab__slot--active');
+  const cx = cn('tabs-tab field-focus-visible');
 
   const handleClick = useCallback(() => onActivate(index), [onActivate, index]);
   const handleKeyDown = useCallback(
@@ -109,6 +108,8 @@ const TabButton = ({
       aria-selected={isActive}
       tabIndex={isActive ? 0 : -1}
       className={cx}
+      data-active={isActive || undefined}
+      data-has-remove={!!onRemove || undefined}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
     >
@@ -121,7 +122,7 @@ const TabButton = ({
   // role="tab" element (which is itself interactive) rather than a child, so the
   // tab never contains an interactive descendant.
   return (
-    <div className={slotCx}>
+    <div className="tabs-tab__slot" data-active={isActive || undefined}>
       {tab.badgeTooltip ? (
         <Tooltip text={tab.badgeTooltip} side="bottom">
           {tabEl}

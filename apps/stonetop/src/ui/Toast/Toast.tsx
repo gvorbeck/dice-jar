@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
 import { Group } from 'react-aria-components';
-import { cn } from '@dice-jar/cn';
 import { Button } from '@/ui';
 import { Icon } from '@/ui';
 import { Text } from '@/ui';
@@ -8,8 +7,6 @@ import type { ToastEntryProps } from '@dice-jar/browser';
 
 /** Stonetop's look for a toast; the timing, dedupe and announcements are @dice-jar/browser's ToastProvider. */
 export const ToastEntry = ({ item, onDismiss, onPause, onResume, onAction }: ToastEntryProps) => {
-  const cx = cn('toast', `toast--${item.variant}`, item.exiting && 'toast--exiting');
-  const iconCx = cn('toast__icon', `toast--${item.variant}`);
   const handleDismissItem = useCallback(() => onDismiss(item.id), [onDismiss, item.id]);
   const handleAction = useCallback(() => onAction(item.id), [onAction, item.id]);
   const handlePause = useCallback(() => onPause(item.id), [onPause, item.id]);
@@ -24,13 +21,15 @@ export const ToastEntry = ({ item, onDismiss, onPause, onResume, onAction }: Toa
   return (
     <Group
       aria-label={`${item.variant} notification`}
-      className={cx}
+      className="toast"
+      data-variant={item.variant}
+      data-exiting={item.exiting || undefined}
       onHoverStart={handlePause}
       onHoverEnd={handleResume}
       onFocus={handlePause}
       onBlur={handleResume}
     >
-      <Icon name={iconName} size="small" className={iconCx} />
+      <Icon name={iconName} size="small" className="toast__icon" data-variant={item.variant} />
       <Text as="span" size="xs" className="toast__body" role={isError ? 'alert' : undefined}>
         {item.message}
       </Text>

@@ -24,23 +24,20 @@ export const Text = ({
   children,
   ...props
 }: TextProps) => {
-  const cx = cn(
-    'text',
-    `text--${size}`,
-    `text--${color}`,
-    `text--${font}`,
-    weight === 'semibold' && 'text--semibold',
-    weight === 'bold' && 'text--bold',
-    italic && 'text--italic',
-    leading === 'tight' && 'text--leading-tight',
-    leading === 'normal' && 'text--leading-normal',
-    leading === 'loose' && 'text--leading-loose',
-    className,
-  );
+  const cx = cn('text', className);
 
   const content = typeof children === 'string' ? parseInlineMarkdown(children) : children;
   return (
-    <Tag className={cx} {...props}>
+    <Tag
+      className={cx}
+      data-size={size}
+      data-color={color}
+      data-font={font}
+      data-weight={weight === 'normal' ? undefined : weight}
+      data-italic={italic || undefined}
+      data-leading={leading}
+      {...props}
+    >
       {content}
     </Tag>
   );

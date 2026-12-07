@@ -1,5 +1,4 @@
 import { useState, useCallback, useId } from 'react';
-import { cn } from '@dice-jar/cn';
 import { useNavigate } from 'react-router-dom';
 import { useTitle } from '@dice-jar/browser';
 import { SITE_TITLE } from '@/lib/siteTitle';
@@ -86,21 +85,7 @@ export const Home = () => {
   const isCreateDisabled = creating || status === 'taken' || status === 'invalid' || status === 'checking';
   const showSlugPreview = status === 'available' || status === 'checking';
 
-  const hintCx = cn(
-    'home-id-hint',
-    status === 'available' && 'home-id-hint--available',
-    (status === 'taken' || status === 'invalid') && 'home-id-hint--taken',
-    status === 'checking' && 'home-id-hint--checking',
-  );
-
   const isJoinDisabled = joinStatus !== 'found';
-
-  const joinHintCx = cn(
-    'home-id-hint',
-    joinStatus === 'found' && 'home-id-hint--available',
-    (joinStatus === 'notfound' || joinStatus === 'error') && 'home-id-hint--taken',
-    joinStatus === 'checking' && 'home-id-hint--checking',
-  );
 
   useTitle(SITE_TITLE);
 
@@ -146,7 +131,12 @@ export const Home = () => {
                   {status !== 'idle' && (
                     <>
                       {showSlugPreview && <Text as="span" className="home-id-slug-preview">{`hearthfire.camp/game/**${slug}**`}</Text>}
-                      <Text as="span" size="xs" className={hintCx}>
+                      <Text
+                        as="span"
+                        size="xs"
+                        className="home-id-hint"
+                        data-status={status === 'available' || status === 'checking' ? status : 'taken'}
+                      >
                         {STATUS_MESSAGES[status]}
                       </Text>
                     </>
@@ -183,7 +173,12 @@ export const Home = () => {
                 />
                 <div id={joinHintId} aria-live="polite" aria-atomic="true">
                   {joinStatus !== 'idle' && (
-                    <Text as="span" size="xs" className={joinHintCx}>
+                    <Text
+                      as="span"
+                      size="xs"
+                      className="home-id-hint"
+                      data-status={joinStatus === 'found' ? 'available' : joinStatus === 'checking' ? 'checking' : 'taken'}
+                    >
                       {JOIN_STATUS_MESSAGES[joinStatus]}
                     </Text>
                   )}

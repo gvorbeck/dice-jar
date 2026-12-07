@@ -43,7 +43,7 @@ const DropdownInner = <T extends string>(
   { label, id, options, groups, value, onChange, placeholder = 'Select…', className, ...props }: DropdownProps<T>,
   ref: ForwardedRef<HTMLSelectElement>,
 ) => {
-  const selectCx = cn('dropdown-select field-focus-visible', !value && 'dropdown-placeholder', className);
+  const selectCx = cn('dropdown-select field-focus-visible', className);
 
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     onChange(e.target.value as T);
@@ -57,7 +57,15 @@ const DropdownInner = <T extends string>(
         </label>
       )}
       <div className="dropdown-select__wrapper">
-        <select ref={ref} id={id} className={selectCx} value={value} onChange={handleChange} {...props}>
+        <select
+          ref={ref}
+          id={id}
+          className={selectCx}
+          data-placeholder={!value || undefined}
+          value={value}
+          onChange={handleChange}
+          {...props}
+        >
           <option value="" disabled>
             {placeholder}
           </option>
