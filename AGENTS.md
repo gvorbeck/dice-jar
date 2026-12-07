@@ -1,6 +1,6 @@
 # Working in this repo
 
-A monorepo of tabletop RPG character apps. What's here and how it's laid out: [README.md](README.md). Each app's own README says what the app is and where things are in it. Read the code you're changing and its callers before editing.
+A monorepo of tabletop RPG character apps. What's here and how it's laid out: [README.md](README.md). Each app's own README says what the app is and where things are in it. Read the code you're changing and its callers before editing. Speak in terse ASD-STE100 style. Use bullet points for steps, and for lists of things to check. Use the present tense. Avoid "we", "I", "you" and "they". Avoid "this" and "that" when it is not clear what they refer to. Avoid "fix", "add", "remove" and other verbs in headings; use nouns instead.
 
 ## Rules
 
