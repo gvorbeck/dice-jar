@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type Ref } from 'react';
 import { Button, Heading } from 'react-aria-components';
 import { Modal } from '@dice-jar/browser';
 import { roll } from '@dice-jar/dice';
-import { cn } from '@dice-jar/cn';
 import type { RollDoc } from '@/lib/games';
 import { MAX_ITEMS, MAX_SILVER, className, type Character } from '@/model/character';
 import {
@@ -38,6 +37,9 @@ import { Inventory } from './Inventory';
 import { Roller, type OnRoll } from './Roller';
 
 /** A roll as the sheet shows it: the big number, and a crit or fumble on an attack or defence (p. 31). */
+/** The value a roll's colour is keyed on: only a test has one. */
+const resultOf = (success?: boolean) => (success === true ? 'success' : success === false ? 'failure' : undefined);
+
 interface Rolled {
   label: string;
   detail: string;
@@ -53,13 +55,10 @@ type Act = (r: Rolled) => void;
 const LastRoll = ({ last, box }: { last: Rolled | null; box?: Ref<HTMLDivElement> }) => (
   <div
     ref={box}
-    className={cn(
-      'last-roll',
-      last?.success === true && 'last-roll--success',
-      last?.success === false && 'last-roll--failure',
-      last?.crit && 'last-roll--crit',
-      last?.fumble && 'last-roll--fumble',
-    )}
+    className="last-roll"
+    data-result={resultOf(last?.success)}
+    data-crit={last?.crit || undefined}
+    data-fumble={last?.fumble || undefined}
   >
     <span className="last-roll__num" aria-hidden>
       {last ? last.total : '?'}
@@ -93,15 +92,7 @@ function useOnScreen<T extends Element>() {
 
 /** The last roll pinned to the bottom edge while the roll panel is scrolled away, so a test or attack made further down shows its result. Hidden from screen readers: the panel already announced it. */
 const RollBar = ({ last }: { last: Rolled }) => (
-  <div
-    className={cn(
-      'roll-bar',
-      last.success === true && 'roll-bar--success',
-      last.success === false && 'roll-bar--failure',
-      (last.crit || last.fumble) && 'roll-bar--loud',
-    )}
-    aria-hidden
-  >
+  <div className="roll-bar" data-result={resultOf(last.success)} data-loud={last.crit || last.fumble || undefined} aria-hidden>
     <span className="roll-bar__num">{last.total}</span>
     <span className="roll-bar__text">
       <b>
@@ -141,7 +132,7 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
   const hearts = Math.min(c.hpMax, 30);
   const left = Math.round((Math.max(0, c.hp) * hearts) / Math.max(1, c.hpMax));
   return (
-    <div className={cn('hp vitals', broken && 'hp--broken')}>
+    <div className="hp vitals" data-broken={broken || undefined}>
       {(broken || dead) && <span className="hp__state redact redact--signal">{dead ? 'Dead' : 'Broken'}</span>}
       <div className="vitals__row">
         <span className="vitals__key micro-label" aria-hidden>
@@ -164,7 +155,7 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
           </div>
           <div className="hearts" aria-hidden>
             {Array.from({ length: hearts }, (_, i) => (
-              <svg key={i} className={cn('heart', i >= left && 'heart--lost')} viewBox="0 0 7 6" shapeRendering="crispEdges">
+              <svg key={i} className="heart" data-lost={i >= left || undefined} viewBox="0 0 7 6" shapeRendering="crispEdges">
                 <path d={i >= left ? HEART_EMPTY : HEART} />
               </svg>
             ))}
@@ -183,7 +174,7 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
         </span>
         <div className="vitals__val">
           <Amount label="Damage" value={damage} max={999} onChange={setDamage} />
-          <button className="btn btn--signal btn--sm" disabled={damage < 1 || dead}>
+          <button className="btn" data-variant="signal" data-size="sm" disabled={damage < 1 || dead}>
             {dead ? 'Already dead' : 'Take damage'}
           </button>
           {armored && (

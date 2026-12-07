@@ -34,7 +34,7 @@ export const SectionTitle = ({ index, id, kicker, children }: { index?: string; 
 
 /** A condition, always with its word so color never carries it alone. */
 export const Tag = ({ children, variant, glyph }: { children: string; variant: 'signal' | 'gore'; glyph: string }) => (
-  <span className={`tag tag--${variant}`}>
+  <span className="tag" data-variant={variant}>
     <span className="tag__glyph" aria-hidden>
       {glyph}
     </span>
@@ -47,7 +47,7 @@ export const Outcome = ({ text }: { text: string }) => (
   <>
     {text.split(/\b(success|failure)\b/).map((part, i) =>
       i % 2 ? (
-        <span key={i} className={`outcome outcome--${part}`}>
+        <span key={i} className="outcome" data-outcome={part}>
           {part}
         </span>
       ) : (
@@ -73,7 +73,7 @@ export function CopyButton({ text, label }: { text: () => string; label: string 
   const [copied, copy] = useCopy();
   return (
     <>
-      <button className="btn btn--ghost btn--sm" onClick={() => copy(text())}>
+      <button className="btn" data-variant="ghost" data-size="sm" onClick={() => copy(text())}>
         {copyLabel(copied, label)}
       </button>
       <span className="sr-only" role="status">

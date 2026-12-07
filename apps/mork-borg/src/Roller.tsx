@@ -77,7 +77,9 @@ export function Roller({
           <span className="micro-label">Dice</span>
           <input value={dice} onChange={(e) => setDice(e.target.value)} autoComplete="off" spellCheck={false} />
         </label>
-        <button className="btn btn--ghost">Roll dice</button>
+        <button className="btn" data-variant="ghost">
+          Roll dice
+        </button>
       </form>
       <Alert>{bad}</Alert>
     </div>

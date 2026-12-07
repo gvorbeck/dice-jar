@@ -63,7 +63,7 @@ export function Inventory({
             if (held) slot++;
             const dice = weaponDice(it);
             return (
-              <tr key={i} className={held && slot > cap ? 'inventory__over' : undefined}>
+              <tr key={i} data-over={held && slot > cap ? true : undefined}>
                 <td className="inventory__slot">{held ? slot : <span className="sr-only">{space ? 'container' : 'not carried'}</span>}</td>
                 <td>
                   {it.name}
@@ -114,7 +114,7 @@ export function Inventory({
       >
         <Text label="New item" value={name} onChange={setName} />
         <Text label="Note" value={note} onChange={setNote} />
-        <button className="btn btn--ghost btn--sm" disabled={!name.trim() || full}>
+        <button className="btn" data-variant="ghost" data-size="sm" disabled={!name.trim() || full}>
           {full ? 'No more room' : name.trim() ? 'Add item' : 'Name an item'}
         </button>
       </form>

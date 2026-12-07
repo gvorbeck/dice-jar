@@ -67,7 +67,7 @@ export default function Game() {
           <button className="btn" onClick={() => run(() => createGame(gameId))} disabled={busy || !valid}>
             Create game {gameId}
           </button>
-          <Link className="btn btn--ghost" to="/">
+          <Link className="btn" data-variant="ghost" to="/">
             Back
           </Link>
         </div>
@@ -96,7 +96,7 @@ export default function Game() {
               {list.map((c) => {
                 const status = !c.hpMax ? 'unfinished' : c.hp < 0 ? 'dead' : c.hp === 0 ? 'broken' : 'alive';
                 return (
-                  <li key={c.id} className={`card card--${status}`}>
+                  <li key={c.id} className="card" data-status={status}>
                     <div className="card__head grain">
                       <Link className="card__name" to={characterUrl(gameId, c.id)}>
                         {c.name || 'Unnamed'}
@@ -120,7 +120,9 @@ export default function Game() {
                         )}
                       </div>
                       <button
-                        className="btn btn--ghost btn--sm"
+                        className="btn"
+                        data-variant="ghost"
+                        data-size="sm"
                         onClick={() =>
                           run(async () => {
                             await import('@/ui');

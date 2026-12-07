@@ -1,7 +1,6 @@
 import { Button, Checkbox, Heading, Input, Label, NumberField, Radio, RadioGroup, TextArea, TextField } from 'react-aria-components';
 import { useId, type ReactNode } from 'react';
 import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
-import { cn } from '@dice-jar/cn';
 import { Modal } from '@dice-jar/browser';
 
 // The design system's components (Button, TextField, ClassTile...) rebuilt on react-aria, styled by the classes in corpseroll.css.
@@ -26,7 +25,9 @@ export const Btn = ({
   label?: string;
 }) => (
   <Button
-    className={cn('btn', variant !== 'slab' && `btn--${variant}`, small && 'btn--sm')}
+    className="btn"
+    data-variant={variant}
+    data-size={small ? 'sm' : undefined}
     onPress={onPress}
     isDisabled={disabled}
     {...(label && { 'aria-label': label })}
