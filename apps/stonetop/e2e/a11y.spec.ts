@@ -4,6 +4,7 @@ import { expectAccessible, expectDiceJarCredit, expectSkipLink } from '@dice-jar
 import { addCharacter, createGame } from './helpers';
 
 test('every page has no accessibility violations', async ({ page }) => {
+  test.slow(); // eight axe scans in one test overrun the 30 s default on a CI runner
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Create Game' })).toBeVisible();
   await expectAccessible(page);
