@@ -234,8 +234,8 @@ export default function Game() {
                     <span className="dim">{[a.codename && a.name, a.profession].filter(Boolean).join(' · ') || 'Not started'}</span>
                     {a.vitals ? (
                       <span>
-                        <span className={lowHp(a.vitals.hp) ? 'warn' : undefined}>HP {a.vitals.hp}</span> ·{' '}
-                        <span className={wpNote(a.vitals.wp) ? 'warn' : undefined}>
+                        <span data-warn={lowHp(a.vitals.hp) || undefined}>HP {a.vitals.hp}</span> ·{' '}
+                        <span data-warn={wpNote(a.vitals.wp) ? true : undefined}>
                           WP {a.vitals.wp}
                           {wpNote(a.vitals.wp) && ` (${wpNote(a.vitals.wp)})`}
                         </span>{' '}

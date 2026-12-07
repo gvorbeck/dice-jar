@@ -1,7 +1,12 @@
 // Kept apart from rules/index.ts so the game page can colour its roll log without loading the whole rules module.
 export const isSuccess = (o: string) => o === 'success' || o === 'critical success';
-/** Colour class for a result, with `strong` (underline) on the two extremes so they don't rely on colour alone. */
-export const outcomeClass = (o: string) => (isSuccess(o) ? 'ok' : 'warn') + (o === 'critical success' || o === 'fumble' ? ' strong' : '');
+/** The attribute that colours a good or bad state: `data-ok` or `data-warn`. */
+export const okWarn = (good: boolean) => (good ? { 'data-ok': true } : { 'data-warn': true });
+/** Colour attributes for a result, with `data-strong` (underline) on the two extremes so they don't rely on colour alone. */
+export const outcomeAttrs = (o: string) => ({
+  ...okWarn(isSuccess(o)),
+  ...(o === 'critical success' || o === 'fumble' ? { 'data-strong': true } : {}),
+});
 /** "Firearms 45% (−20)": a test as the roll log, the live sheet and Discord show it. */
 export const testText = (label: string, chance: number, pen: number) => `${label} ${chance}%${pen ? ` (−${pen})` : ''}`;
 /** At least two digits ("07", "100"): d% results as printed, and Handler box numbers lining up in monospace. */

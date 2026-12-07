@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useUndoToast } from '@dice-jar/browser';
 import { PROFESSIONS, GROUP_LABEL, POSTINGS, type Group } from '@/rules/data/professions';
 import { PACKAGES } from '@/rules/data/creation';
+import { okWarn } from '@/rules/outcome';
 import {
   BONUS_PICKS,
   BONUS_POINTS,
@@ -163,7 +164,7 @@ export function ProfessionStep({ c, up }: StepProps) {
                   ))}
                 </Select>
                 <span className="dim">
-                  {budget} points · <span className={left === 0 ? 'ok' : 'warn'}>{left} left</span> · max {CUSTOM_MAX_RATING}% each
+                  {budget} points · <span {...okWarn(left === 0)}>{left} left</span> · max {CUSTOM_MAX_RATING}% each
                 </span>
               </div>
               {c.custom.skills.map((k, i) => (
@@ -207,7 +208,7 @@ export function ProfessionStep({ c, up }: StepProps) {
                 <>
                   <h3>
                     Choose {kit.n}{' '}
-                    <span className={c.picks.length === kit.n ? 'ok' : 'warn'}>
+                    <span {...okWarn(c.picks.length === kit.n)}>
                       ({c.picks.length}/{kit.n})
                     </span>
                   </h3>

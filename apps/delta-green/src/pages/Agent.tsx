@@ -31,7 +31,7 @@ export default function Agent() {
   if (s.error || !s.data) {
     return (
       <Notice title={s.error ? 'CANNOT OPEN AGENT' : 'NO SUCH AGENT'}>
-        <p className={s.error ? 'warn' : undefined}>
+        <p data-warn={s.error ? true : undefined}>
           {s.error instanceof DamagedSheet
             ? "This agent's saved data is damaged and can't be opened."
             : s.error
