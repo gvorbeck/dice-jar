@@ -247,7 +247,7 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
               <span className="dim rollbar__hint">Tap a stat, Luck or skill name to roll d% against it (at or below passes).</span>
             ) : (
               rolls.map((r, i) => (
-                <span key={r.id} className={i === 0 ? 'rollbar__latest' : 'dim'}>
+                <span key={r.id} data-latest={i === 0 || undefined} data-dim={i !== 0 || undefined}>
                   <RollLine r={r} />
                 </span>
               ))
@@ -311,7 +311,7 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
               )}
             </div>
             {fumble && (
-              <div className="alerts noprint">
+              <div className="alerts noprint" data-active>
                 <p>Fumble on {fumble.label} (p. 44). The Handler picks a cost:</p>
                 <div className="row row--even">
                   <Btn onPress={strain}>Strain: −1D6 HP</Btn>
@@ -328,7 +328,7 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
                 </p>
               </div>
             )}
-            <div className={alerts.length ? 'alerts noprint' : 'noprint'}>
+            <div className="alerts noprint" data-active={alerts.length > 0 || undefined}>
               <div role="status">
                 {alerts.map((a, i) => (
                   <p key={i}>{a}</p>

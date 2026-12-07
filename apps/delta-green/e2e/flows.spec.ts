@@ -279,7 +279,7 @@ test("Luck is pure chance: the sheet's penalty does not touch it", async ({ page
   await createAgent(page);
   await page.getByRole('button', { name: 'Increase Penalty %' }).click();
   await page.getByRole('button', { name: 'Luck', exact: true }).click();
-  await expect(page.locator('.rollbar .rollbar__latest')).toContainText('Luck 50%:');
+  await expect(page.locator('.rollbar [data-latest]')).toContainText('Luck 50%:');
 });
 
 test('undo drops a half-resolved SAN loss but keeps the typed loss', async ({ page }) => {
@@ -362,17 +362,29 @@ test('an unfinished agent is listed redacted and cannot open the live sheet, and
   await expect(page.locator('ul.agents .redact')).toHaveText('Unnamed agent');
 });
 
+test('open steps and the SAN loss alert are marked with attributes', async ({ page }) => {
+  await startAgent(page);
+  await expect(page.locator('.steps__flag[data-warn]')).not.toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Ada Rourke');
+  await page.getByRole('button', { name: 'Next >' }).click();
+  await expect(page.getByText('All steps complete')).toHaveAttribute('data-ok', 'true');
+  await page.getByRole('button', { name: 'Live Sheet' }).click();
+  await expect(page.locator('.alerts[data-active]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Roll SAN loss' }).click();
+  await expect(page.locator('.alerts[data-active]')).toBeVisible();
+});
+
 test('HP turns red at 2 or fewer, SAN only at the Breaking Point, and each roll replaces the latest one', async ({ page }) => {
   await createAgent(page);
   const san = page.getByRole('group', { name: 'SAN', exact: true }).locator('output');
-  await expect(san).not.toHaveClass(/warn/);
+  await expect(san).not.toHaveAttribute('data-warn');
   for (let i = 0; i < 11; i++) await page.getByRole('button', { name: 'Decrease HP' }).click(); // 13 -> 2
-  await expect(hp(page)).toHaveClass(/warn/);
+  await expect(hp(page)).toHaveAttribute('data-warn', 'true');
   await page.getByRole('button', { name: 'Increase HP' }).click();
-  await expect(hp(page)).not.toHaveClass(/warn/);
+  await expect(hp(page)).not.toHaveAttribute('data-warn');
   await page.getByRole('button', { name: 'Luck', exact: true }).click();
   await page.getByRole('button', { name: 'Luck', exact: true }).click();
-  await expect(page.locator('.rollbar .rollbar__latest')).toHaveCount(1);
+  await expect(page.locator('.rollbar [data-latest]')).toHaveCount(1);
   await expect(page.locator('.rollbar > span')).toHaveCount(2);
 });
 

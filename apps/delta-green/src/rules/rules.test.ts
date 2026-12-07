@@ -21,7 +21,7 @@ import {
   validate,
 } from './index';
 import { asciiSheet } from '@/model/sheet';
-import { asLoss, bpNote, diceDetail, diceLabel, hpNote, hurtNote, outcomeClass, wpNote } from './outcome';
+import { asLoss, bpNote, diceDetail, diceLabel, hpNote, hurtNote, okWarn, outcomeAttrs, wpNote } from './outcome';
 import { PROFESSIONS } from './data/professions';
 import { PACKAGES } from './data/creation';
 
@@ -445,7 +445,13 @@ it('flags HP and SAN the Handler should watch (pp. 55, 68)', () => {
 });
 
 it('colours roll results, underlining the extremes so colour is not the only cue', () => {
-  expect(['critical success', 'success', 'failure', 'fumble'].map(outcomeClass)).toEqual(['ok strong', 'ok', 'warn', 'warn strong']);
+  expect(['critical success', 'success', 'failure', 'fumble'].map(outcomeAttrs)).toEqual([
+    { 'data-ok': true, 'data-strong': true },
+    { 'data-ok': true },
+    { 'data-warn': true },
+    { 'data-warn': true, 'data-strong': true },
+  ]);
+  expect([okWarn(true), okWarn(false)]).toEqual([{ 'data-ok': true }, { 'data-warn': true }]);
 });
 
 describe('rollExpression', () => {

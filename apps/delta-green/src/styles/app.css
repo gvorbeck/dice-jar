@@ -91,13 +91,16 @@ h3::after {
 .rule::before {
   content: '================================================================================================================';
 }
-.dim {
+.dim,
+[data-dim] {
   color: var(--dim);
 }
-.warn {
+.warn,
+[data-warn] {
   color: var(--warn);
 }
-.ok {
+.ok,
+[data-ok] {
   color: var(--ok);
 }
 
@@ -172,7 +175,7 @@ button.skillname__mark,
   flex-wrap: nowrap;
   margin-bottom: 0.5rem;
 }
-.counter.counter--noted {
+.counter[data-noted] {
   flex-wrap: wrap;
 }
 .counter .counter__note {
@@ -230,7 +233,7 @@ html {
   border: var(--border) solid var(--line);
   background: var(--panel);
 }
-.rollbar .rollbar__latest::before {
+.rollbar [data-latest]::before {
   content: '> ';
   content: '> ' / '';
 }
@@ -243,18 +246,18 @@ html {
   overflow: hidden;
   text-overflow: ellipsis;
 } /* one line always, so the bar keeps the height html's scroll-padding assumes; older rolls run off the right edge */
-.rollbar .rollbar__latest {
+.rollbar [data-latest] {
   padding: 0 0.5ch;
 }
-.rollbar .rollbar__latest b {
+.rollbar [data-latest] b {
   font-size: 1.5rem;
   line-height: 1;
   color: var(--accent);
 }
-.rollbar .rollbar__latest .strong {
+.rollbar [data-latest] [data-strong] {
   display: inline-block;
 } /* so the burst below can move it */
-.strong {
+[data-strong] {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 } /* critical successes and fumbles stand out beyond color */
@@ -786,12 +789,12 @@ th.num {
 .grid.grid--wide {
   grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
 }
-.alerts {
+.alerts[data-active] {
   border: var(--border) solid var(--warn);
   padding: 0.5rem var(--gap);
   margin: 0.5rem 0;
 }
-.alerts p {
+.alerts[data-active] p {
   margin: 0.25rem 0;
 }
 /* Live sheet: the play-time controls need air between groups, especially on a phone. */
@@ -803,7 +806,7 @@ th.num {
   margin-bottom: 0.75rem;
 }
 /* Bonds: player-written name and note on their own lines, so their length never stretches the stepper. */
-.live .win :is(.counter.counter--noted, .live-bonds .counter) {
+.live .win :is(.counter[data-noted], .live-bonds .counter) {
   row-gap: 0.25rem;
 } /* label/note lines sit snug against their stepper, beating .live .win .row's gap */
 .live-bonds .counter {
@@ -833,14 +836,14 @@ th.num {
   min-width: 0;
   width: auto;
 }
-.live .win .alerts {
+.live .win .alerts[data-active] {
   margin: 1rem 0;
   padding: 0.75rem var(--gap);
 }
-.live .win .alerts p {
+.live .win .alerts[data-active] p {
   margin: 0.5rem 0;
 }
-.live .win .alerts .row {
+.live .win .alerts[data-active] .row {
   margin-bottom: 0;
 }
 .lost {
@@ -947,7 +950,7 @@ th.num {
 } /* qualifier on its own line; the button shrinks to the wider line so the marker stays beside the text */
 
 /* Landing, game and notice pages */
-.page {
+.page:not([data-wide]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* wide content (the roll log) scrolls in its box instead of widening the page */
   gap: var(--gap);
@@ -957,7 +960,7 @@ th.num {
   max-width: var(--page-w);
   margin: 0 auto;
 }
-.page a {
+.page:not([data-wide]) a {
   color: inherit;
 }
 a.btn {
@@ -974,7 +977,7 @@ a.btn {
   flex: 1 1 16ch;
   width: auto;
 }
-.page .row {
+.page:not([data-wide]) .row {
   margin: 0.75rem 0;
 }
 .agents {
@@ -1082,7 +1085,7 @@ a.btn {
   pointer-events: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .toast--exiting {
+  .toast[data-exiting] {
     animation: toast-out 0.2s ease-in forwards; /* the provider removes the toast after 200ms */
   }
 }
@@ -1145,7 +1148,7 @@ a.btn {
   flex: 1;
   min-width: 0;
 }
-.combo.combo--inline {
+.combo[data-inline] {
   flex: none;
   width: 12rem;
   margin-left: 0.5rem;
@@ -1208,12 +1211,12 @@ code.link {
   .live .win > header :is(h2, h3) {
     animation: none;
   } /* keep live-play headings steady */
-  /* A new roll remounts .rollbar__latest, so these replay: the result flashes inverted, and a critical or fumble tears like the title. */
-  .rollbar .rollbar__latest,
-  .rollbar .rollbar__latest * {
+  /* A new roll remounts the latest roll, so these replay: the result flashes inverted, and a critical or fumble tears like the title. */
+  .rollbar [data-latest],
+  .rollbar [data-latest] * {
     animation: rolled 0.5s steps(1);
   }
-  .rollbar .rollbar__latest .strong {
+  .rollbar [data-latest] [data-strong] {
     animation:
       rolled 0.5s steps(1),
       burst 0.3s steps(1) 3;

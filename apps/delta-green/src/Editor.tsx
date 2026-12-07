@@ -5,6 +5,7 @@ import { store } from '@dice-jar/browser';
 import { gameUrl } from './lib/paths';
 import { Alert, useJsonPicker } from './ui/bits';
 import { blocking, clamp, plural, type validate } from './rules';
+import { okWarn } from './rules/outcome';
 import { Btn, ConfirmDialog, Win, type Up } from './ui';
 import { Page } from './pages/Page';
 import { StatsStep } from './steps/StatsStep';
@@ -105,7 +106,7 @@ export function Editor({ agentId, c, issues, setC, gameId, failed, onLive }: Edi
       status={
         <>
           <span>Agent: {name}</span>
-          <span className={open ? 'warn' : 'ok'}>{open ? plural(open, 'open item') : 'All steps complete'}</span>
+          <span {...okWarn(!open)}>{open ? plural(open, 'open item') : 'All steps complete'}</span>
           {failed ? <Alert inline>{failed}</Alert> : <span className="dim">Autosaved to game {gameId} · Source: Agent's Handbook</span>}
           <span className="cursor" aria-hidden />
         </>
@@ -127,7 +128,7 @@ export function Editor({ agentId, c, issues, setC, gameId, failed, onLive }: Edi
                   <button aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)}>
                     <span className="steps__number">{i + 1}.</span>
                     <span>{s.title}</span>
-                    <span className={`steps__flag ${bad ? 'warn' : 'ok'}`}>
+                    <span className="steps__flag" {...okWarn(!bad)}>
                       {s.id === 'review' ? '' : bad ? '!' : '✓'}
                       {s.id !== 'review' && <span className="sr-only">{bad ? ' has open items' : ' complete'}</span>}
                     </span>

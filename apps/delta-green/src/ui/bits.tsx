@@ -1,6 +1,6 @@
 import { useId, useRef, type ReactNode } from 'react';
 import { copyLabel, copyNote, useCopy } from '@dice-jar/browser';
-import { outcomeClass } from '@/rules/outcome';
+import { outcomeAttrs } from '@/rules/outcome';
 import { cn } from '@dice-jar/cn';
 
 // Small shared pieces with no react-aria, so the landing and game pages can use them without the form-control chunk.
@@ -27,7 +27,7 @@ export const Hint = ({ children, className }: { children: ReactNode; className?:
 );
 
 /** A d% result in its colour: SUCCESS, FUMBLE… */
-export const OutcomeText = ({ o }: { o: string }) => <span className={outcomeClass(o)}>{o.toUpperCase()}</span>;
+export const OutcomeText = ({ o }: { o: string }) => <span {...outcomeAttrs(o)}>{o.toUpperCase()}</span>;
 
 /** `quiet` for a placeholder inside a page that already announced its own loading; a page's own gets redacted lines under it. */
 export const Loading = ({ what, className = 'dim', quiet }: { what?: string; className?: string; quiet?: boolean }) => (

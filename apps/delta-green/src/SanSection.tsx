@@ -98,7 +98,7 @@ export function SanSection({ c, l, set, setL, act, say, test, onRollSan, undone 
       <Hint className="noprint">
         Loss is success/failure, like 0/1D4. Extra victims go on the failure die: 1D6+2, capped at 6. Tap “SAN” above for a plain SAN test.
       </Hint>
-      <div className={pending ? 'alerts noprint' : 'noprint'}>
+      <div className="alerts noprint" data-active={pending ? true : undefined}>
         <div role="status">
           {pending && (
             <p>

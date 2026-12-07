@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { STATS, STAT_NAMES, STAT_SETS, POINT_BUY_TOTAL } from '@/rules/data/creation';
 import { featureOf, roll4d6dl, sum } from '@/rules';
+import { okWarn } from '@/rules/outcome';
 import { DerivedTable } from './DerivedTable';
 import { Btn, Choice, Num, Rule, RadioGroup, Label, type StepProps } from '@/ui';
 
@@ -80,7 +81,7 @@ export function StatsStep({ c, up }: StepProps) {
           {before ? 'Scores rolled. Undo roll is available.' : ''}
         </span>
         {c.statMethod === 'points' && (
-          <span className={total === POINT_BUY_TOTAL ? 'ok' : 'warn'}>
+          <span {...okWarn(total === POINT_BUY_TOTAL)}>
             Total {total} / {POINT_BUY_TOTAL}
           </span>
         )}

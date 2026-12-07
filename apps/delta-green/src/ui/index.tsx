@@ -129,7 +129,8 @@ export function Counter({
   return (
     // describedby: the note is announced with the group, since CSS may show it before the controls it follows in the DOM
     <div
-      className={note ? 'row counter counter--noted' : 'row counter'}
+      className="row counter"
+      data-noted={note ? true : undefined}
       role="group"
       aria-label={label}
       aria-describedby={note ? noteId : undefined}
@@ -146,7 +147,7 @@ export function Counter({
       <Btn label={`Decrease ${label}`} onPress={() => set(value - step)}>
         −
       </Btn>
-      <output className={warn ? 'warn' : undefined}>
+      <output data-warn={warn || undefined}>
         {value}
         {max !== undefined && ` / ${max}`}
       </output>
@@ -295,7 +296,8 @@ export const TypeInput = ({
       onInputChange={onChange}
       defaultItems={items}
       {...(complete && { defaultFilter: () => true })}
-      className={inline ? 'combo combo--inline' : 'combo'}
+      className="combo"
+      data-inline={inline || undefined}
     >
       <ClickInput />
       <Popover className="popover">
@@ -378,7 +380,7 @@ export function SkillTable({
       <tbody>
         {rows.map((s) => (
           <tr key={s.key}>
-            <td className={s.professional !== null ? '' : 'dim'}>
+            <td data-dim={s.professional === null || undefined}>
               <span className="skillname">
                 {onRoll ? (
                   <button className="rollable" onClick={() => onRoll(s.key, s.total)}>
