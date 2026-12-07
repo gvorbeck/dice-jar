@@ -215,6 +215,23 @@ test('the past is rolled, rerolled or written in, and what you carry follows it 
   await expect(page.getByText('Stench', { exact: true })).toBeVisible();
 });
 
+test('a test roll marks its result on the roll panel', async ({ page }) => {
+  await createCharacter(page);
+  await expect(page.locator('.last-roll')).not.toHaveAttribute('data-result');
+  await page.getByRole('button', { name: /Test.*Strength/ }).click();
+  await expect(page.locator('.last-roll[data-result]')).toBeVisible();
+});
+
+test('a character at 0 HP is marked broken on the sheet and in the game list', async ({ page }) => {
+  await createCharacter(page);
+  await expect(page.locator('.hp')).not.toHaveAttribute('data-broken');
+  while ((await counter(page, 'HP').textContent()) !== '0') await page.getByRole('button', { name: 'Decrease HP' }).click();
+  await expect(page.locator('.hp')).toHaveAttribute('data-broken', 'true');
+  await expect(page.locator('.heart[data-lost]')).not.toHaveCount(0);
+  await page.getByRole('link', { name: /Back to game/ }).click(); // in the app, so the save is not lost on the way
+  await expect(page.locator('.card[data-status="broken"]')).toBeVisible();
+});
+
 test('without food, rest heals nothing', async ({ page }) => {
   await createCharacter(page);
   while (Number(await counter(page, 'Days of food').textContent()) > 0)

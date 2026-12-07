@@ -1,8 +1,7 @@
-import { cn } from '@dice-jar/cn';
 import { ABILITIES, ABILITY_NAMES, pastAnswers, pastTables, signed, type Ability, type Scores } from '@/rules';
 import { classById } from '@/rules/data/classes';
 
-const mod = (n: number) => cn('ability__mod', n < 0 && 'ability__mod--neg', n === 6 && 'ability__mod--max');
+const mod = (n: number) => ({ className: 'ability__mod', 'data-negative': n < 0 || undefined, 'data-max': n === 6 || undefined });
 
 /** The four abilities as AbilityScore boxes; the modifier is the big number (p. 27). With `onTest`, each box rolls a test of its ability. */
 export const Abilities = ({
@@ -24,7 +23,7 @@ export const Abilities = ({
             <span className="ability__abbr">{a.toUpperCase()}</span>
             <span className="micro-label">{ABILITY_NAMES[a]}</span>
           </span>
-          <span className={mod(scores[a])}>{signed(scores[a])}</span>
+          <span {...mod(scores[a])}>{signed(scores[a])}</span>
           {drs && drs[a] !== 12 && <span className="ability__hint">tests at DR{drs[a]}</span>}
         </button>
       ))}
@@ -37,7 +36,7 @@ export const Abilities = ({
             <span className="ability__abbr">{a.toUpperCase()}</span>
             <span className="micro-label">{ABILITY_NAMES[a]}</span>
           </dt>
-          <dd className={mod(scores[a])}>{signed(scores[a])}</dd>
+          <dd {...mod(scores[a])}>{signed(scores[a])}</dd>
         </div>
       ))}
     </dl>

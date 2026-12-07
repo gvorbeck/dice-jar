@@ -47,7 +47,7 @@ export default function Home() {
             A new game gets an ID to share with your table. Anyone with the ID can see its characters and rolls, so it works like an
             unlisted link.
           </p>
-          <button className="btn btn--lg" onClick={generate} disabled={busy}>
+          <button className="btn" data-size="lg" onClick={generate} disabled={busy}>
             {busy ? 'Digging…' : 'Generate game'}
           </button>
           <Alert>{err}</Alert>

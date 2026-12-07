@@ -52,7 +52,8 @@ ul {
 .dim {
   color: var(--ink-muted);
 }
-.warn {
+.warn,
+[data-warn] {
   color: var(--signal-text);
   font-weight: 700;
 }
@@ -505,7 +506,7 @@ ul.roster {
 .card__hpnum {
   min-width: 0;
 }
-.card--unfinished .card__head {
+.card[data-status='unfinished'] .card__head {
   background: var(--ink-muted);
 }
 .log {
@@ -622,17 +623,17 @@ ul.roster {
   font-size: 40px;
   line-height: 1;
 }
-.roll-bar--success .roll-bar__num {
+.roll-bar[data-result='success'] .roll-bar__num {
   color: var(--slab);
 }
-.roll-bar--failure .roll-bar__num {
+.roll-bar[data-result='failure'] .roll-bar__num {
   color: var(--signal-text);
 }
-.roll-bar--loud {
+.roll-bar[data-loud] {
   background: var(--slab);
   color: var(--on-slab);
 }
-.roll-bar--loud :is(.roll-bar__num, .outcome) {
+.roll-bar[data-loud] :is(.roll-bar__num, .outcome) {
   color: inherit;
 }
 .roll-bar__text {
@@ -684,13 +685,13 @@ ul.roster {
   color: var(--ground);
   transform: rotate(var(--tilt-twitch));
 }
-.last-roll--crit {
+.last-roll[data-crit] {
   background: var(--slab);
   color: var(--on-slab);
   border-color: var(--slab);
   box-shadow: var(--misprint-deep);
 }
-.last-roll--fumble {
+.last-roll[data-fumble] {
   background: var(--signal);
   color: var(--on-signal);
   border-color: var(--signal);
@@ -737,7 +738,7 @@ ul.roster {
   height: 18px;
   fill: var(--signal);
 }
-.heart--lost {
+.heart[data-lost] {
   fill: var(--ink-ghost);
 }
 
@@ -918,13 +919,13 @@ ul.roster {
   border-bottom-width: var(--stroke-bar);
 }
 .vitals .step,
-.vitals .btn--sm {
+.vitals :where(.btn)[data-size='sm'] {
   height: var(--control);
 }
 .vitals .step {
   width: var(--control);
 }
-.vitals .btn--sm {
+.vitals :where(.btn)[data-size='sm'] {
   padding-block: 0;
 }
 .vitals .choice {
@@ -953,16 +954,16 @@ ul.roster {
 .outcome {
   font-weight: 700;
 }
-.outcome--success,
-.last-roll--success .last-roll__num {
+.outcome[data-outcome='success'],
+.last-roll[data-result='success'] .last-roll__num {
   color: var(--slab);
 }
-.outcome--failure,
-.last-roll--failure .last-roll__num {
+.outcome[data-outcome='failure'],
+.last-roll[data-result='failure'] .last-roll__num {
   color: var(--signal-text);
 }
-.last-roll--crit :is(.outcome, .last-roll__num),
-.last-roll--fumble :is(.outcome, .last-roll__num) {
+.last-roll[data-crit] :is(.outcome, .last-roll__num),
+.last-roll[data-fumble] :is(.outcome, .last-roll__num) {
   color: inherit;
 }
 
@@ -1002,7 +1003,7 @@ ul.roster {
   pointer-events: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .toast--exiting {
+  .toast[data-exiting] {
     animation: toast-out 0.2s ease-in forwards;
   }
 }
