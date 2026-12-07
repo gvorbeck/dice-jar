@@ -41,7 +41,7 @@ const ratio = (a: number[], b: number[]) => {
 
 test('the Delta Green card keeps AA contrast over its scan lines', async ({ page }) => {
   await page.goto('/');
-  const { panel, fg, mix, texts } = await page.locator('.card.dg').evaluate((card) => ({
+  const { panel, fg, mix, texts } = await page.locator(".card[data-look='dg']").evaluate((card) => ({
     panel: getComputedStyle(card).backgroundColor,
     fg: getComputedStyle(card).color,
     mix: parseFloat(getComputedStyle(card).getPropertyValue('--dg-scan-mix')) / 100,
@@ -59,7 +59,7 @@ test('the Delta Green card keeps AA contrast over its scan lines', async ({ page
 // The title is transparent text over its gradient; every stop must reach 3:1 (large text) on the paper.
 test('the Glyph Quest title keeps AA contrast across its gradient', async ({ page }) => {
   await page.goto('/');
-  const card = page.locator('.card.gq');
+  const card = page.locator(".card[data-look='gq']");
   const paper = await card.evaluate((el) => getComputedStyle(el).backgroundColor);
   const gradient = await card.locator('h3').evaluate((el) => getComputedStyle(el).backgroundImage);
   const stops = gradient.match(/rgba?\([^)]*\)/g) ?? [];
@@ -87,7 +87,7 @@ test('the cards in a row line up their address labels at the bottom', async ({ p
 test('clicking a card anywhere, its address label included, follows its link', async ({ page }) => {
   await page.goto('/');
   const hits: (string | undefined)[][] = [];
-  for (const card of await page.locator('.card:not(.soon)').all()) {
+  for (const card of await page.locator(".card:not([data-look='soon'])").all()) {
     await card.scrollIntoViewIfNeeded();
     const meta = (await card.locator('.card-meta').boundingBox())!;
     await page.mouse.move(meta.x + meta.width / 2, meta.y + meta.height / 2); // not hover(): it waits for the overlay to let it through
