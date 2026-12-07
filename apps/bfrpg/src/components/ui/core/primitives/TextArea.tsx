@@ -109,14 +109,7 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
 
     const showClear = showClearButton && inputValue && inputValue.length > 0 && !disabled;
 
-    const textAreaClasses = cn(
-      'text-area',
-      `text-area--${size}`,
-      `text-area--resize-${resize}`,
-      error && 'text-area--error',
-      showClear && 'text-area--clearable',
-      className,
-    );
+    const textAreaClasses = cn('text-area', className);
 
     const effectiveAriaLabel = ariaLabel || label;
 
@@ -149,6 +142,10 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
             aria-describedby={ariaDescribedBy}
             aria-invalid={error || (maxLength !== undefined && inputValue.length > maxLength)}
             className={textAreaClasses}
+            data-size={size}
+            data-resize={resize}
+            data-error={!!error || undefined}
+            data-clearable={!!showClear || undefined}
             {...props}
           />
 

@@ -27,11 +27,11 @@
     cursor: not-allowed;
     background: color-mix(in oklab, var(--zinc-900) 30%, transparent);
   }
-  .text-area--error {
+  :where(.text-area)[data-error] {
     border-color: color-mix(in oklab, var(--red-500) 60%, transparent);
     background: color-mix(in oklab, var(--red-950) 10%, transparent);
   }
-  .text-area--error[data-focused] {
+  :where(.text-area)[data-error][data-focused] {
     border-color: color-mix(in oklab, var(--red-400) 60%, transparent);
     background: color-mix(in oklab, var(--red-950) 20%, transparent);
     box-shadow:
@@ -39,34 +39,34 @@
       0 0 0 2px color-mix(in oklab, var(--red-400) 50%, transparent);
   }
 
-  .text-area--sm {
+  :where(.text-area)[data-size='sm'] {
     padding: calc(var(--space) * 1.5) calc(var(--space) * 2);
     font-size: var(--text-xs);
     line-height: var(--text-xs-lh);
   }
-  .text-area--md {
+  :where(.text-area)[data-size='md'] {
     padding: calc(var(--space) * 2) calc(var(--space) * 3);
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);
   }
-  .text-area--lg {
+  :where(.text-area)[data-size='lg'] {
     padding: calc(var(--space) * 2.5) calc(var(--space) * 4);
     font-size: var(--text-base);
     line-height: var(--text-base-lh);
   }
-  .text-area--clearable {
+  :where(.text-area)[data-clearable] {
     padding-right: calc(var(--space) * 6);
   }
-  .text-area--resize-none {
+  :where(.text-area)[data-resize='none'] {
     resize: none;
   }
-  .text-area--resize-both {
+  :where(.text-area)[data-resize='both'] {
     resize: both;
   }
-  .text-area--resize-horizontal {
+  :where(.text-area)[data-resize='horizontal'] {
     resize: horizontal;
   }
-  .text-area--resize-vertical {
+  :where(.text-area)[data-resize='vertical'] {
     resize: vertical;
   }
 

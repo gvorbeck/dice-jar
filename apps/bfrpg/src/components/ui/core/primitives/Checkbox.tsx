@@ -55,7 +55,7 @@ const Checkbox = forwardRef<HTMLLabelElement, CheckboxProps>(
     const helperTextId = helperText ? `${checkboxId}-helper` : undefined;
 
     return (
-      <div className={cn('checkbox', `checkbox--${size}`, className)}>
+      <div className={cn('checkbox', className)} data-size={size}>
         <AriaCheckbox
           ref={ref}
           id={checkboxId}

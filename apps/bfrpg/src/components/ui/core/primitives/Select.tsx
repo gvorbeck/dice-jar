@@ -62,11 +62,11 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
       }
     };
 
-    const selectClasses = cn('select', `select--${size}`, error && 'select--error', className);
+    const selectClasses = cn('select', className);
 
     return (
       <div>
-        <label htmlFor={selectId} className={cn('select__label', `select__label--${size}`)}>
+        <label htmlFor={selectId} className="select__label" data-size={size}>
           {label}
           {required && (
             <span className="select__required" aria-label="required">
@@ -85,6 +85,8 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
             aria-describedby={describedByIds}
             aria-invalid={error ? true : undefined}
             className={selectClasses}
+            data-size={size}
+            data-error={!!error || undefined}
             {...props}
           >
             {placeholder && (
