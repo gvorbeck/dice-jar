@@ -14,7 +14,9 @@ describe('Button', () => {
     const button = screen.getByRole('button', { name: 'Roll' });
     await userEvent.click(button);
     expect(onClick).toHaveBeenCalledOnce();
-    expect(button).toHaveClass('btn', 'btn--ghost', 'btn--lg');
+    expect(button).toHaveClass('btn');
+    expect(button).toHaveAttribute('data-variant', 'ghost');
+    expect(button).toHaveAttribute('data-size', 'lg');
   });
 
   it('does not click while disabled', async () => {

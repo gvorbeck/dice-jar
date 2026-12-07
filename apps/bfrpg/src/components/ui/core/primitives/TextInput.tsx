@@ -108,13 +108,7 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
 
     const showClear = showClearButton && inputValue && inputValue.length > 0 && !disabled;
 
-    const inputClasses = cn(
-      'text-input',
-      `text-input--${size}`,
-      error && 'text-input--error',
-      showClear && 'text-input--clearable',
-      className,
-    );
+    const inputClasses = cn('text-input', className);
 
     return (
       <div className="text-input__wrap">
@@ -136,6 +130,9 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
           {...(ariaDescribedBy && { 'aria-describedby': ariaDescribedBy })}
           aria-invalid={error || (maxLength !== undefined && inputValue.length > maxLength)}
           className={inputClasses}
+          data-size={size}
+          data-error={!!error || undefined}
+          data-clearable={!!showClear || undefined}
           {...props}
         />
 

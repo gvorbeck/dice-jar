@@ -134,7 +134,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       }
     };
 
-    const inputClasses = cn('text-input', 'text-input--number', `text-input--${size}`, error && 'text-input--error', className);
+    const inputClasses = cn('text-input', 'text-input--number', className);
 
     return (
       <Input
@@ -160,6 +160,8 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           error || (value !== undefined && ((minValue !== undefined && value < minValue) || (maxValue !== undefined && value > maxValue)))
         }
         className={inputClasses}
+        data-size={size}
+        data-error={!!error || undefined}
         {...props}
       />
     );

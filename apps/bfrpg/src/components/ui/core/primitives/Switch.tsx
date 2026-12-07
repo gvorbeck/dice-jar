@@ -41,7 +41,7 @@ const Switch = forwardRef<HTMLLabelElement, SwitchProps>(
     const helperTextId = helperText ? `${switchId}-helper` : undefined;
 
     return (
-      <div className={cn('switch', `switch--${size}`, className)}>
+      <div className={cn('switch', className)} data-size={size}>
         <AriaSwitch
           ref={ref}
           id={switchId}

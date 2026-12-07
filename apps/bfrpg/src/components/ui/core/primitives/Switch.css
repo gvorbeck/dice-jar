@@ -12,13 +12,13 @@
   .switch__row[data-disabled] {
     cursor: not-allowed;
   }
-  .switch--sm .switch__row {
+  :where(.switch)[data-size='sm'] .switch__row {
     gap: calc(var(--space) * 2);
   }
-  .switch--md .switch__row {
+  :where(.switch)[data-size='md'] .switch__row {
     gap: calc(var(--space) * 3);
   }
-  .switch--lg .switch__row {
+  :where(.switch)[data-size='lg'] .switch__row {
     gap: calc(var(--space) * 4);
   }
   .switch__label {
@@ -28,15 +28,15 @@
   .switch__row[data-disabled] .switch__label {
     opacity: 0.5;
   }
-  .switch--sm .switch__label {
+  :where(.switch)[data-size='sm'] .switch__label {
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);
   }
-  .switch--md .switch__label {
+  :where(.switch)[data-size='md'] .switch__label {
     font-size: var(--text-base);
     line-height: var(--text-base-lh);
   }
-  .switch--lg .switch__label {
+  :where(.switch)[data-size='lg'] .switch__label {
     font-size: var(--text-lg);
     line-height: var(--text-lg-lh);
   }
@@ -75,15 +75,15 @@
   .switch__row[data-disabled] .switch__track {
     opacity: 0.5;
   }
-  .switch--sm .switch__track {
+  :where(.switch)[data-size='sm'] .switch__track {
     width: calc(var(--space) * 10);
     height: calc(var(--space) * 5);
   }
-  .switch--md .switch__track {
+  :where(.switch)[data-size='md'] .switch__track {
     width: calc(var(--space) * 12);
     height: calc(var(--space) * 6);
   }
-  .switch--lg .switch__track {
+  :where(.switch)[data-size='lg'] .switch__track {
     width: calc(var(--space) * 14);
     height: calc(var(--space) * 7);
   }
@@ -99,25 +99,25 @@
     pointer-events: none;
     transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
   }
-  .switch--sm .switch__thumb {
+  :where(.switch)[data-size='sm'] .switch__thumb {
     width: calc(var(--space) * 4);
     height: calc(var(--space) * 4);
   }
-  .switch--md .switch__thumb {
+  :where(.switch)[data-size='md'] .switch__thumb {
     width: calc(var(--space) * 5);
     height: calc(var(--space) * 5);
   }
-  .switch--lg .switch__thumb {
+  :where(.switch)[data-size='lg'] .switch__thumb {
     width: calc(var(--space) * 6);
     height: calc(var(--space) * 6);
   }
-  .switch--sm .switch__row[data-selected] .switch__thumb {
+  :where(.switch)[data-size='sm'] .switch__row[data-selected] .switch__thumb {
     transform: translateX(calc(var(--space) * 5));
   }
-  .switch--md .switch__row[data-selected] .switch__thumb {
+  :where(.switch)[data-size='md'] .switch__row[data-selected] .switch__thumb {
     transform: translateX(calc(var(--space) * 6));
   }
-  .switch--lg .switch__row[data-selected] .switch__thumb {
+  :where(.switch)[data-size='lg'] .switch__row[data-selected] .switch__thumb {
     transform: translateX(calc(var(--space) * 7));
   }
 

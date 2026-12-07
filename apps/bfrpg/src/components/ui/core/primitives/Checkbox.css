@@ -12,13 +12,13 @@
   .checkbox__row[data-disabled] {
     cursor: not-allowed;
   }
-  .checkbox--sm .checkbox__row {
+  :where(.checkbox)[data-size='sm'] .checkbox__row {
     gap: calc(var(--space) * 2);
   }
-  .checkbox--md .checkbox__row {
+  :where(.checkbox)[data-size='md'] .checkbox__row {
     gap: calc(var(--space) * 3);
   }
-  .checkbox--lg .checkbox__row {
+  :where(.checkbox)[data-size='lg'] .checkbox__row {
     gap: calc(var(--space) * 4);
   }
 
@@ -62,15 +62,15 @@
   .checkbox__row[data-disabled] .checkbox__box {
     opacity: 0.5;
   }
-  .checkbox--sm .checkbox__box {
+  :where(.checkbox)[data-size='sm'] .checkbox__box {
     width: calc(var(--space) * 4);
     height: calc(var(--space) * 4);
   }
-  .checkbox--md .checkbox__box {
+  :where(.checkbox)[data-size='md'] .checkbox__box {
     width: calc(var(--space) * 5);
     height: calc(var(--space) * 5);
   }
-  .checkbox--lg .checkbox__box {
+  :where(.checkbox)[data-size='lg'] .checkbox__box {
     width: calc(var(--space) * 6);
     height: calc(var(--space) * 6);
   }
@@ -83,15 +83,15 @@
   .checkbox__row[data-disabled] .checkbox__label {
     opacity: 0.5;
   }
-  .checkbox--sm .checkbox__label {
+  :where(.checkbox)[data-size='sm'] .checkbox__label {
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);
   }
-  .checkbox--md .checkbox__label {
+  :where(.checkbox)[data-size='md'] .checkbox__label {
     font-size: var(--text-base);
     line-height: var(--text-base-lh);
   }
-  .checkbox--lg .checkbox__label {
+  :where(.checkbox)[data-size='lg'] .checkbox__label {
     font-size: var(--text-lg);
     line-height: var(--text-lg-lh);
   }

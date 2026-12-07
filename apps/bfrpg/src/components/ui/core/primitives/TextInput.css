@@ -36,12 +36,12 @@
   .text-input--number[data-focused] {
     border-color: var(--amber-300);
   }
-  .text-input--error {
+  :where(.text-input)[data-error] {
     --depth-color: var(--red-700);
     border-color: var(--red-500);
     background: color-mix(in oklab, var(--red-950) 20%, transparent);
   }
-  .text-input--error[data-focused] {
+  :where(.text-input)[data-error][data-focused] {
     border-color: var(--red-400);
     background: color-mix(in oklab, var(--red-950) 30%, transparent);
     box-shadow:
@@ -50,25 +50,25 @@
       0 4px 0 0 var(--amber-700);
   }
 
-  .text-input--sm {
+  :where(.text-input)[data-size='sm'] {
     padding: calc(var(--space) * 2) calc(var(--space) * 3);
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);
     min-height: 36px;
   }
-  .text-input--md {
+  :where(.text-input)[data-size='md'] {
     padding: calc(var(--space) * 3) calc(var(--space) * 4);
     font-size: var(--text-base);
     line-height: var(--text-base-lh);
     min-height: 44px;
   }
-  .text-input--lg {
+  :where(.text-input)[data-size='lg'] {
     padding: calc(var(--space) * 4) calc(var(--space) * 5);
     font-size: var(--text-lg);
     line-height: var(--text-lg-lh);
     min-height: 52px;
   }
-  .text-input--clearable {
+  :where(.text-input)[data-clearable] {
     padding-right: calc(var(--space) * 10);
   }
 
