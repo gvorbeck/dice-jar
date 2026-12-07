@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { cn } from '@dice-jar/cn';
 import { Button, Text } from '@/ui';
 import type { GameSession } from '@/model';
 import { useLatest } from '@dice-jar/browser';
@@ -367,17 +366,14 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
 
           <g>
             {nodes.map((node) => {
-              const groupCx = cn(
-                'relationship-graph-node',
-                `relationship-graph-${node.kind}`,
-                node.dead && 'relationship-graph-dead',
-                drag?.id === node.id && 'relationship-graph-dragging',
-              );
               return (
                 <g
                   key={node.id}
                   data-id={node.id}
-                  className={groupCx}
+                  className="relationship-graph-node"
+                  data-kind={node.kind}
+                  data-dead={node.dead || undefined}
+                  data-dragging={drag?.id === node.id || undefined}
                   transform={`translate(${node.x} ${node.y})`}
                   onPointerDown={handleNodePointerDown}
                   onPointerMove={handleNodePointerMove}

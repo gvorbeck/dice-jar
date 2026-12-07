@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { cn } from '@dice-jar/cn';
 import { Button, Icon, Text } from '@/ui';
 import { useSaveStatusOptional } from './SaveStatusContext';
 
@@ -56,13 +55,12 @@ export const SaveStatus = () => {
   const label = isSaving ? 'Saving…' : lastSavedAt !== null ? `Saved · ${formatRelative(lastSavedAt, now)}` : 'Saved';
   const isDismissed = status === 'saved' && lastSavedAt === dismissedAt;
   const isIdle = !ctx || status === 'idle' || isDismissed;
-  const cx = cn('save-status', !isIdle && 'save-status--visible');
 
   // The role="status" live region is always mounted so screen readers announce
   // the first "Saving…" — a region added to the DOM together with its text is
   // not reliably announced. When idle the pill fades out and its content empties.
   return (
-    <span className={cx} role="status" aria-live="polite" aria-hidden={isIdle}>
+    <span className="save-status" data-visible={!isIdle || undefined} role="status" aria-live="polite" aria-hidden={isIdle}>
       {isIdle ? null : (
         <>
           {isSaving ? (

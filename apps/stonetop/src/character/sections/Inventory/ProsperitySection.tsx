@@ -1,5 +1,4 @@
 import { memo } from 'react';
-import { cn } from '@dice-jar/cn';
 import { Text } from '@/ui';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { PROSPERITY_NOTES } from './inventoryData';
@@ -10,9 +9,8 @@ interface ProsperityOptionRowProps {
 }
 
 const ProsperityOptionRow = memo(({ val, selected }: ProsperityOptionRowProps) => {
-  const cx = cn('prosperity-section-prosperity-option', selected && 'prosperity-section-prosperity-selected');
   return (
-    <div className={cx} aria-current={selected ? true : undefined}>
+    <div className="prosperity-section-prosperity-option" data-selected={selected || undefined} aria-current={selected ? true : undefined}>
       <span className="prosperity-section-prosperity-value">{val > 0 ? `+${val}` : val}</span>
       <Text as="span" font="serif" size="sm" color="muted" italic>
         {PROSPERITY_NOTES[val]}

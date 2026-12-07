@@ -23,13 +23,14 @@ export const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, Props>(
     const noteId = note ? `${generatedId}-note` : undefined;
     // Merge any caller-supplied aria-describedby with the note/error ids we own.
     const describedBy = [ariaDescribedBy, noteId, errorId].filter((x): x is string => Boolean(x)).join(' ') || undefined;
-    const cx = cn('input field-focus-visible', error && 'input--has-error', className);
+    const cx = cn('input field-focus-visible', className);
 
     const el = multiline ? (
       <textarea
         ref={ref as React.Ref<HTMLTextAreaElement>}
         id={resolvedId}
         className={cx}
+        data-error={!!error || undefined}
         {...(props as TextareaHTMLAttributes<HTMLTextAreaElement>)}
         aria-describedby={describedBy}
       />
@@ -38,6 +39,7 @@ export const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, Props>(
         ref={ref as React.Ref<HTMLInputElement>}
         id={resolvedId}
         className={cx}
+        data-error={!!error || undefined}
         {...(props as InputHTMLAttributes<HTMLInputElement>)}
         aria-describedby={describedBy}
       />

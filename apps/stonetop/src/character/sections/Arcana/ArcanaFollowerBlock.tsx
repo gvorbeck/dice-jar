@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, memo } from 'react';
-import { cn } from '@dice-jar/cn';
 import { CheckboxGroup, List, Text } from '@/ui';
 import { parseInlineMarkdown } from '@/lib/parseMarkdown';
 import type { ArcanaFollower } from '@/model';
@@ -49,10 +48,9 @@ export const ArcanaFollowerBlock = memo(
     onAspectCheckChange,
   }: ArcanaFollowerBlockProps) => {
     const isMultiHp = !!(follower.hpCount && follower.hpCount > 1);
-    const cx = cn('arcana-follower-block-follower', inactive && 'arcana-follower-block-follower--inactive');
 
     return (
-      <div className={cx} aria-disabled={inactive || undefined}>
+      <div className="arcana-follower-block-follower" data-inactive={inactive || undefined} aria-disabled={inactive || undefined}>
         <div className="arcana-follower-block-follower__header">
           <Text font="serif" weight="bold">
             {follower.name}

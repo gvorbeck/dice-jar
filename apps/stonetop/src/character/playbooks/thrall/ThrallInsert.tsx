@@ -1,5 +1,4 @@
 import { useCallback } from 'react';
-import { cn } from '@dice-jar/cn';
 import { Button, Input, Text } from '@/ui';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { Move } from '../../Move';
@@ -42,10 +41,8 @@ const noop = () => {};
 const MarkEntry = ({ mark, gained, crossedOff, onGainedChange, onCrossedOffChange }: MarkEntryProps) => {
   const handleSelectChange = useCallback((val: boolean) => onGainedChange(mark.id, val), [mark.id, onGainedChange]);
   const handleCrossOff = useCallback(() => onCrossedOffChange(mark.id), [mark.id, onCrossedOffChange]);
-  const markCx = cn('thrall-insert-mark-entry', crossedOff && 'thrall-insert-mark-crossed-off');
-  const crossOffCx = cn('thrall-insert-cross-off-btn', crossedOff && 'thrall-insert-cross-off-btn--active');
   return (
-    <div className={markCx}>
+    <div className="thrall-insert-mark-entry" data-crossed-off={crossedOff || undefined}>
       <Move
         title={mark.name}
         move={mark}
@@ -55,7 +52,8 @@ const MarkEntry = ({ mark, gained, crossedOff, onGainedChange, onCrossedOffChang
             variant="ghost"
             size="sm"
             icon="close"
-            className={crossOffCx}
+            className="thrall-insert-cross-off-btn"
+            data-active={crossedOff || undefined}
             onClick={handleCrossOff}
             aria-pressed={crossedOff}
             aria-label={crossedOff ? `Restore mark: ${mark.name}` : `Cross off mark (can never gain): ${mark.name}`}

@@ -1,5 +1,4 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { cn } from '@dice-jar/cn';
 import { Dropdown } from '@/ui';
 import type { GameNav } from './gameNav';
 
@@ -42,15 +41,14 @@ export const PageNav = ({ nav, dropdownId }: PageNavProps) => {
         <ul className="page-nav-pill__list">
           {items.map((item) => {
             const isCurrent = item.value === nav.current;
-            const pillCx = cn('page-nav-pill field-focus-visible', isCurrent && 'page-nav-pill--current');
             return (
               <li key={item.value} className="page-nav-pill__item">
                 {isCurrent ? (
-                  <span className={pillCx} aria-current="page">
+                  <span className="page-nav-pill field-focus-visible" data-current aria-current="page">
                     {item.label}
                   </span>
                 ) : (
-                  <Link to={item.value} className={pillCx}>
+                  <Link to={item.value} className="page-nav-pill field-focus-visible">
                     {item.label}
                   </Link>
                 )}

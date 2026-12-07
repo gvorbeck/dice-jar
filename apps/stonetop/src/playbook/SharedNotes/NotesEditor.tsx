@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { cn } from '@dice-jar/cn';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import { StarterKit } from '@tiptap/starter-kit';
 import { useFirestoreSync } from '@dice-jar/browser';
@@ -141,7 +140,6 @@ const Toolbar = ({ editor, disabled, controlsId }: ToolbarProps) => {
   return (
     <div className="flex wrap gap-1" role="toolbar" aria-label="Formatting" aria-controls={controlsId} onKeyDown={handleKeyDown}>
       {TOOLS.map((tool, i) => {
-        const buttonCx = cn('shared-notes-tool-button field-focus-visible', active[i] && 'shared-notes-tool-button--active');
         return (
           <button
             key={tool.id}
@@ -149,7 +147,8 @@ const Toolbar = ({ editor, disabled, controlsId }: ToolbarProps) => {
               buttonsRef.current[i] = el;
             }}
             type="button"
-            className={buttonCx}
+            className="shared-notes-tool-button field-focus-visible"
+            data-active={active[i] || undefined}
             tabIndex={i === focusIndex ? 0 : -1}
             aria-label={tool.label}
             aria-pressed={tool.isActive ? active[i] : undefined}
@@ -238,10 +237,8 @@ export const NotesEditor = ({ html, lock, label, onSave, onClaim, onRefresh, onR
     isBusy,
   );
 
-  const editorCx = cn('col gap-2', othersTyping && 'shared-notes-editor-locked');
-
   return (
-    <div className={editorCx}>
+    <div className="shared-notes-editor col gap-2" data-locked={othersTyping || undefined}>
       <Toolbar editor={editor} disabled={othersTyping} controlsId={contentId} />
       <EditorContent editor={editor} />
       {/* Always mounted so screen readers announce the message when it appears. */}

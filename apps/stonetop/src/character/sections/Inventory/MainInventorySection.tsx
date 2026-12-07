@@ -1,5 +1,4 @@
 import { useCallback, memo } from 'react';
-import { cn } from '@dice-jar/cn';
 import { Checkbox, Divider, Heading, Icon, List, Stack, Text, UseDots } from '@/ui';
 import { RepeaterField } from '@/ui/RepeaterField/RepeaterField';
 import type { ArcanaMinorEntry, ArcanaMajorEntry } from '@/model';
@@ -121,12 +120,7 @@ export const MainInventorySection = ({
   const band = isLoading ? null : loadBand(totalLoad);
   const loadLabel =
     band === null ? 'calculating load…' : band === 'overloaded' ? 'overloaded (slow, noisy, risk of injury)' : `${band} load`;
-  const loadCx = cn(
-    'main-inventory-section-load-badge',
-    band === 'light' && 'main-inventory-section-load-light',
-    band === 'normal' && 'main-inventory-section-load-normal',
-    (band === 'heavy' || band === 'overloaded') && 'main-inventory-section-load-heavy',
-  );
+  const loadTone = band === 'light' || band === 'normal' ? band : band === 'heavy' || band === 'overloaded' ? 'heavy' : undefined;
 
   return (
     <>
@@ -145,7 +139,8 @@ export const MainInventorySection = ({
       <div className="mt-3">
         <Text
           as="span"
-          className={loadCx}
+          className="main-inventory-section-load-badge"
+          data-load={loadTone}
           aria-live="polite"
           aria-label={isLoading ? 'Calculating load' : `${totalLoad} load — ${loadLabel}`}
         >

@@ -1,4 +1,3 @@
-import { cn } from '@dice-jar/cn';
 import { Radio } from '../Radio/Radio';
 
 type DataRow = { label: string; value: string; indent?: boolean };
@@ -40,15 +39,14 @@ export const Table = ({ rows, title, columnHeaders, bordered, selectionLabel }: 
   const columnCount = columnHeaders?.length ?? 2;
   // N-column (cells) tables keep every header left-aligned; only the classic two-column label/value
   // tables right-align the trailing value column.
-  const thClass = cn('table__th', hasCells && 'table__th-start');
 
   const table = (
-    <table className={bordered ? 'table--bordered' : 'table'}>
+    <table className={bordered ? 'bordered-table' : 'table'}>
       {columnHeaders && (
         <thead>
           <tr>
             {columnHeaders.map((header, i) => (
-              <th key={`th-${i}-${typeof header === 'string' ? header : ''}`} className={thClass}>
+              <th key={`th-${i}-${typeof header === 'string' ? header : ''}`} className="table__th" data-start={hasCells || undefined}>
                 {header}
               </th>
             ))}
@@ -67,13 +65,13 @@ export const Table = ({ rows, title, columnHeaders, bordered, selectionLabel }: 
             );
           }
           if (isCells(row)) {
-            const trClass = cn(
-              'table__cells-row',
-              row.selectable && !row.disabled && 'table__selectable-row',
-              row.selected && 'table__selected-row',
-            );
             return (
-              <tr key={`cells-${row.id}`} className={trClass}>
+              <tr
+                key={`cells-${row.id}`}
+                className="table__cells-row"
+                data-selectable={(row.selectable && !row.disabled) || undefined}
+                data-selected={row.selected || undefined}
+              >
                 {row.cells.map((cell, c) => (
                   <td key={`cell-${row.id}-${c}`} className="table__cell">
                     {row.selectable && c === 0 ? (

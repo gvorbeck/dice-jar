@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useLatest } from '@dice-jar/browser';
 import { useFirestoreSync } from '@dice-jar/browser';
-import { cn } from '@dice-jar/cn';
 import { useDebouncedSave } from '@dice-jar/browser';
 import { Checkbox, Input, Text, Stack } from '@/ui';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
@@ -104,14 +103,13 @@ interface DebilityRowProps {
 
 const DebilityRow = ({ label, debilityKey, checked, locked, onChange }: DebilityRowProps) => {
   const isChecked = checked || !!locked;
-  const braceCx = cn('stats-debility__brace', isChecked && 'stats-debility__brace--active');
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => onChange(debilityKey, e.target.checked),
     [onChange, debilityKey],
   );
   return (
     <div className="stats-debility">
-      <div className={braceCx} />
+      <div className="stats-debility__brace" data-active={isChecked || undefined} />
       <Checkbox
         name={`debility-${label}`}
         value={label}
@@ -348,7 +346,7 @@ export const Stats = ({ data, onSave, hpMax, damage = 'd6', scoreInstruction = D
           <InfoBox label="Level" statKey="statLevel" value={stats.statLevel} min={1} onChange={handleStatChange} onBlur={handleFlush} />
         </div>
         {levelUpHint && (
-          <Text color={canLevelUp ? 'accent' : 'muted'} className={cn('stats-level-up-hint', canLevelUp && 'stats-level-up-ready')}>
+          <Text color={canLevelUp ? 'accent' : 'muted'} className="stats-level-up-hint" data-ready={canLevelUp || undefined}>
             {levelUpHint}
           </Text>
         )}

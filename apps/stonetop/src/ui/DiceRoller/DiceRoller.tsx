@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { cn } from '@dice-jar/cn';
 import { Button, Heading, Icon, Input, Text } from '@/ui';
 import { rollNotation, withDie, withModifier, type DiceRollOutcome } from '@dice-jar/dice';
 import { generateId } from '@/lib/id';
@@ -129,7 +128,7 @@ export const DiceRoller = ({ rollerId, rollerName, onRoll }: DiceRollerProps) =>
   const [last, ...earlier] = history;
 
   return (
-    <div className={cn('dice-roller', open && 'dice-roller--open')}>
+    <div className="dice-roller" data-open={open || undefined}>
       <button
         ref={tabRef}
         type="button"

@@ -1,5 +1,4 @@
 import { useCallback } from 'react';
-import { cn } from '@dice-jar/cn';
 import { Button, Text, Tooltip } from '@/ui';
 import type { SteadingNPC, NpcRelationship } from '@/model';
 
@@ -15,14 +14,13 @@ export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget }: N
   const handleEdit = useCallback(() => onEdit(npc), [onEdit, npc]);
   const handleRemove = useCallback(() => onRemove(npc.id), [onRemove, npc.id]);
   const handleToggleDead = useCallback(() => onToggleDead(npc.id), [onToggleDead, npc.id]);
-  const rowCx = cn('npc-row', npc.dead && 'npc-row--dead');
-  const nameCx = cn(npc.dead && 'npc-row__name--strike');
-  const tombstoneCx = cn(npc.dead && 'npc-row__tombstone--active');
   return (
-    <div className={rowCx} role="listitem">
+    <div className="npc-row" data-dead={npc.dead || undefined} role="listitem">
       <div className="npc-row__info">
         <Text as="span" className="npc-row__name">
-          <span className={nameCx}>{npc.name}</span>
+          <span className="npc-row__name-text" data-dead={npc.dead || undefined}>
+            {npc.name}
+          </span>
           {npc.dead && (
             <Text as="span" className="npc-row__dead-label">
               (DEAD)
@@ -73,7 +71,8 @@ export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget }: N
             icon="tombstone"
             onClick={handleToggleDead}
             aria-label={npc.dead ? `Mark ${npc.name} as alive` : `Mark ${npc.name} as dead`}
-            className={tombstoneCx}
+            className="npc-row__tombstone"
+            data-dead={npc.dead || undefined}
           />
         </Tooltip>
         <Tooltip text="Remove NPC">

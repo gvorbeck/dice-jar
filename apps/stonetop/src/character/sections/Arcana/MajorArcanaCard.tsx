@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { cn } from '@dice-jar/cn';
 import { Text } from '@/ui';
 import { UseDots } from '@/ui/UseDots/UseDots';
 import { parseMarkdown } from '@/lib/parseMarkdown';
@@ -45,8 +44,6 @@ export const MajorArcanaCard = ({
   const marksTracker = frontTrackers.find((t) => t.role === 'marks');
   const poolTrackers = frontTrackers.filter((t) => t.role !== 'marks');
   const { unlocked, projectedCreature, getConsequenceCheckedMarks, getMoveGating } = useArcanumGating(arcanum, entry);
-
-  const cx = cn('arcana-card', unlocked && 'arcana-card--unlocked');
 
   // Legacy/hand-edited docs can have an arcanaMajor entry predating these fields; default so every
   // lookup below is safe without repeating the guard at each call site. Memoized so the fallback `{}`
@@ -96,7 +93,7 @@ export const MajorArcanaCard = ({
   const tasks = descriptionTasks.length > 0 ? descriptionTasks : marksTracker?.tasks;
 
   return (
-    <div className={cx}>
+    <div className="arcana-card" data-unlocked={unlocked || undefined}>
       <ArcanaCardHeader id={arcanum.id} name={arcanum.name} tags={tags} weight={arcanum.weight} onRemove={onRemove} />
 
       {proseBefore && <div className="col gap-2">{parseMarkdown(proseBefore)}</div>}

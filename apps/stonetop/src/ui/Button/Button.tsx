@@ -31,17 +31,18 @@ const ButtonInner = (
   ref: Ref<Element>,
 ) => {
   const Tag = (as ?? 'button') as ElementType;
-  const cx = cn(
-    'button field-focus-visible',
-    `button--${variant}`,
-    `button--${size}`,
-    icon && !children && 'button--icon-only',
-    fullWidth && 'button--full-width',
-    className,
-  );
+  const cx = cn('button field-focus-visible', className);
 
   return (
-    <Tag ref={ref} className={cx} {...(props as ComponentPropsWithoutRef<typeof Tag>)}>
+    <Tag
+      ref={ref}
+      className={cx}
+      data-variant={variant}
+      data-size={size}
+      data-icon-only={(icon && !children) || undefined}
+      data-full-width={fullWidth || undefined}
+      {...(props as ComponentPropsWithoutRef<typeof Tag>)}
+    >
       {icon && <Icon name={icon} size={iconSizeMap[size]} />}
       {children}
     </Tag>
