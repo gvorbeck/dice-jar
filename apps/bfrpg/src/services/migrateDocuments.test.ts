@@ -14,18 +14,18 @@ const old = () => {
 };
 
 describe('planMigration', () => {
-  it('adds schemaVersion, keeps settings.version for the previous build, and backfills the times from the document', () => {
+  it('adds schemaVersion, drops settings.version, and backfills the times from the document', () => {
     const plan = planMigration('characters', old(), times);
     if (plan.status !== 'migrate') throw new Error(plan.status);
     expect(plan.next).toMatchObject({ schemaVersion: SCHEMA_VERSION, createdAt: times.created, updatedAt: times.updated });
-    expect((plan.next['settings'] as Record<string, unknown>)['version']).toBe(2.6);
+    expect(plan.next['settings']).not.toHaveProperty('version');
     expect((plan.next['settings'] as Record<string, unknown>)['useCoinWeight']).toBe(true);
   });
 
   it('writes only the changed leaves, and never touches the character itself', () => {
     const plan = planMigration('characters', old(), times);
     if (plan.status !== 'migrate') throw new Error(plan.status);
-    expect(plan.changes.map(([path]) => path.join('.')).sort()).toEqual(['createdAt', 'schemaVersion', 'updatedAt']);
+    expect(plan.changes.map(([path]) => path.join('.')).sort()).toEqual(['createdAt', 'schemaVersion', 'settings.version', 'updatedAt']);
   });
 
   it('is idempotent: its own output plans as current, so a second run writes nothing', () => {

@@ -4,7 +4,7 @@ import { auth, db } from '@/lib/firebase';
 import { FIREBASE_COLLECTIONS } from '@/constants';
 import type { Character } from '@/types';
 import { characterSchema, problemWith, SCHEMA_VERSION } from './documentSchemas';
-import { processCharacterData, needsMigration, OLD_BUILD_VERSION } from './characterMigration';
+import { processCharacterData, needsMigration } from './characterMigration';
 import { watchDoc } from '@dice-jar/firebase';
 import { handleServiceError } from '@/utils';
 import { forget, remember, saveDiff } from './diffSave';
@@ -103,7 +103,6 @@ export const saveCharacter = async (userId: string, character: Character, charac
     const dataToSave = {
       ...character,
       schemaVersion: SCHEMA_VERSION,
-      settings: { ...character.settings, version: OLD_BUILD_VERSION },
       ...(characterId ? {} : { createdAt: Date.now() }),
     };
     const ref = characterId ? characterRef(userId, characterId) : doc(charactersRef(userId));
