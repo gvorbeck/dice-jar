@@ -3,26 +3,26 @@
   .form-field > * + * {
     margin-top: calc(var(--space) * 2);
   }
-  .form-field-label {
+  .form-field__label {
     display: block;
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);
     font-weight: 500;
     color: var(--zinc-100);
   }
-  .form-field-required {
+  .form-field__required {
     margin-left: calc(var(--space) * 1);
     color: var(--red-400);
   }
-  .form-field-control {
+  .form-field__control {
     position: relative;
   }
-  .form-field-hint {
+  .form-field__hint {
     font-size: var(--text-xs);
     line-height: var(--text-xs-lh);
     color: var(--zinc-400);
   }
-  .form-field-error {
+  .form-field__error {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 1);

@@ -36,10 +36,10 @@ export default function GoogleSignInSection({ onClick, disabled, isPending, divi
 
       {/* Divider */}
       <div className="auth-divider">
-        <div className="auth-divider-line">
+        <div className="auth-divider__line">
           <div />
         </div>
-        <div className="auth-divider-label">
+        <div className="auth-divider__label">
           <span>{dividerText}</span>
         </div>
       </div>

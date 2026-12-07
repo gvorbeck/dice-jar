@@ -99,18 +99,18 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
           {...props}
         >
           {/* Mobile: Stack vertically, Desktop: Horizontal layout */}
-          <div className="hero-layout">
+          <div className="hero-card__layout">
             {/* Game Icon */}
             <div className="avatar-edit">
-              <div className="hero-avatar" aria-hidden="true">
+              <div className="hero-card__avatar" aria-hidden="true">
                 <Icon name="dice" size={size === 'sm' ? 'lg' : 'xl'} aria-hidden={true} />
               </div>
             </div>
 
             {/* Game Info */}
-            <div className="hero-info">
+            <div className="hero-card__info">
               {isEditingName ? (
-                <div role="presentation" className="hero-rename" onKeyDown={handleNameKeyDown}>
+                <div role="presentation" className="hero-card__rename" onKeyDown={handleNameKeyDown}>
                   <TextInput
                     ref={nameInputRef}
                     value={nameValue}
@@ -120,19 +120,19 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
                     size={size === 'sm' ? 'sm' : size === 'lg' ? 'lg' : 'md'}
                     aria-label="Edit game name"
                   />
-                  <div className="hero-rename-hint">
+                  <div className="hero-card__rename-hint">
                     <span>Press Enter to save, Escape to cancel</span>
                   </div>
                 </div>
               ) : (
-                <div className="hero-name-row" data-clickable={(editable && onGameChange) || undefined}>
+                <div className="hero-card__name-row" data-clickable={(editable && onGameChange) || undefined}>
                   <Typography
                     as="h1"
                     variant="h1"
                     color="primary"
                     weight="bold"
                     id="hero-game-name"
-                    className="hero-name"
+                    className="hero-card__name"
                     data-clickable={(editable && onGameChange) || undefined}
                     onClick={handleNameClick}
                     onKeyDown={(e) => {
@@ -150,7 +150,7 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
 
                   {/* Edit icon - shows on hover when editable */}
                   {editable && onGameChange && (
-                    <div className="hero-edit-icon">
+                    <div className="hero-card__edit-icon">
                       <Icon name="edit" size="md" aria-hidden={true} />
                     </div>
                   )}
@@ -162,7 +162,7 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
             {editable && (onTreasureGenerate || onCombatTrackerOpen || onEncounterGeneratorOpen) && (
               <div className="game-hero-tools">
                 {onCombatTrackerOpen && (
-                  <div className="game-hero-tools-wide">
+                  <div className="game-hero-tools__wide">
                     <Button
                       variant="secondary"
                       size="md"

@@ -21,13 +21,13 @@ export default function CombatantCard({ combatant, index, variant, onAction, isA
       role="listitem"
       aria-label={`${combatant.name}, ${combatant.isPlayer ? 'Player' : 'Monster'}, AC ${combatant.ac}`}
     >
-      <div className="combatant-row">
-        <div className="combatant-who">
+      <div className="combatant__row">
+        <div className="combatant__who">
           {combatant.avatar && typeof combatant.avatar === 'string' && (
             <Image variant="avatar" size="xs" src={combatant.avatar} alt={`${combatant.name} avatar`} />
           )}
           <div>
-            <div className="combatant-name">
+            <div className="combatant__name">
               <Typography variant="body" color="zinc">
                 {combatant.name}
               </Typography>

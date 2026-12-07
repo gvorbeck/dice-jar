@@ -32,11 +32,11 @@ export default function Home() {
     <Page wide>
       <div className="spread">
         <figure className="engraving">
-          <div className="frame">
+          <div className="engraving__frame">
             <img src={dryBones} width="1000" height="1236" alt="Engraving: skeletons rise from a valley of bones beneath a crescent moon" />
             <header className="title-plate">
-              <h1 className="logo">Glyph Quest</h1>
-              <p className="edition">A KNAVE 2E COMPANION</p>
+              <h1 className="title-plate__logo">Glyph Quest</h1>
+              <p className="title-plate__edition">A KNAVE 2E COMPANION</p>
             </header>
           </div>
           <figcaption>Gustave Doré, The Vision of the Valley of Dry Bones</figcaption>
@@ -51,7 +51,7 @@ export default function Home() {
               Get a fresh game ID to share with your table. Anyone with the ID can see the game's characters and rolls, so it works like an
               unlisted link.
             </p>
-            <button className="btn primary" onClick={generate} disabled={busy}>
+            <button className="btn btn--primary" onClick={generate} disabled={busy}>
               {busy ? 'Creating…' : 'Generate game'}
             </button>
             <Alert>{err}</Alert>
@@ -71,7 +71,7 @@ export default function Home() {
                 autoComplete="off"
                 spellCheck={false}
               />
-              <button className="btn primary" disabled={!isOpenableId(slug, MAX_ID)}>
+              <button className="btn btn--primary" disabled={!isOpenableId(slug, MAX_ID)}>
                 Open
               </button>
             </form>

@@ -99,7 +99,7 @@ export function ProfessionStep({ c, up }: StepProps) {
         bonus points (max {MAX_CREATION_SKILL}%).
       </p>
       <Rule />
-      <div className="grid split">
+      <div className="grid grid--split">
         <RadioGroup
           value={c.professionId}
           onChange={(v) =>
@@ -167,7 +167,7 @@ export function ProfessionStep({ c, up }: StepProps) {
                 </span>
               </div>
               {c.custom.skills.map((k, i) => (
-                <div key={i} className="row nowrap">
+                <div key={i} className="row row--nowrap">
                   <SkillPicker
                     label={`Skill ${i + 1}`}
                     value={k}
@@ -291,7 +291,7 @@ export function ProfessionStep({ c, up }: StepProps) {
       <h3>Handler adjustments</h3>
       <p className="dim">Agreed fudges, added to the skill's total (±99). Marked ± on the sheet; a positive one skips the 80% warning.</p>
       {Object.entries(c.adjust).map(([k, n]) => (
-        <div key={k} className="row adjust">
+        <div key={k} className="row row--adjust">
           <span>{k}</span>
           <Num
             label={`${k} adjustment`}

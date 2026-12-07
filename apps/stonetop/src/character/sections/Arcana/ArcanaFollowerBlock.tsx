@@ -49,11 +49,11 @@ export const ArcanaFollowerBlock = memo(
     onAspectCheckChange,
   }: ArcanaFollowerBlockProps) => {
     const isMultiHp = !!(follower.hpCount && follower.hpCount > 1);
-    const cx = cn('arcana-follower-block-follower', inactive && 'arcana-follower-block-follower-inactive');
+    const cx = cn('arcana-follower-block-follower', inactive && 'arcana-follower-block-follower--inactive');
 
     return (
       <div className={cx} aria-disabled={inactive || undefined}>
-        <div className="arcana-follower-block-follower-header">
+        <div className="arcana-follower-block-follower__header">
           <Text font="serif" weight="bold">
             {follower.name}
           </Text>
@@ -64,7 +64,7 @@ export const ArcanaFollowerBlock = memo(
           )}
         </div>
         <div className="col gap-2">
-          <div className="arcana-follower-block-follower-hp-row">
+          <div className="arcana-follower-block-follower__hp-row">
             {follower.hp !== undefined &&
               Array.from({ length: follower.hpCount ?? 1 }).map((_, i) => (
                 <HpInput
@@ -107,7 +107,7 @@ export const ArcanaFollowerBlock = memo(
               disabled={inactive}
             />
           )}
-          <div className="arcana-follower-block-follower-instinct">
+          <div className="arcana-follower-block-follower__instinct">
             <Text as="span" font="serif" size="xs" color="muted">
               Instinct:{' '}
             </Text>
@@ -131,7 +131,7 @@ export const ArcanaFollowerBlock = memo(
             </div>
           )}
           {follower.cost && (
-            <div className="arcana-follower-block-follower-cost">
+            <div className="arcana-follower-block-follower__cost">
               <Text as="span" font="serif" size="xs" color="muted">
                 Cost:{' '}
               </Text>
@@ -239,7 +239,7 @@ const HpInput = memo(({ index, followerName, isMultiHp, value, max, onFollowerHp
       </Text>
       <input
         type="number"
-        className="arcana-follower-block-follower-hp-input"
+        className="arcana-follower-block-follower__hp-input"
         value={draft}
         min={0}
         max={max}

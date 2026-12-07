@@ -91,10 +91,10 @@ export const BackgroundOptionItem = memo(
         checked={selected}
         onChange={() => onSelect(option.value)}
         label={
-          <span className="background-option-title-row">
-            <span className="background-option-title">{option.title}</span>
+          <span className="background-option__title-row">
+            <span className="background-option__title">{option.title}</span>
             {option.uses !== undefined && (
-              <span className="background-option-title-row-uses">
+              <span className="background-option__title-row-uses">
                 <UseDots
                   total={option.uses}
                   checked={usesChecked}
@@ -107,8 +107,8 @@ export const BackgroundOptionItem = memo(
           </span>
         }
       />
-      <div className="background-option-body">
-        <div className="background-option-content">{parseMarkdown(option.content)}</div>
+      <div className="background-option__body">
+        <div className="background-option__content">{parseMarkdown(option.content)}</div>
         {option.choices && (
           <BoundedCheckboxList
             choices={option.choices}
@@ -118,7 +118,7 @@ export const BackgroundOptionItem = memo(
             onSave={onChoicesChange}
           />
         )}
-        {option.postContent && <div className="background-option-content">{parseMarkdown(option.postContent)}</div>}
+        {option.postContent && <div className="background-option__content">{parseMarkdown(option.postContent)}</div>}
         {option.freeText && (
           <Input
             multiline

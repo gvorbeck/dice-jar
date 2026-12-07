@@ -18,22 +18,22 @@ interface StatGridProps {
 
 export function StatGrid({ stats, variant = 'ability', className }: StatGridProps) {
   return (
-    <div className={cn('stat-grid', className)} data-variant={variant}>
+    <div className={cn('stat__grid', className)} data-variant={variant}>
       {stats.map((stat, index) => {
         const content = (
           <>
             {stat.icon && variant === 'equipment' && (
-              <div className="stat-head">
+              <div className="stat__head">
                 {stat.icon}
-                <div className="stat-label">{stat.label}</div>
+                <div className="stat__label">{stat.label}</div>
               </div>
             )}
-            {!stat.icon && <div className="stat-label">{variant === 'ability' ? stat.label.slice(0, 3) : stat.label}</div>}
-            <div className="stat-value">
+            {!stat.icon && <div className="stat__label">{variant === 'ability' ? stat.label.slice(0, 3) : stat.label}</div>}
+            <div className="stat__value">
               {(typeof stat.value === 'number' && stat.value > 0) || typeof stat.value === 'string' ? stat.value : '—'}
             </div>
             {stat.modifier !== undefined && (
-              <div className="stat-modifier">
+              <div className="stat__modifier">
                 {typeof stat.modifier === 'number' && stat.modifier >= 0 ? '+' : ''}
                 {stat.modifier}
               </div>

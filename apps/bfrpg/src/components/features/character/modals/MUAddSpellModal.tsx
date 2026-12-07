@@ -147,7 +147,7 @@ export default function MUAddSpellModal({ isOpen, onClose, character, onSpellAdd
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="Learn New Spells" size="lg">
-      <div className="modal-stack">
+      <div className="modal__stack">
         {/* Explanation Text */}
         <Callout variant="info" title="Learning Spells" icon={<Icon name="book" size="md" />} className="learn-note">
           <Typography variant="caption">
@@ -213,7 +213,7 @@ export default function MUAddSpellModal({ isOpen, onClose, character, onSpellAdd
                           uniqueKey: `preview-${selectedSpell.name.toLowerCase().replace(/\s+/g, '-')}-${level}`,
                         };
 
-                        return <SpellDetails spell={spellWithLevel} showAccessibilityLabels={false} className="learn-preview-card" />;
+                        return <SpellDetails spell={spellWithLevel} showAccessibilityLabels={false} className="learn-preview__card" />;
                       })()}
                     </div>
                   )}

@@ -89,7 +89,7 @@ export default function AttackBonuses({ character, className = '', size = 'md' }
   };
 
   const titleWithTooltip = (
-    <div className="icon-heading">
+    <div className="icon__heading">
       Attack Bonuses
       <InfoTooltip content={getTooltipContent()} />
     </div>

@@ -40,7 +40,7 @@ export default function SettingsModal({ isOpen, onClose, character, onCharacterC
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Character Settings" size="md">
-      <div className="modal-stack">
+      <div className="modal__stack">
         <div className="settings-list">
           {/* Coin Weight Setting */}
           <div className="setting">

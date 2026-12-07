@@ -53,7 +53,7 @@ export const RollLog = ({ rolls }: RollLogProps) => {
               </>
             )}
           </Text>
-          <Text as="span" size="sm" className={cn('roll-log-result', roll.breakdown && 'roll-log-result-wrap')}>
+          <Text as="span" size="sm" className={cn('roll-log-result', roll.breakdown && 'roll-log-result__wrap')}>
             {roll.breakdown ?? diceExpr(roll)} = <span className="roll-log-total">{roll.total}</span>
             {roll.band && <span className="roll-log-band"> ({roll.band})</span>}
             {roll.burned && <span className="roll-log-band"> burned brightly</span>}

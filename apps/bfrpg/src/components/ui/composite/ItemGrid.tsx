@@ -33,7 +33,7 @@ export function ItemGrid<T extends { id: string }>({ items, loading, error, empt
   if (loading && items.length === 0) {
     return (
       <div className="item-grid">
-        <div className="item-grid-head">
+        <div className="item-grid__head">
           <Typography variant="h4" as="h2">
             <Icon name={header.icon} size="md" />
             {header.title}
@@ -41,11 +41,11 @@ export function ItemGrid<T extends { id: string }>({ items, loading, error, empt
           <LoadingState
             variant="inline"
             message={`Loading ${header.title.toLowerCase().replace('your ', '')}...`}
-            className="item-grid-loading"
+            className="item-grid__loading"
           />
         </div>
 
-        <div className="item-grid-cells">
+        <div className="item-grid__cells">
           {/* Show 6 skeleton cards while loading */}
           {Array.from({ length: 6 }).map((_, index) => (
             <SkeletonCard key={index} size="lg" label={`Loading ${header.title.toLowerCase().replace('your ', '')}...`} />
@@ -57,7 +57,7 @@ export function ItemGrid<T extends { id: string }>({ items, loading, error, empt
 
   if (error) {
     return (
-      <div className="item-grid-state" data-kind="error">
+      <div className="item-grid__state" data-kind="error">
         <Icon name="exclamation-circle" size="xl" />
         <Typography variant="body">
           Error loading {header.title.toLowerCase()}: {String(error)}
@@ -71,11 +71,11 @@ export function ItemGrid<T extends { id: string }>({ items, loading, error, empt
 
   if (items.length === 0) {
     return (
-      <div className="item-grid-state" data-kind="empty">
-        <div className="item-grid-badge">
+      <div className="item-grid__state" data-kind="empty">
+        <div className="item-grid__badge">
           <Icon name={emptyState.icon} size="xl" />
         </div>
-        <div className="item-grid-copy">
+        <div className="item-grid__copy">
           <Typography variant="h4" as="h2" color="primary">
             {emptyState.title}
           </Typography>
@@ -96,7 +96,7 @@ export function ItemGrid<T extends { id: string }>({ items, loading, error, empt
 
   return (
     <div className="item-grid">
-      <div className="item-grid-head">
+      <div className="item-grid__head">
         <Typography variant="h4" as="h2">
           <Icon name={header.icon} size="md" />
           {header.title}
@@ -114,7 +114,7 @@ export function ItemGrid<T extends { id: string }>({ items, loading, error, empt
         </Typography>
       </div>
 
-      <div className="item-grid-cells">
+      <div className="item-grid__cells">
         {items.map((item) => (
           <div key={item.id}>{renderItem(item)}</div>
         ))}

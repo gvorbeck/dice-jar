@@ -80,7 +80,7 @@ export default function CombatTrackerModal({ isOpen, onClose, game, onUpdateGame
   if (!game) {
     return (
       <Modal isOpen={isOpen} onClose={onClose} title="Combat Tracker" size="lg">
-        <div className="game-modal-empty">
+        <div className="game-modal__empty">
           <Typography variant="body" color="muted">
             No game data available for combat tracking.
           </Typography>
@@ -108,7 +108,7 @@ export default function CombatTrackerModal({ isOpen, onClose, game, onUpdateGame
 
         {/* No Combatants */}
         {currentCombatants.length === 0 && (
-          <div className="game-modal-empty" role="status">
+          <div className="game-modal__empty" role="status">
             <Typography variant="body" color="secondary">
               No combatants available for combat.
             </Typography>
@@ -121,7 +121,7 @@ export default function CombatTrackerModal({ isOpen, onClose, game, onUpdateGame
         {/* Initiative Order with Table */}
         {combatants.length > 0 && (
           <SectionWrapper title="Initiative Order">
-            <div className="game-modal-pad">
+            <div className="game-modal__pad">
               <InitiativeTable
                 combatants={sortCombatantsByInitiative(combatants)}
                 currentTurn={currentTurn}

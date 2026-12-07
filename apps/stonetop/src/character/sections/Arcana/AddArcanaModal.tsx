@@ -1,7 +1,8 @@
 import { useState, useId, useMemo, useCallback } from 'react';
 import { ListBox, ListBoxItem, type Key } from 'react-aria-components';
 import { cn } from '@dice-jar/cn';
-import { Modal, Heading, Button, Input, Text } from '@/ui';
+import { Heading, Button, Input, Text } from '@/ui';
+import { Modal } from '@dice-jar/browser';
 
 interface ArcanaItem {
   id: string;
@@ -79,7 +80,7 @@ export const AddArcanaModal = <T extends ArcanaItem>({
     [results, onAdd],
   );
 
-  const listCx = cn('add-arcana-modal-list', results.length === 0 && 'add-arcana-modal-list-empty');
+  const listCx = cn('add-arcana-modal__list', results.length === 0 && 'add-arcana-modal__list-empty');
   const allAdded = existing.size === items.length;
 
   return (
@@ -101,13 +102,13 @@ export const AddArcanaModal = <T extends ArcanaItem>({
         onAction={handleAction}
         className={listCx}
         renderEmptyState={() => (
-          <Text color="muted" className="add-arcana-modal-empty">
+          <Text color="muted" className="add-arcana-modal__empty">
             {allAdded ? `All ${noun} have been added.` : 'No matches found.'}
           </Text>
         )}
       >
         {(a) => (
-          <ListBoxItem id={a.id} textValue={a.name} className="add-arcana-modal-item">
+          <ListBoxItem id={a.id} textValue={a.name} className="add-arcana-modal__item">
             <Text as="span" font="serif" size="sm">
               {a.name}
             </Text>
@@ -120,7 +121,7 @@ export const AddArcanaModal = <T extends ArcanaItem>({
         )}
       </ListBox>
 
-      <div className="add-arcana-modal-actions">
+      <div className="add-arcana-modal__actions">
         <Button variant="secondary" onClick={handleClose}>
           Cancel
         </Button>

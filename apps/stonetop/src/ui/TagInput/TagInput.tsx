@@ -19,9 +19,14 @@ interface TagChipProps {
 const TagChip = memo(({ tag, onRemove }: TagChipProps) => {
   const handleRemove = useCallback(() => onRemove(tag), [tag, onRemove]);
   return (
-    <span className="tag-input-tag">
+    <span className="tag-input__tag">
       {tag}
-      <button type="button" className="tag-input-tag-remove field-focus-visible" onClick={handleRemove} aria-label={`Remove trait: ${tag}`}>
+      <button
+        type="button"
+        className="tag-input__tag-remove field-focus-visible"
+        onClick={handleRemove}
+        aria-label={`Remove trait: ${tag}`}
+      >
         ×
       </button>
     </span>
@@ -45,7 +50,7 @@ const SuggestionItem = memo(({ suggestion, index, isActive, listboxId, onAdd }: 
     [suggestion, onAdd],
   );
 
-  const cx = cn('tag-input-option', isActive && 'tag-input-option-active');
+  const cx = cn('tag-input__option', isActive && 'tag-input__option--active');
 
   return (
     <div id={`${listboxId}-option-${index}`} role="option" aria-selected={isActive} className={cx} onPointerDown={handlePointerDown}>
@@ -153,12 +158,12 @@ export const TagInput = ({ label, value, onChange, suggestions = [], placeholder
   return (
     <div className={cx} ref={containerRef}>
       {label && (
-        <label htmlFor={inputId} className="tag-input-label">
+        <label htmlFor={inputId} className="tag-input__label">
           {label}
         </label>
       )}
-      <div className="tag-input-field-row">
-        <div className="tag-input-field">
+      <div className="tag-input__field-row">
+        <div className="tag-input__field">
           {value.map((tag) => (
             <TagChip key={tag} tag={tag} onRemove={removeTag} />
           ))}
@@ -191,7 +196,7 @@ export const TagInput = ({ label, value, onChange, suggestions = [], placeholder
             aria-label="Assign random trait"
           />
         )}
-        <div id={listboxId} role="listbox" aria-label="Trait suggestions" className="tag-input-dropdown" hidden={!showDropdown}>
+        <div id={listboxId} role="listbox" aria-label="Trait suggestions" className="tag-input__dropdown" hidden={!showDropdown}>
           {showDropdown &&
             filtered.map((s, i) => (
               <SuggestionItem key={s} suggestion={s} index={i} isActive={i === activeIndex} listboxId={listboxId} onAdd={addTag} />

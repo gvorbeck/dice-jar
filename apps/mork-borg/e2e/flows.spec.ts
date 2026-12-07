@@ -169,7 +169,7 @@ test('damage goes through the HP in one go', async ({ page }) => {
   await createCharacter(page);
   const before = Number(await counter(page, 'HP').textContent());
   await page
-    .locator('label.cr-field--select', { hasText: /^Armor/ })
+    .locator('label.field--select', { hasText: /^Armor/ })
     .locator('select')
     .selectOption('0'); // no armor, so the damage is exact
   await page.getByRole('textbox', { name: 'Damage' }).fill('2');
@@ -291,7 +291,7 @@ test('every class is in sight on a phone, without scrolling sideways', async ({ 
   await page.setViewportSize({ width: 390, height: 844 });
   await startCharacter(page);
   const group = (await page.getByRole('radiogroup', { name: 'Class' }).boundingBox())!;
-  for (const tile of await page.locator('label.choice.cr-tile').all()) {
+  for (const tile of await page.locator('label.choice.tile').all()) {
     const box = (await tile.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(group.x - 1);
     expect(box.x + box.width).toBeLessThanOrEqual(group.x + group.width + 1);

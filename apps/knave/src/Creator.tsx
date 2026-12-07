@@ -95,14 +95,14 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
           {STEPS.map((s, i) => (
             <li key={s}>
               <button className="btn" aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)}>
-                <span className="step-n">{i + 1}</span> {s}
+                <span className="steps__number">{i + 1}</span> {s}
               </button>
             </li>
           ))}
         </ol>
       </nav>
 
-      <div className="cols creator">
+      <div className="cols cols--creator">
         <div>
           {step === 0 && (
             <section aria-labelledby="abilities">
@@ -119,7 +119,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                 <span role="status">{left > 0 ? `${left} ${left === 1 ? 'point' : 'points'} left to place.` : 'All points placed.'}</span>
               </div>
               <div className="ability-box">
-                <div className="ability-cards">
+                <div className="ability-box__cards">
                   {ABILITIES.map((a) => (
                     <Counter
                       key={a}
@@ -178,7 +178,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                       </div>
                       {name && (
                         <>
-                          <p className="pick-name">{name}</p>
+                          <p className="pick__name">{name}</p>
                           <ul className="chips">
                             {CAREERS.find((x) => x.name === name)?.items.map((it, n) => (
                               <li key={n}>{it}</li>
@@ -283,7 +283,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                   ))}
                 </ul>
               )}
-              <Btn className="primary" disabled={issues.length > 0} onPress={onDone}>
+              <Btn className="btn--primary" disabled={issues.length > 0} onPress={onDone}>
                 Open sheet
               </Btn>
             </section>

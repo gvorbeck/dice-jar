@@ -43,7 +43,7 @@ const MarkEntry = ({ mark, gained, crossedOff, onGainedChange, onCrossedOffChang
   const handleSelectChange = useCallback((val: boolean) => onGainedChange(mark.id, val), [mark.id, onGainedChange]);
   const handleCrossOff = useCallback(() => onCrossedOffChange(mark.id), [mark.id, onCrossedOffChange]);
   const markCx = cn('thrall-insert-mark-entry', crossedOff && 'thrall-insert-mark-crossed-off');
-  const crossOffCx = cn('thrall-insert-cross-off-btn', crossedOff && 'thrall-insert-cross-off-btn-active');
+  const crossOffCx = cn('thrall-insert-cross-off-btn', crossedOff && 'thrall-insert-cross-off-btn--active');
   return (
     <div className={markCx}>
       <Move

@@ -38,7 +38,7 @@ export const MonsterItem = memo(({ monster, onAddToCombat }: MonsterItemProps) =
       </Typography>
 
       {hasVariants ? (
-        <div className="monster-variants">
+        <div className="monster__variants">
           {/* Show main monster name */}
           <TextHeader variant="h4" size="md" underlined={true}>
             {monster.name}
@@ -47,7 +47,7 @@ export const MonsterItem = memo(({ monster, onAddToCombat }: MonsterItemProps) =
           {monster.variants?.map(([variantName, stats], index) => (
             <Card key={variantName || `variant-${index}`} variant="nested" size="compact">
               {variantName && (
-                <TextHeader variant="h5" size="sm" underlined={false} className="monster-variant-name">
+                <TextHeader variant="h5" size="sm" underlined={false} className="monster__variant-name">
                   {variantName}
                 </TextHeader>
               )}
@@ -55,7 +55,7 @@ export const MonsterItem = memo(({ monster, onAddToCombat }: MonsterItemProps) =
 
               {/* Add to Combat button */}
               {onAddToCombat && (
-                <div className="monster-add">
+                <div className="monster__add">
                   <Button
                     onClick={() => handleAddToCombat(index)}
                     variant="secondary"
@@ -70,8 +70,8 @@ export const MonsterItem = memo(({ monster, onAddToCombat }: MonsterItemProps) =
               )}
 
               {/* Additional info */}
-              <div className="monster-more">
-                <div className="monster-facts">
+              <div className="monster__more">
+                <div className="monster__facts">
                   <div>
                     <span>Appears:</span> <span>{stats.numAppear || '—'}</span>
                   </div>
@@ -97,7 +97,7 @@ export const MonsterItem = memo(({ monster, onAddToCombat }: MonsterItemProps) =
           )}
         </div>
       ) : (
-        <div className="monster-single">
+        <div className="monster__single">
           {/* Show main monster name */}
           <TextHeader variant="h4" size="md" underlined={true}>
             {monster.name}
@@ -107,7 +107,7 @@ export const MonsterItem = memo(({ monster, onAddToCombat }: MonsterItemProps) =
 
           {/* Add to Combat button */}
           {onAddToCombat && (
-            <div className="monster-add">
+            <div className="monster__add">
               <Button
                 onClick={() => handleAddToCombat(0)}
                 variant="secondary"
@@ -123,11 +123,11 @@ export const MonsterItem = memo(({ monster, onAddToCombat }: MonsterItemProps) =
 
           {/* Additional info for non-variant monsters */}
           {(monster.numAppear || monster.saveAs || monster.treasure) && (
-            <Card variant="nested" className="monster-extra">
+            <Card variant="nested" className="monster__extra">
               <TextHeader variant="h5" size="sm" underlined={false}>
                 Additional Details
               </TextHeader>
-              <div className="monster-facts">
+              <div className="monster__facts">
                 {monster.numAppear && (
                   <div>
                     <span>Appears:</span> <span>{monster.numAppear}</span>

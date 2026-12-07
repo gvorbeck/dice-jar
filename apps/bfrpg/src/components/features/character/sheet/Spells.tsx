@@ -264,7 +264,7 @@ export default function Spells({
             title="Known Cantrips"
           />
 
-          <div className="modal-footer">
+          <div className="modal__footer">
             <Button variant="primary" onClick={cantripModal.close}>
               Done
             </Button>

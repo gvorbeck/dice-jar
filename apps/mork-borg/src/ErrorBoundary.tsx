@@ -12,10 +12,10 @@ export const ErrorBoundary = ({ children }: { children: ReactNode }) => (
           This page hit an error. Your saved work is not affected.
         </p>
         <div className="row">
-          <button className="cr-btn cr-btn--ghost" onClick={() => location.reload()}>
+          <button className="btn btn--ghost" onClick={() => location.reload()}>
             Reload
           </button>
-          <Link className="cr-btn cr-btn--ghost" to="/">
+          <Link className="btn btn--ghost" to="/">
             Home
           </Link>
         </div>

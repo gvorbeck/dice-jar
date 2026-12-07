@@ -68,12 +68,12 @@ const FABGroup = ({ actions, mainAction }: FABGroupProps) => {
   const { key, label, ...mainProps } = mainAction;
 
   return (
-    <div ref={containerRef} className="fab-group" role="group" aria-label="Floating action menu">
+    <div ref={containerRef} className="fab__group" role="group" aria-label="Floating action menu">
       {isExpanded && (
-        <div className="fab-actions">
+        <div className="fab__actions">
           {actions.map(({ key: actionKey, label: actionLabel, ...actionProps }) => (
-            <div key={actionKey} className="fab-action">
-              <span className="fab-label">{actionLabel}</span>
+            <div key={actionKey} className="fab__action">
+              <span className="fab__label">{actionLabel}</span>
               <FloatingActionButton
                 {...actionProps}
                 aria-label={actionProps['aria-label'] || actionLabel}
@@ -95,10 +95,10 @@ const FABGroup = ({ actions, mainAction }: FABGroupProps) => {
         aria-label={mainProps['aria-label'] || label}
         aria-expanded={isExpanded}
         aria-haspopup="true"
-        className="fab-main"
+        className="fab__main"
       />
 
-      {isExpanded && <div className="fab-backdrop" onClick={handleToggle} aria-hidden="true" />}
+      {isExpanded && <div className="fab__backdrop" onClick={handleToggle} aria-hidden="true" />}
     </div>
   );
 };

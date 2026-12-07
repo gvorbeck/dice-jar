@@ -50,12 +50,12 @@ const GmImprovementCard = ({
   const handleCompletedToggle = useCallback(() => onCompletedToggle(index), [index, onCompletedToggle]);
   const handleRemove = useCallback(() => onRemove(index), [index, onRemove]);
 
-  const slotCx = cn('improvement-card-item', 'gm-improvement-slots-gm-item', slot.completed && 'improvement-card-item-completed');
+  const slotCx = cn('improvement-card-item', 'gm-improvement-slots-gm-item', slot.completed && 'improvement-card-item--completed');
 
   return (
     <div className={slotCx}>
-      <div className="improvement-card-item-header">
-        <Checkbox checked={slot.completed} onChange={handleCompletedToggle} className="improvement-card-item-checkbox" />
+      <div className="improvement-card-item__header">
+        <Checkbox checked={slot.completed} onChange={handleCompletedToggle} className="improvement-card-item__checkbox" />
         <Input
           aria-label="Improvement name"
           className="gm-improvement-slots-gm-title-input field-focus-visible"

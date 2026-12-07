@@ -6,13 +6,13 @@
   .editable[data-editable] {
     cursor: pointer;
   }
-  .editable-input {
+  .editable__input {
     text-align: center;
     background: var(--zinc-700);
     border-color: var(--amber-400);
     color: var(--zinc-100);
   }
-  .editable-icon {
+  .editable__icon {
     position: absolute;
     top: calc(var(--space) * -1);
     right: calc(var(--space) * 2);
@@ -21,7 +21,7 @@
     transition: opacity 200ms cubic-bezier(0.4, 0, 0.2, 1);
   }
   /* The section it sits in is the hover target, as the section's old group class made it. */
-  .section:hover .editable-icon {
+  .section:hover .editable__icon {
     opacity: 1;
   }
 }

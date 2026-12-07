@@ -136,7 +136,7 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
               variant="ghost"
               size="sm"
               onClick={() => setIsSettingsModalOpen(true)}
-              className="hero-settings"
+              className="hero-card__settings"
               aria-label="Open character settings"
               title="Settings"
               icon="settings"
@@ -145,14 +145,14 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
           )}
 
           {/* Mobile: Stack vertically, Desktop: Horizontal layout */}
-          <div className="hero-layout">
+          <div className="hero-card__layout">
             {/* Avatar with edit functionality */}
             <div className="avatar-edit">
-              <div className="hero-avatar" aria-hidden="true">
+              <div className="hero-card__avatar" aria-hidden="true">
                 {character.avatar ? (
                   <Image variant="standard" src={character.avatar} alt="" fallback={getAvatarFallback(character.name)} />
                 ) : (
-                  <div className="hero-initials" aria-hidden="true">
+                  <div className="hero-card__initials" aria-hidden="true">
                     {getAvatarFallback(character.name)}
                   </div>
                 )}
@@ -171,9 +171,9 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
             </div>
 
             {/* Character Info */}
-            <div className="hero-info">
+            <div className="hero-card__info">
               {isEditingName ? (
-                <div className="hero-rename">
+                <div className="hero-card__rename">
                   <TextInput
                     ref={nameInputRef}
                     value={nameValue}
@@ -184,26 +184,26 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
                     size={textInputSize}
                     aria-label="Edit character name"
                   />
-                  <div className="hero-rename-hint">
+                  <div className="hero-card__rename-hint">
                     <span>Press Enter to save, Escape to cancel</span>
                   </div>
                 </div>
               ) : (
-                <div className="hero-name-row">
+                <div className="hero-card__name-row">
                   {isEditable ? (
-                    <button onClick={handleNameClick} className="hero-name" data-editable aria-label="Click to edit character name">
+                    <button onClick={handleNameClick} className="hero-card__name" data-editable aria-label="Click to edit character name">
                       <Typography as="h1" variant="h1" color="primary" weight="bold" id="hero-character-name">
                         {character.name}
                       </Typography>
                     </button>
                   ) : (
-                    <Typography as="h1" variant="h1" color="primary" weight="bold" id="hero-character-name" className="hero-name">
+                    <Typography as="h1" variant="h1" color="primary" weight="bold" id="hero-character-name" className="hero-card__name">
                       {character.name}
                     </Typography>
                   )}
 
                   {isEditable && (
-                    <div className="hero-edit-icon">
+                    <div className="hero-card__edit-icon">
                       <Icon name="edit" size="md" aria-hidden={true} />
                     </div>
                   )}
@@ -211,11 +211,11 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
               )}
 
               {/* Character Details */}
-              <div className="hero-details">
-                <div className="hero-details-narrow">
+              <div className="hero-card__details">
+                <div className="hero-card__details-narrow">
                   <Details layout="vertical" items={getCharacterDetails(character)} />
                 </div>
-                <div className="hero-details-wide">
+                <div className="hero-card__details-wide">
                   <Details layout="horizontal" items={getCharacterDetails(character)} />
                 </div>
               </div>

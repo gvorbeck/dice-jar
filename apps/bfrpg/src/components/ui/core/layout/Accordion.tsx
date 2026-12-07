@@ -43,19 +43,19 @@ const AccordionSection: React.FC<AccordionSectionProps> = ({
   const contentId = `${sectionId}-content`;
 
   return (
-    <div className="accordion-section">
-      <button type="button" aria-expanded={isExpanded} aria-controls={contentId} onClick={onToggle} className="accordion-head">
-        <span className="accordion-title">
+    <div className="accordion__section">
+      <button type="button" aria-expanded={isExpanded} aria-controls={contentId} onClick={onToggle} className="accordion__head">
+        <span className="accordion__title">
           <span>{title.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())}</span>
-          {showCount && <span className="accordion-count">({itemCount})</span>}
+          {showCount && <span className="accordion__count">({itemCount})</span>}
         </span>
-        <span aria-hidden="true" className="accordion-arrow">
+        <span aria-hidden="true" className="accordion__arrow">
           ▶
         </span>
       </button>
 
       {isExpanded && (
-        <div id={contentId} className="accordion-body" role="region" aria-labelledby={sectionId}>
+        <div id={contentId} className="accordion__body" role="region" aria-labelledby={sectionId}>
           {children}
         </div>
       )}
@@ -162,7 +162,7 @@ function Accordion<T extends AccordionItem>({
             aria-label="Filter accordion items"
             aria-describedby={`${accordionId}-description`}
           />
-          <div id={`${accordionId}-description`} aria-live="polite" className="accordion-note">
+          <div id={`${accordionId}-description`} aria-live="polite" className="accordion__note">
             {debouncedSearchTerm ? `Showing ${totalFilteredCount} items matching "${debouncedSearchTerm}"` : `${items.length} total items`}
           </div>
         </Card>
@@ -171,7 +171,7 @@ function Accordion<T extends AccordionItem>({
       {/* Accordion Sections */}
       <div role="region" aria-label="Accordion content">
         {Object.keys(groupedItems).length === 0 ? (
-          <div className="accordion-empty">
+          <div className="accordion__empty">
             <Typography variant="body" color="muted">
               {debouncedSearchTerm ? 'No items match your search.' : 'No items available.'}
             </Typography>
@@ -189,7 +189,7 @@ function Accordion<T extends AccordionItem>({
             >
               <div role="list">
                 {categoryItems.map((item, index) => (
-                  <div key={`${category}-${index}`} role="listitem" className="accordion-item">
+                  <div key={`${category}-${index}`} role="listitem" className="accordion__item">
                     {renderItem(item, index)}
                   </div>
                 ))}

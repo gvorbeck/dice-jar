@@ -36,7 +36,7 @@ export function DetailsStep({ c, up }: StepProps) {
     <>
       <p className="dim">Handbook pp. 36–38 — who the Agent is, what drives them, and optionally what the work has already cost them.</p>
       <Rule />
-      <div className="grid wide">
+      <div className="grid grid--wide">
         {DETAIL_FIELDS.map(({ key: k, label, max, prose }) => (
           <Text
             key={k}
@@ -60,7 +60,7 @@ export function DetailsStep({ c, up }: StepProps) {
         ))}
       </div>
       <h3>Motivations (up to five)</h3>
-      <div className="grid wide">
+      <div className="grid grid--wide">
         {Array.from({ length: 5 }, (_, i) => (
           <Text
             key={i}

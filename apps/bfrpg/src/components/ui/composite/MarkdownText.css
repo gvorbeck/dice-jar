@@ -10,7 +10,7 @@
     font-weight: 600;
     color: var(--zinc-200);
   }
-  .md-table-wrap {
+  .md-table__wrap {
     overflow-x: auto;
     margin-block: calc(var(--space) * 4);
   }

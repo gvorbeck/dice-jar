@@ -34,7 +34,7 @@ export default function SpellDetails({ spell, showFullDescription = true, showAc
 
       {/* Spell Details */}
       <div
-        className="spell-details-facts"
+        className="spell-details__facts"
         data-wide={hasRangeAndDuration || undefined}
         role="group"
         aria-labelledby={showAccessibilityLabels ? `spell-${uniqueKey}-name` : undefined}

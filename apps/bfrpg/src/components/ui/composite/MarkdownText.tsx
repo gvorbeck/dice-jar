@@ -116,7 +116,7 @@ export const MarkdownText = memo(({ content, className, variant = 'body' }: Mark
 
   // Render a table component
   const renderTable = (tableData: { headers: string[]; rows: string[][] }, index: number) => (
-    <div key={`table-${index}`} className="md-table-wrap">
+    <div key={`table-${index}`} className="md-table__wrap">
       <table className="md-table">
         <thead>
           <tr>

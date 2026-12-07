@@ -26,7 +26,7 @@ describe('FABGroup', () => {
   it('closes when the backdrop is clicked', async () => {
     const { container } = setup();
     await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
-    await userEvent.click(container.querySelector('.fab-backdrop') as HTMLElement);
+    await userEvent.click(container.querySelector('.fab__backdrop') as HTMLElement);
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
   });
 });

@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { test } from 'node:test';
+
+// The class-name pattern from docs/css-naming.md: block, block__element, block--modifier, or block__element--modifier.
+// shortcut: checks shape only, so a flat name like card-header passes as a block; upgrade if names drift in meaning.
+const word = '[a-z][a-z0-9]*(?:-[a-z0-9]+)*';
+const bem = new RegExp(`^${word}(?:__${word})?(?:--${word})?$`);
+// Classes a library puts on its own elements. We can style them but not name them.
+const vendor = /^ProseMirror/;
+
+const apps = resolve(import.meta.dirname, '../apps');
+
+const classesIn = (dir) => {
+  const found = new Set();
+  for (const file of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.css'))) {
+    const css = readFileSync(join(dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\/|"[^"]*"|'[^']*'|url\([^)]*\)/g, ''); // comments, strings and urls hold dots that are not classes
+    for (const [, name] of css.matchAll(/\.([a-zA-Z_][\w-]*)/g)) found.add(name);
+  }
+  return found;
+};
+
+test('the pattern accepts BEM names and rejects the rest', () => {
+  for (const ok of ['card', 'roll-panel', 'card__title', 'card--unfinished', 'card__title--big', 'card__title-icon'])
+    assert.match(ok, bem, ok);
+  for (const bad of ['cardTitle', 'card_title', 'Card', 'card__header__title', 'card--a--b', 'card__', '-card', 'card__Title'])
+    assert.doesNotMatch(bad, bem, bad);
+});
+
+for (const app of readdirSync(apps, { withFileTypes: true }).filter((d) => d.isDirectory()))
+  test(`${app.name}'s CSS class names are BEM`, () => {
+    const classes = classesIn(join(apps, app.name, 'src'));
+    assert.ok(classes.size > 0, `${app.name}: found no classes, so the scan is broken`);
+    const bad = [...classes].filter((c) => !bem.test(c) && !vendor.test(c)).sort();
+    assert.deepEqual(bad, [], `${app.name}: rename to block__element--modifier (docs/css-naming.md)`);
+  });

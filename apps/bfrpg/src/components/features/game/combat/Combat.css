@@ -3,23 +3,23 @@
     border-color: var(--amber-500);
     background: color-mix(in oklab, var(--amber-900) 20%, transparent);
   }
-  .combatant-row {
+  .combatant__row {
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
-  .combatant-who {
+  .combatant__who {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 3);
   }
-  .combatant-who .img {
+  .combatant__who .img {
     flex-shrink: 0;
   }
-  .combatant-who > div {
+  .combatant__who > div {
     flex: 1 1 0%;
   }
-  .combatant-name {
+  .combatant__name {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 2);
@@ -29,15 +29,15 @@
     align-items: center;
     justify-content: space-between;
   }
-  .combat-bar-controls {
+  .combat-bar__controls {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 4);
   }
-  .combat-bar-status {
+  .combat-bar__status {
     text-align: right;
   }
-  .combat-bar-status .typography[data-variant='body'] {
+  .combat-bar__status .typography[data-variant='body'] {
     font-weight: 600;
   }
   .combat-hint.typography {
@@ -52,13 +52,13 @@
   .precombat {
     padding: calc(var(--space) * 2);
   }
-  .precombat-intro {
+  .precombat__intro {
     margin-bottom: calc(var(--space) * 3);
   }
-  .precombat-intro .typography {
+  .precombat__intro .typography {
     margin-bottom: calc(var(--space) * 3);
   }
-  .precombat-intro .btn {
+  .precombat__intro .btn {
     margin-bottom: calc(var(--space) * 3);
   }
   .initiative-name {
@@ -111,7 +111,7 @@
     align-items: center;
     gap: calc(var(--space) * 0.5);
   }
-  .initiative-hp .text-input.initiative-hp-input {
+  .initiative-hp .text-input.initiative-hp__input {
     width: 3.5rem;
     height: 2rem;
     text-align: center;

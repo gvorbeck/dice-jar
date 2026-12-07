@@ -160,14 +160,14 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
 
     if (!loading && data.length === 0) {
       return (
-        <div className="table-empty" role="status" aria-live="polite">
+        <div className="table__empty" role="status" aria-live="polite">
           <span>{emptyMessage}</span>
         </div>
       );
     }
 
     return (
-      <div className="table-wrap">
+      <div className="table__wrap">
         <table ref={ref} className={cn('table', className)} data-size={size} data-hoverable={hoverable || undefined} {...props}>
           {caption && <caption>{loading ? `${caption} - Loading` : caption}</caption>}
 

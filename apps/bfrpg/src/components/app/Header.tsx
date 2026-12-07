@@ -32,9 +32,9 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
         <nav role="navigation" aria-label="Main navigation" className="site-nav">
           <div className="site-bar">
             {/* Logo & Brand */}
-            <div className="site-brand-wrap">
+            <div className="site-brand__wrap">
               <Link to="/" aria-label={`Codex.Quest - Go to homepage`} className="site-brand">
-                <div className="site-logo-wrap">
+                <div className="site-logo__wrap">
                   <Image variant="logo" src="/images/logo.webp" alt={`Codex.Quest logo`} className="site-logo" />
                   <div className="site-glow"></div>
                 </div>
@@ -45,7 +45,7 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
             </div>
 
             {/* Desktop Authentication */}
-            <div className="site-bar-end">
+            <div className="site-bar__end">
               <div className="site-auth">
                 {user ? (
                   <div className="site-auth">
@@ -70,7 +70,7 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
             </div>
 
             {/* Mobile menu button */}
-            <div className="site-menu-toggle">
+            <div className="site-menu__toggle">
               <Button
                 variant="ghost"
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -87,12 +87,12 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
 
           {/* Mobile menu */}
           <div className="site-menu" data-open={isMobileMenuOpen || undefined} id="mobile-menu">
-            <div className="site-menu-inner">
+            <div className="site-menu__inner">
               {/* Mobile Authentication */}
               <div>
                 {user ? (
-                  <div className="site-menu-stack">
-                    <div className="site-menu-user">
+                  <div className="site-menu__stack">
+                    <div className="site-menu__user">
                       <Typography variant="bodySmall" color="amber" weight="medium">
                         {user.email?.split('@')[0]}
                       </Typography>
@@ -108,7 +108,7 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
                       }}
                       icon="close"
                       iconSize="sm"
-                      className="site-menu-signout"
+                      className="site-menu__signout"
                     >
                       <span>Sign Out</span>
                     </Button>

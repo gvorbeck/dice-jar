@@ -15,20 +15,20 @@ export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget }: N
   const handleEdit = useCallback(() => onEdit(npc), [onEdit, npc]);
   const handleRemove = useCallback(() => onRemove(npc.id), [onRemove, npc.id]);
   const handleToggleDead = useCallback(() => onToggleDead(npc.id), [onToggleDead, npc.id]);
-  const rowCx = cn('npc-row', npc.dead && 'npc-row-dead');
-  const nameCx = cn(npc.dead && 'npc-row-npc-name-strike');
-  const tombstoneCx = cn(npc.dead && 'npc-row-tombstone-active');
+  const rowCx = cn('npc-row', npc.dead && 'npc-row--dead');
+  const nameCx = cn(npc.dead && 'npc-row__name--strike');
+  const tombstoneCx = cn(npc.dead && 'npc-row__tombstone--active');
   return (
     <div className={rowCx} role="listitem">
-      <div className="npc-row-npc-info">
-        <Text as="span" className="npc-row-npc-name">
+      <div className="npc-row__info">
+        <Text as="span" className="npc-row__name">
           <span className={nameCx}>{npc.name}</span>
           {npc.dead && (
-            <Text as="span" className="npc-row-npc-dead-label">
+            <Text as="span" className="npc-row__dead-label">
               (DEAD)
             </Text>
           )}
-          {npc.pronouns && <span className="npc-row-npc-pronouns">{npc.pronouns}</span>}
+          {npc.pronouns && <span className="npc-row__pronouns">{npc.pronouns}</span>}
         </Text>
         {npc.occupation && (
           <Text as="span" size="xs" color="muted" italic>
@@ -38,7 +38,7 @@ export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget }: N
         {npc.traits && npc.traits.length > 0 && (
           <div className="flex wrap gap-1">
             {npc.traits.map((t) => (
-              <span key={t} className="npc-row-npc-trait npc-row-npc-pill">
+              <span key={t} className="npc-row__trait npc-row__pill">
                 {t}
               </span>
             ))}
@@ -49,7 +49,7 @@ export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget }: N
             {npc.relationships.map((rel) => {
               const label = [rel.type, rel.targetId ? resolveTarget(rel) : ''].filter(Boolean).join(': ');
               return label ? (
-                <span key={rel.id} className="npc-row-npc-rel-trait npc-row-npc-pill">
+                <span key={rel.id} className="npc-row__rel-trait npc-row__pill">
                   {label}
                 </span>
               ) : null;
@@ -62,7 +62,7 @@ export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget }: N
           </Text>
         )}
       </div>
-      <div className="npc-row-npc-actions">
+      <div className="npc-row__actions">
         <Button variant="ghost" size="sm" onClick={handleEdit} aria-label={`Edit ${npc.name}`}>
           Edit
         </Button>

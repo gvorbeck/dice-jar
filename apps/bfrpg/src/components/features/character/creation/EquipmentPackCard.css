@@ -18,78 +18,78 @@
       0 0 0 2px var(--lime-400),
       0 var(--depth) 0 0 var(--depth-color);
   }
-  .pack-head {
+  .pack__head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     margin-bottom: calc(var(--space) * 3);
   }
-  .pack-head > div {
+  .pack__head > div {
     flex: 1 1 0%;
   }
-  .pack-head .typography[data-variant='h6'] {
+  .pack__head .typography[data-variant='h6'] {
     margin-bottom: var(--space);
   }
-  .pack-badges {
+  .pack__badges {
     display: flex;
     gap: calc(var(--space) * 2);
     margin-bottom: calc(var(--space) * 2);
   }
-  .pack-head .typography[data-variant='bodySmall'] {
+  .pack__head .typography[data-variant='bodySmall'] {
     margin-bottom: calc(var(--space) * 2);
   }
-  .pack-costs {
+  .pack__costs {
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-bottom: calc(var(--space) * 3);
   }
-  .pack-costs > div {
+  .pack__costs > div {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 4);
   }
-  .pack-costs > div > div {
+  .pack__costs > div > div {
     display: flex;
     align-items: center;
     gap: var(--space);
   }
-  .pack-cost {
+  .pack__cost {
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);
     font-weight: 500;
   }
-  .pack-costs .icon {
+  .pack__costs .icon {
     color: var(--zinc-400);
   }
-  .pack-weight {
+  .pack__weight {
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);
     color: var(--zinc-400);
   }
-  .pack-coin .icon {
+  .pack__coin .icon {
     color: var(--amber-400);
   }
-  .pack[data-affordable] .pack-coin .icon {
+  .pack[data-affordable] .pack__coin .icon {
     color: var(--amber-400);
   }
-  .pack:not([data-affordable]) .pack-coin .icon,
-  .pack:not([data-affordable]) .pack-cost {
+  .pack:not([data-affordable]) .pack__coin .icon,
+  .pack:not([data-affordable]) .pack__cost {
     color: var(--red-400);
   }
-  .pack-items > :not(:last-child) {
+  .pack__items > :not(:last-child) {
     margin-bottom: var(--space);
   }
-  .pack-items > div {
+  .pack__items > div {
     display: flex;
     justify-content: space-between;
   }
-  .pack-confirm {
+  .pack__confirm {
     margin-top: calc(var(--space) * 4);
     padding-top: calc(var(--space) * 4);
     border-top: 1px solid color-mix(in oklab, var(--lime-400) 20%, transparent);
   }
-  .pack-confirm .btn {
+  .pack__confirm .btn {
     width: 100%;
   }
 }

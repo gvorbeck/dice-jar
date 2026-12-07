@@ -91,7 +91,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
 
   return (
     <>
-      <h1 className="cr-page-title">A new wretch</h1>
+      <h1 className="page-title">A new wretch</h1>
       <p className="lede">Everything here is rolled. It will not be fair.</p>
 
       <section aria-labelledby="class">
@@ -115,7 +115,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
         </SectionTitle>
         {!c.classId && (
           <fieldset className="best">
-            <legend className="cr-label">Without a class, two abilities roll 4d6 and drop the lowest</legend>
+            <legend className="micro-label">Without a class, two abilities roll 4d6 and drop the lowest</legend>
             {ABILITIES.map((a) => (
               <Check
                 key={a}

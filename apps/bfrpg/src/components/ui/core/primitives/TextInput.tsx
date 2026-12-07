@@ -110,14 +110,14 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
 
     const inputClasses = cn(
       'text-input',
-      `text-input-${size}`,
-      error && 'text-input-error',
-      showClear && 'text-input-clearable',
+      `text-input--${size}`,
+      error && 'text-input--error',
+      showClear && 'text-input--clearable',
       className,
     );
 
     return (
-      <div className="text-input-wrap">
+      <div className="text-input__wrap">
         <Input
           ref={ref}
           type={type}
@@ -140,7 +140,7 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
         />
 
         {showClear && (
-          <AriaButton id={clearButtonId} onPress={handleClear} aria-label="Clear input" className="text-input-clear">
+          <AriaButton id={clearButtonId} onPress={handleClear} aria-label="Clear input" className="text-input__clear">
             <Icon name="close" size="sm" aria-hidden={true} />
           </AriaButton>
         )}

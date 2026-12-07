@@ -11,7 +11,7 @@ interface TaskRowProps {
 export const TaskRow = memo(({ taskKey, task, checked, onToggle }: TaskRowProps) => {
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => onToggle(taskKey, e.target.checked), [taskKey, onToggle]);
   return (
-    <label className="arcana-card-task-row">
+    <label className="arcana-card__task-row">
       <Checkbox checked={checked} onChange={handleChange} />
       <Text as="span" font="serif">
         {task}

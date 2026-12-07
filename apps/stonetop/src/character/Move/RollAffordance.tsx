@@ -208,7 +208,7 @@ export const RollAffordance = ({
 
   const hitBand = result && !tumbling ? bandFor(result.total, bands) : null;
   const label = rollLabel(activeStat, activeResource);
-  const triggerCx = cn('roll-affordance-trigger', open && 'roll-affordance-reroll-icon');
+  const triggerCx = cn('roll-affordance__trigger', open && 'roll-affordance__reroll-icon');
   const atMin = adjust <= ADJUST_MIN;
   const atMax = adjust >= ADJUST_MAX;
 
@@ -221,7 +221,7 @@ export const RollAffordance = ({
 
   return (
     <div className="roll-affordance">
-      <div className="roll-affordance-controls">
+      <div className="roll-affordance__controls">
         {isMultiStat ? (
           <div className="flex wrap gap-1" role="group" aria-label="Choose a stat to roll">
             {statOptions.map((option) => {
@@ -233,7 +233,7 @@ export const RollAffordance = ({
                   variant="ghost"
                   size="sm"
                   icon="dice"
-                  className={cn('roll-affordance-trigger', isActive && 'roll-affordance-stat-trigger-active')}
+                  className={cn('roll-affordance__trigger', isActive && 'roll-affordance__stat-trigger--active')}
                   onClick={() => handleStatClick(option)}
                   disabled={paying}
                   aria-label={`Roll ${optLabel}`.trim()}
@@ -267,12 +267,15 @@ export const RollAffordance = ({
           </Button>
         )}
 
-        <div className="roll-affordance-mode-toggle" role="group" aria-label="Advantage / disadvantage">
+        <div className="roll-affordance__mode-toggle" role="group" aria-label="Advantage / disadvantage">
           {MODES.map((m) => (
             <button
               key={m.value}
               type="button"
-              className={cn('roll-affordance-mode-button field-focus-visible', chosen === m.value && 'roll-affordance-mode-button-active')}
+              className={cn(
+                'roll-affordance__mode-button field-focus-visible',
+                chosen === m.value && 'roll-affordance__mode-button--active',
+              )}
               aria-pressed={chosen === m.value}
               aria-label={m.value === 'normal' ? m.title : undefined}
               title={m.title}
@@ -285,7 +288,7 @@ export const RollAffordance = ({
         </div>
 
         {activeDebility && (
-          <Text as="span" size="xs" color="muted" className="roll-affordance-mode-note">
+          <Text as="span" size="xs" color="muted" className="roll-affordance__mode-note">
             {chosen === 'adv'
               ? 'Advantage cancels your debility.'
               : chosen === 'dis'
@@ -294,7 +297,7 @@ export const RollAffordance = ({
           </Text>
         )}
 
-        <div className="roll-affordance-adjust" role="group" aria-label="Roll modifier">
+        <div className="roll-affordance__adjust" role="group" aria-label="Roll modifier">
           <Button
             variant="ghost"
             size="sm"
@@ -303,7 +306,7 @@ export const RollAffordance = ({
             aria-disabled={atMin}
             aria-label="Subtract 1 from the roll"
           />
-          <span className="roll-affordance-adjust-value" aria-live="polite" aria-atomic="true">
+          <span className="roll-affordance__adjust-value" aria-live="polite" aria-atomic="true">
             {signed(adjust)}
           </span>
           <Button
@@ -318,24 +321,24 @@ export const RollAffordance = ({
       </div>
 
       {open && result && (
-        <div className="roll-affordance-result" role="status" aria-live="polite">
-          <div className="roll-affordance-dice-row">
+        <div className="roll-affordance__result" role="status" aria-live="polite">
+          <div className="roll-affordance__dice-row">
             {result.dice.map((face, i) => (
               <span
                 key={`die-${i}-${face}`}
                 className={cn(
-                  'roll-affordance-die',
-                  tumbling && 'roll-affordance-die-tumbling',
-                  !tumbling && result.dropped === i && 'roll-affordance-die-dropped',
+                  'roll-affordance__die',
+                  tumbling && 'roll-affordance__die--tumbling',
+                  !tumbling && result.dropped === i && 'roll-affordance__die--dropped',
                 )}
               >
                 {face}
               </span>
             ))}
-            <Text as="span" size="xs" color="muted" className="roll-affordance-mod-text">
+            <Text as="span" size="xs" color="muted" className="roll-affordance__mod-text">
               {modText(result)}
             </Text>
-            <span className={cn('roll-affordance-total', !tumbling && 'roll-affordance-total-settled')}>= {result.total}</span>
+            <span className={cn('roll-affordance__total', !tumbling && 'roll-affordance__total--settled')}>= {result.total}</span>
           </div>
           {burn?.available && !burned && !tumbling && (
             <Button variant="ghost" size="sm" onClick={handleBurn} disabled={paying}>
@@ -343,7 +346,7 @@ export const RollAffordance = ({
             </Button>
           )}
           {hitBand && (
-            <Text as="span" size="xs" weight="semibold" color="accent" className="roll-affordance-band">
+            <Text as="span" size="xs" weight="semibold" color="accent" className="roll-affordance__band">
               ▸ {hitBand.label}
             </Text>
           )}

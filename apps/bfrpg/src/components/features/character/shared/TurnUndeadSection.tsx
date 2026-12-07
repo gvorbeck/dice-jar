@@ -20,7 +20,7 @@ export default function TurnUndeadSection({ className }: TurnUndeadSectionProps)
     <section aria-labelledby="turn-undead-heading" className={cn('turn-undead', className)}>
       <SectionHeader
         title={
-          <span className="icon-heading" id="turn-undead-heading">
+          <span className="icon__heading" id="turn-undead-heading">
             Turn Undead
           </span>
         }
@@ -32,7 +32,7 @@ export default function TurnUndeadSection({ className }: TurnUndeadSectionProps)
         }
       />
 
-      <Typography variant="caption" className="turn-undead-note">
+      <Typography variant="caption" className="turn-undead__note">
         Faith-based ability • Can retry if successful, but cannot retry for one full turn if failed
       </Typography>
 

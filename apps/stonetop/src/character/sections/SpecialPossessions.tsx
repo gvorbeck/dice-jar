@@ -55,7 +55,7 @@ const SubItem = ({
   onRadioSelect,
   onUses,
 }: SubItemProps) => {
-  const liCx = cn('special-possessions-sub-item', 'special-possessions-sub-item-selectable');
+  const liCx = cn('special-possessions-sub-item', 'special-possessions-sub-item__selectable');
 
   if (typeof item === 'string') {
     return (
@@ -80,7 +80,7 @@ const SubItem = ({
             checked={subChecked}
             disabled={!parentChecked}
             onChange={() => onRadioSelect(possessionId, key)}
-            className="special-possessions-sub-item-checkbox"
+            className="special-possessions-sub-item__checkbox"
             label={
               <Text as="span" className="special-possessions-label-text">
                 {item.label}
@@ -100,7 +100,7 @@ const SubItem = ({
           checked={subChecked}
           disabled={!parentChecked || (!subChecked && atSubMax)}
           onChange={(e) => onToggle(key, e.target.checked)}
-          className="special-possessions-sub-item-checkbox"
+          className="special-possessions-sub-item__checkbox"
           label={
             <Text as="span" className="special-possessions-label-text">
               {item.label}
@@ -108,7 +108,7 @@ const SubItem = ({
           }
         />
         {item.uses !== undefined && (
-          <span className="special-possessions-sub-item-dots">
+          <span className="special-possessions-sub-item__dots">
             <UseDots
               total={item.uses}
               checked={uses[key] ?? 0}
@@ -134,7 +134,7 @@ const SubItem = ({
           {item.label}
         </Text>
         {item.uses !== undefined && (
-          <span className="special-possessions-sub-item-dots">
+          <span className="special-possessions-sub-item__dots">
             <UseDots
               total={item.uses}
               checked={uses[key] ?? 0}
@@ -183,7 +183,7 @@ const PossessionLabel = ({ p, checked, selected, uses, onToggle, onRadioSelect, 
       <span className="special-possessions-label-with-sub-items">
         {heading}
         <ul
-          className="special-possessions-sub-item-list"
+          className="special-possessions-sub-item__list"
           {...(p.selectOneSubItem ? { role: 'radiogroup', 'aria-label': p.label.replace(/\*+/g, '') } : {})}
         >
           {p.subItems.map((item, idx) => (
@@ -222,7 +222,7 @@ const PossessionLabel = ({ p, checked, selected, uses, onToggle, onRadioSelect, 
     return (
       <span className="special-possessions-label-with-uses">
         {heading}
-        <span className="special-possessions-sub-item-dots">
+        <span className="special-possessions-sub-item__dots">
           <UseDots total={p.uses} checked={uses[p.id] ?? 0} onChange={(n) => onUses(p.id, n)} disabled={!checked} ariaLabel={p.label} />
           {p.usesLabel && (
             <Text as="span" font="serif" size="xs" color="muted">

@@ -81,7 +81,7 @@ firestore.rules
 functions/  the budget kill switch
 ```
 
-The look is the Corpseroll design system: acid bile and pitch, blackletter titles over huge numerals, tilted cards. `src/styles/tokens.css` and `src/styles/corpseroll.css` are copies of the design system's files (minus its Google Fonts import: the fonts are self-hosted from `@fontsource`). Don't edit them by hand. Change the design system and copy them again. The design system's own React components are rebuilt in `src/ui` on React Aria, using its `cr-` classes.
+The look is the Corpseroll design system: acid bile and pitch, blackletter titles over huge numerals, tilted cards. `src/styles/tokens.css` and `src/styles/corpseroll.css` started as copies of the design system's files (minus its Google Fonts import: the fonts are self-hosted from `@fontsource`). They are edited here now, so a new version of the design system is not copied over them; its changes are made in these files by hand. The design system's own React components are rebuilt in `src/ui` on React Aria, using the classes in `corpseroll.css`. Class names follow [docs/css-naming.md](../../docs/css-naming.md).
 
 ## Data
 

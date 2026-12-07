@@ -2,7 +2,7 @@ import { cn } from '@dice-jar/cn';
 import { ABILITIES, ABILITY_NAMES, pastAnswers, pastTables, signed, type Ability, type Scores } from '@/rules';
 import { classById } from '@/rules/data/classes';
 
-const mod = (n: number) => cn('cr-ability__mod', n < 0 && 'cr-ability__mod--neg', n === 6 && 'cr-ability__mod--max');
+const mod = (n: number) => cn('ability__mod', n < 0 && 'ability__mod--neg', n === 6 && 'ability__mod--max');
 
 /** The four abilities as AbilityScore boxes; the modifier is the big number (p. 27). With `onTest`, each box rolls a test of its ability. */
 export const Abilities = ({
@@ -16,26 +16,26 @@ export const Abilities = ({
   drs?: Record<Ability, number>;
 }) =>
   onTest ? (
-    <div className="cr-abilities">
+    <div className="abilities">
       {ABILITIES.map((a) => (
-        <button key={a} className="cr-ability cr-ability--roll" onClick={() => onTest(a)}>
+        <button key={a} className="ability ability--roll" onClick={() => onTest(a)}>
           <span className="sr-only">Test </span>
-          <span className="cr-ability__name">
-            <span className="cr-ability__abbr">{a.toUpperCase()}</span>
-            <span className="cr-label">{ABILITY_NAMES[a]}</span>
+          <span className="ability__name">
+            <span className="ability__abbr">{a.toUpperCase()}</span>
+            <span className="micro-label">{ABILITY_NAMES[a]}</span>
           </span>
           <span className={mod(scores[a])}>{signed(scores[a])}</span>
-          {drs && drs[a] !== 12 && <span className="cr-ability__hint">tests at DR{drs[a]}</span>}
+          {drs && drs[a] !== 12 && <span className="ability__hint">tests at DR{drs[a]}</span>}
         </button>
       ))}
     </div>
   ) : (
-    <dl className="cr-abilities">
+    <dl className="abilities">
       {ABILITIES.map((a) => (
-        <div key={a} className="cr-ability">
-          <dt className="cr-ability__name">
-            <span className="cr-ability__abbr">{a.toUpperCase()}</span>
-            <span className="cr-label">{ABILITY_NAMES[a]}</span>
+        <div key={a} className="ability">
+          <dt className="ability__name">
+            <span className="ability__abbr">{a.toUpperCase()}</span>
+            <span className="micro-label">{ABILITY_NAMES[a]}</span>
           </dt>
           <dd className={mod(scores[a])}>{signed(scores[a])}</dd>
         </div>
@@ -74,7 +74,7 @@ export function ClassNotes({
     <div className="class-notes">
       {shown.length > 0 && (
         <p className="class-notes__features">
-          <span className="cr-label">{cls.table?.label ?? 'Gifts'}</span> {shown.join(', ')}
+          <span className="micro-label">{cls.table?.label ?? 'Gifts'}</span> {shown.join(', ')}
         </p>
       )}
       <ul>
@@ -86,7 +86,7 @@ export function ClassNotes({
         <dl className="class-notes__past">
           {past.map(({ t, answers }) => (
             <div key={t.label}>
-              <dt className="cr-label">{t.label}</dt>
+              <dt className="micro-label">{t.label}</dt>
               <dd>
                 {answers.join(', ')}
                 {t.note && <span className="dim"> ({t.note})</span>}

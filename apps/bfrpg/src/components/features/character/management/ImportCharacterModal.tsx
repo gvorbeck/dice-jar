@@ -98,7 +98,7 @@ export default function ImportCharacterModal({ isOpen, onClose, userId }: Import
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="Import Character" size="lg">
-      <div className="modal-stack">
+      <div className="modal__stack">
         {/* File Upload */}
         <FileUpload
           label="Select Character File"
@@ -133,7 +133,7 @@ export default function ImportCharacterModal({ isOpen, onClose, userId }: Import
         />
 
         {/* Action Buttons */}
-        <div className="modal-actions">
+        <div className="modal__actions">
           <Button variant="secondary" size="md" onClick={handleClose} disabled={importing}>
             Cancel
           </Button>

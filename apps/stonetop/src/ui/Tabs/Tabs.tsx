@@ -24,12 +24,12 @@ interface TabsProps {
   onAdd?: (() => void) | undefined;
 }
 
-export const tabBadgeClass = 'tabs-tab-badge';
+export const tabBadgeClass = 'tabs-tab__badge';
 
 const TabRemoveButton = ({ tab, onRemove }: { tab: Tab; onRemove: () => void }) => (
-  <span className="tabs-tab-remove-wrapper">
+  <span className="tabs-tab__remove-wrapper">
     <Tooltip text={tab.removeTooltip ?? `Remove ${tab.label}`} side="bottom">
-      <button type="button" className="tabs-tab-remove" aria-label={tab.removeTooltip ?? `Remove ${tab.label} tab`} onClick={onRemove}>
+      <button type="button" className="tabs-tab__remove" aria-label={tab.removeTooltip ?? `Remove ${tab.label} tab`} onClick={onRemove}>
         <Icon name="close" aria-hidden size="small" />
       </button>
     </Tooltip>
@@ -37,7 +37,7 @@ const TabRemoveButton = ({ tab, onRemove }: { tab: Tab; onRemove: () => void }) 
 );
 
 const AddTabButton = ({ onAdd }: { onAdd: () => void }) => (
-  <span className="tabs-add-tab-wrapper">
+  <span className="tabs-add-tab__wrapper">
     <Tooltip text="Add an Insert" side="bottom">
       <Button
         variant="ghost"
@@ -82,8 +82,8 @@ const TabButton = ({
     },
     [tabRefs, index],
   );
-  const cx = cn('tabs-tab field-focus-visible', isActive && 'tabs-active', onRemove && 'tabs-tab-has-remove');
-  const slotCx = cn('tabs-tab-slot', isActive && 'tabs-tab-slot-active');
+  const cx = cn('tabs-tab field-focus-visible', isActive && 'tabs-active', onRemove && 'tabs-tab--has-remove');
+  const slotCx = cn('tabs-tab__slot', isActive && 'tabs-tab__slot--active');
 
   const handleClick = useCallback(() => onActivate(index), [onActivate, index]);
   const handleKeyDown = useCallback(
@@ -224,7 +224,7 @@ export const Tabs = ({ tabs, defaultIndex = 0, activeIndex, onActiveChange, clas
 
   return (
     <div className={cx}>
-      <div className="tabs-tablist-row">
+      <div className="tabs-tablist__row">
         <div ref={tablistRef} className="tabs-tablist" role="tablist" aria-label={ariaLabel}>
           {resolvedTabs.map((tab, i) => (
             <TabButton

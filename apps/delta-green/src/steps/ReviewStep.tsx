@@ -29,7 +29,7 @@ export function ReviewStep({ c, issues }: StepProps & { issues: Issue[] }) {
       )}
       <div className="dossier">
         <Rule />
-        <h2>Personnel file {done ? <span className="stamp ok">Cleared</span> : <span className="stamp">Incomplete</span>}</h2>
+        <h2>Personnel file {done ? <span className="stamp stamp--ok">Cleared</span> : <span className="stamp">Incomplete</span>}</h2>
         <div className="cols">
           <p>
             Name: {det.name || '—'}

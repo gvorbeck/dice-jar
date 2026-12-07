@@ -54,7 +54,7 @@ export default function ExportCharacterModal({ isOpen, onClose, characters, user
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="Export Character" size="md">
-      <div className="modal-stack">
+      <div className="modal__stack">
         {/* Character Selection */}
         <div>
           <span id="export-character-label" className="export-label">
@@ -69,8 +69,8 @@ export default function ExportCharacterModal({ isOpen, onClose, characters, user
                 className="export-pick"
                 aria-pressed={selectedCharacterId === char.id}
               >
-                <div className="export-pick-name">{char.name}</div>
-                <div className="export-pick-meta">
+                <div className="export-pick__name">{char.name}</div>
+                <div className="export-pick__meta">
                   Level {char.level} {char.class} • {char.race}
                 </div>
               </button>
@@ -92,7 +92,7 @@ export default function ExportCharacterModal({ isOpen, onClose, characters, user
         {error && <Callout variant="error">{error}</Callout>}
 
         {/* Action Buttons */}
-        <div className="modal-actions">
+        <div className="modal__actions">
           <Button variant="secondary" size="md" onClick={handleClose} disabled={exporting}>
             Cancel
           </Button>

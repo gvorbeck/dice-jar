@@ -1,54 +1,54 @@
 @layer components {
   .monster > :not(:last-child),
-  .monster-variants > :not(:last-child) {
+  .monster__variants > :not(:last-child) {
     margin-bottom: calc(var(--space) * 4);
   }
-  .monster-single > :not(:last-child) {
+  .monster__single > :not(:last-child) {
     margin-bottom: calc(var(--space) * 3);
   }
   .monster .card .text-header {
     margin-bottom: calc(var(--space) * 3);
     color: var(--zinc-300);
   }
-  .monster .card .monster-variant-name {
+  .monster .card .monster__variant-name {
     color: var(--zinc-200);
   }
-  .monster .card.monster-extra {
+  .monster .card.monster__extra {
     padding: calc(var(--space) * 3);
   }
-  .monster .card.monster-extra .text-header {
+  .monster .card.monster__extra .text-header {
     margin-bottom: calc(var(--space) * 2);
   }
-  .monster-add {
+  .monster__add {
     display: flex;
     justify-content: flex-end;
   }
-  .monster-variants .monster-add {
+  .monster__variants .monster__add {
     margin-top: calc(var(--space) * 3);
   }
-  .monster-add .icon {
+  .monster__add .icon {
     margin-right: var(--space);
   }
-  .monster-more {
+  .monster__more {
     margin-top: calc(var(--space) * 3);
     padding-top: calc(var(--space) * 3);
     border-top: 1px solid var(--zinc-700);
   }
-  .monster-facts {
+  .monster__facts {
     display: flex;
     flex-wrap: wrap;
     gap: calc(var(--space) * 4);
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);
   }
-  .monster-more .monster-facts {
+  .monster__more .monster__facts {
     font-size: var(--text-xs);
     line-height: var(--text-xs-lh);
   }
-  .monster-facts span:first-child {
+  .monster__facts span:first-child {
     color: var(--zinc-400);
   }
-  .monster-facts span:last-child {
+  .monster__facts span:last-child {
     color: var(--zinc-300);
   }
 }

@@ -30,16 +30,16 @@ export default function FormField({ label, children, error, hint, required = fal
 
   return (
     <div className={cn('form-field', className)}>
-      <label htmlFor={fieldId} className="form-field-label">
+      <label htmlFor={fieldId} className="form-field__label">
         {label}
         {required && (
-          <span className="form-field-required" aria-label="required">
+          <span className="form-field__required" aria-label="required">
             *
           </span>
         )}
       </label>
 
-      <div className="form-field-control">
+      <div className="form-field__control">
         {isValidElement(children)
           ? cloneElement(children as React.ReactElement<Record<string, unknown>>, {
               id: fieldId,
@@ -51,13 +51,13 @@ export default function FormField({ label, children, error, hint, required = fal
       </div>
 
       {hint && (
-        <span id={hintId} className="form-field-hint">
+        <span id={hintId} className="form-field__hint">
           {hint}
         </span>
       )}
 
       {finalError && (
-        <div id={errorId} className="form-field-error" role="alert" aria-live="polite">
+        <div id={errorId} className="form-field__error" role="alert" aria-live="polite">
           <Icon name="exclamation-triangle" size="xs" />
           {finalError}
         </div>

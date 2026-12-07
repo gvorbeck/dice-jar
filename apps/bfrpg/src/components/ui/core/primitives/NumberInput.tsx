@@ -134,7 +134,7 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       }
     };
 
-    const inputClasses = cn('text-input', 'text-input-number', `text-input-${size}`, error && 'text-input-error', className);
+    const inputClasses = cn('text-input', 'text-input--number', `text-input--${size}`, error && 'text-input--error', className);
 
     return (
       <Input

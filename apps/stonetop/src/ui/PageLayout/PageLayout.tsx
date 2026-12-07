@@ -103,7 +103,7 @@ export const PageLayout = (props: Props) => {
        * own their full layout. In full mode, <main> applies the shared
        * content-width constraint and padding used by all inner pages.
        */}
-      <main id="main" tabIndex={-1} className={simple ? 'page-layout-main-simple' : 'page-layout-main'}>
+      <main id="main" tabIndex={-1} className={simple ? 'page-layout-main__simple' : 'page-layout-main'}>
         {children}
       </main>
 

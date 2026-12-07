@@ -64,7 +64,7 @@ export default function Game() {
           No game has the ID <b>{gameId}</b>.
         </p>
         <div className="row">
-          <button className="btn primary" onClick={() => run(() => createGame(gameId))} disabled={busy || !valid}>
+          <button className="btn btn--primary" onClick={() => run(() => createGame(gameId))} disabled={busy || !valid}>
             Create game {gameId}
           </button>
           <Link className="btn" to="/">
@@ -123,7 +123,7 @@ export default function Game() {
             </ul>
           )}
         </SubList>
-        <button ref={newCharacter} className="btn primary" onClick={add} disabled={busy}>
+        <button ref={newCharacter} className="btn btn--primary" onClick={add} disabled={busy}>
           New character
         </button>
         <Alert>{err}</Alert>

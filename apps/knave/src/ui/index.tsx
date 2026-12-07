@@ -1,19 +1,8 @@
-import {
-  Button,
-  Checkbox,
-  Dialog,
-  Heading,
-  Input,
-  Label,
-  Modal,
-  ModalOverlay,
-  NumberField,
-  TextArea,
-  TextField,
-} from 'react-aria-components';
+import { Button, Checkbox, Heading, Input, Label, NumberField, TextArea, TextField } from 'react-aria-components';
 import { useId, type ReactNode } from 'react';
 import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
 import { cn } from '@dice-jar/cn';
+import { Modal } from '@dice-jar/browser';
 
 export type Up = (fn: (draft: Character) => void) => void;
 
@@ -85,13 +74,18 @@ export function Counter({
 }) {
   const noteId = useId();
   return (
-    <div className={card ? 'counter card' : 'counter'} role="group" aria-label={label} aria-describedby={note ? noteId : undefined}>
+    <div
+      className={card ? 'counter counter--card' : 'counter'}
+      role="group"
+      aria-label={label}
+      aria-describedby={note ? noteId : undefined}
+    >
       <strong>{label}</strong>
-      <Btn className="minus" label={`Decrease ${label}`} disabled={value <= min} onPress={() => onChange(value - 1)}>
+      <Btn className="counter__minus" label={`Decrease ${label}`} disabled={value <= min} onPress={() => onChange(value - 1)}>
         −
       </Btn>
       <output className={warn ? 'warn' : undefined}>{value}</output>
-      <Btn className="plus" label={`Increase ${label}`} disabled={value >= max} onPress={() => onChange(value + 1)}>
+      <Btn className="counter__plus" label={`Increase ${label}`} disabled={value >= max} onPress={() => onChange(value + 1)}>
         +
       </Btn>
       {note && (
@@ -124,7 +118,7 @@ export const Check = ({
   children: ReactNode;
 }) => (
   <Checkbox className="choice" isSelected={selected} onChange={onChange} isDisabled={disabled}>
-    <span className="mark" />
+    <span className="choice__mark" />
     {children}
   </Checkbox>
 );
@@ -164,31 +158,20 @@ export const ConfirmDialog = ({
   onConfirm: () => void;
   onClose: () => void;
 }) => (
-  <ModalOverlay
-    isOpen
-    onOpenChange={(o) => {
-      if (!o) onClose();
-    }}
-    isDismissable
-    className="overlay"
-  >
-    <Modal className="modal">
-      <Dialog role="alertdialog" className="dialog">
-        <Heading slot="title">{title}</Heading>
-        <p>{children}</p>
-        <div className="row">
-          <Btn
-            className="primary"
-            onPress={() => {
-              onClose();
-              onConfirm();
-            }}
-          >
-            {confirm}
-          </Btn>
-          <Btn onPress={onClose}>Cancel</Btn>
-        </div>
-      </Dialog>
-    </Modal>
-  </ModalOverlay>
+  <Modal open onClose={onClose} role="alertdialog">
+    <Heading slot="title">{title}</Heading>
+    <p>{children}</p>
+    <div className="row">
+      <Btn
+        className="btn--primary"
+        onPress={() => {
+          onClose();
+          onConfirm();
+        }}
+      >
+        {confirm}
+      </Btn>
+      <Btn onPress={onClose}>Cancel</Btn>
+    </div>
+  </Modal>
 );

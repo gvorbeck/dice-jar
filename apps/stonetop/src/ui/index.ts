@@ -8,7 +8,6 @@ export type { DropdownGroup } from './Dropdown/Dropdown';
 export { Heading } from './Heading/Heading';
 export { Icon } from './Icon/Icon';
 export { Input } from './Input/Input';
-export { Modal } from './Modal/Modal';
 export { Radio } from './Radio/Radio';
 export { RadioGroup } from './RadioGroup/RadioGroup';
 export { RuleDivider } from './RuleDivider/RuleDivider';

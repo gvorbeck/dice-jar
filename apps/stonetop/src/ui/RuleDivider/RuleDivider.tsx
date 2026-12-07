@@ -6,6 +6,6 @@ interface RuleDividerProps {
 
 export const RuleDivider = ({ className }: RuleDividerProps) => (
   <div className={cn('rule-divider', className)}>
-    <span className="rule-divider-diamond" />
+    <span className="rule-divider__diamond" />
   </div>
 );

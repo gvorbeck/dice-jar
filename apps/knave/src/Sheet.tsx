@@ -37,7 +37,7 @@ function LevelUp({ c, up }: { c: Character; up: Up }) {
         </Check>
       ))}
       <div className="row">
-        <Btn className="primary" disabled={picks.length !== 3} onPress={() => go(picks)}>
+        <Btn className="btn--primary" disabled={picks.length !== 3} onPress={() => go(picks)}>
           Level up
         </Btn>
         <Btn onPress={() => go(rollPicks())}>Pick three at random and level up</Btn>

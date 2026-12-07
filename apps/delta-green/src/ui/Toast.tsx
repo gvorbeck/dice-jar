@@ -6,7 +6,7 @@ import { cn } from '@dice-jar/cn';
 export const ToastEntry = ({ item, onPause, onResume, onAction }: ToastEntryProps) => (
   <Group
     aria-label="Notification"
-    className={cn('toast', item.exiting && 'toast-exiting')}
+    className={cn('toast', item.exiting && 'toast--exiting')}
     onHoverStart={() => onPause(item.id)}
     onHoverEnd={() => onResume(item.id)}
     onFocus={() => onPause(item.id)}

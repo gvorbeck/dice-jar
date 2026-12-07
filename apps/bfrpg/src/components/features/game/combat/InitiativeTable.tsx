@@ -112,7 +112,7 @@ function createHpColumn(
             minValue={0}
             maxValue={maxHp}
             aria-label={`Current HP for ${c.name}`}
-            className="initiative-hp-input"
+            className="initiative-hp__input"
           />
         </div>
       );

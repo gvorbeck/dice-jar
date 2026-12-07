@@ -41,7 +41,7 @@ const Switch = forwardRef<HTMLLabelElement, SwitchProps>(
     const helperTextId = helperText ? `${switchId}-helper` : undefined;
 
     return (
-      <div className={cn('switch', `switch-${size}`, className)}>
+      <div className={cn('switch', `switch--${size}`, className)}>
         <AriaSwitch
           ref={ref}
           id={switchId}
@@ -49,17 +49,17 @@ const Switch = forwardRef<HTMLLabelElement, SwitchProps>(
           {...(onCheckedChange && { onChange: onCheckedChange })}
           isDisabled={disabled}
           {...((ariaDescribedBy || helperTextId) && { 'aria-describedby': cn(ariaDescribedBy, helperTextId) })}
-          className="switch-row"
+          className="switch__row"
           {...props}
         >
-          <span className="switch-label">{label}</span>
-          <div className="switch-track">
-            <div className="switch-thumb" aria-hidden="true" />
+          <span className="switch__label">{label}</span>
+          <div className="switch__track">
+            <div className="switch__thumb" aria-hidden="true" />
           </div>
         </AriaSwitch>
 
         {helperText && (
-          <div id={helperTextId} className="switch-help" role="note">
+          <div id={helperTextId} className="switch__help" role="note">
             {helperText}
           </div>
         )}

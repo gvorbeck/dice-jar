@@ -1,6 +1,6 @@
 import { List, Text } from '@/ui';
 
-const NodeLabel = ({ id }: { id: string }) => <span className="flow-of-play-node-label">{id}</span>;
+const NodeLabel = ({ id }: { id: string }) => <span className="flow-of-play-node__label">{id}</span>;
 
 const GoTo = ({ node }: { node: string }) => (
   <a href={`#node-${node}`} className="flow-of-play-go-to">
@@ -18,10 +18,10 @@ export const FlowOfPlay = () => (
     <div className="col gap-3">
       <div className="flow-of-play-node" id="node-A">
         <NodeLabel id="A" />
-        <div className="flow-of-play-node-title">First Adventure</div>
-        <div className="flow-of-play-node-subtitle">(Book I, page 251)</div>
+        <div className="flow-of-play-node__title">First Adventure</div>
+        <div className="flow-of-play-node__subtitle">(Book I, page 251)</div>
         <List variant="bullet" items={['Setup questions', 'Set the scene (at home)', 'Drop your hook', 'See how folks react']} />
-        <div className="flow-of-play-node-exits">
+        <div className="flow-of-play-node__exits">
           <span className="flow-of-play-exit">
             PCs take the hook → <GoTo node="B" />
           </span>
@@ -33,10 +33,10 @@ export const FlowOfPlay = () => (
 
       <div className="flow-of-play-node" id="node-B">
         <NodeLabel id="B" />
-        <div className="flow-of-play-node-title">Expedition</div>
-        <div className="flow-of-play-node-subtitle">(Book I, page 301)</div>
+        <div className="flow-of-play-node__title">Expedition</div>
+        <div className="flow-of-play-node__subtitle">(Book I, page 301)</div>
         <List variant="bullet" items={['Preparations', 'Legs of travel/points of interest', 'Challenges, surprises, resolution']} />
-        <div className="flow-of-play-node-exits">
+        <div className="flow-of-play-node__exits">
           <span className="flow-of-play-exit">
             <GoTo node="C" />
           </span>
@@ -45,13 +45,13 @@ export const FlowOfPlay = () => (
 
       <div className="flow-of-play-node" id="node-C">
         <NodeLabel id="C" />
-        <div className="flow-of-play-node-title">Aftermath</div>
-        <div className="flow-of-play-node-subtitle">(Book I, page 490)</div>
+        <div className="flow-of-play-node__title">Aftermath</div>
+        <div className="flow-of-play-node__subtitle">(Book I, page 490)</div>
         <List
           variant="bullet"
           items={["Determine what's happened", 'Play out the return/post-crisis', 'See what follows', 'Transition to downtime']}
         />
-        <div className="flow-of-play-node-exits">
+        <div className="flow-of-play-node__exits">
           <span className="flow-of-play-exit">
             <GoTo node="E" />
           </span>
@@ -60,10 +60,10 @@ export const FlowOfPlay = () => (
 
       <div className="flow-of-play-node" id="node-D">
         <NodeLabel id="D" />
-        <div className="flow-of-play-node-title">Crisis</div>
-        <div className="flow-of-play-node-subtitle">(Book I, page 499)</div>
+        <div className="flow-of-play-node__title">Crisis</div>
+        <div className="flow-of-play-node__subtitle">(Book I, page 499)</div>
         <List variant="bullet" items={['Trouble erupts at home', 'Play it out, see what happens', 'Quite possibly Meet With Disaster']} />
-        <div className="flow-of-play-node-exits">
+        <div className="flow-of-play-node__exits">
           <span className="flow-of-play-exit">
             PCs stay home → <GoTo node="C" />
           </span>
@@ -75,8 +75,8 @@ export const FlowOfPlay = () => (
 
       <div className="flow-of-play-node" id="node-E">
         <NodeLabel id="E" />
-        <div className="flow-of-play-node-title">Downtime</div>
-        <div className="flow-of-play-node-subtitle">(Book I, page 496)</div>
+        <div className="flow-of-play-node__title">Downtime</div>
+        <div className="flow-of-play-node__subtitle">(Book I, page 496)</div>
         <List
           variant="bullet"
           items={[
@@ -86,7 +86,7 @@ export const FlowOfPlay = () => (
             'Show the passing of time',
           ]}
         />
-        <div className="flow-of-play-node-exits">
+        <div className="flow-of-play-node__exits">
           <span className="flow-of-play-exit">
             As a hard GM move → <GoTo node="D" />
           </span>
@@ -101,8 +101,8 @@ export const FlowOfPlay = () => (
 
       <div className="flow-of-play-node" id="node-F">
         <NodeLabel id="F" />
-        <div className="flow-of-play-node-title">Seasons Change</div>
-        <div className="flow-of-play-node-subtitle">(Book I, page 516)</div>
+        <div className="flow-of-play-node__title">Seasons Change</div>
+        <div className="flow-of-play-node__subtitle">(Book I, page 516)</div>
         <List
           variant="bullet"
           items={[
@@ -112,7 +112,7 @@ export const FlowOfPlay = () => (
             'Show the passing of time',
           ]}
         />
-        <div className="flow-of-play-node-exits">
+        <div className="flow-of-play-node__exits">
           <span className="flow-of-play-exit">
             Threat(s) → <GoTo node="D" />
           </span>

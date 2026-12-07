@@ -90,8 +90,8 @@ const Row = memo(
     );
     const handleRemove = useCallback(() => onRemove(item.id), [item.id, onRemove]);
 
-    const provisionWrapCx = cn('repeater-field-provision-wrap', weight === 2 && 'repeater-field-provision-wrap-double');
-    const provisionIconCx = cn('repeater-field-provision-icon', checked && 'repeater-field-provision-icon-checked');
+    const provisionWrapCx = cn('repeater-field-provision-wrap', weight === 2 && 'repeater-field-provision-wrap__double');
+    const provisionIconCx = cn('repeater-field-provision-icon', checked && 'repeater-field-provision-icon--checked');
 
     return (
       <li className="repeater-field-item">

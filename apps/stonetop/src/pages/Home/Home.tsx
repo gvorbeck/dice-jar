@@ -88,18 +88,18 @@ export const Home = () => {
 
   const hintCx = cn(
     'home-id-hint',
-    status === 'available' && 'home-id-hint-available',
-    (status === 'taken' || status === 'invalid') && 'home-id-hint-taken',
-    status === 'checking' && 'home-id-hint-checking',
+    status === 'available' && 'home-id-hint--available',
+    (status === 'taken' || status === 'invalid') && 'home-id-hint--taken',
+    status === 'checking' && 'home-id-hint--checking',
   );
 
   const isJoinDisabled = joinStatus !== 'found';
 
   const joinHintCx = cn(
     'home-id-hint',
-    joinStatus === 'found' && 'home-id-hint-available',
-    (joinStatus === 'notfound' || joinStatus === 'error') && 'home-id-hint-taken',
-    joinStatus === 'checking' && 'home-id-hint-checking',
+    joinStatus === 'found' && 'home-id-hint--available',
+    (joinStatus === 'notfound' || joinStatus === 'error') && 'home-id-hint--taken',
+    joinStatus === 'checking' && 'home-id-hint--checking',
   );
 
   useTitle(SITE_TITLE);
@@ -108,9 +108,9 @@ export const Home = () => {
     <PageLayout simple>
       <div className="home-page">
         <div className="home-hero">
-          <div className="home-logo-wrap">
+          <div className="home-logo__wrap">
             <Icon logoIcon="stonetop" className="home-logo" />
-            <div className="home-hero-text">
+            <div className="home-hero__text">
               <Text className="home-eyebrow">Party Tracker</Text>
               <Heading as="h1" size="xl" className="home-wordmark">
                 Hearthfire
@@ -126,7 +126,7 @@ export const Home = () => {
             <Heading as="h2" size="label">
               New Game
             </Heading>
-            <form onSubmit={handleCreate} className="home-card-body">
+            <form onSubmit={handleCreate} className="home-card__body">
               <Text color="muted" size="xs">
                 Start a new session. Leave the name blank for a generated ID, or choose one your group will remember.
               </Text>
@@ -168,7 +168,7 @@ export const Home = () => {
             <Heading as="h2" size="label">
               Join Game
             </Heading>
-            <form onSubmit={handleJoin} className="home-card-body">
+            <form onSubmit={handleJoin} className="home-card__body">
               <Stack gap={2}>
                 <Input
                   id="join-id"

@@ -41,7 +41,7 @@ export const ArrangeableColumn = ({ id, items }: ArrangeableColumnProps) => {
     return (
       <div key={key} className={showControls ? 'arrangeable-item' : undefined}>
         {showControls && (
-          <div className="arrangeable-item-controls">
+          <div className="arrangeable-item__controls">
             <Text size="sm" color="muted">
               {label}
             </Text>

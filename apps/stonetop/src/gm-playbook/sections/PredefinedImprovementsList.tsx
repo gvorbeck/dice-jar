@@ -18,20 +18,20 @@ const ReqCheckItem = ({
 }) => {
   if (keys.length === 1) {
     return (
-      <div className="predefined-improvements-list-check-row">
+      <div className="predefined-improvements-list__check-row">
         <Checkbox checked={checkedValues[0]} onChange={() => onToggle(keys[0]!)} label={item.label} />
       </div>
     );
   }
 
   return (
-    <div className="predefined-improvements-list-check-row">
-      <div className="predefined-improvements-list-multi-boxes">
+    <div className="predefined-improvements-list__check-row">
+      <div className="predefined-improvements-list__multi-boxes">
         {keys.map((key, i) => (
           <Checkbox key={key} aria-label={item.label} checked={checkedValues[i]} onChange={() => onToggle(key)} />
         ))}
       </div>
-      <Text as="span" className="predefined-improvements-list-check-row-label">
+      <Text as="span" className="predefined-improvements-list__check-row-label">
         {item.label}
       </Text>
     </div>
@@ -47,10 +47,10 @@ export const PredefinedImprovementsList = ({ improvements, onToggleKey }: Predef
   <div className="predefined-improvements-list">
     {IMPROVEMENTS.map((imp) => {
       const completed = !!improvements[imp.id];
-      const itemCx = cn('improvement-card-item', completed && 'improvement-card-item-completed');
+      const itemCx = cn('improvement-card-item', completed && 'improvement-card-item--completed');
       return (
         <div key={imp.id} className={itemCx}>
-          <div className="improvement-card-item-header">
+          <div className="improvement-card-item__header">
             <Checkbox
               checked={completed}
               onChange={() => onToggleKey(imp.id)}
@@ -59,7 +59,7 @@ export const PredefinedImprovementsList = ({ improvements, onToggleKey }: Predef
                   {imp.title}
                 </Text>
               }
-              className="improvement-card-item-checkbox"
+              className="improvement-card-item__checkbox"
             />
           </div>
           <Text font="serif" color="muted" italic leading="tight">

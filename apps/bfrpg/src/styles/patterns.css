@@ -1,6 +1,6 @@
 /* Layout patterns several components share; one-off layout lives in the component's own CSS. */
 @layer components {
-  .icon-heading {
+  .icon__heading {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 2);
@@ -59,7 +59,7 @@
     flex-direction: column;
     gap: calc(var(--space) * 2);
   }
-  .modal-footer {
+  .modal__footer {
     display: flex;
     justify-content: flex-end;
     margin-top: calc(var(--space) * 6);
@@ -83,12 +83,12 @@
   .roll-list > :not(:last-child) {
     margin-bottom: calc(var(--space) * 3);
   }
-  .modal-buttons {
+  .modal__buttons {
     display: flex;
     gap: calc(var(--space) * 3);
     padding-top: calc(var(--space) * 4);
   }
-  .modal-buttons[data-roomy] {
+  .modal__buttons[data-roomy] {
     padding-top: calc(var(--space) * 6);
   }
   /* A block of a creation step, with the gap before the next one. */
@@ -214,13 +214,13 @@
     padding-top: calc(var(--space) * 6);
     border-top: 1px solid var(--zinc-600);
   }
-  .modal-stack > :not(:last-child) {
+  .modal__stack > :not(:last-child) {
     margin-bottom: calc(var(--space) * 6);
   }
-  .modal-stack > .callout {
+  .modal__stack > .callout {
     margin-top: calc(var(--space) * 4);
   }
-  .modal-actions {
+  .modal__actions {
     display: flex;
     justify-content: flex-end;
     gap: calc(var(--space) * 3);

@@ -5,10 +5,10 @@
   .cantrips[data-mode='edit'] > :not(:last-child) {
     margin-bottom: calc(var(--space) * 4);
   }
-  .cantrips-about {
+  .cantrips__about {
     margin-bottom: calc(var(--space) * 6);
   }
-  .cantrips-body > :not(:last-child) {
+  .cantrips__body > :not(:last-child) {
     margin-bottom: calc(var(--space) * 4);
   }
   .cantrip-count {
@@ -18,11 +18,11 @@
     font-weight: 400;
     color: var(--zinc-400);
   }
-  .cantrips-empty .typography {
+  .cantrips__empty .typography {
     text-align: center;
     color: var(--zinc-400);
   }
-  .cantrips-list > :not(:last-child) {
+  .cantrips__list > :not(:last-child) {
     margin-bottom: calc(var(--space) * 3);
   }
 }

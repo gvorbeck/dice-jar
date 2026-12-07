@@ -23,24 +23,24 @@
   .auth-divider {
     position: relative;
   }
-  .auth-divider-line {
+  .auth-divider__line {
     position: absolute;
     inset: 0;
     display: flex;
     align-items: center;
   }
-  .auth-divider-line > div {
+  .auth-divider__line > div {
     width: 100%;
     border-top: 1px solid var(--zinc-700);
   }
-  .auth-divider-label {
+  .auth-divider__label {
     position: relative;
     display: flex;
     justify-content: center;
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);
   }
-  .auth-divider-label span {
+  .auth-divider__label span {
     padding: var(--space) calc(var(--space) * 3);
     border-radius: var(--radius);
     background: var(--zinc-900);

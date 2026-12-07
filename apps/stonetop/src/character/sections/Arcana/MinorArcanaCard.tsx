@@ -100,7 +100,7 @@ export const MinorArcanaCard = ({
     [onToggleRequirement],
   );
 
-  const cx = cn('minor-arcana-card', isUnlocked && 'minor-arcana-card-unlocked');
+  const cx = cn('minor-arcana-card', isUnlocked && 'minor-arcana-card--unlocked');
   const { move } = arcanum;
 
   return (
@@ -129,8 +129,8 @@ export const MinorArcanaCard = ({
                   {arcanum.requirementsDivider.text}
                 </Text>
               )}
-              <label className="minor-arcana-card-req-row">
-                <span className="minor-arcana-card-req-boxes">
+              <label className="minor-arcana-card__req-row">
+                <span className="minor-arcana-card__req-boxes">
                   {slotKeys.map((key) => (
                     <Checkbox key={key} checked={!!requirementsChecked?.[key]} onChange={makeToggle(key)} />
                   ))}
@@ -142,11 +142,11 @@ export const MinorArcanaCard = ({
             </Fragment>
           ))
         )}
-        {arcanum.requirementsNote && <div className="minor-arcana-card-requirements-note">{parseMarkdown(arcanum.requirementsNote)}</div>}
+        {arcanum.requirementsNote && <div className="minor-arcana-card__requirements-note">{parseMarkdown(arcanum.requirementsNote)}</div>}
       </div>
 
       {isUnlocked && (
-        <div className="minor-arcana-card-move-reveal">
+        <div className="minor-arcana-card__move-reveal">
           <div className="col gap-1">
             <Text font="serif" weight="bold">
               {move.name}

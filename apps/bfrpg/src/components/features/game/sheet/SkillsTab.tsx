@@ -97,13 +97,13 @@ SkillClassTableWrapper.displayName = 'SkillClassTableWrapper';
 const SkillClassTable = memo(({ classData, columns }: SkillClassTableProps) => {
   return (
     <Card className="skills-card">
-      <div className="skills-card-head">
+      <div className="skills-card__head">
         <Typography variant="h4" weight="semibold" id={`${classData.classId}-heading`}>
           {classData.displayName}
         </Typography>
       </div>
 
-      <div className="skills-card-body">
+      <div className="skills-card__body">
         <EnhancedSkillTable columns={columns} data={classData.skills} caption={`${classData.displayName} skill progression by level`} />
       </div>
 

@@ -17,7 +17,7 @@ export const Tooltip = ({ text, side = 'top', plain = false, noTabStop = false, 
   <TooltipTrigger delay={0} closeDelay={100}>
     <Focusable excludeFromTabOrder={plain && noTabStop}>
       {plain ? (
-        <span role="img" aria-label={text} className={cn('tooltip-wrapper field-focus-visible', className)}>
+        <span role="img" aria-label={text} className={cn('tooltip__wrapper field-focus-visible', className)}>
           {children}
         </span>
       ) : (
@@ -25,7 +25,7 @@ export const Tooltip = ({ text, side = 'top', plain = false, noTabStop = false, 
       )}
     </Focusable>
     <AriaTooltip placement={side} offset={8} className="tooltip">
-      <OverlayArrow className="tooltip-arrow">
+      <OverlayArrow className="tooltip__arrow">
         <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
           <path d="M0 0 L4 4 L8 0" />
         </svg>

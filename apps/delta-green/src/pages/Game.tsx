@@ -229,7 +229,7 @@ export default function Game() {
             <ul className="agents">
               {list.map((a) => (
                 <li key={a.id}>
-                  <div className="info">
+                  <div className="agents__info">
                     <Link to={agentUrl(gameId, a.id)}>{a.label === UNNAMED ? <span className="redact">{UNNAMED}</span> : a.label}</Link>
                     <span className="dim">{[a.codename && a.name, a.profession].filter(Boolean).join(' · ') || 'Not started'}</span>
                     {a.vitals ? (
@@ -246,7 +246,7 @@ export default function Game() {
                     )}
                   </div>
                   <button
-                    className="btn danger"
+                    className="btn btn--danger"
                     onClick={() =>
                       run(async () => {
                         await import('@/ui');
@@ -264,7 +264,7 @@ export default function Game() {
           )}
         </SubList>
         <div className="row">
-          <button ref={newAgent} className="btn primary" onClick={() => addAgent(false)} disabled={busy}>
+          <button ref={newAgent} className="btn btn--primary" onClick={() => addAgent(false)} disabled={busy}>
             New agent
           </button>
           {hasSavedAgent() && (

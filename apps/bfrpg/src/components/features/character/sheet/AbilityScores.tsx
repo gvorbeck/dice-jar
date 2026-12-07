@@ -93,9 +93,9 @@ const AbilityScoreCard = forwardRef<HTMLDivElement, AbilityScoreCardProps>(
         onKeyDown={handleKeyDown}
       >
         {/* Content */}
-        <div className="stat-card-body">
+        <div className="stat-card__body">
           {/* Label */}
-          <Typography variant="bodySmall" color="amber" weight="medium" as="h3" className="stat-card-label">
+          <Typography variant="bodySmall" color="amber" weight="medium" as="h3" className="stat-card__label">
             {label}
           </Typography>
 
@@ -115,7 +115,7 @@ const AbilityScoreCard = forwardRef<HTMLDivElement, AbilityScoreCardProps>(
               />
             </div>
           ) : (
-            <div className="stat-card-value">
+            <div className="stat-card__value">
               {value}
               {editable && <Icon name="edit" size="xs" className="ability-edit" aria-hidden={true} />}
             </div>
@@ -162,7 +162,7 @@ const AbilityScores = forwardRef<HTMLDivElement, AbilityScoresProps>(
     };
 
     const titleWithTooltip = (
-      <div className="icon-heading">
+      <div className="icon__heading">
         Ability Scores
         <InfoTooltip content="Single click to roll d20 + modifier • Double click to edit value" />
       </div>

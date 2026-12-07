@@ -30,7 +30,7 @@ export default function CombatControls({
   return (
     <>
       <Card size="compact" variant="nested" className="combat-bar">
-        <div className="combat-bar-controls">
+        <div className="combat-bar__controls">
           {!isCombatActive ? (
             <Button onClick={onStartCombat} disabled={currentCombatantsCount === 0 || !allCombatantsHaveInitiative} variant="primary">
               Start Combat
@@ -48,7 +48,7 @@ export default function CombatControls({
         </div>
 
         {isCombatActive && (
-          <div className="combat-bar-status" role="status" aria-live="polite">
+          <div className="combat-bar__status" role="status" aria-live="polite">
             <Typography variant="body" color="zinc">
               Round {round}
             </Typography>

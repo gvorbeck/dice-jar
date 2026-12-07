@@ -2,7 +2,7 @@
   .hit-die strong {
     color: var(--amber-100);
   }
-  .hit-die-bonus {
+  .hit-die__bonus {
     color: var(--amber-200);
   }
   .hit-note {
@@ -12,17 +12,17 @@
     border-radius: var(--radius-lg);
     background: color-mix(in oklab, var(--orange-900) 20%, transparent);
   }
-  .hit-note-row {
+  .hit-note__row {
     display: flex;
     align-items: flex-start;
     gap: calc(var(--space) * 2);
   }
-  .hit-note-row .icon {
+  .hit-note__row .icon {
     flex-shrink: 0;
     margin-top: calc(var(--space) * 0.5);
     color: var(--orange-400);
   }
-  .hit-note-row .typography[data-variant='helper']:first-child {
+  .hit-note__row .typography[data-variant='helper']:first-child {
     margin-bottom: var(--space);
   }
   .hit-roll {
