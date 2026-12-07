@@ -74,17 +74,12 @@ export function Counter({
 }) {
   const noteId = useId();
   return (
-    <div
-      className={card ? 'counter counter--card' : 'counter'}
-      role="group"
-      aria-label={label}
-      aria-describedby={note ? noteId : undefined}
-    >
+    <div className="counter" data-card={card || undefined} role="group" aria-label={label} aria-describedby={note ? noteId : undefined}>
       <strong>{label}</strong>
       <Btn className="counter__minus" label={`Decrease ${label}`} disabled={value <= min} onPress={() => onChange(value - 1)}>
         −
       </Btn>
-      <output className={warn ? 'warn' : undefined}>{value}</output>
+      <output data-warn={warn || undefined}>{value}</output>
       <Btn className="counter__plus" label={`Increase ${label}`} disabled={value >= max} onPress={() => onChange(value + 1)}>
         +
       </Btn>

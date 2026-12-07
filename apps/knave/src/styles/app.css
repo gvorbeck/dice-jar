@@ -19,7 +19,7 @@ body {
   width: min(100% - 2rem, var(--page-w));
   margin-left: max(1rem, calc((100% - var(--page-w-wide)) / 2));
 }
-#root > :is(main.wide, footer) {
+#root > :is(main[data-wide], footer) {
   width: min(100% - 2rem, var(--page-w-wide));
 }
 main :is(p, ul, ol) {
@@ -67,7 +67,8 @@ code {
 .dim {
   color: var(--dim);
 }
-.warn {
+.warn,
+[data-warn] {
   color: var(--warn);
 }
 .sr-only,
@@ -418,7 +419,7 @@ ul.callout {
     grid-template-columns: repeat(6, 1fr);
   }
 }
-.counter.counter--card {
+.counter[data-card] {
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-areas: 'label label' 'num num' 'minus plus';
@@ -431,19 +432,19 @@ ul.callout {
   background: var(--panel);
   box-shadow: var(--lift);
 }
-.counter.counter--card strong {
+.counter[data-card] strong {
   grid-area: label;
   min-width: 0;
   font-size: 0.95rem;
 }
-.counter.counter--card output {
+.counter[data-card] output {
   grid-area: num;
   font-size: 3.75rem;
 }
-.counter.counter--card .counter__minus {
+.counter[data-card] .counter__minus {
   grid-area: minus;
 }
-.counter.counter--card .counter__plus {
+.counter[data-card] .counter__plus {
   grid-area: plus;
 }
 
@@ -623,7 +624,7 @@ ul.callout {
   .toast {
     animation: toast-in 0.18s ease-out;
   }
-  .toast--exiting {
+  .toast[data-exiting] {
     animation: toast-out 0.2s ease-in forwards;
   }
 }
