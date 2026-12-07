@@ -1,6 +1,6 @@
 # Data migration
 
-Stored characters and games carry `schemaVersion` (3). A document is migrated when it is opened. `settings.version` stays at 2.6 until the second release described in [AGENTS.md](../../AGENTS.md) "Planned work". To bring everything over at once, without spending the daily Firestore quota (all from `apps/bfrpg`; the live steps use a service account in `./service-account.json`):
+Stored characters and games carry `schemaVersion` (3). A document is migrated when it is opened. Opening a character removes its old `settings.version` field. To bring everything over at once, without spending the daily Firestore quota (all from `apps/bfrpg`; the live steps use a service account in `./service-account.json`):
 
 1. `npm run backup` reads every character and game once (one read each) into `firestore-backup-<timestamp>.json`.
 2. `npm run audit-backup -- <file>` and `npm run rehearse-migration` (`BACKUP=<file>` for the real data) use no production reads or writes. The first works from the file. The second runs in the emulator and also checks that a second run does nothing.
