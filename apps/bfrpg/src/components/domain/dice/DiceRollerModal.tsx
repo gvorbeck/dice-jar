@@ -48,7 +48,7 @@ export default function DiceRollerModal({ isOpen, onClose }: DiceRollerModalProp
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="Dice Roller" size="md">
-      <div className="modal-stack">
+      <div className="modal__stack">
         <FormField label="Dice Notation" hint="Examples: 1d20, 3d6+2, 4d6dl1 (drop lowest), 2d20kh1 (keep highest)">
           <TextInput
             value={diceNotation}
@@ -59,7 +59,7 @@ export default function DiceRollerModal({ isOpen, onClose }: DiceRollerModalProp
           />
         </FormField>
 
-        <div className="dice-roll-actions modal-actions">
+        <div className="dice-roll-actions modal__actions">
           <Button variant="secondary" onClick={handleClose}>
             Cancel
           </Button>

@@ -182,7 +182,7 @@ export default function Equipment({
         <div className="equip-item">
           {/* Item Info */}
           <div className="equip-info">
-            <div className="equip-name-row">
+            <div className="equip-name__row">
               <Typography variant="body" color="primary" weight="medium" className="equip-name">
                 {item.name}
                 {item.wearing && (

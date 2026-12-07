@@ -117,14 +117,14 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
             </TextHeader>
 
             {description && (
-              <div className="cantrips-about">
+              <div className="cantrips__about">
                 <MarkdownText content={description} variant="caption" />
               </div>
             )}
           </>
         )}
 
-        <div className="cantrips-body">
+        <div className="cantrips__body">
           <SectionHeader
             title={
               <>
@@ -152,7 +152,7 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
             }
           />
 
-          <Card variant="standard" size="compact" className="cantrips-empty">
+          <Card variant="standard" size="compact" className="cantrips__empty">
             <Typography variant="body">{emptyMessage}</Typography>
           </Card>
 
@@ -182,14 +182,14 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
           </TextHeader>
 
           {description && (
-            <div className="cantrips-about">
+            <div className="cantrips__about">
               <MarkdownText content={description} variant="caption" />
             </div>
           )}
         </>
       )}
 
-      <div className="cantrips-body">
+      <div className="cantrips__body">
         <SectionHeader
           title={
             <>
@@ -217,7 +217,7 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
           }
         />
 
-        <div className="cantrips-list" role="list" aria-label={`Known ${spellTypeInfo.type}`}>
+        <div className="cantrips__list" role="list" aria-label={`Known ${spellTypeInfo.type}`}>
           {knownCantrips.map((cantrip, cantripIndex) => (
             <div key={`known-${cantrip.name}-${cantripIndex}`} role="listitem">
               <CantripCard cantrip={cantrip} spellTypeInfo={spellTypeInfo} onRemove={handleRemoveCantrip} showRemove={true} />

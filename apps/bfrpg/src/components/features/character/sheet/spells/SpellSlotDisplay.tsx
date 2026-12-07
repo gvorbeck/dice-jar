@@ -22,7 +22,7 @@ export default function SpellSlotDisplay({ spellSlots }: SpellSlotDisplayProps) 
             .sort(([a], [b]) => parseInt(a) - parseInt(b))
             .map(([level, slots]) => (
               <div key={level} className="slot">
-                <div className="slot-badges">
+                <div className="slot__badges">
                   <Badge variant="primary" size="sm">
                     Level {level}
                   </Badge>
@@ -31,7 +31,7 @@ export default function SpellSlotDisplay({ spellSlots }: SpellSlotDisplayProps) 
                   </Badge>
                 </div>
                 {/* Subtle glow effect on hover */}
-                <div className="slot-glow" />
+                <div className="slot__glow" />
               </div>
             ))}
         </div>

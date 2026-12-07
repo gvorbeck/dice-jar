@@ -3,10 +3,10 @@
     padding-block: calc(var(--space) * 12);
     text-align: center;
   }
-  .game-ready-icon {
+  .game-ready__icon {
     margin-bottom: calc(var(--space) * 4);
   }
-  .game-ready-icon .icon {
+  .game-ready__icon .icon {
     margin-inline: auto;
     width: 3.75rem;
     height: 3.75rem;

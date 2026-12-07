@@ -20,7 +20,7 @@ describe('Select', () => {
     render(<Select label="Race" options={options} error="Pick one" helperText="Needed" />);
     const select = screen.getByLabelText('Race');
     expect(select).toHaveAttribute('aria-invalid', 'true');
-    expect(select).toHaveClass('select-error');
+    expect(select).toHaveClass('select--error');
     expect(select).toHaveAccessibleDescription('Pick one Needed');
   });
 });

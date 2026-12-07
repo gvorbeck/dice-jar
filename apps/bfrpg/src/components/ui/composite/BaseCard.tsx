@@ -20,18 +20,18 @@ export function BaseCard({ id, name, user, href, onDelete, onCopy, isDeleting, c
   return (
     <Card variant="gradient" size="default" className="base-card">
       {/* Clickable overlay for entire card */}
-      <Link to={href} className="base-card-link" aria-label={`View ${name}`} />
+      <Link to={href} className="base-card__link" aria-label={`View ${name}`} />
 
       {/* Background decoration */}
-      <div className="base-card-glow" data-corner="top-right" />
-      <div className="base-card-glow" data-corner="bottom-left" />
+      <div className="base-card__glow" data-corner="top-right" />
+      <div className="base-card__glow" data-corner="bottom-left" />
 
-      <div className="base-card-body">
+      <div className="base-card__body">
         {children}
 
         {/* Action Area */}
         {user && (
-          <div className="base-card-actions">
+          <div className="base-card__actions">
             <Button
               variant="secondary"
               size="sm"
@@ -48,7 +48,7 @@ export function BaseCard({ id, name, user, href, onDelete, onCopy, isDeleting, c
             <Button
               variant="secondary"
               size="sm"
-              className="card-action card-action-danger"
+              className="card-action card-action--danger"
               onClick={() => {
                 onDelete(id, name);
               }}
@@ -56,7 +56,7 @@ export function BaseCard({ id, name, user, href, onDelete, onCopy, isDeleting, c
               aria-label={`Delete ${name}`}
               title={`Delete ${name}`}
             >
-              {isDeleting ? <div className="base-card-spinner" /> : <Icon name="trash" size="xs" />}
+              {isDeleting ? <div className="base-card__spinner" /> : <Icon name="trash" size="xs" />}
             </Button>
           </div>
         )}

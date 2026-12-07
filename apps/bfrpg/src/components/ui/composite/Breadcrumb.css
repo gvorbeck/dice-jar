@@ -8,46 +8,46 @@
   .crumb {
     align-items: center;
   }
-  .crumb-body {
+  .crumb__body {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 1.5);
   }
-  .crumb-icon,
-  .crumb-sep {
+  .crumb__icon,
+  .crumb__sep {
     display: flex;
     align-items: center;
     flex-shrink: 0;
   }
-  .crumb-sep {
+  .crumb__sep {
     margin-left: calc(var(--space) * 2);
   }
-  .crumb-sep .icon {
+  .crumb__sep .icon {
     color: var(--zinc-500);
     flex-shrink: 0;
   }
-  .crumb-current,
-  .crumb-link,
-  .crumb-text {
+  .crumb__current,
+  .crumb__link,
+  .crumb__text {
     font-weight: 500;
     line-height: 1;
   }
-  .crumb-current {
+  .crumb__current {
     color: var(--amber-400);
   }
-  .crumb-text {
+  .crumb__text {
     color: var(--zinc-400);
   }
-  .crumb-link {
+  .crumb__link {
     color: var(--zinc-300);
     border-radius: var(--radius);
     padding: calc(var(--space) * 0.5) var(--space);
     transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
   }
-  .crumb-link:hover {
+  .crumb__link:hover {
     color: var(--amber-400);
   }
-  .crumb-link:focus-visible {
+  .crumb__link:focus-visible {
     outline: none;
     box-shadow:
       0 0 0 2px var(--zinc-900),

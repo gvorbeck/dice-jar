@@ -27,7 +27,7 @@ interface EquipmentSelectorProps {
  */
 function IconText({ icon, children }: { icon: IconName; children: React.ReactNode }) {
   return (
-    <span className="shop-icon-text">
+    <span className="shop__icon-text">
       <Icon name={icon} size="xs" aria-hidden={true} />
       {children}
     </span>
@@ -85,10 +85,10 @@ function EquipmentSelector({ character, onEquipmentAdd }: EquipmentSelectorProps
 
       return (
         <Card variant="standard" hover>
-          <div className="shop-item">
+          <div className="shop__item">
             <div>
-              <div className="shop-item-name">{equipment.name}</div>
-              <div className="shop-item-facts">
+              <div className="shop__item-name">{equipment.name}</div>
+              <div className="shop__item-facts">
                 <IconText icon="coin">{costDisplay}</IconText>
                 <IconText icon="weight">{weightDisplay}</IconText>
                 {equipment.damage && <IconText icon="damage">{equipment.damage}</IconText>}
@@ -113,14 +113,14 @@ function EquipmentSelector({ character, onEquipmentAdd }: EquipmentSelectorProps
         <InfoCardHeader icon="info" title="Shopping Guide" />
         <Typography variant="description" color="primary">
           Browse and select equipment for your character. Items are organized by category.
-          <span className="shop-aside"> You can only purchase items you can afford with your current gold.</span>
+          <span className="shop__aside"> You can only purchase items you can afford with your current gold.</span>
         </Typography>
       </Card>
 
       {isLoading ? (
         <LoadingState message="Loading equipment..." />
       ) : (
-        <Card variant="standard" className="shop-card">
+        <Card variant="standard" className="shop__card">
           <Accordion items={allEquipment} sortBy="category" searchPlaceholder="Search equipment..." renderItem={renderEquipmentItem} />
         </Card>
       )}

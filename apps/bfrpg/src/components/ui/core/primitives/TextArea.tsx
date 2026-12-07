@@ -111,25 +111,25 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
 
     const textAreaClasses = cn(
       'text-area',
-      `text-area-${size}`,
-      `text-area-${resize}`,
-      error && 'text-area-error',
-      showClear && 'text-area-clearable',
+      `text-area--${size}`,
+      `text-area--resize-${resize}`,
+      error && 'text-area--error',
+      showClear && 'text-area--clearable',
       className,
     );
 
     const effectiveAriaLabel = ariaLabel || label;
 
     return (
-      <div className="text-area-wrap">
+      <div className="text-area__wrap">
         {label && (
-          <label htmlFor={inputId} className="text-area-label">
+          <label htmlFor={inputId} className="text-area__label">
             {label}
-            {required && <span className="text-area-required">*</span>}
+            {required && <span className="text-area__required">*</span>}
           </label>
         )}
 
-        <div className="text-area-wrap">
+        <div className="text-area__wrap">
           <AriaTextArea
             ref={ref}
             id={inputId}
@@ -153,7 +153,7 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
           />
 
           {showClear && (
-            <AriaButton id={clearButtonId} onPress={handleClear} aria-label="Clear input" className="text-area-clear">
+            <AriaButton id={clearButtonId} onPress={handleClear} aria-label="Clear input" className="text-area__clear">
               <Icon name="close" size="xs" aria-hidden={true} />
             </AriaButton>
           )}

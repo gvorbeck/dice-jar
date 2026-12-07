@@ -178,9 +178,9 @@ export default function CustomSpellModal({ isOpen, onClose, onSpellAdd }: Custom
             value={formData.availableForClasses}
             onChange={(classes) => setFormData((prev) => ({ ...prev, availableForClasses: classes as SpellClass[] }))}
           >
-            <Label className="form-field-label">
+            <Label className="form-field__label">
               Available for Classes
-              <span className="form-field-required" aria-hidden="true">
+              <span className="form-field__required" aria-hidden="true">
                 *
               </span>
             </Label>
@@ -189,7 +189,7 @@ export default function CustomSpellModal({ isOpen, onClose, onSpellAdd }: Custom
                 <Checkbox key={spellClass.value} value={spellClass.value} label={spellClass.label} />
               ))}
             </div>
-            <FieldError className="form-field-error">Select at least one class</FieldError>
+            <FieldError className="form-field__error">Select at least one class</FieldError>
           </CheckboxGroup>
         </div>
       </div>

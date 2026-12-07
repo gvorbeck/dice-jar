@@ -37,10 +37,10 @@ export default function HitPoints({
       <div className="sheet-pad" data-size={size}>
         <div className="hp">
           {/* Current HP Input and Max HP Indicator */}
-          <div className="hp-top">
+          <div className="hp__top">
             <div>
               {editable && (
-                <div className="hp-edit">
+                <div className="hp__edit">
                   <div>
                     <NumberInput
                       value={character.hp.current}
@@ -48,13 +48,13 @@ export default function HitPoints({
                       minValue={-99}
                       maxValue={999}
                       size="sm"
-                      className="hp-current"
+                      className="hp__current"
                       aria-label="Current hit points"
                       placeholder="0"
                     />
                   </div>
-                  <div className="hp-slash">/</div>
-                  <div className="sheet-chip hp-max" title="Maximum hit points">
+                  <div className="hp__slash">/</div>
+                  <div className="sheet-chip hp__max" title="Maximum hit points">
                     {character.hp.max}
                   </div>
                 </div>
@@ -79,17 +79,17 @@ export default function HitPoints({
                   rows={3}
                   showClearButton={true}
                   aria-label="Hit point notes"
-                  className="hp-notes"
+                  className="hp__notes"
                 />
-                {debouncedHPNotes.isPending && <div className="hp-saving">Saving...</div>}
+                {debouncedHPNotes.isPending && <div className="hp__saving">Saving...</div>}
               </>
             ) : (
-              character.hp.desc && <div className="sheet-chip hp-desc">{character.hp.desc}</div>
+              character.hp.desc && <div className="sheet-chip hp__desc">{character.hp.desc}</div>
             )}
           </div>
 
           {/* HP Status Text - positioned at bottom like original */}
-          <StatusIndicator current={character.hp.current} max={character.hp.max} showBar={false} showLabel={true} className="hp-status" />
+          <StatusIndicator current={character.hp.current} max={character.hp.max} showBar={false} showLabel={true} className="hp__status" />
         </div>
       </div>
     </SectionWrapper>

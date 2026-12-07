@@ -39,26 +39,26 @@ export default function SkillDescriptionItem({
     if (semantic === 'dl') {
       return (
         <dl className={containerClassName} data-color={color}>
-          <dt className="skill-item-head">
+          <dt className="skill-item__head">
             <StatusDot color={dotColor} ariaLabel="Skill or description item" />
-            <Typography variant="bodySmall" weight="semibold" className="skill-item-title">
+            <Typography variant="bodySmall" weight="semibold" className="skill-item__title">
               {title}
             </Typography>
           </dt>
-          <dd className="skill-item-text">{description}</dd>
+          <dd className="skill-item__text">{description}</dd>
         </dl>
       );
     }
 
     return (
       <div className={containerClassName} data-color={color}>
-        <div className="skill-item-head">
+        <div className="skill-item__head">
           <StatusDot color={dotColor} ariaLabel="Skill or description item" />
-          <Typography variant="bodySmall" weight="semibold" className="skill-item-title">
+          <Typography variant="bodySmall" weight="semibold" className="skill-item__title">
             {title}
           </Typography>
         </div>
-        <div className="skill-item-text">{description}</div>
+        <div className="skill-item__text">{description}</div>
       </div>
     );
   }
@@ -68,12 +68,12 @@ export default function SkillDescriptionItem({
     return (
       <dl className={containerClassName} data-color={color}>
         <dt>
-          <Typography variant="body" weight="medium" className="skill-item-simple-title">
+          <Typography variant="body" weight="medium" className="skill-item__simple-title">
             {title}:
           </Typography>
         </dt>
         <dd>
-          <Typography variant="body" className="skill-item-simple-text">
+          <Typography variant="body" className="skill-item__simple-text">
             {description}
           </Typography>
         </dd>
@@ -83,10 +83,10 @@ export default function SkillDescriptionItem({
 
   return (
     <div className={containerClassName} data-color={color}>
-      <Typography variant="body" weight="medium" className="skill-item-simple-title">
+      <Typography variant="body" weight="medium" className="skill-item__simple-title">
         {title}:
       </Typography>
-      <Typography variant="body" className="skill-item-simple-text">
+      <Typography variant="body" className="skill-item__simple-text">
         {description}
       </Typography>
     </div>

@@ -87,12 +87,12 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
     <Modal isOpen={isOpen} onClose={handleClose} title="Treasure Generator" size="lg">
       <div className="treasure">
         {/* Treasure Type Selection */}
-        <div className="treasure-types">
+        <div className="treasure__types">
           <Typography variant="h3" weight="semibold">
             Select Treasure Type
           </Typography>
 
-          <div className="treasure-kinds" role="radiogroup" aria-label="Treasure type selection">
+          <div className="treasure__kinds" role="radiogroup" aria-label="Treasure type selection">
             {TREASURE_TYPES.map((type) => (
               <Button
                 key={type.value}
@@ -112,7 +112,7 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
         </div>
 
         {/* Subtype Selection */}
-        <div className="treasure-subtype">
+        <div className="treasure__subtype">
           <Typography variant="body" weight="medium" color="primary">
             {treasureType === 'lair' && 'Select Lair Type'}
             {treasureType === 'individual' && 'Select Individual Type'}
@@ -161,8 +161,8 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
 
         {/* Error Display */}
         {error && (
-          <div className="treasure-error" id="generation-error">
-            <div className="treasure-error-head">
+          <div className="treasure__error" id="generation-error">
+            <div className="treasure__error-head">
               <Icon name="exclamation-triangle" size="sm" />
               <Typography variant="bodySmall" weight="semibold">
                 Error generating treasure
@@ -173,7 +173,7 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
         )}
 
         {/* Generate Button */}
-        <div className="treasure-center">
+        <div className="treasure__center">
           <Button
             variant="primary"
             size="lg"
@@ -191,7 +191,7 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
 
         {/* Loading State */}
         {isGenerating && (
-          <div className="treasure-center">
+          <div className="treasure__center">
             <LoadingState variant="inline" message="Generating treasure..." />
           </div>
         )}
@@ -200,8 +200,8 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
         {generatedTreasure && (
           <ErrorBoundary
             fallback={
-              <Card className="treasure-fallback">
-                <div className="treasure-fallback-body">
+              <Card className="treasure__fallback">
+                <div className="treasure__fallback-body">
                   <Icon name="exclamation-triangle" size="md" />
                   <Typography variant="h6" color="secondary" weight="semibold">
                     Error Displaying Treasure
@@ -219,9 +219,9 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
               </Card>
             }
           >
-            <Card className="treasure-result">
-              <div className="treasure-result-body">
-                <div className="treasure-result-head">
+            <Card className="treasure__result">
+              <div className="treasure__result-body">
+                <div className="treasure__result-head">
                   <Typography variant="h3" weight="bold" color="primary">
                     {generatedTreasure.description}
                   </Typography>
@@ -233,13 +233,13 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
 
                 {/* Coins */}
                 {shouldShowCoins && (
-                  <div className="treasure-section">
+                  <div className="treasure__section">
                     <Typography variant="body" weight="semibold">
                       Coins:
                     </Typography>
-                    <div className="treasure-grid" data-kind="coins" role="list" aria-label="Coin amounts">
+                    <div className="treasure__grid" data-kind="coins" role="list" aria-label="Coin amounts">
                       {coinsToDisplay.map((coin) => (
-                        <div key={coin.key} className="treasure-chip" data-coin={coin.key} role="listitem">
+                        <div key={coin.key} className="treasure__chip" data-coin={coin.key} role="listitem">
                           <Icon name="coin" size="xs" aria-hidden={true} />
                           <span aria-label={`${coin.amount} ${coin.key} pieces`}>
                             {coin.amount} {coin.label}
@@ -252,13 +252,13 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
 
                 {/* Gems & Jewelry */}
                 {generatedTreasure.gemsAndJewelry.length > 0 && (
-                  <div className="treasure-section">
+                  <div className="treasure__section">
                     <Typography variant="body" weight="semibold">
                       Gems & Jewelry:
                     </Typography>
-                    <div className="treasure-grid" data-wide={generatedTreasure.gemsAndJewelry.length > 6 ? 'gem' : undefined}>
+                    <div className="treasure__grid" data-wide={generatedTreasure.gemsAndJewelry.length > 6 ? 'gem' : undefined}>
                       {generatedTreasure.gemsAndJewelry.map((item, index) => (
-                        <div key={index} className="treasure-chip" data-kind="gem">
+                        <div key={index} className="treasure__chip" data-kind="gem">
                           <Icon name="star" size="xs" />
                           <span>{item}</span>
                         </div>
@@ -269,13 +269,13 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
 
                 {/* Magic Items */}
                 {generatedTreasure.magicItems.length > 0 && (
-                  <div className="treasure-section">
+                  <div className="treasure__section">
                     <Typography variant="body" weight="semibold">
                       Magic Items:
                     </Typography>
-                    <div className="treasure-grid" data-wide={generatedTreasure.magicItems.length > 4 ? 'magic' : undefined}>
+                    <div className="treasure__grid" data-wide={generatedTreasure.magicItems.length > 4 ? 'magic' : undefined}>
                       {generatedTreasure.magicItems.map((item, index) => (
-                        <div key={index} className="treasure-chip" data-kind="magic">
+                        <div key={index} className="treasure__chip" data-kind="magic">
                           <Icon name="lightning" size="xs" />
                           <span>{item}</span>
                         </div>
@@ -286,9 +286,9 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
 
                 {/* Generation Details */}
                 {generatedTreasure.breakdown.length > 0 && (
-                  <details className="treasure-details">
+                  <details className="treasure__details">
                     <summary>Generation Details</summary>
-                    <div className="treasure-details-body">
+                    <div className="treasure__details-body">
                       <List variant="grid" spacing="tight" size="sm">
                         {generatedTreasure.breakdown.map((detail, index) => (
                           <GridListItem key={index}>{detail}</GridListItem>

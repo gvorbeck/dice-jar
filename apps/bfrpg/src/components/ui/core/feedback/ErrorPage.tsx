@@ -18,7 +18,7 @@ export function ErrorPage({ title, message, showHomeLink = true }: ErrorPageProp
       <Typography variant="body" color="secondary">
         {message}
       </Typography>
-      <div className="error-page-actions">
+      <div className="error-page__actions">
         <Button onClick={() => window.location.reload()}>Refresh Page</Button>
         {showHomeLink && <Link to="/">Return to Homepage</Link>}
       </div>

@@ -26,9 +26,9 @@ export const GameNotesSection = memo(({ notes, showDivider = false, editable = f
     <>
       {showDivider && <HorizontalRule />}
       <SectionWrapper title="Game Notes">
-        <div className="game-notes-body">
+        <div className="game-notes__body">
           {editable ? (
-            <div className="game-notes-edit">
+            <div className="game-notes__edit">
               <TextArea
                 value={debouncedNotes.value}
                 onChange={debouncedNotes.onChange}
@@ -47,7 +47,7 @@ export const GameNotesSection = memo(({ notes, showDivider = false, editable = f
               </div>
             </div>
           ) : (
-            <div className="game-notes-read">
+            <div className="game-notes__read">
               <Typography variant="body" color="secondary">
                 {notes}
               </Typography>

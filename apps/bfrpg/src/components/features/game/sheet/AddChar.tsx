@@ -103,7 +103,7 @@ export const AddChar = memo(({ onAddPlayer, className = '', disabled = false, ex
     <SectionWrapper title="Add Character" className={className} collapsible={true} collapsibleKey="add-character">
       <div className="add-char">
         {/* Horizontal layout for input and button */}
-        <div className="add-char-row">
+        <div className="add-char__row">
           <div>
             <TextInput
               type="url"
@@ -114,7 +114,7 @@ export const AddChar = memo(({ onAddPlayer, className = '', disabled = false, ex
               disabled={disabled}
               error={!!error}
               aria-label="Character URL"
-              {...(error && { 'aria-describedby': 'add-char-error' })}
+              {...(error && { 'aria-describedby': 'add-char__error' })}
             />
           </div>
 
@@ -125,7 +125,7 @@ export const AddChar = memo(({ onAddPlayer, className = '', disabled = false, ex
 
         {/* Error message below the input/button row */}
         {error && (
-          <div id="add-char-error" className="add-char-error" role="alert">
+          <div id="add-char__error" className="add-char__error" role="alert">
             {error}
           </div>
         )}

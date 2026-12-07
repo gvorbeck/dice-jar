@@ -55,11 +55,11 @@
   .skills-card.card {
     overflow: hidden;
   }
-  .skills-card-head {
+  .skills-card__head {
     padding: calc(var(--space) * 4);
     border-bottom: 1px solid var(--zinc-700);
   }
-  .skills-card-body {
+  .skills-card__body {
     padding: calc(var(--space) * 4);
   }
   .skills-note {

@@ -17,17 +17,17 @@
   .hero-card[data-size='lg'] {
     padding: calc(var(--space) * 6);
   }
-  .hero-layout {
+  .hero-card__layout {
     display: flex;
     flex-direction: column;
   }
-  .hero-card[data-size='sm'] .hero-layout {
+  .hero-card[data-size='sm'] .hero-card__layout {
     gap: calc(var(--space) * 3);
   }
-  .hero-card[data-size='md'] .hero-layout {
+  .hero-card[data-size='md'] .hero-card__layout {
     gap: calc(var(--space) * 4);
   }
-  .hero-card[data-size='lg'] .hero-layout {
+  .hero-card[data-size='lg'] .hero-card__layout {
     gap: calc(var(--space) * 6);
   }
   .avatar-edit {
@@ -35,7 +35,7 @@
     flex-shrink: 0;
     align-self: center;
   }
-  .hero-avatar {
+  .hero-card__avatar {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -46,59 +46,59 @@
     background: var(--zinc-800);
     box-shadow: 0 4px 0 0 var(--zinc-700);
   }
-  .hero-card[data-size='sm'] .hero-avatar {
+  .hero-card[data-size='sm'] .hero-card__avatar {
     width: 3rem;
     height: 3rem;
   }
-  .hero-card[data-size='md'] .hero-avatar {
+  .hero-card[data-size='md'] .hero-card__avatar {
     width: 4rem;
     height: 4rem;
   }
-  .hero-card[data-size='lg'] .hero-avatar {
+  .hero-card[data-size='lg'] .hero-card__avatar {
     width: 5rem;
     height: 5rem;
   }
-  .hero-avatar .img {
+  .hero-card__avatar .img {
     width: 100%;
     height: 100%;
     border-radius: 9999px;
     object-fit: cover;
   }
-  .hero-initials {
+  .hero-card__initials {
     font-weight: 700;
     color: var(--zinc-300);
   }
-  .hero-card[data-size='sm'] .hero-initials {
+  .hero-card[data-size='sm'] .hero-card__initials {
     font-size: var(--text-base);
     line-height: var(--text-base-lh);
   }
-  .hero-card[data-size='md'] .hero-initials {
+  .hero-card[data-size='md'] .hero-card__initials {
     font-size: var(--text-xl);
     line-height: var(--text-xl-lh);
   }
-  .hero-card[data-size='lg'] .hero-initials {
+  .hero-card[data-size='lg'] .hero-card__initials {
     font-size: var(--text-2xl);
     line-height: var(--text-2xl-lh);
   }
-  .hero-info {
+  .hero-card__info {
     flex: 1 1 0%;
     min-width: 0;
     text-align: center;
   }
-  .hero-rename > :not(:last-child) {
+  .hero-card__rename > :not(:last-child) {
     margin-bottom: calc(var(--space) * 2);
   }
-  .hero-rename .text-input {
+  .hero-card__rename .text-input {
     font-weight: 700;
   }
-  .hero-rename-hint {
+  .hero-card__rename-hint {
     display: flex;
     gap: calc(var(--space) * 2);
     font-size: var(--text-xs);
     line-height: var(--text-xs-lh);
     color: var(--zinc-700);
   }
-  .hero-name-row {
+  .hero-card__name-row {
     position: relative;
     display: flex;
     align-items: center;
@@ -106,31 +106,31 @@
     gap: calc(var(--space) * 2);
     max-width: 100%;
   }
-  .hero-name {
+  .hero-card__name {
     overflow-wrap: break-word;
   }
-  .hero-card[data-size='sm'] .hero-name.typography:not([data-editable]) {
+  .hero-card[data-size='sm'] .hero-card__name.typography:not([data-editable]) {
     font-size: var(--text-xl);
     line-height: var(--text-xl-lh);
   }
-  .hero-card[data-size='md'] .hero-name.typography:not([data-editable]) {
+  .hero-card[data-size='md'] .hero-card__name.typography:not([data-editable]) {
     font-size: var(--text-2xl);
     line-height: var(--text-2xl-lh);
   }
-  .hero-card[data-size='lg'] .hero-name.typography:not([data-editable]) {
+  .hero-card[data-size='lg'] .hero-card__name.typography:not([data-editable]) {
     font-size: var(--text-3xl);
     line-height: var(--text-3xl-lh);
   }
-  .hero-name[data-editable] {
+  .hero-card__name[data-editable] {
     cursor: pointer;
     border-radius: var(--radius);
   }
-  .hero-name[data-editable]:focus {
+  .hero-card__name[data-editable]:focus {
     box-shadow:
       0 0 0 2px var(--amber-400),
       0 0 0 4px var(--amber-600);
   }
-  .hero-edit-icon {
+  .hero-card__edit-icon {
     position: absolute;
     top: 50%;
     right: calc(var(--space) * -6);
@@ -141,25 +141,25 @@
     opacity: 0;
     transition: opacity 200ms cubic-bezier(0.4, 0, 0.2, 1);
   }
-  .hero-edit-icon .icon {
+  .hero-card__edit-icon .icon {
     color: var(--zinc-700);
   }
-  .hero-name-row:hover .hero-edit-icon {
+  .hero-card__name-row:hover .hero-card__edit-icon {
     opacity: 1;
   }
-  .hero-details {
+  .hero-card__details {
     margin-top: calc(var(--space) * 3);
   }
-  .hero-details .details {
+  .hero-card__details .details {
     padding: calc(var(--space) * 2);
     border-radius: var(--radius-lg);
     background: color-mix(in oklab, var(--zinc-800) 50%, transparent);
   }
-  .hero-details .details-content span {
+  .hero-card__details .details__content span {
     font-weight: 500;
     color: var(--zinc-100);
   }
-  .hero-details-wide {
+  .hero-card__details-wide {
     display: none;
   }
   @media (min-width: 40rem) {
@@ -172,76 +172,76 @@
     .hero-card[data-size='lg'] {
       padding: calc(var(--space) * 8);
     }
-    .hero-layout {
+    .hero-card__layout {
       flex-direction: row;
       align-items: flex-start;
     }
-    .hero-card[data-size='sm'] .hero-layout {
+    .hero-card[data-size='sm'] .hero-card__layout {
       gap: calc(var(--space) * 4);
     }
-    .hero-card[data-size='md'] .hero-layout {
+    .hero-card[data-size='md'] .hero-card__layout {
       gap: calc(var(--space) * 6);
     }
-    .hero-card[data-size='lg'] .hero-layout {
+    .hero-card[data-size='lg'] .hero-card__layout {
       gap: calc(var(--space) * 8);
     }
     .avatar-edit {
       align-self: flex-start;
     }
-    .hero-card[data-size='sm'] .hero-avatar {
+    .hero-card[data-size='sm'] .hero-card__avatar {
       width: 4rem;
       height: 4rem;
     }
-    .hero-card[data-size='md'] .hero-avatar {
+    .hero-card[data-size='md'] .hero-card__avatar {
       width: 6rem;
       height: 6rem;
     }
-    .hero-card[data-size='lg'] .hero-avatar {
+    .hero-card[data-size='lg'] .hero-card__avatar {
       width: 8rem;
       height: 8rem;
     }
-    .hero-card[data-size='sm'] .hero-initials {
+    .hero-card[data-size='sm'] .hero-card__initials {
       font-size: var(--text-lg);
       line-height: var(--text-lg-lh);
     }
-    .hero-card[data-size='md'] .hero-initials {
+    .hero-card[data-size='md'] .hero-card__initials {
       font-size: var(--text-2xl);
       line-height: var(--text-2xl-lh);
     }
-    .hero-card[data-size='lg'] .hero-initials {
+    .hero-card[data-size='lg'] .hero-card__initials {
       font-size: var(--text-4xl);
       line-height: var(--text-4xl-lh);
     }
-    .hero-name-row {
+    .hero-card__name-row {
       max-width: calc(100% - 40px);
     }
-    .hero-edit-icon {
+    .hero-card__edit-icon {
       right: calc(var(--space) * 12);
     }
-    .hero-details {
+    .hero-card__details {
       margin-top: calc(var(--space) * 4);
     }
-    .hero-details-narrow {
+    .hero-card__details-narrow {
       display: none;
     }
-    .hero-details-wide {
+    .hero-card__details-wide {
       display: block;
     }
-    .hero-card[data-size='sm'] .hero-name.typography:not([data-editable]) {
+    .hero-card[data-size='sm'] .hero-card__name.typography:not([data-editable]) {
       font-size: var(--text-2xl);
       line-height: var(--text-2xl-lh);
     }
-    .hero-card[data-size='md'] .hero-name.typography:not([data-editable]) {
+    .hero-card[data-size='md'] .hero-card__name.typography:not([data-editable]) {
       font-size: var(--text-3xl);
       line-height: var(--text-3xl-lh);
     }
-    .hero-card[data-size='lg'] .hero-name.typography:not([data-editable]) {
+    .hero-card[data-size='lg'] .hero-card__name.typography:not([data-editable]) {
       font-size: var(--text-4xl);
       line-height: var(--text-4xl-lh);
     }
   }
   /* The gear in the hero's corner. Square padding from 640px; below it the size's own padding applies. */
-  .btn.hero-settings {
+  .btn.hero-card__settings {
     position: absolute;
     top: calc(var(--space) * 2);
     right: calc(var(--space) * 2);
@@ -253,18 +253,18 @@
     transition-property: color, background-color, border-color;
     transition-duration: 200ms;
   }
-  .btn.hero-settings:is([data-hovered], [data-focused]) {
+  .btn.hero-card__settings:is([data-hovered], [data-focused]) {
     color: var(--zinc-100);
     background: color-mix(in oklab, var(--zinc-700) 80%, transparent);
   }
-  .btn.hero-settings[data-focused] {
+  .btn.hero-card__settings[data-focused] {
     box-shadow:
       0 0 0 2px var(--amber-500),
       0 0 0 4px var(--accent),
       0 var(--depth) 0 0 var(--depth-color);
   }
   @media (min-width: 640px) {
-    .btn.hero-settings {
+    .btn.hero-card__settings {
       top: calc(var(--space) * 4);
       right: calc(var(--space) * 6);
       padding: calc(var(--space) * 2);
@@ -296,22 +296,22 @@
     background-image: linear-gradient(to bottom right in oklab, var(--lime-400), var(--lime-500));
     box-shadow: 0 6px 0 0 var(--lime-900);
   }
-  .hero-card[data-theme='lime'] .hero-avatar .icon {
+  .hero-card[data-theme='lime'] .hero-card__avatar .icon {
     color: var(--lime-300);
   }
-  .hero-card[data-theme='lime'] .hero-name-row {
+  .hero-card[data-theme='lime'] .hero-card__name-row {
     max-width: none;
   }
-  .hero-card[data-theme='lime'] .hero-name-row[data-clickable] {
+  .hero-card[data-theme='lime'] .hero-card__name-row[data-clickable] {
     cursor: pointer;
   }
-  .hero-card[data-theme='lime'] .hero-name[data-clickable]:focus {
+  .hero-card[data-theme='lime'] .hero-card__name[data-clickable]:focus {
     border-radius: var(--radius);
     box-shadow:
       0 0 0 2px var(--lime-400),
       0 0 0 4px var(--lime-600);
   }
-  .hero-card[data-theme='lime'] .hero-edit-icon {
+  .hero-card[data-theme='lime'] .hero-card__edit-icon {
     right: 0;
   }
   .game-hero-tools {
@@ -322,11 +322,11 @@
     gap: var(--space);
     margin-top: calc(var(--space) * 2);
   }
-  .game-hero-tools-wide {
+  .game-hero-tools__wide {
     display: none;
   }
   @media (min-width: 40rem) {
-    .hero-card[data-theme='lime'] .hero-edit-icon {
+    .hero-card[data-theme='lime'] .hero-card__edit-icon {
       right: 0;
     }
     .game-hero-tools {
@@ -335,7 +335,7 @@
       gap: calc(var(--space) * 2);
       margin-top: 0;
     }
-    .game-hero-tools-wide {
+    .game-hero-tools__wide {
       display: block;
     }
   }

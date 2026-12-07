@@ -67,14 +67,14 @@
     gap: calc(var(--space) * 2);
     grid-template-columns: repeat(1, minmax(0, 1fr));
   }
-  .review-gear-item {
+  .review-gear__item {
     display: flex;
     justify-content: space-between;
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);
     color: var(--lime-200);
   }
-  .review-gear-item span:last-child:not(:first-child) {
+  .review-gear__item span:last-child:not(:first-child) {
     color: var(--lime-300);
   }
   .review-spells > :not(:last-child) {
@@ -85,7 +85,7 @@
     align-items: center;
     gap: calc(var(--space) * 2);
   }
-  .review-spell-name {
+  .review-spell__name {
     font-weight: 500;
     color: var(--lime-200);
   }
@@ -98,7 +98,7 @@
     font-weight: 500;
     color: var(--zinc-900);
   }
-  .review-spell-note {
+  .review-spell__note {
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);
     color: var(--lime-300);
@@ -118,7 +118,7 @@
   }
 }
 @layer components {
-  .review-name-error {
+  .review-name__error {
     margin-top: calc(var(--space) * 2);
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);

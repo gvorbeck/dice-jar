@@ -87,7 +87,7 @@ export default function CantripModal({
         {selectedCantrip && (
           <Card variant="info" role="region" aria-labelledby="selected-cantrip-preview">
             <div className="cantrip-preview">
-              <div className="cantrip-preview-head">
+              <div className="cantrip-preview__head">
                 <Icon name="lightning" size="lg" aria-hidden={true} />
                 <Typography variant="infoHeading" id="selected-cantrip-preview">
                   {selectedCantrip.name}
@@ -110,7 +110,7 @@ export default function CantripModal({
           </Card>
         )}
 
-        <div className="modal-buttons" role="group" aria-label="Modal actions">
+        <div className="modal__buttons" role="group" aria-label="Modal actions">
           <Button variant="ghost" onClick={handleClose}>
             Cancel
           </Button>

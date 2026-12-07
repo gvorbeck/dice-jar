@@ -3,8 +3,8 @@ import { expect, test } from './fixtures';
 
 // Equipment is grouped by category, and a closed group hides its buttons.
 const openGroups = async (page: Page) => {
-  await page.locator('.accordion-head').first().waitFor();
-  const heads = page.locator('.accordion-head');
+  await page.locator('.accordion__head').first().waitFor();
+  const heads = page.locator('.accordion__head');
   for (let i = 0; i < (await heads.count()); i++) {
     if ((await heads.nth(i).getAttribute('aria-expanded')) === 'false') await heads.nth(i).click();
   }

@@ -34,29 +34,29 @@ function Breadcrumb({ items, separator, className }: BreadcrumbProps) {
           return (
             <ListItem key={`${item.label}-${index}`} className="crumb">
               {/* Breadcrumb item */}
-              <div className="crumb-body">
+              <div className="crumb__body">
                 {item.icon && (
-                  <span className="crumb-icon" aria-hidden="true">
+                  <span className="crumb__icon" aria-hidden="true">
                     {item.icon}
                   </span>
                 )}
 
                 {isCurrent ? (
-                  <span className="crumb-current" aria-current="page">
+                  <span className="crumb__current" aria-current="page">
                     {item.label}
                   </span>
                 ) : item.href ? (
-                  <Link to={item.href} className="crumb-link">
+                  <Link to={item.href} className="crumb__link">
                     {item.label}
                   </Link>
                 ) : (
-                  <span className="crumb-text">{item.label}</span>
+                  <span className="crumb__text">{item.label}</span>
                 )}
               </div>
 
               {/* Separator - only show if not the last item */}
               {!isLast && (
-                <span className="crumb-sep" aria-hidden="true">
+                <span className="crumb__sep" aria-hidden="true">
                   {sep}
                 </span>
               )}

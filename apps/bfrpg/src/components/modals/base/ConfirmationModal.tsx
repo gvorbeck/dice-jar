@@ -118,13 +118,13 @@ function ConfirmationModal({
 
         {/* Atmospheric flavor text */}
         <Callout variant="neutral" size="sm">
-          <Typography variant="helper" className="confirm-flavor">
+          <Typography variant="helper" className="confirm__flavor">
             "{flavorText}"
           </Typography>
         </Callout>
 
         {/* Confirmation Input */}
-        <div className="confirm-field">
+        <div className="confirm__field">
           <Typography variant="body" id="confirm-description">
             To confirm this {variant === 'error' ? 'irreversible' : ''} action, type{' '}
             <Typography variant="code" color={variant === 'error' ? 'red' : 'amber'} as="code">
@@ -133,7 +133,7 @@ function ConfirmationModal({
             in the field below:
           </Typography>
 
-          <div className="confirm-input">
+          <div className="confirm__input">
             <TextInput
               value={inputText}
               onChange={setInputText}
@@ -152,7 +152,7 @@ function ConfirmationModal({
 
             {/* Visual validation indicator */}
             {inputText && (
-              <div className="confirm-mark">
+              <div className="confirm__mark">
                 <Icon name={isConfirmValid ? 'check-circle' : 'x-circle'} size="sm" aria-hidden={true} />
               </div>
             )}
@@ -160,7 +160,7 @@ function ConfirmationModal({
         </div>
 
         {/* Action Buttons */}
-        <div className="confirm-actions">
+        <div className="confirm__actions">
           <Button variant="secondary" onClick={handleClose} disabled={isProcessing}>
             Cancel
           </Button>

@@ -2,25 +2,25 @@
   .new-game > :not(:last-child) {
     margin-bottom: calc(var(--space) * 6);
   }
-  .new-game-head {
+  .new-game__head {
     text-align: center;
   }
-  .new-game-head > :not(:last-child) {
+  .new-game__head > :not(:last-child) {
     margin-bottom: calc(var(--space) * 4);
   }
-  .new-game-head .typography[data-variant='body'] {
+  .new-game__head .typography[data-variant='body'] {
     font-size: var(--text-lg);
     line-height: 1.625;
   }
-  .new-game .card.new-game-form,
-  .new-game-actions {
+  .new-game .card.new-game__form,
+  .new-game__actions {
     max-width: 42rem;
     margin-inline: auto;
   }
-  .new-game-form > div > :not(:last-child) {
+  .new-game__form > div > :not(:last-child) {
     margin-bottom: calc(var(--space) * 6);
   }
-  .new-game-actions {
+  .new-game__actions {
     display: flex;
     justify-content: center;
     gap: calc(var(--space) * 4);

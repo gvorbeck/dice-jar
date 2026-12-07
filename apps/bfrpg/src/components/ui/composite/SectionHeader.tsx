@@ -16,12 +16,12 @@ export default function SectionHeader({ title, extra, size = 'md', className, do
   return (
     <div className={cn('section-header', className)} data-size={size}>
       {title && (
-        <div className="section-header-title">
+        <div className="section-header__title">
           <StatusDot {...(dotColor && { color: dotColor })} ariaLabel="Section header indicator" />
           {title}
         </div>
       )}
-      {extra && <div className="section-header-extra">{extra}</div>}
+      {extra && <div className="section-header__extra">{extra}</div>}
     </div>
   );
 }

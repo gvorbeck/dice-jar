@@ -16,11 +16,11 @@ interface StatCardProps {
 
 const StatCard = forwardRef<HTMLDivElement, StatCardProps>(({ label, fullName, value, size = 'md', className }, ref) => (
   <div ref={ref} className={cn('stat-card', className)} data-size={size} title={fullName || label}>
-    <div className="stat-card-body">
-      <Typography variant="bodySmall" color="amber" weight="medium" as="h4" className="stat-card-label">
+    <div className="stat-card__body">
+      <Typography variant="bodySmall" color="amber" weight="medium" as="h4" className="stat-card__label">
         {label}
       </Typography>
-      <div className="stat-card-value">{value}</div>
+      <div className="stat-card__value">{value}</div>
     </div>
   </div>
 ));

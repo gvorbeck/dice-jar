@@ -22,11 +22,11 @@ const Details = forwardRef<HTMLDivElement, DetailsProps>(({ items, size = 'md', 
     {items.map((item, index) => {
       if (layout === 'horizontal') {
         return (
-          <div key={index} className="details-tile">
-            <div className="details-accent" />
+          <div key={index} className="details__tile">
+            <div className="details__accent" />
             <div>
-              <div className="details-label">{item.label}</div>
-              <div className="details-content">{item.children}</div>
+              <div className="details__label">{item.label}</div>
+              <div className="details__content">{item.children}</div>
             </div>
           </div>
         );
@@ -34,25 +34,25 @@ const Details = forwardRef<HTMLDivElement, DetailsProps>(({ items, size = 'md', 
 
       if (layout === 'cards') {
         return (
-          <div key={index} className="details-card">
-            <div className="details-card-head">
-              <div className="details-card-dot" />
-              <Typography variant="bodySmall" color="amber" weight="semibold" className="details-card-title">
+          <div key={index} className="details__card">
+            <div className="details__card-head">
+              <div className="details__card-dot" />
+              <Typography variant="bodySmall" color="amber" weight="semibold" className="details__card-title">
                 {item.label}
               </Typography>
             </div>
-            <div className="details-content">{item.children}</div>
+            <div className="details__content">{item.children}</div>
           </div>
         );
       }
 
       return (
-        <div key={index} className="details-row">
-          <div className="details-row-lead">
-            <div className="details-row-dot" />
-            <span className="details-label">{item.label}</span>
+        <div key={index} className="details__row">
+          <div className="details__row-lead">
+            <div className="details__row-dot" />
+            <span className="details__label">{item.label}</span>
           </div>
-          <div className="details-content">{item.children}</div>
+          <div className="details__content">{item.children}</div>
         </div>
       );
     })}

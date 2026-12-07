@@ -222,9 +222,9 @@ function EquipmentStep({ character, onCharacterChange }: EquipmentStepProps) {
               {selectedPack && !showPackSelector && (
                 <div className="kit-pack">
                   <Card variant="success">
-                    <div className="kit-pack-row">
+                    <div className="kit-pack__row">
                       <div>
-                        <div className="kit-pack-title">
+                        <div className="kit-pack__title">
                           <Icon name="check" size="sm" />
                           <Typography variant="h6" as="h5">
                             {selectedPack.name}
@@ -233,7 +233,7 @@ function EquipmentStep({ character, onCharacterChange }: EquipmentStepProps) {
                         <Typography variant="bodySmall" color="secondary">
                           {selectedPack.description}
                         </Typography>
-                        <div className="kit-pack-costs">
+                        <div className="kit-pack__costs">
                           <div>
                             <Icon name="coin" size="sm" />
                             <span>{selectedPack.cost} gp spent</span>

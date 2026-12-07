@@ -96,18 +96,18 @@ export const PlayerCard = memo(({ player, getResolvedData, onDelete }: PlayerCar
 
   return (
     <Card variant="standard" size="compact" className="player">
-      <div className="player-body">
-        <div className="player-head">
+      <div className="player__body">
+        <div className="player__head">
           <Image variant="avatar" size="sm" src={avatar || ''} alt="" fallback={getInitials(characterName)} />
 
-          <div className="player-who">
-            <Typography variant="bodySmall" weight="medium" as="h3" className="player-name">
+          <div className="player__who">
+            <Typography variant="bodySmall" weight="medium" as="h3" className="player__name">
               {characterName}
             </Typography>
 
             {/* Character Level and Race/Class info */}
             {(characterLevel || characterRace || resolved?.class) && (
-              <div className="player-meta">
+              <div className="player__meta">
                 {characterLevel && `Level ${characterLevel} `}
                 {characterRace && <span>{characterRace}</span>}
                 {resolved?.class && (
@@ -123,7 +123,7 @@ export const PlayerCard = memo(({ player, getResolvedData, onDelete }: PlayerCar
 
         {/* Special Abilities Badges */}
         {importantAbilities.length > 0 && (
-          <div className="player-abilities">
+          <div className="player__abilities">
             {importantAbilities.map((ability, index) => {
               let variant: 'status' | 'supplemental' | 'primary' | 'secondary' | 'warning' | 'danger' | 'success' = 'secondary';
               let displayText = ability.name;
@@ -166,11 +166,11 @@ export const PlayerCard = memo(({ player, getResolvedData, onDelete }: PlayerCar
       </div>
 
       {/* Action Buttons - Always at bottom */}
-      <div className="player-actions">
+      <div className="player__actions">
         <Button
           variant="ghost"
           size="sm"
-          className="player-act"
+          className="player__act"
           title={`View ${characterName}'s character sheet`}
           aria-label={`View ${characterName}'s character sheet`}
           onClick={() => window.open(characterSheetUrl, '_blank')}
@@ -181,7 +181,7 @@ export const PlayerCard = memo(({ player, getResolvedData, onDelete }: PlayerCar
           <Button
             variant="ghost"
             size="sm"
-            className="player-act"
+            className="player__act"
             data-danger
             title={`Remove ${characterName} from game`}
             aria-label={`Remove ${characterName} from game`}

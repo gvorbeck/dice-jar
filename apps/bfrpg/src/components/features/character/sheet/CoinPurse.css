@@ -1,10 +1,10 @@
 @layer components {
-  .coin-grid {
+  .coin__grid {
     display: grid;
     gap: calc(var(--space) * 4);
     grid-template-columns: repeat(1, minmax(0, 1fr));
   }
-  .coin-grid .card.coin {
+  .coin__grid .card.coin {
     --from: var(--slate-300);
     --to: var(--slate-500);
     --ring: color-mix(in oklab, var(--slate-400) 30%, transparent);
@@ -17,49 +17,49 @@
       0 4px 6px -4px color-mix(in srgb, var(--black) 10%, transparent);
     transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
   }
-  .coin-grid .card.coin:hover {
+  .coin__grid .card.coin:hover {
     transform: scale(1.05);
     box-shadow:
       0 0 0 4px var(--ring),
       0 20px 25px -5px color-mix(in srgb, var(--black) 10%, transparent),
       0 8px 10px -6px color-mix(in srgb, var(--black) 10%, transparent);
   }
-  .coin-grid .card.coin[data-coin='gold'] {
+  .coin__grid .card.coin[data-coin='gold'] {
     --from: var(--yellow-300);
     --to: var(--yellow-600);
     --ring: color-mix(in oklab, var(--yellow-400) 30%, transparent);
   }
-  .coin-grid .card.coin[data-coin='electrum'] {
+  .coin__grid .card.coin[data-coin='electrum'] {
     --from: var(--amber-200);
     --to: var(--amber-500);
     --ring: color-mix(in oklab, var(--amber-400) 30%, transparent);
   }
-  .coin-grid .card.coin[data-coin='silver'] {
+  .coin__grid .card.coin[data-coin='silver'] {
     --from: var(--gray-200);
     --to: var(--gray-400);
     --ring: color-mix(in oklab, var(--gray-400) 30%, transparent);
   }
-  .coin-grid .card.coin[data-coin='copper'] {
+  .coin__grid .card.coin[data-coin='copper'] {
     --from: var(--orange-400);
     --to: var(--orange-700);
     --ring: color-mix(in oklab, var(--orange-400) 30%, transparent);
   }
-  .coin-face {
+  .coin__face {
     padding: calc(var(--space) * 3);
     border-radius: 10px;
     background: color-mix(in oklab, var(--zinc-900) 80%, transparent);
     backdrop-filter: blur(8px);
   }
-  .coin-head {
+  .coin__head {
     display: flex;
     align-items: center;
     gap: var(--space);
     margin-bottom: calc(var(--space) * 2);
   }
-  .coin-head .icon {
+  .coin__head .icon {
     flex-shrink: 0;
   }
-  .coin-name {
+  .coin__name {
     flex: 1 1 0%;
     min-width: 0;
     font-size: var(--text-xs);
@@ -68,13 +68,13 @@
     color: var(--white);
     filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--black) 5%, transparent));
   }
-  .coin-abbrev {
+  .coin__abbrev {
     margin-left: var(--space);
     font-family: var(--font-mono);
     font-size: 10px;
     color: var(--zinc-300);
   }
-  .coin .editable.coin-value {
+  .coin .editable.coin__value {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -89,20 +89,20 @@
     line-height: var(--text-sm-lh);
     color: var(--zinc-100);
   }
-  .coin .text-input.coin-input,
-  .coin .text-input.coin-input[data-focused] {
+  .coin .text-input.coin__input,
+  .coin .text-input.coin__input[data-focused] {
     text-align: center;
     font-family: var(--font-mono);
     background: color-mix(in oklab, var(--zinc-800) 90%, transparent);
     border-color: color-mix(in oklab, var(--zinc-600) 50%, transparent);
   }
-  .coin .text-input.coin-input:hover {
+  .coin .text-input.coin__input:hover {
     border-color: var(--zinc-500);
   }
-  .coin .text-input.coin-input[data-focused] {
+  .coin .text-input.coin__input[data-focused] {
     background: color-mix(in oklab, var(--zinc-700) 90%, transparent);
   }
-  .coin-shine {
+  .coin__shine {
     position: absolute;
     inset: 0;
     border-radius: var(--radius-xl);
@@ -112,16 +112,16 @@
     transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1);
     animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   }
-  .coin:hover .coin-shine {
+  .coin:hover .coin__shine {
     opacity: 1;
   }
   @media (min-width: 40rem) {
-    .coin-grid {
+    .coin__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   @media (min-width: 64rem) {
-    .coin-grid {
+    .coin__grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }

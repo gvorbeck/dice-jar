@@ -100,12 +100,12 @@ const HitPointsStep: React.FC<HitPointsStepProps> = ({ character, onCharacterCha
           <InfoCardHeader icon={<Icon name="info" size="md" aria-hidden={true} />} title="Hit Die Information" spacing="normal" />
           <Typography variant="description" className="hit-die">
             Roll your starting hit points using your {racialModificationInfo ? 'modified' : "class's"} hit die: <strong>{hitDie}</strong>
-            {constitutionText && <span className="hit-die-bonus">{constitutionText}</span>}
+            {constitutionText && <span className="hit-die__bonus">{constitutionText}</span>}
           </Typography>
 
           {racialModificationInfo && (
             <div className="hit-note">
-              <div className="hit-note-row">
+              <div className="hit-note__row">
                 <Icon name="info" size="md" aria-hidden={true} />
                 <div>
                   <Typography variant="helper" weight="medium" color="amber">

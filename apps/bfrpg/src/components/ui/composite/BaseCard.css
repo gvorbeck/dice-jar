@@ -4,48 +4,48 @@
     min-width: 0;
     width: 100%;
   }
-  .base-card-link {
+  .base-card__link {
     position: absolute;
     inset: 0;
     z-index: 10;
     cursor: pointer;
     border-radius: var(--radius-xl);
   }
-  .base-card-glow {
+  .base-card__glow {
     position: absolute;
     border-radius: var(--radius-xl);
     pointer-events: none;
   }
-  .base-card-glow[data-corner='top-right'] {
+  .base-card__glow[data-corner='top-right'] {
     top: 0;
     right: 0;
     width: 6rem;
     height: 6rem;
     background-image: linear-gradient(to bottom left in oklab, color-mix(in oklab, var(--amber-500) 5%, transparent), transparent);
   }
-  .base-card-glow[data-corner='bottom-left'] {
+  .base-card__glow[data-corner='bottom-left'] {
     bottom: 0;
     left: 0;
     width: 4rem;
     height: 4rem;
     background-image: linear-gradient(to top right in oklab, color-mix(in oklab, var(--amber-500) 5%, transparent), transparent);
   }
-  .base-card-body {
+  .base-card__body {
     position: relative;
     z-index: 20;
     pointer-events: none;
   }
-  .base-card-body > :not(:last-child) {
+  .base-card__body > :not(:last-child) {
     margin-bottom: calc(var(--space) * 4);
   }
-  .base-card-actions {
+  .base-card__actions {
     display: flex;
     justify-content: flex-end;
     gap: calc(var(--space) * 2);
     padding-top: calc(var(--space) * 2);
     border-top: 1px solid color-mix(in oklab, var(--zinc-700) 50%, transparent);
   }
-  .base-card-spinner {
+  .base-card__spinner {
     width: 0.75rem;
     height: 0.75rem;
     border-radius: 9999px;
@@ -53,7 +53,7 @@
     animation: spin 1s linear infinite;
   }
   @media (min-width: 40rem) {
-    .base-card-actions {
+    .base-card__actions {
       padding-top: calc(var(--space) * 3);
     }
   }
@@ -72,7 +72,7 @@
     touch-action: manipulation;
     transition-duration: 200ms;
   }
-  .btn.card-action-danger {
+  .btn.card-action--danger {
     --tint: var(--red-600);
     --ring: var(--red-500);
     color: var(--red-400);

@@ -11,7 +11,7 @@ interface EmptyStateProps {
 export const EmptyState = ({ isOwner, onCreateScroll }: EmptyStateProps) => {
   return (
     <Card className="scroll-empty">
-      <div className="scroll-empty-icon">
+      <div className="scroll-empty__icon">
         <Icon name="clipboard" size="xl" />
       </div>
       <Typography variant="body">No scrolls created yet.</Typography>

@@ -41,14 +41,14 @@
       0 0 0 2px var(--zinc-800),
       0 0 0 4px var(--amber-500);
   }
-  .ability-pick-name {
+  .ability-pick__name {
     font-size: var(--text-base);
     line-height: var(--text-base-lh);
     font-weight: 600;
     text-transform: capitalize;
     color: var(--zinc-100);
   }
-  .ability-pick-mod {
+  .ability-pick__mod {
     padding: var(--space) calc(var(--space) * 2);
     border: 1px solid var(--zinc-600);
     border-radius: var(--radius);
@@ -57,7 +57,7 @@
     line-height: var(--text-sm-lh);
     color: var(--zinc-300);
   }
-  .ability-pick-mod span {
+  .ability-pick__mod span {
     font-weight: 500;
   }
   .ability-error {

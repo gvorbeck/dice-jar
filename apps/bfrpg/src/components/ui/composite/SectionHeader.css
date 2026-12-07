@@ -18,14 +18,14 @@
   .section-header[data-size='lg'] {
     padding: calc(var(--space) * 5) calc(var(--space) * 6);
   }
-  .section-header-title {
+  .section-header__title {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 2);
     font-weight: 700;
     color: var(--zinc-100);
   }
-  .section-header-extra {
+  .section-header__extra {
     color: var(--zinc-300);
   }
 }

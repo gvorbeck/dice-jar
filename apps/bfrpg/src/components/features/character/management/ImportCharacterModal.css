@@ -10,7 +10,7 @@
   .import-example code {
     color: var(--zinc-300);
   }
-  .modal-stack > .accordion {
+  .modal__stack > .accordion {
     margin-top: calc(var(--space) * 4);
   }
 }

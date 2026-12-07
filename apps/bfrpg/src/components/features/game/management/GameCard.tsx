@@ -48,9 +48,9 @@ export function GameCard({ game, user, onDelete, isDeleting }: GameCardProps) {
       {game.notes && (
         <div>
           <div className="game-notes">
-            <div className="game-notes-head">
+            <div className="game-notes__head">
               <StatusDot status="active" ariaLabel="Game notes section" />
-              <Typography variant="helper" className="char-kind-label">
+              <Typography variant="helper" className="char-kind__label">
                 Notes
               </Typography>
             </div>

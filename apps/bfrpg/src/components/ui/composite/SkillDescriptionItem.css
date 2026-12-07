@@ -2,29 +2,29 @@
   .skill-item > :not(:last-child) {
     margin-bottom: var(--space);
   }
-  .skill-item > .skill-item-head:not(:last-child) {
+  .skill-item > .skill-item__head:not(:last-child) {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 2);
     margin-bottom: calc(var(--space) * 3);
   }
-  .skill-item-title {
+  .skill-item__title {
     --hover: var(--amber-300);
     transition: color 200ms cubic-bezier(0.4, 0, 0.2, 1);
     color: var(--amber-400);
   }
-  .skill-item[data-color='lime'] .skill-item-title {
+  .skill-item[data-color='lime'] .skill-item__title {
     --hover: var(--lime-300);
     color: var(--lime-400);
   }
-  .skill-item[data-color='blue'] .skill-item-title {
+  .skill-item[data-color='blue'] .skill-item__title {
     --hover: var(--blue-200);
     color: var(--blue-300);
   }
   .skill-item .status-dot {
     transition: background-color 200ms cubic-bezier(0.4, 0, 0.2, 1);
   }
-  .card[data-hover]:hover .skill-item .skill-item-title {
+  .card[data-hover]:hover .skill-item .skill-item__title {
     color: var(--hover);
   }
   .card[data-hover]:hover .skill-item[data-color='amber'] .status-dot {
@@ -36,15 +36,15 @@
   .card[data-hover]:hover .skill-item[data-color='blue'] .status-dot {
     background: var(--blue-300);
   }
-  .skill-item-text {
+  .skill-item__text {
     color: var(--zinc-100);
     font-size: var(--text-sm);
     line-height: 1.625;
   }
-  .skill-item-simple-title {
+  .skill-item__simple-title {
     color: var(--blue-300);
   }
-  .skill-item-simple-text {
+  .skill-item__simple-text {
     color: var(--zinc-300);
     padding-left: calc(var(--space) * 2);
   }

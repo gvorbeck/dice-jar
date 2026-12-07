@@ -3,7 +3,7 @@
     border-color: color-mix(in oklab, var(--amber-800) 50%, transparent);
     background: color-mix(in oklab, var(--amber-950) 30%, transparent);
   }
-  .learn-note .callout-icon .icon {
+  .learn-note .callout__icon .icon {
     color: var(--amber-400);
   }
   .learn-note .typography {
@@ -19,7 +19,7 @@
   .learn-state .callout {
     margin-bottom: calc(var(--space) * 4);
   }
-  .learn-state .callout-icon .icon {
+  .learn-state .callout__icon .icon {
     color: var(--red-400);
   }
   .learn-state .callout .typography[data-variant='body'] {
@@ -45,7 +45,7 @@
   .learn-preview {
     margin-top: calc(var(--space) * 2);
   }
-  .learn-preview-card {
+  .learn-preview__card {
     padding: calc(var(--space) * 3);
     border-radius: var(--radius-lg);
     background: color-mix(in oklab, var(--zinc-800) 30%, transparent);

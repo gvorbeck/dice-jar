@@ -24,11 +24,11 @@ const RollableButton = forwardRef<HTMLButtonElement, RollableButtonProps>(
         role="button"
         {...props}
       >
-        <div className="rollable-lead">
-          <StatusDot size="xs" status="inactive" className="rollable-dot" ariaLabel="Rollable button indicator" />
-          <span className="rollable-label">{label}</span>
+        <div className="rollable__lead">
+          <StatusDot size="xs" status="inactive" className="rollable__dot" ariaLabel="Rollable button indicator" />
+          <span className="rollable__label">{label}</span>
         </div>
-        <div className="rollable-value">{value}</div>
+        <div className="rollable__value">{value}</div>
       </Button>
     );
   },

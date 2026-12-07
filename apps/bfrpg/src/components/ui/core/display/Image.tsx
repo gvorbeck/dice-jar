@@ -49,7 +49,7 @@ const Image = forwardRef<HTMLImageElement, ImageProps>(
       // If fallback is a string (e.g., initials), render as text
       if (typeof fallback === 'string') {
         return (
-          <div className={cn('img-fallback', className)} data-variant={variant} data-size={size} aria-label={alt}>
+          <div className={cn('img__fallback', className)} data-variant={variant} data-size={size} aria-label={alt}>
             <span aria-hidden="true">{fallback}</span>
           </div>
         );

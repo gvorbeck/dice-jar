@@ -16,13 +16,13 @@ interface ModalProps {
 export default function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalProps) {
   return (
     <BaseModal open={isOpen} onClose={onClose} size={size}>
-      <div className="modal-header">
-        <Heading slot="title" className="modal-title">
+      <div className="modal__header">
+        <Heading slot="title" className="modal__title">
           {title}
         </Heading>
-        <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close modal" className="modal-close" icon="close" iconSize="lg" />
+        <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close modal" className="modal__close" icon="close" iconSize="lg" />
       </div>
-      <div className="modal-body">{children}</div>
+      <div className="modal__body">{children}</div>
     </BaseModal>
   );
 }

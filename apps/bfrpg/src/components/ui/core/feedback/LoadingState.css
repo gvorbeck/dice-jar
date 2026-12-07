@@ -4,7 +4,7 @@
     align-items: center;
     gap: calc(var(--space) * 3);
   }
-  .loading-wrap[data-variant='page'] {
+  .loading__wrap[data-variant='page'] {
     text-align: center;
   }
   .loading[data-variant='page'] {
@@ -24,7 +24,7 @@
       0 10px 15px -3px color-mix(in srgb, var(--black) 10%, transparent),
       0 4px 6px -4px color-mix(in srgb, var(--black) 10%, transparent);
   }
-  .loading-spinner {
+  .loading__spinner {
     display: inline-block;
     width: 1rem;
     height: 1rem;

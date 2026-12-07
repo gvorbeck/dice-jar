@@ -24,7 +24,7 @@ export default function PreCombatInitiativeSection({
   return (
     <SectionWrapper title="Set Initiative" collapsible collapsibleKey="pre-combat-initiative">
       <div className="precombat">
-        <div className="precombat-intro">
+        <div className="precombat__intro">
           <Typography variant="bodySmall" color="secondary">
             Set custom initiative values before starting combat, or leave at 0 to auto-roll when combat begins.
           </Typography>

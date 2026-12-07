@@ -12,9 +12,13 @@ Every app names its CSS classes the same way, so a reader who knows one app's st
 
 ## State and variants are attributes
 
-React Aria Components set `data-*` attributes for state: `data-pressed`, `data-selected`, `data-disabled`, `data-focus-visible`. Style those, not a class that repeats them.
+A class names what a thing is. An attribute says what state it is in or which variant it is. This holds for every app, so the same job is written the same way everywhere.
 
-For a variant a component takes as a prop, use `data-variant` and `data-size`: `.button[data-variant='primary']`. Use a `--modifier` class only for a variation that is fixed where the markup is written.
+- **State** is a `data-*` attribute, whether React Aria sets it (`data-pressed`, `data-selected`, `data-disabled`, `data-focus-visible`) or the app does. A yes-or-no state is a bare attribute named for the state: `data-active`, `data-open`, `data-dead`, set to `true` or left off. A state with several values is one attribute with a value: `data-status='available'`. Style `.block[data-open]`, not `.block--open`.
+- **Variants** a component takes as a prop are `data-variant` and `data-size`: `.button[data-variant='primary']`. Another prop that picks a look is its own attribute, such as `data-gap` or `data-align`.
+- A `--modifier` class is only for a variation fixed where the markup is written and never toggled at runtime: `card--unfinished`. If code adds or removes it, or builds its name from a prop, it is an attribute instead.
+
+The app's CSS needs no more specificity for this: `.block[data-open]` weighs the same as `.block.block--open`.
 
 ## Shared components are headless
 

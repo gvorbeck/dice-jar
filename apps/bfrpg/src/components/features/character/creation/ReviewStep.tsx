@@ -88,7 +88,7 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
             aria-invalid={!nameValidation.isValid}
           />
           {nameValidation.errors.length > 0 && (
-            <div id="name-error" role="alert" aria-live="assertive" className="review-name-error">
+            <div id="name-error" role="alert" aria-live="assertive" className="review-name__error">
               {nameValidation.errors[0]}
             </div>
           )}
@@ -214,7 +214,7 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
               <div className="review-gear">
                 <div>
                   {character.equipment.map((item, index) => (
-                    <div key={index} className="review-gear-item">
+                    <div key={index} className="review-gear__item">
                       <span>{item.name}</span>
                       {item.amount > 1 && <span>× {item.amount}</span>}
                     </div>
@@ -242,8 +242,8 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
                       hasReadMagic && (
                         <div className="review-spell">
                           <span className="review-auto">Auto</span>
-                          <span className="review-spell-name">Read Magic</span>
-                          <span className="review-spell-note">(automatically known)</span>
+                          <span className="review-spell__name">Read Magic</span>
+                          <span className="review-spell__note">(automatically known)</span>
                         </div>
                       )
                     );
@@ -251,7 +251,7 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
                   {character.spells.map((spell, index) => (
                     <div key={index} className="review-spell">
                       <Badge variant="status">L1</Badge>
-                      <span className="review-spell-name">{spell.name}</span>
+                      <span className="review-spell__name">{spell.name}</span>
                     </div>
                   ))}
                 </div>

@@ -49,14 +49,14 @@ export default function PreparedSpellsSection({
         }
       />
 
-      <Typography variant="caption" className="prepared-note">
+      <Typography variant="caption" className="prepared__note">
         You can prepare any spell of a level for which you have slots. Choose wisely - these are your spells for the day.
       </Typography>
 
       {loadingSpells ? (
         <SkeletonList items={3} showAvatar={false} label="Loading available spells..." />
       ) : (
-        <div className="prepared-levels">
+        <div className="prepared__levels">
           {Object.entries(spellSlots)
             .sort(([a], [b]) => parseInt(a) - parseInt(b))
             .map(([levelStr, slotCount]) => {
@@ -64,7 +64,7 @@ export default function PreparedSpellsSection({
               const availableForLevel = availableSpells[level] || [];
 
               return (
-                <div key={level} className="prep-level-block">
+                <div key={level} className="prep-level__block">
                   <Typography variant="subHeading" className="prep-level">
                     <Badge variant="primary" size="sm">
                       {level}
@@ -86,7 +86,7 @@ export default function PreparedSpellsSection({
 
                       return (
                         <div key={`${level}-${index}`} className="prep-slot">
-                          <div className="prep-slot-row">
+                          <div className="prep-slot__row">
                             <div>
                               {canEdit ? (
                                 <Select

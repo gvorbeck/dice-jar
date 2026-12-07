@@ -9,7 +9,7 @@ interface GameSheetEmptyStateProps {
 
 export const GameSheetEmptyState = memo(({ gameName }: GameSheetEmptyStateProps) => (
   <div className="game-ready">
-    <div className="game-ready-icon">
+    <div className="game-ready__icon">
       <Icon name="dice" size="xl" aria-label="Game dice" />
     </div>
     <Typography variant="h2" as="h2" weight="bold">

@@ -22,18 +22,18 @@ const Tabs = ({ children, defaultValue, value, onValueChange }: TabsProps) => (
 );
 
 const TabList = ({ children, 'aria-label': label }: { children: ReactNode; 'aria-label': string }) => (
-  <AriaTabList className="tabs-list" aria-label={label}>
+  <AriaTabList className="tabs__list" aria-label={label}>
     {children}
   </AriaTabList>
 );
 
 const Tab = ({ children, value }: { children: ReactNode; value: string }) => (
-  <AriaTab id={value} className="tabs-tab">
+  <AriaTab id={value} className="tabs__tab">
     {children}
   </AriaTab>
 );
 
-const TabPanels = ({ children }: { children: ReactNode }) => <div className="tabs-panels">{children}</div>;
+const TabPanels = ({ children }: { children: ReactNode }) => <div className="tabs__panels">{children}</div>;
 
 const TabPanel = ({ children, value }: { children: ReactNode; value: string }) => <AriaTabPanel id={value}>{children}</AriaTabPanel>;
 

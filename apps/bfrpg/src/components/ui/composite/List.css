@@ -52,23 +52,23 @@
   .list[data-variant='steps'][data-spacing='loose'] > :not(:last-child) {
     margin-bottom: calc(var(--space) * 3);
   }
-  .list-row {
+  .list__row {
     display: flex;
     align-items: flex-start;
   }
-  .list-row[data-icon] {
+  .list__row[data-icon] {
     gap: calc(var(--space) * 2);
   }
-  .list-row-icon {
+  .list__row-icon {
     margin-top: var(--space);
     flex-shrink: 0;
     color: var(--amber-400);
   }
-  .list-row[data-grid] {
+  .list__row[data-grid] {
     padding-block: calc(var(--space) * 0.5);
     color: var(--zinc-300);
   }
-  .list-dot {
+  .list__dot {
     width: 0.25rem;
     height: 0.25rem;
     border-radius: 9999px;
@@ -76,7 +76,7 @@
     flex-shrink: 0;
   }
   @media (prefers-color-scheme: dark) {
-    .list-dot {
+    .list__dot {
       background: var(--zinc-500);
     }
   }

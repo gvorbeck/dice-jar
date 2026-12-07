@@ -47,7 +47,7 @@ export default function LanguageEditModal({ isOpen, onClose, character, onCharac
         <HorizontalRule className="language-rule" />
 
         {/* Modal Action Buttons */}
-        <div className="modal-buttons" data-roomy role="group" aria-label="Modal actions">
+        <div className="modal__buttons" data-roomy role="group" aria-label="Modal actions">
           <Button variant="ghost" onClick={handleCancel}>
             Cancel
           </Button>

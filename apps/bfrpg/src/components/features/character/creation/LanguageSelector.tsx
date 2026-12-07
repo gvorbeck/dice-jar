@@ -23,7 +23,7 @@ interface LanguageInputProps {
 }
 
 const LanguageInput = ({ language, index, onChange, onBlur, onRemove, labelPrefix }: LanguageInputProps) => (
-  <div className="lang-row">
+  <div className="lang__row">
     <div>
       <TextInput
         value={language}
@@ -39,7 +39,7 @@ const LanguageInput = ({ language, index, onChange, onBlur, onRemove, labelPrefi
       size="sm"
       onClick={() => onRemove(index)}
       aria-label={`Remove language ${index + 1}`}
-      className="lang-remove"
+      className="lang__remove"
       icon="close"
     />
   </div>
@@ -147,7 +147,7 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
   return (
     <div className="lang">
       <header>
-        <Typography variant="sectionHeading" className="icon-heading">
+        <Typography variant="sectionHeading" className="icon__heading">
           <Icon name="language" size="md" />
           Languages
         </Typography>
@@ -161,13 +161,13 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
 
       {/* Automatic Languages */}
       <Card variant="standard">
-        <Typography variant="baseSectionHeading" className="icon-heading">
+        <Typography variant="baseSectionHeading" className="icon__heading">
           <Icon name="check-circle" size="sm" />
           Automatic Languages
         </Typography>
         <div className="tag-list">
           {automaticLanguages.map((language, index) => (
-            <Badge key={`auto-${index}`} variant="secondary" size="md" className="lang-tag">
+            <Badge key={`auto-${index}`} variant="secondary" size="md" className="lang__tag">
               {language}
               <span>(automatic)</span>
             </Badge>
@@ -178,23 +178,23 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
       {/* Bonus Languages */}
       {maxBonusLanguages > 0 && (
         <Card variant="standard">
-          <Typography variant="baseSectionHeading" className="icon-heading" color="zinc">
+          <Typography variant="baseSectionHeading" className="icon__heading" color="zinc">
             <Icon name="plus" size="sm" aria-hidden={true} />
             Bonus Languages
             {maxBonusLanguages > 0 && (
-              <Typography variant="helper" className="lang-used">
+              <Typography variant="helper" className="lang__used">
                 ({bonusLanguages.length}/{maxBonusLanguages} used)
               </Typography>
             )}
           </Typography>
 
           {bonusLanguages.length === 0 && maxBonusLanguages > 0 && (
-            <Typography variant="body" color="secondary" className="lang-note">
+            <Typography variant="body" color="secondary" className="lang__note">
               Your Intelligence bonus allows you to learn {maxBonusLanguages} additional language{maxBonusLanguages > 1 ? 's' : ''}.
             </Typography>
           )}
 
-          <div className="lang-inputs">
+          <div className="lang__inputs">
             {bonusLanguages.map((language, index) => (
               <LanguageInput
                 key={`bonus-${index}`}
@@ -208,7 +208,7 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
             ))}
           </div>
 
-          <div className="lang-add">
+          <div className="lang__add">
             <Button variant="secondary" size="sm" onClick={handleAddLanguage} icon="plus">
               Add Language
               {remainingSlots > 0 ? ` (${remainingSlots} remaining)` : ''}
@@ -225,20 +225,20 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
 
       {maxBonusLanguages === 0 && (
         <Card variant="standard">
-          <Typography variant="baseSectionHeading" className="icon-heading" color="zinc">
+          <Typography variant="baseSectionHeading" className="icon__heading" color="zinc">
             <Icon name="plus" size="sm" aria-hidden={true} />
             Additional Languages
-            <Typography variant="helper" className="lang-used">
+            <Typography variant="helper" className="lang__used">
               ({bonusLanguages.length}/0 used)
             </Typography>
           </Typography>
 
-          <Typography variant="body" color="secondary" className="lang-note">
+          <Typography variant="body" color="secondary" className="lang__note">
             Your Intelligence score ({character.abilities.intelligence.value}) doesn't normally allow bonus languages, but your GM may
             permit additional languages.
           </Typography>
 
-          <div className="lang-inputs">
+          <div className="lang__inputs">
             {bonusLanguages.map((language, index) => (
               <LanguageInput
                 key={`bonus-${index}`}
@@ -252,7 +252,7 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
             ))}
           </div>
 
-          <div className="lang-add" data-inline>
+          <div className="lang__add" data-inline>
             <Button variant="secondary" size="sm" onClick={handleAddLanguage} icon="plus">
               Add Language
             </Button>
@@ -267,7 +267,7 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
       {/* Common bonus languages suggestion */}
       {maxBonusLanguages > 0 && (
         <Card variant="info">
-          <Typography variant="baseSectionHeading" className="icon-heading info-tip-heading" color="amber">
+          <Typography variant="baseSectionHeading" className="icon__heading info-tip__heading" color="amber">
             <Icon name="info" size="sm" />
             Common Languages to Consider
           </Typography>

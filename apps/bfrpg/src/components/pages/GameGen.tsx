@@ -72,7 +72,7 @@ function GameGen() {
         />
 
         {/* Header */}
-        <header className="new-game-head">
+        <header className="new-game__head">
           <Typography variant="h1">Create New Game</Typography>
           <Typography variant="body" color="secondary">
             Set up a new Basic Fantasy RPG game session for your players.
@@ -80,7 +80,7 @@ function GameGen() {
         </header>
 
         {/* Game Creation Form */}
-        <Card variant="standard" className="new-game-form">
+        <Card variant="standard" className="new-game__form">
           <div>
             <Typography variant="h3">Game Details</Typography>
 
@@ -105,7 +105,7 @@ function GameGen() {
         <ErrorDisplay error={err} />
 
         {/* Action Buttons */}
-        <div className="new-game-actions">
+        <div className="new-game__actions">
           <Button variant="ghost" size="md" onClick={handleCancel} disabled={isSaving}>
             Cancel
           </Button>

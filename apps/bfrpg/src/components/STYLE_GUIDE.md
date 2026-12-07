@@ -216,7 +216,7 @@ function CharacterManagement() {
 
 ### Styling
 
-Each component has a stylesheet beside it (`Card.tsx` and `Card.css`) written in `@layer components`, with semantic class names and the tokens from `src/styles/tokens.css` (`var(--zinc-700)`, `var(--space)`, `var(--radius-lg)`). Variants and sizes are `data-*` attributes (`data-variant`, `data-size`), and `cn` from `@dice-jar/cn` joins conditional classes. Layout several components share lives in `src/styles/patterns.css`. There are no utility classes.
+Each component has a stylesheet beside it (`Card.tsx` and `Card.css`) written in `@layer components`, with BEM class names ([docs/css-naming.md](../../../../docs/css-naming.md)) and the tokens from `src/styles/tokens.css` (`var(--zinc-700)`, `var(--space)`, `var(--radius-lg)`). Variants and sizes are `data-*` attributes (`data-variant`, `data-size`), and `cn` from `@dice-jar/cn` joins conditional classes. Layout several components share lives in `src/styles/patterns.css`. There are no utility classes.
 
 ```tsx
 // Card variants for consistent styling

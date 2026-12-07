@@ -19,7 +19,7 @@ export const CompletedScrolls = ({ projects, isOwner, onDeleteProject }: Complet
       <div className="scrolls-list">
         {projects.map((project) => (
           <Card key={project.id} className="scroll-done">
-            <div className="scroll-done-row">
+            <div className="scroll-done__row">
               <div>
                 <Typography variant="body">{project.spellName}</Typography>
                 <div className="scroll-tags">

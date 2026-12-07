@@ -123,7 +123,7 @@ const EditableValue = forwardRef<HTMLDivElement, EditableValueProps>(
           minValue={minValue}
           maxValue={maxValue}
           size={size}
-          className={cn('editable-input', inputClassName)}
+          className={cn('editable__input', inputClassName)}
           {...(ariaLabel && { 'aria-label': ariaLabel })}
         />
       );
@@ -139,7 +139,7 @@ const EditableValue = forwardRef<HTMLDivElement, EditableValueProps>(
         {...displayProps}
       >
         {displayValue ?? value}
-        {editable && showEditIcon && <Icon name="edit" size="xs" className="editable-icon" aria-hidden={true} />}
+        {editable && showEditIcon && <Icon name="edit" size="xs" className="editable__icon" aria-hidden={true} />}
       </div>
     );
   },

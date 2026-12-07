@@ -37,92 +37,92 @@
     box-shadow: none;
   }
 
-  .btn-sm {
+  .btn--sm {
     padding: calc(var(--space) * 3) calc(var(--space) * 4);
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);
     min-height: 40px;
   }
-  .btn-md {
+  .btn--md {
     padding: calc(var(--space) * 4) calc(var(--space) * 6);
     font-size: var(--text-base);
     line-height: var(--text-base-lh);
     min-height: 48px;
   }
-  .btn-lg {
+  .btn--lg {
     padding: calc(var(--space) * 5) calc(var(--space) * 8);
     font-size: var(--text-lg);
     line-height: var(--text-lg-lh);
     min-height: 56px;
   }
 
-  .btn-primary {
+  .btn--primary {
     background: var(--amber-500);
     color: var(--black); /* white on amber-500 is 2.1:1 */
     border-color: var(--amber-600);
   }
-  .btn-primary[data-hovered] {
+  .btn--primary[data-hovered] {
     background: var(--amber-600);
     border-color: var(--amber-700);
   }
-  .btn-primary[data-pressed] {
+  .btn--primary[data-pressed] {
     background: var(--amber-700);
   }
 
-  .btn-secondary {
+  .btn--secondary {
     background: transparent;
     color: var(--amber-400);
     border-color: var(--amber-400);
   }
-  .btn-secondary[data-hovered] {
+  .btn--secondary[data-hovered] {
     background: var(--amber-400);
     color: var(--white);
     border-color: var(--amber-500);
   }
-  .btn-secondary[data-pressed] {
+  .btn--secondary[data-pressed] {
     background: var(--amber-500);
     color: var(--white);
   }
 
-  .btn-ghost {
+  .btn--ghost {
     --depth-color: var(--zinc-700);
     background: transparent;
     color: var(--zinc-300);
     border-color: var(--zinc-600);
   }
-  .btn-ghost[data-hovered] {
+  .btn--ghost[data-hovered] {
     background: var(--zinc-700);
     color: var(--zinc-100);
     border-color: var(--zinc-500);
   }
-  .btn-ghost[data-pressed] {
+  .btn--ghost[data-pressed] {
     background: var(--zinc-800);
   }
 
-  .btn-destructive {
+  .btn--destructive {
     --depth-color: var(--red-700);
     background: var(--red-500);
     color: var(--white);
     border-color: var(--red-600);
   }
-  .btn-destructive[data-hovered] {
+  .btn--destructive[data-hovered] {
     background: var(--red-400);
     border-color: var(--red-500);
   }
-  .btn-destructive[data-pressed] {
+  .btn--destructive[data-pressed] {
     background: var(--red-600);
   }
 
-  .btn-accent {
+  .btn--accent {
     background: linear-gradient(to bottom right, var(--amber-500), var(--amber-600));
     color: var(--white);
     border-color: var(--amber-700);
   }
-  .btn-accent[data-hovered] {
+  .btn--accent[data-hovered] {
     background: linear-gradient(to bottom right, var(--amber-600), var(--amber-700));
   }
 
-  .btn-spinner {
+  .btn__spinner {
     display: inline-block;
     width: calc(var(--space) * 5);
     height: calc(var(--space) * 5);
@@ -132,12 +132,12 @@
     border-radius: 50%;
     animation: spin 1s linear infinite;
   }
-  .btn-label {
+  .btn__label {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 2);
   }
-  .btn-label[data-loading] {
+  .btn__label[data-loading] {
     opacity: 0;
   }
   @keyframes spin {

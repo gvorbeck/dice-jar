@@ -6,11 +6,11 @@
   .rules-tip .text-header {
     margin-bottom: var(--space);
   }
-  .rules-tip-list {
+  .rules-tip__list {
     font-size: var(--text-xs);
     line-height: var(--text-xs-lh);
   }
-  .rules-tip-list > :not(:last-child) {
+  .rules-tip__list > :not(:last-child) {
     margin-bottom: var(--space);
   }
 }
