@@ -51,11 +51,13 @@ ul {
 }
 .dim,
 .hint,
+.sub-list__empty,
 .loading {
   color: var(--ink-muted);
 }
 .warn,
 .error-note,
+.sub-list__error,
 [data-warn] {
   color: var(--signal-text);
   font-weight: 700;

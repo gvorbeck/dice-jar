@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorNote, Hint, useFocusMain } from '@dice-jar/browser';
+import { CopyButton, ErrorNote, Hint, useFocusMain } from '@dice-jar/browser';
 import { useSiteTitle } from '@/lib/useSiteTitle';
 import { STATS, STAT_NAMES, type Stat } from './rules/data/creation';
 import { activeBonds, featureOf, isSuccess, liveOutcome, motivationsOf, professionOf, rollD100, testOutcome, type Outcome } from './rules';
@@ -28,7 +28,7 @@ import { SanSection } from './SanSection';
 import { DiceRoller } from './DiceRoller';
 import { MenuBar } from './ui/MenuBar';
 import { Footer } from './pages/Page';
-import { CopyButton, OutcomeText } from './ui/bits';
+import { OutcomeText } from './ui/bits';
 import { gameUrl } from './lib/paths';
 import type { HeldSan } from './lib/games';
 import * as play from './model/actions';
@@ -270,6 +270,7 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
                 <Btn onPress={() => setLeaving(true)}>&lt; Home</Btn>
               )}
               <CopyButton
+                className="btn"
                 text={() => (game ? location.href : location.origin + location.pathname + link)}
                 label={game ? 'Copy agent link' : 'Copy share link'}
               />
