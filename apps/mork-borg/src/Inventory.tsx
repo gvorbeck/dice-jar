@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useUndoableRemove, ErrorNote, Button } from '@dice-jar/browser';
-import { MAX_ITEMS, type Character } from '@/model/character';
+import { useUndoableRemove, ErrorNote, Button, Field } from '@dice-jar/browser';
+import { MAX_ITEMS, type Character, MAX_LINE } from '@/model/character';
 import { capacity, carried, isCarried, isRanged, maxCarry, roomOf, weaponDice, type Item } from '@/rules';
-import { Text, type Up } from '@/ui';
+import { type Up } from '@/ui';
 
 /**
  * InventoryLedger: one numbered row per carried item. Strength + 8 carry freely, twice that at most (p. 28); animals and the wagon
@@ -116,8 +116,8 @@ export function Inventory({
           if (name.trim() && !full) add();
         }}
       >
-        <Text label="New item" value={name} onChange={setName} />
-        <Text label="Note" value={note} onChange={setNote} />
+        <Field max={MAX_LINE} label="New item" value={name} onChange={setName} />
+        <Field max={MAX_LINE} label="Note" value={note} onChange={setNote} />
         <button className="btn" data-variant="ghost" data-size="sm" disabled={!name.trim() || full}>
           {full ? 'No more room' : name.trim() ? 'Add item' : 'Name an item'}
         </button>

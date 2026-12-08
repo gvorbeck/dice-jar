@@ -89,4 +89,16 @@ describe('useTrackedField', () => {
     });
     expect(addToastSpy).toHaveBeenCalledWith("Couldn't save the companion's name.", 'error');
   });
+
+  it('takes plain text in `change`, for a shared Field, and saves it like `handleChange`', () => {
+    const saveDebounced = vi.fn<SaveDebounced>();
+    const flushDebounce = vi.fn<FlushDebounce>().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useTrackedField('', 'animalName', saveDebounced, flushDebounce));
+
+    act(() => {
+      result.current.change('Bramble');
+    });
+    expect(result.current.value).toBe('Bramble');
+    expect(saveDebounced).toHaveBeenCalledWith({ animalName: 'Bramble' }, expect.any(Function));
+  });
 });

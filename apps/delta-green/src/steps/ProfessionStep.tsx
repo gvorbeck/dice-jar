@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useUndoToast, Button } from '@dice-jar/browser';
+import { useUndoToast, Button, Field, NumField } from '@dice-jar/browser';
 import { PROFESSIONS, GROUP_LABEL, POSTINGS, type Group } from '@/rules/data/professions';
 import { PACKAGES } from '@/rules/data/creation';
 import { okWarn } from '@/rules/outcome';
@@ -26,7 +26,7 @@ import {
   type Slot,
 } from '@/rules';
 import { MAX_NAME } from '@/model/character';
-import { Choice, Num, Pick, Select, RadioGroup, Label, Rule, SkillPicker, SkillTable, Text, TypeInput, type StepProps } from '@/ui';
+import { Choice, Pick, Select, RadioGroup, Label, Rule, SkillPicker, SkillTable, TypeInput, type StepProps } from '@/ui';
 
 const altLabel = (a: Alt) => `${a.family}${a.type ? `(${a.type})` : a.askType ? ' (type)' : ''} ${a.rating}%`;
 
@@ -137,7 +137,7 @@ export function ProfessionStep({ c, up }: StepProps) {
           {c.professionId === CUSTOM_ID ? (
             <>
               <h3>New profession</h3>
-              <Text
+              <Field
                 label="Name"
                 value={c.custom.name}
                 max={MAX_NAME}
@@ -178,7 +178,7 @@ export function ProfessionStep({ c, up }: StepProps) {
                       })
                     }
                   />
-                  <Num
+                  <NumField
                     label={`Points ${i + 1}`}
                     value={c.custom.points[i] ?? 0}
                     min={0}
@@ -294,7 +294,7 @@ export function ProfessionStep({ c, up }: StepProps) {
       {Object.entries(c.adjust).map(([k, n]) => (
         <div key={k} className="row row--adjust">
           <span>{k}</span>
-          <Num
+          <NumField
             label={`${k} adjustment`}
             value={n}
             min={-99}

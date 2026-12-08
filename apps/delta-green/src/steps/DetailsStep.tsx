@@ -1,10 +1,11 @@
+import { Field } from '@dice-jar/browser';
 import { UNNATURAL_DISORDERS, VETERANS } from '@/rules/data/creation';
 import { veteranOf, professionOf } from '@/rules';
 import * as R from '@/rules/data/random';
 import { randomInt } from '@dice-jar/game-id';
 import { pick } from '@/rules/data/random';
-import { Choice, Rule, RadioGroup, Label, SkillPicker, Text, TypeInput, type StepProps } from '@/ui';
-import { DETAIL_FIELDS, type DetailKey } from '@/model/character';
+import { Choice, Rule, RadioGroup, Label, RollButton, SkillPicker, TypeInput, type StepProps } from '@/ui';
+import { DETAIL_FIELDS, type DetailKey, MAX_LINE } from '@/model/character';
 
 /** `list` padded with '' to `len`, with item `i` set to `v`. */
 const setAt = (list: string[], len: number, i: number, v: string) =>
@@ -38,17 +39,22 @@ export function DetailsStep({ c, up }: StepProps) {
       <Rule />
       <div className="grid grid--wide">
         {DETAIL_FIELDS.map(({ key: k, label, max, prose }) => (
-          <Text
+          <Field
             key={k}
             label={label}
             area={prose}
             max={max}
-            onRoll={
-              roll[k] &&
-              (() =>
-                up((d) => {
-                  d.details[k] = roll[k]!();
-                }))
+            slot={
+              roll[k] && (
+                <RollButton
+                  label={label}
+                  onRoll={() =>
+                    up((d) => {
+                      d.details[k] = roll[k]!();
+                    })
+                  }
+                />
+              )
             }
             value={c.details[k]}
             onChange={(x) =>
@@ -62,10 +68,11 @@ export function DetailsStep({ c, up }: StepProps) {
       <h3>Motivations (up to five)</h3>
       <div className="grid grid--wide">
         {Array.from({ length: 5 }, (_, i) => (
-          <Text
+          <Field
             key={i}
+            max={MAX_LINE}
             label={`Motivation ${i + 1}`}
-            onRoll={() => rollMotivation(i)}
+            slot={<RollButton label={`Motivation ${i + 1}`} onRoll={() => rollMotivation(i)} />}
             value={c.motivations[i] ?? ''}
             onChange={(x) =>
               up((d) => {

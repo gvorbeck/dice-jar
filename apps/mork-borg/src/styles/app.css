@@ -908,8 +908,7 @@ ul.roster {
   color: var(--ink-muted);
 }
 /* Fields keep their names for screen readers; the row's key is what eyes read */
-.vitals .field > .micro-label,
-.vitals .field > .field__row {
+.vitals .field > .field__label {
   position: absolute;
   width: 1px;
   height: 1px;

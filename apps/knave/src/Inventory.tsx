@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useUndoableRemove, ErrorNote, Button } from '@dice-jar/browser';
-import { MAX_ITEMS, hasRoom, type Character } from '@/model/character';
+import { useUndoableRemove, ErrorNote, Button, Field } from '@dice-jar/browser';
+import { MAX_ITEMS, hasRoom, type Character, MAX_LINE } from '@/model/character';
 import { COINS_PER_SLOT, droppedSlots, slotCount, slotsUsed } from '@/rules';
-import { Check, Select, Text, type Up } from '@/ui';
+import { Check, Select, type Up } from '@/ui';
 import { TableTitle } from '@/ui/bits';
 
 /** Gear, with the slots it fills (p. 6): 10 + CON in all, wounds fill them from the top down. Used by the Gear step and the sheet. */
@@ -74,7 +74,7 @@ export function Inventory({
           if (name.trim() && !full) add();
         }}
       >
-        <Text label="New item" value={name} onChange={setName} />
+        <Field max={MAX_LINE} label="New item" value={name} onChange={setName} />
         <Select label="Slots" value={slots} onChange={(v) => setSlots(Number(v))}>
           {[1, 2, 3, 4].map((n) => (
             <option key={n} value={n}>

@@ -7,8 +7,8 @@ const CHARACTER_VERSION = 1;
 
 // Limits keep an imported file or a pasted wall of text from outgrowing a Firestore document (1 MiB); the inputs enforce the same maxima.
 export const MAX_LINE = 200,
-  MAX_NAME = 100,
-  MAX_PROSE = 5000; // MAX_NAME is also the cap in firestore.rules
+  MAX_NAME = 100; // MAX_NAME is also the cap in firestore.rules
+const MAX_PROSE = 5000;
 const line = z.string().max(MAX_LINE).default('');
 const name = z.string().max(MAX_NAME).default('');
 const prose = z.string().max(MAX_PROSE).default('');

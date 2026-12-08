@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MAX_ITEMS, missing, newCharacter, type Character } from '@/model/character';
+import { MAX_ITEMS, missing, newCharacter, type Character, MAX_LINE } from '@/model/character';
 import {
   ABILITIES,
   ABILITY_NAMES,
@@ -21,9 +21,9 @@ import {
 import type { PastTable } from '@/rules/data/salt';
 import { CLASSES } from '@/rules/data/classes';
 import { ARMOR } from '@/rules/data/tables';
-import { Check, Text, Tiles, type Up } from '@/ui';
+import { Check, RollButton, Tiles, type Up } from '@/ui';
 import { SectionTitle } from '@/ui/bits';
-import { Hint, Button } from '@dice-jar/browser';
+import { Hint, Button, Field } from '@dice-jar/browser';
 import { Abilities, ClassNotes } from './Abilities';
 import { Inventory } from './Inventory';
 
@@ -65,14 +65,20 @@ function Past({ c, up }: { c: Character; up: Up }) {
           return (
             <div key={t.label} className="past__table">
               {answers.map((a, k) => (
-                <Text
+                <Field
                   key={k}
-                  wrap
+                  area
                   label={answers.length > 1 ? `${t.label} ${k + 1}` : t.label}
                   value={a}
                   max={pastMax(t)}
+                  onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
                   onChange={(v) => put(k, v)}
-                  onRandom={() => put(k, another(t, answers, k))}
+                  slot={
+                    <RollButton
+                      label={answers.length > 1 ? `${t.label} ${k + 1}` : t.label}
+                      onRoll={() => put(k, another(t, answers, k))}
+                    />
+                  }
                 />
               ))}
               <p className="dim small">{[t.item && 'goes in your gear', t.note, `p. ${t.page}`].filter(Boolean).join(' · ')}</p>
@@ -209,11 +215,12 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
         >
           Name it
         </SectionTitle>
-        <Text
+        <Field
+          max={MAX_LINE}
           label="Name"
           value={c.name}
           onChange={(v) => up((d) => void (d.name = v))}
-          onRandom={() => up((d) => void (d.name = rollName(d.classId)))}
+          slot={<RollButton label="Name" onRoll={() => up((d) => void (d.name = rollName(d.classId)))} />}
         />
         <Hint>The Roll button draws from the names on p. 2, or the class's own in Salt, Spit and Silver.</Hint>
         {issues.length > 0 && (

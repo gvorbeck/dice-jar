@@ -1,7 +1,7 @@
 import { useState, useId, useMemo, useCallback } from 'react';
 import { ListBox, ListBoxItem, type Key } from 'react-aria-components';
-import { Heading, Input, Text } from '@/ui';
-import { Modal, Button } from '@dice-jar/browser';
+import { Heading, Text } from '@/ui';
+import { Modal, Button, Field } from '@dice-jar/browser';
 
 interface ArcanaItem {
   id: string;
@@ -54,8 +54,8 @@ export const AddArcanaModal = <T extends ArcanaItem>({
     onClose();
   }, [onClose]);
 
-  const handleQueryChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setQuery(e.target.value);
+  const handleQueryChange = useCallback((value: string) => {
+    setQuery(value);
     setSelected(null);
   }, []);
 
@@ -87,7 +87,7 @@ export const AddArcanaModal = <T extends ArcanaItem>({
         {title}
       </Heading>
 
-      <Input label="Search" type="search" placeholder={placeholder} value={query} onChange={handleQueryChange} autoComplete="off" />
+      <Field label="Search" type="search" placeholder={placeholder} value={query} onChange={handleQueryChange} autoComplete="off" />
 
       <ListBox
         aria-label={title}

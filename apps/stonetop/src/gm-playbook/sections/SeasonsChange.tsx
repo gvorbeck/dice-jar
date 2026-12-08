@@ -1,7 +1,7 @@
-import { Input, Stack } from '@/ui';
+import { Stack } from '@/ui';
 import { Move } from '@/character/Move/Move';
 import { HOMEFRONT_MOVES } from '@/rules/moves';
-import { useDebouncedTextField } from '@dice-jar/browser';
+import { useDebouncedTextField, Field } from '@dice-jar/browser';
 import type { SteadingData } from '@/model';
 
 type SeasonKey = 'springNotes' | 'summerNotes' | 'autumnNotes' | 'winterNotes';
@@ -25,10 +25,10 @@ interface SeasonNotesFieldProps {
 const SeasonNotesField = ({ field, label, value, onSave }: SeasonNotesFieldProps) => {
   const text = useDebouncedTextField(value, (v) => onSave({ [field]: v }));
   return (
-    <Input
-      multiline
+    <Field
+      area
       value={text.value}
-      onChange={(e) => text.onChange(e.target.value)}
+      onChange={text.onChange}
       onBlur={text.onBlur}
       label={label}
       placeholder="Improvements and other effects to remember this season…"

@@ -1,92 +1,35 @@
-import {
-  Button as AriaButton,
-  Checkbox,
-  Heading,
-  Input,
-  Label,
-  NumberField,
-  Radio,
-  RadioGroup,
-  TextArea,
-  TextField,
-} from 'react-aria-components';
+import { Button as AriaButton, Checkbox, Heading, Radio, RadioGroup } from 'react-aria-components';
 import { useId, type ReactNode } from 'react';
-import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
-import { Modal, Button } from '@dice-jar/browser';
+import { type Character } from '@/model/character';
+import { Modal, Button, Field } from '@dice-jar/browser';
 
 // The design system's components (Button, TextField, ClassTile...) rebuilt on react-aria, styled by the classes in corpseroll.css.
 
 export type Up = (fn: (draft: Character) => void) => void;
 
-/**
- * `max` matches the character schema: a line or a text area, unless given. `wrap` is one line that wraps as it grows, so Enter adds
- * nothing. `onRandom` adds a Roll button for a random table.
- */
-export const Text = ({
-  label,
-  value,
-  onChange,
-  area,
-  wrap,
-  max = area ? MAX_PROSE : MAX_LINE,
-  onRandom,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  area?: boolean;
-  wrap?: boolean;
-  max?: number;
-  onRandom?: () => void;
-}) => (
-  <TextField className="field" value={value} onChange={onChange} maxLength={max}>
-    <div className="field__row">
-      <Label className="micro-label">{label}</Label>
-      {onRandom && (
-        <AriaButton className="field__dice" onPress={onRandom} aria-label={`Roll ${label.toLowerCase()}`}>
-          Roll
-        </AriaButton>
-      )}
-    </div>
-    {area ? <TextArea /> : wrap ? <TextArea onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} /> : <Input />}
-  </TextField>
+/** The button that rolls a field's value, to go in the `slot` of a `Field`. */
+export const RollButton = ({ label, onRoll }: { label: string; onRoll: () => void }) => (
+  <AriaButton className="field__dice" onPress={onRoll} aria-label={`Roll ${label.toLowerCase()}`}>
+    Roll
+  </AriaButton>
 );
 
 /** Digits only: "1.5" or "-2" is refused rather than read as 15 or 2. */
 export const readAmount = (v: string, max: number) => (/^\d*$/.test(v) ? Math.min(max, Number(v)) : null);
 
-// Takes every keystroke, unlike NumberField (on blur), so the button beside it is ready while typing.
+// Takes every keystroke, unlike NumField (on blur), so the button beside it is ready while typing.
 export const Amount = ({ label, value, onChange, max }: { label: string; value: number; onChange: (v: number) => void; max: number }) => (
-  <TextField
-    className="field field--num"
+  <Field
+    className="field--num"
+    label={label}
+    inputMode="numeric"
+    placeholder="0"
     value={value ? String(value) : ''}
     onChange={(v) => {
       const n = readAmount(v, max);
       if (n !== null) onChange(n);
     }}
-  >
-    <Label className="micro-label">{label}</Label>
-    <Input inputMode="numeric" placeholder="0" />
-  </TextField>
-);
-
-export const Num = ({
-  label,
-  value,
-  onChange,
-  min = 0,
-  max,
-}: {
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-  min?: number;
-  max: number;
-}) => (
-  <NumberField className="field field--num" value={value} minValue={min} maxValue={max} onChange={(v) => Number.isFinite(v) && onChange(v)}>
-    <Label className="micro-label">{label}</Label>
-    <Input />
-  </NumberField>
+  />
 );
 
 /** A labelled number with − and + buttons. `note` is announced with the group. */
