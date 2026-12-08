@@ -371,7 +371,8 @@ test('open steps and the SAN loss alert are marked with attributes', async ({ pa
   await page.getByRole('button', { name: 'Live Sheet' }).click();
   await expect(page.locator('.alerts[data-active]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Roll SAN loss' }).click();
-  await expect(page.locator('.alerts[data-active]')).toBeVisible();
+  // A failed or fumbled SAN test also opens the sheet's own alert, so pick the loss panel by its text.
+  await expect(page.locator('.alerts[data-active]').filter({ hasText: 'SAN to lose' })).toBeVisible();
 });
 
 test('HP turns red at 2 or fewer, SAN only at the Breaking Point, and each roll replaces the latest one', async ({ page }) => {
