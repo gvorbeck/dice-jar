@@ -1,7 +1,8 @@
+import { Button } from '@dice-jar/browser';
 import { useState, useId, useRef, useEffect, useCallback, useMemo, type ReactNode, type KeyboardEvent } from 'react';
 import { cn } from '@dice-jar/cn';
 import { Tooltip } from '../Tooltip/Tooltip';
-import { Button } from '../Button/Button';
+
 import { Icon } from '../Icon/Icon';
 
 interface Tab {
@@ -42,8 +43,8 @@ const AddTabButton = ({ onAdd }: { onAdd: () => void }) => (
       <Button
         variant="ghost"
         size="sm"
-        icon="plus"
-        onClick={onAdd}
+        icon={<Icon name="plus" size="small" />}
+        onPress={onAdd}
         aria-label="Add an insert"
         className="tabs-add-tab field-focus-visible"
       />

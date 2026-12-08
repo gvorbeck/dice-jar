@@ -1,4 +1,5 @@
-import { Button } from '@/components/ui/core/primitives';
+import { Button } from '@dice-jar/browser';
+
 import { SectionWrapper } from '@/components/ui/core/layout';
 import type { EncounterType, DungeonLevel, WildernessType, CityType } from '@/types';
 import './Encounters.css';
@@ -48,7 +49,7 @@ export default function EncounterSubtypeSelector({
               key={level}
               variant={dungeonLevel === level ? 'primary' : 'secondary'}
               size="sm"
-              onClick={() => onDungeonLevelChange(level)}
+              onPress={() => onDungeonLevelChange(level)}
               aria-pressed={dungeonLevel === level}
             >
               {level}
@@ -71,7 +72,7 @@ export default function EncounterSubtypeSelector({
               key={terrain}
               variant={wildernessType === terrain ? 'primary' : 'secondary'}
               size="sm"
-              onClick={() => onWildernessTypeChange(terrain)}
+              onPress={() => onWildernessTypeChange(terrain)}
               aria-pressed={wildernessType === terrain}
             >
               {terrain}
@@ -94,7 +95,7 @@ export default function EncounterSubtypeSelector({
               key={time}
               variant={cityType === time ? 'primary' : 'secondary'}
               size="sm"
-              onClick={() => onCityTypeChange(time)}
+              onPress={() => onCityTypeChange(time)}
               aria-pressed={cityType === time}
             >
               {time}

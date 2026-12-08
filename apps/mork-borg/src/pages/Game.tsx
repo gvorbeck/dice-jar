@@ -94,7 +94,7 @@ export default function Game() {
       <p className="dim">Anyone with this link can see the game's characters and rolls. Share it with your table.</p>
       <div className="row">
         <code className="link">{link}</code>
-        <CopyButton className="btn" data-variant="ghost" data-size="sm" text={() => link} label="Copy game link" />
+        <CopyButton variant="ghost" size="sm" text={() => link} label="Copy game link" />
       </div>
 
       <section aria-labelledby="characters">

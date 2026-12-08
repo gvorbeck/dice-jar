@@ -1,5 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { useState, useEffect } from 'react';
-import { Button, Icon, Text } from '@/ui';
+import { Icon, Text } from '@/ui';
 import { useSaveStatusOptional } from './SaveStatusContext';
 
 // Coarse buckets are enough for an ambient indicator — under a minute reads as
@@ -73,10 +74,11 @@ export const SaveStatus = () => {
           </Text>
           {!isSaving && (
             <Button
+              size="md"
               variant="ghost"
-              icon="close"
+              icon={<Icon name="close" size="small" />}
               className="save-status__dismiss"
-              onClick={() => setDismissedAt(lastSavedAt)}
+              onPress={() => setDismissedAt(lastSavedAt)}
               aria-label="Dismiss saved indicator"
             />
           )}

@@ -1,4 +1,6 @@
-import { Button } from '@/components/ui/core/primitives';
+import { Button } from '@dice-jar/browser';
+import { Icon } from '@/components/ui';
+
 import { Typography, Card, Badge, Image } from '@/components/ui/core/display';
 import type { CombatantWithInitiative } from '@/types';
 import './Combat.css';
@@ -44,15 +46,14 @@ export default function CombatantCard({ combatant, index, variant, onAction, isA
         </div>
         {variant === 'combat' ? (
           <Button
-            onClick={() => onAction?.('remove', index)}
+            onPress={() => onAction?.('remove', index)}
             variant="destructive"
             size="sm"
-            icon="trash"
-            iconSize="sm"
+            icon={<Icon name="trash" size="sm" />}
             aria-label={`Remove ${combatant.name} from combat`}
           />
         ) : (
-          <Button onClick={() => onAction?.('add', index)} variant="primary" size="sm" aria-label={`Add ${combatant.name} to combat`}>
+          <Button onPress={() => onAction?.('add', index)} variant="primary" size="sm" aria-label={`Add ${combatant.name} to combat`}>
             Add to Combat
           </Button>
         )}

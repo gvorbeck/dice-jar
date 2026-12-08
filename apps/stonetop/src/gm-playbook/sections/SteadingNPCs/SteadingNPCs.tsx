@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from 'react';
-import { useUndoToast } from '@dice-jar/browser';
-import { Text, Button } from '@/ui';
+import { useUndoToast, Button } from '@dice-jar/browser';
+import { Text } from '@/ui';
 import type { DropdownGroup } from '@/ui';
 import { useOptimisticField } from '@/lib/useOptimisticField';
 import { changedById } from '@/lib/gameMutations';
@@ -78,7 +78,7 @@ const NpcSection = ({ title, description, npcs, onUpdate, onToggleDead, relation
         <Text size="xs" color="muted">
           {description}
         </Text>
-        <Button variant="secondary" size="sm" onClick={openAdd}>
+        <Button variant="secondary" size="sm" onPress={openAdd}>
           Add NPC
         </Button>
       </div>

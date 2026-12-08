@@ -2,9 +2,9 @@ import { useState, useCallback, memo, useId } from 'react';
 import { useLatest } from '@dice-jar/browser';
 import { useFirestoreSync } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
-import { Button, Checkbox, Heading, Input, Text, Tooltip } from '@/ui';
+import { Checkbox, Heading, Input, Text, Tooltip, Icon } from '@/ui';
 
-import { useToast, Modal } from '@dice-jar/browser';
+import { useToast, Modal, Button } from '@dice-jar/browser';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { resolvePlaybookFeatures } from '@/lib/resolvePlaybookFeatures';
 import { generateId } from '@/lib/id';
@@ -197,10 +197,11 @@ const FollowerCard = memo(
           </div>
           <Tooltip text="Remove follower" side="left">
             <Button
+              size="md"
               variant="ghost"
 
-              icon="close"
-              onClick={handleRequestRemove}
+              icon={<Icon name="close" size="small" />}
+              onPress={handleRequestRemove}
               aria-label={`Remove ${followerLabel}`}
             />
           </Tooltip>
@@ -215,10 +216,10 @@ const FollowerCard = memo(
             color="muted"
           >{`**${followerLabel}** will be permanently removed. All follower data will be lost and cannot be recovered.`}</Text>
           <div className="flex gap-3 end">
-            <Button variant="ghost" size="md" onClick={handleCancelRemove}>
+            <Button variant="ghost" size="md" onPress={handleCancelRemove}>
               Cancel
             </Button>
-            <Button variant="danger" size="md" onClick={handleConfirmRemove}>
+            <Button variant="danger" size="md" onPress={handleConfirmRemove}>
               Remove follower
             </Button>
           </div>
@@ -553,7 +554,7 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
             onRemove={handleRemove}
           />
         ))}
-        <Button variant="secondary" onClick={handleAdd}>
+        <Button size="md" variant="secondary" onPress={handleAdd}>
           Add Follower
         </Button>
       </PlaybookSection>

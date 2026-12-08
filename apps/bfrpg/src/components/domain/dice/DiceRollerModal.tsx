@@ -1,8 +1,9 @@
+import { Icon } from '@/components/ui';
 import { useState } from 'react';
 import { Modal } from '@/components/modals';
-import { Button, TextInput, FormField } from '@/components/ui/core/primitives';
+import { TextInput, FormField } from '@/components/ui/core/primitives';
 import { rollNotation } from '@dice-jar/dice';
-import { useToast } from '@dice-jar/browser';
+import { useToast, Button } from '@dice-jar/browser';
 import './DiceRollerModal.css';
 
 interface DiceRollerModalProps {
@@ -60,10 +61,10 @@ export default function DiceRollerModal({ isOpen, onClose }: DiceRollerModalProp
         </FormField>
 
         <div className="dice-roll-actions modal__actions">
-          <Button variant="secondary" onClick={handleClose}>
+          <Button size="md" variant="secondary" onPress={handleClose}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={handleRoll} disabled={!diceNotation.trim()} icon="dice">
+          <Button size="md" variant="primary" onPress={handleRoll} disabled={!diceNotation.trim()} icon={<Icon name="dice" size="sm" />}>
             Roll
           </Button>
         </div>

@@ -233,7 +233,7 @@ export default function Game() {
         <p className="dim">Anyone with this link can see the game's agents and rolls. Share it with your table.</p>
         <div className="row">
           <code className="link">{link}</code>
-          <CopyButton className="btn" text={() => link} label="Copy game link" />
+          <CopyButton text={() => link} label="Copy game link" />
         </div>
         <h3>Agents</h3>
         <SubList sub={agents} error="Could not load agents. Reload to retry." empty="No agents yet.">

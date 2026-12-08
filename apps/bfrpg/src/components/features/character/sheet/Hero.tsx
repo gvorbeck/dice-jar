@@ -1,8 +1,9 @@
+import { Button } from '@dice-jar/browser';
 import { forwardRef, useState, useRef, useEffect } from 'react';
 import type { HTMLAttributes } from 'react';
 import type { Character } from '@/types';
 import { AvatarChangeModal, SettingsModal } from '@/components/modals';
-import { TextInput, Button } from '@/components/ui/core/primitives';
+import { TextInput } from '@/components/ui/core/primitives';
 import { Details } from '@/components/ui/composite';
 import { Icon, Image, Typography } from '@/components/ui/core/display';
 import { cn } from '@dice-jar/cn';
@@ -135,12 +136,11 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setIsSettingsModalOpen(true)}
+              onPress={() => setIsSettingsModalOpen(true)}
               className="hero-card__settings"
               aria-label="Open character settings"
               title="Settings"
-              icon="settings"
-              iconSize="md"
+              icon={<Icon name="settings" size="md" />}
             />
           )}
 
@@ -160,12 +160,12 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
 
               {isEditable && (
                 <Button
+                  size="md"
                   variant="ghost"
                   className="avatar-overlay"
-                  onClick={() => setIsAvatarModalOpen(true)}
+                  onPress={() => setIsAvatarModalOpen(true)}
                   aria-label="Change avatar"
-                  icon="edit"
-                  iconSize="lg"
+                  icon={<Icon name="edit" size="lg" />}
                 />
               )}
             </div>

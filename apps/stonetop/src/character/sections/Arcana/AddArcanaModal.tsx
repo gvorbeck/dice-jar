@@ -1,7 +1,7 @@
 import { useState, useId, useMemo, useCallback } from 'react';
 import { ListBox, ListBoxItem, type Key } from 'react-aria-components';
-import { Heading, Button, Input, Text } from '@/ui';
-import { Modal } from '@dice-jar/browser';
+import { Heading, Input, Text } from '@/ui';
+import { Modal, Button } from '@dice-jar/browser';
 
 interface ArcanaItem {
   id: string;
@@ -121,10 +121,10 @@ export const AddArcanaModal = <T extends ArcanaItem>({
       </ListBox>
 
       <div className="add-arcana-modal__actions">
-        <Button variant="secondary" onClick={handleClose}>
+        <Button size="md" variant="secondary" onPress={handleClose}>
           Cancel
         </Button>
-        <Button variant="primary" onClick={handleAdd} disabled={!selected}>
+        <Button size="md" variant="primary" onPress={handleAdd} disabled={!selected}>
           Add
         </Button>
       </div>

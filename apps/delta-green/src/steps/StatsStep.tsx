@@ -1,9 +1,10 @@
+import { Button } from '@dice-jar/browser';
 import { useState } from 'react';
 import { STATS, STAT_NAMES, STAT_SETS, POINT_BUY_TOTAL } from '@/rules/data/creation';
 import { featureOf, roll4d6dl, sum } from '@/rules';
 import { okWarn } from '@/rules/outcome';
 import { DerivedTable } from './DerivedTable';
-import { Btn, Choice, Num, Rule, RadioGroup, Label, type StepProps } from '@/ui';
+import { Choice, Num, Rule, RadioGroup, Label, type StepProps } from '@/ui';
 
 export function StatsStep({ c, up }: StepProps) {
   const total = sum(STATS.map((s) => c.stats[s]));
@@ -36,7 +37,7 @@ export function StatsStep({ c, up }: StepProps) {
       <div className="row my-m">
         {c.statMethod === 'roll' && (
           <>
-            <Btn
+            <Button
               onPress={() => {
                 setBefore((b) => b ?? { ...c.stats });
                 up((d) => {
@@ -47,9 +48,9 @@ export function StatsStep({ c, up }: StepProps) {
               }}
             >
               Roll six scores
-            </Btn>
+            </Button>
             {before && (
-              <Btn
+              <Button
                 onPress={() =>
                   edit((d) => {
                     Object.assign(d.stats, before);
@@ -57,13 +58,13 @@ export function StatsStep({ c, up }: StepProps) {
                 }
               >
                 Undo roll
-              </Btn>
+              </Button>
             )}
           </>
         )}
         {c.statMethod === 'set' &&
           STAT_SETS.map((s) => (
-            <Btn
+            <Button
               key={s.id}
               onPress={() =>
                 edit((d) => {
@@ -75,7 +76,7 @@ export function StatsStep({ c, up }: StepProps) {
               }
             >
               {s.name} ({s.values.join('/')}){c.statSet === s.id ? ' ◂' : ''}
-            </Btn>
+            </Button>
           ))}
         <span className="sr-only" role="status">
           {before ? 'Scores rolled. Undo roll is available.' : ''}

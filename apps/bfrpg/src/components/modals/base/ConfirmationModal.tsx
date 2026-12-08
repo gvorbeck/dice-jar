@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import { useState } from 'react';
 import Modal from './Modal';
-import { Button, Typography, TextInput, Callout } from '@/components/ui';
+import { Typography, TextInput, Callout } from '@/components/ui';
 import { Icon } from '@/components/ui/core/display';
 import { getEntityDeletionDescription } from '@/utils';
 import './ConfirmationModal.css';
@@ -161,18 +162,18 @@ function ConfirmationModal({
 
         {/* Action Buttons */}
         <div className="confirm__actions">
-          <Button variant="secondary" onClick={handleClose} disabled={isProcessing}>
+          <Button size="md" variant="secondary" onPress={handleClose} disabled={isProcessing}>
             Cancel
           </Button>
           <Button
+            size="md"
             variant={variant === 'error' ? 'destructive' : 'secondary'}
-            onClick={handleConfirm}
+            onPress={handleConfirm}
             disabled={!isConfirmValid || isProcessing}
             loading={isProcessing}
             loadingText={loadingText}
             aria-describedby={!isConfirmValid ? 'confirm-description' : undefined}
-            icon={iconName}
-            iconSize="sm"
+            icon={<Icon name={iconName} size="sm" />}
           >
             {actionLabel}
           </Button>

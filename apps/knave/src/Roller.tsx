@@ -3,9 +3,9 @@ import { roll, rollNotation } from '@dice-jar/dice';
 import { MAX_TOTAL, type Character } from '@/model/character';
 import { ABILITIES, DEFAULT_DIFFICULTY, checkResult, checkTarget } from '@/rules';
 import type { Ability } from '@/rules';
-import { Btn, Num, Select } from '@/ui';
+import { Num, Select } from '@/ui';
 import { TableTitle } from '@/ui/bits';
-import { ErrorNote } from '@dice-jar/browser';
+import { ErrorNote, Button } from '@dice-jar/browser';
 
 type Kind = 'check' | 'attack';
 const SIGNED = (n: number) => (n < 0 ? `− ${-n}` : `+ ${n}`);
@@ -77,9 +77,9 @@ export function Roller({ c, onRoll }: { c: Character; onRoll: (label: string, de
         ) : (
           <Num label="Target Armor Class" value={ac} max={30} onChange={setAc} />
         )}
-        <Btn className="btn--primary" onPress={check}>
+        <Button className="btn--primary" onPress={check}>
           Roll d20
-        </Btn>
+        </Button>
       </div>
       <form
         className="row"

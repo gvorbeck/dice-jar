@@ -1,7 +1,8 @@
+import { Button } from '@dice-jar/browser';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Modal } from '@/components/modals/base';
 import { Typography } from '@/components/ui/core/display';
-import { Button, Select } from '@/components/ui/core/primitives';
+import { Select } from '@/components/ui/core/primitives';
 import { Callout, LoadingState } from '@/components/ui/core/feedback';
 import { Icon } from '@/components/ui/core/display';
 import SpellDetails from '@/components/domain/spells/SpellDetails';
@@ -168,7 +169,7 @@ export default function MUAddSpellModal({ isOpen, onClose, character, onSpellAdd
                 variant="secondary"
                 size="sm"
                 disabled={isLoadingSpells}
-                onClick={() => {
+                onPress={() => {
                   loadSpells();
                 }}
               >
@@ -232,11 +233,11 @@ export default function MUAddSpellModal({ isOpen, onClose, character, onSpellAdd
 
         {/* Action Buttons */}
         <div className="learn-actions">
-          <Button variant="secondary" onClick={handleClose}>
+          <Button size="md" variant="secondary" onPress={handleClose}>
             Cancel
           </Button>
           {hasSelections && (
-            <Button variant="primary" onClick={handleAddSpells}>
+            <Button size="md" variant="primary" onPress={handleAddSpells}>
               Learn Selected Spells
             </Button>
           )}

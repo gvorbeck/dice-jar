@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { MAX_XP, type Character } from '@/model/character';
 import { ABILITIES, LEVELS, armorClass, levelFor, raiseScores, rerolledHp, rollPicks, slotCount, slotsUsed, type Ability } from '@/rules';
-import { Btn, Check, Counter, DetailFields, Num, Text, type Up } from '@/ui';
+import { Check, Counter, DetailFields, Num, Text, type Up } from '@/ui';
 import { TableTitle } from '@/ui/bits';
-import { Hint } from '@dice-jar/browser';
+import { Hint, Button } from '@dice-jar/browser';
 import { AbilityScores } from './AbilityScores';
 import { Inventory } from './Inventory';
 import { Roller } from './Roller';
@@ -38,10 +38,10 @@ function LevelUp({ c, up }: { c: Character; up: Up }) {
         </Check>
       ))}
       <div className="row">
-        <Btn className="btn--primary" disabled={picks.length !== 3} onPress={() => go(picks)}>
+        <Button className="btn--primary" disabled={picks.length !== 3} onPress={() => go(picks)}>
           Level up
-        </Btn>
-        <Btn onPress={() => go(rollPicks())}>Pick three at random and level up</Btn>
+        </Button>
+        <Button onPress={() => go(rollPicks())}>Pick three at random and level up</Button>
       </div>
     </section>
   );
@@ -113,12 +113,12 @@ export function Sheet({
               {!dead && c.hp === 0 && 'At 0 HP, each point of damage fills a slot with a wound, from the highest down (p. 6).'}
             </p>
             <div className="row">
-              <Btn disabled={dead} onPress={() => up((d) => void (d.hp = d.hpMax))}>
+              <Button disabled={dead} onPress={() => up((d) => void (d.hp = d.hpMax))}>
                 Rest: HP to maximum
-              </Btn>
-              <Btn disabled={c.wounds === 0} onPress={() => up((d) => void d.wounds--)}>
+              </Button>
+              <Button disabled={c.wounds === 0} onPress={() => up((d) => void d.wounds--)}>
                 Safe haven: heal a wound
-              </Btn>
+              </Button>
             </div>
             <Hint>Rest needs two watches of sleep and a meal the night before; a safe haven heals a wound too (p. 6).</Hint>
             <div className="row">

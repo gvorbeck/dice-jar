@@ -1,12 +1,12 @@
 import { useState, useCallback, useId } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useTitle } from '@dice-jar/browser';
+import { useTitle, Button } from '@dice-jar/browser';
 import { SITE_TITLE } from '@/lib/siteTitle';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
 import { createGame, createGameWithId } from '@/lib/game';
 import { useGameIdCheck } from '@/lib/useGameIdCheck';
 import { useJoinIdCheck } from '@/lib/useJoinIdCheck';
-import { Button, Heading, Icon, Input, RuleDivider, Stack, Text } from '@/ui';
+import { Heading, Icon, Input, RuleDivider, Stack, Text } from '@/ui';
 
 const STATUS_MESSAGES = {
   idle: '',
@@ -143,7 +143,7 @@ export const Home = () => {
                   )}
                 </div>
               </Stack>
-              <Button type="submit" disabled={isCreateDisabled} size="lg" fullWidth>
+              <Button variant="primary" type="submit" disabled={isCreateDisabled} size="lg" fullWidth>
                 {creating ? 'Creating…' : 'Create Game'}
               </Button>
               {createError && (

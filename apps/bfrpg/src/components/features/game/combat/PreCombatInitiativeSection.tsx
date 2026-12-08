@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import { Typography } from '@/components/ui/core/display';
 import { SectionWrapper } from '@/components/ui/core/layout';
-import { Button } from '@/components/ui/core/primitives';
+
 import InitiativeTable from './InitiativeTable';
 import type { CombatantWithInitiative } from '@/types';
 import { roll } from '@dice-jar/dice';
@@ -31,7 +32,7 @@ export default function PreCombatInitiativeSection({
 
           {combatants.some((c) => !c.isPlayer) && (
             <Button
-              onClick={() => {
+              onPress={() => {
                 const monsters = combatants.filter((c) => !c.isPlayer);
 
                 if (onUpdateMultipleInitiatives) {

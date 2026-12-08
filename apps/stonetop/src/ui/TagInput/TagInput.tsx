@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import { useState, useRef, useId, useCallback, useEffect, useMemo, memo } from 'react';
 import { cn } from '@dice-jar/cn';
-import { Button } from '@/ui';
+import { Icon } from '@/ui';
 
 interface TagInputProps {
   label?: string;
@@ -195,8 +196,8 @@ export const TagInput = ({ label, value, onChange, suggestions = [], placeholder
             type="button"
             variant="ghost"
             size="sm"
-            icon="dice"
-            onClick={assignRandom}
+            icon={<Icon name="dice" size="small" />}
+            onPress={assignRandom}
             disabled={unusedCount === 0}
             aria-label="Assign random trait"
           />

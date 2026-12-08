@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, useCallback, useId, memo } from 'react';
 import { cn } from '@dice-jar/cn';
-import { Button } from '@/ui';
+
 import { Icon } from '@/ui';
 import { useDebouncedSave } from '@dice-jar/browser';
 import { useLatest } from '@dice-jar/browser';
-import { useUndoableRemove } from '@dice-jar/browser';
+import { useUndoableRemove, Button } from '@dice-jar/browser';
 
 interface BaseItem {
   id: number;
@@ -142,8 +142,8 @@ const Row = memo(
         <Button
           variant="ghost"
           size="sm"
-          icon="close"
-          onClick={handleRemove}
+          icon={<Icon name="close" size="small" />}
+          onPress={handleRemove}
           aria-label={`Remove ${itemLabel.toLowerCase()} ${position}`}
           className="repeater-field-remove-btn"
         />
@@ -356,7 +356,7 @@ export const RepeaterField = (props: RepeaterFieldProps) => {
           ))}
         </ul>
       )}
-      <Button variant="ghost" size="sm" icon="plus" onClick={handleAdd} className={addBtnCx}>
+      <Button variant="ghost" size="sm" icon={<Icon name="plus" size="small" />} onPress={handleAdd} className={addBtnCx}>
         {addLabel}
       </Button>
     </>

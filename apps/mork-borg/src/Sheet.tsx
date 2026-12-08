@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
-import { Button, Heading } from 'react-aria-components';
-import { Hint, Modal } from '@dice-jar/browser';
+import { Button as AriaButton, Heading } from 'react-aria-components';
+import { Hint, Modal, Button } from '@dice-jar/browser';
 import { roll } from '@dice-jar/dice';
 import type { RollDoc } from '@/lib/games';
 import { MAX_ITEMS, MAX_SILVER, className, type Character } from '@/model/character';
@@ -30,7 +30,7 @@ import {
 } from '@/rules';
 import { classById } from '@/rules/data/classes';
 import { ARMOR } from '@/rules/data/tables';
-import { Amount, Btn, Check, Counter, Num, Select, Text, type Up } from '@/ui';
+import { Amount, Check, Counter, Num, Select, Text, type Up } from '@/ui';
 import { Outcome, SectionTitle, Tag } from '@/ui/bits';
 import { Abilities, ClassNotes } from './Abilities';
 import { Inventory } from './Inventory';
@@ -141,13 +141,13 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
         <div className="vitals__val vitals__val--stack">
           <div className="vitals__line" role="group" aria-label="HP">
             {/* The steppers sit either side of the HP they change, so they don't read as changing the max beside them */}
-            <Button className="step" aria-label="Decrease HP" isDisabled={c.hp <= -1} onPress={() => up((d) => void d.hp--)}>
+            <AriaButton className="step" aria-label="Decrease HP" isDisabled={c.hp <= -1} onPress={() => up((d) => void d.hp--)}>
               −
-            </Button>
+            </AriaButton>
             <output className="vitals__cur">{c.hp}</output>
-            <Button className="step" aria-label="Increase HP" isDisabled={c.hp >= c.hpMax} onPress={() => up((d) => void d.hp++)}>
+            <AriaButton className="step" aria-label="Increase HP" isDisabled={c.hp >= c.hpMax} onPress={() => up((d) => void d.hp++)}>
               +
-            </Button>
+            </AriaButton>
             <span className="vitals__of" aria-hidden>
               of max
             </span>
@@ -189,15 +189,15 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
           Rest
         </span>
         <div className="vitals__val">
-          <Btn small disabled={dead || c.infected || !c.food} onPress={() => rest('breather', 'Breather')}>
+          <Button variant="ghost" size="sm" disabled={dead || c.infected || !c.food} onPress={() => rest('breather', 'Breather')}>
             {c.food ? 'Breather +d4' : 'No food: no healing'}
-          </Btn>
-          <Btn small disabled={dead || c.infected || !c.food} onPress={() => rest('sleep', "Night's sleep")}>
+          </Button>
+          <Button variant="ghost" size="sm" disabled={dead || c.infected || !c.food} onPress={() => rest('sleep', "Night's sleep")}>
             {c.food ? "Night's sleep +d6" : 'Find food first'}
-          </Btn>
+          </Button>
           {broken && (
-            <Btn
-              small
+            <Button
+              size="sm"
               variant="signal"
               onPress={() => {
                 const r = rollBroken(c.hpMax);
@@ -206,11 +206,11 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
               }}
             >
               Roll on Broken
-            </Btn>
+            </Button>
           )}
           {c.infected && !dead && (
-            <Btn
-              small
+            <Button
+              size="sm"
               variant="signal"
               onPress={() => {
                 const n = roll('d6').total;
@@ -219,7 +219,7 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
               }}
             >
               Infection: lose d6
-            </Btn>
+            </Button>
           )}
           <Check selected={c.infected} onChange={(v) => up((d) => void (d.infected = v))}>
             Infected
@@ -259,15 +259,17 @@ function GetBetter({ onRoll, onClose }: { onRoll: () => string[]; onClose: () =>
       )}
       <div className="row">
         {result ? (
-          <Btn variant="slab" onPress={onClose}>
+          <Button variant="slab" onPress={onClose}>
             Done
-          </Btn>
+          </Button>
         ) : (
           <>
-            <Btn variant="gore" onPress={() => setResult(onRoll())}>
+            <Button variant="gore" onPress={() => setResult(onRoll())}>
               Roll it
-            </Btn>
-            <Btn onPress={onClose}>Cancel</Btn>
+            </Button>
+            <Button variant="ghost" onPress={onClose}>
+              Cancel
+            </Button>
           </>
         )}
       </div>
@@ -290,12 +292,12 @@ function Silver({ c, up }: { c: Character; up: Up }) {
       </div>
       <Amount label="Amount" value={amount} max={MAX_SILVER} onChange={setAmount} />
       <div className="strip__acts">
-        <Btn small disabled={amount < 1} onPress={() => change(amount)}>
+        <Button variant="ghost" size="sm" disabled={amount < 1} onPress={() => change(amount)}>
           Gain
-        </Btn>
-        <Btn small disabled={amount < 1 || amount > c.silver} onPress={() => change(-amount)}>
+        </Button>
+        <Button variant="ghost" size="sm" disabled={amount < 1 || amount > c.silver} onPress={() => change(-amount)}>
           {amount > c.silver ? 'Not that much silver' : 'Spend'}
-        </Btn>
+        </Button>
       </div>
     </div>
   );
@@ -349,9 +351,9 @@ export function Sheet({
     <>
       <div className="sheet-head">
         <h1 className="page-title">{c.name.trim() || 'Unnamed'}</h1>
-        <Btn small onPress={() => setRenaming(!renaming)}>
+        <Button variant="ghost" size="sm" onPress={() => setRenaming(!renaming)}>
           {renaming ? 'Done' : 'Rename'}
-        </Btn>
+        </Button>
       </div>
       {renaming && <Text label="Name" value={c.name} onChange={(v) => up((d) => void (d.name = v))} />}
       <p className="micro-label">
@@ -417,7 +419,9 @@ export function Sheet({
               drs={Object.fromEntries(ABILITIES.map((a) => [a, testDr(c, 'test', a).dr])) as Record<Ability, number>}
             />
             <Hint>Click an ability to test it. DR12, plus what your armor, load and class add.</Hint>
-            <Btn onPress={() => setAskBetter(true)}>Get better</Btn>
+            <Button variant="ghost" onPress={() => setAskBetter(true)}>
+              Get better
+            </Button>
             {askBetter && <GetBetter onRoll={better} onClose={() => setAskBetter(false)} />}
           </section>
 
@@ -436,15 +440,16 @@ export function Sheet({
               <span className="micro-label">Omens</span>
               <span className="omens__row">
                 {Array.from({ length: Math.min(c.omens, 12) }, (_, i) => (
-                  <Button key={i} className="pip" aria-label="Spend an Omen" onPress={() => up((d) => void d.omens--)} />
+                  <AriaButton key={i} className="pip" aria-label="Spend an Omen" onPress={() => up((d) => void d.omens--)} />
                 ))}
               </span>
               <output>{c.omens}</output>
-              <Btn small label="Add an Omen" disabled={c.omens >= 99} onPress={() => up((d) => void d.omens++)}>
+              <Button variant="ghost" size="sm" aria-label="Add an Omen" disabled={c.omens >= 99} onPress={() => up((d) => void d.omens++)}>
                 +
-              </Btn>
-              <Btn
-                small
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 disabled={c.omens > 0}
                 onPress={() => {
                   const n = rollOmens(c.classId, c.features);
@@ -453,14 +458,15 @@ export function Sheet({
                 }}
               >
                 {c.omens > 0 ? 'Omens remain' : `Regain ${omenDie(c.classId, c.features)}`}
-              </Btn>
+              </Button>
             </div>
             <Hint>Click a pip to spend one: max damage, reroll a die, −d6 damage taken, cancel a crit or fumble, or DR −4.</Hint>
             {powers && (
               <>
                 <div className="row">
                   <Counter label="Powers today" value={c.powers} max={99} onChange={(v) => up((d) => void (d.powers = v))} />
-                  <Btn
+                  <Button
+                    variant="ghost"
                     onPress={() => {
                       const n = rollPowers(c.abilities.pre);
                       up((d) => void (d.powers = n));
@@ -468,7 +474,7 @@ export function Sheet({
                     }}
                   >
                     Morning: Presence + d4
-                  </Btn>
+                  </Button>
                 </div>
                 <Hint>Reading a scroll is a Presence DR12 test; failing costs d2 HP (p. 34).</Hint>
               </>

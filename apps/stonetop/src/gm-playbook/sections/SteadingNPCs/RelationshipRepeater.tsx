@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import { useCallback, useId, useMemo } from 'react';
-import { Button, Input, Dropdown } from '@/ui';
-import type { DropdownGroup } from '@/ui';
+import { Input, Dropdown } from '@/ui';
+import { Icon, type DropdownGroup } from '@/ui';
 import type { NpcRelationship } from '@/model';
 import { generateId } from '@/lib/id';
 import { encodeTarget, decodeTarget, filterLinkedTargets } from './npcData';
@@ -46,8 +47,8 @@ const RelationshipRow = ({ rel, groups, position, onTypeChange, onTargetChange, 
         type="button"
         variant="ghost"
         size="sm"
-        icon="close"
-        onClick={handleRemove}
+        icon={<Icon name="close" size="small" />}
+        onPress={handleRemove}
         aria-label={`Remove relationship ${position}`}
         className="no-shrink"
       />
@@ -129,8 +130,8 @@ export const RelationshipRepeater = ({ relationships, groups, onChange }: Relati
         type="button"
         variant="ghost"
         size="sm"
-        icon="plus"
-        onClick={handleAdd}
+        icon={<Icon name="plus" size="small" />}
+        onPress={handleAdd}
         disabled={!canAdd}
         className="relationship-repeater-rel-add-btn"
       >

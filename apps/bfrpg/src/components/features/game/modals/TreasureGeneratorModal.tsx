@@ -1,11 +1,11 @@
 import { useState, useCallback, useMemo } from 'react';
 import { Modal } from '@/components/modals';
-import { Button, Select } from '@/components/ui/core/primitives';
+import { Select } from '@/components/ui/core/primitives';
 import { Typography, Card } from '@/components/ui/core/display';
 import { Icon, List, GridListItem, type IconName } from '@/components/ui/composite';
 import { ErrorBoundary, useCopy } from '@dice-jar/browser';
 import { LoadingState } from '@/components/ui/core/feedback';
-import { useToast } from '@dice-jar/browser';
+import { useToast, Button } from '@dice-jar/browser';
 import { generateTreasure, formatTreasureResult, getCoinsToDisplay, hasCoins } from '@/utils';
 import { TREASURE_TYPES, LAIR_TREASURE_TYPES, INDIVIDUAL_TREASURE_TYPES, UNGUARDED_TREASURE_LEVELS } from '@/constants';
 import type { IndividualTreasureType, LairTreasureType, TreasureResult, TreasureType, UnguardedTreasureLevel } from '@/types';
@@ -98,9 +98,8 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
                 key={type.value}
                 variant={treasureType === type.value ? 'primary' : 'secondary'}
                 size="md"
-                onClick={() => setTreasureType(type.value as TreasureType)}
-                icon={type.icon as IconName}
-                iconSize="sm"
+                onPress={() => setTreasureType(type.value as TreasureType)}
+                icon={<Icon name={type.icon as IconName} size="sm" />}
                 role="radio"
                 aria-checked={treasureType === type.value}
                 aria-label={`Select ${type.label}`}
@@ -177,11 +176,10 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
           <Button
             variant="primary"
             size="lg"
-            onClick={handleGenerate}
+            onPress={handleGenerate}
             disabled={isGenerating}
             className="generate-button"
-            icon="dice"
-            iconSize="md"
+            icon={<Icon name="dice" size="md" />}
             data-busy={isGenerating || undefined}
             aria-label="Generate treasure"
             title="Generate treasure"
@@ -209,10 +207,10 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
                   <Typography variant="bodySmall">
                     There was a problem displaying the generated treasure. The treasure data may be corrupted.
                   </Typography>
-                  <Button variant="secondary" size="sm" onClick={handleReset}>
+                  <Button variant="secondary" size="sm" onPress={handleReset}>
                     Try Again
                   </Button>
-                  <Button variant="primary" size="sm" onClick={handleGenerate}>
+                  <Button variant="primary" size="sm" onPress={handleGenerate}>
                     Generate New
                   </Button>
                 </div>
@@ -226,8 +224,20 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
                     {generatedTreasure.description}
                   </Typography>
                   <div>
-                    <Button variant="ghost" size="sm" onClick={handleCopy} icon="copy" iconSize="sm" title="Copy treasure to clipboard" />
-                    <Button variant="ghost" size="sm" onClick={handleReset} icon="close" iconSize="sm" title="Clear treasure result" />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onPress={handleCopy}
+                      icon={<Icon name="copy" size="sm" />}
+                      title="Copy treasure to clipboard"
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onPress={handleReset}
+                      icon={<Icon name="close" size="sm" />}
+                      title="Clear treasure result"
+                    />
                   </div>
                 </div>
 

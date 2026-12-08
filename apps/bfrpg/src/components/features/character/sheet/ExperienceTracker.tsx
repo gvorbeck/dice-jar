@@ -1,5 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import React, { useState, useId, useEffect } from 'react';
-import { Button } from '@/components/ui';
+
 import { TextInput } from '@/components/ui/core/primitives';
 import { LevelUpModal } from '@/components/modals/LazyModals';
 import { canLevelUp, hasCustomClasses, getXPToNextLevel, getExperienceBonusPercent } from '@/utils';
@@ -146,8 +147,10 @@ const ExperienceTracker: React.FC<ExperienceTrackerProps> = ({ character, classe
             />
           </div>
           <Button
+            variant="primary"
+            size="md"
             id={buttonId}
-            onClick={handleLevelUp}
+            onPress={handleLevelUp}
             disabled={!isLevelUpEnabled}
             aria-label="Level up character"
             aria-describedby={inputId}

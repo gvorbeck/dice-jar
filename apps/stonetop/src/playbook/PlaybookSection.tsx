@@ -1,5 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { useState, useCallback } from 'react';
-import { Button, Heading, Icon, Text, Tooltip } from '@/ui';
+import { Heading, Icon, Text, Tooltip } from '@/ui';
 
 const DEFAULT_WARN_TEXT = 'This section has unresolved choices — select an option to complete it.';
 
@@ -68,7 +69,7 @@ export const PlaybookSection = ({
             size="sm"
             className="playbook-section__collapse-toggle field-focus-visible"
             data-hidden={warn || undefined}
-            onClick={warn ? undefined : handleToggle}
+            onPress={warn ? undefined : handleToggle}
             aria-expanded={!collapsed}
             aria-label={collapsed ? `Expand ${title}` : `Collapse ${title}`}
             tabIndex={warn ? -1 : undefined}

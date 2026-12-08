@@ -1,5 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Text } from '@/ui';
+import { Text, Icon } from '@/ui';
 import type { RollBand, RollStat } from '@/model';
 import { bandFor, effectiveMode, remodeRoll, rollAction, type RollMode, type RollResult } from '@/lib/rollDice';
 import { generateId } from '@/lib/id';
@@ -230,10 +231,10 @@ export const RollAffordance = ({
                   key={`${option.stat}-${option.resource ?? ''}`}
                   variant="ghost"
                   size="sm"
-                  icon="dice"
+                  icon={<Icon name="dice" size="small" />}
                   className="roll-affordance__trigger"
                   data-active={isActive || undefined}
-                  onClick={() => handleStatClick(option)}
+                  onPress={() => handleStatClick(option)}
                   disabled={paying}
                   aria-label={`Roll ${optLabel}`.trim()}
                   aria-pressed={isActive}
@@ -251,10 +252,10 @@ export const RollAffordance = ({
           <Button
             variant="ghost"
             size="sm"
-            icon="dice"
+            icon={<Icon name="dice" size="small" />}
             className="roll-affordance__trigger"
             data-open={open || undefined}
-            onClick={handleButton}
+            onPress={handleButton}
             disabled={paying}
             aria-label={open ? 'Re-roll' : `Roll ${label}`.trim()}
             title={open ? 'Re-roll' : undefined}
@@ -299,8 +300,8 @@ export const RollAffordance = ({
           <Button
             variant="ghost"
             size="sm"
-            icon="minus"
-            onClick={() => handleAdjust(-1)}
+            icon={<Icon name="minus" size="small" />}
+            onPress={() => handleAdjust(-1)}
             aria-disabled={atMin}
             aria-label="Subtract 1 from the roll"
           />
@@ -310,8 +311,8 @@ export const RollAffordance = ({
           <Button
             variant="ghost"
             size="sm"
-            icon="plus"
-            onClick={() => handleAdjust(1)}
+            icon={<Icon name="plus" size="small" />}
+            onPress={() => handleAdjust(1)}
             aria-disabled={atMax}
             aria-label="Add 1 to the roll"
           />
@@ -339,7 +340,7 @@ export const RollAffordance = ({
             </span>
           </div>
           {burn?.available && !burned && !tumbling && (
-            <Button variant="ghost" size="sm" onClick={handleBurn} disabled={paying}>
+            <Button variant="ghost" size="sm" onPress={handleBurn} disabled={paying}>
               Burn Brightly (−{BURN_BRIGHTLY_COST} XP, +1)
             </Button>
           )}

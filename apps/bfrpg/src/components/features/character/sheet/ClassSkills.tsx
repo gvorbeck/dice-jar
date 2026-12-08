@@ -1,3 +1,4 @@
+import { Button } from '@dice-jar/browser';
 import { useMemo } from 'react';
 import { useModal } from '@/hooks';
 import { SectionWrapper } from '@/components/ui/core/layout';
@@ -6,7 +7,7 @@ import { SkillDescriptionItem, List, ListItem } from '@/components/ui/composite'
 import { TextHeader } from '@/components/ui/composite/TextHeader';
 import { ALL_SKILLS, SKILL_DESCRIPTIONS, CLASSES_WITH_SKILLS, SKILL_CONSTANTS } from '@/constants';
 import RollableButton from '@/components/domain/dice/RollableButton';
-import Button from '@/components/ui/core/primitives/Button';
+
 import { useDiceRoll } from '@/hooks/dice/useDiceRoll';
 import { allClasses } from '@/data';
 import type { Character, SkillKey, SkillClassKey } from '@/types';
@@ -137,7 +138,7 @@ export default function ClassSkills({
                 key={skillKey}
                 label={skillLabel}
                 value={`${skillValue}%`}
-                onClick={() => rollPercentile(skillLabel, skillValue)}
+                onPress={() => rollPercentile(skillLabel, skillValue)}
                 tooltip={tooltip}
                 size={size}
               />
@@ -146,7 +147,7 @@ export default function ClassSkills({
         </div>
 
         <div className="skill-toggle">
-          <Button variant="secondary" size="sm" onClick={toggleDetails} aria-expanded={showDetails} aria-controls={detailsContentId}>
+          <Button variant="secondary" size="sm" onPress={toggleDetails} aria-expanded={showDetails} aria-controls={detailsContentId}>
             {showDetails ? 'Hide' : 'Show'} {abilityType} Details
           </Button>
         </div>

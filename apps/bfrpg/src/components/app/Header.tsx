@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
-import { SkipLink } from '@dice-jar/browser';
-import { Button, Image } from '@/components/ui';
+import { SkipLink, Button } from '@dice-jar/browser';
+import { Image, Icon } from '@/components/ui';
 import { Typography } from '@/components/ui/core/display';
 import { useAuth } from '@/hooks';
 import { signOut } from '@/services';
@@ -57,12 +57,12 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
                         Signed in
                       </Typography>
                     </div>
-                    <Button variant="ghost" size="sm" onClick={handleSignOut}>
+                    <Button variant="ghost" size="sm" onPress={handleSignOut}>
                       Sign Out
                     </Button>
                   </div>
                 ) : (
-                  <Button variant="secondary" size="md" onClick={() => setIsSignInModalOpen(true)}>
+                  <Button variant="secondary" size="md" onPress={() => setIsSignInModalOpen(true)}>
                     Sign In
                   </Button>
                 )}
@@ -72,13 +72,13 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
             {/* Mobile menu button */}
             <div className="site-menu__toggle">
               <Button
+                size="md"
                 variant="ghost"
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                onPress={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 aria-controls="mobile-menu"
                 aria-expanded={isMobileMenuOpen}
                 aria-label="Toggle mobile menu"
-                icon={!isMobileMenuOpen ? 'menu' : 'close'}
-                iconSize="lg"
+                icon={<Icon name={!isMobileMenuOpen ? 'menu' : 'close'} size="lg" />}
               >
                 <span className="sr-only">{isMobileMenuOpen ? 'Close main menu' : 'Open main menu'}</span>
               </Button>
@@ -101,13 +101,13 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
                       </Typography>
                     </div>
                     <Button
+                      size="md"
                       variant="ghost"
-                      onClick={() => {
+                      onPress={() => {
                         handleSignOut();
                         setIsMobileMenuOpen(false);
                       }}
-                      icon="close"
-                      iconSize="sm"
+                      icon={<Icon name="close" size="sm" />}
                       className="site-menu__signout"
                     >
                       <span>Sign Out</span>
@@ -115,8 +115,9 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
                   </div>
                 ) : (
                   <Button
+                    size="md"
                     variant="secondary"
-                    onClick={() => {
+                    onPress={() => {
                       setIsSignInModalOpen(true);
                       setIsMobileMenuOpen(false);
                     }}

@@ -47,6 +47,10 @@ body {
 }
 
 /* ---------- Button ---------- */
+/* The shared Button wraps its content in this span; it takes no box of its own. */
+.btn__label {
+  display: contents;
+}
 .btn {
   --b-bg: var(--slab);
   --b-fg: var(--on-slab);
@@ -88,6 +92,7 @@ body {
   transform: none;
   text-decoration: line-through;
 }
+/* `slab` is the one action per screen that moves the story; `signal` hurts someone; `gore` can't be undone; `ghost` is the rest. */
 :where(.btn)[data-variant='signal'] {
   --b-bg: var(--signal);
   --b-fg: var(--on-signal);

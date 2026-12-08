@@ -1,5 +1,4 @@
 import {
-  Button,
   Checkbox,
   ComboBox,
   ComboBoxStateContext,
@@ -20,8 +19,7 @@ export { Win } from './Win';
 import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
 import { SKILL_FAMILIES, TYPED_SKILLS, TYPE_SUGGESTIONS, familyOf, makeKey, typeOf } from '@/rules/data/skills';
 import { clamp, filterSkills, skillsOf } from '@/rules';
-import { cn } from '@dice-jar/cn';
-import { Modal } from '@dice-jar/browser';
+import { Modal, Button } from '@dice-jar/browser';
 
 export type Up = (fn: (draft: Character) => void) => void;
 export interface StepProps {
@@ -59,7 +57,7 @@ export const Text = ({
     <div className="with-roll">
       {area ? <TextArea /> : <Input />}
       {onRoll && (
-        <Button className="btn btn--roll" aria-label={`Randomize ${label}`} onPress={onRoll}>
+        <Button className="btn--roll" aria-label={`Randomize ${label}`} onPress={onRoll}>
           <Dice />
         </Button>
       )}
@@ -84,24 +82,6 @@ export const Num = ({
     <Label>{label}</Label>
     <Input />
   </NumberField>
-);
-
-export const Btn = ({
-  children,
-  onPress,
-  disabled = false,
-  className,
-  label,
-}: {
-  children: ReactNode;
-  onPress: () => void;
-  disabled?: boolean;
-  className?: string;
-  label?: string;
-}) => (
-  <Button className={cn('btn', className)} onPress={onPress} isDisabled={disabled} {...(label && { 'aria-label': label })}>
-    {children}
-  </Button>
 );
 
 /** A labelled number with − and + buttons; `onRoll` makes the label a button that rolls it, `warn` turns the number red. */
@@ -144,16 +124,16 @@ export function Counter({
           label
         )}
       </strong>
-      <Btn label={`Decrease ${label}`} onPress={() => set(value - step)}>
+      <Button aria-label={`Decrease ${label}`} onPress={() => set(value - step)}>
         −
-      </Btn>
+      </Button>
       <output data-warn={warn || undefined}>
         {value}
         {max !== undefined && ` / ${max}`}
       </output>
-      <Btn label={`Increase ${label}`} onPress={() => set(value + step)}>
+      <Button aria-label={`Increase ${label}`} onPress={() => set(value + step)}>
         +
-      </Btn>
+      </Button>
       {note && (
         <span className="dim counter__note" id={noteId}>
           {note}
@@ -183,7 +163,7 @@ export const ConfirmDialog = ({
     <Heading slot="title">{title}</Heading>
     <p>{children}</p>
     <div className="row">
-      <Btn
+      <Button
         className="btn--primary"
         onPress={() => {
           onClose();
@@ -191,8 +171,8 @@ export const ConfirmDialog = ({
         }}
       >
         {confirm}
-      </Btn>
-      <Btn onPress={onClose}>Cancel</Btn>
+      </Button>
+      <Button onPress={onClose}>Cancel</Button>
     </div>
   </Modal>
 );

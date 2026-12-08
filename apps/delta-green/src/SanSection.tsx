@@ -1,10 +1,10 @@
-import { Hint } from '@dice-jar/browser';
+import { Hint, Button } from '@dice-jar/browser';
 import { useState } from 'react';
 import { activeBonds, type Outcome } from './rules';
 import { SAN_KINDS, SAN_KIND_LABEL, SAN_LOSS, loseSan, maxSanOf, setUnnatural, unnaturalOf, type Live, type SanKind } from './model/live';
 import type { Character } from './model/character';
 import * as play from './model/actions';
-import { Btn, Counter, Select } from './ui';
+import { Counter, Select } from './ui';
 
 /** Three boxes toward adapting to a kind of trauma (p. 74). */
 const Pips = ({ label, n }: { label: string; n: number }) => (
@@ -93,7 +93,7 @@ export function SanSection({ c, l, set, setL, act, say, test, onRollSan, undone 
           value={san.loss}
           onChange={(e) => setSan({ ...san, loss: e.target.value })}
         />
-        <Btn onPress={sanRoll}>Roll SAN loss</Btn>
+        <Button onPress={sanRoll}>Roll SAN loss</Button>
       </div>
       <Hint className="noprint">
         Loss is success/failure, like 0/1D4. Extra victims go on the failure die: 1D6+2, capped at 6. Tap “SAN” above for a plain SAN test.
@@ -108,11 +108,11 @@ export function SanSection({ c, l, set, setL, act, say, test, onRollSan, undone 
         </div>
         {pending && (
           <div className="row row--even">
-            <Btn onPress={applySan}>Apply</Btn>
-            <Btn onPress={project} disabled={bond === undefined}>
+            <Button onPress={applySan}>Apply</Button>
+            <Button onPress={project} disabled={bond === undefined}>
               Project onto Bond (1D4 WP)
-            </Btn>
-            <Btn onPress={() => setPending(null)}>Cancel</Btn>
+            </Button>
+            <Button onPress={() => setPending(null)}>Cancel</Button>
           </div>
         )}
       </div>
@@ -124,9 +124,9 @@ export function SanSection({ c, l, set, setL, act, say, test, onRollSan, undone 
             </option>
           ))}
         </Select>
-        <Btn onPress={repress} disabled={bond === undefined}>
+        <Button onPress={repress} disabled={bond === undefined}>
           Repress insanity (1D4 WP)
-        </Btn>
+        </Button>
       </div>
       <Pips label="Violence" n={l.adapt.v} />
       <Pips label="Helplessness" n={l.adapt.h} />

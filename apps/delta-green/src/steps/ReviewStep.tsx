@@ -3,8 +3,8 @@ import { activeBonds, derived, disorderOf, featureOf, motivationsOf, professionO
 import { asciiSheet } from '@/model/sheet';
 import { exportJson } from '@/lib/savedAgent';
 import { DETAIL_FIELDS } from '@/model/character';
-import { Btn, SkillTable, Rule, type StepProps } from '@/ui';
-import { CopyButton } from '@dice-jar/browser';
+import { SkillTable, Rule, type StepProps } from '@/ui';
+import { CopyButton, Button } from '@dice-jar/browser';
 
 export function ReviewStep({ c, issues }: StepProps & { issues: Issue[] }) {
   const done = blocking(issues).length === 0;
@@ -14,9 +14,9 @@ export function ReviewStep({ c, issues }: StepProps & { issues: Issue[] }) {
   return (
     <>
       <div className="row noprint">
-        <Btn onPress={() => window.print()}>Print / PDF</Btn>
-        <Btn onPress={() => exportJson(c)}>Export JSON</Btn>
-        <CopyButton className="btn" text={() => asciiSheet(c)} label="Copy Text" ok="Copied ✓" />
+        <Button onPress={() => window.print()}>Print / PDF</Button>
+        <Button onPress={() => exportJson(c)}>Export JSON</Button>
+        <CopyButton text={() => asciiSheet(c)} label="Copy Text" ok="Copied ✓" />
       </div>
       {issues.length > 0 && (
         <ul className="issues noprint">

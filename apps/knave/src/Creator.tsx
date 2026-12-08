@@ -22,9 +22,9 @@ import {
   carried,
 } from '@/rules';
 import { CAREERS } from '@/rules/data/careers';
-import { Btn, Check, Counter, DetailFields, Select, type Up } from '@/ui';
+import { Check, Counter, DetailFields, Select, type Up } from '@/ui';
 import { TableTitle } from '@/ui/bits';
-import { Hint } from '@dice-jar/browser';
+import { Hint, Button } from '@dice-jar/browser';
 import { AbilityScores } from './AbilityScores';
 import { Inventory } from './Inventory';
 
@@ -115,8 +115,8 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                 and each die adds 1 to the ability with its number (p. 4).
               </p>
               <div className="row">
-                <Btn onPress={() => up((d) => void (d.abilities = rollScores()))}>Roll 3d6</Btn>
-                <Btn onPress={() => up((d) => void ABILITIES.forEach((a) => (d.abilities[a] = 0)))}>Clear</Btn>
+                <Button onPress={() => up((d) => void (d.abilities = rollScores()))}>Roll 3d6</Button>
+                <Button onPress={() => up((d) => void ABILITIES.forEach((a) => (d.abilities[a] = 0)))}>Clear</Button>
                 <span role="status">{left > 0 ? `${left} ${left === 1 ? 'point' : 'points'} left to place.` : 'All points placed.'}</span>
               </div>
               <div className="ability-box">
@@ -137,7 +137,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                 You start at level 1 with 0 XP and {slotCount(c.abilities.con)} item slots (10 + CON). Your hit points start as a d6.
               </p>
               <div className="row">
-                <Btn onPress={() => up((d) => void (d.hpMax = d.hp = rollHp()))}>Roll hit points</Btn>
+                <Button onPress={() => up((d) => void (d.hpMax = d.hp = rollHp()))}>Roll hit points</Button>
                 <span>{c.hpMax ? `${c.hpMax} hit points` : 'Not rolled yet'}</span>
               </div>
             </section>
@@ -169,13 +169,13 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                             </option>
                           ))}
                         </Select>
-                        <Btn
-                          label={`Roll career ${i + 1}`}
+                        <Button
+                          aria-label={`Roll career ${i + 1}`}
                           disabled={i > c.careers.length}
                           onPress={() => setCareer(i, rollCareer(c.careers).name)}
                         >
                           Roll
-                        </Btn>
+                        </Button>
                       </div>
                       {name && (
                         <>
@@ -204,7 +204,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                 50' rope, 2 torches, a quiver of 20 arrows, armor pieces and weapons (p. 38), all as many as you can carry (p. 4).
               </p>
               <div className="row">
-                <Btn onPress={() => up((d) => void (d.coins = rollCoins()))}>Roll coins</Btn>
+                <Button onPress={() => up((d) => void (d.coins = rollCoins()))}>Roll coins</Button>
                 <span>{c.coins} coins</span>
               </div>
               <div className="two">
@@ -232,9 +232,9 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                   ))}
                   <h3>Spell books</h3>
                   <div className="row">
-                    <Btn disabled={books >= c.abilities.int || !room(1)} onPress={() => add(gear(SPELLBOOK + rollSpell()))}>
+                    <Button disabled={books >= c.abilities.int || !room(1)} onPress={() => add(gear(SPELLBOOK + rollSpell()))}>
                       Draw a random spell book
-                    </Btn>
+                    </Button>
                     <span>
                       {books} of {c.abilities.int} (one per point of INT, p. 4)
                     </span>
@@ -260,9 +260,9 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
               </ul>
               <div className="row">
                 {WEAPONS.map((w) => (
-                  <Btn key={w.kind} disabled={!room(w.slots)} onPress={() => add(gear(`${w.kind} (${w.damage})`, w.slots))}>
+                  <Button key={w.kind} disabled={!room(w.slots)} onPress={() => add(gear(`${w.kind} (${w.damage})`, w.slots))}>
                     Add {w.kind.toLowerCase()} ({w.damage}, {w.slots} {w.slots === 1 ? 'slot' : 'slots'})
-                  </Btn>
+                  </Button>
                 ))}
               </div>
               <Inventory c={c} up={up} onlyWhatFits />
@@ -284,19 +284,19 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                   ))}
                 </ul>
               )}
-              <Btn className="btn--primary" disabled={issues.length > 0} onPress={onDone}>
+              <Button className="btn--primary" disabled={issues.length > 0} onPress={onDone}>
                 Open sheet
-              </Btn>
+              </Button>
             </section>
           )}
 
           <div className="row">
-            <Btn disabled={step === 0} onPress={() => setStep(step - 1)}>
+            <Button disabled={step === 0} onPress={() => setStep(step - 1)}>
               Back
-            </Btn>
-            <Btn disabled={step === STEPS.length - 1} onPress={() => setStep(step + 1)}>
+            </Button>
+            <Button disabled={step === STEPS.length - 1} onPress={() => setStep(step + 1)}>
               Next
-            </Btn>
+            </Button>
           </div>
         </div>
 

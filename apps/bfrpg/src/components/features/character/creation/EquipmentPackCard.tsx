@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import { memo } from 'react';
 import { Card, Typography, Badge } from '@/components/ui/core/display';
-import { Icon, Button } from '@/components/ui';
+import { Icon } from '@/components/ui';
 import Details from '@/components/ui/composite/Details';
 import type { EquipmentPack } from '@/types';
 import { findEquipmentById } from '@/utils/equipment';
@@ -107,13 +108,14 @@ function EquipmentPackCard({
       {isSelected && onConfirm && (
         <div className="pack__confirm">
           <Button
-            onClick={() => {
+            variant="primary"
+            size="md"
+            onPress={() => {
               onConfirm(pack);
             }}
             loading={isLoading}
             disabled={isLoading || !isAffordable}
-            icon="check"
-            iconSize="sm"
+            icon={<Icon name="check" size="sm" />}
           >
             {isAffordable ? `Equip This Pack (${pack.cost} gp)` : `Cannot Afford (${pack.cost} gp)`}
           </Button>

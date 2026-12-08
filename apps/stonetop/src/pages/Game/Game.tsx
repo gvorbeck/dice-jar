@@ -2,10 +2,10 @@ import { useState, useCallback, useMemo, useEffect, useRef, memo, useDeferredVal
 import { Button as AriaButton, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 import { cn } from '@dice-jar/cn';
 import { useParams, Link, useLocation } from 'react-router-dom';
-import { useTitle } from '@dice-jar/browser';
+import { useTitle, Button } from '@dice-jar/browser';
 import { useGame } from '@/lib/useGame';
 import { DEFAULT_GAME_NAME, getPlaybook, PLAYBOOKS } from '@/lib/constants';
-import { Button, Heading, Icon, Text } from '@/ui';
+import { Heading, Icon, Text } from '@/ui';
 import { GameIdModal } from './modals/GameIdModal';
 import { AddCharacterModal } from './modals/AddCharacterModal';
 import { RemoveCharacterModal } from './modals/RemoveCharacterModal';
@@ -37,7 +37,7 @@ const CharacterRow = memo(({ character, gameId, showGrip, canMoveUp, canMoveDown
   const handleRemove = useCallback(() => onRemove(character), [onRemove, character]);
   const handleMoveUp = useCallback(() => onMove(character.id, -1), [onMove, character.id]);
   const handleMoveDown = useCallback(() => onMove(character.id, 1), [onMove, character.id]);
-  const linkCx = cn('game-character-link', 'grow');
+  const linkCx = cn('btn', 'game-character-link', 'grow');
 
   return (
     <GridListItem id={character.id} textValue={buttonLabel} className="game-character-row">
@@ -51,34 +51,35 @@ const CharacterRow = memo(({ character, gameId, showGrip, canMoveUp, canMoveDown
           <span className="game-move-buttons">
             <Button
               variant="ghost"
-              icon="chevron-up"
+              icon={<Icon name="chevron-up" size="small" />}
               size="sm"
               className="game-move-btn"
               aria-label={`Move ${buttonLabel} up`}
               disabled={!canMoveUp}
-              onClick={handleMoveUp}
+              onPress={handleMoveUp}
             />
             <Button
               variant="ghost"
-              icon="chevron-down"
+              icon={<Icon name="chevron-down" size="small" />}
               size="sm"
               className="game-move-btn"
               aria-label={`Move ${buttonLabel} down`}
               disabled={!canMoveDown}
-              onClick={handleMoveDown}
+              onPress={handleMoveDown}
             />
           </span>
         </span>
       )}
-      <Button as={Link} to={`/game/${gameId}/${character.playbook}`} variant="secondary" size="xl" fullWidth className={linkCx}>
+      <Link to={`/game/${gameId}/${character.playbook}`} className={linkCx} data-variant="secondary" data-size="xl" data-full-width>
         <span className="game-character-btn-text">{buttonLabel}</span>
-      </Button>
+      </Link>
       <Button
+        size="md"
         variant="ghost"
-        icon="trash"
+        icon={<Icon name="trash" size="small" />}
         className="game-remove-character-btn"
         aria-label={`Remove ${buttonLabel}`}
-        onClick={handleRemove}
+        onPress={handleRemove}
       />
     </GridListItem>
   );
@@ -253,7 +254,7 @@ const GameContent = ({
               variant="secondary"
               size="xl"
               fullWidth
-              onClick={onOpenAddCharacter}
+              onPress={onOpenAddCharacter}
               disabled={existingPlaybooks.length >= PLAYBOOKS.length}
             >
               Add Character Playbook
@@ -265,18 +266,18 @@ const GameContent = ({
               <Heading as="h2" size="label">
                 Stonetop
               </Heading>
-              <Button as={Link} to={`/game/${id}/steading`} variant="secondary" size="xl" fullWidth>
+              <Link to={`/game/${id}/steading`} className="btn" data-variant="secondary" data-size="xl" data-full-width>
                 Open Steading Playbook
-              </Button>
+              </Link>
             </div>
 
             <div className="game-section">
               <Heading as="h2" size="label">
                 GM Playbook
               </Heading>
-              <Button as={Link} to={`/game/${id}/gm`} variant="secondary" size="xl" fullWidth>
+              <Link to={`/game/${id}/gm`} className="btn" data-variant="secondary" data-size="xl" data-full-width>
                 Open GM Playbook
-              </Button>
+              </Link>
             </div>
 
             <div className="game-section">

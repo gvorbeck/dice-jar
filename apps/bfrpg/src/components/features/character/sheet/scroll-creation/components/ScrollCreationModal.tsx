@@ -1,5 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { useFormValidation } from '@/hooks';
-import { Button, NumberInput, TextArea, TextInput, FormField } from '@/components/ui/core/primitives';
+import { NumberInput, TextArea, TextInput, FormField } from '@/components/ui/core/primitives';
 import { Modal } from '@/components/modals';
 import './../ScrollCreation.css';
 
@@ -89,10 +90,10 @@ export const ScrollCreationModal = ({
         </FormField>
 
         <div className="scroll-form-actions">
-          <Button onClick={handleCreateProject} disabled={!isProjectValid}>
+          <Button variant="primary" size="md" onPress={handleCreateProject} disabled={!isProjectValid}>
             Start Scroll
           </Button>
-          <Button variant="secondary" onClick={onClose}>
+          <Button size="md" variant="secondary" onPress={onClose}>
             Cancel
           </Button>
         </div>

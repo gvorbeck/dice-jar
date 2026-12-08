@@ -1,6 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { useId, useState } from 'react';
 import { NOTATION_MAX_LENGTH, rollNotation, type DiceRollParse } from '@dice-jar/dice';
-import { Btn } from './ui';
 
 // The total is floored at 0 like the rest of the app's damage and loss numbers, so `1d4-5` reads `[1] - 5 → 0`.
 export const describeRoll = (r: DiceRollParse, n: number): string =>
@@ -39,7 +39,7 @@ export function DiceRoller() {
         value={expr}
         onChange={(e) => setExpr(e.target.value)}
       />
-      <Btn onPress={roll}>Roll</Btn>
+      <Button onPress={roll}>Roll</Button>
       <output>{out}</output>
     </form>
   );

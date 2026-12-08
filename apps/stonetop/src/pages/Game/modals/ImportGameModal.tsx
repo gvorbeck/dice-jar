@@ -1,6 +1,6 @@
 import { useCallback, useId, useState } from 'react';
-import { Button, Heading, Text } from '@/ui';
-import { Modal } from '@dice-jar/browser';
+import { Heading, Text } from '@/ui';
+import { Modal, Button } from '@dice-jar/browser';
 import type { GameExportEnvelope, ImportSummary } from '@/lib/gameBackup';
 
 interface ImportGameModalProps {
@@ -115,10 +115,10 @@ export const ImportGameModal = ({ open, gameId, currentName, envelope, summary, 
       </div>
 
       <div className="flex gap-3 end">
-        <Button variant="ghost" size="md" onClick={onClose} disabled={importing}>
+        <Button variant="ghost" size="md" onPress={onClose} disabled={importing}>
           Cancel
         </Button>
-        <Button variant="danger" size="md" onClick={handleConfirm} disabled={importing}>
+        <Button variant="danger" size="md" onPress={handleConfirm} disabled={importing}>
           {importing ? 'Replacing…' : 'Replace game data'}
         </Button>
       </div>

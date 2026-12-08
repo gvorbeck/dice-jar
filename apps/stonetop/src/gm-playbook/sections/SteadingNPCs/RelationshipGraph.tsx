@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Text } from '@/ui';
+import { Text, Icon } from '@/ui';
 import type { GameSession } from '@/model';
-import { useLatest } from '@dice-jar/browser';
+import { useLatest, Button } from '@dice-jar/browser';
 import { buildRelationshipGraph, pairKey, reciprocalLabelOffset, reciprocalPairKeys } from './relationshipGraphData';
 import type { GraphNode } from './relationshipGraphData';
 
@@ -396,14 +396,20 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
         <Button
           variant="secondary"
           size="sm"
-          icon="undo"
-          onClick={handleResetNodes}
+          icon={<Icon name="undo" size="small" />}
+          onPress={handleResetNodes}
           disabled={!hasMovedNodes}
           aria-label="Reset node positions"
         />
-        <Button variant="secondary" size="sm" icon="plus" onClick={handleZoomIn} aria-label="Zoom in" />
-        <Button variant="secondary" size="sm" icon="minus" onClick={handleZoomOut} aria-label="Zoom out" />
-        <Button variant="secondary" size="sm" icon="recenter" onClick={handleResetView} aria-label="Reset view" />
+        <Button variant="secondary" size="sm" icon={<Icon name="plus" size="small" />} onPress={handleZoomIn} aria-label="Zoom in" />
+        <Button variant="secondary" size="sm" icon={<Icon name="minus" size="small" />} onPress={handleZoomOut} aria-label="Zoom out" />
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<Icon name="recenter" size="small" />}
+          onPress={handleResetView}
+          aria-label="Reset view"
+        />
       </div>
     </div>
   );

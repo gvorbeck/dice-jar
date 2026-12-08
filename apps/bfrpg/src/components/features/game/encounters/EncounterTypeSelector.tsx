@@ -1,4 +1,5 @@
-import { Button } from '@/components/ui/core/primitives';
+import { Button } from '@dice-jar/browser';
+
 import { SectionWrapper } from '@/components/ui/core/layout';
 import type { EncounterType } from '@/types';
 import './Encounters.css';
@@ -23,7 +24,7 @@ export default function EncounterTypeSelector({ selectedType, onTypeChange }: En
             key={type}
             variant={selectedType === type ? 'primary' : 'secondary'}
             size="sm"
-            onClick={() => onTypeChange(type)}
+            onPress={() => onTypeChange(type)}
             data-capitalize
             aria-pressed={selectedType === type}
           >

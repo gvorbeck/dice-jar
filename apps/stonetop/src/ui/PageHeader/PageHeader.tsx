@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect, useCallback, useId } from 'react';
 import { Link } from 'react-router-dom';
 import { useCopy } from '@dice-jar/browser';
-import { Button, Heading, Input, Text, RuleDivider, Tooltip } from '@/ui';
-import { useToast } from '@dice-jar/browser';
+import { Heading, Input, Text, RuleDivider, Tooltip, Icon } from '@/ui';
+import { useToast, Button } from '@dice-jar/browser';
 import { PageNav } from './PageNav';
 import { ThemeToggle } from './ThemeToggle';
 import type { GameNav } from './gameNav';
@@ -171,10 +171,10 @@ export const PageHeader = (props: Props) => {
                   <Button
                     ref={editBtnRef}
                     variant="ghost"
-                    icon="pencil"
+                    icon={<Icon name="pencil" size="small" />}
                     size="sm"
                     className="page-header__edit-btn field-focus-visible"
-                    onClick={startEditing}
+                    onPress={startEditing}
                     aria-label={titleLabel!}
                   />
                 </Tooltip>
@@ -197,10 +197,10 @@ export const PageHeader = (props: Props) => {
           <Tooltip text={copyLabel} side="top">
             <Button
               variant="ghost"
-              icon={copied ? 'check' : 'copy'}
+              icon={<Icon name={copied ? 'check' : 'copy'} size="small" />}
               size="sm"
               className="page-header__copy-btn field-focus-visible"
-              onClick={copyGameId}
+              onPress={copyGameId}
               aria-label={copyLabel}
             />
           </Tooltip>

@@ -1,7 +1,8 @@
+import { Button } from '@dice-jar/browser';
 import { forwardRef, useState, useRef, useEffect } from 'react';
 import type { HTMLAttributes } from 'react';
 import type { Game } from '@/types';
-import { TextInput, Button } from '@/components/ui/core/primitives';
+import { TextInput } from '@/components/ui/core/primitives';
 import { Icon } from '@/components/ui/core/display';
 import { Typography } from '@/components/ui/core/display';
 import { cn } from '@dice-jar/cn';
@@ -166,10 +167,9 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
                     <Button
                       variant="secondary"
                       size="md"
-                      onClick={onCombatTrackerOpen}
+                      onPress={onCombatTrackerOpen}
                       className="game-hero-tool"
-                      icon="sword"
-                      iconSize={size === 'sm' ? 'sm' : 'md'}
+                      icon={<Icon name="sword" size={size === 'sm' ? 'sm' : 'md'} />}
                       aria-label="Open combat tracker"
                       title="Combat tracker"
                     />
@@ -179,10 +179,9 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
                   <Button
                     variant="secondary"
                     size="md"
-                    onClick={onEncounterGeneratorOpen}
+                    onPress={onEncounterGeneratorOpen}
                     className="game-hero-tool"
-                    icon="map-pin"
-                    iconSize={size === 'sm' ? 'sm' : 'md'}
+                    icon={<Icon name="map-pin" size={size === 'sm' ? 'sm' : 'md'} />}
                     aria-label="Generate random encounters"
                     title="Encounter generator"
                   />
@@ -191,10 +190,9 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
                   <Button
                     variant="secondary"
                     size="md"
-                    onClick={onTreasureGenerate}
+                    onPress={onTreasureGenerate}
                     className="game-hero-tool"
-                    icon="coin"
-                    iconSize={size === 'sm' ? 'sm' : 'md'}
+                    icon={<Icon name="coin" size={size === 'sm' ? 'sm' : 'md'} />}
                     aria-label="Generate treasure"
                     title="Generate treasure"
                   />

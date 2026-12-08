@@ -1,7 +1,7 @@
-import { useRun, useTitle } from '@dice-jar/browser';
+import { useRun, useTitle, Button } from '@dice-jar/browser';
 import { useState, useCallback } from 'react';
 import { PageWrapper } from '@/components/ui/core/layout';
-import { Card, Typography, Button } from '@/components/ui';
+import { Card, Typography } from '@/components/ui';
 import { TextInput, TextArea, FormField } from '@/components/ui/core/primitives';
 import { Breadcrumb } from '@/components/ui/composite';
 import { ErrorDisplay } from '@/components/ui/core/feedback';
@@ -106,13 +106,13 @@ function GameGen() {
 
         {/* Action Buttons */}
         <div className="new-game__actions">
-          <Button variant="ghost" size="md" onClick={handleCancel} disabled={isSaving}>
+          <Button variant="ghost" size="md" onPress={handleCancel} disabled={isSaving}>
             Cancel
           </Button>
           <Button
             variant="primary"
             size="md"
-            onClick={handleSave}
+            onPress={handleSave}
             disabled={!isValidGame || isSaving}
             loading={isSaving}
             loadingText="Creating Game..."

@@ -1,7 +1,9 @@
+import { Button } from '@dice-jar/browser';
+import { Icon } from '@/components/ui';
 import { memo, useMemo } from 'react';
 import type { GamePlayer } from '@/types';
 import { Typography, Card, Badge, Image } from '@/components/ui/core/display';
-import { Button } from '@/components/ui/core/primitives';
+
 import { getClassById, getRaceById, getImportantAbilities } from '@/utils';
 import { ABILITY_BADGE_VARIANTS } from '@/constants';
 import { truncateText } from '@/utils';
@@ -173,9 +175,8 @@ export const PlayerCard = memo(({ player, getResolvedData, onDelete }: PlayerCar
           className="player__act"
           title={`View ${characterName}'s character sheet`}
           aria-label={`View ${characterName}'s character sheet`}
-          onClick={() => window.open(characterSheetUrl, '_blank')}
-          icon="eye"
-          iconSize="sm"
+          onPress={() => window.open(characterSheetUrl, '_blank')}
+          icon={<Icon name="eye" size="sm" />}
         ></Button>
         {onDelete && (
           <Button
@@ -185,11 +186,10 @@ export const PlayerCard = memo(({ player, getResolvedData, onDelete }: PlayerCar
             data-danger
             title={`Remove ${characterName} from game`}
             aria-label={`Remove ${characterName} from game`}
-            onClick={() => {
+            onPress={() => {
               onDelete(player);
             }}
-            icon="trash"
-            iconSize="sm"
+            icon={<Icon name="trash" size="sm" />}
           ></Button>
         )}
       </div>

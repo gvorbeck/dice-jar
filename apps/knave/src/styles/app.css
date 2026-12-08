@@ -282,6 +282,10 @@ label.field {
   font: 700 0.85rem var(--font-label);
   letter-spacing: 0.04em;
 }
+/* The shared Button wraps its content in this span; it takes no box of its own. */
+.btn__label {
+  display: contents;
+}
 .btn {
   font: 700 0.95rem var(--font-label);
   letter-spacing: 0.04em;

@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import React, { useMemo, memo } from 'react';
 import { SimpleRoller } from '@/components/domain/dice';
-import { Button, Card, Typography, Icon } from '@/components/ui';
+import { Card, Typography, Icon } from '@/components/ui';
 import { StepWrapper } from '@/components/ui/core/layout';
 import { InfoCardHeader, RequirementCard } from '@/components/ui/composite';
 import { calculateHitDie, getRacialModificationInfo } from '@/utils';
@@ -144,7 +145,7 @@ const HitPointsStep: React.FC<HitPointsStepProps> = ({ character, onCharacterCha
               />
             </div>
 
-            <Button onClick={handleMaxHP} variant="secondary" size="md">
+            <Button onPress={handleMaxHP} variant="secondary" size="md">
               Use Max HP ({maxPossibleHP})
             </Button>
           </div>

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Heading } from 'react-aria-components';
-import { Modal as BaseModal } from '@dice-jar/browser';
-import { Button } from '@/components/ui';
+import { Modal as BaseModal, Button } from '@dice-jar/browser';
+import { Icon } from '@/components/ui';
 import './Modal.css';
 
 interface ModalProps {
@@ -20,7 +20,14 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md' }:
         <Heading slot="title" className="modal__title">
           {title}
         </Heading>
-        <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close modal" className="modal__close" icon="close" iconSize="lg" />
+        <Button
+          variant="ghost"
+          size="sm"
+          onPress={onClose}
+          aria-label="Close modal"
+          className="modal__close"
+          icon={<Icon name="close" size="lg" />}
+        />
       </div>
       <div className="modal__body">{children}</div>
     </BaseModal>

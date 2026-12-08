@@ -1,4 +1,5 @@
-import { Button } from '@/components/ui/core/primitives';
+import { Button } from '@dice-jar/browser';
+
 import { Typography, Card } from '@/components/ui/core/display';
 import { Icon } from '@/components/ui/core/display';
 import { SectionWrapper } from '@/components/ui/core/layout';
@@ -43,7 +44,7 @@ export default function EncounterResults({ encounterOccurs, currentEncounter, on
                   * indicates a creature with special abilities or immunities
                 </Typography>
                 {onAddToCombat && (
-                  <Button onClick={onAddToCombat} variant="primary" size="md" aria-label={`Add ${currentEncounter} to combat tracker`}>
+                  <Button onPress={onAddToCombat} variant="primary" size="md" aria-label={`Add ${currentEncounter} to combat tracker`}>
                     Add to Combat Tracker
                   </Button>
                 )}

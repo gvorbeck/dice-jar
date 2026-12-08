@@ -1,5 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Heading, Icon, Input, Text } from '@/ui';
+import { Heading, Icon, Input, Text } from '@/ui';
 import { rollNotation, withDie, withModifier, type DiceRollOutcome } from '@dice-jar/dice';
 import { generateId } from '@/lib/id';
 import { NOTATION_MAX_LENGTH } from '@/lib/constants';
@@ -149,7 +150,14 @@ export const DiceRoller = ({ rollerId, rollerName, onRoll }: DiceRollerProps) =>
             <Icon name="dice" size="small" />
             Dice Roller
           </Heading>
-          <Button type="button" variant="ghost" size="sm" icon="close" aria-label="Close dice roller" onClick={handleClose} />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            icon={<Icon name="close" size="small" />}
+            aria-label="Close dice roller"
+            onPress={handleClose}
+          />
         </div>
         <form className="col gap-3" onSubmit={handleSubmit}>
           <Input
@@ -170,7 +178,7 @@ export const DiceRoller = ({ rollerId, rollerName, onRoll }: DiceRollerProps) =>
 
           <div className="dice-roller__dice" role="group" aria-label="Add a die">
             {DICE.map((sides) => (
-              <Button key={sides} type="button" variant="secondary" size="sm" className="dice-roller__die" onClick={() => handleDie(sides)}>
+              <Button key={sides} type="button" variant="secondary" size="sm" className="dice-roller__die" onPress={() => handleDie(sides)}>
                 d{sides}
               </Button>
             ))}
@@ -181,9 +189,9 @@ export const DiceRoller = ({ rollerId, rollerName, onRoll }: DiceRollerProps) =>
               type="button"
               variant="ghost"
               size="sm"
-              icon="minus"
+              icon={<Icon name="minus" size="small" />}
               aria-label="Subtract 1 from the modifier"
-              onClick={() => handleModifier(-1)}
+              onPress={() => handleModifier(-1)}
             />
             <Text as="span" size="xs" color="muted">
               Modifier
@@ -192,17 +200,17 @@ export const DiceRoller = ({ rollerId, rollerName, onRoll }: DiceRollerProps) =>
               type="button"
               variant="ghost"
               size="sm"
-              icon="plus"
+              icon={<Icon name="plus" size="small" />}
               aria-label="Add 1 to the modifier"
-              onClick={() => handleModifier(1)}
+              onPress={() => handleModifier(1)}
             />
           </div>
 
           <div className="dice-roller__actions">
-            <Button type="submit" icon="dice" className="grow">
+            <Button variant="primary" size="md" type="submit" icon={<Icon name="dice" size="small" />} className="grow">
               Roll
             </Button>
-            <Button type="button" variant="ghost" onClick={handleClear} disabled={!notation}>
+            <Button size="md" type="button" variant="ghost" onPress={handleClear} disabled={!notation}>
               Clear
             </Button>
           </div>

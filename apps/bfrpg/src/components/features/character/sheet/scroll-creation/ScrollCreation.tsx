@@ -1,7 +1,8 @@
+import { Button } from '@dice-jar/browser';
+import { Icon } from '@/components/ui';
 import { useModal } from '@/hooks';
 import type { Character } from '@/types';
 import { SectionWrapper } from '@/components/ui/core/layout';
-import { Button } from '@/components/ui/core/primitives';
 
 import { useScrollCreation } from './hooks/useScrollCreation';
 import { useScrollActions } from './hooks/useScrollActions';
@@ -56,11 +57,12 @@ export default function ScrollCreation({
             <span>Scroll Creation</span>
             {isOwner && (
               <Button
+                variant="primary"
                 size="sm"
-                onClick={openCreateModal}
+                onPress={openCreateModal}
                 disabled={!canCreateScrolls}
                 title={!canCreateScrolls ? 'Must be a Spellcrafter to create scrolls' : 'Start new scroll'}
-                icon="plus"
+                icon={<Icon name="plus" size="sm" />}
               >
                 New Scroll
               </Button>

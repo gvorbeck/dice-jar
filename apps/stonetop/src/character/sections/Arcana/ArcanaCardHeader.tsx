@@ -1,4 +1,5 @@
-import { Button, Icon, Text } from '@/ui';
+import { Button } from '@dice-jar/browser';
+import { Icon, Text } from '@/ui';
 
 interface ArcanaCardHeaderProps {
   id: string;
@@ -34,6 +35,13 @@ export const ArcanaCardHeader = ({ id, name, tags, weight, onRemove }: ArcanaCar
         </div>
       )}
     </div>
-    <Button variant="ghost" icon="close" onClick={onRemove} aria-label={`Remove ${name}`} className="arcana-card__header-remove-btn" />
+    <Button
+      size="md"
+      variant="ghost"
+      icon={<Icon name="close" size="small" />}
+      onPress={onRemove}
+      aria-label={`Remove ${name}`}
+      className="arcana-card__header-remove-btn"
+    />
   </div>
 );

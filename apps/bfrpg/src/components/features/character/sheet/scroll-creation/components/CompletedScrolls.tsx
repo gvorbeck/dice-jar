@@ -1,6 +1,8 @@
+import { Button } from '@dice-jar/browser';
+import { Icon } from '@/components/ui';
 import type { ScrollCreationProject } from '@/types';
 import { Badge, Card, Typography } from '@/components/ui/core/display';
-import { Button } from '@/components/ui/core/primitives';
+
 import { SectionHeader } from '@/components/ui/composite';
 import './../ScrollCreation.css';
 
@@ -45,9 +47,8 @@ export const CompletedScrolls = ({ projects, isOwner, onDeleteProject }: Complet
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={() => onDeleteProject(project.id)}
-                    icon="close"
-                    iconSize="xs"
+                    onPress={() => onDeleteProject(project.id)}
+                    icon={<Icon name="close" size="xs" />}
                     title="Delete completed scroll"
                   />
                 )}

@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import { memo, useState, useCallback } from 'react';
 import { TextInput } from '@/components/ui/core/primitives';
-import { Button } from '@/components/ui/core/primitives';
+
 import { SectionWrapper } from '@/components/ui/core/layout';
 import type { GamePlayer } from '@/types';
 import './AddChar.css';
@@ -118,7 +119,7 @@ export const AddChar = memo(({ onAddPlayer, className = '', disabled = false, ex
             />
           </div>
 
-          <Button onClick={handleAddCharacter} disabled={disabled || !url.trim()} variant="primary" size="md">
+          <Button onPress={handleAddCharacter} disabled={disabled || !url.trim()} variant="primary" size="md">
             Add Character
           </Button>
         </div>

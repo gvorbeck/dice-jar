@@ -1,5 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui';
+
 import { Icon } from '@/components/ui/core/display';
 import { Card } from '@/components/ui/core/display';
 import type { ReactNode } from 'react';
@@ -36,12 +37,11 @@ export function BaseCard({ id, name, user, href, onDelete, onCopy, isDeleting, c
               variant="secondary"
               size="sm"
               className="card-action"
-              onClick={() => {
+              onPress={() => {
                 const fullUrl = `${window.location.origin}${href}`;
                 onCopy(fullUrl, name);
               }}
-              icon="copy"
-              iconSize="xs"
+              icon={<Icon name="copy" size="xs" />}
               aria-label={`Copy character sheet URL for ${name}`}
               title={`Copy character sheet URL for ${name}`}
             />
@@ -49,7 +49,7 @@ export function BaseCard({ id, name, user, href, onDelete, onCopy, isDeleting, c
               variant="secondary"
               size="sm"
               className="card-action card-action--danger"
-              onClick={() => {
+              onPress={() => {
                 onDelete(id, name);
               }}
               disabled={isDeleting}

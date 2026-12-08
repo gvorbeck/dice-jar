@@ -21,9 +21,9 @@ import {
 import type { PastTable } from '@/rules/data/salt';
 import { CLASSES } from '@/rules/data/classes';
 import { ARMOR } from '@/rules/data/tables';
-import { Btn, Check, Text, Tiles, type Up } from '@/ui';
+import { Check, Text, Tiles, type Up } from '@/ui';
 import { SectionTitle } from '@/ui/bits';
-import { Hint } from '@dice-jar/browser';
+import { Hint, Button } from '@dice-jar/browser';
 import { Abilities, ClassNotes } from './Abilities';
 import { Inventory } from './Inventory';
 
@@ -55,9 +55,9 @@ function Past({ c, up }: { c: Character; up: Up }) {
         Your past
       </SectionTitle>
       <p>Roll it all, roll one line again, or write your own.</p>
-      <Btn onPress={() => up((d) => tables.forEach((t) => Object.assign(d, withPast(d, t, rollPast(t), MAX_ITEMS))))}>
+      <Button variant="ghost" onPress={() => up((d) => tables.forEach((t) => Object.assign(d, withPast(d, t, rollPast(t), MAX_ITEMS))))}>
         {c.background.length ? 'Roll it all again' : 'Roll your past'}
-      </Btn>
+      </Button>
       <div className="past">
         {tables.map((t) => {
           const answers = pastAnswers(c.background, t);
@@ -129,7 +129,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
             ))}
           </fieldset>
         )}
-        <Btn
+        <Button
           variant="slab"
           onPress={() =>
             up((d) => {
@@ -142,7 +142,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
           }
         >
           {c.hpMax ? 'Roll again' : 'Roll abilities and hit points'}
-        </Btn>
+        </Button>
         {c.hpMax > 0 && (
           <>
             <Abilities scores={c.abilities} />
@@ -162,7 +162,8 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
         <SectionTitle index="III" id="gear" kicker="Barebones pp. 21-23">
           What you own
         </SectionTitle>
-        <Btn
+        <Button
+          variant="ghost"
           disabled={c.hpMax < 1}
           onPress={() =>
             up((d) => {
@@ -180,7 +181,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
           }
         >
           {c.silver ? 'Roll again' : c.hpMax ? 'Roll your equipment' : 'Roll your abilities first'}
-        </Btn>
+        </Button>
         {c.silver > 0 && (
           <>
             <p className="facts">
@@ -222,9 +223,9 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
             ))}
           </ul>
         )}
-        <Btn variant="slab" disabled={issues.length > 0} onPress={onDone}>
+        <Button variant="slab" disabled={issues.length > 0} onPress={onDone}>
           Begin
-        </Btn>
+        </Button>
       </section>
     </>
   );

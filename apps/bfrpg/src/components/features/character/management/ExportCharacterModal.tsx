@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import Modal from '@/components/modals/base/Modal';
-import { Button, Select } from '@/components/ui';
+import { Select, Icon } from '@/components/ui';
 import { Callout } from '@/components/ui/core/feedback';
 import { getCharacterById } from '@/services';
 import { generateCharacterSheetText, sanitizeFilename, formatDate } from '@/utils/characterExport';
-import { downloadJson, downloadText, useRun, useToast } from '@dice-jar/browser';
+import { downloadJson, downloadText, useRun, useToast, Button } from '@dice-jar/browser';
 import { getErrorMessage } from '@/utils';
 import type { CharacterListItem } from '@/services';
 import './ExportCharacterModal.css';
@@ -93,18 +93,17 @@ export default function ExportCharacterModal({ isOpen, onClose, characters, user
 
         {/* Action Buttons */}
         <div className="modal__actions">
-          <Button variant="secondary" size="md" onClick={handleClose} disabled={exporting}>
+          <Button variant="secondary" size="md" onPress={handleClose} disabled={exporting}>
             Cancel
           </Button>
           <Button
             variant="primary"
             size="md"
-            onClick={handleExport}
+            onPress={handleExport}
             disabled={!selectedCharacterId || exporting}
             loading={exporting}
             loadingText="Exporting..."
-            icon="clipboard"
-            iconSize="sm"
+            icon={<Icon name="clipboard" size="sm" />}
           >
             Export Character
           </Button>
