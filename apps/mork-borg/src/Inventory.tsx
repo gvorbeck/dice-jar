@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useUndoableRemove, ErrorNote } from '@dice-jar/browser';
+import { useUndoableRemove, ErrorNote, Button } from '@dice-jar/browser';
 import { MAX_ITEMS, type Character } from '@/model/character';
 import { capacity, carried, isCarried, isRanged, maxCarry, roomOf, weaponDice, type Item } from '@/rules';
-import { Btn, Text, type Up } from '@/ui';
+import { Text, type Up } from '@/ui';
 
 /**
  * InventoryLedger: one numbered row per carried item. Strength + 8 carry freely, twice that at most (p. 28); animals and the wagon
@@ -74,19 +74,24 @@ export function Inventory({
                   <div>
                     {dice && onAttack && onDamage && (
                       <>
-                        <Btn small variant="signal" onPress={() => onAttack(it)}>
+                        <Button size="sm" variant="signal" onPress={() => onAttack(it)}>
                           {isRanged(it) ? 'Shoot' : 'Strike'}
                           <span className="sr-only"> with {it.name}</span>
-                        </Btn>
-                        <Btn small onPress={() => onDamage(it)}>
+                        </Button>
+                        <Button variant="ghost" size="sm" onPress={() => onDamage(it)}>
                           {dice}
                           <span className="sr-only"> damage with {it.name}</span>
-                        </Btn>
+                        </Button>
                       </>
                     )}
-                    <Btn small label={`Remove ${it.name}`} onPress={() => removeWithUndo({ label: it.name, index: i, item: it, update })}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Remove ${it.name}`}
+                      onPress={() => removeWithUndo({ label: it.name, index: i, item: it, update })}
+                    >
                       ✗
-                    </Btn>
+                    </Button>
                   </div>
                 </td>
               </tr>

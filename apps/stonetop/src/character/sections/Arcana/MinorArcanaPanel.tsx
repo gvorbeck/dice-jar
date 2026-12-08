@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo, memo, type MutableRefObject } from 'react';
-import { useUndoToast } from '@dice-jar/browser';
-import { Button, Text, Tooltip } from '@/ui';
+import { useUndoToast, Button } from '@dice-jar/browser';
+import { Text, Tooltip, Icon } from '@/ui';
 import { MINOR_ARCANA } from '@/rules/arcana/minor';
 import type { MinorArcanum, ArcanaMinorEntry } from '@/model';
 import { MinorArcanaCard } from './MinorArcanaCard';
@@ -193,11 +193,17 @@ export const MinorArcanaPanel = ({ arcanaMinor, arcanaMinorRef, saveMinor }: Min
     <>
       <div className="col gap-4">
         <div className="row gap-2">
-          <Button variant="secondary" size="sm" icon="plus" onClick={handleOpenMinorModal}>
+          <Button variant="secondary" size="sm" icon={<Icon name="plus" size="small" />} onPress={handleOpenMinorModal}>
             Add Minor Arcanum
           </Button>
           <Tooltip text="Add a random minor arcanum" side="right">
-            <Button variant="secondary" size="sm" icon="dice" onClick={handleRandomMinor} aria-label="Add random minor arcanum" />
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Icon name="dice" size="small" />}
+              onPress={handleRandomMinor}
+              aria-label="Add random minor arcanum"
+            />
           </Tooltip>
         </div>
 

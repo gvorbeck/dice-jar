@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui';
+
 import { TextInput, FormField } from '@/components/ui/core/primitives';
 import { ErrorDisplay } from '@/components/ui/core/feedback';
 import { Modal } from '@/components/modals';
 import { Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui/core/layout/Tabs';
-import { useRun } from '@dice-jar/browser';
+import { useRun, Button } from '@dice-jar/browser';
 import { sendPasswordReset, signInWithEmail, signInWithGoogle, signUpWithEmail } from '@/services';
 import GoogleSignInSection from './GoogleSignInSection';
 import './SignInModal.css';
@@ -224,14 +224,14 @@ export default function SignInModal({ isOpen, onClose, onSuccess }: SignInModalP
               </FormField>
 
               <div className="auth-forgot">
-                <Button type="button" onClick={() => setActiveTab('reset')} variant="ghost" size="sm" disabled={isLoading}>
+                <Button type="button" onPress={() => setActiveTab('reset')} variant="ghost" size="sm" disabled={isLoading}>
                   Forgot Password?
                 </Button>
               </div>
 
               <ErrorDisplay error={error} />
 
-              <Button type="submit" disabled={isLoading || !signInForm.isValid}>
+              <Button variant="primary" size="md" type="submit" disabled={isLoading || !signInForm.isValid}>
                 {isLoading ? 'Signing In...' : 'Sign In'}
               </Button>
             </form>
@@ -278,7 +278,7 @@ export default function SignInModal({ isOpen, onClose, onSuccess }: SignInModalP
 
               <ErrorDisplay error={error} />
 
-              <Button type="submit" disabled={isLoading || !signUpForm.isValid}>
+              <Button variant="primary" size="md" type="submit" disabled={isLoading || !signUpForm.isValid}>
                 {isLoading ? 'Creating Account...' : 'Sign Up'}
               </Button>
             </form>
@@ -291,7 +291,7 @@ export default function SignInModal({ isOpen, onClose, onSuccess }: SignInModalP
                   <p>Password reset email sent!</p>
                   <p>Check your email for instructions to reset your password.</p>
                 </div>
-                <Button onClick={() => setActiveTab('signin')} variant="ghost">
+                <Button size="md" onPress={() => setActiveTab('signin')} variant="ghost">
                   Back to Sign In
                 </Button>
               </div>
@@ -311,11 +311,11 @@ export default function SignInModal({ isOpen, onClose, onSuccess }: SignInModalP
 
                 <ErrorDisplay error={error} />
 
-                <Button type="submit" disabled={isLoading || !resetForm.isValid}>
+                <Button variant="primary" size="md" type="submit" disabled={isLoading || !resetForm.isValid}>
                   {isLoading ? 'Sending...' : 'Send Reset Email'}
                 </Button>
 
-                <Button type="button" onClick={() => setActiveTab('signin')} variant="ghost">
+                <Button size="md" type="button" onPress={() => setActiveTab('signin')} variant="ghost">
                   Back to Sign In
                 </Button>
               </form>

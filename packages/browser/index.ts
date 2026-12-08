@@ -56,6 +56,7 @@ export { DiceJarFooter } from './DiceJarFooter';
 export { GlobalAlerts, parseAlerts, type Alert } from './GlobalAlerts';
 export { Modal } from './Modal';
 export { ErrorNote, Hint, Loading, SubList } from './states';
+export { Button, type ButtonProps } from './Button';
 export { CopyButton, copyLabel, copyNote, useCopy, type CopyState } from './copy';
 export { SkipLink, useFocusMain } from './focus';
 export { useTitle } from './useTitle';

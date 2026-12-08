@@ -1,4 +1,5 @@
-import { Button, Card, Typography, Icon } from '@/components/ui';
+import { Button } from '@dice-jar/browser';
+import { Card, Typography, Icon } from '@/components/ui';
 import { SimpleRoller } from '@/components/domain/dice';
 import { StepWrapper } from '@/components/ui/core/layout';
 import { InfoCardHeader, StatGrid } from '@/components/ui/composite';
@@ -166,11 +167,11 @@ function AbilityScoreStep({ character, onCharacterChange }: AbilityScoreStepProp
         <legend className="sr-only">Ability score generation controls</legend>
 
         <div className="roll-controls">
-          <Button onClick={rollAllAbilities} variant="primary" size="lg">
+          <Button onPress={rollAllAbilities} variant="primary" size="lg">
             Roll All Abilities
           </Button>
           {hasRolledScores && (
-            <Button onClick={flipAbilityScores} variant="secondary" size="lg">
+            <Button onPress={flipAbilityScores} variant="secondary" size="lg">
               Flip All Scores
             </Button>
           )}

@@ -1,4 +1,5 @@
-import { List, Icon, Tooltip, Text, Button } from '@/ui';
+import { Button } from '@dice-jar/browser';
+import { List, Icon, Tooltip, Text } from '@/ui';
 import { RepeaterField } from '@/ui/RepeaterField/RepeaterField';
 
 interface ImprovementItem {
@@ -61,8 +62,8 @@ export const ImprovementList = ({
         <Button
           variant="ghost"
           size="sm"
-          icon="close"
-          onClick={() => onRemoveFixed(label)}
+          icon={<Icon name="close" size="small" />}
+          onPress={() => onRemoveFixed(label)}
           aria-label={`Remove ${label}`}
           className="improvement-list-remove-fixed-btn"
         />

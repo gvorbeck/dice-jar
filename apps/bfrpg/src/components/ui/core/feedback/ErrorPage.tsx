@@ -1,5 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { Link } from 'react-router-dom';
-import { TextHeader, Typography, Button } from '@/components/ui';
+import { TextHeader, Typography } from '@/components/ui';
 import './ErrorPage.css';
 
 interface ErrorPageProps {
@@ -19,7 +20,9 @@ export function ErrorPage({ title, message, showHomeLink = true }: ErrorPageProp
         {message}
       </Typography>
       <div className="error-page__actions">
-        <Button onClick={() => window.location.reload()}>Refresh Page</Button>
+        <Button variant="primary" size="md" onPress={() => window.location.reload()}>
+          Refresh Page
+        </Button>
         {showHomeLink && <Link to="/">Return to Homepage</Link>}
       </div>
     </section>

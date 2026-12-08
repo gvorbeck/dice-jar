@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import { Card, Typography } from '@/components/ui/core/display';
-import { Button } from '@/components/ui/core/primitives';
-import { SectionHeader } from '@/components/ui';
+
+import { SectionHeader, Icon } from '@/components/ui';
 import { useDiceRoll } from '@/hooks/dice/useDiceRoll';
 import { cn } from '@dice-jar/cn';
 import './TurnUndeadSection.css';
@@ -26,7 +27,7 @@ export default function TurnUndeadSection({ className }: TurnUndeadSectionProps)
         }
         dotColor="purple"
         extra={
-          <Button size="sm" variant="secondary" onClick={handleTurnUndeadRoll} icon="dice">
+          <Button size="sm" variant="secondary" onPress={handleTurnUndeadRoll} icon={<Icon name="dice" size="sm" />}>
             Roll d20
           </Button>
         }

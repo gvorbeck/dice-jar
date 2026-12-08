@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import { useCallback } from 'react';
 import { Group } from 'react-aria-components';
-import { Button } from '@/ui';
+
 import { Icon } from '@/ui';
 import { Text } from '@/ui';
 import type { ToastEntryProps } from '@dice-jar/browser';
@@ -34,16 +35,16 @@ export const ToastEntry = ({ item, onDismiss, onPause, onResume, onAction }: Toa
         {item.message}
       </Text>
       {item.action && (
-        <Button variant="ghost" size="sm" className="toast__action" onClick={handleAction}>
+        <Button variant="ghost" size="sm" className="toast__action" onPress={handleAction}>
           {item.action.label}
         </Button>
       )}
       <Button
         variant="ghost"
         size="sm"
-        icon="close"
+        icon={<Icon name="close" size="small" />}
         className="toast__dismiss"
-        onClick={handleDismissItem}
+        onPress={handleDismissItem}
         aria-label="Dismiss notification"
       />
     </Group>

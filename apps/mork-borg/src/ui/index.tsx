@@ -1,40 +1,22 @@
-import { Button, Checkbox, Heading, Input, Label, NumberField, Radio, RadioGroup, TextArea, TextField } from 'react-aria-components';
+import {
+  Button as AriaButton,
+  Checkbox,
+  Heading,
+  Input,
+  Label,
+  NumberField,
+  Radio,
+  RadioGroup,
+  TextArea,
+  TextField,
+} from 'react-aria-components';
 import { useId, type ReactNode } from 'react';
 import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
-import { Modal } from '@dice-jar/browser';
+import { Modal, Button } from '@dice-jar/browser';
 
 // The design system's components (Button, TextField, ClassTile...) rebuilt on react-aria, styled by the classes in corpseroll.css.
 
 export type Up = (fn: (draft: Character) => void) => void;
-type Variant = 'slab' | 'signal' | 'gore' | 'ghost';
-
-/** `slab` is the one action per screen that moves the story; `signal` hurts someone; `gore` can't be undone; `ghost` is the rest. */
-export const Btn = ({
-  children,
-  onPress,
-  variant = 'ghost',
-  small,
-  disabled = false,
-  label,
-}: {
-  children: ReactNode;
-  onPress: () => void;
-  variant?: Variant;
-  small?: boolean;
-  disabled?: boolean;
-  label?: string;
-}) => (
-  <Button
-    className="btn"
-    data-variant={variant}
-    data-size={small ? 'sm' : undefined}
-    onPress={onPress}
-    isDisabled={disabled}
-    {...(label && { 'aria-label': label })}
-  >
-    {children}
-  </Button>
-);
 
 /**
  * `max` matches the character schema: a line or a text area, unless given. `wrap` is one line that wraps as it grows, so Enter adds
@@ -61,9 +43,9 @@ export const Text = ({
     <div className="field__row">
       <Label className="micro-label">{label}</Label>
       {onRandom && (
-        <Button className="field__dice" onPress={onRandom} aria-label={`Roll ${label.toLowerCase()}`}>
+        <AriaButton className="field__dice" onPress={onRandom} aria-label={`Roll ${label.toLowerCase()}`}>
           Roll
-        </Button>
+        </AriaButton>
       )}
     </div>
     {area ? <TextArea /> : wrap ? <TextArea onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} /> : <Input />}
@@ -127,13 +109,13 @@ export function Counter({
   return (
     <div className="counter" role="group" aria-label={label} aria-describedby={note ? noteId : undefined}>
       <span className="micro-label">{label}</span>
-      <Button className="step" aria-label={`Decrease ${label}`} isDisabled={value <= min} onPress={() => onChange(value - 1)}>
+      <AriaButton className="step" aria-label={`Decrease ${label}`} isDisabled={value <= min} onPress={() => onChange(value - 1)}>
         −
-      </Button>
+      </AriaButton>
       <output>{value}</output>
-      <Button className="step" aria-label={`Increase ${label}`} isDisabled={value >= max} onPress={() => onChange(value + 1)}>
+      <AriaButton className="step" aria-label={`Increase ${label}`} isDisabled={value >= max} onPress={() => onChange(value + 1)}>
         +
-      </Button>
+      </AriaButton>
       {note && (
         <span className="counter__note" id={noteId}>
           {note}
@@ -226,7 +208,7 @@ export const ConfirmDialog = ({
     </Heading>
     <p>{children}</p>
     <div className="row">
-      <Btn
+      <Button
         variant="gore"
         onPress={() => {
           onClose();
@@ -234,8 +216,10 @@ export const ConfirmDialog = ({
         }}
       >
         {confirm}
-      </Btn>
-      <Btn onPress={onClose}>Cancel</Btn>
+      </Button>
+      <Button variant="ghost" onPress={onClose}>
+        Cancel
+      </Button>
     </div>
   </Modal>
 );

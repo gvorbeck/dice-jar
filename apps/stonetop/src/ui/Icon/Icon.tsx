@@ -164,7 +164,7 @@ const icons = {
 };
 
 export type IconName = keyof typeof icons;
-export type IconSize = 'small' | 'medium' | 'large';
+type IconSize = 'small' | 'medium' | 'large';
 
 const sizeMap: Record<IconSize, number> = {
   small: 16,

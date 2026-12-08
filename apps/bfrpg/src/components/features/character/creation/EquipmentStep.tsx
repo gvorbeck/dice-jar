@@ -1,7 +1,8 @@
+import { Button } from '@dice-jar/browser';
 import { useMemo, memo, useEffect, useState } from 'react';
 import { StepWrapper, Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui/core/layout';
 import { SimpleRoller } from '@/components/domain/dice';
-import { Button, Icon } from '@/components/ui';
+import { Icon } from '@/components/ui';
 import { Card, Typography, Badge } from '@/components/ui/core/display';
 import { InfoCardHeader, StatGrid } from '@/components/ui/composite';
 import { ErrorDisplay } from '@/components/ui/core/feedback';
@@ -169,7 +170,7 @@ function EquipmentStep({ character, onCharacterChange }: EquipmentStepProps) {
                           )}
                         </div>
                       </div>
-                      <Button variant="destructive" size="sm" onClick={() => handleEquipmentRemove(item.name)}>
+                      <Button variant="destructive" size="sm" onPress={() => handleEquipmentRemove(item.name)}>
                         Remove
                       </Button>
                     </div>
@@ -244,7 +245,7 @@ function EquipmentStep({ character, onCharacterChange }: EquipmentStepProps) {
                           </div>
                         </div>
                       </div>
-                      <Button variant="ghost" size="sm" onClick={handleRemovePack} icon="plus" iconSize="sm">
+                      <Button variant="ghost" size="sm" onPress={handleRemovePack} icon={<Icon name="plus" size="sm" />}>
                         Add Another Pack
                       </Button>
                     </div>

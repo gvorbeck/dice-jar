@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { useLatest, useUndoToast } from '@dice-jar/browser';
+import { useLatest, useUndoToast, Button } from '@dice-jar/browser';
 import { FileUpload } from '@/components/ui/core/primitives';
-import { Button, Icon, Image } from '@/components/ui';
+import { Icon, Image } from '@/components/ui';
 import { Card, Typography } from '@/components/ui/core/display';
 import type { Character } from '@/types';
 import { FILE_UPLOAD } from '@/constants';
@@ -137,7 +137,7 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
               <div className="avatar-current__name">
                 {isCustomAvatar ? 'Custom Upload' : getAvatarDisplayName(character.avatar.split('/').pop() || '')}
               </div>
-              <Button variant="destructive" size="sm" onClick={handleClearAvatar}>
+              <Button variant="destructive" size="sm" onPress={handleClearAvatar}>
                 Remove Avatar
               </Button>
             </div>
@@ -158,9 +158,10 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
 
             return (
               <Button
+                size="md"
                 key={avatar}
                 variant="ghost"
-                onClick={() => handleStockAvatarSelect(avatar)}
+                onPress={() => handleStockAvatarSelect(avatar)}
                 aria-label={`Select ${getAvatarDisplayName(avatar)} avatar`}
                 className="avatar-pick"
                 data-selected={isSelected || undefined}

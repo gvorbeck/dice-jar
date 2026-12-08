@@ -1,6 +1,8 @@
+import { Button } from '@dice-jar/browser';
+import { Icon } from '@/components/ui';
 import { Table } from '@/components/ui/composite';
 import { Typography, Badge, Image } from '@/components/ui/core/display';
-import { NumberInput, Button } from '@/components/ui/core/primitives';
+import { NumberInput } from '@/components/ui/core/primitives';
 import type { TableColumn } from '@/components/ui/composite';
 import type { CombatantWithInitiative } from '@/types';
 import './Combat.css';
@@ -136,14 +138,13 @@ function createDeleteColumn(
 
       return (
         <Button
-          onClick={() => {
+          onPress={() => {
             onDeleteCombatant(c, index);
           }}
           variant="destructive"
           size="sm"
           className="initiative-delete"
-          icon="trash"
-          iconSize="sm"
+          icon={<Icon name="trash" size="sm" />}
           aria-label={`Remove ${c.name} from combat`}
         />
       );
@@ -218,7 +219,7 @@ export default function InitiativeTable({
       {hasUnrolledMonsters && onRollInitiativeForMonsters && (
         <div className="initiative-roll">
           <Button
-            onClick={() => {
+            onPress={() => {
               onRollInitiativeForMonsters();
             }}
             variant="secondary"

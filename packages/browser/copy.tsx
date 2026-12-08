@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Button, type ButtonProps } from './Button';
 
 export type CopyState = 'idle' | 'ok' | 'fail';
 
@@ -29,19 +30,19 @@ export const copyLabel = (s: CopyState, idle: string, ok = 'Link copied ✓') =>
 /** For a `role="status"` sr-only span beside the button, since a changed button label isn't announced. */
 export const copyNote = (s: CopyState) => (s === 'ok' ? 'Copied' : s === 'fail' ? 'Copy failed: select and copy it by hand' : '');
 
-/** Copies `text()` (read at click time) and says so, on the button and to screen readers. `ok`: the label after a copy. Other props (the app's button class) go to the button. */
+/** Copies `text()` (read at click time) and says so, on the button and to screen readers. `ok`: the label after a copy. Other props (`variant`, `size`…) go to the `Button`. */
 export function CopyButton({
   text,
   label,
   ok,
   ...rest
-}: { text: () => string; label: string; ok?: string } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'onClick'>) {
+}: { text: () => string; label: string; ok?: string } & Omit<ButtonProps, 'children' | 'onPress'>) {
   const [copied, copy] = useCopy();
   return (
     <>
-      <button {...rest} onClick={() => copy(text())}>
+      <Button {...rest} onPress={() => copy(text())}>
         {copyLabel(copied, label, ok)}
-      </button>
+      </Button>
       <span className="sr-only" role="status">
         {copyNote(copied)}
       </span>

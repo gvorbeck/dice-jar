@@ -1,9 +1,10 @@
+import { Button } from '@dice-jar/browser';
 import type { ReactNode } from 'react';
 import { useStepAnnouncements } from '@/hooks';
 import { useValidationAnnouncements } from '@/hooks';
 import { memo, useEffect, useCallback } from 'react';
 import { Typography, Card } from '@/components/ui/core/display';
-import { Button, Icon } from '@/components/ui';
+import { Icon } from '@/components/ui/core/display/Icon';
 import { TextHeader } from './TextHeader';
 import List, { StepListItem } from './List';
 import './Stepper.css';
@@ -180,27 +181,25 @@ function Stepper({
         {/* Step Controls */}
         <nav role="navigation" aria-label="Step controls" className="stepper__controls">
           <Button
-            onClick={() => handleStepChange('previous')}
+            onPress={() => handleStepChange('previous')}
             disabled={prevDisabled || safeCurrentStep === 0}
             variant="ghost"
             size="lg"
             className="stepper__prev"
-            icon="chevron-left"
-            iconSize="md"
+            icon={<Icon name="chevron-left" size="md" />}
             aria-label={`Go to previous step: ${safeCurrentStep > 0 ? stepItems[safeCurrentStep - 1]?.title || 'Previous step' : ''}`}
           >
             Previous
           </Button>
 
           <Button
-            onClick={() => handleStepChange('next')}
+            onPress={() => handleStepChange('next')}
             disabled={nextDisabled || (safeCurrentStep === stepItems.length - 1 && !onNext)}
             variant="primary"
             size="lg"
             className="stepper__next"
             {...(safeCurrentStep < stepItems.length - 1 && {
-              icon: 'chevron-right',
-              iconSize: 'md',
+              icon: <Icon name="chevron-right" size="md" />,
             })}
             aria-label={`Go to next step: ${
               safeCurrentStep < stepItems.length - 1 ? stepItems[safeCurrentStep + 1]?.title || 'Next step' : 'Complete'

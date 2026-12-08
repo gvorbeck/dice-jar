@@ -1,6 +1,6 @@
-import { ErrorBoundary as Boundary } from '@dice-jar/browser';
+import { ErrorBoundary as Boundary, Button } from '@dice-jar/browser';
 import type { ReactNode } from 'react';
-import { Button } from '@/ui';
+
 import { Heading } from '@/ui';
 import { Text } from '@/ui';
 
@@ -25,7 +25,7 @@ export const ErrorBoundary = ({ children, resetKey }: Props) => (
             Something went wrong.
           </Heading>
           <Text color="muted">Refresh the page to try again.</Text>
-          <Button size="lg" onClick={() => window.location.reload()}>
+          <Button variant="primary" size="lg" onPress={() => window.location.reload()}>
             Refresh
           </Button>
         </div>

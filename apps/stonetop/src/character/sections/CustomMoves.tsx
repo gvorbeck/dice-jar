@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useCharacterField } from '@/lib/useCharacterField';
-import { Button, Collapse, Heading, Input, Stack, Text } from '@/ui';
-import { Modal } from '@dice-jar/browser';
+import { Collapse, Heading, Input, Stack, Text, Icon } from '@/ui';
+import { Modal, Button } from '@dice-jar/browser';
 import { generateId } from '@/lib/id';
 import { Move } from '../Move';
 import type { CharacterData } from '@/model';
@@ -65,9 +65,9 @@ export const CustomMoves = ({ data, onSave }: CustomMovesProps) => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  icon="trash"
+                  icon={<Icon name="trash" size="small" />}
                   aria-label={`Remove ${m.name}`}
-                  onClick={() => setPendingRemove({ id: m.id, name: m.name })}
+                  onPress={() => setPendingRemove({ id: m.id, name: m.name })}
                 />
               }
             />
@@ -80,7 +80,7 @@ export const CustomMoves = ({ data, onSave }: CustomMovesProps) => {
         <Stack gap={3}>
           <Input label="Move name" value={name} onChange={(e) => setName(e.target.value)} />
           <Input label="Move text" note="Bold and italic only" multiline rows={4} value={text} onChange={(e) => setText(e.target.value)} />
-          <Button type="submit" disabled={!canAdd}>
+          <Button variant="primary" size="md" type="submit" disabled={!canAdd}>
             Add move
           </Button>
         </Stack>
@@ -92,10 +92,10 @@ export const CustomMoves = ({ data, onSave }: CustomMovesProps) => {
           </Heading>
           <Text color="muted">This deletes the move from your sheet.</Text>
           <Stack gap={2}>
-            <Button variant="danger" onClick={handleConfirmRemove}>
+            <Button size="md" variant="danger" onPress={handleConfirmRemove}>
               Remove move
             </Button>
-            <Button variant="secondary" onClick={handleCancelRemove}>
+            <Button size="md" variant="secondary" onPress={handleCancelRemove}>
               Cancel
             </Button>
           </Stack>

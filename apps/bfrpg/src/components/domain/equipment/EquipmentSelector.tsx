@@ -1,7 +1,7 @@
 import { useCallback, useMemo, memo } from 'react';
-import { useLoad } from '@dice-jar/browser';
+import { useLoad, Button } from '@dice-jar/browser';
 import { Accordion, Card, InfoCardHeader, Typography } from '@/components/ui';
-import { Button } from '@/components/ui';
+
 import { Icon, type IconName } from '@/components/ui/core/display/Icon';
 import { LoadingState } from '@/components/ui/core/feedback';
 import type { Character, Equipment } from '@/types';
@@ -95,7 +95,7 @@ function EquipmentSelector({ character, onEquipmentAdd }: EquipmentSelectorProps
                 {equipment.AC && <IconText icon="shield">AC {equipment.AC}</IconText>}
               </div>
             </div>
-            <Button onClick={() => onEquipmentAdd(equipment)} disabled={!canAdd} variant={canAdd ? 'primary' : 'secondary'} size="sm">
+            <Button onPress={() => onEquipmentAdd(equipment)} disabled={!canAdd} variant={canAdd ? 'primary' : 'secondary'} size="sm">
               {createButtonText(canAfford, !canUse ? restriction.reason : undefined)}
             </Button>
           </div>

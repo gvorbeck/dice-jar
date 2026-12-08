@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import { useId, useEffect, useRef } from 'react';
 import { Card, Typography, Badge } from '@/components/ui/core/display';
-import { Button, Select } from '@/components/ui/core/primitives';
+import { Select } from '@/components/ui/core/primitives';
 import { Modal } from '@/components/modals';
 import { Icon } from '@/components/ui';
 import type { Cantrip } from '@/types';
@@ -111,12 +112,13 @@ export default function CantripModal({
         )}
 
         <div className="modal__buttons" role="group" aria-label="Modal actions">
-          <Button variant="ghost" onClick={handleClose}>
+          <Button size="md" variant="ghost" onPress={handleClose}>
             Cancel
           </Button>
           <Button
+            size="md"
             variant="primary"
-            onClick={handleAdd}
+            onPress={handleAdd}
             disabled={!selectedCantripName}
             aria-describedby={selectedCantripName ? undefined : 'add-button-help'}
           >

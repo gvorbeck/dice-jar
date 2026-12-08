@@ -1,5 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { Link } from 'react-router-dom';
-import { Typography, Button } from '@/components/ui';
+import { Typography } from '@/components/ui';
 import { Icon } from '@/components/ui/core/display';
 import type { IconName } from '@/components/ui/core/display';
 import { SkeletonCard, LoadingState } from '@/components/ui/core/feedback';
@@ -62,7 +63,7 @@ export function ItemGrid<T extends { id: string }>({ items, loading, error, empt
         <Typography variant="body">
           Error loading {header.title.toLowerCase()}: {String(error)}
         </Typography>
-        <Button variant="secondary" size="sm" onClick={onRetry || (() => window.location.reload())}>
+        <Button variant="secondary" size="sm" onPress={onRetry || (() => window.location.reload())}>
           Try Again
         </Button>
       </div>
@@ -85,7 +86,7 @@ export function ItemGrid<T extends { id: string }>({ items, loading, error, empt
         </div>
         {emptyState.action && (
           <Link to={emptyState.action.href}>
-            <Button variant="primary" size="lg" icon="plus" iconSize="sm">
+            <Button variant="primary" size="lg" icon={<Icon name="plus" size="sm" />}>
               {emptyState.action.label}
             </Button>
           </Link>

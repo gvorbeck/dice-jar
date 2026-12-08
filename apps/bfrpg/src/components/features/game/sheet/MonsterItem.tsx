@@ -1,6 +1,8 @@
+import { Button } from '@dice-jar/browser';
+import { Icon } from '@/components/ui';
 import { memo, useCallback } from 'react';
 import { Card, Typography } from '@/components/ui/core/display';
-import { Button } from '@/components/ui/core/primitives';
+
 import { MarkdownText, TextHeader } from '@/components/ui/composite';
 import { MonsterStatsDisplay } from './MonsterStatsDisplay';
 import type { Monster } from '@/types';
@@ -57,11 +59,10 @@ export const MonsterItem = memo(({ monster, onAddToCombat }: MonsterItemProps) =
               {onAddToCombat && (
                 <div className="monster__add">
                   <Button
-                    onClick={() => handleAddToCombat(index)}
+                    onPress={() => handleAddToCombat(index)}
                     variant="secondary"
                     size="sm"
-                    icon="plus"
-                    iconSize="sm"
+                    icon={<Icon name="plus" size="sm" />}
                     aria-label={`Add ${variantName ? `${monster.name} (${variantName})` : monster.name} to Combat Tracker`}
                   >
                     Add to Combat
@@ -109,11 +110,10 @@ export const MonsterItem = memo(({ monster, onAddToCombat }: MonsterItemProps) =
           {onAddToCombat && (
             <div className="monster__add">
               <Button
-                onClick={() => handleAddToCombat(0)}
+                onPress={() => handleAddToCombat(0)}
                 variant="secondary"
                 size="sm"
-                icon="plus"
-                iconSize="sm"
+                icon={<Icon name="plus" size="sm" />}
                 aria-label={`Add ${monster.name} to Combat Tracker`}
               >
                 Add to Combat

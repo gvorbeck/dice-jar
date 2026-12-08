@@ -1,14 +1,14 @@
 import { useRef, useCallback, useMemo, useInsertionEffect, useState, lazy } from 'react';
 import { useHashTabs } from '@/lib/useHashTabs';
 import { useParams, Link } from 'react-router-dom';
-import { useTitle } from '@dice-jar/browser';
+import { useTitle, Button } from '@dice-jar/browser';
 import { useSectionLayout } from '@/lib/useSectionLayout';
 import { SITE_TITLE } from '@/lib/siteTitle';
 import { useGame } from '@/lib/useGame';
 import { useNotesActions } from '@/lib/useNotesActions';
 import { SharedNotes, type NotesActions } from '@/playbook/SharedNotes/SharedNotes';
 import { PLAYBOOKS, getPlaybook } from '@/lib/constants';
-import { Heading, Button, ScrollToTop, Tabs, tabBadgeClass, Icon, Text, ArrangeContext } from '@/ui';
+import { Heading, ScrollToTop, Tabs, tabBadgeClass, Icon, Text, ArrangeContext } from '@/ui';
 import { AddInsertModal } from './modals/AddInsertModal';
 import { RemoveInsertModal } from './modals/RemoveInsertModal';
 import { GameGuard } from '@/ui/GameGuard/GameGuard';
@@ -312,12 +312,12 @@ const CharacterSheet = ({
         )}
         <div className="character-playbook-arrange">
           {canArrange && arranging && (
-            <Button variant="ghost" size="sm" onClick={resetLayout}>
+            <Button variant="ghost" size="sm" onPress={resetLayout}>
               Reset layout
             </Button>
           )}
           {canArrange && (
-            <Button variant="secondary" size="sm" onClick={() => setArranging((a) => !a)}>
+            <Button variant="secondary" size="sm" onPress={() => setArranging((a) => !a)}>
               {arranging ? 'Done arranging' : 'Arrange sections'}
             </Button>
           )}
@@ -396,9 +396,9 @@ const CharacterPlaybookContent = ({
           <Heading as="h2" size="md">
             Playbook not found
           </Heading>
-          <Button as={Link} to={`/game/${id}`} variant="secondary">
+          <Link to={`/game/${id}`} className="btn" data-variant="secondary" data-size="md">
             Back to Game
-          </Button>
+          </Link>
         </div>
       </PageLayout>
     );
@@ -411,9 +411,9 @@ const CharacterPlaybookContent = ({
           <Heading as="h2" size="md">
             Character not found
           </Heading>
-          <Button as={Link} to={`/game/${id}`} variant="secondary">
+          <Link to={`/game/${id}`} className="btn" data-variant="secondary" data-size="md">
             Back to Game
-          </Button>
+          </Link>
         </div>
       </PageLayout>
     );

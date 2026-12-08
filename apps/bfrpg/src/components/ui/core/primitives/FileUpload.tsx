@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
 import React, { useRef, useState, useId } from 'react';
-import Button from './Button';
+
 import { Icon } from '@/components/ui';
 import './FileUpload.css';
 
@@ -164,7 +165,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
                 type="button"
                 variant="secondary"
                 size="sm"
-                onClick={handleButtonClick}
+                onPress={handleButtonClick}
                 disabled={disabled}
                 aria-label={`Change selected file: ${selectedFileName}`}
                 aria-describedby={describedByIds}
@@ -175,7 +176,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
                 type="button"
                 variant="destructive"
                 size="sm"
-                onClick={() => {
+                onPress={() => {
                   handleClear();
                 }}
                 disabled={disabled}
@@ -194,12 +195,11 @@ const FileUpload: React.FC<FileUploadProps> = ({
                 type="button"
                 variant="secondary"
                 size="md"
-                onClick={handleButtonClick}
+                onPress={handleButtonClick}
                 disabled={disabled}
                 aria-label="Click to select a file or drag and drop"
                 aria-describedby={describedByIds}
-                icon="upload"
-                iconSize="sm"
+                icon={<Icon name="upload" size="sm" />}
               >
                 {dragOver ? 'Drop your file here' : 'Click to select a file'}
               </Button>

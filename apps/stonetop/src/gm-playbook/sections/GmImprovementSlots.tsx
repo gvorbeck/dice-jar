@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { useUndoToast } from '@dice-jar/browser';
-import { Button, Heading, Text, Checkbox, Input, Radio, RadioGroup } from '@/ui';
+import { useUndoToast, Button } from '@dice-jar/browser';
+import { Heading, Text, Checkbox, Input, Radio, RadioGroup, Icon } from '@/ui';
 import { useOptimisticField } from '@/lib/useOptimisticField';
 import { changedById } from '@/lib/gameMutations';
 import type { SteadingData, GmImprovement } from '@/model';
@@ -62,7 +62,13 @@ const GmImprovementCard = ({
           onChange={handleTitleChange}
           onBlur={onBlur}
         />
-        <Button variant="ghost" size="sm" icon="close" aria-label="Remove improvement" onClick={handleRemove} />
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<Icon name="close" size="small" />}
+          aria-label="Remove improvement"
+          onPress={handleRemove}
+        />
       </div>
       <Input
         multiline
@@ -264,7 +270,7 @@ export const GmImprovementSlots = ({ gmImprovements, onSave }: GmImprovementSlot
           ))}
         </div>
       )}
-      <Button variant="ghost" size="sm" icon="plus" onClick={handleAdd}>
+      <Button variant="ghost" size="sm" icon={<Icon name="plus" size="small" />} onPress={handleAdd}>
         Add improvement
       </Button>
     </div>

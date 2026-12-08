@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Link } from 'react-router-dom';
 import { importJson, nameOf, type Character } from './model/character';
-import { store, ErrorNote } from '@dice-jar/browser';
+import { store, ErrorNote, Button } from '@dice-jar/browser';
 import { gameUrl } from './lib/paths';
 import { useJsonPicker } from './ui/bits';
 import { blocking, clamp, plural, type validate } from './rules';
 import { okWarn } from './rules/outcome';
-import { Btn, ConfirmDialog, Win, type Up } from './ui';
+import { ConfirmDialog, Win, type Up } from './ui';
 import { Page } from './pages/Page';
 import { StatsStep } from './steps/StatsStep';
 import { ProfessionStep } from './steps/ProfessionStep';
@@ -157,18 +157,18 @@ export function Editor({ agentId, c, issues, setC, gameId, failed, onLive }: Edi
             </ul>
           )}
           <div className="row noprint mt-l">
-            <Btn disabled={step === 0} onPress={() => setStep(step - 1)}>
+            <Button disabled={step === 0} onPress={() => setStep(step - 1)}>
               &lt; Back
-            </Btn>
+            </Button>
             {/* The last step leads on to play instead of ending on a dead Next. */}
             {cur.id === 'review' ? (
-              <Btn className="btn--primary" disabled={open > 0} onPress={onLive}>
+              <Button className="btn--primary" disabled={open > 0} onPress={onLive}>
                 Live sheet &gt;
-              </Btn>
+              </Button>
             ) : (
-              <Btn className="btn--primary" onPress={() => setStep(step + 1)}>
+              <Button className="btn--primary" onPress={() => setStep(step + 1)}>
                 Next &gt;
-              </Btn>
+              </Button>
             )}
           </div>
         </Win>

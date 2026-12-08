@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import Modal from '@/components/modals/base/Modal';
-import { FileUpload, Button, Accordion } from '@/components/ui';
+import { FileUpload, Accordion, Icon } from '@/components/ui';
 import { Callout } from '@/components/ui/core/feedback';
 import { useCharacterMutations } from '@/hooks/mutations/useEnhancedMutations';
-import { useRun, useToast } from '@dice-jar/browser';
+import { useRun, useToast, Button } from '@dice-jar/browser';
 import { getErrorMessage } from '@/utils';
 import { processCharacterData } from '@/services/characterMigration';
 import { characterSchema, problemWith } from '@/services/documentSchemas';
@@ -134,18 +134,17 @@ export default function ImportCharacterModal({ isOpen, onClose, userId }: Import
 
         {/* Action Buttons */}
         <div className="modal__actions">
-          <Button variant="secondary" size="md" onClick={handleClose} disabled={importing}>
+          <Button variant="secondary" size="md" onPress={handleClose} disabled={importing}>
             Cancel
           </Button>
           <Button
             variant="primary"
             size="md"
-            onClick={handleImport}
+            onPress={handleImport}
             disabled={!selectedFile || importing}
             loading={importing}
             loadingText="Importing..."
-            icon="upload"
-            iconSize="sm"
+            icon={<Icon name="upload" size="sm" />}
           >
             Import Character
           </Button>

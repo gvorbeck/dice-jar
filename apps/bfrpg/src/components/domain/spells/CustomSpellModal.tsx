@@ -1,7 +1,8 @@
+import { Button } from '@dice-jar/browser';
 import { useCallback, useState } from 'react';
 import { Modal } from '@/components/modals';
 import { CheckboxGroup, FieldError, Label } from 'react-aria-components';
-import { Button, Checkbox, Select, TextInput, TextArea, FormField } from '@/components/ui/core/primitives';
+import { Checkbox, Select, TextInput, TextArea, FormField } from '@/components/ui/core/primitives';
 import { Typography } from '@/components/ui/core/display';
 import type { Spell } from '@/types';
 import './CustomSpellModal.css';
@@ -196,10 +197,10 @@ export default function CustomSpellModal({ isOpen, onClose, onSpellAdd }: Custom
 
       {/* Modal Actions */}
       <div className="custom-actions">
-        <Button onClick={handleCancel} variant="secondary" size="md">
+        <Button onPress={handleCancel} variant="secondary" size="md">
           Cancel
         </Button>
-        <Button onClick={handleSubmit} variant="primary" size="md" disabled={!isValid}>
+        <Button onPress={handleSubmit} variant="primary" size="md" disabled={!isValid}>
           Create Spell
         </Button>
       </div>

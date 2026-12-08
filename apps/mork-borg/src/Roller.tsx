@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { rollNotation } from '@dice-jar/dice';
 import { MAX_TOTAL, type Character } from '@/model/character';
 import { ABILITIES, ABILITY_NAMES, DEFAULT_DR, DRS, KIND_ABILITY, KIND_NAMES, signed, testDr, type Ability, type RollKind } from '@/rules';
-import { Btn, Select } from '@/ui';
-import { ErrorNote } from '@dice-jar/browser';
+import { Select } from '@/ui';
+import { ErrorNote, Button } from '@dice-jar/browser';
 
 export type OnRoll = (label: string, detail: string, total: number) => void;
 
@@ -58,9 +58,9 @@ export function Roller({
             </option>
           ))}
         </Select>
-        <Btn variant={kind === 'test' ? 'slab' : 'signal'} onPress={() => onTest(kind, ability, base)}>
+        <Button variant={kind === 'test' ? 'slab' : 'signal'} onPress={() => onTest(kind, ability, base)}>
           Roll d20
-        </Btn>
+        </Button>
       </div>
       <p className="small">
         <b>DR{dr}</b>

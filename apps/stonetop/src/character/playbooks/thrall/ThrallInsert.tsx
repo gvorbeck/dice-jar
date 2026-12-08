@@ -1,5 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { useCallback } from 'react';
-import { Button, Input, Text } from '@/ui';
+import { Input, Text, Icon } from '@/ui';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { Move } from '../../Move';
 import { OptionSelect } from '../../sections/OptionSelect';
@@ -51,10 +52,10 @@ const MarkEntry = ({ mark, gained, crossedOff, onGainedChange, onCrossedOffChang
           <Button
             variant="ghost"
             size="sm"
-            icon="close"
+            icon={<Icon name="close" size="small" />}
             className="thrall-insert-cross-off-btn"
             data-active={crossedOff || undefined}
-            onClick={handleCrossOff}
+            onPress={handleCrossOff}
             aria-pressed={crossedOff}
             aria-label={crossedOff ? `Restore mark: ${mark.name}` : `Cross off mark (can never gain): ${mark.name}`}
           />

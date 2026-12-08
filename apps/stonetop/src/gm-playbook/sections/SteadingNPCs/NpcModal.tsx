@@ -1,8 +1,8 @@
 import { useState, useCallback, useId } from 'react';
-import { Heading, Button, Input, Fieldset } from '@/ui';
-import { Modal } from '@dice-jar/browser';
+import { Heading, Input, Fieldset } from '@/ui';
+import { Modal, Button } from '@dice-jar/browser';
 import { TagInput } from '@/ui/TagInput/TagInput';
-import type { DropdownGroup } from '@/ui';
+import { Icon, type DropdownGroup } from '@/ui';
 import { randomNpcName } from '@/lib/npcNames';
 import type { NpcRelationship } from '@/model';
 import { NPC_TRAITS, EMPTY_FORM } from './npcData';
@@ -74,8 +74,8 @@ export const NpcModal = ({ open, onClose, onSave, initial = EMPTY_FORM, title, r
             variant="ghost"
             size="sm"
             type="button"
-            icon="dice"
-            onClick={handleRandomName}
+            icon={<Icon name="dice" size="small" />}
+            onPress={handleRandomName}
             aria-label="Random name"
             className="npc-modal-dice-btn"
           />
@@ -94,7 +94,7 @@ export const NpcModal = ({ open, onClose, onSave, initial = EMPTY_FORM, title, r
         </Fieldset>
         <Input multiline label="Notes" value={form.notes} onChange={handleNotesChange} rows={3} placeholder="Other notes about this NPC" />
         <div className="npc-modal-form__actions">
-          <Button variant="ghost" size="md" type="button" onClick={onClose}>
+          <Button variant="ghost" size="md" type="button" onPress={onClose}>
             Cancel
           </Button>
           <Button variant="primary" size="md" type="submit" disabled={!form.name.trim()}>

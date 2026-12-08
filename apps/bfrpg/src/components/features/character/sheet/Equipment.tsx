@@ -1,9 +1,10 @@
+import { Button } from '@dice-jar/browser';
 import { useState, useCallback, useMemo } from 'react';
 import { useModal } from '@/hooks';
 import { useEquipmentManager } from '@/hooks';
 import { SectionWrapper } from '@/components/ui/core/layout';
 import { Card, Badge, Typography } from '@/components/ui/core/display';
-import { Button, Switch, TextInput, TextArea, Select, NumberInput, FormField } from '@/components/ui/core/primitives';
+import { Switch, TextInput, TextArea, Select, NumberInput, FormField } from '@/components/ui/core/primitives';
 import { Modal } from '@/components/modals';
 import { Accordion } from '@/components/ui/core/layout';
 import EquipmentSelector from '@/components/domain/equipment/EquipmentSelector';
@@ -249,7 +250,7 @@ export default function Equipment({
 
               {/* Edit button */}
               <Button
-                onClick={() => handleEquipmentEdit(item.originalIndex)}
+                onPress={() => handleEquipmentEdit(item.originalIndex)}
                 variant="secondary"
                 size="sm"
                 aria-label={`Edit ${item.name}`}
@@ -259,7 +260,7 @@ export default function Equipment({
 
               {/* Remove button */}
               <Button
-                onClick={() => handleEquipmentRemove(item.originalIndex)}
+                onPress={() => handleEquipmentRemove(item.originalIndex)}
                 variant="destructive"
                 size="sm"
                 aria-label={`Remove ${item.name}`}
@@ -291,7 +292,7 @@ export default function Equipment({
           {editable && (
             <div className="section-tools">
               <Button
-                onClick={toggleSelector}
+                onPress={toggleSelector}
                 variant="secondary"
                 size="sm"
                 aria-expanded={showSelector}
@@ -299,7 +300,7 @@ export default function Equipment({
               >
                 {showSelector ? 'Hide Shop' : 'Add Equipment'}
               </Button>
-              <Button onClick={openCustomModal} variant="primary" size="sm" aria-label="Create custom equipment">
+              <Button onPress={openCustomModal} variant="primary" size="sm" aria-label="Create custom equipment">
                 Create Custom
               </Button>
             </div>
@@ -407,10 +408,10 @@ export default function Equipment({
 
               {/* Modal actions */}
               <div className="form-actions">
-                <Button onClick={handleEditCancel} variant="secondary" size="md">
+                <Button onPress={handleEditCancel} variant="secondary" size="md">
                   Cancel
                 </Button>
-                <Button onClick={handleEditSave} variant="primary" size="md">
+                <Button onPress={handleEditSave} variant="primary" size="md">
                   Save Changes
                 </Button>
               </div>

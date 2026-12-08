@@ -1,5 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { useCallback, useId } from 'react';
-import { Heading, Text, Checkbox, Button, Radio } from '@/ui';
+import { Heading, Text, Checkbox, Radio, Icon } from '@/ui';
 import { useOptimisticField } from '@/lib/useOptimisticField';
 import type { SteadingData, SteadingSize } from '@/model';
 
@@ -33,8 +34,8 @@ const StatStepper = ({ label, description, value, min = -1, max = 3, onChange }:
           <Button
             variant="ghost"
             size="sm"
-            icon="minus"
-            onClick={handleDecrement}
+            icon={<Icon name="minus" size="small" />}
+            onPress={handleDecrement}
             disabled={value <= min}
             aria-label={`Decrease ${label}`}
           />
@@ -44,8 +45,8 @@ const StatStepper = ({ label, description, value, min = -1, max = 3, onChange }:
           <Button
             variant="ghost"
             size="sm"
-            icon="plus"
-            onClick={handleIncrement}
+            icon={<Icon name="plus" size="small" />}
+            onPress={handleIncrement}
             disabled={value >= max}
             aria-label={`Increase ${label}`}
           />
@@ -188,13 +189,19 @@ export const SteadingStats = ({ steading, onSave }: SteadingStatsProps) => {
             <Button
               variant="ghost"
               size="sm"
-              icon="minus"
-              onClick={handleDecrementSurplus}
+              icon={<Icon name="minus" size="small" />}
+              onPress={handleDecrementSurplus}
               disabled={stats.surplus <= 0}
               aria-label="Decrease Surplus"
             />
             <span className="steading-stats-stat__value">{stats.surplus}</span>
-            <Button variant="ghost" size="sm" icon="plus" onClick={handleIncrementSurplus} aria-label="Increase Surplus" />
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Icon name="plus" size="small" />}
+              onPress={handleIncrementSurplus}
+              aria-label="Increase Surplus"
+            />
           </div>
         </div>
         <Text as="span" size="xs" color="muted" leading="normal">

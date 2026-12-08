@@ -1,10 +1,10 @@
+import { Button, type ButtonProps } from '@dice-jar/browser';
 import { forwardRef } from 'react';
 import { cn } from '@dice-jar/cn';
 import { StatusDot } from '@/components/ui/composite';
 import './RollableButton.css';
-import Button, { type ButtonProps } from '@/components/ui/core/primitives/Button';
 
-interface RollableButtonProps extends Omit<ButtonProps, 'children'> {
+interface RollableButtonProps extends Omit<ButtonProps, 'children' | 'value'> {
   label: string;
   value: string | number;
   tooltip: string;

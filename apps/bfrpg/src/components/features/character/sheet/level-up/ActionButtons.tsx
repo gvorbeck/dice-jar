@@ -1,4 +1,5 @@
-import { Button } from '@/components/ui';
+import { Button } from '@dice-jar/browser';
+
 import './LevelUp.css';
 
 interface ActionButtonsProps {
@@ -12,12 +13,13 @@ interface ActionButtonsProps {
 export default function ActionButtons({ canLevelUp, hasRequiredXP, isProcessing, onClose, onLevelUp }: ActionButtonsProps) {
   return (
     <div className="levelup-actions">
-      <Button variant="secondary" onClick={onClose} disabled={isProcessing}>
+      <Button size="md" variant="secondary" onPress={onClose} disabled={isProcessing}>
         Cancel
       </Button>
       <Button
+        size="md"
         variant="primary"
-        onClick={onLevelUp}
+        onPress={onLevelUp}
         disabled={!canLevelUp || isProcessing}
         loading={isProcessing}
         loadingText="Leveling up..."

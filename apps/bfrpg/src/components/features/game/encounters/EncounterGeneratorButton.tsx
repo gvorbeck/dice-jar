@@ -1,4 +1,6 @@
-import { Button } from '@/components/ui/core/primitives';
+import { Button } from '@dice-jar/browser';
+import { Icon } from '@/components/ui';
+
 import { LoadingState } from '@/components/ui/core/feedback';
 import type { EncounterType } from '@/types';
 import '../GameButtons.css';
@@ -19,11 +21,10 @@ export default function EncounterGeneratorButton({ encounterType, isGenerating, 
         <Button
           variant="primary"
           size="lg"
-          onClick={onGenerate}
+          onPress={onGenerate}
           disabled={isGenerating || !hasTable}
           className="generate-button"
-          icon="dice"
-          iconSize="md"
+          icon={<Icon name="dice" size="md" />}
           data-busy={isGenerating || undefined}
           aria-label={`Generate random ${encounterType} encounter${hasTable ? '' : ' (no encounters available)'}`}
           title={`Generate random ${encounterType} encounter`}

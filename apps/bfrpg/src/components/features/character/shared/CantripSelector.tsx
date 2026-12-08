@@ -1,9 +1,10 @@
+import { Icon } from '@/components/ui';
 import { useState, useMemo, useCallback, memo, forwardRef } from 'react';
 import { cn } from '@dice-jar/cn';
-import { useLatest, useUndoableRemove } from '@dice-jar/browser';
+import { useLatest, useUndoableRemove, Button } from '@dice-jar/browser';
 import { useModal } from '@/hooks';
 import { Card, Typography } from '@/components/ui/core/display';
-import { Button } from '@/components/ui/core/primitives';
+
 import { TextHeader } from '@/components/ui/composite';
 import { MarkdownText } from '@/components/ui/composite';
 import { SectionHeader } from '@/components/ui/composite';
@@ -141,10 +142,9 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
                 <Button
                   size="sm"
                   variant="secondary"
-                  onClick={openModal}
+                  onPress={openModal}
                   aria-label={`Add or change ${spellTypeInfo.type}`}
-                  icon="plus"
-                  iconSize="sm"
+                  icon={<Icon name="plus" size="sm" />}
                 >
                   {knownCantrips.length > 0 ? 'Change Selection' : `Add ${spellTypeInfo.capitalizedSingular}`}
                 </Button>
@@ -206,10 +206,9 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={openModal}
+                onPress={openModal}
                 aria-label={`Add or change ${spellTypeInfo.type}`}
-                icon="plus"
-                iconSize="sm"
+                icon={<Icon name="plus" size="sm" />}
               >
                 {knownCantrips.length > 0 ? 'Change Selection' : `Add ${spellTypeInfo.capitalizedSingular}`}
               </Button>

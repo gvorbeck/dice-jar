@@ -32,6 +32,10 @@ legend,
 .panel-rows {
   text-transform: uppercase;
 }
+/* The shared Button wraps its content in this span; it takes no box of its own. */
+.btn__label {
+  display: contents;
+}
 .statusbar .legal,
 .alerts p,
 .dossier p,

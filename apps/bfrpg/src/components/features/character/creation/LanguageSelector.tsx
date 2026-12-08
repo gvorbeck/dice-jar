@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
-import { useLatest, useUndoableRemove } from '@dice-jar/browser';
+import { useLatest, useUndoableRemove, Button } from '@dice-jar/browser';
 import { TextInput } from '@/components/ui/core/primitives';
-import { Button, Icon } from '@/components/ui';
+import { Icon } from '@/components/ui';
 import { Card, Typography, Badge } from '@/components/ui/core/display';
 import { allRaces } from '@/data';
 import { findById } from '@/utils';
@@ -37,10 +37,10 @@ const LanguageInput = ({ language, index, onChange, onBlur, onRemove, labelPrefi
     <Button
       variant="ghost"
       size="sm"
-      onClick={() => onRemove(index)}
+      onPress={() => onRemove(index)}
       aria-label={`Remove language ${index + 1}`}
       className="lang__remove"
-      icon="close"
+      icon={<Icon name="close" size="sm" />}
     />
   </div>
 );
@@ -209,7 +209,7 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
           </div>
 
           <div className="lang__add">
-            <Button variant="secondary" size="sm" onClick={handleAddLanguage} icon="plus">
+            <Button variant="secondary" size="sm" onPress={handleAddLanguage} icon={<Icon name="plus" size="sm" />}>
               Add Language
               {remainingSlots > 0 ? ` (${remainingSlots} remaining)` : ''}
             </Button>
@@ -253,7 +253,7 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
           </div>
 
           <div className="lang__add" data-inline>
-            <Button variant="secondary" size="sm" onClick={handleAddLanguage} icon="plus">
+            <Button variant="secondary" size="sm" onPress={handleAddLanguage} icon={<Icon name="plus" size="sm" />}>
               Add Language
             </Button>
             <Typography variant="helper" color="amber">

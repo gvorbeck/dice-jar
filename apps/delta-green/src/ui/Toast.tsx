@@ -1,4 +1,5 @@
-import { Button, Group } from 'react-aria-components';
+import { Group } from 'react-aria-components';
+import { Button } from '@dice-jar/browser';
 import type { ToastEntryProps } from '@dice-jar/browser';
 
 /** The Agent file's look for a toast; the timing and announcements are @dice-jar/browser's ToastProvider. Hover or focus holds it open. */
@@ -13,10 +14,6 @@ export const ToastEntry = ({ item, onPause, onResume, onAction }: ToastEntryProp
     onBlur={() => onResume(item.id)}
   >
     <span>{item.message}</span>
-    {item.action && (
-      <Button className="btn" onPress={() => onAction(item.id)}>
-        {item.action.label}
-      </Button>
-    )}
+    {item.action && <Button onPress={() => onAction(item.id)}>{item.action.label}</Button>}
   </Group>
 );

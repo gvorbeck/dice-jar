@@ -1,7 +1,9 @@
+import { Button } from '@dice-jar/browser';
+import { Icon } from '@/components/ui';
 import type { Character, Spell } from '@/types';
 import type { SelectOption } from '@/components/ui/core/primitives/Select';
 import { Typography, Badge } from '@/components/ui/core/display';
-import { Button, Select, FormField } from '@/components/ui/core/primitives';
+import { Select, FormField } from '@/components/ui/core/primitives';
 import { Accordion } from '@/components/ui/core/layout';
 import { SkeletonList } from '@/components/ui/core/feedback';
 import { SectionHeader } from '@/components/ui/composite';
@@ -116,9 +118,8 @@ export default function PreparedSpellsSection({
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={() => onClearPreparation(level, index)}
-                                icon="close"
-                                iconSize="sm"
+                                onPress={() => onClearPreparation(level, index)}
+                                icon={<Icon name="close" size="sm" />}
                                 className="prep-clear"
                               >
                                 Clear

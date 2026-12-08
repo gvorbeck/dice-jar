@@ -1,7 +1,10 @@
-import { createContext, useContext, type MouseEvent, type ReactNode } from 'react';
+import { Button } from '@dice-jar/browser';
+import { Icon } from '@/ui';
+import { createContext, useContext, type ReactNode } from 'react';
+import type { PressEvent } from 'react-aria-components';
 import { flushSync } from 'react-dom';
 import type { useSectionLayout } from '@/lib/useSectionLayout';
-import { Button } from '../Button/Button';
+
 import { Text } from '../Text/Text';
 
 type Arrange = ReturnType<typeof useSectionLayout> & { arranging: boolean; announce: (message: string) => void };
@@ -26,8 +29,8 @@ export const ArrangeableColumn = ({ id, items }: ArrangeableColumnProps) => {
   const byKey = new Map(items.map((i) => [i.key, i]));
   const showControls = !!arrange?.arranging && items.length > 1;
 
-  const move = (event: MouseEvent<HTMLButtonElement>, key: string, label: string, delta: -1 | 1) => {
-    const [up, down] = event.currentTarget.parentElement!.querySelectorAll('button');
+  const move = (event: PressEvent, key: string, label: string, delta: -1 | 1) => {
+    const [up, down] = (event.target as HTMLElement).parentElement!.querySelectorAll('button');
     flushSync(() => arrange!.move(id, defaults, key, delta));
     arrange!.announce(`${label} moved to position ${keys.indexOf(key) + delta + 1} of ${keys.length}.`);
     // The pressed button is disabled once the section reaches an end, and reordering can drop focus: keep it in this section.
@@ -47,19 +50,19 @@ export const ArrangeableColumn = ({ id, items }: ArrangeableColumnProps) => {
             </Text>
             <Button
               variant="ghost"
-              icon="chevron-up"
+              icon={<Icon name="chevron-up" size="small" />}
               size="sm"
               aria-label={`Move ${label} up`}
               disabled={i === 0}
-              onClick={(e) => move(e, key, label, -1)}
+              onPress={(e) => move(e, key, label, -1)}
             />
             <Button
               variant="ghost"
-              icon="chevron-down"
+              icon={<Icon name="chevron-down" size="small" />}
               size="sm"
               aria-label={`Move ${label} down`}
               disabled={i === keys.length - 1}
-              onClick={(e) => move(e, key, label, 1)}
+              onPress={(e) => move(e, key, label, 1)}
             />
           </div>
         )}

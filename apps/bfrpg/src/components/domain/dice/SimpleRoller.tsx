@@ -1,5 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import React, { useState, useId, useEffect, useRef } from 'react';
-import { Button } from '@/components/ui';
+
 import { NumberInput } from '@/components/ui/core/primitives';
 import { rollNotation } from '@dice-jar/dice';
 import './SimpleRoller.css';
@@ -102,8 +103,10 @@ const SimpleRoller: React.FC<SimpleRollerProps> = ({ formula, label, initialValu
           className="joined-input roller-input"
         />
         <Button
+          variant="primary"
+          size="md"
           id={buttonId}
-          onClick={handleRoll}
+          onPress={handleRoll}
           aria-label={`Roll ${formula} dice${
             minValue !== undefined && maxValue !== undefined ? `. Expected range: ${minValue} to ${maxValue}` : ''
           }`}

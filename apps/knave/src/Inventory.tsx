@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useUndoableRemove, ErrorNote } from '@dice-jar/browser';
+import { useUndoableRemove, ErrorNote, Button } from '@dice-jar/browser';
 import { MAX_ITEMS, hasRoom, type Character } from '@/model/character';
 import { COINS_PER_SLOT, droppedSlots, slotCount, slotsUsed } from '@/rules';
-import { Btn, Check, Select, Text, type Up } from '@/ui';
+import { Check, Select, Text, type Up } from '@/ui';
 import { TableTitle } from '@/ui/bits';
 
 /** Gear, with the slots it fills (p. 6): 10 + CON in all, wounds fill them from the top down. Used by the Gear step and the sheet. */
@@ -57,9 +57,12 @@ export function Inventory({
                 {it.armor && ' (armor)'}
               </span>
               <span className="dim">{it.slots === 1 ? '1 slot' : `${it.slots} slots`}</span>
-              <Btn label={`Remove ${it.name}`} onPress={() => removeWithUndo({ label: it.name || 'gear', index: i, item: it, update })}>
+              <Button
+                aria-label={`Remove ${it.name}`}
+                onPress={() => removeWithUndo({ label: it.name || 'gear', index: i, item: it, update })}
+              >
                 Remove
-              </Btn>
+              </Button>
             </li>
           ))}
         </ul>

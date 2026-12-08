@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
-import { useCopy, Modal } from '@dice-jar/browser';
-import { Button, Heading, Text } from '@/ui';
+import { useCopy, Modal, Button } from '@dice-jar/browser';
+import { Heading, Text, Icon } from '@/ui';
 
 interface GameIdModalProps {
   gameId: string;
@@ -29,8 +29,8 @@ export const GameIdModal = ({ gameId, open, onClose }: GameIdModalProps) => {
         <Button
           variant="ghost"
           size="sm"
-          icon={copied ? 'check' : 'copy'}
-          onClick={() => void copy(gameId).then((ok) => setCopyFailed(!ok))}
+          icon={<Icon name={copied ? 'check' : 'copy'} size="small" />}
+          onPress={() => void copy(gameId).then((ok) => setCopyFailed(!ok))}
           aria-label={copied ? 'Copied!' : 'Copy game ID'}
           title={copied ? 'Copied!' : 'Copy game ID'}
         />
@@ -49,7 +49,7 @@ export const GameIdModal = ({ gameId, open, onClose }: GameIdModalProps) => {
         </Text>
       </div>
 
-      <Button type="button" onClick={onClose} size="md">
+      <Button variant="primary" type="button" onPress={onClose} size="md">
         Got it
       </Button>
     </Modal>

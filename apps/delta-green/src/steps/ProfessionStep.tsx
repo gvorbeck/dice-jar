@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useUndoToast } from '@dice-jar/browser';
+import { useUndoToast, Button } from '@dice-jar/browser';
 import { PROFESSIONS, GROUP_LABEL, POSTINGS, type Group } from '@/rules/data/professions';
 import { PACKAGES } from '@/rules/data/creation';
 import { okWarn } from '@/rules/outcome';
@@ -26,7 +26,7 @@ import {
   type Slot,
 } from '@/rules';
 import { MAX_NAME } from '@/model/character';
-import { Btn, Choice, Num, Pick, Select, RadioGroup, Label, Rule, SkillPicker, SkillTable, Text, TypeInput, type StepProps } from '@/ui';
+import { Choice, Num, Pick, Select, RadioGroup, Label, Rule, SkillPicker, SkillTable, Text, TypeInput, type StepProps } from '@/ui';
 
 const altLabel = (a: Alt) => `${a.family}${a.type ? `(${a.type})` : a.askType ? ' (type)' : ''} ${a.rating}%`;
 
@@ -305,7 +305,7 @@ export function ProfessionStep({ c, up }: StepProps) {
               })
             }
           />
-          <Btn
+          <Button
             onPress={() => {
               up((d) => {
                 delete d.adjust[k];
@@ -319,7 +319,7 @@ export function ProfessionStep({ c, up }: StepProps) {
             }}
           >
             Remove
-          </Btn>
+          </Button>
         </div>
       ))}
       <div className="row">
@@ -329,9 +329,9 @@ export function ProfessionStep({ c, up }: StepProps) {
           onChange={(k) => (k && !TYPED_SKILLS.includes(familyOf(k)) ? addAdjust(k) : setAdjusting(k))}
         />
         {TYPED_SKILLS.includes(familyOf(adjusting)) && (
-          <Btn disabled={!typeOf(adjusting).trim()} onPress={() => addAdjust(adjusting)}>
+          <Button disabled={!typeOf(adjusting).trim()} onPress={() => addAdjust(adjusting)}>
             Add
-          </Btn>
+          </Button>
         )}
       </div>
       <h3>Skills so far</h3>

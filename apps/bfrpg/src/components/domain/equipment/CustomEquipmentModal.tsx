@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import { useCallback } from 'react';
 import { Modal } from '@/components/modals';
-import { Button, Select, TextInput, TextArea, NumberInput, FormField } from '@/components/ui/core/primitives';
+import { Select, TextInput, TextArea, NumberInput, FormField } from '@/components/ui/core/primitives';
 import { Typography } from '@/components/ui/core/display';
 import { useFormValidation } from '@/hooks';
 import type { Equipment } from '@/types';
@@ -448,10 +449,10 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
 
       {/* Modal Actions */}
       <div className="custom-actions">
-        <Button onClick={handleCancel} variant="secondary" size="md">
+        <Button onPress={handleCancel} variant="secondary" size="md">
           Cancel
         </Button>
-        <Button onClick={handleSubmit} variant="primary" size="md" disabled={!isValid}>
+        <Button onPress={handleSubmit} variant="primary" size="md" disabled={!isValid}>
           Create Equipment
         </Button>
       </div>

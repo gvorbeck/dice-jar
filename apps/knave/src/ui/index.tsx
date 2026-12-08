@@ -1,28 +1,9 @@
-import { Button, Checkbox, Heading, Input, Label, NumberField, TextArea, TextField } from 'react-aria-components';
+import { Checkbox, Heading, Input, Label, NumberField, TextArea, TextField } from 'react-aria-components';
 import { useId, type ReactNode } from 'react';
 import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
-import { cn } from '@dice-jar/cn';
-import { Modal } from '@dice-jar/browser';
+import { Modal, Button } from '@dice-jar/browser';
 
 export type Up = (fn: (draft: Character) => void) => void;
-
-export const Btn = ({
-  children,
-  onPress,
-  disabled = false,
-  className,
-  label,
-}: {
-  children: ReactNode;
-  onPress: () => void;
-  disabled?: boolean;
-  className?: string;
-  label?: string;
-}) => (
-  <Button className={cn('btn', className)} onPress={onPress} isDisabled={disabled} {...(label && { 'aria-label': label })}>
-    {children}
-  </Button>
-);
 
 /** `max` matches the character schema: a line or a text area, unless given. */
 export const Text = ({
@@ -76,13 +57,13 @@ export function Counter({
   return (
     <div className="counter" data-card={card || undefined} role="group" aria-label={label} aria-describedby={note ? noteId : undefined}>
       <strong>{label}</strong>
-      <Btn className="counter__minus" label={`Decrease ${label}`} disabled={value <= min} onPress={() => onChange(value - 1)}>
+      <Button className="counter__minus" aria-label={`Decrease ${label}`} disabled={value <= min} onPress={() => onChange(value - 1)}>
         −
-      </Btn>
+      </Button>
       <output data-warn={warn || undefined}>{value}</output>
-      <Btn className="counter__plus" label={`Increase ${label}`} disabled={value >= max} onPress={() => onChange(value + 1)}>
+      <Button className="counter__plus" aria-label={`Increase ${label}`} disabled={value >= max} onPress={() => onChange(value + 1)}>
         +
-      </Btn>
+      </Button>
       {note && (
         <span className="dim" id={noteId}>
           {note}
@@ -157,7 +138,7 @@ export const ConfirmDialog = ({
     <Heading slot="title">{title}</Heading>
     <p>{children}</p>
     <div className="row">
-      <Btn
+      <Button
         className="btn--primary"
         onPress={() => {
           onClose();
@@ -165,8 +146,8 @@ export const ConfirmDialog = ({
         }}
       >
         {confirm}
-      </Btn>
-      <Btn onPress={onClose}>Cancel</Btn>
+      </Button>
+      <Button onPress={onClose}>Cancel</Button>
     </div>
   </Modal>
 );

@@ -1,5 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { useCallback } from 'react';
-import { Button, Text, Tooltip } from '@/ui';
+import { Text, Tooltip, Icon } from '@/ui';
 import type { SteadingNPC, NpcRelationship } from '@/model';
 
 interface NpcRowProps {
@@ -61,22 +62,28 @@ export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget }: N
         )}
       </div>
       <div className="npc-row__actions">
-        <Button variant="ghost" size="sm" onClick={handleEdit} aria-label={`Edit ${npc.name}`}>
+        <Button variant="ghost" size="sm" onPress={handleEdit} aria-label={`Edit ${npc.name}`}>
           Edit
         </Button>
         <Tooltip text={npc.dead ? 'Mark as alive' : 'Mark as dead'}>
           <Button
             variant="ghost"
             size="sm"
-            icon="tombstone"
-            onClick={handleToggleDead}
+            icon={<Icon name="tombstone" size="small" />}
+            onPress={handleToggleDead}
             aria-label={npc.dead ? `Mark ${npc.name} as alive` : `Mark ${npc.name} as dead`}
             className="npc-row__tombstone"
             data-dead={npc.dead || undefined}
           />
         </Tooltip>
         <Tooltip text="Remove NPC">
-          <Button variant="ghost" size="sm" icon="trash" onClick={handleRemove} aria-label={`Remove ${npc.name}`} />
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Icon name="trash" size="small" />}
+            onPress={handleRemove}
+            aria-label={`Remove ${npc.name}`}
+          />
         </Tooltip>
       </div>
     </div>

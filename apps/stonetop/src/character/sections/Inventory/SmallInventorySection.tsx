@@ -1,5 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { useCallback, memo } from 'react';
-import { Button, Checkbox, Divider, Stack, Text, UseDots } from '@/ui';
+import { Checkbox, Divider, Stack, Text, UseDots, Icon } from '@/ui';
 import { RepeaterField } from '@/ui/RepeaterField/RepeaterField';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { SMALL_ITEMS, UNDEFINED_SMALL_COUNT, type SmallItem } from './inventoryData';
@@ -43,17 +44,23 @@ const SmallItemRow = memo(({ item, checked, count, uses, onCheckedChange, onCoun
         <div className="small-inventory-section-item-controls">
           <Button
             variant="ghost"
-            icon="minus"
+            icon={<Icon name="minus" size="small" />}
             size="sm"
             aria-label={`Fewer ${name}`}
             // stays enabled at 1 so a keyboard user's focus is not dropped when the button would disable under them
-            onClick={() => count > 1 && onCountChange(item.id, count - 1)}
+            onPress={() => count > 1 && onCountChange(item.id, count - 1)}
           />
           <Text as="span" font="serif" size="sm" aria-live="polite">
             ×{count}
             <span className="field-sr-only"> {name}</span>
           </Text>
-          <Button variant="ghost" icon="plus" size="sm" aria-label={`More ${name}`} onClick={() => onCountChange(item.id, count + 1)} />
+          <Button
+            variant="ghost"
+            icon={<Icon name="plus" size="small" />}
+            size="sm"
+            aria-label={`More ${name}`}
+            onPress={() => onCountChange(item.id, count + 1)}
+          />
         </div>
       )}
     </div>
