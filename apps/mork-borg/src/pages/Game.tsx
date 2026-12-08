@@ -1,11 +1,22 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ErrorNote, Hint, Loading, rememberId, rollTime, useFocusAfterRemoval, useRun, useSlow } from '@dice-jar/browser';
+import {
+  CopyButton,
+  ErrorNote,
+  Hint,
+  Loading,
+  rememberId,
+  rollTime,
+  useFocusAfterRemoval,
+  useRun,
+  useSlow,
+  SubList,
+} from '@dice-jar/browser';
 import { createGame, deleteCharacter, useCharacters, useGameExists, useRolls, type CharacterCard } from '@/lib/games';
 import { isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
 import { characterUrl, gameUrl, MAX_ID } from '@/lib/paths';
-import { CopyButton, Outcome, SectionTitle, Stamp, SubList, Tag } from '@/ui/bits';
+import { Outcome, SectionTitle, Stamp, Tag } from '@/ui/bits';
 import { Notice, Page } from './Page';
 
 // Lazy: ui/index brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
@@ -83,7 +94,7 @@ export default function Game() {
       <p className="dim">Anyone with this link can see the game's characters and rolls. Share it with your table.</p>
       <div className="row">
         <code className="link">{link}</code>
-        <CopyButton text={() => link} label="Copy game link" />
+        <CopyButton className="btn" data-variant="ghost" data-size="sm" text={() => link} label="Copy game link" />
       </div>
 
       <section aria-labelledby="characters">

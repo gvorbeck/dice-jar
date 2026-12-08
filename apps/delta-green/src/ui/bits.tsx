@@ -1,5 +1,4 @@
 import { useId, useRef, type ReactNode } from 'react';
-import { copyLabel, copyNote, Loading, useCopy } from '@dice-jar/browser';
 import { outcomeAttrs } from '@/rules/outcome';
 
 // Small shared pieces with no react-aria, so the landing and game pages can use them without the form-control chunk.
@@ -68,36 +67,4 @@ export function useJsonPicker(onFile: (f: File) => void, label?: string) {
     />
   );
   return { open: () => ref.current?.click(), input };
-}
-
-/** Copies `text()` (read at click time) and says so, on the button and to screen readers. */
-export function CopyButton({ text, label, ok }: { text: () => string; label: string; ok?: string }) {
-  const [copied, copy] = useCopy();
-  return (
-    <>
-      <button className="btn" onClick={() => copy(text())}>
-        {copyLabel(copied, label, ok)}
-      </button>
-      <span className="sr-only" role="status">
-        {copyNote(copied)}
-      </span>
-    </>
-  );
-}
-
-/** A live list's error, loading or empty message, or the list itself. */
-export function SubList<T>({
-  sub,
-  error,
-  empty,
-  children,
-}: {
-  sub: { data?: T[]; error?: Error };
-  error: string;
-  empty: string;
-  children: (data: T[]) => ReactNode;
-}) {
-  if (sub.error) return <p className="warn">{error}</p>;
-  if (sub.data === undefined) return <Loading quiet />;
-  return sub.data.length ? children(sub.data) : <p className="dim">{empty}</p>;
 }

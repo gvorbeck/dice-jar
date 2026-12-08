@@ -2,7 +2,19 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { asLoss, pad2, diceLabel, lowHp, testText, wpNote } from '@/rules/outcome';
 import { UNNAMED } from '@/model/names';
-import { downloadJson, ErrorNote, Hint, Loading, rememberId, rollTime, useFocusAfterRemoval, useRun, useSlow } from '@dice-jar/browser';
+import {
+  CopyButton,
+  downloadJson,
+  ErrorNote,
+  Hint,
+  Loading,
+  rememberId,
+  rollTime,
+  useFocusAfterRemoval,
+  useRun,
+  useSlow,
+  SubList,
+} from '@dice-jar/browser';
 import {
   createGame,
   deleteAgent,
@@ -21,7 +33,7 @@ import { Win } from '@/ui/Win';
 import { DiscordPanel } from '@/DiscordPanel';
 import GmScreen from '@/GmScreen';
 import { Notice, Page } from './Page';
-import { CopyButton, LineForm, OutcomeText, SubList, useJsonPicker } from '@/ui/bits';
+import { LineForm, OutcomeText, useJsonPicker } from '@/ui/bits';
 import { agentUrl, gameUrl, MAX_ID } from '@/lib/paths';
 
 // Lazy: ui/index brings in the rules and react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
@@ -221,7 +233,7 @@ export default function Game() {
         <p className="dim">Anyone with this link can see the game's agents and rolls. Share it with your table.</p>
         <div className="row">
           <code className="link">{link}</code>
-          <CopyButton text={() => link} label="Copy game link" />
+          <CopyButton className="btn" text={() => link} label="Copy game link" />
         </div>
         <h3>Agents</h3>
         <SubList sub={agents} error="Could not load agents. Reload to retry." empty="No agents yet.">

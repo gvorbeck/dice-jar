@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { copyLabel, copyNote, Loading, useCopy } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
 
 // Small shared pieces with no react-aria, so the landing and game pages can use them without the form-control chunk.
@@ -48,35 +47,3 @@ export const Outcome = ({ text }: { text: string }) => (
 export const Stamp = ({ children, className }: { children: string; className?: string }) => (
   <span className={cn('rubber-stamp', 'rubber-stamp--signal', className)}>{children}</span>
 );
-
-/** Copies `text()` (read at click time) and says so, on the button and to screen readers. */
-export function CopyButton({ text, label }: { text: () => string; label: string }) {
-  const [copied, copy] = useCopy();
-  return (
-    <>
-      <button className="btn" data-variant="ghost" data-size="sm" onClick={() => copy(text())}>
-        {copyLabel(copied, label)}
-      </button>
-      <span className="sr-only" role="status">
-        {copyNote(copied)}
-      </span>
-    </>
-  );
-}
-
-/** A live list's error, loading or empty message, or the list itself. */
-export function SubList<T>({
-  sub,
-  error,
-  empty,
-  children,
-}: {
-  sub: { data?: T[]; error?: Error };
-  error: string;
-  empty: string;
-  children: (data: T[]) => ReactNode;
-}) {
-  if (sub.error) return <p className="warn">{error}</p>;
-  if (sub.data === undefined) return <Loading />;
-  return sub.data.length ? children(sub.data) : <p className="dim">{empty}</p>;
-}

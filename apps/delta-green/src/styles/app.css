@@ -93,12 +93,14 @@ h3::after {
 }
 .dim,
 .hint,
+.sub-list__empty,
 .loading,
 [data-dim] {
   color: var(--dim);
 }
 .warn,
 .error-note,
+.sub-list__error,
 [data-warn] {
   color: var(--warn);
 }
