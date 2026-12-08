@@ -1,12 +1,12 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { recentIds, useRun } from '@dice-jar/browser';
+import { ErrorNote, Hint, recentIds, useRun } from '@dice-jar/browser';
 import { isOpenableId, MIN_GAME_ID, newGameId, slugifyGameId } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
 import { CODENAMES } from '@/rules/data/random';
 import { Win } from '@/ui/Win';
 import { Page } from './Page';
-import { Alert, Hint } from '@/ui/bits';
+
 import { gameUrl, MAX_ID } from '@/lib/paths';
 
 const Hero = () => (
@@ -108,7 +108,7 @@ export default function Home() {
             {busy ? 'Creating…' : 'Generate game'}
           </button>
         </div>
-        <Alert>{err}</Alert>
+        <ErrorNote>{err}</ErrorNote>
       </Win>
     </Page>
   );

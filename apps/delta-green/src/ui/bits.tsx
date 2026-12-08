@@ -1,49 +1,11 @@
 import { useId, useRef, type ReactNode } from 'react';
-import { copyLabel, copyNote, useCopy } from '@dice-jar/browser';
+import { copyLabel, copyNote, Loading, useCopy } from '@dice-jar/browser';
 import { outcomeAttrs } from '@/rules/outcome';
-import { cn } from '@dice-jar/cn';
 
 // Small shared pieces with no react-aria, so the landing and game pages can use them without the form-control chunk.
 
-/** An error to announce; renders nothing when empty. `inline` for inside a line of text. */
-export const Alert = ({ children, inline }: { children: ReactNode; inline?: boolean }) =>
-  children ? (
-    inline ? (
-      <span className="warn" role="alert">
-        {children}
-      </span>
-    ) : (
-      <p className="warn" role="alert">
-        {children}
-      </p>
-    )
-  ) : null;
-
-/** A small dim note under a control. */
-export const Hint = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <p className={cn('dim', className)}>
-    <small>{children}</small>
-  </p>
-);
-
 /** A d% result in its colour: SUCCESS, FUMBLE… */
 export const OutcomeText = ({ o }: { o: string }) => <span {...outcomeAttrs(o)}>{o.toUpperCase()}</span>;
-
-/** `quiet` for a placeholder inside a page that already announced its own loading; a page's own gets redacted lines under it. */
-export const Loading = ({ what, className = 'dim', quiet }: { what?: string; className?: string; quiet?: boolean }) => (
-  <div className={className} role={quiet ? undefined : 'status'}>
-    <p>Loading{what && ` ${what}`}…</p>
-    {!quiet && (
-      <div className="redact-lines" aria-hidden>
-        {[28, 40, 18].map((n) => (
-          <span key={n} className="redact">
-            {'x'.repeat(n)}
-          </span>
-        ))}
-      </div>
-    )}
-  </div>
-);
 
 /** A one-line form: label, text input, then `children` (the submit button). `url`: a URL keyboard on phones. */
 export function LineForm({

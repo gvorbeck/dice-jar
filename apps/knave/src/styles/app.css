@@ -64,10 +64,13 @@ code {
   font-size: 0.9em;
   overflow-wrap: anywhere;
 }
-.dim {
+.dim,
+.hint,
+.loading {
   color: var(--dim);
 }
 .warn,
+.error-note,
 [data-warn] {
   color: var(--warn);
 }

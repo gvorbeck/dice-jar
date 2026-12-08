@@ -22,7 +22,8 @@ import type { PastTable } from '@/rules/data/salt';
 import { CLASSES } from '@/rules/data/classes';
 import { ARMOR } from '@/rules/data/tables';
 import { Btn, Check, Text, Tiles, type Up } from '@/ui';
-import { Hint, SectionTitle } from '@/ui/bits';
+import { SectionTitle } from '@/ui/bits';
+import { Hint } from '@dice-jar/browser';
 import { Abilities, ClassNotes } from './Abilities';
 import { Inventory } from './Inventory';
 

@@ -30,6 +30,8 @@ A component used by more than one app lives in `packages/` (`packages/browser` f
 
 An app that needs a different look styles the same names differently. An app that needs different behavior or markup does not use the shared component for that part.
 
+An app that uses a shared component must style its classes, or the component shows in the browser's default look. `ErrorNote` is `.error-note`, `Loading` is `.loading` (with `.loading__lines` and `.loading__line` when it takes `lines`), and `Hint` is `.hint`.
+
 `ToastProvider` in `packages/browser/toast.tsx` is the model: it owns timing and announcements, and each app draws its own toast. Its `toast-region` and `toast-announcer` classes predate this page and stay as they are. `GlobalAlerts.css` is the one shared file with styles, and it uses system colors only so it is the same in every app.
 
 ## Adding a component

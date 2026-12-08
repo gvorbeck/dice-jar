@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useDebouncedSave, useLoad, useWriteStatus } from '@dice-jar/browser';
+import { useDebouncedSave, useLoad, useWriteStatus, Loading } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { deleteCharacterIfBlank, loadCharacter, saveCharacter } from '@/lib/characters';
 import { logRoll, useRolls } from '@/lib/games';
@@ -9,7 +9,6 @@ import { isBlank, isCreated, type Character as Sheet_ } from '@/model/character'
 import { Creator } from '@/Creator';
 import { Sheet } from '@/Sheet';
 import type { Up } from '@/ui';
-import { Loading } from '@/ui/bits';
 import { Notice, Page } from './Page';
 
 export default function Character() {

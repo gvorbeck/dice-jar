@@ -1,32 +1,10 @@
 import type { ReactNode } from 'react';
-import { copyLabel, copyNote, useCopy } from '@dice-jar/browser';
-import { cn } from '@dice-jar/cn';
+import { copyLabel, copyNote, Loading, useCopy } from '@dice-jar/browser';
 
 // Small shared pieces with no react-aria, so the landing and game pages can use them without the form-control chunk.
 
-/** An error to announce; renders nothing when empty. */
-export const Alert = ({ children }: { children: ReactNode }) =>
-  children ? (
-    <p className="warn" role="alert">
-      {children}
-    </p>
-  ) : null;
-
-/** A small dim note under a control. */
-export const Hint = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <p className={cn('dim', className)}>
-    <small>{children}</small>
-  </p>
-);
-
 /** The black bar above a table or a box, as in the book. */
 export const TableTitle = ({ children }: { children: ReactNode }) => <h2 className="table-title">{children}</h2>;
-
-export const Loading = ({ what }: { what?: string }) => (
-  <p className="dim" role="status">
-    Loading{what && ` ${what}`}…
-  </p>
-);
 
 /** Copies `text()` (read at click time) and says so, on the button and to screen readers. */
 export function CopyButton({ text, label }: { text: () => string; label: string }) {

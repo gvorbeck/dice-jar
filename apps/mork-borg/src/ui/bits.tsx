@@ -1,21 +1,8 @@
 import type { ReactNode } from 'react';
-import { copyLabel, copyNote, useCopy } from '@dice-jar/browser';
+import { copyLabel, copyNote, Loading, useCopy } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
 
 // Small shared pieces with no react-aria, so the landing and game pages can use them without the form-control chunk.
-
-/** An error to announce; renders nothing when empty. */
-export const Alert = ({ children }: { children: ReactNode }) =>
-  children ? (
-    <p className="warn" role="alert">
-      {children}
-    </p>
-  ) : null;
-
-/** A small muted note under a control. */
-export const Hint = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <p className={cn('dim', 'small', className)}>{children}</p>
-);
 
 /** SectionTitle: the title over a huge numeral, closed by a slab bar. `id` labels the section. */
 export const SectionTitle = ({ index, id, kicker, children }: { index?: string; id: string; kicker?: string; children: ReactNode }) => (
@@ -60,12 +47,6 @@ export const Outcome = ({ text }: { text: string }) => (
 /** One word across something that has ended. */
 export const Stamp = ({ children, className }: { children: string; className?: string }) => (
   <span className={cn('rubber-stamp', 'rubber-stamp--signal', className)}>{children}</span>
-);
-
-export const Loading = ({ what, className }: { what?: string; className?: string }) => (
-  <p className={cn('dim', className)} role="status">
-    Loading{what && ` ${what}`}…
-  </p>
 );
 
 /** Copies `text()` (read at click time) and says so, on the button and to screen readers. */

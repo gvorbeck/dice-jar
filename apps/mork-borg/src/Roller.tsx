@@ -3,7 +3,7 @@ import { rollNotation } from '@dice-jar/dice';
 import { MAX_TOTAL, type Character } from '@/model/character';
 import { ABILITIES, ABILITY_NAMES, DEFAULT_DR, DRS, KIND_ABILITY, KIND_NAMES, signed, testDr, type Ability, type RollKind } from '@/rules';
 import { Btn, Select } from '@/ui';
-import { Alert } from '@/ui/bits';
+import { ErrorNote } from '@dice-jar/browser';
 
 export type OnRoll = (label: string, detail: string, total: number) => void;
 
@@ -81,7 +81,7 @@ export function Roller({
           Roll dice
         </button>
       </form>
-      <Alert>{bad}</Alert>
+      <ErrorNote>{bad}</ErrorNote>
     </div>
   );
 }

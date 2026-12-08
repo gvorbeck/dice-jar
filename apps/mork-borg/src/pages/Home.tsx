@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { recentIds, useRun } from '@dice-jar/browser';
+import { ErrorNote, Hint, recentIds, useRun } from '@dice-jar/browser';
 import { isOpenableId, MIN_GAME_ID, slugifyGameId } from '@dice-jar/game-id';
 import { makeGameId, RECENT_GAMES } from '@/lib/gameId';
 import { gameUrl, MAX_ID } from '@/lib/paths';
-import { Alert, Hint, SectionTitle } from '@/ui/bits';
+import { SectionTitle } from '@/ui/bits';
 import lockup from '@/ui/lockup-light.svg';
 import { Page } from './Page';
 
@@ -50,7 +50,7 @@ export default function Home() {
           <button className="btn" data-size="lg" onClick={generate} disabled={busy}>
             {busy ? 'Digging…' : 'Generate game'}
           </button>
-          <Alert>{err}</Alert>
+          <ErrorNote>{err}</ErrorNote>
         </section>
 
         <section aria-labelledby="open">

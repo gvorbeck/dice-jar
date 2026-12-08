@@ -1,10 +1,10 @@
+import { Hint } from '@dice-jar/browser';
 import { useState } from 'react';
 import { activeBonds, type Outcome } from './rules';
 import { SAN_KINDS, SAN_KIND_LABEL, SAN_LOSS, loseSan, maxSanOf, setUnnatural, unnaturalOf, type Live, type SanKind } from './model/live';
 import type { Character } from './model/character';
 import * as play from './model/actions';
 import { Btn, Counter, Select } from './ui';
-import { Hint } from './ui/bits';
 
 /** Three boxes toward adapting to a kind of trauma (p. 74). */
 const Pips = ({ label, n }: { label: string; n: number }) => (

@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { rememberId, useFocusAfterRemoval, useRun, useSlow, rollTime } from '@dice-jar/browser';
+import { ErrorNote, Hint, Loading, rememberId, rollTime, useFocusAfterRemoval, useRun, useSlow } from '@dice-jar/browser';
 import { createGame, deleteCharacter, useCharacters, useGameExists, useRolls, type CharacterCard } from '@/lib/games';
 import { isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
 import { characterUrl, gameUrl, MAX_ID } from '@/lib/paths';
-import { Alert, CopyButton, Hint, Loading, Outcome, SectionTitle, Stamp, SubList, Tag } from '@/ui/bits';
+import { CopyButton, Outcome, SectionTitle, Stamp, SubList, Tag } from '@/ui/bits';
 import { Notice, Page } from './Page';
 
 // Lazy: ui/index brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
@@ -53,7 +53,7 @@ export default function Game() {
     return (
       <Page title={gameId}>
         <Loading what="game" />
-        <Alert>{slow && 'Still trying to reach the game. Check your connection.'}</Alert>
+        <ErrorNote>{slow && 'Still trying to reach the game. Check your connection.'}</ErrorNote>
       </Page>
     );
   if (!exists.data) {
@@ -72,7 +72,7 @@ export default function Game() {
           </Link>
         </div>
         {!valid && <Hint>IDs use lowercase letters, numbers and dashes, at least {MIN_GAME_ID} characters.</Hint>}
-        <Alert>{err}</Alert>
+        <ErrorNote>{err}</ErrorNote>
       </Notice>
     );
   }
@@ -145,8 +145,8 @@ export default function Game() {
         <button ref={newCharacter} className="btn" onClick={add} disabled={busy}>
           New character
         </button>
-        <Alert>{err}</Alert>
-        <Alert>{deleteFailed && 'Could not delete the character. Check your connection and try again.'}</Alert>
+        <ErrorNote>{err}</ErrorNote>
+        <ErrorNote>{deleteFailed && 'Could not delete the character. Check your connection and try again.'}</ErrorNote>
         {doomed && (
           <Suspense>
             <ConfirmDialog title="Bury this character?" confirm="Delete" onClose={() => setDoomed(null)} onConfirm={() => remove(doomed)}>
