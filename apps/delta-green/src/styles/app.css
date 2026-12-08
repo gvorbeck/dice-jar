@@ -718,7 +718,7 @@ th.num {
   :root {
     --control-padding-y: 0.35rem;
   }
-  .with-roll .btn.btn--roll {
+  .field__control .btn.btn--roll {
     font-size: 16px;
   } /* em-based height must match the 16px inputs */
   input,
@@ -772,16 +772,16 @@ th.num {
   font-size: 0.8rem;
   line-height: 1.3;
 }
-.with-roll {
+.field__control {
   display: flex;
   gap: 0.25rem;
   align-items: flex-start;
 }
-.with-roll > :first-child {
+.field__control > :first-child {
   flex: 1;
   min-width: 0;
 }
-.with-roll .btn.btn--roll {
+.field__control .btn.btn--roll {
   flex: none;
   display: inline-flex;
   align-items: center;

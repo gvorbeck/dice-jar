@@ -1,5 +1,6 @@
+import { Field } from '@dice-jar/browser';
 import { memo, useCallback, useMemo } from 'react';
-import { Radio, CheckboxGroup, Input, UseDots } from '@/ui';
+import { Radio, CheckboxGroup, UseDots } from '@/ui';
 import type { CheckboxGroupItem } from '@/ui';
 import { parseMarkdown } from '@/lib/parseMarkdown';
 import type { BackgroundOption, ChoiceConfig } from '@/model';
@@ -120,13 +121,13 @@ export const BackgroundOptionItem = memo(
         )}
         {option.postContent && <div className="background-option__content">{parseMarkdown(option.postContent)}</div>}
         {option.freeText && (
-          <Input
-            multiline
+          <Field
+            area
             id={`${groupName}-freetext-${option.value}`}
             label={option.freeText.label}
             value={freeTextValue}
             disabled={!selected}
-            onChange={(e) => onFreeTextChange(option.freeText!.key, e.target.value)}
+            onChange={(v) => onFreeTextChange(option.freeText!.key, v)}
           />
         )}
       </div>

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { Button as AriaButton, Heading } from 'react-aria-components';
-import { Hint, Modal, Button } from '@dice-jar/browser';
+import { Hint, Modal, Button, Field, NumField } from '@dice-jar/browser';
 import { roll } from '@dice-jar/dice';
 import type { RollDoc } from '@/lib/games';
-import { MAX_ITEMS, MAX_SILVER, className, type Character } from '@/model/character';
+import { MAX_ITEMS, MAX_SILVER, className, type Character, MAX_LINE, MAX_PROSE } from '@/model/character';
 import {
   ABILITIES,
   DEFAULT_DR,
@@ -30,7 +30,7 @@ import {
 } from '@/rules';
 import { classById } from '@/rules/data/classes';
 import { ARMOR } from '@/rules/data/tables';
-import { Amount, Check, Counter, Num, Select, Text, type Up } from '@/ui';
+import { Amount, Check, Counter, Select, type Up } from '@/ui';
 import { Outcome, SectionTitle, Tag } from '@/ui/bits';
 import { Abilities, ClassNotes } from './Abilities';
 import { Inventory } from './Inventory';
@@ -151,7 +151,14 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
             <span className="vitals__of" aria-hidden>
               of max
             </span>
-            <Num label="Max HP" value={c.hpMax} min={1} max={999} onChange={(v) => up((d) => void (d.hpMax = v))} />
+            <NumField
+              className="field--num"
+              label="Max HP"
+              value={c.hpMax}
+              min={1}
+              max={999}
+              onChange={(v) => up((d) => void (d.hpMax = v))}
+            />
           </div>
           <div className="hearts" aria-hidden>
             {Array.from({ length: hearts }, (_, i) => (
@@ -355,7 +362,7 @@ export function Sheet({
           {renaming ? 'Done' : 'Rename'}
         </Button>
       </div>
-      {renaming && <Text label="Name" value={c.name} onChange={(v) => up((d) => void (d.name = v))} />}
+      {renaming && <Field max={MAX_LINE} label="Name" value={c.name} onChange={(v) => up((d) => void (d.name = v))} />}
       <p className="micro-label">
         {className(c) || 'Classless'}
         <span className="saved">{saved === 'saved' ? ' · Saved' : saved === 'saving' ? ' · Saving…' : ''}</span>
@@ -534,7 +541,7 @@ export function Sheet({
             <SectionTitle index="VII" id="notes" kicker="Spilled from your skull, not a page">
               Notes
             </SectionTitle>
-            <Text label="Notes" area value={c.notes} onChange={(v) => up((d) => void (d.notes = v))} />
+            <Field max={MAX_PROSE} label="Notes" area value={c.notes} onChange={(v) => up((d) => void (d.notes = v))} />
           </section>
         </div>
       </div>

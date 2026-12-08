@@ -195,7 +195,8 @@ body {
 }
 
 /* ---------- micro label ---------- */
-.micro-label {
+.micro-label,
+.field__label {
   font-family: var(--font-shout);
   font-weight: 800;
   font-size: 13px;
@@ -609,10 +610,14 @@ body {
   color: var(--ink-ghost);
   font-style: italic;
 }
-.field__row {
+.field__control {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.field__control > :is(input, textarea) {
+  flex: 1;
+  min-width: 0;
 }
 .field__help {
   font-size: 13px;

@@ -1,5 +1,6 @@
+import { Field } from '@dice-jar/browser';
 import { Fragment, useCallback, useEffect, useRef, useState, memo } from 'react';
-import { Checkbox, CheckboxGroup, Input, Text } from '@/ui';
+import { Checkbox, CheckboxGroup, Text } from '@/ui';
 import { parseMarkdown } from '@/lib/parseMarkdown';
 import type { MinorArcanum } from '@/model';
 import { ArcanaCardHeader } from './ArcanaCardHeader';
@@ -44,16 +45,7 @@ const NotesField = memo(({ label, value, onChange }: { label: string; value: str
     },
     [onChange],
   );
-  return (
-    <Input
-      multiline
-      label={label}
-      value={draft}
-      rows={3}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={(e) => commit(e.target.value)}
-    />
-  );
+  return <Field area label={label} value={draft} rows={3} onChange={setDraft} onBlur={(e) => commit(e.target.value)} />;
 });
 
 export const MinorArcanaCard = ({

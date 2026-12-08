@@ -1,6 +1,6 @@
-import { Button } from '@dice-jar/browser';
+import { Button, Field } from '@dice-jar/browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Heading, Icon, Input, Text } from '@/ui';
+import { Heading, Icon, Text } from '@/ui';
 import { rollNotation, withDie, withModifier, type DiceRollOutcome } from '@dice-jar/dice';
 import { generateId } from '@/lib/id';
 import { NOTATION_MAX_LENGTH } from '@/lib/constants';
@@ -58,8 +58,8 @@ export const DiceRoller = ({ rollerId, rollerName, onRoll }: DiceRollerProps) =>
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, handleClose]);
 
-  const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setNotation(e.target.value);
+  const handleChange = useCallback((value: string) => {
+    setNotation(value);
     setError(undefined);
   }, []);
 
@@ -160,16 +160,15 @@ export const DiceRoller = ({ rollerId, rollerName, onRoll }: DiceRollerProps) =>
           />
         </div>
         <form className="col gap-3" onSubmit={handleSubmit}>
-          <Input
-            ref={inputRef}
+          <Field
+            inputRef={inputRef}
             label="Dice notation"
-            note="e.g. 2d6+1, 4d6kh3, d20"
+            hint="e.g. 2d6+1, 4d6kh3, d20"
             value={notation}
             onChange={handleChange}
             error={error}
-            aria-invalid={error ? true : undefined}
             autoComplete="off"
-            maxLength={NOTATION_MAX_LENGTH}
+            max={NOTATION_MAX_LENGTH}
             autoCapitalize="off"
             spellCheck={false}
             inputMode="text"

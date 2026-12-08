@@ -1,4 +1,4 @@
-import { Input } from '@/ui';
+import { Field } from '@dice-jar/browser';
 
 interface AnswerPrompt {
   key: string;
@@ -15,14 +15,7 @@ interface AnswerPromptsProps {
 export const AnswerPrompts = ({ prompts, answers, onAnswer, onFlush }: AnswerPromptsProps) => (
   <>
     {prompts.map(({ key, label }) => (
-      <Input
-        key={key}
-        multiline
-        label={label}
-        value={answers[key] ?? ''}
-        onChange={(e) => onAnswer(key, e.target.value)}
-        onBlur={onFlush}
-      />
+      <Field key={key} area label={label} value={answers[key] ?? ''} onChange={(v) => onAnswer(key, v)} onBlur={onFlush} />
     ))}
   </>
 );

@@ -1,12 +1,12 @@
 import { useState, useCallback, useId } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useTitle, Button } from '@dice-jar/browser';
+import { useTitle, Button, Field } from '@dice-jar/browser';
 import { SITE_TITLE } from '@/lib/siteTitle';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
 import { createGame, createGameWithId } from '@/lib/game';
 import { useGameIdCheck } from '@/lib/useGameIdCheck';
 import { useJoinIdCheck } from '@/lib/useJoinIdCheck';
-import { Heading, Icon, Input, RuleDivider, Stack, Text } from '@/ui';
+import { Heading, Icon, RuleDivider, Stack, Text } from '@/ui';
 
 const STATUS_MESSAGES = {
   idle: '',
@@ -63,8 +63,8 @@ export const Home = () => {
     [navigate, slug],
   );
 
-  const handleCustomIdChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setCustomIdRaw(e.target.value);
+  const handleCustomIdChange = useCallback((value: string) => {
+    setCustomIdRaw(value);
     setCreateError('');
   }, []);
 
@@ -78,8 +78,8 @@ export const Home = () => {
     [joinId, joinStatus, navigate],
   );
 
-  const handleJoinIdChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setJoinId(e.target.value);
+  const handleJoinIdChange = useCallback((value: string) => {
+    setJoinId(value);
   }, []);
 
   const isCreateDisabled = creating || status === 'taken' || status === 'invalid' || status === 'checking';
@@ -116,7 +116,7 @@ export const Home = () => {
                 Start a new session. Leave the name blank for a generated ID, or choose one your group will remember.
               </Text>
               <Stack gap={2}>
-                <Input
+                <Field
                   id="custom-game-id"
                   label="Custom game name (optional)"
                   placeholder="e.g. tuesdays-at-the-hearth"
@@ -160,7 +160,7 @@ export const Home = () => {
             </Heading>
             <form onSubmit={handleJoin} className="home-card__body">
               <Stack gap={2}>
-                <Input
+                <Field
                   id="join-id"
                   label="Game ID"
                   placeholder="Paste your ID"

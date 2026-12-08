@@ -1,10 +1,10 @@
-import { Button } from '@dice-jar/browser';
+import { Button, NumField } from '@dice-jar/browser';
 import { useState } from 'react';
 import { STATS, STAT_NAMES, STAT_SETS, POINT_BUY_TOTAL } from '@/rules/data/creation';
 import { featureOf, roll4d6dl, sum } from '@/rules';
 import { okWarn } from '@/rules/outcome';
 import { DerivedTable } from './DerivedTable';
-import { Choice, Num, Rule, RadioGroup, Label, type StepProps } from '@/ui';
+import { Choice, Rule, RadioGroup, Label, type StepProps } from '@/ui';
 
 export function StatsStep({ c, up }: StepProps) {
   const total = sum(STATS.map((s) => c.stats[s]));
@@ -92,7 +92,9 @@ export function StatsStep({ c, up }: StepProps) {
           const f = featureOf(s, c.stats[s]);
           return (
             <div key={s}>
-              <Num
+              <NumField
+                min={3}
+                max={18}
                 label={`${s} — ${STAT_NAMES[s]}`}
                 value={c.stats[s]}
                 onChange={(v) =>

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useCharacterField } from '@/lib/useCharacterField';
-import { Collapse, Heading, Input, Stack, Text, Icon } from '@/ui';
-import { Modal, Button } from '@dice-jar/browser';
+import { Collapse, Heading, Stack, Text, Icon } from '@/ui';
+import { Modal, Button, Field } from '@dice-jar/browser';
 import { generateId } from '@/lib/id';
 import { Move } from '../Move';
 import type { CharacterData } from '@/model';
@@ -78,8 +78,8 @@ export const CustomMoves = ({ data, onSave }: CustomMovesProps) => {
       )}
       <form onSubmit={handleSubmit} className="mt-4">
         <Stack gap={3}>
-          <Input label="Move name" value={name} onChange={(e) => setName(e.target.value)} />
-          <Input label="Move text" note="Bold and italic only" multiline rows={4} value={text} onChange={(e) => setText(e.target.value)} />
+          <Field label="Move name" value={name} onChange={setName} />
+          <Field label="Move text" hint="Bold and italic only" area rows={4} value={text} onChange={setText} />
           <Button variant="primary" size="md" type="submit" disabled={!canAdd}>
             Add move
           </Button>

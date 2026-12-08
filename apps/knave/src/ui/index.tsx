@@ -1,36 +1,9 @@
-import { Checkbox, Heading, Input, Label, NumberField, TextArea, TextField } from 'react-aria-components';
+import { Checkbox, Heading } from 'react-aria-components';
 import { useId, type ReactNode } from 'react';
 import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
-import { Modal, Button } from '@dice-jar/browser';
+import { Modal, Button, Field } from '@dice-jar/browser';
 
 export type Up = (fn: (draft: Character) => void) => void;
-
-/** `max` matches the character schema: a line or a text area, unless given. */
-export const Text = ({
-  label,
-  value,
-  onChange,
-  area,
-  max = area ? MAX_PROSE : MAX_LINE,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  area?: boolean;
-  max?: number;
-}) => (
-  <TextField className="field" value={value} onChange={onChange} maxLength={max}>
-    <Label>{label}</Label>
-    {area ? <TextArea /> : <Input />}
-  </TextField>
-);
-
-export const Num = ({ label, value, onChange, max }: { label: string; value: number; onChange: (v: number) => void; max: number }) => (
-  <NumberField className="field" value={value} minValue={0} maxValue={max} onChange={(v) => Number.isFinite(v) && onChange(v)}>
-    <Label>{label}</Label>
-    <Input />
-  </NumberField>
-);
 
 /** A labelled number with − and + buttons. `note` is announced with the group. */
 export function Counter({
@@ -76,8 +49,8 @@ export function Counter({
 /** Name and description, as the creator's last step and the sheet both ask for them. */
 export const DetailFields = ({ c, up }: { c: Character; up: Up }) => (
   <>
-    <Text label="Name" value={c.name} onChange={(v) => up((d) => void (d.name = v))} />
-    <Text label="Description" area value={c.description} onChange={(v) => up((d) => void (d.description = v))} />
+    <Field label="Name" max={MAX_LINE} value={c.name} onChange={(v) => up((d) => void (d.name = v))} />
+    <Field label="Description" area max={MAX_PROSE} value={c.description} onChange={(v) => up((d) => void (d.description = v))} />
   </>
 );
 

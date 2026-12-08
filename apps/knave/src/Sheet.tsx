@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { MAX_XP, type Character } from '@/model/character';
+import { MAX_XP, type Character, MAX_PROSE } from '@/model/character';
 import { ABILITIES, LEVELS, armorClass, levelFor, raiseScores, rerolledHp, rollPicks, slotCount, slotsUsed, type Ability } from '@/rules';
-import { Check, Counter, DetailFields, Num, Text, type Up } from '@/ui';
+import { Check, Counter, DetailFields, type Up } from '@/ui';
 import { TableTitle } from '@/ui/bits';
-import { Hint, Button } from '@dice-jar/browser';
+import { Hint, Button, Field, NumField } from '@dice-jar/browser';
 import { AbilityScores } from './AbilityScores';
 import { Inventory } from './Inventory';
 import { Roller } from './Roller';
@@ -122,8 +122,8 @@ export function Sheet({
             </div>
             <Hint>Rest needs two watches of sleep and a meal the night before; a safe haven heals a wound too (p. 6).</Hint>
             <div className="row">
-              <Num label="XP" value={c.xp} max={MAX_XP} onChange={(v) => up((d) => void (d.xp = v))} />
-              <Num label="Coins" value={c.coins} max={MAX_XP} onChange={(v) => up((d) => void (d.coins = v))} />
+              <NumField label="XP" value={c.xp} max={MAX_XP} onChange={(v) => up((d) => void (d.xp = v))} />
+              <NumField label="Coins" value={c.coins} max={MAX_XP} onChange={(v) => up((d) => void (d.coins = v))} />
             </div>
             <Hint>
               {next === undefined ? 'Level 10 is the top.' : `Level ${c.level + 1} at ${next.toLocaleString('en-US')} XP.`} A coin of
@@ -148,7 +148,7 @@ export function Sheet({
             <TableTitle>
               <span id="notes">NOTES</span>
             </TableTitle>
-            <Text label="Notes" area value={c.notes} onChange={(v) => up((d) => void (d.notes = v))} />
+            <Field max={MAX_PROSE} label="Notes" area value={c.notes} onChange={(v) => up((d) => void (d.notes = v))} />
           </section>
         </div>
       </div>

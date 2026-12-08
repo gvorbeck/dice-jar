@@ -66,12 +66,12 @@ export const RangerAnimalCompanion = ({ data, onSave }: RangerAnimalCompanionPro
   const damageRef = useLatest(damage);
   const {
     value: name,
-    handleChange: handleNameChange,
+    change: changeName,
     handleBlur: handleNameBlur,
   } = useTrackedField(init.animalName ?? '', 'animalName', saveDebounced, flushDebounce);
   const {
     value: damageTags,
-    handleChange: handleDamageTagsChange,
+    change: changeDamageTags,
     handleBlur: handleDamageTagsBlur,
   } = useTrackedField(init.animalDamageTags ?? '', 'animalDamageTags', saveDebounced, flushDebounce);
 
@@ -251,9 +251,9 @@ export const RangerAnimalCompanion = ({ data, onSave }: RangerAnimalCompanionPro
         onArmorBlur={handleArmorBlur}
         onDamageChange={handleDamageChange}
         onDamageBlur={handleDamageBlur}
-        onNameChange={handleNameChange}
+        onNameChange={changeName}
         onNameBlur={handleNameBlur}
-        onDamageTagsChange={handleDamageTagsChange}
+        onDamageTagsChange={changeDamageTags}
         onDamageTagsBlur={handleDamageTagsBlur}
       />
       <OptionSelect

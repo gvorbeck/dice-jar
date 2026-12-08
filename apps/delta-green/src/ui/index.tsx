@@ -7,16 +7,13 @@ import {
   Label,
   ListBox,
   ListBoxItem,
-  NumberField,
   Popover,
   Radio,
   RadioGroup,
-  TextArea,
-  TextField,
 } from 'react-aria-components';
 import { useContext, useId, type ReactNode } from 'react';
 export { Win } from './Win';
-import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
+import { type Character } from '@/model/character';
 import { SKILL_FAMILIES, TYPED_SKILLS, TYPE_SUGGESTIONS, familyOf, makeKey, typeOf } from '@/rules/data/skills';
 import { clamp, filterSkills, skillsOf } from '@/rules';
 import { Modal, Button } from '@dice-jar/browser';
@@ -36,52 +33,11 @@ const Dice = () => (
   </svg>
 );
 
-/** `max` matches the character schema: a line or a text area, unless given. */
-export const Text = ({
-  label,
-  value,
-  onChange,
-  area,
-  onRoll,
-  max = area ? MAX_PROSE : MAX_LINE,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  area?: boolean | undefined;
-  onRoll?: (() => void) | undefined;
-  max?: number;
-}) => (
-  <TextField className="field" value={value} onChange={onChange} maxLength={max}>
-    <Label>{label}</Label>
-    <div className="with-roll">
-      {area ? <TextArea /> : <Input />}
-      {onRoll && (
-        <Button className="btn--roll" aria-label={`Randomize ${label}`} onPress={onRoll}>
-          <Dice />
-        </Button>
-      )}
-    </div>
-  </TextField>
-);
-
-export const Num = ({
-  label,
-  value,
-  onChange,
-  min = 3,
-  max = 18,
-}: {
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-  min?: number;
-  max?: number;
-}) => (
-  <NumberField className="field" value={value} minValue={min} maxValue={max} onChange={(v) => Number.isFinite(v) && onChange(v)}>
-    <Label>{label}</Label>
-    <Input />
-  </NumberField>
+/** The button that rolls a field's value, to go in the `slot` of a `Field`. */
+export const RollButton = ({ label, onRoll }: { label: string; onRoll: () => void }) => (
+  <Button className="btn--roll" aria-label={`Randomize ${label}`} onPress={onRoll}>
+    <Dice />
+  </Button>
 );
 
 /** A labelled number with − and + buttons; `onRoll` makes the label a button that rolls it, `warn` turns the number red. */

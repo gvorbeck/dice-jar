@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Heading, Text, Input } from '@/ui';
+import { Heading, Text } from '@/ui';
 import { useOptimisticField } from '@/lib/useOptimisticField';
-import { useLatest } from '@dice-jar/browser';
+import { useLatest, Field } from '@dice-jar/browser';
 import { ImprovementList } from './ImprovementList';
 import { useRemovedFixedItems } from './useRemovedFixedItems';
 import type { SteadingData } from '@/model';
@@ -44,8 +44,8 @@ const CurrencyField = ({ label, fieldKey, savedValue, onSave }: CurrencyFieldPro
   );
 
   const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const raw = e.target.value;
+    (value: string) => {
+      const raw = value;
       setLocal(raw);
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = setTimeout(() => {
@@ -71,7 +71,7 @@ const CurrencyField = ({ label, fieldKey, savedValue, onSave }: CurrencyFieldPro
 
   return (
     <div className="col">
-      <Input
+      <Field
         label={label}
         type="number"
         min={0}
