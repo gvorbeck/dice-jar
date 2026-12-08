@@ -2,6 +2,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, render, screen, fireEvent, act } from '@testing-library/react';
 import { ToastProvider, useToast, type ToastEntryProps } from './toast';
+import { useUndoToast } from './useUndoToast';
 
 afterEach(() => {
   cleanup();
@@ -242,6 +243,30 @@ describe('ToastProvider actions', () => {
       fireEvent.focus(screen.getByRole('button', { name: 'Undo' }));
       act(() => void vi.advanceTimersByTime(30000));
       expect(screen.getByTestId('toast')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('ToastProvider unmount', () => {
+  const UndoTrigger = () => {
+    const showUndo = useUndoToast();
+    return <button onClick={() => showUndo('Removed', vi.fn())}>Remove</button>;
+  };
+
+  // The provider cleans up before its children. A child that closes its toast while leaving must not start a new timer.
+  it('leaves no timer running when a child closes its toast on the way out', () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(
+        <ToastProvider Entry={Entry}>
+          <UndoTrigger />
+        </ToastProvider>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
     } finally {
       vi.useRealTimers();
     }
