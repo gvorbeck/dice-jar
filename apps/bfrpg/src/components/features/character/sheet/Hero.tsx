@@ -1,9 +1,10 @@
-import { Button } from '@dice-jar/browser';
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Button, Field } from '@dice-jar/browser';
 import { forwardRef, useState, useRef, useEffect } from 'react';
 import type { HTMLAttributes } from 'react';
 import type { Character } from '@/types';
 import { AvatarChangeModal, SettingsModal } from '@/components/modals';
-import { TextInput } from '@/components/ui/core/primitives';
+
 import { Details } from '@/components/ui/composite';
 import { Icon, Image, Typography } from '@/components/ui/core/display';
 import { cn } from '@dice-jar/cn';
@@ -121,7 +122,7 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
       }
     };
 
-    // Determine TextInput size based on Hero size
+    // Determine Field size based on Hero size
     let textInputSize: HeroSize = 'md';
     if (size === 'sm') {
       textInputSize = 'sm';
@@ -174,15 +175,16 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
             <div className="hero-card__info">
               {isEditingName ? (
                 <div className="hero-card__rename">
-                  <TextInput
-                    ref={nameInputRef}
+                  <Field
+                    inputRef={nameInputRef}
                     value={nameValue}
                     onChange={handleNameChange}
                     onBlur={handleNameSubmit}
                     onKeyDown={handleNameKeyDown}
-                    maxLength={50}
-                    size={textInputSize}
+                    max={50}
+                    data-size={textInputSize}
                     aria-label="Edit character name"
+                    clearable={CLEAR}
                   />
                   <div className="hero-card__rename-hint">
                     <span>Press Enter to save, Escape to cancel</span>

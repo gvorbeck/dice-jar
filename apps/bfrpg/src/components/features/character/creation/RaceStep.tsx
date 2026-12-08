@@ -1,5 +1,6 @@
-import { Select, OptionToggle, TextInput } from '@/components/ui/core/primitives';
-import FormField from '@/components/ui/core/primitives/FormField';
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Field } from '@dice-jar/browser';
+import { Select, OptionToggle } from '@/components/ui/core/primitives';
 import { StepWrapper } from '@/components/ui/core/layout';
 import { Card, Typography, Badge } from '@/components/ui/core/display';
 import { Icon } from '@/components/ui/core/display';
@@ -145,14 +146,14 @@ function RaceStep({ character, onCharacterChange, includeSupplemental, onInclude
                 {/* Custom Race Name Input */}
                 {isInCustomMode && (
                   <div className="race-custom-name">
-                    <FormField label="Custom Race Name" required>
-                      <TextInput
-                        value={isCurrentRaceCustom ? character.race : customRaceName}
-                        onChange={handleCustomRaceNameChange}
-                        placeholder="Enter your custom race name..."
-                        required
-                      />
-                    </FormField>
+                    <Field
+                      label="Custom Race Name"
+                      required
+                      value={isCurrentRaceCustom ? character.race : customRaceName}
+                      onChange={handleCustomRaceNameChange}
+                      placeholder="Enter your custom race name..."
+                      clearable={CLEAR}
+                    />
                   </div>
                 )}
 

@@ -1,5 +1,7 @@
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Field } from '@dice-jar/browser';
 import { useCallback, useMemo, memo } from 'react';
-import { TextInput } from '@/components/ui/core/primitives';
+
 import { StepWrapper } from '@/components/ui/core/layout';
 import { HorizontalRule } from '@/components/ui/composite';
 import { Icon, Image, Card, Typography, Badge } from '@/components/ui/core/display';
@@ -75,17 +77,18 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
         <Typography variant="sectionHeading">Character Name</Typography>
 
         <Card variant="standard" className="review-card">
-          <TextInput
+          <Field
             value={character.name}
             onChange={handleNameChange}
             placeholder="Enter your character's name"
-            maxLength={50}
+            max={50}
             required
             aria-label="Character name"
             {...(nameValidation.errors.length > 0 && {
               'aria-describedby': 'name-error',
             })}
             aria-invalid={!nameValidation.isValid}
+            clearable={CLEAR}
           />
           {nameValidation.errors.length > 0 && (
             <div id="name-error" role="alert" aria-live="assertive" className="review-name__error">

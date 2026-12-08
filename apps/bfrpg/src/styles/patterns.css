@@ -136,8 +136,8 @@
     gap: calc(var(--space) * 2);
   }
   /* The notes box on a sheet and the line of counts under it. */
-  .note-input.text-area,
-  .note-input.text-area[data-focused] {
+  .note-input textarea,
+  .note-input textarea[data-focused] {
     line-height: 1.625;
     background: color-mix(in oklab, var(--zinc-800) 50%, transparent);
     border-color: color-mix(in oklab, var(--zinc-600) 50%, transparent);
@@ -164,13 +164,15 @@
   .joined-row {
     display: flex;
   }
-  .joined-input.text-input {
+  .joined-input.text-input,
+  .joined-input input {
     border-right: 0;
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
     box-shadow: 0 3px 0 0 var(--zinc-700);
   }
-  .joined-input.text-input[data-focused] {
+  .joined-input.text-input[data-focused],
+  .joined-input input[data-focused] {
     box-shadow: 0 4px 0 0 var(--amber-700);
   }
   .joined-button.btn {

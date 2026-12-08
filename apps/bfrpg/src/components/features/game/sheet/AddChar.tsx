@@ -1,6 +1,6 @@
-import { Button } from '@dice-jar/browser';
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Button, Field } from '@dice-jar/browser';
 import { memo, useState, useCallback } from 'react';
-import { TextInput } from '@/components/ui/core/primitives';
 
 import { SectionWrapper } from '@/components/ui/core/layout';
 import type { GamePlayer } from '@/types';
@@ -106,7 +106,7 @@ export const AddChar = memo(({ onAddPlayer, className = '', disabled = false, ex
         {/* Horizontal layout for input and button */}
         <div className="add-char__row">
           <div>
-            <TextInput
+            <Field
               type="url"
               value={url}
               onChange={setUrl}
@@ -116,6 +116,7 @@ export const AddChar = memo(({ onAddPlayer, className = '', disabled = false, ex
               error={!!error}
               aria-label="Character URL"
               {...(error && { 'aria-describedby': 'add-char__error' })}
+              clearable={CLEAR}
             />
           </div>
 

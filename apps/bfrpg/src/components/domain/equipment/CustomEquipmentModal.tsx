@@ -1,7 +1,8 @@
-import { Button } from '@dice-jar/browser';
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Button, Field } from '@dice-jar/browser';
 import { useCallback } from 'react';
 import { Modal } from '@/components/modals';
-import { Select, TextInput, TextArea, NumberInput, FormField } from '@/components/ui/core/primitives';
+import { Select, NumberInput } from '@/components/ui/core/primitives';
 import { Typography } from '@/components/ui/core/display';
 import { useFormValidation } from '@/hooks';
 import type { Equipment } from '@/types';
@@ -167,13 +168,14 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
           </Typography>
 
           {/* Name */}
-          <FormField label="Name" required>
-            <TextInput
-              value={formData.name || ''}
-              onChange={(value) => handleFieldChangeTyped('name', value)}
-              placeholder="Enter equipment name..."
-            />
-          </FormField>
+          <Field
+            label="Name"
+            required
+            value={formData.name || ''}
+            onChange={(value) => handleFieldChangeTyped('name', value)}
+            placeholder="Enter equipment name..."
+            clearable={CLEAR}
+          />
 
           {/* Category */}
           <Select
@@ -186,23 +188,23 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
           />
 
           {/* Sub-Category */}
-          <FormField label="Sub-Category (Optional)">
-            <TextInput
-              value={formData.subCategory || ''}
-              onChange={(value) => handleFieldChangeTyped('subCategory', value)}
-              placeholder="e.g., Longsword, Chain Mail, etc."
-            />
-          </FormField>
+          <Field
+            label="Sub-Category (Optional)"
+            value={formData.subCategory || ''}
+            onChange={(value) => handleFieldChangeTyped('subCategory', value)}
+            placeholder="e.g., Longsword, Chain Mail, etc."
+            clearable={CLEAR}
+          />
 
           {/* Description */}
-          <FormField label="Description (Optional)">
-            <TextArea
-              value={formData.description || ''}
-              onChange={(value) => handleFieldChangeTyped('description', value)}
-              placeholder="Describe this equipment's appearance, properties, or special features..."
-              rows={3}
-            />
-          </FormField>
+          <Field
+            label="Description (Optional)"
+            value={formData.description || ''}
+            onChange={(value) => handleFieldChangeTyped('description', value)}
+            placeholder="Describe this equipment's appearance, properties, or special features..."
+            rows={3}
+            area
+          />
         </div>
 
         {/* Basic Properties */}
@@ -212,18 +214,18 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
           </Typography>
 
           {/* Amount */}
-          <FormField label="Amount">
+          <Field label="Amount">
             <NumberInput
               value={formData.amount || 1}
               onChange={(value) => handleFieldChangeTyped('amount', value || 1)}
               placeholder="1"
               minValue={1}
             />
-          </FormField>
+          </Field>
 
           {/* Cost */}
           <div className="custom-grid">
-            <FormField label="Cost Value">
+            <Field label="Cost Value">
               <NumberInput
                 value={formData.costValue || 0}
                 onChange={(value) => handleFieldChangeTyped('costValue', value || 0)}
@@ -231,7 +233,7 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
                 minValue={0}
                 step={1}
               />
-            </FormField>
+            </Field>
             <Select
               label="Currency"
               options={CURRENCIES}
@@ -241,7 +243,7 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
           </div>
 
           {/* Weight */}
-          <FormField label="Weight (lbs)">
+          <Field label="Weight (lbs)">
             <NumberInput
               value={formData.weight || 0}
               onChange={(value) => handleFieldChangeTyped('weight', value || 0)}
@@ -249,7 +251,7 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
               minValue={0}
               step={0.1}
             />
-          </FormField>
+          </Field>
         </div>
 
         {/* Weapon-specific fields */}
@@ -278,26 +280,26 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
             />
 
             {/* Damage */}
-            <FormField label="Damage">
-              <TextInput
-                value={formData.damage || ''}
-                onChange={(value) => handleFieldChangeTyped('damage', value)}
-                placeholder="e.g., 1d8, 1d6+1, etc."
-              />
-            </FormField>
+            <Field
+              label="Damage"
+              value={formData.damage || ''}
+              onChange={(value) => handleFieldChangeTyped('damage', value)}
+              placeholder="e.g., 1d8, 1d6+1, etc."
+              clearable={CLEAR}
+            />
 
             {/* Two-Handed Damage */}
-            <FormField label="Two-Handed Damage (Optional)">
-              <TextInput
-                value={formData.twoHandedDamage || ''}
-                onChange={(value) => handleFieldChangeTyped('twoHandedDamage', value)}
-                placeholder="e.g., 1d10 (if different when used two-handed)"
-              />
-            </FormField>
+            <Field
+              label="Two-Handed Damage (Optional)"
+              value={formData.twoHandedDamage || ''}
+              onChange={(value) => handleFieldChangeTyped('twoHandedDamage', value)}
+              placeholder="e.g., 1d10 (if different when used two-handed)"
+              clearable={CLEAR}
+            />
 
             {/* Range (for missile weapons) */}
             {(formData.type === 'missile' || formData.type === 'both') && (
-              <FormField label="Range (Short/Medium/Long in feet)">
+              <Field label="Range (Short/Medium/Long in feet)">
                 <div className="custom-grid" data-cols="3">
                   <div>
                     <span className="custom-sub">Short</span>
@@ -342,18 +344,19 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
                     />
                   </div>
                 </div>
-              </FormField>
+              </Field>
             )}
 
             {/* Ammunition */}
             {(formData.type === 'missile' || formData.type === 'both') && (
-              <FormField label="Ammunition Types (Optional)" hint="Separate multiple types with commas">
-                <TextInput
-                  value={formData.ammo?.join(', ') || ''}
-                  onChange={(value) => handleFieldChangeTyped('ammo', value ? value.split(', ').map((s) => s.trim()) : [])}
-                  placeholder="e.g., arrows, bolts, stones"
-                />
-              </FormField>
+              <Field
+                label="Ammunition Types (Optional)"
+                hint="Separate multiple types with commas"
+                value={formData.ammo?.join(', ') || ''}
+                onChange={(value) => handleFieldChangeTyped('ammo', value ? value.split(', ').map((s) => s.trim()) : [])}
+                placeholder="e.g., arrows, bolts, stones"
+                clearable={CLEAR}
+              />
             )}
           </div>
         )}
@@ -366,26 +369,26 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
             </Typography>
 
             {/* Armor Class */}
-            <FormField label="Armor Class (AC)">
-              <TextInput
-                value={formData.AC?.toString() || ''}
-                onChange={(value) => {
-                  // Try to parse as number, otherwise store as string
-                  const numValue = parseInt(value);
-                  handleFieldChangeTyped('AC', isNaN(numValue) ? value : numValue);
-                }}
-                placeholder="e.g., 14, 12+Dex, etc."
-              />
-            </FormField>
+            <Field
+              label="Armor Class (AC)"
+              value={formData.AC?.toString() || ''}
+              onChange={(value) => {
+                // Try to parse as number, otherwise store as string
+                const numValue = parseInt(value);
+                handleFieldChangeTyped('AC', isNaN(numValue) ? value : numValue);
+              }}
+              placeholder="e.g., 14, 12+Dex, etc."
+              clearable={CLEAR}
+            />
 
             {/* Missile AC */}
-            <FormField label="Missile AC (Optional)">
-              <TextInput
-                value={formData.missileAC || ''}
-                onChange={(value) => handleFieldChangeTyped('missileAC', value)}
-                placeholder="e.g., 13 (if different from normal AC)"
-              />
-            </FormField>
+            <Field
+              label="Missile AC (Optional)"
+              value={formData.missileAC || ''}
+              onChange={(value) => handleFieldChangeTyped('missileAC', value)}
+              placeholder="e.g., 13 (if different from normal AC)"
+              clearable={CLEAR}
+            />
           </div>
         )}
 
@@ -397,33 +400,33 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
             </Typography>
 
             {/* Animal Weight */}
-            <FormField label="Animal Weight (lbs)">
+            <Field label="Animal Weight (lbs)">
               <NumberInput
                 value={formData.animalWeight || 0}
                 onChange={(value) => handleFieldChangeTyped('animalWeight', value || 0)}
                 placeholder="0"
                 minValue={0}
               />
-            </FormField>
+            </Field>
 
             {/* Load Capacities */}
             <div className="custom-grid">
-              <FormField label="Low Capacity (lbs)">
+              <Field label="Low Capacity (lbs)">
                 <NumberInput
                   value={formData.lowCapacity || 0}
                   onChange={(value) => handleFieldChangeTyped('lowCapacity', value || 0)}
                   placeholder="0"
                   minValue={0}
                 />
-              </FormField>
-              <FormField label="Max Capacity (lbs)">
+              </Field>
+              <Field label="Max Capacity (lbs)">
                 <NumberInput
                   value={formData.capacity || 0}
                   onChange={(value) => handleFieldChangeTyped('capacity', value || 0)}
                   placeholder="0"
                   minValue={0}
                 />
-              </FormField>
+              </Field>
             </div>
           </div>
         )}
@@ -435,14 +438,14 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
               Trade Good Properties
             </Typography>
 
-            <FormField label="Gold Value (if applicable)">
+            <Field label="Gold Value (if applicable)">
               <NumberInput
                 value={formData.gold || 0}
                 onChange={(value) => handleFieldChangeTyped('gold', value || 0)}
                 placeholder="Gold pieces value"
                 minValue={0}
               />
-            </FormField>
+            </Field>
           </div>
         )}
       </div>

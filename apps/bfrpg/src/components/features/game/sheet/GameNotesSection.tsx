@@ -1,9 +1,10 @@
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { memo } from 'react';
 import { HorizontalRule } from '@/components/ui/composite';
 import { SectionWrapper } from '@/components/ui/core/layout';
-import { TextArea } from '@/components/ui/core/primitives';
+
 import { Typography } from '@/components/ui/core/display';
-import { useDebouncedTextField } from '@dice-jar/browser';
+import { useDebouncedTextField, Field } from '@dice-jar/browser';
 import './GameNotesSection.css';
 
 interface GameNotesSectionProps {
@@ -29,17 +30,18 @@ export const GameNotesSection = memo(({ notes, showDivider = false, editable = f
         <div className="game-notes__body">
           {editable ? (
             <div className="game-notes__edit">
-              <TextArea
+              <Field
                 value={debouncedNotes.value}
                 onChange={debouncedNotes.onChange}
                 onBlur={debouncedNotes.onBlur}
                 placeholder="Add your game notes, session summaries, important plot points, and anything else you'd like to remember..."
-                maxLength={5000}
+                max={5000}
                 rows={12}
-                showClearButton={true}
                 aria-label="Game notes"
                 className="note-input"
-                resize="vertical"
+                data-resize="vertical"
+                clearable={CLEAR}
+                area
               />
               <div className="note-foot">
                 <span>{debouncedNotes.value.length} / 5000 characters</span>

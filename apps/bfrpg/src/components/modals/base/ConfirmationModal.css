@@ -34,7 +34,7 @@
 }
 
 @layer components {
-  .confirm__input .text-input {
+  .confirm__input input {
     font-family: var(--font-mono);
   }
 }

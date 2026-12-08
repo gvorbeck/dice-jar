@@ -88,7 +88,7 @@
   .hero-card__rename > :not(:last-child) {
     margin-bottom: calc(var(--space) * 2);
   }
-  .hero-card__rename .text-input {
+  .hero-card__rename input {
     font-weight: 700;
   }
   .hero-card__rename-hint {

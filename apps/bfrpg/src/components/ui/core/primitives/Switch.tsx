@@ -11,7 +11,7 @@ interface SwitchProps {
   disabled?: boolean;
   size?: 'sm' | 'md' | 'lg';
   helperText?: string;
-  // lands on the RAC label, not the input, so don't wrap this in FormField (its htmlFor needs a labelable element)
+  // lands on the RAC label, not the input, so don't wrap this in Field (its htmlFor needs a labelable element)
   id?: string;
   name?: string;
   className?: string;

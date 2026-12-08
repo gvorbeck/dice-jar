@@ -1,8 +1,9 @@
-import { Button } from '@dice-jar/browser';
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Button, Field } from '@dice-jar/browser';
 import { forwardRef, useState, useRef, useEffect } from 'react';
 import type { HTMLAttributes } from 'react';
 import type { Game } from '@/types';
-import { TextInput } from '@/components/ui/core/primitives';
+
 import { Icon } from '@/components/ui/core/display';
 import { Typography } from '@/components/ui/core/display';
 import { cn } from '@dice-jar/cn';
@@ -112,14 +113,15 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
             <div className="hero-card__info">
               {isEditingName ? (
                 <div role="presentation" className="hero-card__rename" onKeyDown={handleNameKeyDown}>
-                  <TextInput
-                    ref={nameInputRef}
+                  <Field
+                    inputRef={nameInputRef}
                     value={nameValue}
                     onChange={handleNameChange}
                     onBlur={handleNameSubmit}
-                    maxLength={100}
-                    size={size === 'sm' ? 'sm' : size === 'lg' ? 'lg' : 'md'}
+                    max={100}
+                    data-size={size === 'sm' ? 'sm' : size === 'lg' ? 'lg' : 'md'}
                     aria-label="Edit game name"
+                    clearable={CLEAR}
                   />
                   <div className="hero-card__rename-hint">
                     <span>Press Enter to save, Escape to cancel</span>

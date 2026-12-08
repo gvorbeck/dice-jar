@@ -41,8 +41,8 @@
     line-height: var(--text-sm-lh);
     color: var(--zinc-300);
   }
-  .hp__notes.text-area,
-  .hp__notes.text-area[data-focused] {
+  .hp__notes textarea,
+  .hp__notes textarea[data-focused] {
     font-size: var(--text-xs);
     line-height: var(--text-xs-lh);
     background: color-mix(in oklab, var(--zinc-700) 50%, transparent);

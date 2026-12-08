@@ -1,9 +1,10 @@
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { Icon } from '@/components/ui';
 import { useState } from 'react';
 import { Modal } from '@/components/modals';
-import { TextInput, FormField } from '@/components/ui/core/primitives';
+
 import { rollNotation } from '@dice-jar/dice';
-import { useToast, Button } from '@dice-jar/browser';
+import { useToast, Button, Field } from '@dice-jar/browser';
 import './DiceRollerModal.css';
 
 interface DiceRollerModalProps {
@@ -50,15 +51,16 @@ export default function DiceRollerModal({ isOpen, onClose }: DiceRollerModalProp
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="Dice Roller" size="md">
       <div className="modal__stack">
-        <FormField label="Dice Notation" hint="Examples: 1d20, 3d6+2, 4d6dl1 (drop lowest), 2d20kh1 (keep highest)">
-          <TextInput
-            value={diceNotation}
-            onChange={setDiceNotation}
-            onKeyDown={handleKeyPress}
-            placeholder="e.g., 3d6, 1d20+5, 4d6dl1"
-            aria-label="Enter dice notation"
-          />
-        </FormField>
+        <Field
+          label="Dice Notation"
+          hint="Examples: 1d20, 3d6+2, 4d6dl1 (drop lowest), 2d20kh1 (keep highest)"
+          value={diceNotation}
+          onChange={setDiceNotation}
+          onKeyDown={handleKeyPress}
+          placeholder="e.g., 3d6, 1d20+5, 4d6dl1"
+          aria-label="Enter dice notation"
+          clearable={CLEAR}
+        />
 
         <div className="dice-roll-actions modal__actions">
           <Button size="md" variant="secondary" onPress={handleClose}>

@@ -63,7 +63,7 @@
     gap: calc(var(--space) * 2);
     margin-top: calc(var(--space) * 3);
   }
-  .scroll-fields .form-field__label {
+  .scroll-fields .field__label {
     font-size: var(--text-xs);
     line-height: var(--text-xs-lh);
   }

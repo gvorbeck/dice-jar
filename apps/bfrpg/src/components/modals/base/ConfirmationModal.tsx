@@ -1,7 +1,7 @@
-import { Button } from '@dice-jar/browser';
+import { Button, Field } from '@dice-jar/browser';
 import { useState } from 'react';
 import Modal from './Modal';
-import { Typography, TextInput, Callout } from '@/components/ui';
+import { Typography, Callout } from '@/components/ui';
 import { Icon } from '@/components/ui/core/display';
 import { getEntityDeletionDescription } from '@/utils';
 import './ConfirmationModal.css';
@@ -135,7 +135,7 @@ function ConfirmationModal({
           </Typography>
 
           <div className="confirm__input">
-            <TextInput
+            <Field
               value={inputText}
               onChange={setInputText}
               placeholder={`Type "${confirmText}" to confirm`}
@@ -143,7 +143,6 @@ function ConfirmationModal({
               error={inputText.length > 0 && !isConfirmValid}
               aria-label={`Type ${confirmText} to confirm ${actionLabel.toLowerCase()}`}
               aria-describedby="confirm-description validation-message"
-              showClearButton={false}
             />
 
             {/* Screen reader feedback */}
