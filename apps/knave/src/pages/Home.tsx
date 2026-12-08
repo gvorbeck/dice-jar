@@ -1,10 +1,10 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { recentIds, useRun } from '@dice-jar/browser';
+import { ErrorNote, Hint, recentIds, useRun } from '@dice-jar/browser';
 import { isOpenableId, MIN_GAME_ID, slugifyGameId } from '@dice-jar/game-id';
 import { makeGameId, RECENT_GAMES } from '@/lib/gameId';
 import { gameUrl, MAX_ID } from '@/lib/paths';
-import { Alert, Hint, TableTitle } from '@/ui/bits';
+import { TableTitle } from '@/ui/bits';
 import dryBones from '@/ui/dry-bones.jpg';
 import { Page } from './Page';
 
@@ -54,7 +54,7 @@ export default function Home() {
             <button className="btn btn--primary" onClick={generate} disabled={busy}>
               {busy ? 'Creating…' : 'Generate game'}
             </button>
-            <Alert>{err}</Alert>
+            <ErrorNote>{err}</ErrorNote>
           </section>
 
           <section aria-labelledby="open">

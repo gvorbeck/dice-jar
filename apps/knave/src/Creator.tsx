@@ -23,7 +23,8 @@ import {
 } from '@/rules';
 import { CAREERS } from '@/rules/data/careers';
 import { Btn, Check, Counter, DetailFields, Select, type Up } from '@/ui';
-import { Hint, TableTitle } from '@/ui/bits';
+import { TableTitle } from '@/ui/bits';
+import { Hint } from '@dice-jar/browser';
 import { AbilityScores } from './AbilityScores';
 import { Inventory } from './Inventory';
 

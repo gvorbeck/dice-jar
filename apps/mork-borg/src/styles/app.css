@@ -49,15 +49,19 @@ code {
 ul {
   padding-left: var(--space-5);
 }
-.dim {
+.dim,
+.hint,
+.loading {
   color: var(--ink-muted);
 }
 .warn,
+.error-note,
 [data-warn] {
   color: var(--signal-text);
   font-weight: 700;
 }
-.small {
+.small,
+.hint {
   font-size: 14px;
   line-height: 20px;
 }
@@ -1011,4 +1015,7 @@ ul.roster {
   to {
     opacity: 0;
   }
+}
+.hint small {
+  font-size: inherit;
 }

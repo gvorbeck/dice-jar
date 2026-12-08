@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { Button, Heading } from 'react-aria-components';
-import { Modal } from '@dice-jar/browser';
+import { Hint, Modal } from '@dice-jar/browser';
 import { roll } from '@dice-jar/dice';
 import type { RollDoc } from '@/lib/games';
 import { MAX_ITEMS, MAX_SILVER, className, type Character } from '@/model/character';
@@ -31,7 +31,7 @@ import {
 import { classById } from '@/rules/data/classes';
 import { ARMOR } from '@/rules/data/tables';
 import { Amount, Btn, Check, Counter, Num, Select, Text, type Up } from '@/ui';
-import { Hint, Outcome, SectionTitle, Tag } from '@/ui/bits';
+import { Outcome, SectionTitle, Tag } from '@/ui/bits';
 import { Abilities, ClassNotes } from './Abilities';
 import { Inventory } from './Inventory';
 import { Roller, type OnRoll } from './Roller';

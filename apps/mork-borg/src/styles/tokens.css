@@ -150,7 +150,8 @@
   line-height: 24px;
   font-weight: 700;
 }
-.small {
+.small,
+.hint {
   font-family: var(--font-text);
   font-size: 13px;
   line-height: 18px;

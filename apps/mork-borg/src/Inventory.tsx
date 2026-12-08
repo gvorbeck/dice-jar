@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { useUndoableRemove } from '@dice-jar/browser';
+import { useUndoableRemove, ErrorNote } from '@dice-jar/browser';
 import { MAX_ITEMS, type Character } from '@/model/character';
 import { capacity, carried, isCarried, isRanged, maxCarry, roomOf, weaponDice, type Item } from '@/rules';
 import { Btn, Text, type Up } from '@/ui';
-import { Alert } from '@/ui/bits';
 
 /**
  * InventoryLedger: one numbered row per carried item. Strength + 8 carry freely, twice that at most (p. 28); animals and the wagon
@@ -100,11 +99,11 @@ export function Inventory({
           )}
         </tbody>
       </table>
-      <Alert>
+      <ErrorNote>
         {n > hard
           ? 'More than twice Strength + 8 is impossible to carry (p. 28): drop something.'
           : n > cap && 'Overburdened: Strength and Agility tests are DR +2 (p. 28).'}
-      </Alert>
+      </ErrorNote>
       <form
         className="row"
         onSubmit={(e) => {

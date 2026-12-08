@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Link } from 'react-router-dom';
 import { importJson, nameOf, type Character } from './model/character';
-import { store } from '@dice-jar/browser';
+import { store, ErrorNote } from '@dice-jar/browser';
 import { gameUrl } from './lib/paths';
-import { Alert, useJsonPicker } from './ui/bits';
+import { useJsonPicker } from './ui/bits';
 import { blocking, clamp, plural, type validate } from './rules';
 import { okWarn } from './rules/outcome';
 import { Btn, ConfirmDialog, Win, type Up } from './ui';
@@ -107,7 +107,11 @@ export function Editor({ agentId, c, issues, setC, gameId, failed, onLive }: Edi
         <>
           <span>Agent: {name}</span>
           <span {...okWarn(!open)}>{open ? plural(open, 'open item') : 'All steps complete'}</span>
-          {failed ? <Alert inline>{failed}</Alert> : <span className="dim">Autosaved to game {gameId} · Source: Agent's Handbook</span>}
+          {failed ? (
+            <ErrorNote inline>{failed}</ErrorNote>
+          ) : (
+            <span className="dim">Autosaved to game {gameId} · Source: Agent's Handbook</span>
+          )}
           <span className="cursor" aria-hidden />
         </>
       }

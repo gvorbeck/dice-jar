@@ -4,7 +4,8 @@ import { MAX_TOTAL, type Character } from '@/model/character';
 import { ABILITIES, DEFAULT_DIFFICULTY, checkResult, checkTarget } from '@/rules';
 import type { Ability } from '@/rules';
 import { Btn, Num, Select } from '@/ui';
-import { Alert, TableTitle } from '@/ui/bits';
+import { TableTitle } from '@/ui/bits';
+import { ErrorNote } from '@dice-jar/browser';
 
 type Kind = 'check' | 'attack';
 const SIGNED = (n: number) => (n < 0 ? `− ${-n}` : `+ ${n}`);
@@ -93,7 +94,7 @@ export function Roller({ c, onRoll }: { c: Character; onRoll: (label: string, de
         </label>
         <button className="btn">Roll dice</button>
       </form>
-      <Alert>{bad}</Alert>
+      <ErrorNote>{bad}</ErrorNote>
       <p role="status">{said}</p>
     </section>
   );

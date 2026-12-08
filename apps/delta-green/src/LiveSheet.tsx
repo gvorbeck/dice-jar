@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useFocusMain } from '@dice-jar/browser';
+import { ErrorNote, Hint, useFocusMain } from '@dice-jar/browser';
 import { useSiteTitle } from '@/lib/useSiteTitle';
 import { STATS, STAT_NAMES, type Stat } from './rules/data/creation';
 import { activeBonds, featureOf, isSuccess, liveOutcome, motivationsOf, professionOf, rollD100, testOutcome, type Outcome } from './rules';
@@ -28,7 +28,7 @@ import { SanSection } from './SanSection';
 import { DiceRoller } from './DiceRoller';
 import { MenuBar } from './ui/MenuBar';
 import { Footer } from './pages/Page';
-import { Alert, CopyButton, Hint, OutcomeText } from './ui/bits';
+import { CopyButton, OutcomeText } from './ui/bits';
 import { gameUrl } from './lib/paths';
 import type { HeldSan } from './lib/games';
 import * as play from './model/actions';
@@ -295,7 +295,7 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
                 {!game ? (
                   "Saved in this page's link: bookmark it to resume. A copied link is a snapshot."
                 ) : game.failed ? (
-                  <Alert inline>{game.failed}</Alert>
+                  <ErrorNote inline>{game.failed}</ErrorNote>
                 ) : (
                   `Saved to game ${game.gameId}. Your rolls appear in its log.`
                 )}
