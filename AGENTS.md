@@ -12,14 +12,14 @@ CLIs:
 
 MCP servers:
 
-- Rules servers, one per game: `basic-fantasy-rules`, `delta-green-rules`, `knave-rules`, `stonetop-rules`, `mork-borg-rules`. Use the server of the app's own game for any rules question.
+- Rules servers, one per game: `basic-fantasy-rules`, `delta-green-rules`, `knave-rules`, `stonetop-rules`, `mork-borg-rules`. Use the server of the app's own game for any rules question. Their content is also accessible through the private repos on my account.
 - Firebase plugin: project, SDK config and security rules questions, and Firebase documentation search. It reads the live project, so use it for questions and use the `firebase` CLI for emulators.
 
 ## Rules
 
 - Make the smallest change that fully works. Reuse what's in `packages/` and the app's own `src/lib`, `src/rules`, `src/model` before writing anything new. No abstractions, options, wrappers or "for later" code nobody asked for. Use ponytail skills where appropriate.
 - A PR may change more than one app, for example to move shared code into `packages/` and switch every app to it. A workflow still labels each PR with the name of every app it touches.
-- Apps look different and play different games, but they work the same way: one mechanism per job (loading live data, saving, dice, errors, routing, state), written so the code reads as one hand's. Before writing a mechanism, find how the other apps do it. If one already has it, use it; if the others differ from each other, say so and ask which is the standard. A new app-local wrapper around a shared package (for example a second dice helper beside `@dice-jar/dice`) is the same mechanism written twice: call the package directly.
+- Apps look different and play different games, but they work the same way: one mechanism per job (loading live data, saving, dice, errors, routing, state), written so the code reads as one hand's. Before writing a mechanism, find how the other apps do it. If one already has it, use it; if the others differ from each other, say so and find the best way to forge a new standard across the apps. A new app-local wrapper around a shared package (for example a second dice helper beside `@dice-jar/dice`) is the same mechanism written twice: call the package directly.
 - An app never imports from another app. Code used by two apps moves to `packages/`, and the same PR switches every app that has its own copy over to it and deletes the copy; code used by one stays in that app.
 - A change in `packages/` must pass the checks of every app that uses it.
 - UI: React Aria Components, the shared UI components and the CSS tokens. No inline styles, no new hex colors, no other UI or CSS library. Add a token if one is missing. New class names are BEM, and a component two apps need is headless and goes in `packages/`: [docs/css-naming.md](docs/css-naming.md). Styles and tokens are never shared.
@@ -38,8 +38,9 @@ MCP servers:
 - A coverage floor only goes up. A new app starts at or above delta-green's floor (lines 81, statements 79, branches 73, functions 84).
 - Never skip a hook (`--no-verify`), disable a lint rule inline, or lower a threshold to get a change through. Fix the cause or ask.
 - Licensing: the root `LICENSE` is MIT and covers everything except a directory with its own `LICENSE` or `NOTICE`. An app's game content follows the game's license, not MIT. Never commit book text or other licensed material to the root or `packages/`; ask the owner what an app's `NOTICE` must say.
-- An agent commits and pushes its own branch without asking. Never push `dev` or `main`. Always ask before a merge. Open a PR only when asked.
-- Commits are always made as gvorbeck: author and committer are the user, with no agent name or trailer.
+- An agent commits, pushes its own branch, and opens PRs without asking. Never push `dev` or `main`. Always ask before a merge.
+- Commits and PRs are always made as gvorbeck: author and committer are the user, with no agent name or trailer.
+- When applicable, PRs should include screen shots of the relevant changes.
 - Before a push, run `/code-review` and fix every finding. Repeat until `/code-review` finds nothing. Never push before that.
 - Cut a branch from `origin/dev` with `--no-track` (`git switch -c <name> --no-track origin/dev`). Without it Git makes the new branch track `dev`, and a plain push then lands its commits on `dev` with no PR. The `pre-push` hook refuses any branch other than `dev` pushing onto `dev`. After creating a branch, `git status -sb` must not show `...origin/dev`.
 - Never create a git worktree. The owner does one change at a time in a local checkout, and runs cloud sessions for parallel work. Do one change at a time on one branch in this checkout. If a second change is ready while the first is uncommitted, finish and report the first, and commit it before starting the second.
@@ -62,7 +63,6 @@ Every production change follows this loop.
 ## Cloud sessions
 
 - A cloud session works on the branch the session names. If the session names none, cut one from `origin/dev` with `--no-track`.
-- A cloud session opens no PR unless asked.
 - A cloud session uses `gh api` (REST) for GitHub. GraphQL is refused.
 
 ## Reports
@@ -96,6 +96,7 @@ Each app's README is written the same way, so a reader finds the same thing in t
 
 ## Done means
 
+- /code-review finds no issues.
 - `npm run check` passes at the root (format, lint, unused code, the `scripts/` tests, then types and unit tests with coverage in every workspace).
 - If you touched an app's `firestore.rules`, `src/lib`, `src/pages` or Functions, or anything in `packages/`, `npm run test:rules` and `npm run test:e2e` pass for every affected app (`npm run test:rules -w apps/<app>`). Both need Java 21 on `PATH`.
 
@@ -130,12 +131,3 @@ An app is ready when all of these are true:
 - Every page has a `lang` attribute, a unique `<title>` and a description. Pages of link-only games (`/g/...`) are `noindex`, since a game is unlisted, not secret.
 - Its e2e tests run the automated accessibility check (axe) on every page. The first app in adds `@axe-core/playwright` (ask the owner first) and the helper moves to `packages/` when a second app needs it.
 - Perform an audit using the MCP server dedicated to the game's ruleset to make sure the game's rules are properly implemented.
-
-## Planned work, and who raises it
-
-Each item is an open GitHub issue, and this list points at it. When an import finishes, when the owner asks what is next, and at the start of any session in this repo, say which of them are now due (an item with a date is due once that date has passed). Do not wait to be asked. Delete an item here when its issue closes.
-
-- **Stonetop App Check enforcement (due 2026-12-16):** [#147](https://github.com/gvorbeck/dice-jar/issues/147) has the metrics so far, the console steps and the bar for enforcing. When it is due, ask the owner to read the counts in the Firebase console.
-- **bfrpg known rules gaps:** [#89](https://github.com/gvorbeck/dice-jar/issues/89) to [#95](https://github.com/gvorbeck/dice-jar/issues/95). Look the rule up with `basic-fantasy-rules` and cite the page when fixing one.
-- **Finish sharing the save code across the apps:** [#146](https://github.com/gvorbeck/dice-jar/issues/146). Still different, and left alone on purpose until a problem shows: stonetop's steading lists (arrays merged by id inside the game document; moving them to maps keyed by id is a second data migration), its sheet reader `parseCharacterData` (tolerant, hand-written), and restore (online only, by design). Styles and tokens stay per app on purpose: each app is its own property with its own look, so they are never moved to `packages/` or made to match another app. Only headless components (behavior and markup, no CSS) are shared: [docs/css-naming.md](docs/css-naming.md).
-- **bfrpg `characterMigration.ts`:** [#148](https://github.com/gvorbeck/dice-jar/issues/148). The release that stops writing `settings.version` removes the field from each document as it is opened. Delete `characterMigration.ts` only after the migration has run on production and `npm run audit-backup` on a fresh backup reports 0 left to migrate.
