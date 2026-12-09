@@ -81,5 +81,6 @@ export {
   type ToastVariant,
 } from './toast';
 export { ToastEntry } from './ToastEntry';
+export { Tooltip, type TooltipProps } from './Tooltip';
 export { useUndoToast } from './useUndoToast';
 export { useUndoableRemove } from './useUndoableRemove';

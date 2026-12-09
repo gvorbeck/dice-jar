@@ -63,6 +63,7 @@ a {
    patterns (`.input:focus-visible + .indicator`) where the focused element
    and the styled element differ from one another. */
 .field-focus-visible:focus-visible,
+.tooltip__wrapper:focus-visible,
 .btn:focus-visible,
 .modal__panel:focus-visible {
   outline: 2px solid var(--color-gold-400);

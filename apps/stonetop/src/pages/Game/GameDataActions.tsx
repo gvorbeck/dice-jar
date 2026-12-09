@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { Tooltip, Icon } from '@/ui';
-import { useToast, Button } from '@dice-jar/browser';
+import { Icon } from '@/ui';
+import { useToast, Button, Tooltip } from '@dice-jar/browser';
 import { exportGame, readImportFile, type GameExportEnvelope, type ImportSummary } from '@/lib/gameBackup';
 import { ImportGameModal } from './modals/ImportGameModal';
 
@@ -89,7 +89,7 @@ export const GameDataActions = ({ gameId, gameName, onReplaceGameData }: GameDat
 
   return (
     <>
-      <Tooltip text="Export game" side="top">
+      <Tooltip content="Export game" side="top">
         <Button
           variant="ghost"
           icon={<Icon name="download" size="small" />}
@@ -101,7 +101,7 @@ export const GameDataActions = ({ gameId, gameName, onReplaceGameData }: GameDat
         />
       </Tooltip>
 
-      <Tooltip text="Import game" side="top">
+      <Tooltip content="Import game" side="top">
         <Button
           variant="ghost"
           icon={<Icon name="upload" size="small" />}
