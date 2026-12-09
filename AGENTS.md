@@ -70,6 +70,7 @@ Every production change follows this loop.
 - A check passes only when it ran in this session and exited 0. The report names the command.
 - Run finished UI work in a real browser before calling it done. Playwright is in cloud sessions.
 - A commit message and a PR text say what changed and why, in plain words. They follow the style rules at the top of this file.
+- No PR text, comment or commit names an AI tool. This includes footers, trailers and session links.
 - To answer a review comment: say what changed and name the commit, or say why nothing changed. Resolve a thread only after the fix is pushed.
 
 ## READMEs
