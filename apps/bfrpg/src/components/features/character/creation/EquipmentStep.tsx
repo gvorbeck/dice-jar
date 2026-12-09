@@ -1,6 +1,6 @@
-import { Button } from '@dice-jar/browser';
+import { Button, Tabs, TabList, Tab, TabPanels, TabPanel } from '@dice-jar/browser';
 import { useMemo, memo, useEffect, useState } from 'react';
-import { StepWrapper, Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui/core/layout';
+import { StepWrapper } from '@/components/ui/core/layout';
 import { SimpleRoller } from '@/components/domain/dice';
 import { Icon } from '@/components/ui';
 import { Card, Typography, Badge } from '@/components/ui/core/display';

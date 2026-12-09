@@ -58,6 +58,7 @@ export { Modal } from './Modal';
 export { ErrorNote, Hint, Loading, SubList } from './states';
 export { Button, type ButtonProps } from './Button';
 export { Field, NumField } from './Field';
+export { Tabs, TabList, Tab, TabPanels, TabPanel } from './Tabs';
 export { CopyButton, copyLabel, copyNote, useCopy, type CopyState } from './copy';
 export { SkipLink, useFocusMain } from './focus';
 export { useTitle } from './useTitle';

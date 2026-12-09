@@ -14,7 +14,7 @@ export { Spinner } from './Spinner/Spinner';
 export { Stack } from './Stack/Stack';
 export { Text } from './Text/Text';
 export { ScrollToTop } from './ScrollToTop/ScrollToTop';
-export { Tabs, tabBadgeClass } from './Tabs/Tabs';
+export { PageTabs, tabBadgeClass } from './Tabs/PageTabs';
 export { List } from './List/List';
 export { UseDots } from './UseDots/UseDots';
 export { CheckboxGroup } from './CheckboxGroup/CheckboxGroup';

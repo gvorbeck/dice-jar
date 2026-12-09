@@ -1,6 +1,5 @@
-import { Button } from '@dice-jar/browser';
+import { Button, Tabs, TabList, Tab, TabPanels, TabPanel } from '@dice-jar/browser';
 import { useMemo, useState } from 'react';
-import { Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui/core/layout';
 import { type DescriptionItem, SkillDescriptionItem } from '@/components/ui/composite';
 import { SectionWrapper } from '@/components/ui/core/layout';
 import { Card } from '@/components/ui/core/display';
