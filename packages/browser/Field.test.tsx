@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
+import { Input } from 'react-aria-components';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Field, NumField } from './Field';
 
@@ -76,7 +77,8 @@ it('passes id, aria-describedby, name, disabled and required to the input', () =
   expect(input.getAttribute('aria-describedby')).toContain('extra');
   expect(input.name).toBe('code');
   expect(input.disabled).toBe(true);
-  expect(input.required).toBe(true);
+  expect(input.getAttribute('aria-required')).toBe('true');
+  expect(input.required).toBe(false); // the page's own checks decide, not the browser's bubble
 });
 
 it('passes other props to the input: placeholder, inputMode, autoComplete and the focus and key handlers', () => {
@@ -117,4 +119,60 @@ it('passes the text-area props too', () => {
   expect(area.placeholder).toBe('hi');
   fireEvent.keyDown(area, { key: 'Enter' });
   expect(onKeyDown).toHaveBeenCalled();
+});
+
+it('takes an aria-label in place of a visible label', () => {
+  render(<Field aria-label="Search" value="" onChange={() => {}} />);
+  expect(screen.getByLabelText('Search')).toBeTruthy();
+  expect(document.querySelector('.field__label')).toBeNull();
+});
+
+it('marks a field with `error` true as invalid and draws no error text', () => {
+  render(<Field label="Code" error value="" onChange={() => {}} />);
+  expect(screen.getByLabelText('Code').getAttribute('aria-invalid')).toBe('true');
+  expect(document.querySelector('.field__error')).toBeNull();
+});
+
+it('shows a clear button only while there is text, and the button clears it and returns focus', () => {
+  const onChange = vi.fn();
+  const { rerender } = render(<Field label="Name" value="" clearable="x" onChange={onChange} />);
+  expect(screen.queryByRole('button', { name: 'Clear input' })).toBeNull();
+  rerender(<Field label="Name" value="Bo" clearable="x" onChange={onChange} />);
+  const input = screen.getByLabelText('Name');
+  expect(input.hasAttribute('data-clearable')).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Clear input' }));
+  expect(onChange).toHaveBeenCalledWith('');
+  expect(document.activeElement).toBe(input);
+});
+
+it('keeps the same input element when the clear button appears', () => {
+  const { rerender } = render(<Field label="Name" value="" clearable="x" onChange={() => {}} />);
+  const input = screen.getByLabelText('Name');
+  rerender(<Field label="Name" value="B" clearable="x" onChange={() => {}} />);
+  expect(screen.getByLabelText('Name')).toBe(input);
+});
+
+it('clears on Escape when clearable, after the caller handler runs', () => {
+  const onChange = vi.fn();
+  const onKeyDown = vi.fn();
+  render(<Field label="Name" value="Bo" clearable="x" onKeyDown={onKeyDown} onChange={onChange} />);
+  fireEvent.keyDown(screen.getByLabelText('Name'), { key: 'Escape' });
+  expect(onKeyDown).toHaveBeenCalled();
+  expect(onChange).toHaveBeenCalledWith('');
+});
+
+it('has no clear button when disabled', () => {
+  render(<Field label="Name" value="Bo" clearable="x" disabled onChange={() => {}} />);
+  expect(screen.queryByRole('button', { name: 'Clear input' })).toBeNull();
+});
+
+it('puts the label, hint and error around a React Aria Input passed as children', () => {
+  render(
+    <Field label="Level" hint="1 to 9" error="Too high">
+      <Input type="number" />
+    </Field>,
+  );
+  const input = screen.getByLabelText('Level');
+  expect(input.getAttribute('type')).toBe('number');
+  expect(input.getAttribute('aria-describedby')).toBeTruthy();
 });

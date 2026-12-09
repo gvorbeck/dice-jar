@@ -1,10 +1,11 @@
-import { Button } from '@dice-jar/browser';
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Button, Field } from '@dice-jar/browser';
 import { useState, useCallback, useMemo } from 'react';
 import { useModal } from '@/hooks';
 import { useEquipmentManager } from '@/hooks';
 import { SectionWrapper } from '@/components/ui/core/layout';
 import { Card, Badge, Typography } from '@/components/ui/core/display';
-import { Switch, TextInput, TextArea, Select, NumberInput, FormField } from '@/components/ui/core/primitives';
+import { Switch, Select, NumberInput } from '@/components/ui/core/primitives';
 import { Modal } from '@/components/modals';
 import { Accordion } from '@/components/ui/core/layout';
 import EquipmentSelector from '@/components/domain/equipment/EquipmentSelector';
@@ -38,15 +39,16 @@ function WeaponProperties({ editForm, updateEditForm }: WeaponPropertiesProps) {
 
       <div className="form-grid">
         {editForm.damage && (
-          <FormField label="Damage">
-            <TextInput value={editForm.damage} onChange={(value) => updateEditForm('damage', value)} />
-          </FormField>
+          <Field label="Damage" value={editForm.damage} onChange={(value) => updateEditForm('damage', value)} clearable={CLEAR} />
         )}
 
         {editForm.twoHandedDamage && (
-          <FormField label="Two-Handed Damage">
-            <TextInput value={editForm.twoHandedDamage} onChange={(value) => updateEditForm('twoHandedDamage', value)} />
-          </FormField>
+          <Field
+            label="Two-Handed Damage"
+            value={editForm.twoHandedDamage}
+            onChange={(value) => updateEditForm('twoHandedDamage', value)}
+            clearable={CLEAR}
+          />
         )}
       </div>
     </div>
@@ -66,21 +68,18 @@ function ArmorProperties({ editForm, updateEditForm }: ArmorPropertiesProps) {
       </Typography>
 
       <div className="form-grid" data-cols="1">
-        {editForm.AC !== undefined && (
-          <FormField label="Armor Class">
-            {/* A string AC is a shield bonus ("+1"); only a number counts as worn armor, so each keeps its type */}
-            {typeof editForm.AC === 'number' ? (
+        {/* A string AC is a shield bonus ("+1"); only a number counts as worn armor, so each keeps its type */}
+        {editForm.AC !== undefined &&
+          (typeof editForm.AC === 'number' ? (
+            <Field label="Armor Class">
               <NumberInput value={editForm.AC} onChange={(value) => updateEditForm('AC', value ?? 0)} />
-            ) : (
-              <TextInput value={editForm.AC} onChange={(value) => updateEditForm('AC', value)} />
-            )}
-          </FormField>
-        )}
+            </Field>
+          ) : (
+            <Field label="Armor Class" value={editForm.AC} onChange={(value) => updateEditForm('AC', value)} clearable={CLEAR} />
+          ))}
 
         {editForm.missileAC && (
-          <FormField label="Missile AC">
-            <TextInput value={editForm.missileAC} onChange={(value) => updateEditForm('missileAC', value)} />
-          </FormField>
+          <Field label="Missile AC" value={editForm.missileAC} onChange={(value) => updateEditForm('missileAC', value)} clearable={CLEAR} />
         )}
       </div>
     </div>
@@ -349,25 +348,23 @@ export default function Equipment({
           <Modal isOpen={true} onClose={handleEditCancel} title={`Edit ${editingItem.item.name}`} size="md">
             <div className="form-stack">
               {/* Name */}
-              <FormField label="Name">
-                <TextInput value={editForm.name} onChange={(value) => updateEditForm('name', value)} />
-              </FormField>
+              <Field label="Name" value={editForm.name} onChange={(value) => updateEditForm('name', value)} clearable={CLEAR} />
 
               {/* Amount */}
-              <FormField label="Amount">
+              <Field label="Amount">
                 <NumberInput value={editForm.amount} onChange={(value) => updateEditForm('amount', value || 1)} minValue={1} step={1} />
-              </FormField>
+              </Field>
 
               {/* Cost */}
               <div className="form-grid">
-                <FormField label="Cost Value">
+                <Field label="Cost Value">
                   <NumberInput
                     value={editForm.costValue}
                     onChange={(value) => updateEditForm('costValue', value || 0)}
                     minValue={0}
                     step={0.01}
                   />
-                </FormField>
+                </Field>
                 <Select
                   label="Currency"
                   value={editForm.costCurrency}
@@ -381,24 +378,27 @@ export default function Equipment({
               </div>
 
               {/* Weight */}
-              <FormField label="Weight (lbs)">
+              <Field label="Weight (lbs)">
                 <NumberInput value={editForm.weight} onChange={(value) => updateEditForm('weight', value || 0)} minValue={0} step={0.1} />
-              </FormField>
+              </Field>
 
               {/* Category */}
-              <FormField label="Category">
-                <TextInput value={editForm.category || ''} onChange={(value) => updateEditForm('category', value)} />
-              </FormField>
+              <Field
+                label="Category"
+                value={editForm.category || ''}
+                onChange={(value) => updateEditForm('category', value)}
+                clearable={CLEAR}
+              />
 
               {/* Description */}
-              <FormField label="Description">
-                <TextArea
-                  value={editForm.description || ''}
-                  onChange={(value) => updateEditForm('description', value)}
-                  placeholder="Optional description for this equipment..."
-                  rows={3}
-                />
-              </FormField>
+              <Field
+                label="Description"
+                value={editForm.description || ''}
+                onChange={(value) => updateEditForm('description', value)}
+                placeholder="Optional description for this equipment..."
+                rows={3}
+                area
+              />
 
               {/* Weapon properties */}
               {(editForm.damage || editForm.twoHandedDamage) && <WeaponProperties editForm={editForm} updateEditForm={updateEditForm} />}

@@ -1,5 +1,5 @@
 @layer components {
-  .xp-input.text-input {
+  .xp-input input {
     min-height: 48px;
     padding-block: calc(var(--space) * 4);
   }

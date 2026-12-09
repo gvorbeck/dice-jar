@@ -1,5 +1,6 @@
-import { Select, TextInput, OptionToggle } from '@/components/ui/core/primitives';
-import FormField from '@/components/ui/core/primitives/FormField';
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Field } from '@dice-jar/browser';
+import { Select, OptionToggle } from '@/components/ui/core/primitives';
 import { Card, Typography } from '@/components/ui/core/display';
 import { InfoCardHeader, DetailSection } from '@/components/ui/composite';
 import { Icon } from '@/components/ui';
@@ -94,14 +95,14 @@ function StandardClassSelectorComponent({
           {/* Custom Class Configuration */}
           {showCustomClassUI && (
             <div className="form-stack form-section">
-              <FormField label="Custom Class Name" required>
-                <TextInput
-                  value={character.class || ''}
-                  onChange={handleCustomClassNameChange}
-                  placeholder="Enter your custom class name..."
-                  required
-                />
-              </FormField>
+              <Field
+                label="Custom Class Name"
+                required
+                value={character.class || ''}
+                onChange={handleCustomClassNameChange}
+                placeholder="Enter your custom class name..."
+                clearable={CLEAR}
+              />
 
               {/* Hit Die Selection */}
               <div>

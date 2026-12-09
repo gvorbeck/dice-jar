@@ -1,10 +1,6 @@
 @layer components {
-  .text-area__required {
-    margin-left: calc(var(--space) * 1);
-    color: var(--red-400);
-  }
   /* The compact multi-line box: a hairline border and a faint fill, with a thin amber ring on focus. */
-  .text-area {
+  :is(.text-area, :where(.field) textarea) {
     width: 100%;
     color: var(--zinc-100);
     background: color-mix(in oklab, var(--zinc-800) 50%, transparent);
@@ -13,25 +9,27 @@
     outline: none;
     transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
   }
-  .text-area::placeholder {
+  :is(.text-area, :where(.field) textarea)::placeholder {
     color: color-mix(in oklab, var(--zinc-400) 70%, transparent);
   }
-  .text-area[data-focused] {
+  :is(.text-area, :where(.field) textarea)[data-focused] {
     border-color: color-mix(in oklab, var(--amber-400) 60%, transparent);
     box-shadow:
       0 0 0 1px var(--bg),
       0 0 0 2px color-mix(in oklab, var(--amber-400) 50%, transparent);
   }
-  .text-area[data-disabled] {
+  :is(.text-area, :where(.field) textarea)[data-disabled] {
     opacity: 0.5;
     cursor: not-allowed;
     background: color-mix(in oklab, var(--zinc-900) 30%, transparent);
   }
-  :where(.text-area)[data-error] {
+  :where(.text-area)[data-error],
+  :where(.field textarea)[data-invalid] {
     border-color: color-mix(in oklab, var(--red-500) 60%, transparent);
     background: color-mix(in oklab, var(--red-950) 10%, transparent);
   }
-  :where(.text-area)[data-error][data-focused] {
+  :where(.text-area)[data-error][data-focused],
+  :where(.field textarea)[data-invalid][data-focused] {
     border-color: color-mix(in oklab, var(--red-400) 60%, transparent);
     background: color-mix(in oklab, var(--red-950) 20%, transparent);
     box-shadow:
@@ -39,52 +37,52 @@
       0 0 0 2px color-mix(in oklab, var(--red-400) 50%, transparent);
   }
 
-  :where(.text-area)[data-size='sm'] {
+  :where(.text-area)[data-size='sm'],
+  :where(.field textarea)[data-size='sm'],
+  :where(.field textarea):not([data-size]) {
     padding: calc(var(--space) * 1.5) calc(var(--space) * 2);
     font-size: var(--text-xs);
     line-height: var(--text-xs-lh);
   }
-  :where(.text-area)[data-size='md'] {
+  :where(.text-area)[data-size='md'],
+  :where(.field textarea)[data-size='md'] {
     padding: calc(var(--space) * 2) calc(var(--space) * 3);
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);
   }
-  :where(.text-area)[data-size='lg'] {
+  :where(.text-area)[data-size='lg'],
+  :where(.field textarea)[data-size='lg'] {
     padding: calc(var(--space) * 2.5) calc(var(--space) * 4);
     font-size: var(--text-base);
     line-height: var(--text-base-lh);
   }
-  :where(.text-area)[data-clearable] {
+  :where(.text-area)[data-clearable],
+  :where(.field textarea)[data-clearable] {
     padding-right: calc(var(--space) * 6);
   }
-  :where(.text-area)[data-resize='none'] {
+  :where(.text-area)[data-resize='none'],
+  :where(.field textarea)[data-resize='none'] {
     resize: none;
   }
-  :where(.text-area)[data-resize='both'] {
+  :where(.text-area)[data-resize='both'],
+  :where(.field textarea)[data-resize='both'] {
     resize: both;
   }
-  :where(.text-area)[data-resize='horizontal'] {
+  :where(.text-area)[data-resize='horizontal'],
+  :where(.field textarea)[data-resize='horizontal'] {
     resize: horizontal;
   }
-  :where(.text-area)[data-resize='vertical'] {
+  :where(.text-area)[data-resize='vertical'],
+  :where(.field textarea)[data-resize='vertical'],
+  :where(.field textarea):not([data-resize]) {
     resize: vertical;
   }
 
-  .text-area__wrap {
-    position: relative;
-  }
-  .text-area__label {
-    display: block;
-    margin-bottom: calc(var(--space) * 1);
-    font-size: var(--text-xs);
-    line-height: var(--text-xs-lh);
-    font-weight: 500;
-    color: var(--zinc-300);
-  }
-  .text-area__clear {
+  .field__control textarea ~ .field__clear {
     position: absolute;
     z-index: 10;
     right: calc(var(--space) * 1.5);
+    transform: none;
     top: calc(var(--space) * 2);
     width: calc(var(--space) * 4);
     height: calc(var(--space) * 4);
@@ -95,11 +93,11 @@
     color: var(--zinc-500);
     transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
   }
-  .text-area__clear[data-hovered] {
+  .field__control textarea ~ .field__clear[data-hovered] {
     color: var(--zinc-300);
     background: color-mix(in oklab, var(--zinc-600) 50%, transparent);
   }
-  .text-area__clear[data-focused] {
+  .field__control textarea ~ .field__clear[data-focused] {
     outline: none;
     box-shadow: 0 0 0 1px color-mix(in oklab, var(--amber-400) 50%, transparent);
   }

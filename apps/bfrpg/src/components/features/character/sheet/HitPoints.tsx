@@ -1,7 +1,8 @@
-import { NumberInput, TextArea } from '@/components/ui/core/primitives';
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { NumberInput } from '@/components/ui/core/primitives';
 import { SectionWrapper } from '@/components/ui/core/layout';
 import { StatusIndicator } from '@/components/ui/composite';
-import { useDebouncedTextField } from '@dice-jar/browser';
+import { useDebouncedTextField, Field } from '@dice-jar/browser';
 import type { Character } from '@/types';
 import './HitPoints.css';
 
@@ -69,17 +70,18 @@ export default function HitPoints({
           <div>
             {editable ? (
               <>
-                <TextArea
+                <Field
                   value={debouncedHPNotes.value}
                   onChange={debouncedHPNotes.onChange}
                   onBlur={debouncedHPNotes.onBlur}
                   placeholder="HP notes (injuries, effects, etc.)"
-                  maxLength={200}
-                  size="sm"
+                  max={200}
+                  data-size="sm"
                   rows={3}
-                  showClearButton={true}
                   aria-label="Hit point notes"
                   className="hp__notes"
+                  clearable={CLEAR}
+                  area
                 />
                 {debouncedHPNotes.isPending && <div className="hp__saving">Saving...</div>}
               </>

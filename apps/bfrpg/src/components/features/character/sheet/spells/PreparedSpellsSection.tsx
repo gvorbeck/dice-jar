@@ -1,9 +1,9 @@
-import { Button } from '@dice-jar/browser';
+import { Button, Field } from '@dice-jar/browser';
 import { Icon } from '@/components/ui';
 import type { Character, Spell } from '@/types';
 import type { SelectOption } from '@/components/ui/core/primitives/Select';
 import { Typography, Badge } from '@/components/ui/core/display';
-import { Select, FormField } from '@/components/ui/core/primitives';
+import { Select } from '@/components/ui/core/primitives';
 import { Accordion } from '@/components/ui/core/layout';
 import { SkeletonList } from '@/components/ui/core/feedback';
 import { SectionHeader } from '@/components/ui/composite';
@@ -106,11 +106,11 @@ export default function PreparedSpellsSection({
                                   disabled={availableForLevel.length === 0}
                                 />
                               ) : (
-                                <FormField label={`Slot ${index + 1}`}>
+                                <Field label={`Slot ${index + 1}`}>
                                   <div className="prep-readonly">
                                     <Typography variant="body">{preparedSpell?.name || 'No spell prepared'}</Typography>
                                   </div>
-                                </FormField>
+                                </Field>
                               )}
                             </div>
 

@@ -1,5 +1,7 @@
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Field } from '@dice-jar/browser';
 import React, { useState, useId, useMemo, useCallback } from 'react';
-import { TextInput } from '@/components/ui/core/primitives';
+
 import { Card, Typography } from '@/components/ui/core/display';
 import { useDebounce } from '@/hooks';
 import { cn } from '@dice-jar/cn';
@@ -154,13 +156,13 @@ function Accordion<T extends AccordionItem>({
       {/* Search/Filter Bar */}
       {showSearch && (
         <Card variant="standard">
-          <TextInput
+          <Field
             value={searchTerm}
-            onChange={handleSearchChange}
-            onClear={handleSearchClear}
+            onChange={(v) => (v === '' ? handleSearchClear() : handleSearchChange(v))}
             placeholder={searchPlaceholder}
             aria-label="Filter accordion items"
             aria-describedby={`${accordionId}-description`}
+            clearable={CLEAR}
           />
           <div id={`${accordionId}-description`} aria-live="polite" className="accordion__note">
             {debouncedSearchTerm ? `Showing ${totalFilteredCount} items matching "${debouncedSearchTerm}"` : `${items.length} total items`}

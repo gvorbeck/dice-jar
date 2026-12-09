@@ -1,8 +1,10 @@
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Field } from '@dice-jar/browser';
 import { useState, useMemo, useCallback } from 'react';
 import { Card, Typography } from '@/components/ui/core/display';
 import { Icon } from '@/components/ui';
 import { InfoCardHeader, MarkdownText } from '@/components/ui/composite';
-import { TextInput, Checkbox } from '@/components/ui/core/primitives';
+import { Checkbox } from '@/components/ui/core/primitives';
 import type { Character, Spell } from '@/types';
 import './SpellChecklistSelector.css';
 
@@ -111,7 +113,7 @@ export function SpellChecklistSelector({
 
         {/* Search Filter */}
         <div className="spell-checks-search">
-          <TextInput value={searchTerm} onChange={setSearchTerm} placeholder="Search spells..." aria-label="Search spells" />
+          <Field value={searchTerm} onChange={setSearchTerm} placeholder="Search spells..." aria-label="Search spells" clearable={CLEAR} />
         </div>
 
         {/* Selected Count */}

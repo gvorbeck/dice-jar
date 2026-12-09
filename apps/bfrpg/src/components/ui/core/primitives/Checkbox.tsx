@@ -22,7 +22,7 @@ interface CheckboxProps {
   helperText?: string;
   /** Whether the checkbox should display in an indeterminate state */
   indeterminate?: boolean;
-  // lands on the RAC label, not the input, so don't wrap this in FormField (its htmlFor needs a labelable element)
+  // lands on the RAC label, not the input, so don't wrap this in Field (its htmlFor needs a labelable element)
   id?: string;
   name?: string;
   /** The value this checkbox adds to a surrounding CheckboxGroup */

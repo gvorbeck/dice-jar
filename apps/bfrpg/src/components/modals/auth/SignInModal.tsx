@@ -1,10 +1,10 @@
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { useState } from 'react';
 
-import { TextInput, FormField } from '@/components/ui/core/primitives';
 import { ErrorDisplay } from '@/components/ui/core/feedback';
 import { Modal } from '@/components/modals';
 import { Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui/core/layout/Tabs';
-import { useRun, Button } from '@dice-jar/browser';
+import { useRun, Button, Field } from '@dice-jar/browser';
 import { sendPasswordReset, signInWithEmail, signInWithGoogle, signUpWithEmail } from '@/services';
 import GoogleSignInSection from './GoogleSignInSection';
 import './SignInModal.css';
@@ -203,25 +203,27 @@ export default function SignInModal({ isOpen, onClose, onSuccess }: SignInModalP
             />
 
             <form onSubmit={handleSignIn} className="auth-form">
-              <FormField label="Email address" required>
-                <TextInput
-                  type="email"
-                  value={signInForm.email}
-                  onChange={signInForm.setEmail}
-                  placeholder="Enter your email"
-                  disabled={isLoading}
-                />
-              </FormField>
+              <Field
+                label="Email address"
+                required
+                type="email"
+                value={signInForm.email}
+                onChange={signInForm.setEmail}
+                placeholder="Enter your email"
+                disabled={isLoading}
+                clearable={CLEAR}
+              />
 
-              <FormField label="Password" required>
-                <TextInput
-                  type="password"
-                  value={signInForm.password}
-                  onChange={signInForm.setPassword}
-                  placeholder="Enter your password"
-                  disabled={isLoading}
-                />
-              </FormField>
+              <Field
+                label="Password"
+                required
+                type="password"
+                value={signInForm.password}
+                onChange={signInForm.setPassword}
+                placeholder="Enter your password"
+                disabled={isLoading}
+                clearable={CLEAR}
+              />
 
               <div className="auth-forgot">
                 <Button type="button" onPress={() => setActiveTab('reset')} variant="ghost" size="sm" disabled={isLoading}>
@@ -246,35 +248,38 @@ export default function SignInModal({ isOpen, onClose, onSuccess }: SignInModalP
             />
 
             <form onSubmit={handleSignUp} className="auth-form">
-              <FormField label="Email address" required>
-                <TextInput
-                  type="email"
-                  value={signUpForm.email}
-                  onChange={signUpForm.setEmail}
-                  placeholder="Enter your email"
-                  disabled={isLoading}
-                />
-              </FormField>
+              <Field
+                label="Email address"
+                required
+                type="email"
+                value={signUpForm.email}
+                onChange={signUpForm.setEmail}
+                placeholder="Enter your email"
+                disabled={isLoading}
+                clearable={CLEAR}
+              />
 
-              <FormField label="Password" required>
-                <TextInput
-                  type="password"
-                  value={signUpForm.password}
-                  onChange={signUpForm.setPassword}
-                  placeholder="Create a password"
-                  disabled={isLoading}
-                />
-              </FormField>
+              <Field
+                label="Password"
+                required
+                type="password"
+                value={signUpForm.password}
+                onChange={signUpForm.setPassword}
+                placeholder="Create a password"
+                disabled={isLoading}
+                clearable={CLEAR}
+              />
 
-              <FormField label="Confirm password" required>
-                <TextInput
-                  type="password"
-                  value={signUpForm.confirmPassword}
-                  onChange={signUpForm.setConfirmPassword}
-                  placeholder="Confirm your password"
-                  disabled={isLoading}
-                />
-              </FormField>
+              <Field
+                label="Confirm password"
+                required
+                type="password"
+                value={signUpForm.confirmPassword}
+                onChange={signUpForm.setConfirmPassword}
+                placeholder="Confirm your password"
+                disabled={isLoading}
+                clearable={CLEAR}
+              />
 
               <ErrorDisplay error={error} />
 
@@ -299,15 +304,16 @@ export default function SignInModal({ isOpen, onClose, onSuccess }: SignInModalP
               <form onSubmit={handlePasswordReset} className="auth-form">
                 <div className="auth-intro">Enter your email address and we'll send you a link to reset your password.</div>
 
-                <FormField label="Email address" required>
-                  <TextInput
-                    type="email"
-                    value={resetForm.email}
-                    onChange={resetForm.setEmail}
-                    placeholder="Enter your email"
-                    disabled={isLoading}
-                  />
-                </FormField>
+                <Field
+                  label="Email address"
+                  required
+                  type="email"
+                  value={resetForm.email}
+                  onChange={resetForm.setEmail}
+                  placeholder="Enter your email"
+                  disabled={isLoading}
+                  clearable={CLEAR}
+                />
 
                 <ErrorDisplay error={error} />
 

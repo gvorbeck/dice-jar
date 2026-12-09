@@ -1,6 +1,7 @@
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { useCallback, useMemo } from 'react';
-import { useLatest, useUndoableRemove, Button } from '@dice-jar/browser';
-import { TextInput } from '@/components/ui/core/primitives';
+import { useLatest, useUndoableRemove, Button, Field } from '@dice-jar/browser';
+
 import { Icon } from '@/components/ui';
 import { Card, Typography, Badge } from '@/components/ui/core/display';
 import { allRaces } from '@/data';
@@ -25,13 +26,14 @@ interface LanguageInputProps {
 const LanguageInput = ({ language, index, onChange, onBlur, onRemove, labelPrefix }: LanguageInputProps) => (
   <div className="lang__row">
     <div>
-      <TextInput
+      <Field
         value={language}
         onChange={(value) => onChange(index, value)}
         onBlur={() => onBlur(index, language)}
         placeholder="Enter language name"
-        maxLength={30}
+        max={30}
         aria-label={`${labelPrefix} language ${index + 1}`}
+        clearable={CLEAR}
       />
     </div>
     <Button
