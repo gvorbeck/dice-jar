@@ -6397,6 +6397,25 @@ a.page-nav-pill:hover {
   min-width: 4rem;
 }
 
+/* ── character/sections/Arcana/CustomArcanaList and CustomArcanaForm ── */
+.custom-arcanum {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.custom-arcana-form__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding-top: var(--spacing-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
 /* ── character/sections/Arcana/ArcanaFollowerBlock ── */
 .arcana-follower-block-follower {
   display: flex;

@@ -333,6 +333,31 @@ test('empty lists on the character sheet say what to do next', async ({ page }) 
   await expect(page.locator('.empty-state', { hasText: 'No minor arcana yet' })).toBeVisible();
 });
 
+test('a custom arcanum is created, marked, and seen from another device', async ({ page, browser }) => {
+  const id = await createGame(page);
+  await addCharacter(page, 'The Blessed');
+  await page.goto(`/game/${id}/blessed`);
+  await page.getByRole('tab', { name: 'Arcana' }).click();
+  await page.getByRole('button', { name: 'Create custom arcanum' }).click();
+  await page.getByRole('textbox', { name: 'Name' }).fill('Moon Lens');
+  await page.getByRole('button', { name: 'Checkbox list' }).click();
+  await page.getByRole('textbox', { name: 'Checkbox list label' }).fill('Rites');
+  await page.getByRole('textbox', { name: 'Checkboxes' }).fill('Face east\nSpeak a name');
+  await page.getByRole('button', { name: 'Checkbox track' }).click();
+  await page.getByRole('textbox', { name: 'Checkbox track label' }).fill('Charge');
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.locator('label.checkbox-label', { hasText: 'Face east' }).click();
+  await page.getByRole('button', { name: 'Use 2' }).click();
+
+  const other = await freshPage(browser);
+  await other.goto(`/game/${id}/blessed`);
+  await other.getByRole('tab', { name: 'Arcana' }).click();
+  await expect(other.getByText('Moon Lens')).toBeVisible();
+  await expect(other.getByLabel('Face east')).toBeChecked();
+  await expect(other.getByRole('button', { name: 'Use 2' })).toHaveAttribute('aria-pressed', 'true');
+  await other.context().close();
+});
+
 test('a move search with no match says so', async ({ page }) => {
   const id = await createGame(page);
   await page.goto(`/game/${id}/gm`);

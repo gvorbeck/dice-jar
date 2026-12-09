@@ -1,7 +1,7 @@
 import type { FirestoreError } from 'firebase/firestore';
 import { INVALID_WRITE_MESSAGE } from '@dice-jar/browser';
 import { isPlainObject, isRecord, isString } from '@/lib/typeGuards';
-import type { Character, CharacterData } from '@/model';
+import type { Character, CharacterData, CustomArcanum } from '@/model';
 
 // Map raw Firestore error codes to messages a player can act on — the raw
 // strings (e.g. "Missing or insufficient permissions") are infra noise. Any
@@ -46,6 +46,29 @@ export const changedById = <T extends { id: string }>(prev: T[], next: T[]): T[]
   return next.filter((e) => before.get(e.id) !== JSON.stringify(e));
 };
 
+// What a custom-arcana save sends: each new or changed arcanum, carrying only its changed parts, so the
+// merge below leaves another tab's edit to a different part alone.
+export const changedCustomArcana = (prev: CustomArcanum[], next: CustomArcanum[]): CustomArcanum[] => {
+  const before = new Map(prev.map((a) => [a.id, a]));
+  return next.flatMap((a) => {
+    const old = before.get(a.id);
+    if (!old) return [a];
+    const parts = changedById(old.parts, a.parts);
+    const sameFields = JSON.stringify({ ...a, parts: [] }) === JSON.stringify({ ...old, parts: [] });
+    return parts.length === 0 && sameFields ? [] : [{ ...a, parts }];
+  });
+};
+
+// Merges by arcanum id, then by part id. A part's own list items are not merged.
+// shortcut: an edit to an arcanum another device just removed brings it back with only the parts edited, upgrade: only if that shows up in practice.
+const mergeCustomArcana = (existing: CustomArcanum[] | undefined, incoming: CustomArcanum[], removedIds?: string[]): CustomArcanum[] => {
+  const stored = new Map((existing ?? []).map((a) => [a.id, a]));
+  return mergeById(existing, incoming, removedIds).map((a) => {
+    const old = stored.get(a.id);
+    return old ? { ...a, parts: mergeById(old.parts, a.parts) } : a;
+  });
+};
+
 // Strip undefined-valued keys (e.g. parsed NPCs' optional fields, or debilities'
 // untouched keys from parseDebilities) before writing to Firestore, which rejects
 // undefined values outright.
@@ -82,6 +105,8 @@ export const patchCharacterData = (c: Character, data: Partial<CharacterData>): 
   // Arcana entries id-merge so a concurrent edit to another entry survives; removal uses the removedArcana*Ids sentinels.
   if (data.arcanaMinor) next.arcanaMinor = mergeById(c.data?.arcanaMinor, data.arcanaMinor, data.removedArcanaMinorIds);
   if (data.arcanaMajor) next.arcanaMajor = mergeById(c.data?.arcanaMajor, data.arcanaMajor, data.removedArcanaMajorIds);
+  if (data.customArcana) next.customArcana = mergeCustomArcana(c.data?.customArcana, data.customArcana, data.removedCustomArcanaIds);
+  delete next.removedCustomArcanaIds;
   delete next.removedArcanaMinorIds;
   delete next.removedArcanaMajorIds;
   return { ...c, data: next };
