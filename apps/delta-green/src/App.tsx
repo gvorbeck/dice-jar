@@ -1,8 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { GlobalAlerts, Loading, ToastProvider } from '@dice-jar/browser';
+import { GlobalAlerts, Loading, ToastEntry, ToastProvider } from '@dice-jar/browser';
 import { ErrorBoundary } from './ErrorBoundary';
-import { ToastEntry } from './ui/Toast';
 
 // Each page is its own chunk, so the landing page doesn't download the sheet editor (and react-aria) it never shows.
 const Home = lazy(() => import('./pages/Home'));
