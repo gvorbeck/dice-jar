@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 
 const runner = resolve(import.meta.dirname, 'workspaces.js');
@@ -64,17 +64,24 @@ test('a named workspace that does not exist fails instead of checking nothing', 
   assert.match(stderr, /No such workspace: apps\/named\//);
 });
 
-test('CHANGED_SINCE picks the apps a branch changed, and everything once it changes anything outside apps/', () => {
+// A throwaway git repo holding `files` (path to content). affected(ref) is what --affected prints for a branch cut at ref.
+function fixtureRepo(files) {
   const repo = mkdtempSync(join(tmpdir(), 'changed-'));
   const git = (...args) =>
     execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd: repo });
-  for (const dir of ['apps/one', 'apps/two', 'packages/lib']) {
-    mkdirSync(join(repo, dir), { recursive: true });
-    writeFileSync(join(repo, dir, 'package.json'), '{}');
-  }
+  const write = (file, content) => {
+    mkdirSync(dirname(join(repo, file)), { recursive: true });
+    writeFileSync(join(repo, file), content);
+  };
+  for (const [file, content] of Object.entries(files)) write(file, content);
   git('init', '-q', '-b', 'dev');
   git('add', '.');
   git('commit', '-q', '-m', 'base');
+  const commit = (file) => {
+    write(file, 'x');
+    git('add', '.');
+    git('commit', '-q', '-m', file);
+  };
   const affected = (since) =>
     JSON.parse(
       spawnSync(process.execPath, [runner, '--affected'], {
@@ -83,20 +90,52 @@ test('CHANGED_SINCE picks the apps a branch changed, and everything once it chan
         env: { ...process.env, CHANGED_SINCE: since },
       }).stdout,
     );
-  const commit = (file) => {
-    writeFileSync(join(repo, file), 'x');
-    git('add', '.');
-    git('commit', '-q', '-m', file);
-  };
+  return { repo, git, commit, affected };
+}
+
+test('CHANGED_SINCE picks the apps a branch changed, and everything once it changes a file no workspace owns', () => {
+  const { repo, git, commit, affected } = fixtureRepo({
+    'apps/one/package.json': '{}',
+    'apps/two/package.json': '{}',
+    'packages/lib/package.json': '{}',
+  });
   commit('apps/one/a.ts');
   commit('README.md');
   assert.deepEqual(affected('HEAD~2'), ['apps/one'], 'one app and root Markdown: only that app');
-  commit('packages/lib/b.ts');
-  assert.deepEqual(affected('HEAD~3'), ['apps/one', 'apps/two'], 'a package change: every app');
+  commit('package-lock.json');
+  assert.deepEqual(affected('HEAD~3'), ['apps/one', 'apps/two'], 'a root file: every app');
   assert.deepEqual(affected('no-such-ref'), ['apps/one', 'apps/two'], 'an unknown ref: every app');
   git('mv', 'apps/one/a.ts', 'apps/two/a.ts');
   git('commit', '-q', '-m', 'move');
   assert.deepEqual(affected('HEAD~1'), ['apps/one', 'apps/two'], 'a file moved between apps: both apps');
+  rmSync(repo, { recursive: true, force: true });
+});
+
+test('a package change picks the apps that use the package, directly, through another package, or by a Functions import', () => {
+  const uses = (...names) => JSON.stringify({ dependencies: Object.fromEntries(names.map((n) => [`@dice-jar/${n}`, '*'])) });
+  const { repo, commit, affected } = fixtureRepo({
+    'apps/four/package.json': JSON.stringify({ devDependencies: { '@dice-jar/dev': '*' } }),
+    'apps/one/package.json': uses('lib'),
+    'apps/three/package.json': '{}',
+    'apps/three/functions/src/index.ts': "import { x } from '../../../../packages/rel';",
+    'apps/two/package.json': uses('other'),
+    'packages/deep/package.json': '{}',
+    'packages/dev/package.json': '{}',
+    'packages/lib/package.json': uses('deep'),
+    'packages/other/package.json': '{}',
+    'packages/rel/package.json': '{}',
+    'packages/unused/package.json': '{}',
+  });
+  const picks = (file) => {
+    commit(file);
+    return affected('HEAD~1');
+  };
+  assert.deepEqual(picks('packages/lib/a.ts'), ['apps/one'], 'a dependency in package.json');
+  assert.deepEqual(picks('packages/dev/a.ts'), ['apps/four'], 'a devDependency in package.json');
+  assert.deepEqual(picks('packages/deep/a.ts'), ['apps/one'], 'a dependency of a dependency');
+  assert.deepEqual(picks('packages/rel/a.ts'), ['apps/three'], 'a path import from an app functions/');
+  assert.deepEqual(picks('packages/unused/a.ts'), [], 'no app uses it');
+  assert.deepEqual(picks('packages/stray.json'), ['apps/four', 'apps/one', 'apps/three', 'apps/two'], 'a file no workspace owns');
   rmSync(repo, { recursive: true, force: true });
 });
 
