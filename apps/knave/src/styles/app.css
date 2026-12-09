@@ -247,7 +247,8 @@ footer p {
 }
 
 /* Controls */
-.row {
+.row,
+.confirm__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
@@ -304,7 +305,8 @@ label.field {
   box-shadow: 3px 3px 0 var(--ink);
 }
 .btn[aria-current='step'],
-.btn.btn--primary {
+.btn.btn--primary,
+.btn.confirm__yes {
   background: var(--ink);
   color: var(--on-ink);
   box-shadow: 3px 3px 0 var(--logo-orange);
@@ -312,7 +314,7 @@ label.field {
 .btn:is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
   box-shadow: 2px 2px 0 var(--ink);
 }
-.btn:is(:hover, [data-hovered]):not(:disabled, [data-disabled], .btn--primary, [aria-current='step']) {
+.btn:is(:hover, [data-hovered]):not(:disabled, [data-disabled], .btn--primary, .confirm__yes, [aria-current='step']) {
   background: var(--rule); /* the filled buttons are already dark, so they keep their fill */
 }
 .btn:is(:active, [data-pressed]):not(:disabled, [data-disabled]) {

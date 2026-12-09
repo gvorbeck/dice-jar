@@ -19,8 +19,8 @@ import { characterUrl, gameUrl, MAX_ID } from '@/lib/paths';
 import { TableTitle } from '@/ui/bits';
 import { Notice, Page } from './Page';
 
-// Lazy: ui/index brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
-const ConfirmDialog = lazy(() => import('@/ui').then((m) => ({ default: m.ConfirmDialog })));
+// Lazy: the dialog brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
+const ConfirmDialog = lazy(() => import('@dice-jar/browser').then((m) => ({ default: m.ConfirmDialog })));
 
 const FAILED = 'Something went wrong. Check your connection and try again.';
 

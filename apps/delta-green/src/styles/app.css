@@ -439,15 +439,19 @@ button[data-rac].btn {
 }
 /* Primary: the one filled button a screen leads with. Danger: deletes. */
 .btn.btn--primary,
-button[data-rac].btn.btn--primary {
+button[data-rac].btn.btn--primary,
+.btn.confirm__yes,
+button[data-rac].btn.confirm__yes {
   background: var(--inv-bg);
   color: var(--inv-fg);
 }
-.btn.btn--primary:is(:hover, [data-hovered], :focus-visible, [data-focus-visible]):not(:disabled, [data-disabled]) {
+.btn.btn--primary:is(:hover, [data-hovered], :focus-visible, [data-focus-visible]):not(:disabled, [data-disabled]),
+.btn.confirm__yes:is(:hover, [data-hovered], :focus-visible, [data-focus-visible]):not(:disabled, [data-disabled]) {
   background: var(--accent);
   border-color: var(--accent);
 }
-.btn.btn--primary:is(:focus-visible, [data-focus-visible]) {
+.btn.btn--primary:is(:focus-visible, [data-focus-visible]),
+.btn.confirm__yes:is(:focus-visible, [data-focus-visible]) {
   outline: 2px solid var(--fg);
   outline-offset: 2px;
 } /* already filled, so focus needs a ring */
@@ -481,7 +485,8 @@ button.btn:disabled {
   cursor: pointer;
   outline: none;
 }
-.row {
+.row,
+.confirm__actions {
   display: flex;
   gap: 0.75rem;
   flex-wrap: wrap;
@@ -1128,7 +1133,8 @@ a.btn {
 .modal__dialog p {
   margin: 0.75rem 0;
 }
-.modal__dialog .row {
+.modal__dialog .row,
+.modal__dialog .confirm__actions {
   margin-top: 1rem;
 }
 

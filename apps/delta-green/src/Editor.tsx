@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Link } from 'react-router-dom';
 import { importJson, nameOf, type Character } from './model/character';
-import { store, ErrorNote, Button } from '@dice-jar/browser';
+import { store, ErrorNote, Button, ConfirmDialog } from '@dice-jar/browser';
 import { gameUrl } from './lib/paths';
 import { useJsonPicker } from './ui/bits';
 import { blocking, clamp, plural, type validate } from './rules';
 import { okWarn } from './rules/outcome';
-import { ConfirmDialog, Win, type Up } from './ui';
+import { Win, type Up } from './ui';
 import { Page } from './pages/Page';
 import { StatsStep } from './steps/StatsStep';
 import { ProfessionStep } from './steps/ProfessionStep';
