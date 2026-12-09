@@ -305,5 +305,22 @@ test('the open tab and the Join hint show their state as data attributes', async
   await page.goto(`/game/${id}/blessed`);
   const inventory = page.getByRole('tab', { name: 'Inventory' });
   await inventory.click();
-  await expect(inventory).toHaveAttribute('data-active', 'true');
+  await expect(inventory).toHaveAttribute('data-selected', 'true');
+});
+
+test('an insert is added as a tab and removed from its panel', async ({ page }) => {
+  const id = await createGame(page);
+  await addCharacter(page, 'The Blessed');
+  await page.goto(`/game/${id}/blessed`);
+  await page.getByRole('button', { name: 'Add an insert' }).click();
+  const add = page.getByRole('dialog');
+  await add.getByText('Revenant', { exact: true }).click();
+  await add.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('tab', { name: 'Revenant' }).click();
+  await page.getByRole('button', { name: 'Remove Revenant' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Remove/ })
+    .click();
+  await expect(page.getByRole('tab', { name: 'Revenant' })).toHaveCount(0);
 });

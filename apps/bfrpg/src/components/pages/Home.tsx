@@ -1,12 +1,11 @@
 import { useNavigate } from 'react-router-dom';
-import { useTitle } from '@dice-jar/browser';
+import { useTitle, Tabs, TabList, Tab, TabPanels, TabPanel } from '@dice-jar/browser';
 import { Card, Image } from '@/components/ui';
 import { FABGroup } from '@/components/ui/core/primitives/FloatingActionButton';
 import { Icon, HeroSection, FeatureCard } from '@/components/ui/composite';
 import { TextHeader } from '@/components/ui/composite/TextHeader';
 import { PageWrapper } from '@/components/ui/core/layout';
 import { LoadingState } from '@/components/ui/core/feedback';
-import { Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui/core/layout/Tabs';
 import { CharactersList } from '@/components/features/character/management';
 import { GamesList } from '@/components/features/game/management';
 import { useAuth } from '@/hooks';

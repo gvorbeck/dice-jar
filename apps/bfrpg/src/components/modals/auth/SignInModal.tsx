@@ -3,8 +3,7 @@ import { useState } from 'react';
 
 import { ErrorDisplay } from '@/components/ui/core/feedback';
 import { Modal } from '@/components/modals';
-import { Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui/core/layout/Tabs';
-import { useRun, Button, Field } from '@dice-jar/browser';
+import { useRun, Button, Field, Tabs, TabList, Tab, TabPanels, TabPanel } from '@dice-jar/browser';
 import { sendPasswordReset, signInWithEmail, signInWithGoogle, signUpWithEmail } from '@/services';
 import GoogleSignInSection from './GoogleSignInSection';
 import './SignInModal.css';

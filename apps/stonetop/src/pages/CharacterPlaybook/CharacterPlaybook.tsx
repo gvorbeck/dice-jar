@@ -8,7 +8,7 @@ import { useGame } from '@/lib/useGame';
 import { useNotesActions } from '@/lib/useNotesActions';
 import { SharedNotes, type NotesActions } from '@/playbook/SharedNotes/SharedNotes';
 import { PLAYBOOKS, getPlaybook } from '@/lib/constants';
-import { Heading, ScrollToTop, Tabs, tabBadgeClass, Icon, Text, ArrangeContext } from '@/ui';
+import { Heading, ScrollToTop, PageTabs, tabBadgeClass, Icon, Text, ArrangeContext } from '@/ui';
 import { AddInsertModal } from './modals/AddInsertModal';
 import { RemoveInsertModal } from './modals/RemoveInsertModal';
 import { GameGuard } from '@/ui/GameGuard/GameGuard';
@@ -212,9 +212,8 @@ const CharacterSheet = ({
         label,
         badge:
           tabId === 'invocations' && showInvocationsBadge ? (
-            <span className={tabBadgeClass} aria-label="New Invocation available" />
+            <span className={tabBadgeClass} role="img" aria-label="New Invocation available" title="A new Invocation can be selected" />
           ) : undefined,
-        badgeTooltip: tabId === 'invocations' && showInvocationsBadge ? 'A new Invocation can be selected' : undefined,
         content: render(characterData, handleSaveCharacterData, prosperity),
       })),
     ],
@@ -259,9 +258,16 @@ const CharacterSheet = ({
         return {
           id: insertId,
           label,
-          content: insert ? lazyTab(<insert.Component data={characterData} onSave={handleSaveCharacterData} />) : null,
-          onRemove: insert ? removeInsertHandlers[insert.id] : undefined,
-          removeTooltip: `Remove ${label}`,
+          content: insert ? (
+            <>
+              <div className="page-tabs__remove">
+                <Button variant="ghost" size="sm" onPress={removeInsertHandlers[insert.id]}>
+                  Remove {label}
+                </Button>
+              </div>
+              {lazyTab(<insert.Component data={characterData} onSave={handleSaveCharacterData} />)}
+            </>
+          ) : null,
         };
       }),
     ],
@@ -326,7 +332,7 @@ const CharacterSheet = ({
           {arrangeStatus}
         </div>
         <ArrangeContext.Provider value={arrange}>
-          <Tabs
+          <PageTabs
             aria-label="Character sections"
             className="mt-2"
             tabs={tabs}
