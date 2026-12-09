@@ -36,8 +36,8 @@ import { Notice, Page } from './Page';
 import { LineForm, OutcomeText, useJsonPicker } from '@/ui/bits';
 import { agentUrl, gameUrl, MAX_ID } from '@/lib/paths';
 
-// Lazy: ui/index brings in the rules and react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
-const ConfirmDialog = lazy(() => import('@/ui').then((m) => ({ default: m.ConfirmDialog })));
+// Lazy: the dialog brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
+const ConfirmDialog = lazy(() => import('@dice-jar/browser').then((m) => ({ default: m.ConfirmDialog })));
 // Lazy too: it needs the rules to read each sheet.
 const HandlerPanels = lazy(() => import('@/HandlerPanels'));
 

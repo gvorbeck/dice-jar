@@ -101,16 +101,19 @@ body {
 :where(.btn)[data-variant='signal']:hover {
   box-shadow: 8px 8px 0 var(--rule-strong);
 }
-:where(.btn)[data-variant='gore'] {
+:where(.btn)[data-variant='gore'],
+:where(.btn).confirm__yes {
   --b-bg: var(--gore);
   --b-fg: var(--on-gore);
 }
-:where(.btn)[data-variant='ghost'] {
+:where(.btn)[data-variant='ghost'],
+:where(.btn).confirm__no {
   --b-bg: transparent;
   --b-fg: var(--ink);
   box-shadow: none;
 }
-:where(.btn)[data-variant='ghost']:hover {
+:where(.btn)[data-variant='ghost']:hover,
+:where(.btn).confirm__no:hover {
   background: var(--ink);
   color: var(--ground);
   box-shadow: none;

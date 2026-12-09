@@ -1,7 +1,7 @@
-import { Button as AriaButton, Checkbox, Heading, Radio, RadioGroup } from 'react-aria-components';
+import { Button as AriaButton, Checkbox, Radio, RadioGroup } from 'react-aria-components';
 import { useId, type ReactNode } from 'react';
 import { type Character } from '@/model/character';
-import { Modal, Button, Field } from '@dice-jar/browser';
+import { Field } from '@dice-jar/browser';
 
 // The design system's components (Button, TextField, ClassTile...) rebuilt on react-aria, styled by the classes in corpseroll.css.
 
@@ -129,40 +129,4 @@ export const Select = ({
       {children}
     </select>
   </label>
-);
-
-/** In-page replacement for window.confirm(): focus is trapped, Escape and a click outside cancel. */
-export const ConfirmDialog = ({
-  title,
-  children,
-  confirm,
-  onConfirm,
-  onClose,
-}: {
-  title: string;
-  children: ReactNode;
-  confirm: string;
-  onConfirm: () => void;
-  onClose: () => void;
-}) => (
-  <Modal open onClose={onClose} role="alertdialog">
-    <Heading slot="title" className="modal__title">
-      {title}
-    </Heading>
-    <p>{children}</p>
-    <div className="row">
-      <Button
-        variant="gore"
-        onPress={() => {
-          onClose();
-          onConfirm();
-        }}
-      >
-        {confirm}
-      </Button>
-      <Button variant="ghost" onPress={onClose}>
-        Cancel
-      </Button>
-    </div>
-  </Modal>
 );

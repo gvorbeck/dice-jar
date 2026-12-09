@@ -2,7 +2,6 @@ import {
   Checkbox,
   ComboBox,
   ComboBoxStateContext,
-  Heading,
   Input,
   Label,
   ListBox,
@@ -16,7 +15,7 @@ export { Win } from './Win';
 import { type Character } from '@/model/character';
 import { SKILL_FAMILIES, TYPED_SKILLS, TYPE_SUGGESTIONS, familyOf, makeKey, typeOf } from '@/rules/data/skills';
 import { clamp, filterSkills, skillsOf } from '@/rules';
-import { Modal, Button } from '@dice-jar/browser';
+import { Button } from '@dice-jar/browser';
 
 export type Up = (fn: (draft: Character) => void) => void;
 export interface StepProps {
@@ -98,40 +97,6 @@ export function Counter({
     </div>
   );
 }
-
-/** In-page replacement for window.confirm(): focus is trapped, Escape and a click outside cancel. */
-export const ConfirmDialog = ({
-  open,
-  title,
-  children,
-  confirm,
-  onConfirm,
-  onClose,
-}: {
-  open: boolean;
-  title: string;
-  children: ReactNode;
-  confirm: string;
-  onConfirm: () => void;
-  onClose: () => void;
-}) => (
-  <Modal open={open} onClose={onClose} role="alertdialog">
-    <Heading slot="title">{title}</Heading>
-    <p>{children}</p>
-    <div className="row">
-      <Button
-        className="btn--primary"
-        onPress={() => {
-          onClose();
-          onConfirm();
-        }}
-      >
-        {confirm}
-      </Button>
-      <Button onPress={onClose}>Cancel</Button>
-    </div>
-  </Modal>
-);
 
 /** A native select, labelled for screen readers; `visible` also shows the label beside it (clicking it focuses the select). */
 export function Select({

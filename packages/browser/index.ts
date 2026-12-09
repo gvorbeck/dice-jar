@@ -54,6 +54,7 @@ export const rememberId = (key: string, id: string) => {
 export { ErrorBoundary } from './ErrorBoundary';
 export { DiceJarFooter } from './DiceJarFooter';
 export { GlobalAlerts, parseAlerts, type Alert } from './GlobalAlerts';
+export { ConfirmDialog } from './ConfirmDialog';
 export { Modal } from './Modal';
 export { EmptyState, ErrorNote, Hint, Loading, SubList } from './states';
 export { Button, type ButtonProps } from './Button';

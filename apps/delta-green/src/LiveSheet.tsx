@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CopyButton, ErrorNote, Hint, useFocusMain, Button } from '@dice-jar/browser';
+import { CopyButton, ErrorNote, Hint, useFocusMain, Button, ConfirmDialog } from '@dice-jar/browser';
 import { useSiteTitle } from '@/lib/useSiteTitle';
 import { STATS, STAT_NAMES, type Stat } from './rules/data/creation';
 import { activeBonds, featureOf, isSuccess, liveOutcome, motivationsOf, professionOf, rollD100, testOutcome, type Outcome } from './rules';
@@ -23,7 +23,7 @@ import {
   type Live,
 } from './model/live';
 import { DETAIL_FIELDS, nameOf, type Character } from './model/character';
-import { ConfirmDialog, Counter, Select, SkillTable, Win } from './ui';
+import { Counter, Select, SkillTable, Win } from './ui';
 import { SanSection } from './SanSection';
 import { DiceRoller } from './DiceRoller';
 import { MenuBar } from './ui/MenuBar';

@@ -1,7 +1,7 @@
-import { Checkbox, Heading } from 'react-aria-components';
+import { Checkbox } from 'react-aria-components';
 import { useId, type ReactNode } from 'react';
 import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
-import { Modal, Button, Field } from '@dice-jar/browser';
+import { Button, Field } from '@dice-jar/browser';
 
 export type Up = (fn: (draft: Character) => void) => void;
 
@@ -92,35 +92,3 @@ export function Select({
     </select>
   );
 }
-
-/** In-page replacement for window.confirm(): focus is trapped, Escape and a click outside cancel. */
-export const ConfirmDialog = ({
-  title,
-  children,
-  confirm,
-  onConfirm,
-  onClose,
-}: {
-  title: string;
-  children: ReactNode;
-  confirm: string;
-  onConfirm: () => void;
-  onClose: () => void;
-}) => (
-  <Modal open onClose={onClose} role="alertdialog">
-    <Heading slot="title">{title}</Heading>
-    <p>{children}</p>
-    <div className="row">
-      <Button
-        className="btn--primary"
-        onPress={() => {
-          onClose();
-          onConfirm();
-        }}
-      >
-        {confirm}
-      </Button>
-      <Button onPress={onClose}>Cancel</Button>
-    </div>
-  </Modal>
-);
