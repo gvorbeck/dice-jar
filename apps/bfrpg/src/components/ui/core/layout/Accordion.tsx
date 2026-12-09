@@ -1,5 +1,5 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
-import { Field } from '@dice-jar/browser';
+import { EmptyState, Field } from '@dice-jar/browser';
 import React, { useState, useId, useMemo, useCallback } from 'react';
 
 import { Card, Typography } from '@/components/ui/core/display';
@@ -173,11 +173,11 @@ function Accordion<T extends AccordionItem>({
       {/* Accordion Sections */}
       <div role="region" aria-label="Accordion content">
         {Object.keys(groupedItems).length === 0 ? (
-          <div className="accordion__empty">
+          <EmptyState className="accordion__empty">
             <Typography variant="body" color="muted">
               {debouncedSearchTerm ? 'No items match your search.' : 'No items available.'}
             </Typography>
-          </div>
+          </EmptyState>
         ) : (
           Object.entries(groupedItems).map(([category, categoryItems]) => (
             <AccordionSection

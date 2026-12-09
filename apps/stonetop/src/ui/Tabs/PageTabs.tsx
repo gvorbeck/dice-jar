@@ -1,6 +1,7 @@
 import { Button, Tab, TabList, TabPanel, Tabs } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
+import { TabListStateContext } from 'react-aria-components';
 import { Icon } from '../Icon/Icon';
 import { Tooltip } from '../Tooltip/Tooltip';
 
@@ -22,6 +23,25 @@ interface PageTabsProps {
 
 export const tabBadgeClass = 'page-tabs__badge';
 
+// React Aria first renders everything inside <Tabs> into a throwaway tree to find the tabs. A tooltip needs a real DOM element there, so draw the button only once the state exists.
+const AddButton = ({ onAdd }: { onAdd: () => void }) => {
+  if (!useContext(TabListStateContext)) return null;
+  return (
+    <span className="page-tabs__add-wrapper">
+      <Tooltip text="Add an Insert" side="bottom">
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<Icon name="plus" size="small" />}
+          onPress={onAdd}
+          aria-label="Add an insert"
+          className="page-tabs__add field-focus-visible"
+        />
+      </Tooltip>
+    </span>
+  );
+};
+
 // A page's tab strip and panels. A panel mounts when first shown and stays mounted, so its unsaved state survives a change of tab.
 export const PageTabs = ({ tabs, activeIndex, onActiveChange, className, 'aria-label': ariaLabel, onAdd }: PageTabsProps) => (
   <Tabs
@@ -41,20 +61,7 @@ export const PageTabs = ({ tabs, activeIndex, onActiveChange, className, 'aria-l
           </Tab>
         ))}
       </TabList>
-      {onAdd && (
-        <span className="page-tabs__add-wrapper">
-          <Tooltip text="Add an Insert" side="bottom">
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<Icon name="plus" size="small" />}
-              onPress={onAdd}
-              aria-label="Add an insert"
-              className="page-tabs__add field-focus-visible"
-            />
-          </Tooltip>
-        </span>
-      )}
+      {onAdd && <AddButton onAdd={onAdd} />}
     </div>
     {tabs.map((tab) => (
       <TabPanel key={tab.id} value={tab.id} keepMounted>

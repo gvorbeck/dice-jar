@@ -85,7 +85,6 @@
   }
   .accordion__empty {
     padding: calc(var(--space) * 8);
-    text-align: center;
     border: 1px solid var(--zinc-700);
     border-radius: var(--radius-lg);
     background: var(--zinc-800);

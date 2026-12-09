@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, Icon } from '@/ui';
 import type { GameSession } from '@/model';
-import { useLatest, Button } from '@dice-jar/browser';
+import { useLatest, Button, EmptyState } from '@dice-jar/browser';
 import { buildRelationshipGraph, pairKey, reciprocalLabelOffset, reciprocalPairKeys } from './relationshipGraphData';
 import type { GraphNode } from './relationshipGraphData';
 
@@ -285,11 +285,11 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
 
   if (graph.nodes.length === 0) {
     return (
-      <div className="relationship-graph-empty">
+      <EmptyState className="relationship-graph-empty">
         <Text size="sm" color="muted">
           No relationships to map yet. Link NPCs to characters or to each other and they'll appear here.
         </Text>
-      </div>
+      </EmptyState>
     );
   }
 
@@ -298,11 +298,11 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
   // smaller ego network for whatever they choose.
   if (mobile && !focusId) {
     return (
-      <div className="relationship-graph-empty">
+      <EmptyState className="relationship-graph-empty">
         <Text size="sm" color="muted">
           Pick a character in the filter above to see their relationships on this screen size.
         </Text>
-      </div>
+      </EmptyState>
     );
   }
 
