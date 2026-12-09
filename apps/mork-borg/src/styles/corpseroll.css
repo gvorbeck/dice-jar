@@ -107,18 +107,21 @@ body {
   --b-fg: var(--on-gore);
 }
 :where(.btn)[data-variant='ghost'],
-:where(.btn).confirm__no {
+:where(.btn).confirm__no,
+:where(.btn).toast__action {
   --b-bg: transparent;
   --b-fg: var(--ink);
   box-shadow: none;
 }
 :where(.btn)[data-variant='ghost']:hover,
-:where(.btn).confirm__no:hover {
+:where(.btn).confirm__no:hover,
+:where(.btn).toast__action:hover {
   background: var(--ink);
   color: var(--ground);
   box-shadow: none;
 }
-:where(.btn)[data-size='sm'] {
+:where(.btn)[data-size='sm'],
+:where(.btn).toast__action {
   font-size: 14px;
   padding: var(--space-3) var(--space-4);
   box-shadow: none;

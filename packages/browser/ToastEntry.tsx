@@ -1,8 +1,11 @@
-import { Button } from '@dice-jar/browser';
 import { Group } from 'react-aria-components';
-import type { ToastEntryProps } from '@dice-jar/browser';
+import { Button } from './Button';
+import type { ToastEntryProps } from './toast';
 
-/** Corpseroll's look for a toast; the timing and announcements are @dice-jar/browser's ToastProvider. Hover or focus holds it open. */
+/**
+ * A plain toast for `ToastProvider`: the message and, if the toast has one, its action button. Hovering or focusing it holds it open.
+ * Classes: `.toast` (with `data-exiting` while it leaves), `.toast__message` and `.toast__action`.
+ */
 export const ToastEntry = ({ item, onPause, onResume, onAction }: ToastEntryProps) => (
   <Group
     aria-label="Notification"
@@ -13,9 +16,9 @@ export const ToastEntry = ({ item, onPause, onResume, onAction }: ToastEntryProp
     onFocus={() => onPause(item.id)}
     onBlur={() => onResume(item.id)}
   >
-    <span>{item.message}</span>
+    <span className="toast__message">{item.message}</span>
     {item.action && (
-      <Button variant="ghost" size="sm" onPress={() => onAction(item.id)}>
+      <Button className="toast__action" onPress={() => onAction(item.id)}>
         {item.action.label}
       </Button>
     )}

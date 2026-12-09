@@ -80,5 +80,6 @@ export {
   type ToastItem,
   type ToastVariant,
 } from './toast';
+export { ToastEntry } from './ToastEntry';
 export { useUndoToast } from './useUndoToast';
 export { useUndoableRemove } from './useUndoableRemove';
