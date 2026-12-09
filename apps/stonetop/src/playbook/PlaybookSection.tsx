@@ -1,6 +1,6 @@
-import { Button } from '@dice-jar/browser';
+import { Button, Tooltip } from '@dice-jar/browser';
 import { useState, useCallback } from 'react';
-import { Heading, Icon, Text, Tooltip } from '@/ui';
+import { Heading, Icon, Text } from '@/ui';
 
 const DEFAULT_WARN_TEXT = 'This section has unresolved choices — select an option to complete it.';
 
@@ -54,7 +54,7 @@ export const PlaybookSection = ({
               {choose !== undefined ? `(Choose ${choose}${chooseNote ? `, ${chooseNote}` : ''})` : `(${chooseNote})`}
             </Text>
           )}
-          <Tooltip text={warnText} side="top" plain noTabStop={hideWarn} hidden={hideWarn} className="playbook-section__title-warn">
+          <Tooltip content={warnText} side="top" plain noTabStop={hideWarn} hidden={hideWarn} className="playbook-section__title-warn">
             <Icon name="warning" size="small" role="img" aria-label="Warning" aria-hidden={undefined} />
           </Tooltip>
         </Heading>

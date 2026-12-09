@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo, memo, type MutableRefObject } from 'react';
-import { useUndoToast, Button, EmptyState } from '@dice-jar/browser';
-import { Text, Tooltip, Icon } from '@/ui';
+import { useUndoToast, Button, EmptyState, Tooltip } from '@dice-jar/browser';
+import { Text, Icon } from '@/ui';
 import { MINOR_ARCANA } from '@/rules/arcana/minor';
 import type { MinorArcanum, ArcanaMinorEntry } from '@/model';
 import { MinorArcanaCard } from './MinorArcanaCard';
@@ -198,7 +198,7 @@ export const MinorArcanaPanel = ({ arcanaMinor, arcanaMinorRef, saveMinor, custo
           <Button variant="secondary" size="sm" icon={<Icon name="plus" size="small" />} onPress={handleOpenMinorModal}>
             Add Minor Arcanum
           </Button>
-          <Tooltip text="Add a random minor arcanum" side="right">
+          <Tooltip content="Add a random minor arcanum" side="right">
             <Button
               variant="secondary"
               size="sm"

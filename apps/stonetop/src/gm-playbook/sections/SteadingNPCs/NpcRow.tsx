@@ -1,6 +1,6 @@
-import { Button } from '@dice-jar/browser';
+import { Button, Tooltip } from '@dice-jar/browser';
 import { useCallback } from 'react';
-import { Text, Tooltip, Icon } from '@/ui';
+import { Text, Icon } from '@/ui';
 import type { SteadingNPC, NpcRelationship } from '@/model';
 
 interface NpcRowProps {
@@ -65,7 +65,7 @@ export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget }: N
         <Button variant="ghost" size="sm" onPress={handleEdit} aria-label={`Edit ${npc.name}`}>
           Edit
         </Button>
-        <Tooltip text={npc.dead ? 'Mark as alive' : 'Mark as dead'}>
+        <Tooltip content={npc.dead ? 'Mark as alive' : 'Mark as dead'}>
           <Button
             variant="ghost"
             size="sm"
@@ -76,7 +76,7 @@ export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget }: N
             data-dead={npc.dead || undefined}
           />
         </Tooltip>
-        <Tooltip text="Remove NPC">
+        <Tooltip content="Remove NPC">
           <Button
             variant="ghost"
             size="sm"

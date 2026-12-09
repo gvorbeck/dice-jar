@@ -19,7 +19,6 @@ export { List } from './List/List';
 export { UseDots } from './UseDots/UseDots';
 export { CheckboxGroup } from './CheckboxGroup/CheckboxGroup';
 export type { CheckboxGroupItem } from '@/model';
-export { Tooltip } from './Tooltip/Tooltip';
 export { Toggle } from './Toggle/Toggle';
 export { Table } from './Table/Table';
 export { Callout } from './Callout/Callout';

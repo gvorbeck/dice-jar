@@ -1,5 +1,5 @@
-import { Button } from '@dice-jar/browser';
-import { List, Icon, Tooltip, Text } from '@/ui';
+import { Button, Tooltip } from '@dice-jar/browser';
+import { List, Icon, Text } from '@/ui';
 import { RepeaterField } from '@/ui/RepeaterField/RepeaterField';
 
 interface ImprovementItem {
@@ -54,7 +54,7 @@ export const ImprovementList = ({
     <span key={id} className="improvement-list-fixed-item">
       <Text as="span">{label}</Text>
       {fromImprovement && (
-        <Tooltip text="Added by a completed improvement" side="top" plain>
+        <Tooltip content="Added by a completed improvement" side="top" plain>
           <Icon name="info" size="small" className="improvement-list-info-icon" />
         </Tooltip>
       )}

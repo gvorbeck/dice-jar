@@ -1,8 +1,9 @@
-import { Tooltip } from '@/components/ui/core/feedback';
+import { Tooltip } from '@dice-jar/browser';
 import { Icon, type IconName } from '@/components/ui/core/display/Icon';
 import type { ReactNode } from 'react';
 import { cn } from '@dice-jar/cn';
 import './InfoTooltip.css';
+import './Tooltip.css';
 
 interface InfoTooltipProps {
   /** The content to show in the tooltip */
@@ -34,16 +35,15 @@ export default function InfoTooltip({
 }: InfoTooltipProps) {
   const finalIconClassName = cn('info-tip__icon', className);
 
-  return (
-    <Tooltip content={content} disabled={disabled}>
-      <div role="button" tabIndex={0} aria-label={ariaLabel} className="info-tip">
-        <Icon
-          name={iconName}
-          size={iconSize}
-          className={finalIconClassName}
-          title={ariaLabel} // Fallback for older browsers
-        />
-      </div>
-    </Tooltip>
+  const trigger = (
+    <div role="button" tabIndex={0} aria-label={ariaLabel} className="info-tip">
+      <Icon
+        name={iconName}
+        size={iconSize}
+        className={finalIconClassName}
+        title={ariaLabel} // Fallback for older browsers
+      />
+    </div>
   );
+  return disabled ? trigger : <Tooltip content={content}>{trigger}</Tooltip>;
 }
