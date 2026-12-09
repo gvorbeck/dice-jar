@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { MAX_XP, type Character, MAX_PROSE } from '@/model/character';
 import { ABILITIES, LEVELS, armorClass, levelFor, raiseScores, rerolledHp, rollPicks, slotCount, slotsUsed, type Ability } from '@/rules';
-import { Check, Counter, DetailFields, type Up } from '@/ui';
+import { Counter, DetailFields, type Up } from '@/ui';
 import { TableTitle } from '@/ui/bits';
-import { Hint, Button, Field, NumField } from '@dice-jar/browser';
+import { Check, Hint, Button, Field, NumField } from '@dice-jar/browser';
 import { AbilityScores } from './AbilityScores';
 import { Inventory } from './Inventory';
 import { Roller } from './Roller';
