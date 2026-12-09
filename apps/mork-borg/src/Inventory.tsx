@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useUndoableRemove, ErrorNote, Button, Field } from '@dice-jar/browser';
+import { useUndoableRemove, ErrorNote, Button, EmptyState, Field } from '@dice-jar/browser';
 import { MAX_ITEMS, type Character, MAX_LINE } from '@/model/character';
 import { capacity, carried, isCarried, isRanged, maxCarry, roomOf, weaponDice, type Item } from '@/rules';
 import { type Up } from '@/ui';
@@ -99,7 +99,9 @@ export function Inventory({
           })}
           {c.items.length === 0 && (
             <tr className="inventory__empty">
-              <td colSpan={3}>Empty, for now.</td>
+              <td colSpan={3}>
+                <EmptyState>Empty, for now.</EmptyState>
+              </td>
             </tr>
           )}
         </tbody>

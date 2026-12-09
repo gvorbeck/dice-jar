@@ -332,3 +332,11 @@ test('empty lists on the character sheet say what to do next', async ({ page }) 
   await page.getByRole('tab', { name: 'Arcana' }).click();
   await expect(page.locator('.empty-state', { hasText: 'No minor arcana yet' })).toBeVisible();
 });
+
+test('a move search with no match says so', async ({ page }) => {
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/gm`);
+  await page.getByRole('tab', { name: 'Move Search' }).click();
+  await page.getByRole('textbox', { name: 'Search moves by name' }).fill('zzzzqq');
+  await expect(page.locator('.empty-state', { hasText: 'No moves match "zzzzqq".' })).toBeVisible();
+});

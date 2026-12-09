@@ -44,6 +44,7 @@ describe('Table', () => {
     expect(clicked).toEqual([0]);
     rerender(<Table columns={columns} data={[]} emptyMessage="Nothing here" />);
     expect(screen.getByRole('status')).toHaveTextContent('Nothing here');
+    expect(screen.getByRole('status')).toHaveClass('empty-state', 'table__empty');
   });
 
   it('marks the sorted column with aria-sort and reports clicks', () => {
