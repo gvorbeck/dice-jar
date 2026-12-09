@@ -12,7 +12,7 @@ concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  # Which apps to check: on a PR, only those it changes (all of them if it changes anything outside apps/); on a push, all.
+  # Which apps to check: on a PR, those it changes and those that use a package it changes (all of them if it changes a file no workspace owns, such as the lockfile); on a push, all.
   changes:
     runs-on: ubuntu-latest
     outputs:

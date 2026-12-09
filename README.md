@@ -71,7 +71,7 @@ Every workspace uses the same script names: `dev`, `build`, `test`, `lint`, `typ
 
 1. **Start from `dev`.** `git switch dev && git pull`. For anything bigger than a small fix, cut a branch: `git switch -c <name>` from `dev`. Starting from `origin/dev` instead? Add `--no-track`, or the branch will push straight to `dev`.
 2. **Work.** Run `npm run check` as you go, plus `npm run test:rules` and `npm run test:e2e` when [AGENTS.md](AGENTS.md) says to.
-3. **Commit and push the branch.** The hooks check formatting and lint on commit, and run `npm run check` on push, limited to the workspaces changed since `origin/dev` (all of them when anything outside `apps/` changed). They can't be skipped, and they refuse `main`.
+3. **Commit and push the branch.** The hooks check formatting and lint on commit, and run `npm run check` on push, limited to the workspaces changed since `origin/dev` and the apps that use them (all of them when a file outside `apps/` and `packages/` changed). They can't be skipped, and they refuse `main`.
 4. **PR into `dev`.** It's the default base. The `checks` job runs; merge when it's green. Dependabot's PRs go through the same step. Nothing is live yet.
 5. **Release.** Open a PR with base `main` and compare `dev`. Merge it with **Create a merge commit**, not squash, or `main` and `dev` drift apart and the next release shows the same changes again. The merge deploys: rules first, then Functions, then Hosting.
 
@@ -85,7 +85,7 @@ Adding or removing a Firestore field takes two releases, because open tabs keep 
 
 ## CI
 
-[`.github/workflows/checks.yml`](.github/workflows/checks.yml) runs on every PR to `dev` or `main` and every push to `dev` and `main`. A `repo` job runs format, lint, knip, the `scripts/` tests and the packages' types and tests. One job per app, side by side, runs that app's `typecheck`, `test:coverage`, `build`, `test:rules` and `test:e2e`. A PR gets jobs only for the apps it changes (every app if it changes anything outside `apps/`); a push checks every app. The rulesets require the final `checks` job, which passes only if the others did. Work goes to `dev`; `main` deploys. Each app brings its own deploy workflow. Before an app's first deploy, its Firebase project needs the one-time owner steps in [docs/firebase-project.md](docs/firebase-project.md).
+[`.github/workflows/checks.yml`](.github/workflows/checks.yml) runs on every PR to `dev` or `main` and every push to `dev` and `main`. A `repo` job runs format, lint, knip, the `scripts/` tests and the packages' types and tests. One job per app, side by side, runs that app's `typecheck`, `test:coverage`, `build`, `test:rules` and `test:e2e`. A PR gets jobs only for the apps it changes and the apps that use a package it changes (every app if it changes a file outside `apps/` and `packages/`, such as the lockfile or a workflow); a push checks every app. The rulesets require the final `checks` job, which passes only if the others did. Work goes to `dev`; `main` deploys. Each app brings its own deploy workflow. Before an app's first deploy, its Firebase project needs the one-time owner steps in [docs/firebase-project.md](docs/firebase-project.md).
 
 [`label-pr.yml`](.github/workflows/label-pr.yml) labels each PR with the name of every app it touches, so PRs can be filtered by app.
 
