@@ -2,6 +2,19 @@
 
 A monorepo of tabletop RPG character apps. What's here and how it's laid out: [README.md](README.md). Each app's own README says what the app is and where things are in it. Read the code you're changing and its callers before editing. Speak in terse ASD-STE100 style. Use bullet points for steps, and for lists of things to check. Use the present tense. Avoid "we", "I", "you" and "they". Avoid "this" and "that" when it is not clear what they refer to. Avoid "fix", "add", "remove" and other verbs in headings; use nouns instead.
 
+## Tools
+
+CLIs:
+
+- `gh`: GitHub issues, PRs and checks. Cloud sessions allow REST only (`gh api`), not GraphQL.
+- `npm` and `node`: every script is in the root `package.json`. `npm run check` is the main gate.
+- `firebase` (the `firebase-tools` package, from `node_modules`): emulators and deploys. The app scripts `dev:local`, `test:rules` and `test:e2e` call it. Never deploy by hand. The deploy workflows do it.
+
+MCP servers:
+
+- Rules servers, one per game: `basic-fantasy-rules`, `delta-green-rules`, `knave-rules`, `stonetop-rules`, `mork-borg-rules`. Use the server of the app's own game for any rules question.
+- Firebase plugin: project, SDK config and security rules questions, and Firebase documentation search. It reads the live project, so use it for questions and use the `firebase` CLI for emulators.
+
 ## Rules
 
 - Make the smallest change that fully works. Reuse what's in `packages/` and the app's own `src/lib`, `src/rules`, `src/model` before writing anything new. No abstractions, options, wrappers or "for later" code nobody asked for. Use ponytail skills where appropriate.
@@ -12,20 +25,53 @@ A monorepo of tabletop RPG character apps. What's here and how it's laid out: [R
 - UI: React Aria Components, the shared UI components and the CSS tokens. No inline styles, no new hex colors, no other UI or CSS library. Add a token if one is missing. New class names are BEM, and a component two apps need is headless and goes in `packages/`: [docs/css-naming.md](docs/css-naming.md). Styles and tokens are never shared.
 - Ask before adding a dependency. The same dependency has the same version in every workspace.
 - Delete code your change leaves unused. `npm run knip` fails on unused files, exports and dependencies.
-- Bug fix: first write a test that fails, then fix the root cause in the shared code, not at each caller.
-- New logic gets a test. Where it goes:
-  - logic: `*.test.ts` next to the file;
-  - `firestore.rules`: the app's `test/firestore.rules.test.ts`;
-  - anything a player clicks through: the app's `e2e/`.
+- Name the change before it starts: what it does, why, and how success is known.
+- One hat at a time: a change is structure or behavior, never both.
+- No wandering: an adjacent bug is the next change. The report names it.
+- Delete code and docs that do not serve the goal.
+- Bug fix: fix the root cause in the shared code, not at each caller.
+- Props: required when every caller has the value. Exact props, no spread. Stable keys.
+- Before a task, check open PRs and recent merges for overlap. Before a large task, ask what the change must do and must not touch.
 - Game rules come from the book. Before writing or changing rules logic or rules data, look it up with that app's rules MCP server (`<game>-rules`; each app's README names its server) and cite the page in the test or comment. Never use another game's server for it. If the app's server isn't connected, stop and say so.
 - A known limit gets a comment: `// shortcut: <the limit>, <when to upgrade>`.
 - Comments say why, in one line. No comments that repeat the code.
 - A coverage floor only goes up. A new app starts at or above delta-green's floor (lines 81, statements 79, branches 73, functions 84).
 - Never skip a hook (`--no-verify`), disable a lint rule inline, or lower a threshold to get a change through. Fix the cause or ask.
 - Licensing: the root `LICENSE` is MIT and covers everything except a directory with its own `LICENSE` or `NOTICE`. An app's game content follows the game's license, not MIT. Never commit book text or other licensed material to the root or `packages/`; ask the owner what an app's `NOTICE` must say.
-- Always ask to commit, push or merge. Commits are always done in the user's name, not an agent's.
+- An agent commits and pushes its own branch without asking. Never push `dev` or `main`. Always ask before a merge. Open a PR only when asked.
+- Commits are always made as gvorbeck: author and committer are the user, with no agent name or trailer.
+- Before a push, run `/code-review` and fix every finding. Repeat until `/code-review` finds nothing. Never push before that.
 - Cut a branch from `origin/dev` with `--no-track` (`git switch -c <name> --no-track origin/dev`). Without it Git makes the new branch track `dev`, and a plain push then lands its commits on `dev` with no PR. The `pre-push` hook refuses any branch other than `dev` pushing onto `dev`. After creating a branch, `git status -sb` must not show `...origin/dev`.
-- Never create a git worktree. Do one change at a time on one branch in this checkout. If a second change is ready while the first is uncommitted, finish and report the first, and ask the user to commit before starting the second.
+- Never create a git worktree. The owner does one change at a time in a local checkout, and runs cloud sessions for parallel work. Do one change at a time on one branch in this checkout. If a second change is ready while the first is uncommitted, finish and report the first, and commit it before starting the second.
+
+## Test-first loop
+
+Every production change follows this loop.
+
+- Write a test first. It fails for the expected reason. Read the failure message to confirm.
+- Write the smallest code that passes.
+- Refactor only when the suite is green.
+- One change per commit. Structure and behavior go in separate commits.
+- Where the test goes:
+  - logic: `*.test.ts` next to the file;
+  - `firestore.rules`: the app's `test/firestore.rules.test.ts`;
+  - anything a player clicks through: the app's `e2e/`.
+- No test is possible for docs and config. Name the check before the work starts, for example `prettier --check` or a script from the README. Run it after.
+- The loop does not replace "Done means". The tests of the loop feed `npm run check`, `test:rules` and `test:e2e`.
+
+## Cloud sessions
+
+- A cloud session works on the branch the session names. If the session names none, cut one from `origin/dev` with `--no-track`.
+- A cloud session opens no PR unless asked.
+- A cloud session uses `gh api` (REST) for GitHub. GraphQL is refused.
+
+## Reports
+
+- A check passes only when it ran in this session and exited 0. The report names the command.
+- Run finished UI work in a real browser before calling it done. Playwright is in cloud sessions.
+- A commit message and a PR text say what changed and why, in plain words. They follow the style rules at the top of this file.
+- No PR text, comment or commit names an AI tool. This includes footers, trailers and session links.
+- To answer a review comment: say what changed and name the commit, or say why nothing changed. Resolve a thread only after the fix is pushed.
 
 ## READMEs
 
