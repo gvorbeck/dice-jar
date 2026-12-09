@@ -229,7 +229,7 @@ export const useGame = (gameId: string): UseGameResult => {
   const updateCharacterData = useCallback(
     async (characterId: string, data: Partial<CharacterData>) => {
       // Arcana lists id-merge, so they must merge into the server's copy, not a stale cached one.
-      const confirmed = !!(data.arcanaMinor || data.arcanaMajor);
+      const confirmed = !!(data.arcanaMinor || data.arcanaMajor || data.customArcana);
       await reportSave(() => editCharacter(characterId, (c) => patchCharacterData(c, data), confirmed));
     },
     [editCharacter, reportSave],

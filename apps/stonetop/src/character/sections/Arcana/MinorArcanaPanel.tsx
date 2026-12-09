@@ -79,9 +79,11 @@ interface MinorArcanaPanelProps {
   arcanaMinor: ArcanaMinorEntry[];
   arcanaMinorRef: MutableRefObject<ArcanaMinorEntry[]>;
   saveMinor: (next: ArcanaMinorEntry[], removedId?: string) => void;
+  // Custom arcana shown under this panel; any of them means the list is not empty.
+  customCount: number;
 }
 
-export const MinorArcanaPanel = ({ arcanaMinor, arcanaMinorRef, saveMinor }: MinorArcanaPanelProps) => {
+export const MinorArcanaPanel = ({ arcanaMinor, arcanaMinorRef, saveMinor, customCount }: MinorArcanaPanelProps) => {
   const [minorModalOpen, setMinorModalOpen] = useState(false);
 
   const existingMinorIds = useMemo(() => arcanaMinor.map((a) => a.id), [arcanaMinor]);
@@ -207,7 +209,7 @@ export const MinorArcanaPanel = ({ arcanaMinor, arcanaMinorRef, saveMinor }: Min
           </Tooltip>
         </div>
 
-        {arcanaMinor.length === 0 ? (
+        {arcanaMinor.length === 0 && customCount === 0 ? (
           <EmptyState className="arcana-panel-empty">
             <Text color="muted">No minor arcana yet. Add one when your character discovers an arcanum.</Text>
           </EmptyState>

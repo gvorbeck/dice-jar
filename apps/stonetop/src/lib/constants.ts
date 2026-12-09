@@ -4,6 +4,9 @@ import type { PlaybookType } from '@/model';
 export const DEFAULT_GAME_NAME = 'Stonetop Game';
 export const GAMES_COLLECTION = 'games';
 
+// The most dots a custom arcanum's checkbox track can have.
+export const CUSTOM_TRACK_MAX = 12;
+
 // The six PC stats — the single source of truth for anything that enumerates stats (roll parsing, roll
 // resolution, log validation, and the Stats section's grouped UI). Each stat carries its display label,
 // CharacterData value field, the debility that imposes disadvantage on it and that debility's arcana-lock
