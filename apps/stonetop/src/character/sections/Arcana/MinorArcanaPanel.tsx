@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo, memo, type MutableRefObject } from 'react';
-import { useUndoToast, Button } from '@dice-jar/browser';
+import { useUndoToast, Button, EmptyState } from '@dice-jar/browser';
 import { Text, Tooltip, Icon } from '@/ui';
 import { MINOR_ARCANA } from '@/rules/arcana/minor';
 import type { MinorArcanum, ArcanaMinorEntry } from '@/model';
@@ -208,9 +208,9 @@ export const MinorArcanaPanel = ({ arcanaMinor, arcanaMinorRef, saveMinor }: Min
         </div>
 
         {arcanaMinor.length === 0 ? (
-          <Text color="muted" className="arcana-panel-empty">
-            No minor arcana yet. Add one when your character discovers an arcanum.
-          </Text>
+          <EmptyState className="arcana-panel-empty">
+            <Text color="muted">No minor arcana yet. Add one when your character discovers an arcanum.</Text>
+          </EmptyState>
         ) : (
           <div className="col gap-3">
             {arcanaMinor.map((entry) => {

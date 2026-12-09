@@ -1,7 +1,7 @@
 import { useState, useId, useMemo, useCallback } from 'react';
 import { ListBox, ListBoxItem, type Key } from 'react-aria-components';
 import { Heading, Text } from '@/ui';
-import { Modal, Button, Field } from '@dice-jar/browser';
+import { Modal, Button, EmptyState, Field } from '@dice-jar/browser';
 
 interface ArcanaItem {
   id: string;
@@ -101,9 +101,9 @@ export const AddArcanaModal = <T extends ArcanaItem>({
         className="add-arcana-modal__list"
         data-empty={results.length === 0 || undefined}
         renderEmptyState={() => (
-          <Text color="muted" className="add-arcana-modal__empty">
-            {allAdded ? `All ${noun} have been added.` : 'No matches found.'}
-          </Text>
+          <EmptyState className="add-arcana-modal__empty">
+            <Text color="muted">{allAdded ? `All ${noun} have been added.` : 'No matches found.'}</Text>
+          </EmptyState>
         )}
       >
         {(a) => (

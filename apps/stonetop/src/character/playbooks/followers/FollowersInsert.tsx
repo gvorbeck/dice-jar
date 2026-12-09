@@ -4,7 +4,7 @@ import { useFirestoreSync } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
 import { Checkbox, Heading, Input, Text, Tooltip, Icon } from '@/ui';
 
-import { useToast, Modal, Button } from '@dice-jar/browser';
+import { useToast, Modal, Button, EmptyState } from '@dice-jar/browser';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { resolvePlaybookFeatures } from '@/lib/resolvePlaybookFeatures';
 import { generateId } from '@/lib/id';
@@ -536,9 +536,11 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
     <div className="col gap-6">
       <PlaybookSection title="Followers">
         {followers.length === 0 && (
-          <Text size="xs" font="serif" color="muted" italic className="followers-insert-empty">
-            No followers yet. Add one below.
-          </Text>
+          <EmptyState className="followers-insert-empty">
+            <Text size="xs" font="serif" color="muted" italic>
+              No followers yet. Add one below.
+            </Text>
+          </EmptyState>
         )}
         {followers.map((follower, index) => (
           <FollowerCard

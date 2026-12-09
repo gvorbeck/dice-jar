@@ -1,12 +1,12 @@
-import { Button } from '@dice-jar/browser';
-import { Icon } from '@/components/ui';
+import { Button, EmptyState } from '@dice-jar/browser';
+import { Card, Icon, Typography } from '@/components/ui';
 import { useModal } from '@/hooks';
 import type { Character } from '@/types';
 import { SectionWrapper } from '@/components/ui/core/layout';
 
 import { useScrollCreation } from './hooks/useScrollCreation';
 import { useScrollActions } from './hooks/useScrollActions';
-import { SpellcrafterBonuses, ActiveScrolls, CompletedScrolls, ScrollCreationModal, EmptyState } from './components';
+import { SpellcrafterBonuses, ActiveScrolls, CompletedScrolls, ScrollCreationModal } from './components';
 import './ScrollCreation.css';
 
 interface ScrollCreationProps {
@@ -90,7 +90,22 @@ export default function ScrollCreation({
         </div>
 
         {/* Empty State */}
-        {projects.length === 0 && <EmptyState isOwner={isOwner} onCreateScroll={openCreateModal} />}
+        {projects.length === 0 && (
+          <Card className="scroll-empty">
+            <EmptyState
+              icon={<Icon name="clipboard" size="xl" />}
+              action={
+                isOwner && (
+                  <Button variant="primary" size="md" onPress={openCreateModal}>
+                    Create Your First Scroll
+                  </Button>
+                )
+              }
+            >
+              <Typography variant="body">No scrolls created yet.</Typography>
+            </EmptyState>
+          </Card>
+        )}
       </SectionWrapper>
 
       {/* Create Scroll Modal */}

@@ -1,7 +1,7 @@
 import { Icon } from '@/components/ui';
 import { useState, useMemo, useCallback, memo, forwardRef } from 'react';
 import { cn } from '@dice-jar/cn';
-import { useLatest, useUndoableRemove, Button } from '@dice-jar/browser';
+import { useLatest, useUndoableRemove, Button, EmptyState } from '@dice-jar/browser';
 import { useModal } from '@/hooks';
 import { Card, Typography } from '@/components/ui/core/display';
 
@@ -153,7 +153,9 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
           />
 
           <Card variant="standard" size="compact" className="cantrips__empty">
-            <Typography variant="body">{emptyMessage}</Typography>
+            <EmptyState>
+              <Typography variant="body">{emptyMessage}</Typography>
+            </EmptyState>
           </Card>
 
           <CantripModal

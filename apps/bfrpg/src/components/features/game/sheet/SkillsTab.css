@@ -82,7 +82,6 @@
   }
   .skills-empty {
     padding: calc(var(--space) * 6);
-    text-align: center;
   }
   .skills-empty .typography[data-variant='caption'] {
     display: block;

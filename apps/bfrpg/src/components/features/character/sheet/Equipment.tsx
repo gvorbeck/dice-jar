@@ -1,5 +1,5 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
-import { Button, Field } from '@dice-jar/browser';
+import { Button, EmptyState, Field } from '@dice-jar/browser';
 import { useState, useCallback, useMemo } from 'react';
 import { useModal } from '@/hooks';
 import { useEquipmentManager } from '@/hooks';
@@ -320,14 +320,16 @@ export default function Equipment({
         {/* Equipment List */}
         {cleanEquipmentArray(character.equipment).length === 0 ? (
           <Card variant="standard" className="equip-empty">
-            <Typography variant="body" color="secondary">
-              No equipment found
-            </Typography>
-            {editable && (
-              <Typography variant="bodySmall" color="muted">
-                Click "Add Equipment" to browse available gear or "Create Custom" to make your own
+            <EmptyState>
+              <Typography variant="body" color="secondary">
+                No equipment found
               </Typography>
-            )}
+              {editable && (
+                <Typography variant="bodySmall" color="muted">
+                  Click "Add Equipment" to browse available gear or "Create Custom" to make your own
+                </Typography>
+              )}
+            </EmptyState>
           </Card>
         ) : (
           <Accordion
