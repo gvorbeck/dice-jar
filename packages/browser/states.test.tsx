@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { ErrorNote, Hint, Loading, SubList } from './states';
+import { EmptyState, ErrorNote, Hint, Loading, SubList } from './states';
 
 afterEach(cleanup);
 
@@ -63,4 +63,30 @@ it('shows a sub-list error, a placeholder, an empty note, or the list', () => {
   expect(list({}).textContent).toBe('Loading…');
   expect(list({ data: [] }).querySelector('.sub-list__empty')?.textContent).toBe('None');
   expect(list({ data: [1, 2] }).querySelectorAll('li')).toHaveLength(2);
+});
+
+it('shows an empty state with its icon, title, message and action in order', () => {
+  const { container } = render(
+    <EmptyState className="scrolls" role="status" icon={<i />} title={<h2>None</h2>} action={<button type="button">Make</button>}>
+      <p>Nothing here.</p>
+    </EmptyState>,
+  );
+  const root = screen.getByRole('status');
+  expect(root.className).toBe('empty-state scrolls');
+  expect([...root.children].map((c) => c.className || c.tagName)).toEqual([
+    'empty-state__icon',
+    'empty-state__title',
+    'P',
+    'empty-state__action',
+  ]);
+  expect(container.querySelector('.empty-state__action button')?.textContent).toBe('Make');
+});
+
+it('draws only the empty-state parts it is given, with no role unless asked', () => {
+  const { container } = render(<EmptyState>Nothing yet.</EmptyState>);
+  const root = container.firstElementChild!;
+  expect(root.className).toBe('empty-state');
+  expect(root.hasAttribute('role')).toBe(false);
+  expect(root.children.length).toBe(0);
+  expect(root.textContent).toBe('Nothing yet.');
 });

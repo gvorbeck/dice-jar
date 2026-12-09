@@ -4,7 +4,6 @@
   }
   .equip-empty.card {
     padding-block: calc(var(--space) * 8);
-    text-align: center;
   }
   .equip-empty .typography:first-child:not(:last-child) {
     margin-bottom: calc(var(--space) * 4);

@@ -39,6 +39,30 @@ export const Loading = ({ what, className, lines, quiet }: { what?: string; clas
   );
 };
 
+/** What a list or panel shows when it has nothing: the message as children, with an optional icon, title and action (a button). `role="status"` makes it announce when it appears. */
+export const EmptyState = ({
+  children,
+  icon,
+  title,
+  action,
+  role,
+  className,
+}: {
+  children?: ReactNode;
+  icon?: ReactNode;
+  title?: ReactNode;
+  action?: ReactNode;
+  role?: 'status';
+  className?: string;
+}) => (
+  <div className={className ? `empty-state ${className}` : 'empty-state'} role={role}>
+    {icon && <div className="empty-state__icon">{icon}</div>}
+    {title && <div className="empty-state__title">{title}</div>}
+    {children}
+    {action && <div className="empty-state__action">{action}</div>}
+  </div>
+);
+
 /** A small muted note under a control. */
 export const Hint = ({ children, className }: { children: ReactNode; className?: string }) => (
   <p className={className ? `hint ${className}` : 'hint'}>
@@ -60,5 +84,11 @@ export function SubList<T>({
 }) {
   if (sub.error) return <p className="sub-list__error">{error}</p>;
   if (sub.data === undefined) return <Loading quiet />;
-  return sub.data.length ? children(sub.data) : <p className="sub-list__empty">{empty}</p>;
+  return sub.data.length ? (
+    children(sub.data)
+  ) : (
+    <EmptyState className="sub-list__empty">
+      <p>{empty}</p>
+    </EmptyState>
+  );
 }

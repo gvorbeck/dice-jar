@@ -6632,7 +6632,7 @@ a.page-nav-pill:hover {
 }
 
 /* ── character/sections/Arcana/ArcanaPanel ── */
-.arcana-panel-empty {
+.arcana-panel-empty > .text {
   color: var(--text-secondary);
 }
 

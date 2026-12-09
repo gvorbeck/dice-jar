@@ -1,5 +1,5 @@
 import { useModal } from '@/hooks';
-import { useToast, Button } from '@dice-jar/browser';
+import { useToast, Button, EmptyState } from '@dice-jar/browser';
 import type { Character, Spell, Cantrip } from '@/types';
 import { SectionWrapper, Accordion } from '@/components/ui/core/layout';
 import { Card, Typography } from '@/components/ui/core/display';
@@ -111,7 +111,9 @@ const SpellSection = ({
       <Accordion items={items} sortBy="name" labelProperty="name" showSearch={showSearch} renderItem={renderItem} showCounts={false} />
     ) : (
       <Card variant="standard" size="compact" className="spell-empty">
-        <Typography variant="body">{emptyStateMessage}</Typography>
+        <EmptyState>
+          <Typography variant="body">{emptyStateMessage}</Typography>
+        </EmptyState>
       </Card>
     )}
   </section>

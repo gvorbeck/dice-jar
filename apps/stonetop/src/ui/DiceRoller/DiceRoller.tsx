@@ -1,4 +1,4 @@
-import { Button, Field } from '@dice-jar/browser';
+import { Button, EmptyState, Field } from '@dice-jar/browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Heading, Icon, Text } from '@/ui';
 import { rollNotation, withDie, withModifier, type DiceRollOutcome } from '@dice-jar/dice';
@@ -229,9 +229,11 @@ export const DiceRoller = ({ rollerId, rollerName, onRoll }: DiceRollerProps) =>
               </Text>
             </div>
           ) : (
-            <Text size="sm" color="muted" className="dice-roller__empty">
-              Your roll appears here.
-            </Text>
+            <EmptyState className="dice-roller__empty">
+              <Text size="sm" color="muted">
+                Your roll appears here.
+              </Text>
+            </EmptyState>
           )}
         </div>
 

@@ -324,3 +324,11 @@ test('an insert is added as a tab and removed from its panel', async ({ page }) 
     .click();
   await expect(page.getByRole('tab', { name: 'Revenant' })).toHaveCount(0);
 });
+
+test('empty lists on the character sheet say what to do next', async ({ page }) => {
+  const id = await createGame(page);
+  await addCharacter(page, 'The Blessed');
+  await page.goto(`/game/${id}/blessed`);
+  await page.getByRole('tab', { name: 'Arcana' }).click();
+  await expect(page.locator('.empty-state', { hasText: 'No minor arcana yet' })).toBeVisible();
+});

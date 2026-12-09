@@ -1,13 +1,11 @@
 @layer components {
   .game-ready {
     padding-block: calc(var(--space) * 12);
-    text-align: center;
   }
-  .game-ready__icon {
+  .game-ready .empty-state__icon {
     margin-bottom: calc(var(--space) * 4);
   }
-  .game-ready__icon .icon {
-    margin-inline: auto;
+  .game-ready .empty-state__icon .icon {
     width: 3.75rem;
     height: 3.75rem;
   }

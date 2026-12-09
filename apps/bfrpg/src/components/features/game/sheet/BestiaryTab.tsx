@@ -1,5 +1,5 @@
 import { memo, useCallback } from 'react';
-import { useLoad } from '@dice-jar/browser';
+import { EmptyState, useLoad } from '@dice-jar/browser';
 import { Accordion } from '@/components/ui/core/layout';
 import { Card, Typography } from '@/components/ui/core/display';
 import { LoadingState } from '@/components/ui/core/feedback';
@@ -41,7 +41,9 @@ export const BestiaryTab = memo(({ onAddToCombat }: BestiaryTabProps) => {
   if (monsters.length === 0) {
     return (
       <Card variant="standard" className="empty-card">
-        <Typography variant="body">{GM_BINDER_MESSAGES.NO_MONSTERS}</Typography>
+        <EmptyState>
+          <Typography variant="body">{GM_BINDER_MESSAGES.NO_MONSTERS}</Typography>
+        </EmptyState>
       </Card>
     );
   }

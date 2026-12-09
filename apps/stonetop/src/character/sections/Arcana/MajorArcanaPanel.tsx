@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo, memo, type MutableRefObject } from 'react';
-import { useUndoToast, Button } from '@dice-jar/browser';
+import { useUndoToast, Button, EmptyState } from '@dice-jar/browser';
 import { Text, Icon } from '@/ui';
 import { MAJOR_ARCANA } from '@/rules/arcana/major';
 import { applyConsequenceActions, hasConsequenceActions } from '@/lib/consequenceActions';
@@ -321,9 +321,9 @@ export const MajorArcanaPanel = ({
         </div>
 
         {arcanaMajor.length === 0 ? (
-          <Text color="muted" className="arcana-panel-empty">
-            No major arcana yet. Add one when your character is assigned their arcanum.
-          </Text>
+          <EmptyState className="arcana-panel-empty">
+            <Text color="muted">No major arcana yet. Add one when your character is assigned their arcanum.</Text>
+          </EmptyState>
         ) : (
           <div className="col gap-3">
             {arcanaMajor.map((entry) => {

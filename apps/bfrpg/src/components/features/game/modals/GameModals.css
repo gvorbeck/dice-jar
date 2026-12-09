@@ -7,7 +7,6 @@
   }
   .game-modal__empty {
     padding-block: calc(var(--space) * 8);
-    text-align: center;
   }
   .game-modal__empty .typography[data-variant='bodySmall'] {
     margin-top: calc(var(--space) * 2);

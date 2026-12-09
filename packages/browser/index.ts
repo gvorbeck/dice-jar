@@ -55,7 +55,7 @@ export { ErrorBoundary } from './ErrorBoundary';
 export { DiceJarFooter } from './DiceJarFooter';
 export { GlobalAlerts, parseAlerts, type Alert } from './GlobalAlerts';
 export { Modal } from './Modal';
-export { ErrorNote, Hint, Loading, SubList } from './states';
+export { EmptyState, ErrorNote, Hint, Loading, SubList } from './states';
 export { Button, type ButtonProps } from './Button';
 export { Field, NumField } from './Field';
 export { Tabs, TabList, Tab, TabPanels, TabPanel } from './Tabs';
