@@ -1,4 +1,3 @@
-import { cn } from '@dice-jar/cn';
 import type { ReactNode } from 'react';
 import { Checkbox, CheckboxGroup, Divider, Icon, Input, List, Text, UseDots } from '@/ui';
 import type { MoveBlock, MoveDefinition, RightControlSpec } from '@/model';
@@ -101,7 +100,7 @@ const MoveSelectGroup = ({
   readOnly?: boolean;
   locked?: boolean;
 }) => (
-  <div className="move-take-boxes">
+  <div className="move__take-boxes">
     <Checkbox
       aria-label={`Select ${moveName}`}
       checked={selected}
@@ -155,10 +154,8 @@ export const Move = ({
     console.error(`Move "${move.id}": rightControl persists at most 2 slots, got ${rightControlState.length}.`);
   }
 
-  const moveCx = cn('move', selected && 'move-selected');
-  const nameCx = cn('move-name', selected && 'move-name-selected');
   const nameEl = (
-    <Text as="span" className={nameCx}>
+    <Text as="span" className="move__name" data-selected={selected || undefined}>
       {title}
     </Text>
   );
@@ -214,29 +211,26 @@ export const Move = ({
     const key = `${move.id}-block-${index}`;
     switch (block.kind) {
       case 'divider':
-        return <Divider key={key} className="move-body-divider" />;
+        return <Divider key={key} className="move__body-divider" />;
       case 'para': {
         if (block.icon) {
-          const iconParaCx = cn('flex start gap-2', block.indent && 'move-indent');
           return (
-            <div key={key} className={iconParaCx}>
-              <Icon name={block.icon} size="small" className="move-body-icon" aria-hidden="true" />
+            <div key={key} className="flex start gap-2" data-indent={block.indent || undefined}>
+              <Icon name={block.icon} size="small" className="move__body-icon" aria-hidden="true" />
               <Text font="serif" color="muted" leading="tight">
                 {block.text}
               </Text>
             </div>
           );
         }
-        const paraCx = cn(block.indent && 'move-indent');
         return (
-          <Text key={key} font="serif" color="muted" leading="tight" className={paraCx}>
+          <Text key={key} font="serif" color="muted" leading="tight" data-indent={block.indent || undefined}>
             {block.text}
           </Text>
         );
       }
       case 'list': {
-        const listCx = cn(block.indent && 'move-indent');
-        return <List key={key} variant="bullet" items={block.items} keyPrefix={key} className={listCx} />;
+        return <List key={key} variant="bullet" items={block.items} keyPrefix={key} indent={block.indent} />;
       }
       case 'checkbox': {
         const checked = bodyCheck?.checked ?? {};
@@ -298,8 +292,8 @@ export const Move = ({
   };
 
   return (
-    <div className={moveCx}>
-      <div className="move-header">
+    <div className="move" data-selected={selected || undefined}>
+      <div className="move__header">
         {selection !== undefined ? (
           takeCount > 0 ? (
             <div className="row gap-2">
@@ -322,7 +316,7 @@ export const Move = ({
               checked={selected}
               onChange={(e) => selection.onSelectChange(e.target.checked)}
               label={nameEl}
-              className="move-checkbox"
+              className="move__checkbox"
               // Same as MoveSelectGroup: keep an already-selected locked move deselectable.
               disabled={readOnly || (locked && !selected)}
             />
@@ -331,15 +325,15 @@ export const Move = ({
           nameEl
         )}
         {rightSpecs.length > 0 && (
-          <div className="move-uses-group">
+          <div className="move__uses-group">
             {rightSpecs.map((spec, i) => {
               const state = rightControlState?.[i];
               const count = Math.max(1, spec.number ?? 1);
               // The preceding control's `divider` flag draws a separator before this one, rendered as a
               // left border on this slot rather than a separate element.
-              const dividedCx = cn('move-uses-slot', rightSpecs.length > 1 && rightSpecs[i - 1]?.divider && 'move-uses-slot-divided');
+              const divided = rightSpecs.length > 1 && rightSpecs[i - 1]?.divider;
               return (
-                <span key={`${move.id}-rc-${i}`} className={dividedCx}>
+                <span key={`${move.id}-rc-${i}`} className="move__uses-slot" data-divided={divided || undefined}>
                   {spec.type === 'dot' ? (
                     <UseDots
                       total={count}
@@ -365,7 +359,7 @@ export const Move = ({
         {headerAction && <div className="no-shrink">{headerAction}</div>}
       </div>
       {hasBody && (
-        <div className="move-body">
+        <div className="move__body">
           {hasRoll && statOptions && (
             <RollAffordance
               stat={statOptions[0]!.stat}
@@ -397,7 +391,7 @@ export const Move = ({
             <TakeNotesField value={takeNoteValue ?? ''} onSave={onTakeNoteSave} disabled={interactiveDisabled} />
           )}
           {citationText && (
-            <Text as="span" font="serif" size="xs" color="tertiary" italic className="move-citation">
+            <Text as="span" font="serif" size="xs" color="tertiary" italic className="move__citation">
               {citationText}
             </Text>
           )}

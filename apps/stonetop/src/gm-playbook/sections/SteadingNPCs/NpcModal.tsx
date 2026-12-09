@@ -1,7 +1,8 @@
 import { useState, useCallback, useId } from 'react';
-import { Heading, Button, Modal, Input, Fieldset } from '@/ui';
+import { Heading, Fieldset } from '@/ui';
+import { Modal, Button, Field } from '@dice-jar/browser';
 import { TagInput } from '@/ui/TagInput/TagInput';
-import type { DropdownGroup } from '@/ui';
+import { Icon, type DropdownGroup } from '@/ui';
 import { randomNpcName } from '@/lib/npcNames';
 import type { NpcRelationship } from '@/model';
 import { NPC_TRAITS, EMPTY_FORM } from './npcData';
@@ -21,20 +22,20 @@ export const NpcModal = ({ open, onClose, onSave, initial = EMPTY_FORM, title, r
   const headingId = useId();
   const [form, setForm] = useState<NpcFormState>(initial);
 
-  const handleNameChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm((f) => ({ ...f, name: e.target.value }));
+  const handleNameChange = useCallback((value: string) => {
+    setForm((f) => ({ ...f, name: value }));
   }, []);
 
-  const handlePronounsChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm((f) => ({ ...f, pronouns: e.target.value }));
+  const handlePronounsChange = useCallback((value: string) => {
+    setForm((f) => ({ ...f, pronouns: value }));
   }, []);
 
-  const handleOccupationChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm((f) => ({ ...f, occupation: e.target.value }));
+  const handleOccupationChange = useCallback((value: string) => {
+    setForm((f) => ({ ...f, occupation: value }));
   }, []);
 
-  const handleNotesChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setForm((f) => ({ ...f, notes: e.target.value }));
+  const handleNotesChange = useCallback((value: string) => {
+    setForm((f) => ({ ...f, notes: value }));
   }, []);
 
   const handleTraitsChange = useCallback((traits: string[]) => {
@@ -67,20 +68,25 @@ export const NpcModal = ({ open, onClose, onSave, initial = EMPTY_FORM, title, r
         {title}
       </Heading>
       <form onSubmit={handleSubmit} className="npc-modal-form">
-        <div className="npc-modal-name-row">
-          <Input label="Name *" value={form.name} onChange={handleNameChange} required />
-          <Button
-            variant="ghost"
-            size="sm"
-            type="button"
-            icon="dice"
-            onClick={handleRandomName}
-            aria-label="Random name"
-            className="npc-modal-dice-btn"
-          />
-        </div>
-        <Input label="Pronouns" value={form.pronouns} onChange={handlePronounsChange} placeholder="e.g. she/her" />
-        <Input label="Occupation" value={form.occupation} onChange={handleOccupationChange} placeholder="e.g. farmer, smith, midwife" />
+        <Field
+          label="Name *"
+          value={form.name}
+          onChange={handleNameChange}
+          required
+          slot={
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              icon={<Icon name="dice" size="small" />}
+              onPress={handleRandomName}
+              aria-label="Random name"
+              className="npc-modal-dice-btn"
+            />
+          }
+        />
+        <Field label="Pronouns" value={form.pronouns} onChange={handlePronounsChange} placeholder="e.g. she/her" />
+        <Field label="Occupation" value={form.occupation} onChange={handleOccupationChange} placeholder="e.g. farmer, smith, midwife" />
         <TagInput
           label="Traits"
           value={form.traits}
@@ -91,9 +97,9 @@ export const NpcModal = ({ open, onClose, onSave, initial = EMPTY_FORM, title, r
         <Fieldset legend="Relationships" className="col gap-2">
           <RelationshipRepeater relationships={form.relationships} groups={relationshipGroups} onChange={handleRelationshipsChange} />
         </Fieldset>
-        <Input multiline label="Notes" value={form.notes} onChange={handleNotesChange} rows={3} placeholder="Other notes about this NPC" />
-        <div className="npc-modal-form-actions">
-          <Button variant="ghost" size="md" type="button" onClick={onClose}>
+        <Field area label="Notes" value={form.notes} onChange={handleNotesChange} rows={3} placeholder="Other notes about this NPC" />
+        <div className="npc-modal-form__actions">
+          <Button variant="ghost" size="md" type="button" onPress={onClose}>
             Cancel
           </Button>
           <Button variant="primary" size="md" type="submit" disabled={!form.name.trim()}>

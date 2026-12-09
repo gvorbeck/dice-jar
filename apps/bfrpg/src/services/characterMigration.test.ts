@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DocumentData } from 'firebase/firestore';
 import { mockBasicCharacter } from '@/test/mocks/character-data';
-import { needsMigration, OLD_BUILD_VERSION, processCharacterData } from './characterMigration';
+import { needsMigration, processCharacterData } from './characterMigration';
 import { SCHEMA_VERSION } from './documentSchemas';
 
 const stored = (extra: Record<string, unknown>) => {
@@ -10,16 +10,16 @@ const stored = (extra: Record<string, unknown>) => {
 };
 
 describe('needsMigration', () => {
-  it('is false for a character saved today: schemaVersion, plus settings.version for tabs on the previous build', () => {
-    expect(needsMigration(stored({ schemaVersion: SCHEMA_VERSION, settings: { version: OLD_BUILD_VERSION } }))).toBe(false);
+  it('is false for a character saved today: schemaVersion and no settings.version', () => {
+    expect(needsMigration(stored({ schemaVersion: SCHEMA_VERSION }))).toBe(false);
   });
 
   it('is true for one saved before schemaVersion', () => {
     expect(needsMigration(stored({ settings: { version: 2.6 } }))).toBe(true);
   });
 
-  it('is true when settings.version is missing, so the previous build never sees it as legacy', () => {
-    expect(needsMigration(stored({ schemaVersion: SCHEMA_VERSION }))).toBe(true);
+  it('is true when a settings.version is still stored, so the migration removes it', () => {
+    expect(needsMigration(stored({ schemaVersion: SCHEMA_VERSION, settings: { version: 2.6 } }))).toBe(true);
   });
 
   it('is true when neither version is stored', () => {
@@ -28,6 +28,14 @@ describe('needsMigration', () => {
 
   it("is false for processCharacterData's own output", () => {
     expect(needsMigration(processCharacterData(stored({ settings: { version: 2.5 } })) as never)).toBe(false);
+  });
+});
+
+describe('processCharacterData settings', () => {
+  it('drops settings.version and keeps the other settings', () => {
+    const out = processCharacterData(stored({ schemaVersion: SCHEMA_VERSION, settings: { version: 2.6, useCoinWeight: true } }));
+    expect(out.settings).toEqual({ useCoinWeight: true });
+    expect(out.schemaVersion).toBe(SCHEMA_VERSION);
   });
 });
 

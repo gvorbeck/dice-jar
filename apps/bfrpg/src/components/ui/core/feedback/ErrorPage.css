@@ -6,7 +6,7 @@
   .error-page .typography {
     margin-bottom: calc(var(--space) * 6);
   }
-  .error-page-actions > :not(:last-child) {
+  .error-page__actions > :not(:last-child) {
     margin-right: calc(var(--space) * 4);
   }
 }

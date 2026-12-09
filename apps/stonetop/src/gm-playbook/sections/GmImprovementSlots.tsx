@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { useUndoToast } from '@dice-jar/browser';
-import { cn } from '@dice-jar/cn';
-import { Button, Heading, Text, Checkbox, Input, Radio, RadioGroup } from '@/ui';
+import { useUndoToast, Button } from '@dice-jar/browser';
+import { Heading, Text, Checkbox, Input, Radio, RadioGroup, Icon } from '@/ui';
 import { useOptimisticField } from '@/lib/useOptimisticField';
 import { changedById } from '@/lib/gameMutations';
 import type { SteadingData, GmImprovement } from '@/model';
@@ -50,12 +49,10 @@ const GmImprovementCard = ({
   const handleCompletedToggle = useCallback(() => onCompletedToggle(index), [index, onCompletedToggle]);
   const handleRemove = useCallback(() => onRemove(index), [index, onRemove]);
 
-  const slotCx = cn('improvement-card-item', 'gm-improvement-slots-gm-item', slot.completed && 'improvement-card-item-completed');
-
   return (
-    <div className={slotCx}>
-      <div className="improvement-card-item-header">
-        <Checkbox checked={slot.completed} onChange={handleCompletedToggle} className="improvement-card-item-checkbox" />
+    <div className="improvement-card-item gm-improvement-slots-gm-item" data-completed={slot.completed || undefined}>
+      <div className="improvement-card-item__header">
+        <Checkbox checked={slot.completed} onChange={handleCompletedToggle} className="improvement-card-item__checkbox" />
         <Input
           aria-label="Improvement name"
           className="gm-improvement-slots-gm-title-input field-focus-visible"
@@ -65,7 +62,13 @@ const GmImprovementCard = ({
           onChange={handleTitleChange}
           onBlur={onBlur}
         />
-        <Button variant="ghost" size="sm" icon="close" aria-label="Remove improvement" onClick={handleRemove} />
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<Icon name="close" size="small" />}
+          aria-label="Remove improvement"
+          onPress={handleRemove}
+        />
       </div>
       <Input
         multiline
@@ -267,7 +270,7 @@ export const GmImprovementSlots = ({ gmImprovements, onSave }: GmImprovementSlot
           ))}
         </div>
       )}
-      <Button variant="ghost" size="sm" icon="plus" onClick={handleAdd}>
+      <Button variant="ghost" size="sm" icon={<Icon name="plus" size="small" />} onPress={handleAdd}>
         Add improvement
       </Button>
     </div>

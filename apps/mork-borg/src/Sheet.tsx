@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
-import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Button as AriaButton, Heading } from 'react-aria-components';
+import { Hint, Modal, Button, Field, NumField } from '@dice-jar/browser';
 import { roll } from '@dice-jar/dice';
-import { cn } from '@dice-jar/cn';
 import type { RollDoc } from '@/lib/games';
-import { MAX_ITEMS, MAX_SILVER, className, type Character } from '@/model/character';
+import { MAX_ITEMS, MAX_SILVER, className, type Character, MAX_LINE, MAX_PROSE } from '@/model/character';
 import {
   ABILITIES,
   DEFAULT_DR,
@@ -30,13 +30,16 @@ import {
 } from '@/rules';
 import { classById } from '@/rules/data/classes';
 import { ARMOR } from '@/rules/data/tables';
-import { Amount, Btn, Check, Counter, Num, Select, Text, type Up } from '@/ui';
-import { Hint, Outcome, SectionTitle, Tag } from '@/ui/bits';
+import { Amount, Check, Counter, Select, type Up } from '@/ui';
+import { Outcome, SectionTitle, Tag } from '@/ui/bits';
 import { Abilities, ClassNotes } from './Abilities';
 import { Inventory } from './Inventory';
 import { Roller, type OnRoll } from './Roller';
 
 /** A roll as the sheet shows it: the big number, and a crit or fumble on an attack or defence (p. 31). */
+/** The value a roll's colour is keyed on: only a test has one. */
+const resultOf = (success?: boolean) => (success === true ? 'success' : success === false ? 'failure' : undefined);
+
 interface Rolled {
   label: string;
   detail: string;
@@ -52,19 +55,16 @@ type Act = (r: Rolled) => void;
 const LastRoll = ({ last, box }: { last: Rolled | null; box?: Ref<HTMLDivElement> }) => (
   <div
     ref={box}
-    className={cn(
-      'last-roll',
-      last?.success === true && 'last-roll--success',
-      last?.success === false && 'last-roll--failure',
-      last?.crit && 'last-roll--crit',
-      last?.fumble && 'last-roll--fumble',
-    )}
+    className="last-roll"
+    data-result={resultOf(last?.success)}
+    data-crit={last?.crit || undefined}
+    data-fumble={last?.fumble || undefined}
   >
     <span className="last-roll__num" aria-hidden>
       {last ? last.total : '?'}
     </span>
-    {last?.crit && <span className="last-roll__verdict cr-label">Crit</span>}
-    {last?.fumble && <span className="last-roll__verdict cr-label">Fumble</span>}
+    {last?.crit && <span className="last-roll__verdict micro-label">Crit</span>}
+    {last?.fumble && <span className="last-roll__verdict micro-label">Fumble</span>}
     <p role="status" className="last-roll__text">
       {last ? (
         <>
@@ -92,15 +92,7 @@ function useOnScreen<T extends Element>() {
 
 /** The last roll pinned to the bottom edge while the roll panel is scrolled away, so a test or attack made further down shows its result. Hidden from screen readers: the panel already announced it. */
 const RollBar = ({ last }: { last: Rolled }) => (
-  <div
-    className={cn(
-      'roll-bar',
-      last.success === true && 'roll-bar--success',
-      last.success === false && 'roll-bar--failure',
-      (last.crit || last.fumble) && 'roll-bar--loud',
-    )}
-    aria-hidden
-  >
+  <div className="roll-bar" data-result={resultOf(last.success)} data-loud={last.crit || last.fumble || undefined} aria-hidden>
     <span className="roll-bar__num">{last.total}</span>
     <span className="roll-bar__text">
       <b>
@@ -140,30 +132,37 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
   const hearts = Math.min(c.hpMax, 30);
   const left = Math.round((Math.max(0, c.hp) * hearts) / Math.max(1, c.hpMax));
   return (
-    <div className={cn('cr-hp vitals', broken && 'cr-hp--broken')}>
-      {(broken || dead) && <span className="cr-hp__state cr-redact cr-redact--signal">{dead ? 'Dead' : 'Broken'}</span>}
+    <div className="hp vitals" data-broken={broken || undefined}>
+      {(broken || dead) && <span className="hp__state redact redact--signal">{dead ? 'Dead' : 'Broken'}</span>}
       <div className="vitals__row">
-        <span className="vitals__key cr-label" aria-hidden>
+        <span className="vitals__key micro-label" aria-hidden>
           HP
         </span>
         <div className="vitals__val vitals__val--stack">
           <div className="vitals__line" role="group" aria-label="HP">
             {/* The steppers sit either side of the HP they change, so they don't read as changing the max beside them */}
-            <Button className="cr-step" aria-label="Decrease HP" isDisabled={c.hp <= -1} onPress={() => up((d) => void d.hp--)}>
+            <AriaButton className="step" aria-label="Decrease HP" isDisabled={c.hp <= -1} onPress={() => up((d) => void d.hp--)}>
               −
-            </Button>
+            </AriaButton>
             <output className="vitals__cur">{c.hp}</output>
-            <Button className="cr-step" aria-label="Increase HP" isDisabled={c.hp >= c.hpMax} onPress={() => up((d) => void d.hp++)}>
+            <AriaButton className="step" aria-label="Increase HP" isDisabled={c.hp >= c.hpMax} onPress={() => up((d) => void d.hp++)}>
               +
-            </Button>
+            </AriaButton>
             <span className="vitals__of" aria-hidden>
               of max
             </span>
-            <Num label="Max HP" value={c.hpMax} min={1} max={999} onChange={(v) => up((d) => void (d.hpMax = v))} />
+            <NumField
+              className="field--num"
+              label="Max HP"
+              value={c.hpMax}
+              min={1}
+              max={999}
+              onChange={(v) => up((d) => void (d.hpMax = v))}
+            />
           </div>
           <div className="hearts" aria-hidden>
             {Array.from({ length: hearts }, (_, i) => (
-              <svg key={i} className={cn('heart', i >= left && 'heart--lost')} viewBox="0 0 7 6" shapeRendering="crispEdges">
+              <svg key={i} className="heart" data-lost={i >= left || undefined} viewBox="0 0 7 6" shapeRendering="crispEdges">
                 <path d={i >= left ? HEART_EMPTY : HEART} />
               </svg>
             ))}
@@ -177,12 +176,12 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
           if (damage > 0 && !dead) take();
         }}
       >
-        <span className="vitals__key cr-label" aria-hidden>
+        <span className="vitals__key micro-label" aria-hidden>
           Damage
         </span>
         <div className="vitals__val">
           <Amount label="Damage" value={damage} max={999} onChange={setDamage} />
-          <button className="cr-btn cr-btn--signal cr-btn--sm" disabled={damage < 1 || dead}>
+          <button className="btn" data-variant="signal" data-size="sm" disabled={damage < 1 || dead}>
             {dead ? 'Already dead' : 'Take damage'}
           </button>
           {armored && (
@@ -193,19 +192,19 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
         </div>
       </form>
       <div className="vitals__row">
-        <span className="vitals__key cr-label" aria-hidden>
+        <span className="vitals__key micro-label" aria-hidden>
           Rest
         </span>
         <div className="vitals__val">
-          <Btn small disabled={dead || c.infected || !c.food} onPress={() => rest('breather', 'Breather')}>
+          <Button variant="ghost" size="sm" disabled={dead || c.infected || !c.food} onPress={() => rest('breather', 'Breather')}>
             {c.food ? 'Breather +d4' : 'No food: no healing'}
-          </Btn>
-          <Btn small disabled={dead || c.infected || !c.food} onPress={() => rest('sleep', "Night's sleep")}>
+          </Button>
+          <Button variant="ghost" size="sm" disabled={dead || c.infected || !c.food} onPress={() => rest('sleep', "Night's sleep")}>
             {c.food ? "Night's sleep +d6" : 'Find food first'}
-          </Btn>
+          </Button>
           {broken && (
-            <Btn
-              small
+            <Button
+              size="sm"
               variant="signal"
               onPress={() => {
                 const r = rollBroken(c.hpMax);
@@ -214,11 +213,11 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
               }}
             >
               Roll on Broken
-            </Btn>
+            </Button>
           )}
           {c.infected && !dead && (
-            <Btn
-              small
+            <Button
+              size="sm"
               variant="signal"
               onPress={() => {
                 const n = roll('d6').total;
@@ -227,13 +226,13 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
               }}
             >
               Infection: lose d6
-            </Btn>
+            </Button>
           )}
           <Check selected={c.infected} onChange={(v) => up((d) => void (d.infected = v))}>
             Infected
           </Check>
-          {c.infected && <p className="cr-hp__note">Infected: rest heals nothing; lose d6 HP a day (p. 31).</p>}
-          {broken && <p className="cr-hp__note">Broken: roll on the table (p. 29).</p>}
+          {c.infected && <p className="hp__note">Infected: rest heals nothing; lose d6 HP a day (p. 31).</p>}
+          {broken && <p className="hp__note">Broken: roll on the table (p. 29).</p>}
         </div>
       </div>
     </div>
@@ -247,43 +246,41 @@ function GetBetter({ onRoll, onClose }: { onRoll: () => string[]; onClose: () =>
   // Roll it leaves with the roll, so focus goes to what came of it instead of falling out of the dialog.
   useEffect(() => void (result && title.current?.focus()), [result]);
   return (
-    <ModalOverlay isOpen onOpenChange={(o) => void (!o && onClose())} isDismissable className="overlay">
-      <Modal className="modal">
-        <Dialog role={result ? 'dialog' : 'alertdialog'} className="dialog">
-          <Heading slot="title" className="cr-dialog__title" ref={title} tabIndex={-1}>
-            {result ? 'Better. Or worse.' : 'Get better?'}
-          </Heading>
-          {result ? (
-            <div role="status">
-              <ul className="better">
-                {result.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p>
-              Only when the GM says so (Barebones p. 33). HP may rise, every ability shifts on a d6, and you search the debris. The whole
-              table sees it, and it can't be undone.
-            </p>
-          )}
-          <div className="row">
-            {result ? (
-              <Btn variant="slab" onPress={onClose}>
-                Done
-              </Btn>
-            ) : (
-              <>
-                <Btn variant="gore" onPress={() => setResult(onRoll())}>
-                  Roll it
-                </Btn>
-                <Btn onPress={onClose}>Cancel</Btn>
-              </>
-            )}
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+    <Modal open onClose={onClose} role={result ? 'dialog' : 'alertdialog'}>
+      <Heading slot="title" className="modal__title" ref={title} tabIndex={-1}>
+        {result ? 'Better. Or worse.' : 'Get better?'}
+      </Heading>
+      {result ? (
+        <div role="status">
+          <ul className="better">
+            {result.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p>
+          Only when the GM says so (Barebones p. 33). HP may rise, every ability shifts on a d6, and you search the debris. The whole table
+          sees it, and it can't be undone.
+        </p>
+      )}
+      <div className="row">
+        {result ? (
+          <Button variant="slab" onPress={onClose}>
+            Done
+          </Button>
+        ) : (
+          <>
+            <Button variant="gore" onPress={() => setResult(onRoll())}>
+              Roll it
+            </Button>
+            <Button variant="ghost" onPress={onClose}>
+              Cancel
+            </Button>
+          </>
+        )}
+      </div>
+    </Modal>
   );
 }
 
@@ -297,17 +294,17 @@ function Silver({ c, up }: { c: Character; up: Up }) {
   return (
     <div className="strip">
       <div className="stat">
-        <span className="cr-label">Silver</span>
+        <span className="micro-label">Silver</span>
         <output className="stat__value">{c.silver}</output>
       </div>
       <Amount label="Amount" value={amount} max={MAX_SILVER} onChange={setAmount} />
       <div className="strip__acts">
-        <Btn small disabled={amount < 1} onPress={() => change(amount)}>
+        <Button variant="ghost" size="sm" disabled={amount < 1} onPress={() => change(amount)}>
           Gain
-        </Btn>
-        <Btn small disabled={amount < 1 || amount > c.silver} onPress={() => change(-amount)}>
+        </Button>
+        <Button variant="ghost" size="sm" disabled={amount < 1 || amount > c.silver} onPress={() => change(-amount)}>
           {amount > c.silver ? 'Not that much silver' : 'Spend'}
-        </Btn>
+        </Button>
       </div>
     </div>
   );
@@ -360,13 +357,13 @@ export function Sheet({
   return (
     <>
       <div className="sheet-head">
-        <h1 className="cr-page-title">{c.name.trim() || 'Unnamed'}</h1>
-        <Btn small onPress={() => setRenaming(!renaming)}>
+        <h1 className="page-title">{c.name.trim() || 'Unnamed'}</h1>
+        <Button variant="ghost" size="sm" onPress={() => setRenaming(!renaming)}>
           {renaming ? 'Done' : 'Rename'}
-        </Btn>
+        </Button>
       </div>
-      {renaming && <Text label="Name" value={c.name} onChange={(v) => up((d) => void (d.name = v))} />}
-      <p className="cr-label">
+      {renaming && <Field max={MAX_LINE} label="Name" value={c.name} onChange={(v) => up((d) => void (d.name = v))} />}
+      <p className="micro-label">
         {className(c) || 'Classless'}
         <span className="saved">{saved === 'saved' ? ' · Saved' : saved === 'saving' ? ' · Saving…' : ''}</span>
       </p>
@@ -397,18 +394,18 @@ export function Sheet({
           <Roller c={c} onTest={(k, a, b) => test(k, a, b)} onDice={(label, detail, total) => act({ label, detail, total })} />
         </div>
         {rolls && rolls.length > 0 && (
-          <div className="cr-log">
-            <div className="cr-log__head cr-label">At the table, newest first</div>
+          <div className="log">
+            <div className="log__head micro-label">At the table, newest first</div>
             <ol>
               {rolls.map((r) => (
                 <li key={r.id}>
-                  <span className="cr-log__who">
+                  <span className="log__who">
                     {r.characterName || 'Unnamed'} · {r.label}
                   </span>
-                  <span className="cr-log__what">
+                  <span className="log__what">
                     <Outcome text={r.detail} />
                   </span>
-                  <span className="cr-log__res">{r.total}</span>
+                  <span className="log__res">{r.total}</span>
                 </li>
               ))}
             </ol>
@@ -429,7 +426,9 @@ export function Sheet({
               drs={Object.fromEntries(ABILITIES.map((a) => [a, testDr(c, 'test', a).dr])) as Record<Ability, number>}
             />
             <Hint>Click an ability to test it. DR12, plus what your armor, load and class add.</Hint>
-            <Btn onPress={() => setAskBetter(true)}>Get better</Btn>
+            <Button variant="ghost" onPress={() => setAskBetter(true)}>
+              Get better
+            </Button>
             {askBetter && <GetBetter onRoll={better} onClose={() => setAskBetter(false)} />}
           </section>
 
@@ -445,18 +444,19 @@ export function Sheet({
               {powers ? 'Omens and Powers' : 'Omens'}
             </SectionTitle>
             <div className="omens row" role="group" aria-label="Omens">
-              <span className="cr-label">Omens</span>
-              <span className="cr-omens__row">
+              <span className="micro-label">Omens</span>
+              <span className="omens__row">
                 {Array.from({ length: Math.min(c.omens, 12) }, (_, i) => (
-                  <Button key={i} className="cr-pip" aria-label="Spend an Omen" onPress={() => up((d) => void d.omens--)} />
+                  <AriaButton key={i} className="pip" aria-label="Spend an Omen" onPress={() => up((d) => void d.omens--)} />
                 ))}
               </span>
               <output>{c.omens}</output>
-              <Btn small label="Add an Omen" disabled={c.omens >= 99} onPress={() => up((d) => void d.omens++)}>
+              <Button variant="ghost" size="sm" aria-label="Add an Omen" disabled={c.omens >= 99} onPress={() => up((d) => void d.omens++)}>
                 +
-              </Btn>
-              <Btn
-                small
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 disabled={c.omens > 0}
                 onPress={() => {
                   const n = rollOmens(c.classId, c.features);
@@ -465,14 +465,15 @@ export function Sheet({
                 }}
               >
                 {c.omens > 0 ? 'Omens remain' : `Regain ${omenDie(c.classId, c.features)}`}
-              </Btn>
+              </Button>
             </div>
             <Hint>Click a pip to spend one: max damage, reroll a die, −d6 damage taken, cancel a crit or fumble, or DR −4.</Hint>
             {powers && (
               <>
                 <div className="row">
                   <Counter label="Powers today" value={c.powers} max={99} onChange={(v) => up((d) => void (d.powers = v))} />
-                  <Btn
+                  <Button
+                    variant="ghost"
                     onPress={() => {
                       const n = rollPowers(c.abilities.pre);
                       up((d) => void (d.powers = n));
@@ -480,7 +481,7 @@ export function Sheet({
                     }}
                   >
                     Morning: Presence + d4
-                  </Btn>
+                  </Button>
                 </div>
                 <Hint>Reading a scroll is a Presence DR12 test; failing costs d2 HP (p. 34).</Hint>
               </>
@@ -540,7 +541,7 @@ export function Sheet({
             <SectionTitle index="VII" id="notes" kicker="Spilled from your skull, not a page">
               Notes
             </SectionTitle>
-            <Text label="Notes" area value={c.notes} onChange={(v) => up((d) => void (d.notes = v))} />
+            <Field max={MAX_PROSE} label="Notes" area value={c.notes} onChange={(v) => up((d) => void (d.notes = v))} />
           </section>
         </div>
       </div>

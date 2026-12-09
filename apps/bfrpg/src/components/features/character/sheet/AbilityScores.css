@@ -15,13 +15,13 @@
   .ability-card {
     cursor: pointer;
   }
-  .ability-card .stat-card-value {
+  .ability-card .stat-card__value {
     color: var(--zinc-400);
   }
-  .ability-card[data-rank='highest'] .stat-card-value {
+  .ability-card[data-rank='highest'] .stat-card__value {
     color: var(--lime-400);
   }
-  .ability-card[data-rank='lowest'] .stat-card-value {
+  .ability-card[data-rank='lowest'] .stat-card__value {
     color: var(--red-400);
   }
   .ability-edit {

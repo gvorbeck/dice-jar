@@ -2,7 +2,7 @@
   .turn-undead > .section-header {
     margin-bottom: calc(var(--space) * 4);
   }
-  .turn-undead-note.typography {
+  .turn-undead__note.typography {
     display: block;
     margin-bottom: calc(var(--space) * 4);
     color: var(--zinc-500);

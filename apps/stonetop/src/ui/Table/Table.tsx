@@ -1,4 +1,3 @@
-import { cn } from '@dice-jar/cn';
 import { Radio } from '../Radio/Radio';
 
 type DataRow = { label: string; value: string; indent?: boolean };
@@ -40,15 +39,14 @@ export const Table = ({ rows, title, columnHeaders, bordered, selectionLabel }: 
   const columnCount = columnHeaders?.length ?? 2;
   // N-column (cells) tables keep every header left-aligned; only the classic two-column label/value
   // tables right-align the trailing value column.
-  const thClass = cn('table-th', hasCells && 'table-th-start');
 
   const table = (
-    <table className={bordered ? 'table-bordered' : 'table'}>
+    <table className={bordered ? 'bordered-table' : 'table'}>
       {columnHeaders && (
         <thead>
           <tr>
             {columnHeaders.map((header, i) => (
-              <th key={`th-${i}-${typeof header === 'string' ? header : ''}`} className={thClass}>
+              <th key={`th-${i}-${typeof header === 'string' ? header : ''}`} className="table__th" data-start={hasCells || undefined}>
                 {header}
               </th>
             ))}
@@ -59,23 +57,23 @@ export const Table = ({ rows, title, columnHeaders, bordered, selectionLabel }: 
         {rows.map((row, i) => {
           if (isGroup(row)) {
             return (
-              <tr key={`group-${i}-${row.group}`} className="table-group-row">
-                <td colSpan={columnCount} className="table-group-cell">
+              <tr key={`group-${i}-${row.group}`} className="table__group-row">
+                <td colSpan={columnCount} className="table__group-cell">
                   {row.group}
                 </td>
               </tr>
             );
           }
           if (isCells(row)) {
-            const trClass = cn(
-              'table-cells-row',
-              row.selectable && !row.disabled && 'table-selectable-row',
-              row.selected && 'table-selected-row',
-            );
             return (
-              <tr key={`cells-${row.id}`} className={trClass}>
+              <tr
+                key={`cells-${row.id}`}
+                className="table__cells-row"
+                data-selectable={(row.selectable && !row.disabled) || undefined}
+                data-selected={row.selected || undefined}
+              >
                 {row.cells.map((cell, c) => (
-                  <td key={`cell-${row.id}-${c}`} className="table-cell">
+                  <td key={`cell-${row.id}-${c}`} className="table__cell">
                     {row.selectable && c === 0 ? (
                       <Radio
                         checked={!!row.selected}
@@ -94,8 +92,8 @@ export const Table = ({ rows, title, columnHeaders, bordered, selectionLabel }: 
           }
           return (
             <tr key={`row-${i}-${row.label}`}>
-              <td className={row.indent ? 'table-cell-indent' : 'table-cell'}>{row.label}</td>
-              <td className="table-value">{row.value}</td>
+              <td className={row.indent ? 'table__cell-indent' : 'table__cell'}>{row.label}</td>
+              <td className="table__value">{row.value}</td>
             </tr>
           );
         })}
@@ -105,8 +103,8 @@ export const Table = ({ rows, title, columnHeaders, bordered, selectionLabel }: 
 
   if (bordered) {
     return (
-      <div className="table-wrapper">
-        {title && <div className="table-title">{title}</div>}
+      <div className="table__wrapper">
+        {title && <div className="table__title">{title}</div>}
         {table}
       </div>
     );

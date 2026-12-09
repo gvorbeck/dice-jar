@@ -5,36 +5,36 @@
   .confirm .typography[data-variant='body'] {
     line-height: 1.625;
   }
-  .confirm-flavor.typography {
+  .confirm__flavor.typography {
     font-style: italic;
     text-align: center;
     line-height: 1.625;
   }
-  .confirm-field > :not(:last-child) {
+  .confirm__field > :not(:last-child) {
     margin-bottom: calc(var(--space) * 4);
   }
-  .confirm-input {
+  .confirm__input {
     position: relative;
   }
-  .confirm-mark {
+  .confirm__mark {
     position: absolute;
     top: 50%;
     right: calc(var(--space) * 3);
     transform: translateY(-50%);
     pointer-events: none;
   }
-  .confirm-actions {
+  .confirm__actions {
     display: flex;
     gap: calc(var(--space) * 3);
     padding-top: calc(var(--space) * 2);
   }
-  .confirm-actions .btn {
+  .confirm__actions .btn {
     flex: 1 1 0%;
   }
 }
 
 @layer components {
-  .confirm-input .text-input {
+  .confirm__input input {
     font-family: var(--font-mono);
   }
 }

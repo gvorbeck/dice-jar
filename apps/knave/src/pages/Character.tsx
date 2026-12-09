@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useDebouncedSave, useLoad, useWriteStatus } from '@dice-jar/browser';
+import { useDebouncedSave, useLoad, useWriteStatus, Loading } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { loadCharacter, saveCharacter } from '@/lib/characters';
 import { logRoll } from '@/lib/games';
@@ -9,7 +9,6 @@ import { isCreated, type Character as Sheet_ } from '@/model/character';
 import { Creator } from '@/Creator';
 import { Sheet } from '@/Sheet';
 import type { Up } from '@/ui';
-import { Loading } from '@/ui/bits';
 import { Notice, Page } from './Page';
 
 export default function Character() {
@@ -26,7 +25,7 @@ export default function Character() {
   if (s.error || !s.data)
     return (
       <Notice title={s.error ? 'Cannot open character' : 'No such character'}>
-        <p className={s.error ? 'warn' : undefined}>
+        <p data-warn={s.error ? true : undefined}>
           {s.error instanceof DamagedSheet
             ? "This character's saved data is damaged and can't be opened."
             : s.error

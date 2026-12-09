@@ -1,6 +1,8 @@
+import { MAX_LINE } from '@/model/character';
+import { Field } from '@dice-jar/browser';
 import { SAMPLE_BONDS } from '@/rules/data/creation';
 import { bondCount, derived, professionOf } from '@/rules';
-import { Rule, Text, type StepProps } from '@/ui';
+import { Rule, type StepProps } from '@/ui';
 import { stepNo } from '.';
 
 export function BondsStep({ c, up }: StepProps) {
@@ -16,11 +18,16 @@ export function BondsStep({ c, up }: StepProps) {
       <p className="dim">Handbook p. 36 — real people or groups. Each Bond starts at your CHA ({score}) and can never exceed it.</p>
       <Rule />
       {!professionOf(c) && <p className="warn">Choose a profession in step {stepNo('profession')} first.</p>}
-      <div className="grid bonds">
+      <div className="grid grid--bonds">
         {Array.from({ length: need }, (_, i) => (
           <div key={i} className="bond">
-            <Text label={`Bond ${i + 1} — score ${score}`} value={c.bonds[i]?.name ?? ''} onChange={(v) => set(i, 'name', v)} />
-            <Text label="Note" value={c.bonds[i]?.note ?? ''} onChange={(v) => set(i, 'note', v)} />
+            <Field
+              max={MAX_LINE}
+              label={`Bond ${i + 1} — score ${score}`}
+              value={c.bonds[i]?.name ?? ''}
+              onChange={(v) => set(i, 'name', v)}
+            />
+            <Field max={MAX_LINE} label="Note" value={c.bonds[i]?.note ?? ''} onChange={(v) => set(i, 'note', v)} />
           </div>
         ))}
       </div>

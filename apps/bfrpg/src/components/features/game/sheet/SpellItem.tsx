@@ -23,12 +23,12 @@ export const SpellItem = memo(({ spell }: SpellItemProps) => {
         <TextHeader variant="h5" size="sm" underlined={false}>
           Spell Properties
         </TextHeader>
-        <div className="spell-ref-facts">
+        <div className="spell-ref__facts">
           <StatCard label="Range" value={spell.range} size="sm" />
 
           <StatCard label="Duration" value={spell.duration} size="sm" />
 
-          <div className="spell-ref-classes">
+          <div className="spell-ref__classes">
             <Typography variant="caption" id={`${uniqueKey}-classes-label`}>
               Classes & Levels
             </Typography>
@@ -46,7 +46,7 @@ export const SpellItem = memo(({ spell }: SpellItemProps) => {
       </Card>
 
       {/* Spell Description */}
-      <Card variant="nested" className="spell-ref-about">
+      <Card variant="nested" className="spell-ref__about">
         <TextHeader variant="h5" size="sm" underlined={false} id={`${uniqueKey}-description-label`}>
           Description
         </TextHeader>

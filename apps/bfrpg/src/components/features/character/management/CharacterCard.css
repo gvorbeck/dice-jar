@@ -28,15 +28,15 @@
   .char-kind > :not(:last-child) {
     margin-bottom: calc(var(--space) * 2);
   }
-  .char-kind-head {
+  .char-kind__head {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 2);
   }
-  .char-kind-head .status-dot {
+  .char-kind__head .status-dot {
     flex-shrink: 0;
   }
-  .char-kind-label.typography {
+  .char-kind__label.typography {
     font-size: var(--text-xs);
     line-height: var(--text-xs-lh);
     font-weight: 500;
@@ -86,7 +86,7 @@
     .char-kind > :not(:last-child) {
       margin-bottom: calc(var(--space) * 3);
     }
-    .char-kind-head {
+    .char-kind__head {
       gap: calc(var(--space) * 3);
     }
     .char-tags > :not(:last-child) {

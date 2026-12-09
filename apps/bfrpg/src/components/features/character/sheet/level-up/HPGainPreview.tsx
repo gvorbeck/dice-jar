@@ -1,9 +1,10 @@
+import { Button } from '@dice-jar/browser';
 import { useState } from 'react';
 import Card from '@/components/ui/core/display/Card';
 import Typography from '@/components/ui/core/display/Typography';
 import { TextHeader } from '@/components/ui/composite/TextHeader';
 import { Icon } from '@/components/ui/core/display';
-import { Button, NumberInput } from '@/components/ui/core/primitives';
+import { NumberInput } from '@/components/ui/core/primitives';
 import { getPrimaryClassInfo } from '@/utils';
 import type { Character, Class } from '@/types';
 import type { HPGainResult } from '@/types';
@@ -50,7 +51,7 @@ export default function HPGainPreview({
   return (
     <Card variant="success" size="default" className="levelup-ready">
       <TextHeader variant="h4" size="md">
-        <div className="icon-heading">
+        <div className="icon__heading">
           <Icon name="star" size="sm" />
           Ready to Level Up!
         </div>
@@ -128,17 +129,17 @@ export default function HPGainPreview({
                       className="levelup-manual"
                       aria-label="Manual HP gain"
                     />
-                    <Button variant="primary" size="sm" onClick={handleManualSubmit}>
+                    <Button variant="primary" size="sm" onPress={handleManualSubmit}>
                       Set
                     </Button>
-                    <Button variant="secondary" size="sm" onClick={() => setShowManualInput(false)}>
+                    <Button variant="secondary" size="sm" onPress={() => setShowManualInput(false)}>
                       Cancel
                     </Button>
                   </div>
                 ) : (
                   <div className="levelup-choices">
                     {onReroll && (
-                      <Button variant="secondary" size="sm" onClick={handleReroll} className="levelup-reroll">
+                      <Button variant="secondary" size="sm" onPress={handleReroll} className="levelup-reroll">
                         <Icon name="dice" size="xs" />
                         Re-roll
                       </Button>
@@ -147,7 +148,7 @@ export default function HPGainPreview({
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() => {
+                        onPress={() => {
                           setManualHP(hpGainResult.total);
                           setShowManualInput(true);
                         }}

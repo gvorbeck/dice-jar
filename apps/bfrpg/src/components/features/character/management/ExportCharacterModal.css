@@ -32,11 +32,11 @@
     opacity: 0.6;
     cursor: not-allowed;
   }
-  .export-pick-name {
+  .export-pick__name {
     font-weight: 600;
     color: var(--zinc-100);
   }
-  .export-pick-meta {
+  .export-pick__meta {
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);
     color: var(--zinc-400);

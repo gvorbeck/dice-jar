@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { useLatest, useUndoToast } from '@dice-jar/browser';
+import { useLatest, useUndoToast, Button } from '@dice-jar/browser';
 import { FileUpload } from '@/components/ui/core/primitives';
-import { Button, Icon, Image } from '@/components/ui';
+import { Icon, Image } from '@/components/ui';
 import { Card, Typography } from '@/components/ui/core/display';
 import type { Character } from '@/types';
 import { FILE_UPLOAD } from '@/constants';
@@ -113,7 +113,7 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
   return (
     <div className="avatar-picker">
       <header>
-        <Typography variant="sectionHeading" className="icon-heading">
+        <Typography variant="sectionHeading" className="icon__heading">
           <Icon name="user" size="md" />
           Avatar
         </Typography>
@@ -127,17 +127,17 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
       {/* Current Avatar Preview */}
       {character.avatar && (
         <Card variant="success" className="avatar-current">
-          <Typography variant="baseSectionHeading" className="icon-heading">
+          <Typography variant="baseSectionHeading" className="icon__heading">
             <Icon name="check-circle" size="sm" />
             Current Avatar
           </Typography>
-          <div className="avatar-current-row">
+          <div className="avatar-current__row">
             <Image variant="avatar" size="lg" src={character.avatar} alt={`${character.name || 'Character'} avatar`} />
             <div>
-              <div className="avatar-current-name">
+              <div className="avatar-current__name">
                 {isCustomAvatar ? 'Custom Upload' : getAvatarDisplayName(character.avatar.split('/').pop() || '')}
               </div>
-              <Button variant="destructive" size="sm" onClick={handleClearAvatar}>
+              <Button variant="destructive" size="sm" onPress={handleClearAvatar}>
                 Remove Avatar
               </Button>
             </div>
@@ -147,7 +147,7 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
 
       {/* Stock Avatars */}
       <Card variant="standard">
-        <Typography variant="baseSectionHeading" className="icon-heading">
+        <Typography variant="baseSectionHeading" className="icon__heading">
           <Icon name="photo" size="sm" />
           Stock Avatars
         </Typography>
@@ -158,9 +158,10 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
 
             return (
               <Button
+                size="md"
                 key={avatar}
                 variant="ghost"
-                onClick={() => handleStockAvatarSelect(avatar)}
+                onPress={() => handleStockAvatarSelect(avatar)}
                 aria-label={`Select ${getAvatarDisplayName(avatar)} avatar`}
                 className="avatar-pick"
                 data-selected={isSelected || undefined}
@@ -188,7 +189,7 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
 
       {/* Custom Upload */}
       <Card variant="standard">
-        <Typography variant="baseSectionHeading" className="icon-heading">
+        <Typography variant="baseSectionHeading" className="icon__heading">
           <Icon name="upload" size="sm" />
           Upload Custom Avatar
         </Typography>

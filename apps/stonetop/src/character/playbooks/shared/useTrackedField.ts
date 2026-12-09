@@ -17,16 +17,17 @@ export const useTrackedField = (
   // used to be the one place that swallowed it, so a failed crew/companion write
   // looked identical to a successful one.
   const onErrorRef = useLatest(() => addToast(errorMsg, 'error'));
-  const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const val = e.target.value;
+  // `change` takes the text, for a shared `Field`; `handleChange` takes the event, for a plain input.
+  const change = useCallback(
+    (val: string) => {
       setValue(val);
       saveDebounced({ [fieldKey]: val }, () => onErrorRef.current());
     },
     [fieldKey, saveDebounced, onErrorRef],
   );
+  const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => change(e.target.value), [change]);
   const handleBlur = useCallback(() => {
     flushDebounce({ [fieldKey]: valueRef.current }).catch(() => onErrorRef.current());
   }, [fieldKey, flushDebounce, valueRef, onErrorRef]);
-  return { value, setValue, handleChange, handleBlur };
+  return { value, setValue, change, handleChange, handleBlur };
 };

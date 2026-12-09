@@ -15,7 +15,7 @@ interface ConsequenceTableBlockProps {
 // The Mindgem's 1d4 purpose table: each row is radio-selectable, and the pick drives the row's
 // effect on the creature. Rendered through the shared ui/Table with its selectable-cells rows.
 export const ConsequenceTableBlock = memo(({ consequenceId, table, selectedRowId, disabled, onChoose }: ConsequenceTableBlockProps) => (
-  <div className="arcana-card-consequence-table">
+  <div className="arcana-card__consequence-table">
     <Table
       columnHeaders={table.columnHeaders}
       selectionLabel={table.columnHeaders.join(' ')}

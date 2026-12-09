@@ -1,8 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { GlobalAlerts, ToastProvider } from '@dice-jar/browser';
+import { GlobalAlerts, Loading, ToastProvider } from '@dice-jar/browser';
 import { ErrorBoundary } from './ErrorBoundary';
-import { Loading } from './ui/bits';
 import { ToastEntry } from './ui/Toast';
 
 // Each page is its own chunk, so the landing page doesn't download the sheet editor (and react-aria) it never shows.
@@ -33,7 +32,7 @@ export const App = () => {
     <ToastProvider Entry={ToastEntry}>
       <GlobalAlerts app="delta-green" />
       <ErrorBoundary key={pathname}>
-        <Suspense fallback={<Loading className="dim page" />}>
+        <Suspense fallback={<Loading className="page" lines={[28, 40, 18]} />}>
           <Routes>
             <Route path="/" element={<Root />} />
             <Route path="/g/:gameId" element={<Game />} />

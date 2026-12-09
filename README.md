@@ -35,7 +35,7 @@ Where an app has its own `LICENSE` or `NOTICE`, that file governs the app's dire
 apps/<app>/          one app each: its own firebase.json, .firebaserc, firestore.rules, functions/, e2e/, test/
 packages/<name>/     shared code, created only when a second app needs it
 scripts/             workspaces.js: runs a script in every workspace that has it
-docs/                the brief, Firebase project setup, budget shut-off steps
+docs/                the brief, Firebase project setup, budget shut-off steps, class names
 .github/             checks workflow, dependabot.yml, rulesets, CODEOWNERS, PR template
 .husky/              git hooks
 ```

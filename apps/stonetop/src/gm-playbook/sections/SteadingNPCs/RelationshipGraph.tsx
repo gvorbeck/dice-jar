@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { cn } from '@dice-jar/cn';
-import { Button, Text } from '@/ui';
+import { Text, Icon } from '@/ui';
 import type { GameSession } from '@/model';
-import { useLatest } from '@dice-jar/browser';
+import { useLatest, Button, EmptyState } from '@dice-jar/browser';
 import { buildRelationshipGraph, pairKey, reciprocalLabelOffset, reciprocalPairKeys } from './relationshipGraphData';
 import type { GraphNode } from './relationshipGraphData';
 
@@ -286,11 +285,11 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
 
   if (graph.nodes.length === 0) {
     return (
-      <div className="relationship-graph-empty">
+      <EmptyState className="relationship-graph-empty">
         <Text size="sm" color="muted">
           No relationships to map yet. Link NPCs to characters or to each other and they'll appear here.
         </Text>
-      </div>
+      </EmptyState>
     );
   }
 
@@ -299,11 +298,11 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
   // smaller ego network for whatever they choose.
   if (mobile && !focusId) {
     return (
-      <div className="relationship-graph-empty">
+      <EmptyState className="relationship-graph-empty">
         <Text size="sm" color="muted">
           Pick a character in the filter above to see their relationships on this screen size.
         </Text>
-      </div>
+      </EmptyState>
     );
   }
 
@@ -354,9 +353,9 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
               }
               return (
                 <g key={edge.id} className="relationship-graph-edge">
-                  <line x1={x1} y1={y1} x2={x2} y2={y2} className="relationship-graph-edge-line" markerEnd="url(#rel-arrow)" />
+                  <line x1={x1} y1={y1} x2={x2} y2={y2} className="relationship-graph-edge__line" markerEnd="url(#rel-arrow)" />
                   {edge.type && (
-                    <text x={midX} y={midY} className="relationship-graph-edge-label" dy="-2">
+                    <text x={midX} y={midY} className="relationship-graph-edge__label" dy="-2">
                       {edge.type}
                     </text>
                   )}
@@ -367,17 +366,14 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
 
           <g>
             {nodes.map((node) => {
-              const groupCx = cn(
-                'relationship-graph-node',
-                `relationship-graph-${node.kind}`,
-                node.dead && 'relationship-graph-dead',
-                drag?.id === node.id && 'relationship-graph-dragging',
-              );
               return (
                 <g
                   key={node.id}
                   data-id={node.id}
-                  className={groupCx}
+                  className="relationship-graph-node"
+                  data-kind={node.kind}
+                  data-dead={node.dead || undefined}
+                  data-dragging={drag?.id === node.id || undefined}
                   transform={`translate(${node.x} ${node.y})`}
                   onPointerDown={handleNodePointerDown}
                   onPointerMove={handleNodePointerMove}
@@ -385,8 +381,8 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
                   onLostPointerCapture={handleNodePointerUp}
                 >
                   <title>{node.label}</title>
-                  <circle r={NODE_RADIUS} className="relationship-graph-node-circle" />
-                  <text x={NODE_RADIUS + 4} y={4} className="relationship-graph-node-label">
+                  <circle r={NODE_RADIUS} className="relationship-graph-node__circle" />
+                  <text x={NODE_RADIUS + 4} y={4} className="relationship-graph-node__label">
                     {truncateLabel(node.label)}
                   </text>
                 </g>
@@ -400,14 +396,20 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
         <Button
           variant="secondary"
           size="sm"
-          icon="undo"
-          onClick={handleResetNodes}
+          icon={<Icon name="undo" size="small" />}
+          onPress={handleResetNodes}
           disabled={!hasMovedNodes}
           aria-label="Reset node positions"
         />
-        <Button variant="secondary" size="sm" icon="plus" onClick={handleZoomIn} aria-label="Zoom in" />
-        <Button variant="secondary" size="sm" icon="minus" onClick={handleZoomOut} aria-label="Zoom out" />
-        <Button variant="secondary" size="sm" icon="recenter" onClick={handleResetView} aria-label="Reset view" />
+        <Button variant="secondary" size="sm" icon={<Icon name="plus" size="small" />} onPress={handleZoomIn} aria-label="Zoom in" />
+        <Button variant="secondary" size="sm" icon={<Icon name="minus" size="small" />} onPress={handleZoomOut} aria-label="Zoom out" />
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<Icon name="recenter" size="small" />}
+          onPress={handleResetView}
+          aria-label="Reset view"
+        />
       </div>
     </div>
   );

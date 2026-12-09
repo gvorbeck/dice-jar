@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useDebouncedSave, useLoad, useWriteStatus } from '@dice-jar/browser';
+import { useDebouncedSave, useLoad, useWriteStatus, Loading } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { deleteCharacterIfBlank, loadCharacter, saveCharacter } from '@/lib/characters';
 import { logRoll, useRolls } from '@/lib/games';
@@ -9,7 +9,6 @@ import { isBlank, isCreated, type Character as Sheet_ } from '@/model/character'
 import { Creator } from '@/Creator';
 import { Sheet } from '@/Sheet';
 import type { Up } from '@/ui';
-import { Loading } from '@/ui/bits';
 import { Notice, Page } from './Page';
 
 export default function Character() {
@@ -26,14 +25,14 @@ export default function Character() {
   if (s.error || !s.data)
     return (
       <Notice title={s.error ? 'Cannot open character' : 'No such character'}>
-        <p className={s.error ? 'warn' : undefined}>
+        <p data-warn={s.error ? true : undefined}>
           {s.error instanceof DamagedSheet
             ? "This character's saved data is damaged and can't be opened."
             : s.error
               ? 'This character could not be loaded. Check your connection and reload.'
               : 'This game has no character with that ID.'}
         </p>
-        <Link className="cr-btn cr-btn--ghost" to={gameUrl(gameId)}>
+        <Link className="btn" data-variant="ghost" to={gameUrl(gameId)}>
           Back to game {gameId}
         </Link>
       </Notice>

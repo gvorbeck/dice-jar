@@ -1,5 +1,6 @@
+import { Field } from '@dice-jar/browser';
 import { memo, useCallback, useMemo } from 'react';
-import { Radio, CheckboxGroup, Input, UseDots } from '@/ui';
+import { Radio, CheckboxGroup, UseDots } from '@/ui';
 import type { CheckboxGroupItem } from '@/ui';
 import { parseMarkdown } from '@/lib/parseMarkdown';
 import type { BackgroundOption, ChoiceConfig } from '@/model';
@@ -91,10 +92,10 @@ export const BackgroundOptionItem = memo(
         checked={selected}
         onChange={() => onSelect(option.value)}
         label={
-          <span className="background-option-title-row">
-            <span className="background-option-title">{option.title}</span>
+          <span className="background-option__title-row">
+            <span className="background-option__title">{option.title}</span>
             {option.uses !== undefined && (
-              <span className="background-option-title-row-uses">
+              <span className="background-option__title-row-uses">
                 <UseDots
                   total={option.uses}
                   checked={usesChecked}
@@ -107,8 +108,8 @@ export const BackgroundOptionItem = memo(
           </span>
         }
       />
-      <div className="background-option-body">
-        <div className="background-option-content">{parseMarkdown(option.content)}</div>
+      <div className="background-option__body">
+        <div className="background-option__content">{parseMarkdown(option.content)}</div>
         {option.choices && (
           <BoundedCheckboxList
             choices={option.choices}
@@ -118,15 +119,15 @@ export const BackgroundOptionItem = memo(
             onSave={onChoicesChange}
           />
         )}
-        {option.postContent && <div className="background-option-content">{parseMarkdown(option.postContent)}</div>}
+        {option.postContent && <div className="background-option__content">{parseMarkdown(option.postContent)}</div>}
         {option.freeText && (
-          <Input
-            multiline
+          <Field
+            area
             id={`${groupName}-freetext-${option.value}`}
             label={option.freeText.label}
             value={freeTextValue}
             disabled={!selected}
-            onChange={(e) => onFreeTextChange(option.freeText!.key, e.target.value)}
+            onChange={(v) => onFreeTextChange(option.freeText!.key, v)}
           />
         )}
       </div>

@@ -1,6 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { useState, useEffect } from 'react';
-import { cn } from '@dice-jar/cn';
-import { Button, Icon, Text } from '@/ui';
+import { Icon, Text } from '@/ui';
 import { useSaveStatusOptional } from './SaveStatusContext';
 
 // Coarse buckets are enough for an ambient indicator — under a minute reads as
@@ -56,29 +56,29 @@ export const SaveStatus = () => {
   const label = isSaving ? 'Saving…' : lastSavedAt !== null ? `Saved · ${formatRelative(lastSavedAt, now)}` : 'Saved';
   const isDismissed = status === 'saved' && lastSavedAt === dismissedAt;
   const isIdle = !ctx || status === 'idle' || isDismissed;
-  const cx = cn('save-status', !isIdle && 'save-status-visible');
 
   // The role="status" live region is always mounted so screen readers announce
   // the first "Saving…" — a region added to the DOM together with its text is
   // not reliably announced. When idle the pill fades out and its content empties.
   return (
-    <span className={cx} role="status" aria-live="polite" aria-hidden={isIdle}>
+    <span className="save-status" data-visible={!isIdle || undefined} role="status" aria-live="polite" aria-hidden={isIdle}>
       {isIdle ? null : (
         <>
           {isSaving ? (
-            <span className="save-status-spinner" aria-hidden="true" />
+            <span className="save-status__spinner" aria-hidden="true" />
           ) : (
-            <Icon name="check" size="small" className="save-status-icon" aria-hidden="true" />
+            <Icon name="check" size="small" className="save-status__icon" aria-hidden="true" />
           )}
           <Text as="span" size="xs" color={isSaving ? 'default' : 'muted'}>
             {label}
           </Text>
           {!isSaving && (
             <Button
+              size="md"
               variant="ghost"
-              icon="close"
-              className="save-status-dismiss"
-              onClick={() => setDismissedAt(lastSavedAt)}
+              icon={<Icon name="close" size="small" />}
+              className="save-status__dismiss"
+              onPress={() => setDismissedAt(lastSavedAt)}
               aria-label="Dismiss saved indicator"
             />
           )}

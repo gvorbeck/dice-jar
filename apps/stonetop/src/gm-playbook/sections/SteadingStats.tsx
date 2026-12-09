@@ -1,6 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { useCallback, useId } from 'react';
-import { cn } from '@dice-jar/cn';
-import { Heading, Text, Checkbox, Button, Radio } from '@/ui';
+import { Heading, Text, Checkbox, Radio, Icon } from '@/ui';
 import { useOptimisticField } from '@/lib/useOptimisticField';
 import type { SteadingData, SteadingSize } from '@/model';
 
@@ -24,32 +24,29 @@ const StatStepper = ({ label, description, value, min = -1, max = 3, onChange }:
   const descId = useId();
   const handleDecrement = useCallback(() => onChange(Math.max(min, value - 1)), [onChange, min, value]);
   const handleIncrement = useCallback(() => onChange(Math.min(max, value + 1)), [onChange, max, value]);
-  const valueCx = cn(
-    'steading-stats-stat-value',
-    value > 0 && 'steading-stats-stat-value-positive',
-    value < 0 && 'steading-stats-stat-value-negative',
-  );
   return (
     <div className="steading-stats-stat">
-      <div className="steading-stats-stat-top">
-        <div className="steading-stats-stat-meta">
-          <span className="steading-stats-stat-label">{label}</span>
+      <div className="steading-stats-stat__top">
+        <div className="steading-stats-stat__meta">
+          <span className="steading-stats-stat__label">{label}</span>
         </div>
-        <div className="steading-stats-stat-control" role="group" aria-label={`${label} rating`} aria-describedby={descId}>
+        <div className="steading-stats-stat__control" role="group" aria-label={`${label} rating`} aria-describedby={descId}>
           <Button
             variant="ghost"
             size="sm"
-            icon="minus"
-            onClick={handleDecrement}
+            icon={<Icon name="minus" size="small" />}
+            onPress={handleDecrement}
             disabled={value <= min}
             aria-label={`Decrease ${label}`}
           />
-          <span className={valueCx}>{value > 0 ? `+${value}` : value}</span>
+          <span className="steading-stats-stat__value" data-sign={value > 0 ? 'positive' : value < 0 ? 'negative' : undefined}>
+            {value > 0 ? `+${value}` : value}
+          </span>
           <Button
             variant="ghost"
             size="sm"
-            icon="plus"
-            onClick={handleIncrement}
+            icon={<Icon name="plus" size="small" />}
+            onPress={handleIncrement}
             disabled={value >= max}
             aria-label={`Increase ${label}`}
           />
@@ -129,9 +126,9 @@ export const SteadingStats = ({ steading, onSave }: SteadingStatsProps) => {
   return (
     <div className="col gap-6">
       <div className="steading-stats-stat">
-        <div className="steading-stats-stat-top">
-          <div className="steading-stats-stat-meta">
-            <span className="steading-stats-stat-label">Size</span>
+        <div className="steading-stats-stat__top">
+          <div className="steading-stats-stat__meta">
+            <span className="steading-stats-stat__label">Size</span>
             <Text as="span" size="xs" color="muted" leading="normal">
               Starts at village
             </Text>
@@ -186,19 +183,25 @@ export const SteadingStats = ({ steading, onSave }: SteadingStatsProps) => {
       </div>
 
       <div className="steading-stats-surplus-row">
-        <div className="steading-stats-stat-top">
-          <span className="steading-stats-stat-label">Surplus</span>
-          <div className="steading-stats-stat-control" role="group" aria-label="Surplus amount">
+        <div className="steading-stats-stat__top">
+          <span className="steading-stats-stat__label">Surplus</span>
+          <div className="steading-stats-stat__control" role="group" aria-label="Surplus amount">
             <Button
               variant="ghost"
               size="sm"
-              icon="minus"
-              onClick={handleDecrementSurplus}
+              icon={<Icon name="minus" size="small" />}
+              onPress={handleDecrementSurplus}
               disabled={stats.surplus <= 0}
               aria-label="Decrease Surplus"
             />
-            <span className="steading-stats-stat-value">{stats.surplus}</span>
-            <Button variant="ghost" size="sm" icon="plus" onClick={handleIncrementSurplus} aria-label="Increase Surplus" />
+            <span className="steading-stats-stat__value">{stats.surplus}</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Icon name="plus" size="small" />}
+              onPress={handleIncrementSurplus}
+              aria-label="Increase Surplus"
+            />
           </div>
         </div>
         <Text as="span" size="xs" color="muted" leading="normal">

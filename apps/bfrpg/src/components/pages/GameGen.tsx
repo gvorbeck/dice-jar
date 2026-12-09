@@ -1,8 +1,9 @@
-import { useRun, useTitle } from '@dice-jar/browser';
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { useRun, useTitle, Button, Field } from '@dice-jar/browser';
 import { useState, useCallback } from 'react';
 import { PageWrapper } from '@/components/ui/core/layout';
-import { Card, Typography, Button } from '@/components/ui';
-import { TextInput, TextArea, FormField } from '@/components/ui/core/primitives';
+import { Card, Typography } from '@/components/ui';
+
 import { Breadcrumb } from '@/components/ui/composite';
 import { ErrorDisplay } from '@/components/ui/core/feedback';
 import { useAuth } from '@/hooks';
@@ -72,7 +73,7 @@ function GameGen() {
         />
 
         {/* Header */}
-        <header className="new-game-head">
+        <header className="new-game__head">
           <Typography variant="h1">Create New Game</Typography>
           <Typography variant="body" color="secondary">
             Set up a new Basic Fantasy RPG game session for your players.
@@ -80,39 +81,45 @@ function GameGen() {
         </header>
 
         {/* Game Creation Form */}
-        <Card variant="standard" className="new-game-form">
+        <Card variant="standard" className="new-game__form">
           <div>
             <Typography variant="h3">Game Details</Typography>
 
             {/* Game Name */}
-            <FormField label="Game Name" required>
-              <TextInput value={game.name} onChange={handleNameChange} placeholder="Enter your game name..." size="md" />
-            </FormField>
+            <Field
+              label="Game Name"
+              required
+              value={game.name}
+              onChange={handleNameChange}
+              placeholder="Enter your game name..."
+              data-size="md"
+              clearable={CLEAR}
+            />
 
             {/* Game Notes */}
-            <FormField label="Notes (Optional)">
-              <TextArea
-                value={game.notes}
-                onChange={handleNotesChange}
-                placeholder="Add any notes about your game session..."
-                rows={4}
-                size="md"
-              />
-            </FormField>
+            <Field
+              label="Notes (Optional)"
+              value={game.notes}
+              onChange={handleNotesChange}
+              placeholder="Add any notes about your game session..."
+              rows={4}
+              data-size="md"
+              area
+            />
           </div>
         </Card>
 
         <ErrorDisplay error={err} />
 
         {/* Action Buttons */}
-        <div className="new-game-actions">
-          <Button variant="ghost" size="md" onClick={handleCancel} disabled={isSaving}>
+        <div className="new-game__actions">
+          <Button variant="ghost" size="md" onPress={handleCancel} disabled={isSaving}>
             Cancel
           </Button>
           <Button
             variant="primary"
             size="md"
-            onClick={handleSave}
+            onPress={handleSave}
             disabled={!isValidGame || isSaving}
             loading={isSaving}
             loadingText="Creating Game..."

@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { useDebouncedSave, useLoad, useWriteStatus } from '@dice-jar/browser';
+import { Loading, useDebouncedSave, useLoad, useWriteStatus } from '@dice-jar/browser';
 import { gameUrl } from '@/lib/paths';
-import { Loading } from '@/ui/bits';
 import { Link, useParams } from 'react-router-dom';
 import { Editor } from '@/Editor';
 import { LiveSheet, type RemoteLive } from '@/LiveSheet';
@@ -25,13 +24,13 @@ export default function Agent() {
   if (!s.error && s.data === undefined)
     return (
       <Page>
-        <Loading what="agent" />
+        <Loading what="agent" lines={[28, 40, 18]} />
       </Page>
     );
   if (s.error || !s.data) {
     return (
       <Notice title={s.error ? 'CANNOT OPEN AGENT' : 'NO SUCH AGENT'}>
-        <p className={s.error ? 'warn' : undefined}>
+        <p data-warn={s.error ? true : undefined}>
           {s.error instanceof DamagedSheet
             ? "This agent's saved data is damaged and can't be opened."
             : s.error

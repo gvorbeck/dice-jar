@@ -18,7 +18,7 @@ interface ExperiencePointsProps {
 const ExperiencePoints = forwardRef<HTMLDivElement, ExperiencePointsProps>(
   ({ character, classes, editable = false, onChange, onCharacterChange, className = '', size = 'md' }, ref) => {
     const titleWithTooltip = (
-      <div className="icon-heading">
+      <div className="icon__heading">
         Experience Points
         <InfoTooltip content="Try: +100, -50, or enter a number directly" />
       </div>

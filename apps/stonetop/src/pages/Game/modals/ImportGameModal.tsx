@@ -1,5 +1,6 @@
 import { useCallback, useId, useState } from 'react';
-import { Button, Heading, Modal, Text } from '@/ui';
+import { Heading, Text } from '@/ui';
+import { Modal, Button } from '@dice-jar/browser';
 import type { GameExportEnvelope, ImportSummary } from '@/lib/gameBackup';
 
 interface ImportGameModalProps {
@@ -102,7 +103,7 @@ export const ImportGameModal = ({ open, gameId, currentName, envelope, summary, 
 
         <div className="import-game-modal-warning">
           <Text size="xs" color="muted">
-            <strong className="import-game-modal-warning-label">Everything in this game will be overwritten.</strong> Characters, steading,
+            <strong className="import-game-modal-warning__label">Everything in this game will be overwritten.</strong> Characters, steading,
             and notes added since the backup was taken will be lost, and anyone with the game open will see it change. This cannot be undone
             from inside the app.
           </Text>
@@ -114,10 +115,10 @@ export const ImportGameModal = ({ open, gameId, currentName, envelope, summary, 
       </div>
 
       <div className="flex gap-3 end">
-        <Button variant="ghost" size="md" onClick={onClose} disabled={importing}>
+        <Button variant="ghost" size="md" onPress={onClose} disabled={importing}>
           Cancel
         </Button>
-        <Button variant="danger" size="md" onClick={handleConfirm} disabled={importing}>
+        <Button variant="danger" size="md" onPress={handleConfirm} disabled={importing}>
           {importing ? 'Replacing…' : 'Replace game data'}
         </Button>
       </div>

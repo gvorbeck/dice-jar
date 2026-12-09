@@ -51,5 +51,6 @@ describe('Accordion', () => {
     expect(await screen.findByText('No items match your search.')).toBeInTheDocument();
     render(<Accordion items={[]} sortBy="category" renderItem={() => null} />);
     expect(screen.getByText('No items available.')).toBeInTheDocument();
+    expect(screen.getByText('No items available.').closest('.empty-state')?.classList.contains('accordion__empty')).toBe(true);
   });
 });

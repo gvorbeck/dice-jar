@@ -36,15 +36,14 @@ export const StatBox = memo(
     className,
     children,
   }: StatBoxProps) => {
-    const inputCx = cn('crew-widgets-stat-input field-focus-visible', compact && 'crew-widgets-stat-input-sm');
-
     return (
       <div className={cn('crew-widgets-stat-box', className)}>
         {staticValue !== undefined ? (
           <span className="crew-widgets-stat-static">{staticValue}</span>
         ) : (
           <Input
-            className={inputCx}
+            className="crew-widgets-stat-input field-focus-visible"
+            data-size={compact ? 'sm' : undefined}
             type={inputType}
             value={value ?? ''}
             aria-label={ariaLabel}

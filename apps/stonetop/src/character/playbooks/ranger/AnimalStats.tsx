@@ -1,5 +1,6 @@
+import { Field } from '@dice-jar/browser';
 import { useCallback } from 'react';
-import { Input, Text } from '@/ui';
+import { Text } from '@/ui';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { StatBox } from '../shared/CrewWidgets';
 
@@ -16,9 +17,9 @@ interface AnimalStatsProps {
   onArmorBlur: () => void;
   onDamageChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onDamageBlur: () => void;
-  onNameChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onNameChange: (v: string) => void;
   onNameBlur: () => void;
-  onDamageTagsChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onDamageTagsChange: (v: string) => void;
   onDamageTagsBlur: () => void;
 }
 
@@ -99,7 +100,7 @@ export const AnimalStats = ({
           />
         </div>
         <div className="ranger-animal-companion-name-block">
-          <Input
+          <Field
             label="Name"
             className="ranger-animal-companion-name-input"
             type="text"
@@ -108,7 +109,7 @@ export const AnimalStats = ({
             onChange={onNameChange}
             onBlur={onNameBlur}
           />
-          <Input
+          <Field
             label="Damage tags"
             className="ranger-animal-companion-tags-input"
             type="text"

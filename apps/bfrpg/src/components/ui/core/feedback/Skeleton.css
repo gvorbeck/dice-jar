@@ -109,30 +109,30 @@
     width: 100%;
     height: 3.5rem;
   }
-  .skeleton-stats > :not(:last-child) {
+  .skeleton__stats > :not(:last-child) {
     margin-bottom: calc(var(--space) * 4);
   }
-  .skeleton-stats-grid {
+  .skeleton__stats-grid {
     display: grid;
     gap: calc(var(--space) * 3);
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .skeleton-list > :not(:last-child) {
+  .skeleton__list > :not(:last-child) {
     margin-bottom: calc(var(--space) * 3);
   }
-  .skeleton-row {
+  .skeleton__row {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 3);
   }
-  .skeleton-lines {
+  .skeleton__lines {
     flex: 1 1 0%;
   }
-  .skeleton-lines > :not(:last-child) {
+  .skeleton__lines > :not(:last-child) {
     margin-bottom: calc(var(--space) * 2);
   }
   @media (min-width: 40rem) {
-    .skeleton-stats-grid {
+    .skeleton__stats-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }

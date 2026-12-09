@@ -251,14 +251,14 @@ function rule(text: string) {
     text
   ) : (
     <>
-      <span className="term">{text.slice(0, at)}</span> {text.slice(at + 2)}
+      <span className="panel-rows__term">{text.slice(0, at)}</span> {text.slice(at + 2)}
     </>
   );
 }
 
 // Built once: the game page re-renders on every roll, and the same element lets React skip this whole subtree.
 const SCREEN = (
-  <Win title="GM SCREEN" className="bare" collapsible>
+  <Win title="GM SCREEN" className="win--bare" collapsible>
     <div className="masonry">
       {BOXES.map((b) => (
         <Panel

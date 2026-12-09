@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
-import { SkipLink } from '@dice-jar/browser';
-import { Button, Image } from '@/components/ui';
+import { SkipLink, Button } from '@dice-jar/browser';
+import { Image, Icon } from '@/components/ui';
 import { Typography } from '@/components/ui/core/display';
 import { useAuth } from '@/hooks';
 import { signOut } from '@/services';
@@ -32,9 +32,9 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
         <nav role="navigation" aria-label="Main navigation" className="site-nav">
           <div className="site-bar">
             {/* Logo & Brand */}
-            <div className="site-brand-wrap">
+            <div className="site-brand__wrap">
               <Link to="/" aria-label={`Codex.Quest - Go to homepage`} className="site-brand">
-                <div className="site-logo-wrap">
+                <div className="site-logo__wrap">
                   <Image variant="logo" src="/images/logo.webp" alt={`Codex.Quest logo`} className="site-logo" />
                   <div className="site-glow"></div>
                 </div>
@@ -45,7 +45,7 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
             </div>
 
             {/* Desktop Authentication */}
-            <div className="site-bar-end">
+            <div className="site-bar__end">
               <div className="site-auth">
                 {user ? (
                   <div className="site-auth">
@@ -57,12 +57,12 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
                         Signed in
                       </Typography>
                     </div>
-                    <Button variant="ghost" size="sm" onClick={handleSignOut}>
+                    <Button variant="ghost" size="sm" onPress={handleSignOut}>
                       Sign Out
                     </Button>
                   </div>
                 ) : (
-                  <Button variant="secondary" size="md" onClick={() => setIsSignInModalOpen(true)}>
+                  <Button variant="secondary" size="md" onPress={() => setIsSignInModalOpen(true)}>
                     Sign In
                   </Button>
                 )}
@@ -70,15 +70,15 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
             </div>
 
             {/* Mobile menu button */}
-            <div className="site-menu-toggle">
+            <div className="site-menu__toggle">
               <Button
+                size="md"
                 variant="ghost"
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                onPress={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 aria-controls="mobile-menu"
                 aria-expanded={isMobileMenuOpen}
                 aria-label="Toggle mobile menu"
-                icon={!isMobileMenuOpen ? 'menu' : 'close'}
-                iconSize="lg"
+                icon={<Icon name={!isMobileMenuOpen ? 'menu' : 'close'} size="lg" />}
               >
                 <span className="sr-only">{isMobileMenuOpen ? 'Close main menu' : 'Open main menu'}</span>
               </Button>
@@ -87,12 +87,12 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
 
           {/* Mobile menu */}
           <div className="site-menu" data-open={isMobileMenuOpen || undefined} id="mobile-menu">
-            <div className="site-menu-inner">
+            <div className="site-menu__inner">
               {/* Mobile Authentication */}
               <div>
                 {user ? (
-                  <div className="site-menu-stack">
-                    <div className="site-menu-user">
+                  <div className="site-menu__stack">
+                    <div className="site-menu__user">
                       <Typography variant="bodySmall" color="amber" weight="medium">
                         {user.email?.split('@')[0]}
                       </Typography>
@@ -101,22 +101,23 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
                       </Typography>
                     </div>
                     <Button
+                      size="md"
                       variant="ghost"
-                      onClick={() => {
+                      onPress={() => {
                         handleSignOut();
                         setIsMobileMenuOpen(false);
                       }}
-                      icon="close"
-                      iconSize="sm"
-                      className="site-menu-signout"
+                      icon={<Icon name="close" size="sm" />}
+                      className="site-menu__signout"
                     >
                       <span>Sign Out</span>
                     </Button>
                   </div>
                 ) : (
                   <Button
+                    size="md"
                     variant="secondary"
-                    onClick={() => {
+                    onPress={() => {
                       setIsSignInModalOpen(true);
                       setIsMobileMenuOpen(false);
                     }}

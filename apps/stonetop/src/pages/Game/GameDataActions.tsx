@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { Button, Tooltip } from '@/ui';
-import { useToast } from '@dice-jar/browser';
+import { Tooltip, Icon } from '@/ui';
+import { useToast, Button } from '@dice-jar/browser';
 import { exportGame, readImportFile, type GameExportEnvelope, type ImportSummary } from '@/lib/gameBackup';
 import { ImportGameModal } from './modals/ImportGameModal';
 
@@ -92,10 +92,10 @@ export const GameDataActions = ({ gameId, gameName, onReplaceGameData }: GameDat
       <Tooltip text="Export game" side="top">
         <Button
           variant="ghost"
-          icon="download"
+          icon={<Icon name="download" size="small" />}
           size="sm"
           className="game-data-actions-action-btn field-focus-visible"
-          onClick={handleExport}
+          onPress={handleExport}
           disabled={exporting}
           aria-label="Export game data"
         />
@@ -104,10 +104,10 @@ export const GameDataActions = ({ gameId, gameName, onReplaceGameData }: GameDat
       <Tooltip text="Import game" side="top">
         <Button
           variant="ghost"
-          icon="upload"
+          icon={<Icon name="upload" size="small" />}
           size="sm"
           className="game-data-actions-action-btn field-focus-visible"
-          onClick={handleImportClick}
+          onPress={handleImportClick}
           aria-label="Import game data from a backup file"
         />
       </Tooltip>

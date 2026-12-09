@@ -1,10 +1,10 @@
 import { useModal } from '@/hooks';
-import { useToast } from '@dice-jar/browser';
+import { useToast, Button, EmptyState } from '@dice-jar/browser';
 import type { Character, Spell, Cantrip } from '@/types';
 import { SectionWrapper, Accordion } from '@/components/ui/core/layout';
 import { Card, Typography } from '@/components/ui/core/display';
-import { Button } from '@/components/ui/core/primitives';
-import { SectionHeader } from '@/components/ui';
+
+import { SectionHeader, Icon } from '@/components/ui';
 import type { StatusDotColor } from '@/components/ui/composite/StatusDot';
 import { SkeletonList } from '@/components/ui/core/feedback';
 import { Modal } from '@/components/modals';
@@ -89,7 +89,12 @@ const SpellSection = ({
       {...(dotColor && { dotColor })}
       extra={
         canEdit && editButtonText && onEditClick ? (
-          <Button size="sm" variant="secondary" onClick={onEditClick} icon={editButtonText.includes('Add') ? 'plus' : 'edit'}>
+          <Button
+            size="sm"
+            variant="secondary"
+            onPress={onEditClick}
+            icon={<Icon name={editButtonText.includes('Add') ? 'plus' : 'edit'} size="sm" />}
+          >
             {editButtonText}
           </Button>
         ) : undefined
@@ -106,7 +111,9 @@ const SpellSection = ({
       <Accordion items={items} sortBy="name" labelProperty="name" showSearch={showSearch} renderItem={renderItem} showCounts={false} />
     ) : (
       <Card variant="standard" size="compact" className="spell-empty">
-        <Typography variant="body">{emptyStateMessage}</Typography>
+        <EmptyState>
+          <Typography variant="body">{emptyStateMessage}</Typography>
+        </EmptyState>
       </Card>
     )}
   </section>
@@ -170,7 +177,7 @@ export default function Spells({
         <div className="section-title">
           <span>Spells & Cantrips</span>
           {canEdit && (
-            <Button onClick={customSpellModal.open} variant="primary" size="sm" aria-label="Create custom spell">
+            <Button onPress={customSpellModal.open} variant="primary" size="sm" aria-label="Create custom spell">
               Create Custom
             </Button>
           )}
@@ -264,8 +271,8 @@ export default function Spells({
             title="Known Cantrips"
           />
 
-          <div className="modal-footer">
-            <Button variant="primary" onClick={cantripModal.close}>
+          <div className="modal__footer">
+            <Button size="md" variant="primary" onPress={cantripModal.close}>
               Done
             </Button>
           </div>

@@ -89,7 +89,7 @@ export default function AttackBonuses({ character, className = '', size = 'md' }
   };
 
   const titleWithTooltip = (
-    <div className="icon-heading">
+    <div className="icon__heading">
       Attack Bonuses
       <InfoTooltip content={getTooltipContent()} />
     </div>
@@ -108,7 +108,7 @@ export default function AttackBonuses({ character, className = '', size = 'md' }
               key={index}
               label={item.label}
               value={formatModifier(item.value)}
-              onClick={() => rollAttack(item.type, item.value)}
+              onPress={() => rollAttack(item.type, item.value)}
               tooltip={`Click to roll ${item.label.toLowerCase()} attack`}
               size={size}
             />

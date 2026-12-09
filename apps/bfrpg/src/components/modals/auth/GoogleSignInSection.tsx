@@ -1,4 +1,5 @@
-import { Button } from '@/components/ui';
+import { Button } from '@dice-jar/browser';
+
 import './GoogleSignInSection.css';
 
 interface GoogleSignInSectionProps {
@@ -12,7 +13,7 @@ export default function GoogleSignInSection({ onClick, disabled, isPending, divi
   return (
     <div className="auth-google">
       {/* Google Sign In Button */}
-      <Button type="button" onClick={onClick} disabled={disabled} variant="secondary">
+      <Button size="md" type="button" onPress={onClick} disabled={disabled} variant="secondary">
         <svg viewBox="0 0 24 24">
           <path
             fill="#4285F4"
@@ -36,10 +37,10 @@ export default function GoogleSignInSection({ onClick, disabled, isPending, divi
 
       {/* Divider */}
       <div className="auth-divider">
-        <div className="auth-divider-line">
+        <div className="auth-divider__line">
           <div />
         </div>
-        <div className="auth-divider-label">
+        <div className="auth-divider__label">
           <span>{dividerText}</span>
         </div>
       </div>

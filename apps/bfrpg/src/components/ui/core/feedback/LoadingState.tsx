@@ -11,9 +11,9 @@ interface LoadingStateProps {
 }
 
 export const LoadingState = memo(({ message = 'Loading...', variant = 'page', className }: LoadingStateProps) => (
-  <div className="loading-wrap" data-variant={variant} role="status" aria-live="polite">
+  <div className="loading__wrap" data-variant={variant} role="status" aria-live="polite">
     <div className={cn('loading', variant !== 'overlay' && className)} data-variant={variant}>
-      <div className="loading-spinner" aria-hidden="true" />
+      <div className="loading__spinner" aria-hidden="true" />
       <Typography variant="body">{message}</Typography>
     </div>
   </div>

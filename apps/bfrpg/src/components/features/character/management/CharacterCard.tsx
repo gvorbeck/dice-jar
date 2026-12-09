@@ -44,9 +44,9 @@ const CharacterCard = memo(function CharacterCard({ character, user, onDelete, i
       {/* Character Race/Class Info */}
       {raceName && classNames.length > 0 && (
         <div className="char-kind">
-          <div className="char-kind-head">
+          <div className="char-kind__head">
             <StatusDot status="active" ariaLabel="Character race and class information" />
-            <Typography variant="helper" className="char-kind-label">
+            <Typography variant="helper" className="char-kind__label">
               Race & Class
             </Typography>
           </div>

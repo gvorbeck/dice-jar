@@ -19,13 +19,13 @@ body {
   width: min(100% - 2rem, var(--page-w));
   margin-left: max(1rem, calc((100% - var(--page-w-wide)) / 2));
 }
-#root > :is(main.wide, footer) {
+#root > :is(main[data-wide], footer) {
   width: min(100% - 2rem, var(--page-w-wide));
 }
 main :is(p, ul, ol) {
   max-width: 44rem;
 }
-.cols.creator :is(p, ul, ol) {
+.cols.cols--creator :is(p, ul, ol) {
   max-width: none;
 }
 main:focus {
@@ -64,10 +64,16 @@ code {
   font-size: 0.9em;
   overflow-wrap: anywhere;
 }
-.dim {
+.dim,
+.hint,
+.sub-list__empty,
+.loading {
   color: var(--dim);
 }
-.warn {
+.warn,
+.error-note,
+.sub-list__error,
+[data-warn] {
   color: var(--warn);
 }
 .sr-only,
@@ -98,11 +104,11 @@ code {
   border-bottom: 5px solid;
   border-image: linear-gradient(90deg, var(--logo-red), var(--logo-orange), var(--logo-yellow)) 1;
 }
-.wordmark {
+.masthead__wordmark {
   font: 400 1.75rem / 1 var(--font-display);
   text-decoration: none;
 }
-.logo {
+.title-plate__logo {
   background: linear-gradient(var(--logo-red), var(--logo-orange) 45%, var(--logo-yellow));
   -webkit-background-clip: text;
   background-clip: text;
@@ -128,7 +134,7 @@ code {
 .engraving {
   margin: 0;
 }
-.frame {
+.engraving__frame {
   position: relative;
 }
 .engraving img {
@@ -153,7 +159,7 @@ code {
   color: var(--on-accent);
   border: var(--plate-width) double var(--on-accent);
 }
-.edition {
+.title-plate__edition {
   margin: 0;
   font: 700 clamp(0.75rem, 2.5vw, 1rem) var(--font-label);
   letter-spacing: 0.2em;
@@ -276,6 +282,10 @@ label.field {
   font: 700 0.85rem var(--font-label);
   letter-spacing: 0.04em;
 }
+/* The shared Button wraps its content in this span; it takes no box of its own. */
+.btn__label {
+  display: contents;
+}
 .btn {
   font: 700 0.95rem var(--font-label);
   letter-spacing: 0.04em;
@@ -294,7 +304,7 @@ label.field {
   box-shadow: 3px 3px 0 var(--ink);
 }
 .btn[aria-current='step'],
-.btn.primary {
+.btn.btn--primary {
   background: var(--ink);
   color: var(--on-ink);
   box-shadow: 3px 3px 0 var(--logo-orange);
@@ -302,7 +312,7 @@ label.field {
 .btn:is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
   box-shadow: 2px 2px 0 var(--ink);
 }
-.btn:is(:hover, [data-hovered]):not(:disabled, [data-disabled], .primary, [aria-current='step']) {
+.btn:is(:hover, [data-hovered]):not(:disabled, [data-disabled], .btn--primary, [aria-current='step']) {
   background: var(--rule); /* the filled buttons are already dark, so they keep their fill */
 }
 .btn:is(:active, [data-pressed]):not(:disabled, [data-disabled]) {
@@ -341,13 +351,13 @@ label.field {
   opacity: 0.45;
   cursor: not-allowed;
 }
-.choice .mark {
+.choice .choice__mark {
   width: 1.2rem;
   height: 1.2rem;
   border: var(--border) solid var(--ink);
   flex: none;
 }
-.choice[data-selected] .mark {
+.choice[data-selected] .choice__mark {
   background: var(--ink);
   box-shadow: inset 0 0 0 3px var(--paper);
 }
@@ -369,7 +379,7 @@ label.field {
   gap: 0.6rem;
   font-size: 1rem;
 }
-.step-n {
+.steps__number {
   display: inline-grid;
   place-items: center;
   width: 1.7rem;
@@ -398,27 +408,27 @@ ul.callout {
   margin-block: 1.25rem 1.5rem;
 }
 /* 1, 2, 3 or 6 to a row, by the room the cards have, so the rows are always even */
-.ability-cards {
+.ability-box__cards {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1rem 1.25rem;
 }
 @container (min-width: 21rem) {
-  .ability-cards {
+  .ability-box__cards {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 @container (min-width: 31rem) {
-  .ability-cards {
+  .ability-box__cards {
     grid-template-columns: repeat(3, 1fr);
   }
 }
 @container (min-width: 58rem) {
-  .ability-cards {
+  .ability-box__cards {
     grid-template-columns: repeat(6, 1fr);
   }
 }
-.counter.card {
+.counter[data-card] {
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-areas: 'label label' 'num num' 'minus plus';
@@ -431,19 +441,19 @@ ul.callout {
   background: var(--panel);
   box-shadow: var(--lift);
 }
-.counter.card strong {
+.counter[data-card] strong {
   grid-area: label;
   min-width: 0;
   font-size: 0.95rem;
 }
-.counter.card output {
+.counter[data-card] output {
   grid-area: num;
   font-size: 3.75rem;
 }
-.counter.card .minus {
+.counter[data-card] .counter__minus {
   grid-area: minus;
 }
-.counter.card .plus {
+.counter[data-card] .counter__plus {
   grid-area: plus;
 }
 
@@ -472,7 +482,7 @@ ul.callout {
 .pick select {
   flex: 1 1 10rem;
 }
-.pick-name {
+.pick__name {
   font: 400 2.25rem / 1.05 var(--font-display);
   margin-bottom: 0.4rem;
 }
@@ -490,7 +500,7 @@ ul.callout {
 }
 
 /* Room between the step and the summary, beside it or below it */
-.cols.creator {
+.cols.cols--creator {
   gap: 2.5rem 3.5rem;
 }
 
@@ -623,7 +633,7 @@ ul.callout {
   .toast {
     animation: toast-in 0.18s ease-out;
   }
-  .toast-exiting {
+  .toast[data-exiting] {
     animation: toast-out 0.2s ease-in forwards;
   }
 }
@@ -661,7 +671,7 @@ td {
 }
 
 /* Dialogs */
-.overlay {
+.modal {
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -669,14 +679,14 @@ td {
   place-items: center;
   background: rgb(0 0 0 / 0.55);
 }
-.modal {
+.modal__panel {
   background: var(--paper);
   border: var(--border) solid var(--ink);
   max-width: min(100% - 2rem, 28rem);
   padding: var(--gap);
   box-shadow: var(--lift);
 }
-.dialog {
+.modal__dialog {
   outline: none;
 }
 

@@ -5,18 +5,18 @@
   .add-char > :not(:last-child) {
     margin-bottom: calc(var(--space) * 3);
   }
-  .add-char-row {
+  .add-char__row {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 3);
   }
-  .add-char-row > div {
+  .add-char__row > div {
     flex: 1 1 0%;
   }
-  .add-char-row .btn {
+  .add-char__row .btn {
     flex-shrink: 0;
   }
-  .add-char-error {
+  .add-char__error {
     font-size: var(--text-sm);
     line-height: var(--text-sm-lh);
     color: var(--red-400);

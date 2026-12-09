@@ -5,7 +5,7 @@ import { useTitle } from '@dice-jar/browser';
 import { useGame } from '@/lib/useGame';
 import { useNotesActions } from '@/lib/useNotesActions';
 import { SharedNotes, type NotesActions } from '@/playbook/SharedNotes/SharedNotes';
-import { ScrollToTop, Tabs, PlaybookColumns } from '@/ui';
+import { ScrollToTop, PageTabs, PlaybookColumns } from '@/ui';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
 import { buildGameNav } from '@/ui/PageHeader/gameNav';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
@@ -165,7 +165,7 @@ const GmPlaybookContent = ({ g, id, updateContent, updateField, logRoll, notesAc
     <PageLayout title="GM Playbook" gameId={id} nav={nav} diceRoller={{ rollerId: 'gm', rollerName: 'GM', onRoll: logRoll }}>
       <ScrollToTop sentinelRef={headerRef} />
       <div ref={headerRef} />
-      <Tabs
+      <PageTabs
         aria-label="GM Playbook sections"
         className="gm-playbook-tabs"
         tabs={tabs}

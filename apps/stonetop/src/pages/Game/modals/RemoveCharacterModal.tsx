@@ -1,6 +1,6 @@
 import { useState, useId, useCallback } from 'react';
-import { Button, Heading, Modal, Text } from '@/ui';
-import { useToast } from '@dice-jar/browser';
+import { Heading, Text } from '@/ui';
+import { useToast, Modal, Button } from '@dice-jar/browser';
 import { getPlaybook } from '@/lib/constants';
 import type { Character } from '@/model';
 
@@ -47,10 +47,10 @@ export const RemoveCharacterModal = ({ open, character, onClose, onConfirm }: Re
         >{`**${displayName}** will be permanently removed from this game. All character data will be lost and cannot be recovered.`}</Text>
       )}
       <div className="flex gap-3 end">
-        <Button variant="ghost" size="md" onClick={onClose} disabled={removing}>
+        <Button variant="ghost" size="md" onPress={onClose} disabled={removing}>
           Cancel
         </Button>
-        <Button variant="danger" size="md" onClick={handleConfirm} disabled={removing}>
+        <Button variant="danger" size="md" onPress={handleConfirm} disabled={removing}>
           {removing ? 'Removing…' : 'Remove character'}
         </Button>
       </div>

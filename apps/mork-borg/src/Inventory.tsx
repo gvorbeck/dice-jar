@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { useUndoableRemove } from '@dice-jar/browser';
-import { MAX_ITEMS, type Character } from '@/model/character';
+import { useUndoableRemove, ErrorNote, Button, EmptyState, Field } from '@dice-jar/browser';
+import { MAX_ITEMS, type Character, MAX_LINE } from '@/model/character';
 import { capacity, carried, isCarried, isRanged, maxCarry, roomOf, weaponDice, type Item } from '@/rules';
-import { Btn, Text, type Up } from '@/ui';
-import { Alert } from '@/ui/bits';
+import { type Up } from '@/ui';
 
 /**
  * InventoryLedger: one numbered row per carried item. Strength + 8 carry freely, twice that at most (p. 28); animals and the wagon
@@ -41,8 +40,8 @@ export function Inventory({
   let slot = 0;
   return (
     <div className="inventory">
-      <table className="cr-ledger">
-        <caption className="cr-label">
+      <table className="inventory__ledger">
+        <caption className="micro-label">
           Carried {n} of {cap}
         </caption>
         <thead>
@@ -63,48 +62,55 @@ export function Inventory({
             if (held) slot++;
             const dice = weaponDice(it);
             return (
-              <tr key={i} className={held && slot > cap ? 'cr-ledger__over' : undefined}>
-                <td className="cr-ledger__slot">{held ? slot : <span className="sr-only">{space ? 'container' : 'not carried'}</span>}</td>
+              <tr key={i} data-over={held && slot > cap ? true : undefined}>
+                <td className="inventory__slot">{held ? slot : <span className="sr-only">{space ? 'container' : 'not carried'}</span>}</td>
                 <td>
                   {it.name}
                   {it.note && <span className="dim small"> · {it.note}</span>}
                   {space > 0 && <span className="dim small"> · adds room for {space}</span>}
                   {!held && !space && <span className="dim small"> · not carried</span>}
                 </td>
-                <td className="cr-ledger__acts">
+                <td className="inventory__acts">
                   <div>
                     {dice && onAttack && onDamage && (
                       <>
-                        <Btn small variant="signal" onPress={() => onAttack(it)}>
+                        <Button size="sm" variant="signal" onPress={() => onAttack(it)}>
                           {isRanged(it) ? 'Shoot' : 'Strike'}
                           <span className="sr-only"> with {it.name}</span>
-                        </Btn>
-                        <Btn small onPress={() => onDamage(it)}>
+                        </Button>
+                        <Button variant="ghost" size="sm" onPress={() => onDamage(it)}>
                           {dice}
                           <span className="sr-only"> damage with {it.name}</span>
-                        </Btn>
+                        </Button>
                       </>
                     )}
-                    <Btn small label={`Remove ${it.name}`} onPress={() => removeWithUndo({ label: it.name, index: i, item: it, update })}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Remove ${it.name}`}
+                      onPress={() => removeWithUndo({ label: it.name, index: i, item: it, update })}
+                    >
                       ✗
-                    </Btn>
+                    </Button>
                   </div>
                 </td>
               </tr>
             );
           })}
           {c.items.length === 0 && (
-            <tr className="cr-ledger__empty">
-              <td colSpan={3}>Empty, for now.</td>
+            <tr className="inventory__empty">
+              <td colSpan={3}>
+                <EmptyState>Empty, for now.</EmptyState>
+              </td>
             </tr>
           )}
         </tbody>
       </table>
-      <Alert>
+      <ErrorNote>
         {n > hard
           ? 'More than twice Strength + 8 is impossible to carry (p. 28): drop something.'
           : n > cap && 'Overburdened: Strength and Agility tests are DR +2 (p. 28).'}
-      </Alert>
+      </ErrorNote>
       <form
         className="row"
         onSubmit={(e) => {
@@ -112,9 +118,9 @@ export function Inventory({
           if (name.trim() && !full) add();
         }}
       >
-        <Text label="New item" value={name} onChange={setName} />
-        <Text label="Note" value={note} onChange={setNote} />
-        <button className="cr-btn cr-btn--ghost cr-btn--sm" disabled={!name.trim() || full}>
+        <Field max={MAX_LINE} label="New item" value={name} onChange={setName} />
+        <Field max={MAX_LINE} label="Note" value={note} onChange={setNote} />
+        <button className="btn" data-variant="ghost" data-size="sm" disabled={!name.trim() || full}>
           {full ? 'No more room' : name.trim() ? 'Add item' : 'Name an item'}
         </button>
       </form>

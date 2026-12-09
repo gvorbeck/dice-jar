@@ -42,19 +42,19 @@ export default function CoinPurse({ character, className = '', size = 'md', edit
   return (
     <SectionWrapper title="Coin Purse" size={size} className={className}>
       <div className="sheet-pad" data-size={size}>
-        <div className="coin-grid">
+        <div className="coin__grid">
           {CURRENCY_UI_CONFIG.map(({ key, label, abbrev }) => {
             const value = character.currency[key] || 0;
             // BFRPG Rule: Currency is always whole numbers (discrete pieces)
 
             return (
               <Card key={key} variant="nested" size="compact" className="coin" data-coin={key}>
-                <div className="coin-face">
+                <div className="coin__face">
                   {/* Header with coin icon and label */}
-                  <div className="coin-head">
+                  <div className="coin__head">
                     <Icon name="coin" size="sm" aria-label={`${label} coin`} />
-                    <span className="coin-name">{label}</span>
-                    <span className="coin-abbrev">{abbrev}</span>
+                    <span className="coin__name">{label}</span>
+                    <span className="coin__abbrev">{abbrev}</span>
                   </div>
 
                   {/* Value input/display using EditableValue */}
@@ -68,8 +68,8 @@ export default function CoinPurse({ character, className = '', size = 'md', edit
                     ariaLabel={`${label} pieces`}
                     showEditIcon={false}
                     displayValue={value.toLocaleString()}
-                    displayClassName="coin-value"
-                    inputClassName="coin-input"
+                    displayClassName="coin__value"
+                    inputClassName="coin__input"
                     displayProps={{
                       'aria-describedby': `currency-${key}-description`,
                     }}
@@ -85,7 +85,7 @@ export default function CoinPurse({ character, className = '', size = 'md', edit
                 </div>
 
                 {/* Subtle shimmer effect on hover */}
-                <div className="coin-shine" />
+                <div className="coin__shine" />
               </Card>
             );
           })}

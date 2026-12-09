@@ -1,7 +1,8 @@
+import { Button } from '@dice-jar/browser';
 import { useCallback, useState, useEffect } from 'react';
 import { Modal } from '@/components/modals';
 import { LanguageSelector } from '@/components/features/character/creation';
-import { Button } from '@/components/ui';
+
 import { HorizontalRule } from '@/components/ui/composite';
 import type { Character } from '@/types';
 import './LanguageEditModal.css';
@@ -47,11 +48,11 @@ export default function LanguageEditModal({ isOpen, onClose, character, onCharac
         <HorizontalRule className="language-rule" />
 
         {/* Modal Action Buttons */}
-        <div className="modal-buttons" data-roomy role="group" aria-label="Modal actions">
-          <Button variant="ghost" onClick={handleCancel}>
+        <div className="modal__buttons" data-roomy role="group" aria-label="Modal actions">
+          <Button size="md" variant="ghost" onPress={handleCancel}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={handleSave}>
+          <Button size="md" variant="primary" onPress={handleSave}>
             Save Changes
           </Button>
         </div>

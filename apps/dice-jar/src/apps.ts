@@ -1,4 +1,4 @@
-/** A live app has a url and a look (its card's class, dressing it as that app); one still coming has neither. */
+/** A live app has a url and a look (its card's `data-look`, dressing it as that app); one still coming has neither. */
 export type GameApp = { name: string; game: string; blurb: string } & (
   { url: string; look: 'dg' | 'st' | 'cq' | 'gq' | 'cr' } | { url?: undefined; look?: undefined }
 );

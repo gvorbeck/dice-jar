@@ -50,23 +50,23 @@
     font-size: var(--text-lg);
     line-height: var(--text-lg-lh);
   }
-  .callout-head {
+  .callout__head {
     display: flex;
     align-items: flex-start;
     gap: calc(var(--space) * 3);
     margin-bottom: calc(var(--space) * 3);
   }
-  .callout-icon {
+  .callout__icon {
     margin-top: calc(var(--space) * 0.5);
   }
-  .callout-icon .icon {
+  .callout__icon .icon {
     flex-shrink: 0;
   }
-  .callout-head .typography {
+  .callout__head .typography {
     margin: 0;
     flex: 1 1 0%;
   }
-  .callout-body[data-indent] {
+  .callout__body[data-indent] {
     margin-left: calc(var(--space) * 8);
   }
 }

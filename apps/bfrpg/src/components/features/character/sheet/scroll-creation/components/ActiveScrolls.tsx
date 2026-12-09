@@ -1,6 +1,8 @@
+import { Button, Field } from '@dice-jar/browser';
+import { Icon } from '@/components/ui';
 import type { ScrollCreationProject } from '@/types';
 import { Badge, Card, Typography } from '@/components/ui/core/display';
-import { Button, NumberInput, FormField } from '@/components/ui/core/primitives';
+import { NumberInput } from '@/components/ui/core/primitives';
 import { SectionHeader } from '@/components/ui/composite';
 import './../ScrollCreation.css';
 
@@ -55,7 +57,7 @@ export const ActiveScrolls = ({ projects, isOwner, onUpdateProject, onCompletePr
                     <Button
                       size="sm"
                       variant="primary"
-                      onClick={() => onCompleteProject(project)}
+                      onPress={() => onCompleteProject(project)}
                       title="Complete scroll and add to inventory"
                     >
                       Complete
@@ -64,9 +66,8 @@ export const ActiveScrolls = ({ projects, isOwner, onUpdateProject, onCompletePr
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={() => onDeleteProject(project.id)}
-                    icon="close"
-                    iconSize="xs"
+                    onPress={() => onDeleteProject(project.id)}
+                    icon={<Icon name="close" size="xs" />}
                     title="Delete scroll"
                   />
                 </div>
@@ -90,7 +91,7 @@ export const ActiveScrolls = ({ projects, isOwner, onUpdateProject, onCompletePr
 
             {isOwner && (
               <div className="scroll-fields">
-                <FormField label="Days completed">
+                <Field label="Days completed">
                   <NumberInput
                     value={project.daysCompleted}
                     onChange={(value) =>
@@ -101,8 +102,8 @@ export const ActiveScrolls = ({ projects, isOwner, onUpdateProject, onCompletePr
                     minValue={0}
                     maxValue={project.daysRequired}
                   />
-                </FormField>
-                <FormField label="Cost paid (gp)">
+                </Field>
+                <Field label="Cost paid (gp)">
                   <NumberInput
                     value={project.costPaid}
                     onChange={(value) =>
@@ -113,7 +114,7 @@ export const ActiveScrolls = ({ projects, isOwner, onUpdateProject, onCompletePr
                     minValue={0}
                     maxValue={project.costTotal}
                   />
-                </FormField>
+                </Field>
               </div>
             )}
           </Card>

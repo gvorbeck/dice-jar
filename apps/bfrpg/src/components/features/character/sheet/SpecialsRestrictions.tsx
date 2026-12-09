@@ -1,10 +1,10 @@
+import { Button, Tabs, TabList, Tab, TabPanels, TabPanel } from '@dice-jar/browser';
 import { useMemo, useState } from 'react';
-import { Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui/core/layout';
 import { type DescriptionItem, SkillDescriptionItem } from '@/components/ui/composite';
 import { SectionWrapper } from '@/components/ui/core/layout';
 import { Card } from '@/components/ui/core/display';
 import { Callout } from '@/components/ui/core/feedback';
-import { Button } from '@/components/ui';
+import { Icon } from '@/components/ui';
 import { LanguageEditModal } from '@/components/modals';
 import type { Character } from '@/types';
 import { getRaceById, getClassById } from '@/utils';
@@ -179,7 +179,12 @@ export default function SpecialsRestrictions({
                 {/* Edit Languages Button */}
                 {isOwner && onCharacterChange && (
                   <div className="specials-edit">
-                    <Button variant="secondary" size="sm" onClick={() => setIsLanguageModalOpen(true)} icon="edit" iconSize="xs">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onPress={() => setIsLanguageModalOpen(true)}
+                      icon={<Icon name="edit" size="xs" />}
+                    >
                       Edit Languages
                     </Button>
                   </div>

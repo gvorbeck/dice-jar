@@ -11,11 +11,11 @@ export const Page = ({ title, wide, children }: { title?: string | undefined; wi
     <>
       <SkipLink className="skip" />
       <header className="masthead">
-        <Link to="/" className="wordmark">
+        <Link to="/" className="masthead__wordmark">
           Glyph Quest
         </Link>
       </header>
-      <main id="main" tabIndex={-1} className={wide ? 'wide' : undefined}>
+      <main id="main" tabIndex={-1} data-wide={wide || undefined}>
         {children}
       </main>
       <DiceJarFooter creditClassName="dim">

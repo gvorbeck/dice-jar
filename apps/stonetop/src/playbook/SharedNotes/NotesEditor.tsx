@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { cn } from '@dice-jar/cn';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import { StarterKit } from '@tiptap/starter-kit';
 import { useFirestoreSync } from '@dice-jar/browser';
@@ -141,7 +140,6 @@ const Toolbar = ({ editor, disabled, controlsId }: ToolbarProps) => {
   return (
     <div className="flex wrap gap-1" role="toolbar" aria-label="Formatting" aria-controls={controlsId} onKeyDown={handleKeyDown}>
       {TOOLS.map((tool, i) => {
-        const buttonCx = cn('shared-notes-tool-button field-focus-visible', active[i] && 'shared-notes-tool-button-active');
         return (
           <button
             key={tool.id}
@@ -149,7 +147,8 @@ const Toolbar = ({ editor, disabled, controlsId }: ToolbarProps) => {
               buttonsRef.current[i] = el;
             }}
             type="button"
-            className={buttonCx}
+            className="shared-notes-tool-button field-focus-visible"
+            data-active={active[i] || undefined}
             tabIndex={i === focusIndex ? 0 : -1}
             aria-label={tool.label}
             aria-pressed={tool.isActive ? active[i] : undefined}
@@ -192,9 +191,26 @@ export const NotesEditor = ({ html, lock, label, onSave, onClaim, onRefresh, onR
     },
   });
 
+  // Given at creation, so the id the toolbar's aria-controls names exists from the first paint.
+  const editorProps = useMemo(
+    () => ({
+      attributes: {
+        id: contentId,
+        class: 'shared-notes-content'!,
+        role: 'textbox',
+        'aria-multiline': 'true',
+        'aria-label': label,
+        'aria-readonly': String(othersTyping),
+        'aria-describedby': statusId,
+      },
+    }),
+    [contentId, statusId, label, othersTyping],
+  );
+
   const editor = useEditor({
     extensions: EXTENSIONS,
     content: html,
+    editorProps,
     onUpdate: noteChange,
     onBlur: noteBlur,
   });
@@ -204,24 +220,11 @@ export const NotesEditor = ({ html, lock, label, onSave, onClaim, onRefresh, onR
   }, [editor]);
 
   // Lock the editor while someone else types. setOptions (not setEditable) so no update event fires — an
-  // update would count as a keystroke here and try to claim the lock. The editable element's attributes
-  // live here too (applied on mount) since aria-readonly has to follow the lock.
+  // update would count as a keystroke here and try to claim the lock. editorProps goes along since
+  // aria-readonly has to follow the lock.
   useEffect(() => {
-    editor.setOptions({
-      editable: !othersTyping,
-      editorProps: {
-        attributes: {
-          id: contentId,
-          class: 'shared-notes-content'!,
-          role: 'textbox',
-          'aria-multiline': 'true',
-          'aria-label': label,
-          'aria-readonly': String(othersTyping),
-          'aria-describedby': statusId,
-        },
-      },
-    });
-  }, [editor, othersTyping, contentId, statusId, label]);
+    editor.setOptions({ editable: !othersTyping, editorProps });
+  }, [editor, othersTyping, editorProps]);
 
   // Apply remote content only when this tab has nothing of its own in play; a value that lands mid-edit is
   // deferred and applied once the edit settles (see useFirestoreSync).
@@ -234,10 +237,8 @@ export const NotesEditor = ({ html, lock, label, onSave, onClaim, onRefresh, onR
     isBusy,
   );
 
-  const editorCx = cn('col gap-2', othersTyping && 'shared-notes-editor-locked');
-
   return (
-    <div className={editorCx}>
+    <div className="shared-notes-editor col gap-2" data-locked={othersTyping || undefined}>
       <Toolbar editor={editor} disabled={othersTyping} controlsId={contentId} />
       <EditorContent editor={editor} />
       {/* Always mounted so screen readers announce the message when it appears. */}

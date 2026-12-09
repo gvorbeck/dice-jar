@@ -1,5 +1,6 @@
 import { useState, useId, useCallback, useMemo } from 'react';
-import { Button, Heading, Modal, Radio, RadioGroup } from '@/ui';
+import { Heading, Radio, RadioGroup } from '@/ui';
+import { Modal, Button } from '@dice-jar/browser';
 import { INSERT_TABS, type InsertOption } from '@/lib/insertTabs';
 
 interface AddInsertModalProps {
@@ -35,10 +36,10 @@ export const AddInsertModal = ({ open, existingInserts, onClose, onAdd }: AddIns
         ))}
       </RadioGroup>
       <div className="flex gap-3 end">
-        <Button variant="secondary" onClick={onClose}>
+        <Button size="md" variant="secondary" onPress={onClose}>
           Cancel
         </Button>
-        <Button variant="primary" onClick={handleAdd}>
+        <Button size="md" variant="primary" onPress={handleAdd}>
           Add
         </Button>
       </div>

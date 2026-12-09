@@ -71,6 +71,43 @@ test('a character sheet edit is saved for the next visitor', async ({ page, brow
   await other.context().close();
 });
 
+test("a player can carry two of a small item and track a whisky skin's uses, and the server keeps both", async ({ page, browser }) => {
+  const id = await createGame(page);
+  await addCharacter(page, 'The Blessed');
+  await page.goto(`/game/${id}/blessed`);
+  await page.getByRole('tab', { name: 'Inventory' }).click();
+  await page.locator('label.checkbox-label', { hasText: 'Waterskin' }).click();
+  await page.getByRole('button', { name: 'More Waterskin' }).click();
+  await expect(page.getByText('×2 Waterskin', { exact: true })).toBeVisible();
+  await page.locator('label.checkbox-label', { hasText: /^Whisky, skin/ }).click();
+  await page.getByRole('group', { name: 'Whisky', exact: true }).getByRole('button', { name: 'Use 1' }).click();
+
+  const other = await freshPage(browser);
+  await expect(async () => {
+    await other.goto(`/game/${id}/blessed`);
+    await other.getByRole('tab', { name: 'Inventory' }).click();
+    await expect(other.getByText('×2 Waterskin', { exact: true })).toBeVisible({ timeout: 1000 });
+    await expect(other.getByRole('group', { name: 'Whisky', exact: true }).getByRole('button', { name: 'Use 1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+      {
+        timeout: 1000,
+      },
+    );
+  }).toPass();
+
+  // a dropped item starts again at one when it is marked again
+  await page.locator('label.checkbox-label', { hasText: 'Waterskin' }).click();
+  await page.locator('label.checkbox-label', { hasText: 'Waterskin' }).click();
+  await expect(page.getByText('×1 Waterskin', { exact: true })).toBeVisible();
+  await expect(async () => {
+    await other.reload();
+    await other.getByRole('tab', { name: 'Inventory' }).click();
+    await expect(other.getByText('×1 Waterskin', { exact: true })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await other.context().close();
+});
+
 test('a removed sheet row can be brought back with Undo, and the server follows both steps', async ({ page, browser }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
@@ -150,7 +187,7 @@ test('a player can arrange their sheet’s sections, it stays that way for them 
   await page.goto(`/game/${id}/blessed`);
   // Section titles carry extras like "(Choose 1)", so compare only their first word.
   const order = async (p: typeof page) =>
-    (await p.locator('.playbook-section-title').allTextContents())
+    (await p.locator('.playbook-section__title').allTextContents())
       .map((t) => t.trim().split(/[\s(]/)[0])
       .filter((w) => w === 'Stats' || w === 'Background');
   await expect.poll(() => order(page)).toEqual(['Stats', 'Background']);
@@ -256,4 +293,50 @@ test('a stat stops at +2, and advantage cancels a marked debility', async ({ pag
   await expect(page.getByText('Debility: disadvantage.').first()).toBeVisible();
   await page.getByRole('button', { name: 'Adv', exact: true }).first().click();
   await expect(page.getByText('Advantage cancels your debility.')).toHaveCount(1);
+});
+
+test('the open tab and the Join hint show their state as data attributes', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Game ID').fill('no-such-game-zz');
+  await expect(page.locator('.home-id-hint')).toHaveAttribute('data-status', 'taken');
+
+  const id = await createGame(page);
+  await addCharacter(page, 'The Blessed');
+  await page.goto(`/game/${id}/blessed`);
+  const inventory = page.getByRole('tab', { name: 'Inventory' });
+  await inventory.click();
+  await expect(inventory).toHaveAttribute('data-selected', 'true');
+});
+
+test('an insert is added as a tab and removed from its panel', async ({ page }) => {
+  const id = await createGame(page);
+  await addCharacter(page, 'The Blessed');
+  await page.goto(`/game/${id}/blessed`);
+  await page.getByRole('button', { name: 'Add an insert' }).click();
+  const add = page.getByRole('dialog');
+  await add.getByText('Revenant', { exact: true }).click();
+  await add.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('tab', { name: 'Revenant' }).click();
+  await page.getByRole('button', { name: 'Remove Revenant' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Remove/ })
+    .click();
+  await expect(page.getByRole('tab', { name: 'Revenant' })).toHaveCount(0);
+});
+
+test('empty lists on the character sheet say what to do next', async ({ page }) => {
+  const id = await createGame(page);
+  await addCharacter(page, 'The Blessed');
+  await page.goto(`/game/${id}/blessed`);
+  await page.getByRole('tab', { name: 'Arcana' }).click();
+  await expect(page.locator('.empty-state', { hasText: 'No minor arcana yet' })).toBeVisible();
+});
+
+test('a move search with no match says so', async ({ page }) => {
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/gm`);
+  await page.getByRole('tab', { name: 'Move Search' }).click();
+  await page.getByRole('textbox', { name: 'Search moves by name' }).fill('zzzzqq');
+  await expect(page.locator('.empty-state', { hasText: 'No moves match "zzzzqq".' })).toBeVisible();
 });

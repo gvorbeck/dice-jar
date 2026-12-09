@@ -63,7 +63,11 @@ export const ToastProvider = ({ children, Entry }: { children: ReactNode; Entry:
   // Actions still waiting to be pressed; deleting one on press makes a second press do nothing.
   const actions = useRef<Map<string, ToastAction>>(new Map());
 
+  // The provider's cleanup runs before its children's, so a child closing its toast on the way out would start a timer nobody clears.
+  const mounted = useRef(true);
+
   const startExit = useCallback((id: string) => {
+    if (!mounted.current) return;
     visibleKeys.current.delete(id);
     actions.current.delete(id);
     setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, exiting: true } : t)));
@@ -138,8 +142,12 @@ export const ToastProvider = ({ children, Entry }: { children: ReactNode; Entry:
   const resume = useCallback((id: string) => void (visibleKeys.current.has(id) && restartTimer(id)), [restartTimer]);
 
   useEffect(() => {
+    mounted.current = true; // StrictMode runs the cleanup once, then the effect again
     const pending = timers.current;
-    return () => pending.forEach(clearTimeout);
+    return () => {
+      mounted.current = false;
+      pending.forEach(clearTimeout);
+    };
   }, []);
 
   // Stable, so components that only add toasts don't redraw whenever one comes or goes.

@@ -38,7 +38,7 @@ export const Page = ({ title, masthead = true, children }: { title?: string | un
 /** A page holding one box: errors, "not found" and the like. */
 export const Notice = ({ page, title, children }: { page?: string; title: string; children: ReactNode }) => (
   <Page title={page}>
-    <h1 className="cr-page-title">{title}</h1>
+    <h1 className="page-title">{title}</h1>
     {children}
   </Page>
 );

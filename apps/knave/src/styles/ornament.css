@@ -60,11 +60,11 @@ main section section > .table-title {
   margin-inline: 0;
 }
 /* Each ornamented box holds its own corners; :where() so a box that is sticky stays sticky */
-:where(.so-far, .pick, .modal) {
+:where(.so-far, .pick, .modal__panel) {
   position: relative;
   --corner-inset: var(--border);
 }
-:is(main section, .so-far, .pick, .title-plate, .modal)::after {
+:is(main section, .so-far, .pick, .title-plate, .modal__panel)::after {
   --corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M0 0H24L17 3H9C6 3 3 6 3 9V17L0 24ZM6 6H14C11 7 10 9 10 10C9 10 7 11 6 14ZM14 11l3 3-3 3-3-3Z'/%3E%3C/svg%3E");
   content: '';
   position: absolute;
@@ -92,7 +92,7 @@ main section section > .table-title {
 }
 
 /* A drawn rule under each page title */
-main h1:not(.logo)::after {
+main h1:not(.title-plate__logo)::after {
   content: '';
   display: block;
   width: min(100%, 20rem);

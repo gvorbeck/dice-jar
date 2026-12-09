@@ -33,6 +33,11 @@ export const Inventory = ({ data, prosperity, onSave }: InventoryProps) => {
     ref: smallCheckedRef,
     save: saveSmallChecked,
   } = useCharacterField('inventorySmallChecked', data?.inventorySmallChecked ?? {}, onSave, 'Failed to save.');
+  const {
+    value: smallCounts,
+    ref: smallCountsRef,
+    save: saveSmallCounts,
+  } = useCharacterField('inventorySmallCounts', data?.inventorySmallCounts ?? {}, onSave, 'Failed to save.');
   const { value: undefinedMain, save: saveUndefinedMain } = useCharacterField(
     'inventoryUndefined',
     data?.inventoryUndefined ?? 0,
@@ -87,8 +92,18 @@ export const Inventory = ({ data, prosperity, onSave }: InventoryProps) => {
   const handleSmallChecked = useCallback(
     (id: string, val: boolean) => {
       saveSmallChecked({ ...smallCheckedRef.current, [id]: val });
+      // a dropped item starts fresh when it is marked again
+      if (!val && (smallCountsRef.current[id] ?? 1) !== 1) saveSmallCounts({ ...smallCountsRef.current, [id]: 1 });
+      if (!val && (inventoryUsesRef.current[id] ?? 0) !== 0) saveInventoryUses({ ...inventoryUsesRef.current, [id]: 0 });
     },
-    [saveSmallChecked, smallCheckedRef],
+    [saveSmallChecked, smallCheckedRef, saveSmallCounts, smallCountsRef, saveInventoryUses, inventoryUsesRef],
+  );
+
+  const handleSmallCount = useCallback(
+    (id: string, n: number) => {
+      saveSmallCounts({ ...smallCountsRef.current, [id]: n });
+    },
+    [saveSmallCounts, smallCountsRef],
   );
 
   const handleSavePossessions = useCallback(
@@ -173,9 +188,14 @@ export const Inventory = ({ data, prosperity, onSave }: InventoryProps) => {
               node: (
                 <SmallInventorySection
                   smallChecked={smallChecked}
+                  smallCounts={smallCounts}
+                  // small-item uses share inventoryUses with the main items; inventoryData.test.ts keeps the ids apart
+                  smallUses={inventoryUses}
                   undefinedSmall={undefinedSmall}
                   smallCustom={data?.inventorySmallCustom ?? []}
                   onSmallChecked={handleSmallChecked}
+                  onSmallCount={handleSmallCount}
+                  onSmallUses={handleMainUses}
                   onUndefinedChange={handleUndefinedSmall}
                   onSaveSmallCustom={handleSaveSmallCustom}
                 />

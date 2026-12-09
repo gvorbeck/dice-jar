@@ -1,66 +1,9 @@
-import {
-  Button,
-  Checkbox,
-  Dialog,
-  Heading,
-  Input,
-  Label,
-  Modal,
-  ModalOverlay,
-  NumberField,
-  TextArea,
-  TextField,
-} from 'react-aria-components';
+import { Checkbox, Heading } from 'react-aria-components';
 import { useId, type ReactNode } from 'react';
 import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
-import { cn } from '@dice-jar/cn';
+import { Modal, Button, Field } from '@dice-jar/browser';
 
 export type Up = (fn: (draft: Character) => void) => void;
-
-export const Btn = ({
-  children,
-  onPress,
-  disabled = false,
-  className,
-  label,
-}: {
-  children: ReactNode;
-  onPress: () => void;
-  disabled?: boolean;
-  className?: string;
-  label?: string;
-}) => (
-  <Button className={cn('btn', className)} onPress={onPress} isDisabled={disabled} {...(label && { 'aria-label': label })}>
-    {children}
-  </Button>
-);
-
-/** `max` matches the character schema: a line or a text area, unless given. */
-export const Text = ({
-  label,
-  value,
-  onChange,
-  area,
-  max = area ? MAX_PROSE : MAX_LINE,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  area?: boolean;
-  max?: number;
-}) => (
-  <TextField className="field" value={value} onChange={onChange} maxLength={max}>
-    <Label>{label}</Label>
-    {area ? <TextArea /> : <Input />}
-  </TextField>
-);
-
-export const Num = ({ label, value, onChange, max }: { label: string; value: number; onChange: (v: number) => void; max: number }) => (
-  <NumberField className="field" value={value} minValue={0} maxValue={max} onChange={(v) => Number.isFinite(v) && onChange(v)}>
-    <Label>{label}</Label>
-    <Input />
-  </NumberField>
-);
 
 /** A labelled number with − and + buttons. `note` is announced with the group. */
 export function Counter({
@@ -85,15 +28,15 @@ export function Counter({
 }) {
   const noteId = useId();
   return (
-    <div className={card ? 'counter card' : 'counter'} role="group" aria-label={label} aria-describedby={note ? noteId : undefined}>
+    <div className="counter" data-card={card || undefined} role="group" aria-label={label} aria-describedby={note ? noteId : undefined}>
       <strong>{label}</strong>
-      <Btn className="minus" label={`Decrease ${label}`} disabled={value <= min} onPress={() => onChange(value - 1)}>
+      <Button className="counter__minus" aria-label={`Decrease ${label}`} disabled={value <= min} onPress={() => onChange(value - 1)}>
         −
-      </Btn>
-      <output className={warn ? 'warn' : undefined}>{value}</output>
-      <Btn className="plus" label={`Increase ${label}`} disabled={value >= max} onPress={() => onChange(value + 1)}>
+      </Button>
+      <output data-warn={warn || undefined}>{value}</output>
+      <Button className="counter__plus" aria-label={`Increase ${label}`} disabled={value >= max} onPress={() => onChange(value + 1)}>
         +
-      </Btn>
+      </Button>
       {note && (
         <span className="dim" id={noteId}>
           {note}
@@ -106,8 +49,8 @@ export function Counter({
 /** Name and description, as the creator's last step and the sheet both ask for them. */
 export const DetailFields = ({ c, up }: { c: Character; up: Up }) => (
   <>
-    <Text label="Name" value={c.name} onChange={(v) => up((d) => void (d.name = v))} />
-    <Text label="Description" area value={c.description} onChange={(v) => up((d) => void (d.description = v))} />
+    <Field label="Name" max={MAX_LINE} value={c.name} onChange={(v) => up((d) => void (d.name = v))} />
+    <Field label="Description" area max={MAX_PROSE} value={c.description} onChange={(v) => up((d) => void (d.description = v))} />
   </>
 );
 
@@ -124,7 +67,7 @@ export const Check = ({
   children: ReactNode;
 }) => (
   <Checkbox className="choice" isSelected={selected} onChange={onChange} isDisabled={disabled}>
-    <span className="mark" />
+    <span className="choice__mark" />
     {children}
   </Checkbox>
 );
@@ -164,31 +107,20 @@ export const ConfirmDialog = ({
   onConfirm: () => void;
   onClose: () => void;
 }) => (
-  <ModalOverlay
-    isOpen
-    onOpenChange={(o) => {
-      if (!o) onClose();
-    }}
-    isDismissable
-    className="overlay"
-  >
-    <Modal className="modal">
-      <Dialog role="alertdialog" className="dialog">
-        <Heading slot="title">{title}</Heading>
-        <p>{children}</p>
-        <div className="row">
-          <Btn
-            className="primary"
-            onPress={() => {
-              onClose();
-              onConfirm();
-            }}
-          >
-            {confirm}
-          </Btn>
-          <Btn onPress={onClose}>Cancel</Btn>
-        </div>
-      </Dialog>
-    </Modal>
-  </ModalOverlay>
+  <Modal open onClose={onClose} role="alertdialog">
+    <Heading slot="title">{title}</Heading>
+    <p>{children}</p>
+    <div className="row">
+      <Button
+        className="btn--primary"
+        onPress={() => {
+          onClose();
+          onConfirm();
+        }}
+      >
+        {confirm}
+      </Button>
+      <Button onPress={onClose}>Cancel</Button>
+    </div>
+  </Modal>
 );

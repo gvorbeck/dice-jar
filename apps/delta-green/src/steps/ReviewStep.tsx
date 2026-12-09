@@ -3,8 +3,8 @@ import { activeBonds, derived, disorderOf, featureOf, motivationsOf, professionO
 import { asciiSheet } from '@/model/sheet';
 import { exportJson } from '@/lib/savedAgent';
 import { DETAIL_FIELDS } from '@/model/character';
-import { Btn, SkillTable, Rule, type StepProps } from '@/ui';
-import { CopyButton } from '@/ui/bits';
+import { SkillTable, Rule, type StepProps } from '@/ui';
+import { CopyButton, Button } from '@dice-jar/browser';
 
 export function ReviewStep({ c, issues }: StepProps & { issues: Issue[] }) {
   const done = blocking(issues).length === 0;
@@ -14,8 +14,8 @@ export function ReviewStep({ c, issues }: StepProps & { issues: Issue[] }) {
   return (
     <>
       <div className="row noprint">
-        <Btn onPress={() => window.print()}>Print / PDF</Btn>
-        <Btn onPress={() => exportJson(c)}>Export JSON</Btn>
+        <Button onPress={() => window.print()}>Print / PDF</Button>
+        <Button onPress={() => exportJson(c)}>Export JSON</Button>
         <CopyButton text={() => asciiSheet(c)} label="Copy Text" ok="Copied ✓" />
       </div>
       {issues.length > 0 && (
@@ -29,7 +29,7 @@ export function ReviewStep({ c, issues }: StepProps & { issues: Issue[] }) {
       )}
       <div className="dossier">
         <Rule />
-        <h2>Personnel file {done ? <span className="stamp ok">Cleared</span> : <span className="stamp">Incomplete</span>}</h2>
+        <h2>Personnel file {done ? <span className="stamp stamp--ok">Cleared</span> : <span className="stamp">Incomplete</span>}</h2>
         <div className="cols">
           <p>
             Name: {det.name || '—'}

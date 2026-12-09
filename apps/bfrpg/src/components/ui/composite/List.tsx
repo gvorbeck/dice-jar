@@ -48,8 +48,8 @@ const List = forwardRef<HTMLUListElement | HTMLOListElement, ListProps>(
 );
 
 const ListItem = forwardRef<HTMLLIElement, ListItemProps>(({ icon, children, className, ...props }, ref) => (
-  <li ref={ref} className={cn('list-row', className)} data-icon={icon ? '' : undefined} {...props}>
-    {icon && <span className="list-row-icon">{icon}</span>}
+  <li ref={ref} className={cn('list__row', className)} data-icon={icon ? '' : undefined} {...props}>
+    {icon && <span className="list__row-icon">{icon}</span>}
     {children}
   </li>
 ));
@@ -57,7 +57,7 @@ const ListItem = forwardRef<HTMLLIElement, ListItemProps>(({ icon, children, cla
 const StepListItem = ListItem;
 
 const GridListItem = forwardRef<HTMLLIElement, ListItemProps>(({ children, className, ...props }, ref) => (
-  <ListItem ref={ref} className={className} icon={<span className="list-dot" />} data-grid="" {...props}>
+  <ListItem ref={ref} className={className} icon={<span className="list__dot" />} data-grid="" {...props}>
     {children}
   </ListItem>
 ));

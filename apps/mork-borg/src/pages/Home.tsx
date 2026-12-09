@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { recentIds, useRun } from '@dice-jar/browser';
+import { ErrorNote, Hint, recentIds, useRun } from '@dice-jar/browser';
 import { isOpenableId, MIN_GAME_ID, slugifyGameId } from '@dice-jar/game-id';
 import { makeGameId, RECENT_GAMES } from '@/lib/gameId';
 import { gameUrl, MAX_ID } from '@/lib/paths';
-import { Alert, Hint, SectionTitle } from '@/ui/bits';
+import { SectionTitle } from '@/ui/bits';
 import lockup from '@/ui/lockup-light.svg';
 import { Page } from './Page';
 
@@ -29,7 +29,7 @@ export default function Home() {
 
   return (
     <Page masthead={false}>
-      <section className="hero cr-grain" data-theme="bile" aria-label="Corpseroll">
+      <section className="hero grain" data-theme="bile" aria-label="Corpseroll">
         <h1 className="hero__title">
           <img className="hero__logo" src={lockup} width="609" height="160" alt="Corpseroll" />
         </h1>
@@ -47,10 +47,10 @@ export default function Home() {
             A new game gets an ID to share with your table. Anyone with the ID can see its characters and rolls, so it works like an
             unlisted link.
           </p>
-          <button className="cr-btn cr-btn--lg" onClick={generate} disabled={busy}>
+          <button className="btn" data-size="lg" onClick={generate} disabled={busy}>
             {busy ? 'Digging…' : 'Generate game'}
           </button>
-          <Alert>{err}</Alert>
+          <ErrorNote>{err}</ErrorNote>
         </section>
 
         <section aria-labelledby="open">
@@ -58,11 +58,11 @@ export default function Home() {
             Return to a game
           </SectionTitle>
           <form className="row" onSubmit={open}>
-            <label className="cr-field">
-              <span className="cr-label">Game ID</span>
+            <label className="field">
+              <span className="micro-label">Game ID</span>
               <input value={raw} onChange={(e) => setRaw(e.target.value)} autoCapitalize="none" autoComplete="off" spellCheck={false} />
             </label>
-            <button className="cr-btn" disabled={!isOpenableId(slug, MAX_ID)}>
+            <button className="btn" disabled={!isOpenableId(slug, MAX_ID)}>
               Open
             </button>
           </form>
@@ -72,7 +72,7 @@ export default function Home() {
           </Hint>
           {recent.length > 0 && (
             <>
-              <h3 className="cr-label">Recent</h3>
+              <h3 className="micro-label">Recent</h3>
               <ul className="recent">
                 {recent.map((id) => (
                   <li key={id}>

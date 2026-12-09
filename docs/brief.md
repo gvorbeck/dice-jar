@@ -14,12 +14,7 @@ Read this whole file before doing anything. It is the context for scaffolding a 
 
 The owner has built the same kind of app four times, each on a slightly different stack. Each time the Firebase setup, the save logic, the UI kit and the tooling were rebuilt from nothing. The fourth app, codename, is the one that got it right. The monorepo exists so that work is written once and every app uses it.
 
-| App                      | Game              | Local path            | Stack today                                                                                   |
-| ------------------------ | ----------------- | --------------------- | --------------------------------------------------------------------------------------------- |
-| codename (yourcodena.me) | Delta Green       | `~/Sites/codename`    | Vite, React 19, React Aria Components, plain CSS tokens, Zod, react-router. **The standard.** |
-| codex-quest              | Basic Fantasy RPG | `~/Sites/codex-quest` | Vite, Tailwind, zustand, react-query, wouter, Firebase Auth                                   |
-| hearthfire               | Stonetop          | `~/Sites/hearthfire`  | Vite, CSS modules, tiptap, react-router                                                       |
-| glyph-quest              | Knave             | `~/Sites/glyph-quest` | Next.js, MUI, emotion, Firebase Auth                                                          |
+Every app now uses Vite, React 19, React Aria Components, plain CSS tokens, Zod and react-router. delta-green is the standard the others follow.
 
 ## Decisions already made
 

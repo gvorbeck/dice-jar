@@ -1,3 +1,4 @@
+import { Button } from '@dice-jar/browser';
 import { ItemGrid } from '@/components/ui/composite';
 import { DeletionModal } from '@/components/modals/base/ConfirmationModal';
 import { CharacterCard } from './CharacterCard';
@@ -7,7 +8,7 @@ import { useAuth, useInitialLoadingState } from '@/hooks';
 import { useEnhancedCharacters } from '@/hooks/queries/useEnhancedQueries';
 import { useCharacterMutations } from '@/hooks/mutations/useEnhancedMutations';
 import { useState, useMemo } from 'react';
-import { Select, Button } from '@/components/ui';
+import { Select, Icon } from '@/components/ui';
 import type { CharacterListItem } from '@/services';
 import './CharactersList.css';
 
@@ -97,14 +98,14 @@ export function CharactersList() {
           </div>
         )}
         <div className="chars-tools">
-          <Button variant="secondary" size="sm" icon="upload" onClick={() => setImportModalOpen(true)}>
+          <Button variant="secondary" size="sm" icon={<Icon name="upload" size="sm" />} onPress={() => setImportModalOpen(true)}>
             Import
           </Button>
           <Button
             variant="secondary"
             size="sm"
-            icon="clipboard"
-            onClick={() => setExportModalOpen(true)}
+            icon={<Icon name="clipboard" size="sm" />}
+            onPress={() => setExportModalOpen(true)}
             disabled={characters.length === 0}
           >
             Export

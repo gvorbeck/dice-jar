@@ -1,7 +1,9 @@
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Button, Field } from '@dice-jar/browser';
 import { forwardRef, useState, useRef, useEffect } from 'react';
 import type { HTMLAttributes } from 'react';
 import type { Game } from '@/types';
-import { TextInput, Button } from '@/components/ui/core/primitives';
+
 import { Icon } from '@/components/ui/core/display';
 import { Typography } from '@/components/ui/core/display';
 import { cn } from '@dice-jar/cn';
@@ -99,40 +101,41 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
           {...props}
         >
           {/* Mobile: Stack vertically, Desktop: Horizontal layout */}
-          <div className="hero-layout">
+          <div className="hero-card__layout">
             {/* Game Icon */}
             <div className="avatar-edit">
-              <div className="hero-avatar" aria-hidden="true">
+              <div className="hero-card__avatar" aria-hidden="true">
                 <Icon name="dice" size={size === 'sm' ? 'lg' : 'xl'} aria-hidden={true} />
               </div>
             </div>
 
             {/* Game Info */}
-            <div className="hero-info">
+            <div className="hero-card__info">
               {isEditingName ? (
-                <div role="presentation" className="hero-rename" onKeyDown={handleNameKeyDown}>
-                  <TextInput
-                    ref={nameInputRef}
+                <div role="presentation" className="hero-card__rename" onKeyDown={handleNameKeyDown}>
+                  <Field
+                    inputRef={nameInputRef}
                     value={nameValue}
                     onChange={handleNameChange}
                     onBlur={handleNameSubmit}
-                    maxLength={100}
-                    size={size === 'sm' ? 'sm' : size === 'lg' ? 'lg' : 'md'}
+                    max={100}
+                    data-size={size === 'sm' ? 'sm' : size === 'lg' ? 'lg' : 'md'}
                     aria-label="Edit game name"
+                    clearable={CLEAR}
                   />
-                  <div className="hero-rename-hint">
+                  <div className="hero-card__rename-hint">
                     <span>Press Enter to save, Escape to cancel</span>
                   </div>
                 </div>
               ) : (
-                <div className="hero-name-row" data-clickable={(editable && onGameChange) || undefined}>
+                <div className="hero-card__name-row" data-clickable={(editable && onGameChange) || undefined}>
                   <Typography
                     as="h1"
                     variant="h1"
                     color="primary"
                     weight="bold"
                     id="hero-game-name"
-                    className="hero-name"
+                    className="hero-card__name"
                     data-clickable={(editable && onGameChange) || undefined}
                     onClick={handleNameClick}
                     onKeyDown={(e) => {
@@ -150,7 +153,7 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
 
                   {/* Edit icon - shows on hover when editable */}
                   {editable && onGameChange && (
-                    <div className="hero-edit-icon">
+                    <div className="hero-card__edit-icon">
                       <Icon name="edit" size="md" aria-hidden={true} />
                     </div>
                   )}
@@ -162,14 +165,13 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
             {editable && (onTreasureGenerate || onCombatTrackerOpen || onEncounterGeneratorOpen) && (
               <div className="game-hero-tools">
                 {onCombatTrackerOpen && (
-                  <div className="game-hero-tools-wide">
+                  <div className="game-hero-tools__wide">
                     <Button
                       variant="secondary"
                       size="md"
-                      onClick={onCombatTrackerOpen}
+                      onPress={onCombatTrackerOpen}
                       className="game-hero-tool"
-                      icon="sword"
-                      iconSize={size === 'sm' ? 'sm' : 'md'}
+                      icon={<Icon name="sword" size={size === 'sm' ? 'sm' : 'md'} />}
                       aria-label="Open combat tracker"
                       title="Combat tracker"
                     />
@@ -179,10 +181,9 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
                   <Button
                     variant="secondary"
                     size="md"
-                    onClick={onEncounterGeneratorOpen}
+                    onPress={onEncounterGeneratorOpen}
                     className="game-hero-tool"
-                    icon="map-pin"
-                    iconSize={size === 'sm' ? 'sm' : 'md'}
+                    icon={<Icon name="map-pin" size={size === 'sm' ? 'sm' : 'md'} />}
                     aria-label="Generate random encounters"
                     title="Encounter generator"
                   />
@@ -191,10 +192,9 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
                   <Button
                     variant="secondary"
                     size="md"
-                    onClick={onTreasureGenerate}
+                    onPress={onTreasureGenerate}
                     className="game-hero-tool"
-                    icon="coin"
-                    iconSize={size === 'sm' ? 'sm' : 'md'}
+                    icon={<Icon name="coin" size={size === 'sm' ? 'sm' : 'md'} />}
                     aria-label="Generate treasure"
                     title="Generate treasure"
                   />

@@ -1,8 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { GlobalAlerts, ToastProvider } from '@dice-jar/browser';
+import { GlobalAlerts, ToastProvider, Loading } from '@dice-jar/browser';
 import { ErrorBoundary } from './ErrorBoundary';
-import { Loading } from './ui/bits';
 import { ToastEntry } from './ui/Toast';
 
 // Each page is its own chunk, so the landing page doesn't download the sheet and react-aria it never shows.

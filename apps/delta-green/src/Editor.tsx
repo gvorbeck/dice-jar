@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Link } from 'react-router-dom';
 import { importJson, nameOf, type Character } from './model/character';
-import { store } from '@dice-jar/browser';
+import { store, ErrorNote, Button } from '@dice-jar/browser';
 import { gameUrl } from './lib/paths';
-import { Alert, useJsonPicker } from './ui/bits';
+import { useJsonPicker } from './ui/bits';
 import { blocking, clamp, plural, type validate } from './rules';
-import { Btn, ConfirmDialog, Win, type Up } from './ui';
+import { okWarn } from './rules/outcome';
+import { ConfirmDialog, Win, type Up } from './ui';
 import { Page } from './pages/Page';
 import { StatsStep } from './steps/StatsStep';
 import { ProfessionStep } from './steps/ProfessionStep';
@@ -105,8 +106,12 @@ export function Editor({ agentId, c, issues, setC, gameId, failed, onLive }: Edi
       status={
         <>
           <span>Agent: {name}</span>
-          <span className={open ? 'warn' : 'ok'}>{open ? plural(open, 'open item') : 'All steps complete'}</span>
-          {failed ? <Alert inline>{failed}</Alert> : <span className="dim">Autosaved to game {gameId} · Source: Agent's Handbook</span>}
+          <span {...okWarn(!open)}>{open ? plural(open, 'open item') : 'All steps complete'}</span>
+          {failed ? (
+            <ErrorNote inline>{failed}</ErrorNote>
+          ) : (
+            <span className="dim">Autosaved to game {gameId} · Source: Agent's Handbook</span>
+          )}
           <span className="cursor" aria-hidden />
         </>
       }
@@ -125,9 +130,9 @@ export function Editor({ agentId, c, issues, setC, gameId, failed, onLive }: Edi
               return (
                 <li key={s.id}>
                   <button aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)}>
-                    <span className="n">{i + 1}.</span>
+                    <span className="steps__number">{i + 1}.</span>
                     <span>{s.title}</span>
-                    <span className={`flag ${bad ? 'warn' : 'ok'}`}>
+                    <span className="steps__flag" {...okWarn(!bad)}>
                       {s.id === 'review' ? '' : bad ? '!' : '✓'}
                       {s.id !== 'review' && <span className="sr-only">{bad ? ' has open items' : ' complete'}</span>}
                     </span>
@@ -152,18 +157,18 @@ export function Editor({ agentId, c, issues, setC, gameId, failed, onLive }: Edi
             </ul>
           )}
           <div className="row noprint mt-l">
-            <Btn disabled={step === 0} onPress={() => setStep(step - 1)}>
+            <Button disabled={step === 0} onPress={() => setStep(step - 1)}>
               &lt; Back
-            </Btn>
+            </Button>
             {/* The last step leads on to play instead of ending on a dead Next. */}
             {cur.id === 'review' ? (
-              <Btn className="primary" disabled={open > 0} onPress={onLive}>
+              <Button className="btn--primary" disabled={open > 0} onPress={onLive}>
                 Live sheet &gt;
-              </Btn>
+              </Button>
             ) : (
-              <Btn className="primary" onPress={() => setStep(step + 1)}>
+              <Button className="btn--primary" onPress={() => setStep(step + 1)}>
                 Next &gt;
-              </Btn>
+              </Button>
             )}
           </div>
         </Win>

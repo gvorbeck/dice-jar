@@ -22,7 +22,7 @@ interface CheckboxProps {
   helperText?: string;
   /** Whether the checkbox should display in an indeterminate state */
   indeterminate?: boolean;
-  // lands on the RAC label, not the input, so don't wrap this in FormField (its htmlFor needs a labelable element)
+  // lands on the RAC label, not the input, so don't wrap this in Field (its htmlFor needs a labelable element)
   id?: string;
   name?: string;
   /** The value this checkbox adds to a surrounding CheckboxGroup */
@@ -55,7 +55,7 @@ const Checkbox = forwardRef<HTMLLabelElement, CheckboxProps>(
     const helperTextId = helperText ? `${checkboxId}-helper` : undefined;
 
     return (
-      <div className={cn('checkbox', `checkbox-${size}`, className)}>
+      <div className={cn('checkbox', className)} data-size={size}>
         <AriaCheckbox
           ref={ref}
           id={checkboxId}
@@ -64,25 +64,25 @@ const Checkbox = forwardRef<HTMLLabelElement, CheckboxProps>(
           {...(onCheckedChange && { onChange: onCheckedChange })}
           isDisabled={disabled}
           {...((ariaDescribedBy || helperTextId) && { 'aria-describedby': cn(ariaDescribedBy, helperTextId) })}
-          className="checkbox-row"
+          className="checkbox__row"
           {...props}
         >
           {({ isSelected, isIndeterminate }) => (
             <>
-              <div className="checkbox-box">
+              <div className="checkbox__box">
                 {isIndeterminate ? (
                   <Icon name="minus" size={CHECK_ICON_SIZE[size]} aria-hidden={true} />
                 ) : (
                   isSelected && <Icon name="check" size={CHECK_ICON_SIZE[size]} aria-hidden={true} />
                 )}
               </div>
-              <span className="checkbox-label">{label}</span>
+              <span className="checkbox__label">{label}</span>
             </>
           )}
         </AriaCheckbox>
 
         {helperText && (
-          <div id={helperTextId} className="checkbox-help" role="note">
+          <div id={helperTextId} className="checkbox__help" role="note">
             {helperText}
           </div>
         )}

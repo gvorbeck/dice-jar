@@ -16,8 +16,8 @@ export const PlaybookColumns = ({ left, right, full, className }: PlaybookColumn
   const cx = cn('playbook-columns', className);
   return (
     <div className={cx}>
-      {left !== undefined && <div className="playbook-columns-col">{left}</div>}
-      {right !== undefined && <div className="playbook-columns-col">{right}</div>}
+      {left !== undefined && <div className="playbook-columns__col">{left}</div>}
+      {right !== undefined && <div className="playbook-columns__col">{right}</div>}
     </div>
   );
 };

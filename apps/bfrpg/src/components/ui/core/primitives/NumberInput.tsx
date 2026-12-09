@@ -1,4 +1,4 @@
-import React, { forwardRef, useState, useId } from 'react';
+import React, { forwardRef, useState } from 'react';
 import { Input } from 'react-aria-components';
 import { cn } from '@dice-jar/cn';
 import './TextInput.css';
@@ -51,8 +51,6 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
     },
     ref,
   ) => {
-    const generatedId = useId();
-    const inputId = id || generatedId;
     const [inputValue, setInputValue] = useState(value !== undefined ? value.toString() : '');
     const [prevValue, setPrevValue] = useState(value);
 
@@ -134,14 +132,18 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       }
     };
 
-    const inputClasses = cn('text-input', 'text-input-number', `text-input-${size}`, error && 'text-input-error', className);
+    // Only ever true or absent, so a Field's own invalid state is not overridden by false.
+    const invalid =
+      error || (value !== undefined && ((minValue !== undefined && value < minValue) || (maxValue !== undefined && value > maxValue)));
+
+    const inputClasses = cn('text-input', 'text-input--number', className);
 
     return (
       <Input
         ref={ref}
         type="number"
         inputMode="numeric"
-        id={inputId}
+        {...(id && { id })}
         name={name}
         value={inputValue}
         onChange={handleInputChange}
@@ -156,10 +158,10 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         required={required}
         {...(ariaLabel && { 'aria-label': ariaLabel })}
         {...(ariaDescribedBy && { 'aria-describedby': ariaDescribedBy })}
-        aria-invalid={
-          error || (value !== undefined && ((minValue !== undefined && value < minValue) || (maxValue !== undefined && value > maxValue)))
-        }
+        {...(invalid && { 'aria-invalid': true })}
         className={inputClasses}
+        data-size={size}
+        data-error={!!error || undefined}
         {...props}
       />
     );

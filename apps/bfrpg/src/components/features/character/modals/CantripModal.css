@@ -8,12 +8,12 @@
   .cantrip-preview > :not(:last-child) {
     margin-bottom: calc(var(--space) * 3);
   }
-  .cantrip-preview-head {
+  .cantrip-preview__head {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 3);
   }
-  .cantrip-preview-head .icon {
+  .cantrip-preview__head .icon {
     color: var(--blue-400);
   }
 }

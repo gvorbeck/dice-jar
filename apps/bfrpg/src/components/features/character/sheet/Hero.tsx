@@ -1,8 +1,10 @@
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Button, Field } from '@dice-jar/browser';
 import { forwardRef, useState, useRef, useEffect } from 'react';
 import type { HTMLAttributes } from 'react';
 import type { Character } from '@/types';
 import { AvatarChangeModal, SettingsModal } from '@/components/modals';
-import { TextInput, Button } from '@/components/ui/core/primitives';
+
 import { Details } from '@/components/ui/composite';
 import { Icon, Image, Typography } from '@/components/ui/core/display';
 import { cn } from '@dice-jar/cn';
@@ -120,7 +122,7 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
       }
     };
 
-    // Determine TextInput size based on Hero size
+    // Determine Field size based on Hero size
     let textInputSize: HeroSize = 'md';
     if (size === 'sm') {
       textInputSize = 'sm';
@@ -135,24 +137,23 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setIsSettingsModalOpen(true)}
-              className="hero-settings"
+              onPress={() => setIsSettingsModalOpen(true)}
+              className="hero-card__settings"
               aria-label="Open character settings"
               title="Settings"
-              icon="settings"
-              iconSize="md"
+              icon={<Icon name="settings" size="md" />}
             />
           )}
 
           {/* Mobile: Stack vertically, Desktop: Horizontal layout */}
-          <div className="hero-layout">
+          <div className="hero-card__layout">
             {/* Avatar with edit functionality */}
             <div className="avatar-edit">
-              <div className="hero-avatar" aria-hidden="true">
+              <div className="hero-card__avatar" aria-hidden="true">
                 {character.avatar ? (
                   <Image variant="standard" src={character.avatar} alt="" fallback={getAvatarFallback(character.name)} />
                 ) : (
-                  <div className="hero-initials" aria-hidden="true">
+                  <div className="hero-card__initials" aria-hidden="true">
                     {getAvatarFallback(character.name)}
                   </div>
                 )}
@@ -160,50 +161,51 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
 
               {isEditable && (
                 <Button
+                  size="md"
                   variant="ghost"
                   className="avatar-overlay"
-                  onClick={() => setIsAvatarModalOpen(true)}
+                  onPress={() => setIsAvatarModalOpen(true)}
                   aria-label="Change avatar"
-                  icon="edit"
-                  iconSize="lg"
+                  icon={<Icon name="edit" size="lg" />}
                 />
               )}
             </div>
 
             {/* Character Info */}
-            <div className="hero-info">
+            <div className="hero-card__info">
               {isEditingName ? (
-                <div className="hero-rename">
-                  <TextInput
-                    ref={nameInputRef}
+                <div className="hero-card__rename">
+                  <Field
+                    inputRef={nameInputRef}
                     value={nameValue}
                     onChange={handleNameChange}
                     onBlur={handleNameSubmit}
                     onKeyDown={handleNameKeyDown}
-                    maxLength={50}
-                    size={textInputSize}
+                    max={50}
+                    data-size={textInputSize}
                     aria-label="Edit character name"
+                    clearable={CLEAR}
                   />
-                  <div className="hero-rename-hint">
+                  <div className="hero-card__rename-hint">
                     <span>Press Enter to save, Escape to cancel</span>
                   </div>
                 </div>
               ) : (
-                <div className="hero-name-row">
+                <div className="hero-card__name-row">
                   {isEditable ? (
-                    <button onClick={handleNameClick} className="hero-name" data-editable aria-label="Click to edit character name">
+                    <button onClick={handleNameClick} className="hero-card__name" data-editable aria-label="Click to edit character name">
                       <Typography as="h1" variant="h1" color="primary" weight="bold" id="hero-character-name">
                         {character.name}
                       </Typography>
                     </button>
                   ) : (
-                    <Typography as="h1" variant="h1" color="primary" weight="bold" id="hero-character-name" className="hero-name">
+                    <Typography as="h1" variant="h1" color="primary" weight="bold" id="hero-character-name" className="hero-card__name">
                       {character.name}
                     </Typography>
                   )}
 
                   {isEditable && (
-                    <div className="hero-edit-icon">
+                    <div className="hero-card__edit-icon">
                       <Icon name="edit" size="md" aria-hidden={true} />
                     </div>
                   )}
@@ -211,11 +213,11 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
               )}
 
               {/* Character Details */}
-              <div className="hero-details">
-                <div className="hero-details-narrow">
+              <div className="hero-card__details">
+                <div className="hero-card__details-narrow">
                   <Details layout="vertical" items={getCharacterDetails(character)} />
                 </div>
-                <div className="hero-details-wide">
+                <div className="hero-card__details-wide">
                   <Details layout="horizontal" items={getCharacterDetails(character)} />
                 </div>
               </div>

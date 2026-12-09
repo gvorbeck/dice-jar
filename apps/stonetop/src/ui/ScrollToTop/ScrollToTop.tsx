@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { cn } from '@dice-jar/cn';
 import { Icon } from '../Icon/Icon';
 
 interface ScrollToTopProps {
@@ -25,10 +24,15 @@ export const ScrollToTop = ({ sentinelRef }: ScrollToTopProps) => {
     window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   };
 
-  const cx = cn('scroll-to-top-btn field-focus-visible', visible && 'scroll-to-top-visible');
-
   return (
-    <button className={cx} onClick={scrollToTop} aria-label="Scroll to top" aria-hidden={!visible} tabIndex={visible ? 0 : -1}>
+    <button
+      className="scroll-to-top-btn field-focus-visible"
+      data-visible={visible || undefined}
+      onClick={scrollToTop}
+      aria-label="Scroll to top"
+      aria-hidden={!visible}
+      tabIndex={visible ? 0 : -1}
+    >
       <Icon name="chevron-up" size="medium" />
     </button>
   );

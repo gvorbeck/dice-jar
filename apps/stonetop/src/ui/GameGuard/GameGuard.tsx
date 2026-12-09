@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useSlow, useTitle } from '@dice-jar/browser';
-import { Heading, Text, Button, Spinner } from '@/ui';
+import { Heading, Text, Spinner } from '@/ui';
 import type { GameSession } from '@/model';
 
 interface Props {
@@ -55,9 +55,9 @@ export const GameGuard = ({
           Something went wrong
         </Heading>
         <Text color="muted">{error}</Text>
-        <Button as={Link} to={errorBackTo} variant="secondary">
+        <Link to={errorBackTo} className="btn" data-variant="secondary" data-size="md">
           {errorBackLabel}
-        </Button>
+        </Link>
       </main>
     );
   }
@@ -70,9 +70,9 @@ export const GameGuard = ({
           Game not found
         </Heading>
         {notFoundMessage && <Text color="muted">{notFoundMessage}</Text>}
-        <Button as={Link} to="/" variant="secondary">
+        <Link to="/" className="btn" data-variant="secondary" data-size="md">
           Back to Home
-        </Button>
+        </Link>
       </main>
     );
   }

@@ -1,12 +1,12 @@
 import { Group } from 'react-aria-components';
 import type { ToastEntryProps } from '@dice-jar/browser';
-import { cn } from '@dice-jar/cn';
 
 /** Knave's look for a toast; the timing and announcements are @dice-jar/browser's ToastProvider. Hover or focus holds it open. */
 export const ToastEntry = ({ item, onPause, onResume, onAction }: ToastEntryProps) => (
   <Group
     aria-label="Notification"
-    className={cn('toast', item.exiting && 'toast-exiting')}
+    className="toast"
+    data-exiting={item.exiting || undefined}
     onHoverStart={() => onPause(item.id)}
     onHoverEnd={() => onResume(item.id)}
     onFocus={() => onPause(item.id)}

@@ -9,6 +9,7 @@ interface ListProps {
   items: React.ReactNode[];
   keyPrefix?: string;
   className?: string;
+  indent?: boolean | undefined;
 }
 
 // Derive a stable text fingerprint from a ReactNode so list keys survive
@@ -25,17 +26,17 @@ const itemFingerprint = (node: React.ReactNode): string => {
   return '';
 };
 
-export const List = ({ variant, items, keyPrefix, className }: ListProps) => {
+export const List = ({ variant, items, keyPrefix, className, indent }: ListProps) => {
   const Tag = variant === 'numbered' ? 'ol' : 'ul';
-  const cx = cn('list', `list-${variant}`, className);
+  const cx = cn('list', className);
   const prefix = keyPrefix ?? `list-item-${variant}`;
 
   return (
-    <Tag className={cx}>
+    <Tag className={cx} data-variant={variant} data-indent={indent || undefined}>
       {items.map((item, i) => {
         const isStringItem = typeof item === 'string';
         return (
-          <li key={`${prefix}-${itemFingerprint(item)}-${i}`} className="list-item">
+          <li key={`${prefix}-${itemFingerprint(item)}-${i}`} className="list__item">
             {isStringItem ? (
               <Text as="span" font="serif" leading="tight">
                 {item}

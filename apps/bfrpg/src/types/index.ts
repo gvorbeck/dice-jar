@@ -47,9 +47,6 @@ export type {
   ClassSkillData,
 } from './game.ts';
 
-// UI types
-export type { BaseButtonProps } from './ui.ts';
-
 // Encounter types
 export type { EncounterType, CityType, DungeonLevel, WildernessType } from './encounters.ts';
 

@@ -1,5 +1,6 @@
 import { memo, useState, useCallback, useMemo } from 'react';
-import { Tabs, TabList, Tab, TabPanels, TabPanel, SectionWrapper } from '@/components/ui/core/layout';
+import { Tabs, TabList, Tab, TabPanels, TabPanel } from '@dice-jar/browser';
+import { SectionWrapper } from '@/components/ui/core/layout';
 import { SpellsTab } from './SpellsTab';
 import { BestiaryTab } from './BestiaryTab';
 import { SkillsTab } from './SkillsTab';

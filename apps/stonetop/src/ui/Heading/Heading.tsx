@@ -11,11 +11,11 @@ interface HeadingProps {
 }
 
 export const Heading = ({ as: Tag = 'h2', size = 'lg', className, id, children }: HeadingProps) => {
-  const cx = cn('heading-base', `heading-${size}`, className);
+  const cx = cn('heading', className);
   const content = typeof children === 'string' ? parseInlineMarkdown(children) : children;
 
   return (
-    <Tag id={id} className={cx}>
+    <Tag id={id} className={cx} data-size={size}>
       {content}
     </Tag>
   );

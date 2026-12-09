@@ -5,33 +5,33 @@
   .avatar-picker header .card {
     margin-bottom: calc(var(--space) * 6);
   }
-  .avatar-picker .card .icon-heading .icon {
+  .avatar-picker .card .icon__heading .icon {
     color: var(--zinc-400);
   }
-  .avatar-picker header .icon-heading .icon {
+  .avatar-picker header .icon__heading .icon {
     color: var(--amber-400);
   }
-  .avatar-current .icon-heading {
+  .avatar-current .icon__heading {
     color: var(--lime-100);
   }
-  .avatar-picker .avatar-current .icon-heading .icon {
+  .avatar-picker .avatar-current .icon__heading .icon {
     color: var(--lime-400);
   }
-  .avatar-current-row {
+  .avatar-current__row {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 4);
   }
-  .avatar-current-row .img {
+  .avatar-current__row .img {
     border: 3px solid var(--lime-400);
     box-shadow:
       0 10px 15px -3px color-mix(in srgb, var(--black) 10%, transparent),
       0 4px 6px -4px color-mix(in srgb, var(--black) 10%, transparent);
   }
-  .avatar-current-row > div {
+  .avatar-current__row > div {
     flex: 1 1 0%;
   }
-  .avatar-current-name {
+  .avatar-current__name {
     margin-bottom: calc(var(--space) * 3);
     font-weight: 500;
     color: var(--lime-100);

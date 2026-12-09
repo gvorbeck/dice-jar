@@ -1,7 +1,9 @@
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Button, Field } from '@dice-jar/browser';
 import { useCallback, useState } from 'react';
 import { Modal } from '@/components/modals';
 import { CheckboxGroup, FieldError, Label } from 'react-aria-components';
-import { Button, Checkbox, Select, TextInput, TextArea, FormField } from '@/components/ui/core/primitives';
+import { Checkbox, Select } from '@/components/ui/core/primitives';
 import { Typography } from '@/components/ui/core/display';
 import type { Spell } from '@/types';
 import './CustomSpellModal.css';
@@ -114,45 +116,49 @@ export default function CustomSpellModal({ isOpen, onClose, onSpellAdd }: Custom
           </Typography>
 
           {/* Name */}
-          <FormField label="Spell Name" required {...(attemptedSubmit && !formData.name && { error: 'Spell name is required' })}>
-            <TextInput
-              value={formData.name}
-              onChange={(value) => setFormData((prev) => ({ ...prev, name: value }))}
-              placeholder="Enter spell name..."
-              error={attemptedSubmit && !formData.name}
-            />
-          </FormField>
+          <Field
+            label="Spell Name"
+            required
+            {...(attemptedSubmit && !formData.name && { error: 'Spell name is required' })}
+            value={formData.name}
+            onChange={(value) => setFormData((prev) => ({ ...prev, name: value }))}
+            placeholder="Enter spell name..."
+            clearable={CLEAR}
+          />
 
           {/* Range */}
-          <FormField label="Range" required {...(attemptedSubmit && !formData.range && { error: 'Range is required' })}>
-            <TextInput
-              value={formData.range}
-              onChange={(value) => setFormData((prev) => ({ ...prev, range: value }))}
-              placeholder="e.g., Touch, 30', 100'+10'/level, etc."
-              error={attemptedSubmit && !formData.range}
-            />
-          </FormField>
+          <Field
+            label="Range"
+            required
+            {...(attemptedSubmit && !formData.range && { error: 'Range is required' })}
+            value={formData.range}
+            onChange={(value) => setFormData((prev) => ({ ...prev, range: value }))}
+            placeholder="e.g., Touch, 30', 100'+10'/level, etc."
+            clearable={CLEAR}
+          />
 
           {/* Duration */}
-          <FormField label="Duration" required {...(attemptedSubmit && !formData.duration && { error: 'Duration is required' })}>
-            <TextInput
-              value={formData.duration}
-              onChange={(value) => setFormData((prev) => ({ ...prev, duration: value }))}
-              placeholder="e.g., Instant, 1 turn, 1 round/level, etc."
-              error={attemptedSubmit && !formData.duration}
-            />
-          </FormField>
+          <Field
+            label="Duration"
+            required
+            {...(attemptedSubmit && !formData.duration && { error: 'Duration is required' })}
+            value={formData.duration}
+            onChange={(value) => setFormData((prev) => ({ ...prev, duration: value }))}
+            placeholder="e.g., Instant, 1 turn, 1 round/level, etc."
+            clearable={CLEAR}
+          />
 
           {/* Description */}
-          <FormField label="Description" required {...(attemptedSubmit && !formData.description && { error: 'Description is required' })}>
-            <TextArea
-              value={formData.description}
-              onChange={(value) => setFormData((prev) => ({ ...prev, description: value }))}
-              placeholder="Describe the spell's effects and how it works..."
-              rows={5}
-              error={attemptedSubmit && !formData.description}
-            />
-          </FormField>
+          <Field
+            label="Description"
+            required
+            {...(attemptedSubmit && !formData.description && { error: 'Description is required' })}
+            value={formData.description}
+            onChange={(value) => setFormData((prev) => ({ ...prev, description: value }))}
+            placeholder="Describe the spell's effects and how it works..."
+            rows={5}
+            area
+          />
         </div>
 
         {/* Spell Properties */}
@@ -172,34 +178,29 @@ export default function CustomSpellModal({ isOpen, onClose, onSpellAdd }: Custom
 
           {/* Available Classes */}
           <CheckboxGroup
-            className="form-field"
+            className="field"
             isRequired
             isInvalid={attemptedSubmit && formData.availableForClasses.length === 0}
             value={formData.availableForClasses}
             onChange={(classes) => setFormData((prev) => ({ ...prev, availableForClasses: classes as SpellClass[] }))}
           >
-            <Label className="form-field-label">
-              Available for Classes
-              <span className="form-field-required" aria-hidden="true">
-                *
-              </span>
-            </Label>
+            <Label className="field__label">Available for Classes</Label>
             <div className="spell-classes">
               {SPELL_CLASSES.map((spellClass) => (
                 <Checkbox key={spellClass.value} value={spellClass.value} label={spellClass.label} />
               ))}
             </div>
-            <FieldError className="form-field-error">Select at least one class</FieldError>
+            <FieldError className="field__error">Select at least one class</FieldError>
           </CheckboxGroup>
         </div>
       </div>
 
       {/* Modal Actions */}
       <div className="custom-actions">
-        <Button onClick={handleCancel} variant="secondary" size="md">
+        <Button onPress={handleCancel} variant="secondary" size="md">
           Cancel
         </Button>
-        <Button onClick={handleSubmit} variant="primary" size="md" disabled={!isValid}>
+        <Button onPress={handleSubmit} variant="primary" size="md" disabled={!isValid}>
           Create Spell
         </Button>
       </div>

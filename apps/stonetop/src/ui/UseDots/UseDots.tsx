@@ -1,4 +1,3 @@
-import { cn } from '@dice-jar/cn';
 import { Text } from '../Text/Text';
 
 interface UseDotsProps {
@@ -15,12 +14,12 @@ interface UseDotsProps {
 export const UseDots = ({ total, checked, onChange, disabled, label, ariaLabel }: UseDotsProps) => {
   const dots = Array.from({ length: total }, (_, i) => {
     const filled = i < checked;
-    const dotCx = cn('use-dots-use-dot field-focus-visible', filled && 'use-dots-use-dot-filled');
     return (
       <button
         key={`dot-${total}-${i}`}
         type="button"
-        className={dotCx}
+        className="use-dots__dot field-focus-visible"
+        data-filled={filled || undefined}
         aria-label={`Use ${i + 1}`}
         aria-pressed={filled}
         onClick={() => onChange(filled ? i : i + 1)}

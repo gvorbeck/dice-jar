@@ -1,6 +1,7 @@
 import { forwardRef, useCallback } from 'react';
 import type { ReactNode, HTMLAttributes, ThHTMLAttributes, TdHTMLAttributes } from 'react';
 import { cn } from '@dice-jar/cn';
+import { EmptyState } from '@dice-jar/browser';
 import './Table.css';
 import { SkeletonTableRow } from '@/components/ui/core/feedback';
 
@@ -160,14 +161,14 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
 
     if (!loading && data.length === 0) {
       return (
-        <div className="table-empty" role="status" aria-live="polite">
+        <EmptyState className="table__empty" role="status">
           <span>{emptyMessage}</span>
-        </div>
+        </EmptyState>
       );
     }
 
     return (
-      <div className="table-wrap">
+      <div className="table__wrap">
         <table ref={ref} className={cn('table', className)} data-size={size} data-hoverable={hoverable || undefined} {...props}>
           {caption && <caption>{loading ? `${caption} - Loading` : caption}</caption>}
 

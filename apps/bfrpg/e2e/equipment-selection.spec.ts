@@ -26,7 +26,7 @@ test.describe('Equipment Selection Workflow', () => {
     await page.getByLabel('Filter accordion items').fill('Dagger');
     // A dagger costs 2 gp and weighs 1 lb (equipment.json).
     await page
-      .locator('.shop-item')
+      .locator('.shop__item')
       .filter({ has: page.getByText('Dagger', { exact: true }) })
       .getByRole('button', { name: 'Add' })
       .click();
@@ -34,7 +34,7 @@ test.describe('Equipment Selection Workflow', () => {
     await expect(page.getByText('Current: 98 gp')).toBeVisible();
     const inventory = page.locator('.kit-inventory');
     await expect(inventory.getByText('Dagger', { exact: true })).toBeVisible();
-    const stat = (label: string) => inventory.locator('.stat').filter({ hasText: label }).locator('.stat-value');
+    const stat = (label: string) => inventory.locator('.stat').filter({ hasText: label }).locator('.stat__value');
     await expect(stat('Total Weight')).toHaveText('1 lbs');
     await expect(stat('Total Value')).toHaveText('2 gp');
   });

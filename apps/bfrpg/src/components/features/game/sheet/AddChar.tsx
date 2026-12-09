@@ -1,6 +1,7 @@
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Button, Field } from '@dice-jar/browser';
 import { memo, useState, useCallback } from 'react';
-import { TextInput } from '@/components/ui/core/primitives';
-import { Button } from '@/components/ui/core/primitives';
+
 import { SectionWrapper } from '@/components/ui/core/layout';
 import type { GamePlayer } from '@/types';
 import './AddChar.css';
@@ -103,9 +104,9 @@ export const AddChar = memo(({ onAddPlayer, className = '', disabled = false, ex
     <SectionWrapper title="Add Character" className={className} collapsible={true} collapsibleKey="add-character">
       <div className="add-char">
         {/* Horizontal layout for input and button */}
-        <div className="add-char-row">
+        <div className="add-char__row">
           <div>
-            <TextInput
+            <Field
               type="url"
               value={url}
               onChange={setUrl}
@@ -114,18 +115,19 @@ export const AddChar = memo(({ onAddPlayer, className = '', disabled = false, ex
               disabled={disabled}
               error={!!error}
               aria-label="Character URL"
-              {...(error && { 'aria-describedby': 'add-char-error' })}
+              {...(error && { 'aria-describedby': 'add-char__error' })}
+              clearable={CLEAR}
             />
           </div>
 
-          <Button onClick={handleAddCharacter} disabled={disabled || !url.trim()} variant="primary" size="md">
+          <Button onPress={handleAddCharacter} disabled={disabled || !url.trim()} variant="primary" size="md">
             Add Character
           </Button>
         </div>
 
         {/* Error message below the input/button row */}
         {error && (
-          <div id="add-char-error" className="add-char-error" role="alert">
+          <div id="add-char__error" className="add-char__error" role="alert">
             {error}
           </div>
         )}

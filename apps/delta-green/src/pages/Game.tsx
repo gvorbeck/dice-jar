@@ -2,7 +2,19 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { asLoss, pad2, diceLabel, lowHp, testText, wpNote } from '@/rules/outcome';
 import { UNNAMED } from '@/model/names';
-import { downloadJson, rememberId, useFocusAfterRemoval, useRun, useSlow, rollTime } from '@dice-jar/browser';
+import {
+  CopyButton,
+  downloadJson,
+  ErrorNote,
+  Hint,
+  Loading,
+  rememberId,
+  rollTime,
+  useFocusAfterRemoval,
+  useRun,
+  useSlow,
+  SubList,
+} from '@dice-jar/browser';
 import {
   createGame,
   deleteAgent,
@@ -21,7 +33,7 @@ import { Win } from '@/ui/Win';
 import { DiscordPanel } from '@/DiscordPanel';
 import GmScreen from '@/GmScreen';
 import { Notice, Page } from './Page';
-import { Alert, CopyButton, Hint, LineForm, Loading, OutcomeText, SubList, useJsonPicker } from '@/ui/bits';
+import { LineForm, OutcomeText, useJsonPicker } from '@/ui/bits';
 import { agentUrl, gameUrl, MAX_ID } from '@/lib/paths';
 
 // Lazy: ui/index brings in the rules and react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
@@ -190,8 +202,8 @@ export default function Game() {
   if (exists.data === undefined)
     return (
       <Page title={gameId}>
-        <Loading what="game" />
-        <Alert>{slow && 'Still trying to reach the game. Check your connection.'}</Alert>
+        <Loading what="game" lines={[28, 40, 18]} />
+        <ErrorNote>{slow && 'Still trying to reach the game. Check your connection.'}</ErrorNote>
       </Page>
     );
   if (!exists.data) {
@@ -210,7 +222,7 @@ export default function Game() {
           </Link>
         </div>
         {!valid && <Hint>IDs use lowercase letters, numbers and dashes, at least {MIN_GAME_ID} characters.</Hint>}
-        <Alert>{err}</Alert>
+        <ErrorNote>{err}</ErrorNote>
       </Notice>
     );
   }
@@ -229,13 +241,13 @@ export default function Game() {
             <ul className="agents">
               {list.map((a) => (
                 <li key={a.id}>
-                  <div className="info">
+                  <div className="agents__info">
                     <Link to={agentUrl(gameId, a.id)}>{a.label === UNNAMED ? <span className="redact">{UNNAMED}</span> : a.label}</Link>
                     <span className="dim">{[a.codename && a.name, a.profession].filter(Boolean).join(' · ') || 'Not started'}</span>
                     {a.vitals ? (
                       <span>
-                        <span className={lowHp(a.vitals.hp) ? 'warn' : undefined}>HP {a.vitals.hp}</span> ·{' '}
-                        <span className={wpNote(a.vitals.wp) ? 'warn' : undefined}>
+                        <span data-warn={lowHp(a.vitals.hp) || undefined}>HP {a.vitals.hp}</span> ·{' '}
+                        <span data-warn={wpNote(a.vitals.wp) ? true : undefined}>
                           WP {a.vitals.wp}
                           {wpNote(a.vitals.wp) && ` (${wpNote(a.vitals.wp)})`}
                         </span>{' '}
@@ -246,7 +258,7 @@ export default function Game() {
                     )}
                   </div>
                   <button
-                    className="btn danger"
+                    className="btn btn--danger"
                     onClick={() =>
                       run(async () => {
                         await import('@/ui');
@@ -264,7 +276,7 @@ export default function Game() {
           )}
         </SubList>
         <div className="row">
-          <button ref={newAgent} className="btn primary" onClick={() => addAgent(false)} disabled={busy}>
+          <button ref={newAgent} className="btn btn--primary" onClick={() => addAgent(false)} disabled={busy}>
             New agent
           </button>
           {hasSavedAgent() && (
@@ -289,8 +301,8 @@ export default function Game() {
           )}
         </div>
         <p role="status">{notice}</p>
-        <Alert>{err}</Alert>
-        <Alert>{deleteFailed && 'Could not delete the agent. Check your connection and try again.'}</Alert>
+        <ErrorNote>{err}</ErrorNote>
+        <ErrorNote>{deleteFailed && 'Could not delete the agent. Check your connection and try again.'}</ErrorNote>
         {doomed && (
           <Suspense>
             <ConfirmDialog
@@ -392,8 +404,8 @@ export default function Game() {
           saved in the file but not restored.
         </Hint>
         <p role="status">{added}</p>
-        <Alert>{bad}</Alert>
-        <Alert>{box.err}</Alert>
+        <ErrorNote>{bad}</ErrorNote>
+        <ErrorNote>{box.err}</ErrorNote>
       </Win>
     </Page>
   );

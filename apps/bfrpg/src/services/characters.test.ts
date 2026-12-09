@@ -21,7 +21,6 @@ vi.mock('firebase/firestore', () => ({
 import { mockBasicCharacter } from '@/test/mocks/character-data';
 import { getDoc, deleteDoc } from 'firebase/firestore';
 import { saveCharacter, watchCharacter, watchUserCharacters, getCharacterById, deleteCharacter } from './characters';
-import { OLD_BUILD_VERSION } from './characterMigration';
 import { SCHEMA_VERSION } from './documentSchemas';
 
 const legacy = { name: 'Brother Marcus', hp: { points: 5 } };
@@ -63,9 +62,10 @@ describe('saveCharacter', () => {
     expect(saved()).not.toHaveProperty('createdAt');
   });
 
-  it('writes settings.version beside schemaVersion, for tabs on the previous build', async () => {
+  it('writes schemaVersion and no settings.version', async () => {
     await saveCharacter('alice', mockBasicCharacter, 'c1');
-    expect(saved()).toMatchObject({ schemaVersion: SCHEMA_VERSION, settings: { version: OLD_BUILD_VERSION } });
+    expect(saved()).toMatchObject({ schemaVersion: SCHEMA_VERSION });
+    expect(saved()).not.toHaveProperty('settings.version');
   });
 });
 
@@ -78,7 +78,7 @@ describe('watchUserCharacters', () => {
     snapshots.at(-1)?.({ docs });
     return ok.mock.calls[0]![0];
   };
-  const current = { ...mockBasicCharacter, schemaVersion: SCHEMA_VERSION, settings: { version: OLD_BUILD_VERSION } };
+  const current = { ...mockBasicCharacter, schemaVersion: SCHEMA_VERSION };
 
   it('lists each character by name, race, class, level and XP', () => {
     auth.currentUser = { uid: 'alice' };

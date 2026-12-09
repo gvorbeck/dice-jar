@@ -63,19 +63,19 @@
     gap: calc(var(--space) * 2);
     margin-top: calc(var(--space) * 3);
   }
-  .scroll-fields .form-field-label {
+  .scroll-fields .field__label {
     font-size: var(--text-xs);
     line-height: var(--text-xs-lh);
   }
   .scrolls-done .card.scroll-done {
     padding: calc(var(--space) * 3);
   }
-  .scroll-done-row {
+  .scroll-done__row {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
   }
-  .scroll-done-row > div:first-child {
+  .scroll-done__row > div:first-child {
     flex: 1 1 0%;
   }
   .scroll-cost {
@@ -101,14 +101,7 @@
     align-items: center;
     gap: calc(var(--space) * 2);
   }
-  .scroll-empty.card {
-    text-align: center;
-  }
-  .scroll-empty-icon {
-    margin: 0 auto calc(var(--space) * 3);
-  }
-  .scroll-empty-icon .icon {
-    margin-inline: auto;
+  .scroll-empty .empty-state__icon .icon {
     color: var(--zinc-400);
   }
   .scroll-empty .typography {

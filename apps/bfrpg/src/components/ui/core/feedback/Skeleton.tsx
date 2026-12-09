@@ -66,9 +66,9 @@ interface SkeletonStatBlockProps extends HTMLAttributes<HTMLDivElement> {
 
 export const SkeletonStatBlock = forwardRef<HTMLDivElement, SkeletonStatBlockProps>(
   ({ stats = 6, showTitle = true, label = 'Loading character stats...', className, ...props }, ref) => (
-    <div ref={ref} className={cn('skeleton-stats', className)} role="status" aria-label={label} {...props}>
+    <div ref={ref} className={cn('skeleton__stats', className)} role="status" aria-label={label} {...props}>
       {showTitle && <SkeletonText size="lg" width="60%" />}
-      <div className="skeleton-stats-grid">
+      <div className="skeleton__stats-grid">
         {Array.from({ length: stats }).map((_, index) => (
           <SkeletonStat key={index} size="md" />
         ))}
@@ -86,11 +86,11 @@ interface SkeletonListProps extends HTMLAttributes<HTMLDivElement> {
 
 export const SkeletonList = forwardRef<HTMLDivElement, SkeletonListProps>(
   ({ items = 3, showAvatar = false, label = 'Loading list...', className, ...props }, ref) => (
-    <div ref={ref} className={cn('skeleton-list', className)} role="status" aria-label={label} {...props}>
+    <div ref={ref} className={cn('skeleton__list', className)} role="status" aria-label={label} {...props}>
       {Array.from({ length: items }).map((_, index) => (
-        <div key={index} className="skeleton-row">
+        <div key={index} className="skeleton__row">
           {showAvatar && <SkeletonCircle size="md" />}
-          <div className="skeleton-lines">
+          <div className="skeleton__lines">
             <SkeletonText size="md" width="40%" />
             <SkeletonText size="sm" width="60%" />
           </div>

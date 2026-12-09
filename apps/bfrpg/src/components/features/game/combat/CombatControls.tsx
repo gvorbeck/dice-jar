@@ -1,4 +1,5 @@
-import { Button } from '@/components/ui/core/primitives';
+import { Button } from '@dice-jar/browser';
+
 import { Typography, Card } from '@/components/ui/core/display';
 import './Combat.css';
 
@@ -30,17 +31,22 @@ export default function CombatControls({
   return (
     <>
       <Card size="compact" variant="nested" className="combat-bar">
-        <div className="combat-bar-controls">
+        <div className="combat-bar__controls">
           {!isCombatActive ? (
-            <Button onClick={onStartCombat} disabled={currentCombatantsCount === 0 || !allCombatantsHaveInitiative} variant="primary">
+            <Button
+              size="md"
+              onPress={onStartCombat}
+              disabled={currentCombatantsCount === 0 || !allCombatantsHaveInitiative}
+              variant="primary"
+            >
               Start Combat
             </Button>
           ) : (
             <>
-              <Button onClick={onNextTurn} variant="primary" disabled={!allCombatantsHaveInitiative}>
+              <Button size="md" onPress={onNextTurn} variant="primary" disabled={!allCombatantsHaveInitiative}>
                 Next Turn
               </Button>
-              <Button onClick={onEndCombat} variant="secondary">
+              <Button size="md" onPress={onEndCombat} variant="secondary">
                 End Combat
               </Button>
             </>
@@ -48,7 +54,7 @@ export default function CombatControls({
         </div>
 
         {isCombatActive && (
-          <div className="combat-bar-status" role="status" aria-live="polite">
+          <div className="combat-bar__status" role="status" aria-live="polite">
             <Typography variant="body" color="zinc">
               Round {round}
             </Typography>

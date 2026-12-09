@@ -1,9 +1,10 @@
+import { Icon } from '@/components/ui';
 import { useState, useMemo, useCallback, memo, forwardRef } from 'react';
 import { cn } from '@dice-jar/cn';
-import { useLatest, useUndoableRemove } from '@dice-jar/browser';
+import { useLatest, useUndoableRemove, Button, EmptyState } from '@dice-jar/browser';
 import { useModal } from '@/hooks';
 import { Card, Typography } from '@/components/ui/core/display';
-import { Button } from '@/components/ui/core/primitives';
+
 import { TextHeader } from '@/components/ui/composite';
 import { MarkdownText } from '@/components/ui/composite';
 import { SectionHeader } from '@/components/ui/composite';
@@ -117,14 +118,14 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
             </TextHeader>
 
             {description && (
-              <div className="cantrips-about">
+              <div className="cantrips__about">
                 <MarkdownText content={description} variant="caption" />
               </div>
             )}
           </>
         )}
 
-        <div className="cantrips-body">
+        <div className="cantrips__body">
           <SectionHeader
             title={
               <>
@@ -141,10 +142,9 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
                 <Button
                   size="sm"
                   variant="secondary"
-                  onClick={openModal}
+                  onPress={openModal}
                   aria-label={`Add or change ${spellTypeInfo.type}`}
-                  icon="plus"
-                  iconSize="sm"
+                  icon={<Icon name="plus" size="sm" />}
                 >
                   {knownCantrips.length > 0 ? 'Change Selection' : `Add ${spellTypeInfo.capitalizedSingular}`}
                 </Button>
@@ -152,8 +152,10 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
             }
           />
 
-          <Card variant="standard" size="compact" className="cantrips-empty">
-            <Typography variant="body">{emptyMessage}</Typography>
+          <Card variant="standard" size="compact" className="cantrips__empty">
+            <EmptyState>
+              <Typography variant="body">{emptyMessage}</Typography>
+            </EmptyState>
           </Card>
 
           <CantripModal
@@ -182,14 +184,14 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
           </TextHeader>
 
           {description && (
-            <div className="cantrips-about">
+            <div className="cantrips__about">
               <MarkdownText content={description} variant="caption" />
             </div>
           )}
         </>
       )}
 
-      <div className="cantrips-body">
+      <div className="cantrips__body">
         <SectionHeader
           title={
             <>
@@ -206,10 +208,9 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={openModal}
+                onPress={openModal}
                 aria-label={`Add or change ${spellTypeInfo.type}`}
-                icon="plus"
-                iconSize="sm"
+                icon={<Icon name="plus" size="sm" />}
               >
                 {knownCantrips.length > 0 ? 'Change Selection' : `Add ${spellTypeInfo.capitalizedSingular}`}
               </Button>
@@ -217,7 +218,7 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
           }
         />
 
-        <div className="cantrips-list" role="list" aria-label={`Known ${spellTypeInfo.type}`}>
+        <div className="cantrips__list" role="list" aria-label={`Known ${spellTypeInfo.type}`}>
           {knownCantrips.map((cantrip, cantripIndex) => (
             <div key={`known-${cantrip.name}-${cantripIndex}`} role="listitem">
               <CantripCard cantrip={cantrip} spellTypeInfo={spellTypeInfo} onRemove={handleRemoveCantrip} showRemove={true} />

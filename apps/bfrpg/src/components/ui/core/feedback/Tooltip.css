@@ -10,12 +10,12 @@
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-sm);
   }
-  .tooltip-arrow svg {
+  .tooltip__arrow svg {
     display: block;
     fill: var(--zinc-700);
     stroke: var(--line);
   }
-  .tooltip[data-placement='bottom'] .tooltip-arrow svg {
+  .tooltip[data-placement='bottom'] .tooltip__arrow svg {
     transform: rotate(180deg);
   }
 }

@@ -1,5 +1,7 @@
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { EmptyState, Field } from '@dice-jar/browser';
 import React, { useState, useId, useMemo, useCallback } from 'react';
-import { TextInput } from '@/components/ui/core/primitives';
+
 import { Card, Typography } from '@/components/ui/core/display';
 import { useDebounce } from '@/hooks';
 import { cn } from '@dice-jar/cn';
@@ -43,19 +45,19 @@ const AccordionSection: React.FC<AccordionSectionProps> = ({
   const contentId = `${sectionId}-content`;
 
   return (
-    <div className="accordion-section">
-      <button type="button" aria-expanded={isExpanded} aria-controls={contentId} onClick={onToggle} className="accordion-head">
-        <span className="accordion-title">
+    <div className="accordion__section">
+      <button type="button" aria-expanded={isExpanded} aria-controls={contentId} onClick={onToggle} className="accordion__head">
+        <span className="accordion__title">
           <span>{title.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())}</span>
-          {showCount && <span className="accordion-count">({itemCount})</span>}
+          {showCount && <span className="accordion__count">({itemCount})</span>}
         </span>
-        <span aria-hidden="true" className="accordion-arrow">
+        <span aria-hidden="true" className="accordion__arrow">
           ▶
         </span>
       </button>
 
       {isExpanded && (
-        <div id={contentId} className="accordion-body" role="region" aria-labelledby={sectionId}>
+        <div id={contentId} className="accordion__body" role="region" aria-labelledby={sectionId}>
           {children}
         </div>
       )}
@@ -154,15 +156,15 @@ function Accordion<T extends AccordionItem>({
       {/* Search/Filter Bar */}
       {showSearch && (
         <Card variant="standard">
-          <TextInput
+          <Field
             value={searchTerm}
-            onChange={handleSearchChange}
-            onClear={handleSearchClear}
+            onChange={(v) => (v === '' ? handleSearchClear() : handleSearchChange(v))}
             placeholder={searchPlaceholder}
             aria-label="Filter accordion items"
             aria-describedby={`${accordionId}-description`}
+            clearable={CLEAR}
           />
-          <div id={`${accordionId}-description`} aria-live="polite" className="accordion-note">
+          <div id={`${accordionId}-description`} aria-live="polite" className="accordion__note">
             {debouncedSearchTerm ? `Showing ${totalFilteredCount} items matching "${debouncedSearchTerm}"` : `${items.length} total items`}
           </div>
         </Card>
@@ -171,11 +173,11 @@ function Accordion<T extends AccordionItem>({
       {/* Accordion Sections */}
       <div role="region" aria-label="Accordion content">
         {Object.keys(groupedItems).length === 0 ? (
-          <div className="accordion-empty">
+          <EmptyState className="accordion__empty">
             <Typography variant="body" color="muted">
               {debouncedSearchTerm ? 'No items match your search.' : 'No items available.'}
             </Typography>
-          </div>
+          </EmptyState>
         ) : (
           Object.entries(groupedItems).map(([category, categoryItems]) => (
             <AccordionSection
@@ -189,7 +191,7 @@ function Accordion<T extends AccordionItem>({
             >
               <div role="list">
                 {categoryItems.map((item, index) => (
-                  <div key={`${category}-${index}`} role="listitem" className="accordion-item">
+                  <div key={`${category}-${index}`} role="listitem" className="accordion__item">
                     {renderItem(item, index)}
                   </div>
                 ))}

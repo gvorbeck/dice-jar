@@ -1,6 +1,6 @@
 import { useState, useCallback, useId, useMemo } from 'react';
-import { Button, Dropdown, Heading, Modal, Text } from '@/ui';
-import { useToast } from '@dice-jar/browser';
+import { Dropdown, Heading, Text } from '@/ui';
+import { useToast, Modal, Button } from '@dice-jar/browser';
 import { PLAYBOOKS, getPlaybook } from '@/lib/constants';
 import { generateId } from '@/lib/id';
 import type { Character, PlaybookType } from '@/model';
@@ -65,10 +65,10 @@ export const AddCharacterModal = ({ open, onClose, existingPlaybooks, onAdd }: A
         </Text>
       )}
       <div className="flex gap-3 end">
-        <Button type="button" variant="secondary" onClick={handleClose} size="md" disabled={adding}>
+        <Button type="button" variant="secondary" onPress={handleClose} size="md" disabled={adding}>
           Cancel
         </Button>
-        <Button type="button" onClick={handleAdd} size="md" disabled={!playbook || adding}>
+        <Button variant="primary" type="button" onPress={handleAdd} size="md" disabled={!playbook || adding}>
           {adding ? 'Adding…' : 'Add Character'}
         </Button>
       </div>

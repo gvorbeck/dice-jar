@@ -1,0 +1,204 @@
+import { useRef, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import {
+  Button as AriaButton,
+  FieldError,
+  Input,
+  Label,
+  NumberField as AriaNumberField,
+  Text,
+  TextArea,
+  TextField as AriaTextField,
+} from 'react-aria-components';
+
+type Common = {
+  /** The visible label. Leave it out for a field that has an `aria-label`. */
+  label?: string | undefined;
+  /** Muted help under the control, read out with it. */
+  hint?: ReactNode | undefined;
+  /** Error text under the control. A field with an error is `data-invalid` and `aria-invalid`; `true` marks it with no text. */
+  error?: ReactNode | undefined;
+  /** A control beside the input, such as a roll button. */
+  slot?: ReactNode | undefined;
+  className?: string | undefined;
+  disabled?: boolean | undefined;
+  required?: boolean | undefined;
+  name?: string | undefined;
+  placeholder?: string | undefined;
+};
+
+// `wrap` keeps the control wrapper in place while a clear button comes and goes, or the input would remount and lose focus.
+const parts = (
+  { label, hint, error, slot, wrap }: Pick<Common, 'label' | 'hint' | 'error' | 'slot'> & { wrap?: boolean },
+  control: ReactNode,
+) => (
+  <>
+    {label && <Label className="field__label">{label}</Label>}
+    {slot || wrap ? (
+      <div className="field__control">
+        {control}
+        {slot}
+      </div>
+    ) : (
+      control
+    )}
+    {hint && (
+      <Text slot="description" className="field__hint">
+        {hint}
+      </Text>
+    )}
+    {error && error !== true && <FieldError className="field__error">{error}</FieldError>}
+  </>
+);
+
+type InputAttrs = Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  keyof Common | 'value' | 'onChange' | 'children' | 'style' | 'maxLength' | 'size' | 'id' | 'aria-describedby' | 'aria-label' | 'ref'
+>;
+
+type Own = {
+  /** Longest text the control takes. */
+  max?: number | undefined;
+  area?: boolean | undefined;
+  rows?: number | undefined;
+  id?: string | undefined;
+  'aria-describedby'?: string | undefined;
+  'aria-label'?: string | undefined;
+  /** For a one-line input; a text area takes none. */
+  inputRef?: Ref<HTMLInputElement> | undefined;
+  /** A button, with this as its content, that clears the text; Escape clears it too. The input is `data-clearable` while the button shows. */
+  clearable?: ReactNode | undefined;
+};
+
+type Text = { value: string; onChange: (v: string) => void; children?: undefined };
+/** The label, hint and error around a control of your own, which React Aria's `Input` wires up. */
+type Around = { children: ReactNode; value?: undefined; onChange?: undefined; clearable?: undefined };
+
+/**
+ * A labelled one-line input, or a text area with `area`. React Aria wires the label, hint and error to the control.
+ * Other props (`placeholder`, `inputMode`, `onBlur`, `autoComplete`, ...) go to the input.
+ * With `children` and no `value`, it is only the label, hint and error around a React Aria `Input` you bring.
+ */
+// `input` is cast where it is spread: callers may pass `undefined` for an optional prop, which React Aria's input types refuse under exactOptionalPropertyTypes.
+export function Field({
+  label,
+  hint,
+  error,
+  slot,
+  className,
+  value,
+  onChange,
+  children,
+  max,
+  area,
+  rows,
+  inputRef,
+  clearable,
+  id,
+  'aria-describedby': describedBy,
+  'aria-label': ariaLabel,
+  disabled,
+  required,
+  name,
+  ...input
+}: Common & InputAttrs & Own & (Text | Around)) {
+  const own = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const clear = () => {
+    onChange?.('');
+    own.current?.focus();
+  };
+  const showClear = clearable !== undefined && !!value && !disabled;
+  const props = {
+    ...(input as object),
+    ...(showClear && { 'data-clearable': true }),
+    ...(showClear && {
+      onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+        (input.onKeyDown as ((e: React.KeyboardEvent<HTMLInputElement>) => void) | undefined)?.(e);
+        if (e.key === 'Escape' && !e.defaultPrevented) {
+          e.preventDefault();
+          clear();
+        }
+      },
+    }),
+    ref: (el: (HTMLInputElement & HTMLTextAreaElement) | null) => {
+      own.current = el;
+      if (typeof inputRef === 'function') inputRef(el);
+      else if (inputRef) inputRef.current = el;
+    },
+  };
+  const control =
+    children !== undefined ? (
+      children
+    ) : area ? (
+      <TextArea {...(rows !== undefined && { rows })} {...(props as object)} />
+    ) : (
+      <Input {...(props as object)} />
+    );
+  return (
+    <AriaTextField
+      className={className ? `field ${className}` : 'field'}
+      {...(value !== undefined && { value })}
+      {...(onChange !== undefined && { onChange })}
+      {...(max !== undefined && { maxLength: max })}
+      {...(id !== undefined && { id })}
+      {...(describedBy !== undefined && { 'aria-describedby': describedBy })}
+      {...(ariaLabel !== undefined && { 'aria-label': ariaLabel })}
+      {...(name !== undefined && { name })}
+      isInvalid={!!error}
+      isDisabled={disabled ?? false}
+      isRequired={required ?? false}
+      validationBehavior="aria"
+    >
+      {parts(
+        {
+          label,
+          hint,
+          error,
+          wrap: clearable !== undefined,
+          slot: showClear ? (
+            <>
+              {slot}
+              <AriaButton className="field__clear" aria-label="Clear input" onPress={clear}>
+                {clearable}
+              </AriaButton>
+            </>
+          ) : (
+            slot
+          ),
+        },
+        control,
+      )}
+    </AriaTextField>
+  );
+}
+
+/** A labelled number box. A value outside `min` and `max` is clamped when the box loses focus. */
+export const NumField = ({
+  label,
+  hint,
+  error,
+  slot,
+  className,
+  value,
+  onChange,
+  min = 0,
+  max,
+  placeholder,
+  disabled,
+  required,
+  name,
+}: Common & { value: number; onChange: (v: number) => void; min?: number; max: number }) => (
+  <AriaNumberField
+    className={className ? `field ${className}` : 'field'}
+    value={value}
+    minValue={min}
+    maxValue={max}
+    onChange={(v) => Number.isFinite(v) && onChange(v)}
+    isInvalid={!!error}
+    isDisabled={disabled ?? false}
+    isRequired={required ?? false}
+    validationBehavior="aria"
+    {...(name !== undefined && { name })}
+  >
+    {parts({ label, hint, error, slot }, <Input {...(placeholder !== undefined && { placeholder })} />)}
+  </AriaNumberField>
+);

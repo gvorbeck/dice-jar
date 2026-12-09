@@ -1,6 +1,6 @@
 import { useId, useState, useCallback } from 'react';
-import { Button, Heading, Modal, Text } from '@/ui';
-import { useToast } from '@dice-jar/browser';
+import { Heading, Text } from '@/ui';
+import { useToast, Modal, Button } from '@dice-jar/browser';
 import { getInsertTab, type InsertOption } from '@/lib/insertTabs';
 
 interface RemoveInsertModalProps {
@@ -47,10 +47,10 @@ export const RemoveInsertModal = ({ open, insert, onClose, onConfirm }: RemoveIn
         >{`This will remove the **${label}** tab from this character sheet.${warning ? ` ${warning}` : ''}`}</Text>
       )}
       <div className="flex gap-3 end">
-        <Button variant="secondary" onClick={onClose} disabled={removing}>
+        <Button size="md" variant="secondary" onPress={onClose} disabled={removing}>
           Cancel
         </Button>
-        <Button variant="primary" onClick={handleConfirm} disabled={removing}>
+        <Button size="md" variant="primary" onPress={handleConfirm} disabled={removing}>
           {removing ? 'Removing…' : 'Remove'}
         </Button>
       </div>

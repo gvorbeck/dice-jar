@@ -1,13 +1,12 @@
 import { useState, useCallback, useId } from 'react';
-import { cn } from '@dice-jar/cn';
 import { useNavigate } from 'react-router-dom';
-import { useTitle } from '@dice-jar/browser';
+import { useTitle, Button, Field } from '@dice-jar/browser';
 import { SITE_TITLE } from '@/lib/siteTitle';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
 import { createGame, createGameWithId } from '@/lib/game';
 import { useGameIdCheck } from '@/lib/useGameIdCheck';
 import { useJoinIdCheck } from '@/lib/useJoinIdCheck';
-import { Button, Heading, Icon, Input, RuleDivider, Stack, Text } from '@/ui';
+import { Heading, Icon, RuleDivider, Stack, Text } from '@/ui';
 
 const STATUS_MESSAGES = {
   idle: '',
@@ -64,8 +63,8 @@ export const Home = () => {
     [navigate, slug],
   );
 
-  const handleCustomIdChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setCustomIdRaw(e.target.value);
+  const handleCustomIdChange = useCallback((value: string) => {
+    setCustomIdRaw(value);
     setCreateError('');
   }, []);
 
@@ -79,28 +78,14 @@ export const Home = () => {
     [joinId, joinStatus, navigate],
   );
 
-  const handleJoinIdChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setJoinId(e.target.value);
+  const handleJoinIdChange = useCallback((value: string) => {
+    setJoinId(value);
   }, []);
 
   const isCreateDisabled = creating || status === 'taken' || status === 'invalid' || status === 'checking';
   const showSlugPreview = status === 'available' || status === 'checking';
 
-  const hintCx = cn(
-    'home-id-hint',
-    status === 'available' && 'home-id-hint-available',
-    (status === 'taken' || status === 'invalid') && 'home-id-hint-taken',
-    status === 'checking' && 'home-id-hint-checking',
-  );
-
   const isJoinDisabled = joinStatus !== 'found';
-
-  const joinHintCx = cn(
-    'home-id-hint',
-    joinStatus === 'found' && 'home-id-hint-available',
-    (joinStatus === 'notfound' || joinStatus === 'error') && 'home-id-hint-taken',
-    joinStatus === 'checking' && 'home-id-hint-checking',
-  );
 
   useTitle(SITE_TITLE);
 
@@ -108,9 +93,9 @@ export const Home = () => {
     <PageLayout simple>
       <div className="home-page">
         <div className="home-hero">
-          <div className="home-logo-wrap">
+          <div className="home-logo__wrap">
             <Icon logoIcon="stonetop" className="home-logo" />
-            <div className="home-hero-text">
+            <div className="home-hero__text">
               <Text className="home-eyebrow">Party Tracker</Text>
               <Heading as="h1" size="xl" className="home-wordmark">
                 Hearthfire
@@ -126,12 +111,12 @@ export const Home = () => {
             <Heading as="h2" size="label">
               New Game
             </Heading>
-            <form onSubmit={handleCreate} className="home-card-body">
+            <form onSubmit={handleCreate} className="home-card__body">
               <Text color="muted" size="xs">
                 Start a new session. Leave the name blank for a generated ID, or choose one your group will remember.
               </Text>
               <Stack gap={2}>
-                <Input
+                <Field
                   id="custom-game-id"
                   label="Custom game name (optional)"
                   placeholder="e.g. tuesdays-at-the-hearth"
@@ -146,14 +131,19 @@ export const Home = () => {
                   {status !== 'idle' && (
                     <>
                       {showSlugPreview && <Text as="span" className="home-id-slug-preview">{`hearthfire.camp/game/**${slug}**`}</Text>}
-                      <Text as="span" size="xs" className={hintCx}>
+                      <Text
+                        as="span"
+                        size="xs"
+                        className="home-id-hint"
+                        data-status={status === 'available' || status === 'checking' ? status : 'taken'}
+                      >
                         {STATUS_MESSAGES[status]}
                       </Text>
                     </>
                   )}
                 </div>
               </Stack>
-              <Button type="submit" disabled={isCreateDisabled} size="lg" fullWidth>
+              <Button variant="primary" type="submit" disabled={isCreateDisabled} size="lg" fullWidth>
                 {creating ? 'Creating…' : 'Create Game'}
               </Button>
               {createError && (
@@ -168,9 +158,9 @@ export const Home = () => {
             <Heading as="h2" size="label">
               Join Game
             </Heading>
-            <form onSubmit={handleJoin} className="home-card-body">
+            <form onSubmit={handleJoin} className="home-card__body">
               <Stack gap={2}>
-                <Input
+                <Field
                   id="join-id"
                   label="Game ID"
                   placeholder="Paste your ID"
@@ -183,7 +173,12 @@ export const Home = () => {
                 />
                 <div id={joinHintId} aria-live="polite" aria-atomic="true">
                   {joinStatus !== 'idle' && (
-                    <Text as="span" size="xs" className={joinHintCx}>
+                    <Text
+                      as="span"
+                      size="xs"
+                      className="home-id-hint"
+                      data-status={joinStatus === 'found' ? 'available' : joinStatus === 'checking' ? 'checking' : 'taken'}
+                    >
                       {JOIN_STATUS_MESSAGES[joinStatus]}
                     </Text>
                   )}

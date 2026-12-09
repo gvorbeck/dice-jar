@@ -1,29 +1,22 @@
 import {
-  Button,
   Checkbox,
   ComboBox,
   ComboBoxStateContext,
-  Dialog,
   Heading,
   Input,
   Label,
   ListBox,
   ListBoxItem,
-  Modal,
-  ModalOverlay,
-  NumberField,
   Popover,
   Radio,
   RadioGroup,
-  TextArea,
-  TextField,
 } from 'react-aria-components';
 import { useContext, useId, type ReactNode } from 'react';
 export { Win } from './Win';
-import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
+import { type Character } from '@/model/character';
 import { SKILL_FAMILIES, TYPED_SKILLS, TYPE_SUGGESTIONS, familyOf, makeKey, typeOf } from '@/rules/data/skills';
 import { clamp, filterSkills, skillsOf } from '@/rules';
-import { cn } from '@dice-jar/cn';
+import { Modal, Button } from '@dice-jar/browser';
 
 export type Up = (fn: (draft: Character) => void) => void;
 export interface StepProps {
@@ -40,69 +33,10 @@ const Dice = () => (
   </svg>
 );
 
-/** `max` matches the character schema: a line or a text area, unless given. */
-export const Text = ({
-  label,
-  value,
-  onChange,
-  area,
-  onRoll,
-  max = area ? MAX_PROSE : MAX_LINE,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  area?: boolean | undefined;
-  onRoll?: (() => void) | undefined;
-  max?: number;
-}) => (
-  <TextField className="field" value={value} onChange={onChange} maxLength={max}>
-    <Label>{label}</Label>
-    <div className="with-roll">
-      {area ? <TextArea /> : <Input />}
-      {onRoll && (
-        <Button className="btn roll" aria-label={`Randomize ${label}`} onPress={onRoll}>
-          <Dice />
-        </Button>
-      )}
-    </div>
-  </TextField>
-);
-
-export const Num = ({
-  label,
-  value,
-  onChange,
-  min = 3,
-  max = 18,
-}: {
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-  min?: number;
-  max?: number;
-}) => (
-  <NumberField className="field" value={value} minValue={min} maxValue={max} onChange={(v) => Number.isFinite(v) && onChange(v)}>
-    <Label>{label}</Label>
-    <Input />
-  </NumberField>
-);
-
-export const Btn = ({
-  children,
-  onPress,
-  disabled = false,
-  className,
-  label,
-}: {
-  children: ReactNode;
-  onPress: () => void;
-  disabled?: boolean;
-  className?: string;
-  label?: string;
-}) => (
-  <Button className={cn('btn', className)} onPress={onPress} isDisabled={disabled} {...(label && { 'aria-label': label })}>
-    {children}
+/** The button that rolls a field's value, to go in the `slot` of a `Field`. */
+export const RollButton = ({ label, onRoll }: { label: string; onRoll: () => void }) => (
+  <Button className="btn--roll" aria-label={`Randomize ${label}`} onPress={onRoll}>
+    <Dice />
   </Button>
 );
 
@@ -131,7 +65,8 @@ export function Counter({
   return (
     // describedby: the note is announced with the group, since CSS may show it before the controls it follows in the DOM
     <div
-      className={note ? 'row counter noted' : 'row counter'}
+      className="row counter"
+      data-noted={note ? true : undefined}
       role="group"
       aria-label={label}
       aria-describedby={note ? noteId : undefined}
@@ -145,18 +80,18 @@ export function Counter({
           label
         )}
       </strong>
-      <Btn label={`Decrease ${label}`} onPress={() => set(value - step)}>
+      <Button aria-label={`Decrease ${label}`} onPress={() => set(value - step)}>
         −
-      </Btn>
-      <output className={warn ? 'warn' : undefined}>
+      </Button>
+      <output data-warn={warn || undefined}>
         {value}
         {max !== undefined && ` / ${max}`}
       </output>
-      <Btn label={`Increase ${label}`} onPress={() => set(value + step)}>
+      <Button aria-label={`Increase ${label}`} onPress={() => set(value + step)}>
         +
-      </Btn>
+      </Button>
       {note && (
-        <span className="dim note" id={noteId}>
+        <span className="dim counter__note" id={noteId}>
           {note}
         </span>
       )}
@@ -180,33 +115,22 @@ export const ConfirmDialog = ({
   onConfirm: () => void;
   onClose: () => void;
 }) => (
-  <ModalOverlay
-    isOpen={open}
-    onOpenChange={(o) => {
-      if (!o) onClose();
-    }}
-    isDismissable
-    className="overlay"
-  >
-    <Modal className="modal">
-      <Dialog role="alertdialog" className="dialog">
-        <Heading slot="title">{title}</Heading>
-        <p>{children}</p>
-        <div className="row">
-          <Btn
-            className="primary"
-            onPress={() => {
-              onClose();
-              onConfirm();
-            }}
-          >
-            {confirm}
-          </Btn>
-          <Btn onPress={onClose}>Cancel</Btn>
-        </div>
-      </Dialog>
-    </Modal>
-  </ModalOverlay>
+  <Modal open={open} onClose={onClose} role="alertdialog">
+    <Heading slot="title">{title}</Heading>
+    <p>{children}</p>
+    <div className="row">
+      <Button
+        className="btn--primary"
+        onPress={() => {
+          onClose();
+          onConfirm();
+        }}
+      >
+        {confirm}
+      </Button>
+      <Button onPress={onClose}>Cancel</Button>
+    </div>
+  </Modal>
 );
 
 /** A native select, labelled for screen readers; `visible` also shows the label beside it (clicking it focuses the select). */
@@ -250,8 +174,8 @@ export function Select({
 }
 
 export const Choice = ({ value, children, disabled = false }: { value: string; children: ReactNode; disabled?: boolean }) => (
-  <Radio className="choice radio" value={value} isDisabled={disabled}>
-    <span className="mark" />
+  <Radio className="choice choice--radio" value={value} isDisabled={disabled}>
+    <span className="choice__mark" />
     {children}
   </Radio>
 );
@@ -270,7 +194,7 @@ export const Pick = ({
   disabled?: boolean;
 }) => (
   <Checkbox className="choice" id={id} isSelected={selected} onChange={onChange} isDisabled={disabled}>
-    <span className="mark" />
+    <span className="choice__mark" />
     {children}
   </Checkbox>
 );
@@ -308,7 +232,8 @@ export const TypeInput = ({
       onInputChange={onChange}
       defaultItems={items}
       {...(complete && { defaultFilter: () => true })}
-      className={inline ? 'combo inline' : 'combo'}
+      className="combo"
+      data-inline={inline || undefined}
     >
       <ClickInput />
       <Popover className="popover">
@@ -327,7 +252,7 @@ export function SkillPicker({ label, value, onChange }: { label: string; value: 
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <div className="row nowrap">
+      <div className="row row--nowrap">
         <select id={id} value={family} onChange={(e) => onChange(e.target.value)}>
           <option value="">— select —</option>
           {SKILL_FAMILIES.filter((f) => f !== 'Unnatural').map((f) => (
@@ -391,7 +316,7 @@ export function SkillTable({
       <tbody>
         {rows.map((s) => (
           <tr key={s.key}>
-            <td className={s.professional !== null ? '' : 'dim'}>
+            <td data-dim={s.professional === null || undefined}>
               <span className="skillname">
                 {onRoll ? (
                   <button className="rollable" onClick={() => onRoll(s.key, s.total)}>
@@ -401,13 +326,13 @@ export function SkillTable({
                   <span>{s.key}</span>
                 )}
                 {s.professional !== null && (
-                  <span className="mark" title="Professional skill">
+                  <span className="skillname__mark" title="Professional skill">
                     <span aria-hidden>▪</span>
                     <span className="sr-only">professional skill</span>
                   </span>
                 )}
                 {s.adjust !== 0 && (
-                  <span className="mark" title="Handler adjustment">
+                  <span className="skillname__mark" title="Handler adjustment">
                     <span aria-hidden>±</span>
                     <span className="sr-only">adjusted by the Handler</span>
                   </span>
@@ -415,7 +340,7 @@ export function SkillTable({
                 {checked.includes(s.key) &&
                   (onUncheck ? (
                     <button
-                      className="mark noprint"
+                      className="skillname__mark noprint"
                       title="Failed this session: tap to uncheck"
                       aria-label="Failed this session, will advance. Uncheck"
                       onClick={() => onUncheck(s.key)}
@@ -423,7 +348,7 @@ export function SkillTable({
                       <span aria-hidden>✓</span>
                     </button>
                   ) : (
-                    <span className="mark" title="Failed this session">
+                    <span className="skillname__mark" title="Failed this session">
                       <span aria-hidden>✓</span>
                       <span className="sr-only">failed this session, will advance</span>
                     </span>

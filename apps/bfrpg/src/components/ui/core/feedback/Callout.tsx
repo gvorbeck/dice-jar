@@ -30,15 +30,15 @@ const Callout = forwardRef<HTMLDivElement, CalloutProps>(
 
     return (
       <div ref={ref} className={cn('callout', className)} data-variant={variant} data-size={size} role="note" {...props}>
-        <div className="callout-head">
-          <div className="callout-icon">{displayIcon}</div>
+        <div className="callout__head">
+          <div className="callout__icon">{displayIcon}</div>
           {title && (
             <Typography variant="h6" as="p" weight="semibold">
               {title}
             </Typography>
           )}
         </div>
-        <div className="callout-body" data-indent="">
+        <div className="callout__body" data-indent="">
           {children}
         </div>
       </div>

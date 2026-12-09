@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import { useId, useEffect, useRef } from 'react';
 import { Card, Typography, Badge } from '@/components/ui/core/display';
-import { Button, Select } from '@/components/ui/core/primitives';
+import { Select } from '@/components/ui/core/primitives';
 import { Modal } from '@/components/modals';
 import { Icon } from '@/components/ui';
 import type { Cantrip } from '@/types';
@@ -69,7 +70,7 @@ export default function CantripModal({
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title={modalTitle} size="md">
-      <div className="cantrip-pick" role="dialog" aria-labelledby="cantrip-modal-title">
+      <div className="cantrip-pick">
         <Typography variant="body" id={descriptionId}>
           {instructionText}
         </Typography>
@@ -87,7 +88,7 @@ export default function CantripModal({
         {selectedCantrip && (
           <Card variant="info" role="region" aria-labelledby="selected-cantrip-preview">
             <div className="cantrip-preview">
-              <div className="cantrip-preview-head">
+              <div className="cantrip-preview__head">
                 <Icon name="lightning" size="lg" aria-hidden={true} />
                 <Typography variant="infoHeading" id="selected-cantrip-preview">
                   {selectedCantrip.name}
@@ -110,13 +111,14 @@ export default function CantripModal({
           </Card>
         )}
 
-        <div className="modal-buttons" role="group" aria-label="Modal actions">
-          <Button variant="ghost" onClick={handleClose}>
+        <div className="modal__buttons" role="group" aria-label="Modal actions">
+          <Button size="md" variant="ghost" onPress={handleClose}>
             Cancel
           </Button>
           <Button
+            size="md"
             variant="primary"
-            onClick={handleAdd}
+            onPress={handleAdd}
             disabled={!selectedCantripName}
             aria-describedby={selectedCantripName ? undefined : 'add-button-help'}
           >

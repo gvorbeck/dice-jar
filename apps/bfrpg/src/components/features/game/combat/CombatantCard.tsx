@@ -1,4 +1,6 @@
-import { Button } from '@/components/ui/core/primitives';
+import { Button } from '@dice-jar/browser';
+import { Icon } from '@/components/ui';
+
 import { Typography, Card, Badge, Image } from '@/components/ui/core/display';
 import type { CombatantWithInitiative } from '@/types';
 import './Combat.css';
@@ -21,13 +23,13 @@ export default function CombatantCard({ combatant, index, variant, onAction, isA
       role="listitem"
       aria-label={`${combatant.name}, ${combatant.isPlayer ? 'Player' : 'Monster'}, AC ${combatant.ac}`}
     >
-      <div className="combatant-row">
-        <div className="combatant-who">
+      <div className="combatant__row">
+        <div className="combatant__who">
           {combatant.avatar && typeof combatant.avatar === 'string' && (
             <Image variant="avatar" size="xs" src={combatant.avatar} alt={`${combatant.name} avatar`} />
           )}
           <div>
-            <div className="combatant-name">
+            <div className="combatant__name">
               <Typography variant="body" color="zinc">
                 {combatant.name}
               </Typography>
@@ -44,15 +46,14 @@ export default function CombatantCard({ combatant, index, variant, onAction, isA
         </div>
         {variant === 'combat' ? (
           <Button
-            onClick={() => onAction?.('remove', index)}
+            onPress={() => onAction?.('remove', index)}
             variant="destructive"
             size="sm"
-            icon="trash"
-            iconSize="sm"
+            icon={<Icon name="trash" size="sm" />}
             aria-label={`Remove ${combatant.name} from combat`}
           />
         ) : (
-          <Button onClick={() => onAction?.('add', index)} variant="primary" size="sm" aria-label={`Add ${combatant.name} to combat`}>
+          <Button onPress={() => onAction?.('add', index)} variant="primary" size="sm" aria-label={`Add ${combatant.name} to combat`}>
             Add to Combat
           </Button>
         )}

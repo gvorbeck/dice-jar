@@ -29,7 +29,6 @@
     margin-bottom: calc(var(--space) * 6);
   }
   .spell-empty .typography {
-    text-align: center;
     color: var(--zinc-400);
   }
   .spells-none {

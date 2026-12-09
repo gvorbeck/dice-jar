@@ -32,7 +32,7 @@ export default function InfoTooltip({
   disabled = false,
   ariaLabel = 'More information',
 }: InfoTooltipProps) {
-  const finalIconClassName = cn('info-tip-icon', className);
+  const finalIconClassName = cn('info-tip__icon', className);
 
   return (
     <Tooltip content={content} disabled={disabled}>

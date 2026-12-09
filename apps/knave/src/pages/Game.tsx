@@ -1,11 +1,22 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { rememberId, useFocusAfterRemoval, useRun, useSlow, rollTime } from '@dice-jar/browser';
+import {
+  CopyButton,
+  ErrorNote,
+  Hint,
+  Loading,
+  rememberId,
+  rollTime,
+  useFocusAfterRemoval,
+  useRun,
+  useSlow,
+  SubList,
+} from '@dice-jar/browser';
 import { createGame, deleteCharacter, useCharacters, useGameExists, useRolls, type CharacterCard } from '@/lib/games';
 import { isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
 import { characterUrl, gameUrl, MAX_ID } from '@/lib/paths';
-import { Alert, CopyButton, Hint, Loading, SubList, TableTitle } from '@/ui/bits';
+import { TableTitle } from '@/ui/bits';
 import { Notice, Page } from './Page';
 
 // Lazy: ui/index brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
@@ -53,7 +64,7 @@ export default function Game() {
     return (
       <Page title={gameId}>
         <Loading what="game" />
-        <Alert>{slow && 'Still trying to reach the game. Check your connection.'}</Alert>
+        <ErrorNote>{slow && 'Still trying to reach the game. Check your connection.'}</ErrorNote>
       </Page>
     );
   if (!exists.data) {
@@ -64,7 +75,7 @@ export default function Game() {
           No game has the ID <b>{gameId}</b>.
         </p>
         <div className="row">
-          <button className="btn primary" onClick={() => run(() => createGame(gameId))} disabled={busy || !valid}>
+          <button className="btn btn--primary" onClick={() => run(() => createGame(gameId))} disabled={busy || !valid}>
             Create game {gameId}
           </button>
           <Link className="btn" to="/">
@@ -72,7 +83,7 @@ export default function Game() {
           </Link>
         </div>
         {!valid && <Hint>IDs use lowercase letters, numbers and dashes, at least {MIN_GAME_ID} characters.</Hint>}
-        <Alert>{err}</Alert>
+        <ErrorNote>{err}</ErrorNote>
       </Notice>
     );
   }
@@ -99,7 +110,7 @@ export default function Game() {
                     <Link to={characterUrl(gameId, c.id)}>{c.name || 'Unnamed'}</Link>
                     <span className="dim">{c.hpMax ? ` · level ${c.level} · ${c.careers}` : ' · not finished'}</span>
                     {c.hpMax > 0 && (
-                      <span className={c.hp === 0 ? 'warn' : undefined}>
+                      <span data-warn={c.hp === 0 || undefined}>
                         {' '}
                         · HP {c.hp}/{c.hpMax}
                       </span>
@@ -123,11 +134,11 @@ export default function Game() {
             </ul>
           )}
         </SubList>
-        <button ref={newCharacter} className="btn primary" onClick={add} disabled={busy}>
+        <button ref={newCharacter} className="btn btn--primary" onClick={add} disabled={busy}>
           New character
         </button>
-        <Alert>{err}</Alert>
-        <Alert>{deleteFailed && 'Could not delete the character. Check your connection and try again.'}</Alert>
+        <ErrorNote>{err}</ErrorNote>
+        <ErrorNote>{deleteFailed && 'Could not delete the character. Check your connection and try again.'}</ErrorNote>
         {doomed && (
           <Suspense>
             <ConfirmDialog title="Delete this character?" confirm="Delete" onClose={() => setDoomed(null)} onConfirm={() => remove(doomed)}>

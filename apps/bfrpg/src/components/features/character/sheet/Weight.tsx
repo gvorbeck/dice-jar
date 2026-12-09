@@ -57,18 +57,18 @@ export default function Weight({ character, className = '', size = 'md' }: Weigh
       <div className="sheet-pad" data-size={size}>
         <div className="weight">
           {/* Current Weight vs Capacity */}
-          <div className="weight-now">
+          <div className="weight__now">
             <div
-              className="weight-line"
+              className="weight__line"
               role="group"
               aria-label={`Current weight: ${totalWeight.toFixed(1)} pounds out of ${totalCapacity.heavy} pound maximum capacity`}
             >
-              <span className="weight-carried">{totalWeight.toFixed(1)}</span>
-              <span className="weight-sep" aria-hidden="true">
+              <span className="weight__carried">{totalWeight.toFixed(1)}</span>
+              <span className="weight__sep" aria-hidden="true">
                 /
               </span>
-              <span className="weight-max">{totalCapacity.heavy}</span>
-              <span className="weight-unit">lbs</span>
+              <span className="weight__max">{totalCapacity.heavy}</span>
+              <span className="weight__unit">lbs</span>
             </div>
 
             {/* Load Status with StatusIndicator */}
@@ -82,14 +82,14 @@ export default function Weight({ character, className = '', size = 'md' }: Weigh
           </div>
 
           {/* Weight Breakdown */}
-          <div className="weight-rows">
-            <div className="weight-row">
+          <div className="weight__rows">
+            <div className="weight__row">
               <span>Equipment:</span>
               <span>{equipmentWeight.toFixed(1)} lbs</span>
             </div>
 
             {character.settings?.useCoinWeight !== false && (
-              <div className="weight-row">
+              <div className="weight__row">
                 <span>Coins:</span>
                 <span>{coinWeight.toFixed(1)} lbs</span>
               </div>
@@ -97,32 +97,32 @@ export default function Weight({ character, className = '', size = 'md' }: Weigh
 
             <hr />
 
-            <div className="weight-row" data-strong>
+            <div className="weight__row" data-strong>
               <span>Total:</span>
               <span>{totalWeight.toFixed(1)} lbs</span>
             </div>
           </div>
 
           {/* Capacity Indicators */}
-          <div className="weight-rows" data-tight>
+          <div className="weight__rows" data-tight>
             {hasBeasts ? (
               <>
                 {/* PC Capacity */}
-                <div className="weight-row">
+                <div className="weight__row">
                   <span>PC Light Load:</span>
                   <span>{pcCapacity.light} lbs</span>
                 </div>
-                <div className="weight-row">
+                <div className="weight__row">
                   <span>PC Heavy Load:</span>
                   <span>{pcCapacity.heavy} lbs</span>
                 </div>
 
                 {/* Beast Capacity */}
-                <div className="weight-row">
+                <div className="weight__row">
                   <span>Animal Light Load:</span>
                   <span>{beastCapacity.light} lbs</span>
                 </div>
-                <div className="weight-row">
+                <div className="weight__row">
                   <span>Animal Heavy Load:</span>
                   <span>{beastCapacity.heavy} lbs</span>
                 </div>
@@ -130,22 +130,22 @@ export default function Weight({ character, className = '', size = 'md' }: Weigh
                 <hr />
 
                 {/* Total Capacity */}
-                <div className="weight-row" data-strong>
+                <div className="weight__row" data-strong>
                   <span>Total Light Load:</span>
                   <span>{totalCapacity.light} lbs</span>
                 </div>
-                <div className="weight-row" data-strong>
+                <div className="weight__row" data-strong>
                   <span>Total Heavy Load:</span>
                   <span>{totalCapacity.heavy} lbs</span>
                 </div>
               </>
             ) : (
               <>
-                <div className="weight-row">
+                <div className="weight__row">
                   <span>Light Load Max:</span>
                   <span>{pcCapacity.light} lbs</span>
                 </div>
-                <div className="weight-row">
+                <div className="weight__row">
                   <span>Heavy Load Max:</span>
                   <span>{pcCapacity.heavy} lbs</span>
                 </div>

@@ -17,7 +17,7 @@ export function useDiceRoller(): UseDiceRollerReturn {
 
   const DiceRollerFAB = useCallback(
     ({ disabled }: { disabled?: boolean }) => (
-      <div className="fab-corner">
+      <div className="fab__corner">
         <FloatingActionButton
           onClick={openRoller}
           aria-label="Open dice roller"

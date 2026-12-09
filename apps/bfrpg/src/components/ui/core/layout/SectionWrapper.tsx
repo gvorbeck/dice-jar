@@ -34,7 +34,7 @@ const SectionWrapper = forwardRef<HTMLDivElement, SectionWrapperProps>(
       <button
         type="button"
         onClick={toggleCollapse}
-        className="section-toggle"
+        className="section__toggle"
         data-collapsed={isCollapsed || undefined}
         aria-label={isCollapsed ? 'Expand section' : 'Collapse section'}
         aria-expanded={!isCollapsed}

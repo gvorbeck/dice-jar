@@ -14,16 +14,16 @@ interface HeroSectionProps {
 export function HeroSection({ title, subtitle, logo, children, className }: HeroSectionProps) {
   return (
     <div className={cn('hero', className)}>
-      <header className="hero-body">
-        {logo && <div className="hero-logo">{logo}</div>}
+      <header className="hero__body">
+        {logo && <div className="hero__logo">{logo}</div>}
 
-        <div className="hero-title">
+        <div className="hero__title">
           <Typography variant="h1">{title}</Typography>
-          <div className="hero-rule" />
+          <div className="hero__rule" />
         </div>
 
         {subtitle && (
-          <Typography variant="body" color="secondary" className="hero-subtitle">
+          <Typography variant="body" color="secondary" className="hero__subtitle">
             {subtitle}
           </Typography>
         )}

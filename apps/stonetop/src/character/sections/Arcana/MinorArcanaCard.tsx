@@ -1,6 +1,6 @@
+import { Field } from '@dice-jar/browser';
 import { Fragment, useCallback, useEffect, useRef, useState, memo } from 'react';
-import { cn } from '@dice-jar/cn';
-import { Checkbox, CheckboxGroup, Input, Text } from '@/ui';
+import { Checkbox, CheckboxGroup, Text } from '@/ui';
 import { parseMarkdown } from '@/lib/parseMarkdown';
 import type { MinorArcanum } from '@/model';
 import { ArcanaCardHeader } from './ArcanaCardHeader';
@@ -45,16 +45,7 @@ const NotesField = memo(({ label, value, onChange }: { label: string; value: str
     },
     [onChange],
   );
-  return (
-    <Input
-      multiline
-      label={label}
-      value={draft}
-      rows={3}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={(e) => commit(e.target.value)}
-    />
-  );
+  return <Field area label={label} value={draft} rows={3} onChange={setDraft} onBlur={(e) => commit(e.target.value)} />;
 });
 
 export const MinorArcanaCard = ({
@@ -100,11 +91,10 @@ export const MinorArcanaCard = ({
     [onToggleRequirement],
   );
 
-  const cx = cn('minor-arcana-card', isUnlocked && 'minor-arcana-card-unlocked');
   const { move } = arcanum;
 
   return (
-    <div className={cx}>
+    <div className="minor-arcana-card" data-unlocked={isUnlocked || undefined}>
       <ArcanaCardHeader id={arcanum.id} name={arcanum.name} tags={arcanum.tags} weight={arcanum.weight} onRemove={onRemove} />
 
       <div className="col gap-2">{parseMarkdown(arcanum.description)}</div>
@@ -129,8 +119,8 @@ export const MinorArcanaCard = ({
                   {arcanum.requirementsDivider.text}
                 </Text>
               )}
-              <label className="minor-arcana-card-req-row">
-                <span className="minor-arcana-card-req-boxes">
+              <label className="minor-arcana-card__req-row">
+                <span className="minor-arcana-card__req-boxes">
                   {slotKeys.map((key) => (
                     <Checkbox key={key} checked={!!requirementsChecked?.[key]} onChange={makeToggle(key)} />
                   ))}
@@ -142,11 +132,11 @@ export const MinorArcanaCard = ({
             </Fragment>
           ))
         )}
-        {arcanum.requirementsNote && <div className="minor-arcana-card-requirements-note">{parseMarkdown(arcanum.requirementsNote)}</div>}
+        {arcanum.requirementsNote && <div className="minor-arcana-card__requirements-note">{parseMarkdown(arcanum.requirementsNote)}</div>}
       </div>
 
       {isUnlocked && (
-        <div className="minor-arcana-card-move-reveal">
+        <div className="minor-arcana-card__move-reveal">
           <div className="col gap-1">
             <Text font="serif" weight="bold">
               {move.name}

@@ -10,12 +10,6 @@ const VERSION_CUSTOM_CLASSES = 2.4; // Version when custom classes were refactor
 const VERSION_CUSTOM_RACES = 2.5; // Version when custom races were refactored
 const VERSION_COMBINATION_CLASSES = 2.6; // Version when combination classes became single class entities
 
-/**
- * Written to settings.version beside schemaVersion: the previous build treats a character without it as legacy and rewrites its coins, so two builds would undo each other.
- * shortcut: the old field stays for one release; delete it (here, in saveCharacter and in the migration) once no tab on the previous build is left.
- */
-export const OLD_BUILD_VERSION = VERSION_COMBINATION_CLASSES;
-
 // Types for legacy character data
 interface LegacyAbilities {
   modifiers?: Record<string, string>;
@@ -85,7 +79,7 @@ const storedVersion = (data: LegacyCharacterData): number => data.schemaVersion 
 export const needsMigration = (data: LegacyCharacterData): boolean =>
   isLegacyCharacter(data) ||
   !(storedVersion(data) >= SCHEMA_VERSION) ||
-  data.settings?.version !== OLD_BUILD_VERSION ||
+  data.settings?.version !== undefined ||
   Array.isArray(data['desc']);
 
 /**
@@ -441,7 +435,9 @@ export function processCharacterData(data: unknown): Character {
   // An older editor stored the description as a list of lines; the sheet shows and edits it as one text.
   if (Array.isArray(migratedData['desc'])) migratedData['desc'] = (migratedData['desc'] as unknown[]).map(String).join('\n');
 
-  migratedData = { ...migratedData, schemaVersion: SCHEMA_VERSION, settings: { ...migratedData['settings'], version: OLD_BUILD_VERSION } };
+  // The old home of the schema version is dropped, so the save removes it from the stored document.
+  const { version: _oldVersion, ...settings } = (migratedData['settings'] ?? {}) as LegacySettings;
+  migratedData = { ...migratedData, schemaVersion: SCHEMA_VERSION, settings };
 
   // After migration, legacy data should now conform to current Character interface
   // The migration functions ensure all required fields are present with proper defaults

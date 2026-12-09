@@ -1,5 +1,8 @@
 import { Suspense, lazy, useState } from 'react';
 import './App.css';
+import '@/components/ui/core/layout/Tabs.css';
+import '@/components/ui/core/primitives/Field.css';
+import '@/components/ui/core/primitives/TextArea.css';
 import { ErrorBoundary, GlobalAlerts, ToastProvider, type Alert } from '@dice-jar/browser';
 import { ErrorPage, Notification, LoadingState } from '@/components/ui/core/feedback';
 import { Header } from '@/components/app/Header';

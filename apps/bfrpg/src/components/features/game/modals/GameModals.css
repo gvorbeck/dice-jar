@@ -5,14 +5,13 @@
   .game-modal > :not(:last-child) {
     margin-bottom: calc(var(--space) * 6);
   }
-  .game-modal-empty {
+  .game-modal__empty {
     padding-block: calc(var(--space) * 8);
-    text-align: center;
   }
-  .game-modal-empty .typography[data-variant='bodySmall'] {
+  .game-modal__empty .typography[data-variant='bodySmall'] {
     margin-top: calc(var(--space) * 2);
   }
-  .game-modal-pad {
+  .game-modal__pad {
     padding: calc(var(--space) * 2);
   }
 }

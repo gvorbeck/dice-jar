@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import { Card, Typography } from '@/components/ui/core/display';
-import { Button } from '@/components/ui/core/primitives';
-import { SectionHeader } from '@/components/ui';
+
+import { SectionHeader, Icon } from '@/components/ui';
 import { useDiceRoll } from '@/hooks/dice/useDiceRoll';
 import { cn } from '@dice-jar/cn';
 import './TurnUndeadSection.css';
@@ -20,19 +21,19 @@ export default function TurnUndeadSection({ className }: TurnUndeadSectionProps)
     <section aria-labelledby="turn-undead-heading" className={cn('turn-undead', className)}>
       <SectionHeader
         title={
-          <span className="icon-heading" id="turn-undead-heading">
+          <span className="icon__heading" id="turn-undead-heading">
             Turn Undead
           </span>
         }
         dotColor="purple"
         extra={
-          <Button size="sm" variant="secondary" onClick={handleTurnUndeadRoll} icon="dice">
+          <Button size="sm" variant="secondary" onPress={handleTurnUndeadRoll} icon={<Icon name="dice" size="sm" />}>
             Roll d20
           </Button>
         }
       />
 
-      <Typography variant="caption" className="turn-undead-note">
+      <Typography variant="caption" className="turn-undead__note">
         Faith-based ability • Can retry if successful, but cannot retry for one full turn if failed
       </Typography>
 

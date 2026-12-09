@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
-import { useTitle } from '@dice-jar/browser';
+import { useTitle, Button } from '@dice-jar/browser';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
-import { Button, Heading, Text } from '@/ui';
+import { Heading, Text } from '@/ui';
 
 export const NotFound = () => {
   const navigate = useNavigate();
@@ -19,7 +19,7 @@ export const NotFound = () => {
             You've wandered off the path.
           </Heading>
           <Text color="muted">Nothing here but cold ash.</Text>
-          <Button onClick={handleReturnHome} size="lg">
+          <Button variant="primary" onPress={handleReturnHome} size="lg">
             Return Home
           </Button>
         </div>

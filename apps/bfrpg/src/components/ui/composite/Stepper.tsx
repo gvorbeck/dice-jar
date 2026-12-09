@@ -1,9 +1,10 @@
+import { Button } from '@dice-jar/browser';
 import type { ReactNode } from 'react';
 import { useStepAnnouncements } from '@/hooks';
 import { useValidationAnnouncements } from '@/hooks';
 import { memo, useEffect, useCallback } from 'react';
 import { Typography, Card } from '@/components/ui/core/display';
-import { Button, Icon } from '@/components/ui';
+import { Icon } from '@/components/ui/core/display/Icon';
 import { TextHeader } from './TextHeader';
 import List, { StepListItem } from './List';
 import './Stepper.css';
@@ -117,8 +118,8 @@ function Stepper({
       </div>
 
       {/* Step Navigation - Hidden on mobile, visible on large screens */}
-      <aside className="stepper-aside">
-        <nav role="navigation" aria-label="Step navigation" className="stepper-nav">
+      <aside className="stepper__aside">
+        <nav role="navigation" aria-label="Step navigation" className="stepper__nav">
           <Typography variant="sectionHeading" as="h3">
             Steps
           </Typography>
@@ -135,19 +136,19 @@ function Stepper({
                   <button
                     onClick={() => handleStepClick(index)}
                     disabled={!isAccessible}
-                    className="stepper-step"
+                    className="stepper__step"
                     data-state={state}
                     aria-current={isActive ? 'step' : undefined}
                   >
-                    <div className="stepper-number">
+                    <div className="stepper__number">
                       {isCompleted ? <Icon name="check" size="md" aria-hidden={true} /> : <span aria-hidden="true">{index + 1}</span>}
                     </div>
-                    <div className="stepper-step-text">
+                    <div className="stepper__step-text">
                       <TextHeader variant="h6" as="span" size="sm" underlined={false}>
                         {item.title}
                       </TextHeader>
-                      {isActive && <div className="stepper-step-note">Current step</div>}
-                      {isCompleted && <div className="stepper-step-note">Completed</div>}
+                      {isActive && <div className="stepper__step-note">Current step</div>}
+                      {isCompleted && <div className="stepper__step-note">Completed</div>}
                     </div>
                   </button>
                 </StepListItem>
@@ -158,18 +159,18 @@ function Stepper({
       </aside>
 
       {/* Main Content Area */}
-      <div className="stepper-main">
+      <div className="stepper__main">
         {/* Mobile Step Indicator */}
-        <div className="stepper-mobile">
+        <div className="stepper__mobile">
           <Card variant="standard">
-            <div className="stepper-mobile-head">
+            <div className="stepper__mobile-head">
               <Typography variant="sectionHeading" color="zinc" as="h3">
                 Step {safeCurrentStep + 1} of {stepItems.length}
               </Typography>
-              <div className="stepper-percent">{Math.round(((safeCurrentStep + 1) / stepItems.length) * 100)}%</div>
+              <div className="stepper__percent">{Math.round(((safeCurrentStep + 1) / stepItems.length) * 100)}%</div>
             </div>
             <progress
-              className="stepper-progress"
+              className="stepper__progress"
               value={safeCurrentStep + 1}
               max={stepItems.length}
               aria-label={`Step ${safeCurrentStep + 1} of ${stepItems.length}`}
@@ -178,29 +179,27 @@ function Stepper({
         </div>
 
         {/* Step Controls */}
-        <nav role="navigation" aria-label="Step controls" className="stepper-controls">
+        <nav role="navigation" aria-label="Step controls" className="stepper__controls">
           <Button
-            onClick={() => handleStepChange('previous')}
+            onPress={() => handleStepChange('previous')}
             disabled={prevDisabled || safeCurrentStep === 0}
             variant="ghost"
             size="lg"
-            className="stepper-prev"
-            icon="chevron-left"
-            iconSize="md"
+            className="stepper__prev"
+            icon={<Icon name="chevron-left" size="md" />}
             aria-label={`Go to previous step: ${safeCurrentStep > 0 ? stepItems[safeCurrentStep - 1]?.title || 'Previous step' : ''}`}
           >
             Previous
           </Button>
 
           <Button
-            onClick={() => handleStepChange('next')}
+            onPress={() => handleStepChange('next')}
             disabled={nextDisabled || (safeCurrentStep === stepItems.length - 1 && !onNext)}
             variant="primary"
             size="lg"
-            className="stepper-next"
+            className="stepper__next"
             {...(safeCurrentStep < stepItems.length - 1 && {
-              icon: 'chevron-right',
-              iconSize: 'md',
+              icon: <Icon name="chevron-right" size="md" />,
             })}
             aria-label={`Go to next step: ${
               safeCurrentStep < stepItems.length - 1 ? stepItems[safeCurrentStep + 1]?.title || 'Next step' : 'Complete'
@@ -212,8 +211,8 @@ function Stepper({
 
         {/* Validation Message */}
         {validationMessage && (
-          <div className="stepper-error">
-            <div role="alert" aria-live="polite" className="stepper-error-box">
+          <div className="stepper__error">
+            <div role="alert" aria-live="polite" className="stepper__error-box">
               <Icon name="exclamation-triangle" size="md" aria-hidden={true} />
               <div>{validationMessage}</div>
             </div>
@@ -221,7 +220,7 @@ function Stepper({
         )}
 
         {/* Step Content */}
-        <section aria-labelledby="step-content-heading" role="tabpanel" aria-live="polite" className="stepper-content">
+        <section aria-labelledby="step-content-heading" role="tabpanel" aria-live="polite" className="stepper__content">
           <Typography variant="h2" as="h2" id="step-content-heading" weight="bold" color="zinc">
             {currentStepItem?.title || 'Step'}
           </Typography>

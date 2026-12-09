@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MAX_ITEMS, missing, newCharacter, type Character } from '@/model/character';
+import { MAX_ITEMS, missing, newCharacter, type Character, MAX_LINE } from '@/model/character';
 import {
   ABILITIES,
   ABILITY_NAMES,
@@ -21,8 +21,9 @@ import {
 import type { PastTable } from '@/rules/data/salt';
 import { CLASSES } from '@/rules/data/classes';
 import { ARMOR } from '@/rules/data/tables';
-import { Btn, Check, Text, Tiles, type Up } from '@/ui';
-import { Hint, SectionTitle } from '@/ui/bits';
+import { Check, RollButton, Tiles, type Up } from '@/ui';
+import { SectionTitle } from '@/ui/bits';
+import { Hint, Button, Field } from '@dice-jar/browser';
 import { Abilities, ClassNotes } from './Abilities';
 import { Inventory } from './Inventory';
 
@@ -54,9 +55,9 @@ function Past({ c, up }: { c: Character; up: Up }) {
         Your past
       </SectionTitle>
       <p>Roll it all, roll one line again, or write your own.</p>
-      <Btn onPress={() => up((d) => tables.forEach((t) => Object.assign(d, withPast(d, t, rollPast(t), MAX_ITEMS))))}>
+      <Button variant="ghost" onPress={() => up((d) => tables.forEach((t) => Object.assign(d, withPast(d, t, rollPast(t), MAX_ITEMS))))}>
         {c.background.length ? 'Roll it all again' : 'Roll your past'}
-      </Btn>
+      </Button>
       <div className="past">
         {tables.map((t) => {
           const answers = pastAnswers(c.background, t);
@@ -64,14 +65,20 @@ function Past({ c, up }: { c: Character; up: Up }) {
           return (
             <div key={t.label} className="past__table">
               {answers.map((a, k) => (
-                <Text
+                <Field
                   key={k}
-                  wrap
+                  area
                   label={answers.length > 1 ? `${t.label} ${k + 1}` : t.label}
                   value={a}
                   max={pastMax(t)}
+                  onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
                   onChange={(v) => put(k, v)}
-                  onRandom={() => put(k, another(t, answers, k))}
+                  slot={
+                    <RollButton
+                      label={answers.length > 1 ? `${t.label} ${k + 1}` : t.label}
+                      onRoll={() => put(k, another(t, answers, k))}
+                    />
+                  }
                 />
               ))}
               <p className="dim small">{[t.item && 'goes in your gear', t.note, `p. ${t.page}`].filter(Boolean).join(' · ')}</p>
@@ -91,7 +98,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
 
   return (
     <>
-      <h1 className="cr-page-title">A new wretch</h1>
+      <h1 className="page-title">A new wretch</h1>
       <p className="lede">Everything here is rolled. It will not be fair.</p>
 
       <section aria-labelledby="class">
@@ -115,7 +122,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
         </SectionTitle>
         {!c.classId && (
           <fieldset className="best">
-            <legend className="cr-label">Without a class, two abilities roll 4d6 and drop the lowest</legend>
+            <legend className="micro-label">Without a class, two abilities roll 4d6 and drop the lowest</legend>
             {ABILITIES.map((a) => (
               <Check
                 key={a}
@@ -128,7 +135,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
             ))}
           </fieldset>
         )}
-        <Btn
+        <Button
           variant="slab"
           onPress={() =>
             up((d) => {
@@ -141,7 +148,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
           }
         >
           {c.hpMax ? 'Roll again' : 'Roll abilities and hit points'}
-        </Btn>
+        </Button>
         {c.hpMax > 0 && (
           <>
             <Abilities scores={c.abilities} />
@@ -161,7 +168,8 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
         <SectionTitle index="III" id="gear" kicker="Barebones pp. 21-23">
           What you own
         </SectionTitle>
-        <Btn
+        <Button
+          variant="ghost"
           disabled={c.hpMax < 1}
           onPress={() =>
             up((d) => {
@@ -179,7 +187,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
           }
         >
           {c.silver ? 'Roll again' : c.hpMax ? 'Roll your equipment' : 'Roll your abilities first'}
-        </Btn>
+        </Button>
         {c.silver > 0 && (
           <>
             <p className="facts">
@@ -207,11 +215,12 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
         >
           Name it
         </SectionTitle>
-        <Text
+        <Field
+          max={MAX_LINE}
           label="Name"
           value={c.name}
           onChange={(v) => up((d) => void (d.name = v))}
-          onRandom={() => up((d) => void (d.name = rollName(d.classId)))}
+          slot={<RollButton label="Name" onRoll={() => up((d) => void (d.name = rollName(d.classId)))} />}
         />
         <Hint>The Roll button draws from the names on p. 2, or the class's own in Salt, Spit and Silver.</Hint>
         {issues.length > 0 && (
@@ -221,9 +230,9 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
             ))}
           </ul>
         )}
-        <Btn variant="slab" disabled={issues.length > 0} onPress={onDone}>
+        <Button variant="slab" disabled={issues.length > 0} onPress={onDone}>
           Begin
-        </Btn>
+        </Button>
       </section>
     </>
   );

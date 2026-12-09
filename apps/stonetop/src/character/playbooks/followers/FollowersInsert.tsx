@@ -2,9 +2,9 @@ import { useState, useCallback, memo, useId } from 'react';
 import { useLatest } from '@dice-jar/browser';
 import { useFirestoreSync } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
-import { Button, Checkbox, Heading, Input, Modal, Text, Tooltip } from '@/ui';
+import { Checkbox, Heading, Input, Text, Tooltip, Icon } from '@/ui';
 
-import { useToast } from '@dice-jar/browser';
+import { useToast, Modal, Button, EmptyState } from '@dice-jar/browser';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { resolvePlaybookFeatures } from '@/lib/resolvePlaybookFeatures';
 import { generateId } from '@/lib/id';
@@ -197,10 +197,11 @@ const FollowerCard = memo(
           </div>
           <Tooltip text="Remove follower" side="left">
             <Button
+              size="md"
               variant="ghost"
 
-              icon="close"
-              onClick={handleRequestRemove}
+              icon={<Icon name="close" size="small" />}
+              onPress={handleRequestRemove}
               aria-label={`Remove ${followerLabel}`}
             />
           </Tooltip>
@@ -215,10 +216,10 @@ const FollowerCard = memo(
             color="muted"
           >{`**${followerLabel}** will be permanently removed. All follower data will be lost and cannot be recovered.`}</Text>
           <div className="flex gap-3 end">
-            <Button variant="ghost" size="md" onClick={handleCancelRemove}>
+            <Button variant="ghost" size="md" onPress={handleCancelRemove}>
               Cancel
             </Button>
-            <Button variant="danger" size="md" onClick={handleConfirmRemove}>
+            <Button variant="danger" size="md" onPress={handleConfirmRemove}>
               Remove follower
             </Button>
           </div>
@@ -535,9 +536,11 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
     <div className="col gap-6">
       <PlaybookSection title="Followers">
         {followers.length === 0 && (
-          <Text size="xs" font="serif" color="muted" italic className="followers-insert-empty">
-            No followers yet. Add one below.
-          </Text>
+          <EmptyState className="followers-insert-empty">
+            <Text size="xs" font="serif" color="muted" italic>
+              No followers yet. Add one below.
+            </Text>
+          </EmptyState>
         )}
         {followers.map((follower, index) => (
           <FollowerCard
@@ -553,7 +556,7 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
             onRemove={handleRemove}
           />
         ))}
-        <Button variant="secondary" onClick={handleAdd}>
+        <Button size="md" variant="secondary" onPress={handleAdd}>
           Add Follower
         </Button>
       </PlaybookSection>

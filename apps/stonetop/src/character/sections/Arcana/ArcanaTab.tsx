@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
-import { TabPanel, Tabs, type Key } from 'react-aria-components';
+import { TabPanel, Tabs } from '@dice-jar/browser';
 import { changedById } from '@/lib/gameMutations';
 import { useOptimisticField } from '@/lib/useOptimisticField';
 import type { ArcanaMajorEntry, ArcanaMinorEntry, PlaybookSectionProps } from '@/model';
@@ -40,7 +40,7 @@ export const ArcanaTab = ({ data, onSave, adjustCharacterStats }: ArcanaTabProps
     writeSubTabToHash(next);
   }, []);
 
-  const handleSelectionChange = useCallback((key: Key) => handleSelectSubTab(key === 'major' ? 'major' : 'minor'), [handleSelectSubTab]);
+  const handleValueChange = useCallback((value: string) => handleSelectSubTab(value === 'major' ? 'major' : 'minor'), [handleSelectSubTab]);
 
   // Keep the sub-tab in sync when the hash changes outside our own writes — browser back/forward, or
   // useHashTabs rewriting the character-tab segment (which would otherwise drop our "&major").
@@ -76,20 +76,20 @@ export const ArcanaTab = ({ data, onSave, adjustCharacterStats }: ArcanaTabProps
   );
   return (
     <div className="arcana-tab">
-      <Tabs selectedKey={subTab} onSelectionChange={handleSelectionChange}>
+      <Tabs value={subTab} onValueChange={handleValueChange}>
         <ArcanaSubTabs minorCount={arcanaMinor.length} majorCount={arcanaMajor.length} />
 
         <Suspense
           fallback={
-            <div className="arcana-tab-loading">
+            <div className="arcana-tab__loading">
               <Spinner />
             </div>
           }
         >
-          <TabPanel id="minor">
+          <TabPanel value="minor">
             <MinorArcanaPanel arcanaMinor={arcanaMinor} arcanaMinorRef={arcanaMinorRef} saveMinor={saveMinor} />
           </TabPanel>
-          <TabPanel id="major">
+          <TabPanel value="major">
             <MajorArcanaPanel
               arcanaMajor={arcanaMajor}
               arcanaMajorRef={arcanaMajorRef}

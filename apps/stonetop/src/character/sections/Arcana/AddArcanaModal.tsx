@@ -1,7 +1,7 @@
 import { useState, useId, useMemo, useCallback } from 'react';
 import { ListBox, ListBoxItem, type Key } from 'react-aria-components';
-import { cn } from '@dice-jar/cn';
-import { Modal, Heading, Button, Input, Text } from '@/ui';
+import { Heading, Text } from '@/ui';
+import { Modal, Button, EmptyState, Field } from '@dice-jar/browser';
 
 interface ArcanaItem {
   id: string;
@@ -54,8 +54,8 @@ export const AddArcanaModal = <T extends ArcanaItem>({
     onClose();
   }, [onClose]);
 
-  const handleQueryChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setQuery(e.target.value);
+  const handleQueryChange = useCallback((value: string) => {
+    setQuery(value);
     setSelected(null);
   }, []);
 
@@ -79,7 +79,6 @@ export const AddArcanaModal = <T extends ArcanaItem>({
     [results, onAdd],
   );
 
-  const listCx = cn('add-arcana-modal-list', results.length === 0 && 'add-arcana-modal-list-empty');
   const allAdded = existing.size === items.length;
 
   return (
@@ -88,7 +87,7 @@ export const AddArcanaModal = <T extends ArcanaItem>({
         {title}
       </Heading>
 
-      <Input label="Search" type="search" placeholder={placeholder} value={query} onChange={handleQueryChange} autoComplete="off" />
+      <Field label="Search" type="search" placeholder={placeholder} value={query} onChange={handleQueryChange} autoComplete="off" />
 
       <ListBox
         aria-label={title}
@@ -99,15 +98,16 @@ export const AddArcanaModal = <T extends ArcanaItem>({
         selectedKeys={selected ? [selected.id] : []}
         onSelectionChange={handleSelectionChange}
         onAction={handleAction}
-        className={listCx}
+        className="add-arcana-modal__list"
+        data-empty={results.length === 0 || undefined}
         renderEmptyState={() => (
-          <Text color="muted" className="add-arcana-modal-empty">
-            {allAdded ? `All ${noun} have been added.` : 'No matches found.'}
-          </Text>
+          <EmptyState className="add-arcana-modal__empty">
+            <Text color="muted">{allAdded ? `All ${noun} have been added.` : 'No matches found.'}</Text>
+          </EmptyState>
         )}
       >
         {(a) => (
-          <ListBoxItem id={a.id} textValue={a.name} className="add-arcana-modal-item">
+          <ListBoxItem id={a.id} textValue={a.name} className="add-arcana-modal__item">
             <Text as="span" font="serif" size="sm">
               {a.name}
             </Text>
@@ -120,11 +120,11 @@ export const AddArcanaModal = <T extends ArcanaItem>({
         )}
       </ListBox>
 
-      <div className="add-arcana-modal-actions">
-        <Button variant="secondary" onClick={handleClose}>
+      <div className="add-arcana-modal__actions">
+        <Button size="md" variant="secondary" onPress={handleClose}>
           Cancel
         </Button>
-        <Button variant="primary" onClick={handleAdd} disabled={!selected}>
+        <Button size="md" variant="primary" onPress={handleAdd} disabled={!selected}>
           Add
         </Button>
       </div>

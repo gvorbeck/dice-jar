@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import { memo } from 'react';
 import { Card, Typography, Badge } from '@/components/ui/core/display';
-import { Icon, Button } from '@/components/ui';
+import { Icon } from '@/components/ui';
 import Details from '@/components/ui/composite/Details';
 import type { EquipmentPack } from '@/types';
 import { findEquipmentById } from '@/utils/equipment';
@@ -42,12 +43,12 @@ function EquipmentPackCard({
       data-affordable={isAffordable || undefined}
       onClick={handleCardClick}
     >
-      <div className="pack-head">
+      <div className="pack__head">
         <div>
           <Typography variant="h6" as="h4">
             {pack.name}
           </Typography>
-          <div className="pack-badges">
+          <div className="pack__badges">
             {isRecommended && (
               <Badge variant="success" size="sm">
                 Recommended for {characterClasses}
@@ -65,15 +66,15 @@ function EquipmentPackCard({
         </div>
       </div>
 
-      <div className="pack-costs">
+      <div className="pack__costs">
         <div>
-          <div className="pack-coin">
+          <div className="pack__coin">
             <Icon name="coin" size="sm" />
-            <span className="pack-cost">{pack.cost} gp</span>
+            <span className="pack__cost">{pack.cost} gp</span>
           </div>
           <div>
             <Icon name="weight" size="sm" />
-            <span className="pack-weight">{pack.weight} lb</span>
+            <span className="pack__weight">{pack.weight} lb</span>
           </div>
         </div>
       </div>
@@ -83,7 +84,7 @@ function EquipmentPackCard({
           {
             label: `View contents (${pack.items.length} items)`,
             children: (
-              <div className="pack-items">
+              <div className="pack__items">
                 {pack.items.map((item, index) => {
                   const equipment = findEquipmentById(item.equipmentId);
                   const equipmentName = equipment?.name || `Unknown (${item.equipmentId})`;
@@ -105,15 +106,16 @@ function EquipmentPackCard({
       />
 
       {isSelected && onConfirm && (
-        <div className="pack-confirm">
+        <div className="pack__confirm">
           <Button
-            onClick={() => {
+            variant="primary"
+            size="md"
+            onPress={() => {
               onConfirm(pack);
             }}
             loading={isLoading}
             disabled={isLoading || !isAffordable}
-            icon="check"
-            iconSize="sm"
+            icon={<Icon name="check" size="sm" />}
           >
             {isAffordable ? `Equip This Pack (${pack.cost} gp)` : `Cannot Afford (${pack.cost} gp)`}
           </Button>

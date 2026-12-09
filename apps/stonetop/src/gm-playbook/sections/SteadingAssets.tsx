@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Heading, Text, Input } from '@/ui';
+import { Heading, Text } from '@/ui';
 import { useOptimisticField } from '@/lib/useOptimisticField';
-import { useLatest } from '@dice-jar/browser';
+import { useLatest, Field } from '@dice-jar/browser';
 import { ImprovementList } from './ImprovementList';
 import { useRemovedFixedItems } from './useRemovedFixedItems';
 import type { SteadingData } from '@/model';
@@ -44,8 +44,8 @@ const CurrencyField = ({ label, fieldKey, savedValue, onSave }: CurrencyFieldPro
   );
 
   const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const raw = e.target.value;
+    (value: string) => {
+      const raw = value;
       setLocal(raw);
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = setTimeout(() => {
@@ -71,7 +71,7 @@ const CurrencyField = ({ label, fieldKey, savedValue, onSave }: CurrencyFieldPro
 
   return (
     <div className="col">
-      <Input
+      <Field
         label={label}
         type="number"
         min={0}
@@ -79,7 +79,7 @@ const CurrencyField = ({ label, fieldKey, savedValue, onSave }: CurrencyFieldPro
         onChange={handleChange}
         onFocus={handleFocus}
         onBlur={handleBlur}
-        className="steading-assets-currency-input"
+        className="steading-assets-currency__input"
       />
     </div>
   );
@@ -171,7 +171,7 @@ export const SteadingAssets = ({ steading, onSave }: SteadingAssetsProps) => {
         <Heading as="h3" size="label">
           Silver
         </Heading>
-        <div className="steading-assets-currency-grid">
+        <div className="steading-assets-currency__grid">
           <CurrencyField label="Purses" fieldKey="silverPurses" savedValue={localCurrency.silverPurses} onSave={handleCurrencySave} />
           <CurrencyField label="Handfuls" fieldKey="silverHandfuls" savedValue={localCurrency.silverHandfuls} onSave={handleCurrencySave} />
           <CurrencyField label="Coins" fieldKey="silverCoins" savedValue={localCurrency.silverCoins} onSave={handleCurrencySave} />
@@ -179,7 +179,7 @@ export const SteadingAssets = ({ steading, onSave }: SteadingAssetsProps) => {
         <Heading as="h3" size="label">
           Gold
         </Heading>
-        <div className="steading-assets-currency-grid">
+        <div className="steading-assets-currency__grid">
           <CurrencyField label="Purses" fieldKey="goldPurses" savedValue={localCurrency.goldPurses} onSave={handleCurrencySave} />
           <CurrencyField label="Handfuls" fieldKey="goldHandfuls" savedValue={localCurrency.goldHandfuls} onSave={handleCurrencySave} />
           <CurrencyField label="Coins" fieldKey="goldCoins" savedValue={localCurrency.goldCoins} onSave={handleCurrencySave} />

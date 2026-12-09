@@ -169,7 +169,7 @@ test('damage goes through the HP in one go', async ({ page }) => {
   await createCharacter(page);
   const before = Number(await counter(page, 'HP').textContent());
   await page
-    .locator('label.cr-field--select', { hasText: /^Armor/ })
+    .locator('label.field--select', { hasText: /^Armor/ })
     .locator('select')
     .selectOption('0'); // no armor, so the damage is exact
   await page.getByRole('textbox', { name: 'Damage' }).fill('2');
@@ -213,6 +213,23 @@ test('the past is rolled, rerolled or written in, and what you carry follows it 
   await finishCharacter(page);
   await expect(page.getByRole('button', { name: 'Remove Rusty spoon' })).toBeVisible();
   await expect(page.getByText('Stench', { exact: true })).toBeVisible();
+});
+
+test('a test roll marks its result on the roll panel', async ({ page }) => {
+  await createCharacter(page);
+  await expect(page.locator('.last-roll')).not.toHaveAttribute('data-result');
+  await page.getByRole('button', { name: /Test.*Strength/ }).click();
+  await expect(page.locator('.last-roll[data-result]')).toBeVisible();
+});
+
+test('a character at 0 HP is marked broken on the sheet and in the game list', async ({ page }) => {
+  await createCharacter(page);
+  await expect(page.locator('.hp')).not.toHaveAttribute('data-broken');
+  while ((await counter(page, 'HP').textContent()) !== '0') await page.getByRole('button', { name: 'Decrease HP' }).click();
+  await expect(page.locator('.hp')).toHaveAttribute('data-broken', 'true');
+  await expect(page.locator('.heart[data-lost]')).not.toHaveCount(0);
+  await page.getByRole('link', { name: /Back to game/ }).click(); // in the app, so the save is not lost on the way
+  await expect(page.locator('.card[data-status="broken"]')).toBeVisible();
 });
 
 test('without food, rest heals nothing', async ({ page }) => {
@@ -291,7 +308,7 @@ test('every class is in sight on a phone, without scrolling sideways', async ({ 
   await page.setViewportSize({ width: 390, height: 844 });
   await startCharacter(page);
   const group = (await page.getByRole('radiogroup', { name: 'Class' }).boundingBox())!;
-  for (const tile of await page.locator('label.choice.cr-tile').all()) {
+  for (const tile of await page.locator('label.choice.tile').all()) {
     const box = (await tile.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(group.x - 1);
     expect(box.x + box.width).toBeLessThanOrEqual(group.x + group.width + 1);

@@ -9,20 +9,20 @@ import { DiceJarFooter } from '@dice-jar/browser';
 const CURRENT_YEAR = new Date().getFullYear();
 
 export const PageFooter = () => (
-  <DiceJarFooter className="page-footer" linkClassName="page-footer-link field-focus-visible">
+  <DiceJarFooter className="page-footer" linkClassName="page-footer__link field-focus-visible">
     <br />
     {/* Game credit line — required by the CC BY-SA 4.0 license. */}
     Stonetop is written by Jeremy Strandberg and published by Lampblack &amp; Brimstone. Text released under CC BY-SA 4.0. Some concepts
     derived from Dungeon World by Sage LaTorra &amp; Adam Koebel (CC BY). Logo icon commissioned from{' '}
-    <a className="page-footer-link field-focus-visible" href="https://www.macteg.com/" target="_blank" rel="noreferrer">
+    <a className="page-footer__link field-focus-visible" href="https://www.macteg.com/" target="_blank" rel="noreferrer">
       Macteg
     </a>
     .&nbsp;&copy; {CURRENT_YEAR}{' '}
-    <a className="page-footer-link field-focus-visible" href="https://iamgarrett.com" target="_blank" rel="noreferrer">
+    <a className="page-footer__link field-focus-visible" href="https://iamgarrett.com" target="_blank" rel="noreferrer">
       J. Garrett Vorbeck
     </a>
     {' · '}
-    <a className="page-footer-link field-focus-visible" href="https://github.com/gvorbeck/dice-jar" target="_blank" rel="noreferrer">
+    <a className="page-footer__link field-focus-visible" href="https://github.com/gvorbeck/dice-jar" target="_blank" rel="noreferrer">
       GitHub
     </a>
   </DiceJarFooter>

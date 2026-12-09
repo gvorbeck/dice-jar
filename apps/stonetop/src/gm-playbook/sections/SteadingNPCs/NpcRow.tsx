@@ -1,6 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { useCallback } from 'react';
-import { cn } from '@dice-jar/cn';
-import { Button, Text, Tooltip } from '@/ui';
+import { Text, Tooltip, Icon } from '@/ui';
 import type { SteadingNPC, NpcRelationship } from '@/model';
 
 interface NpcRowProps {
@@ -15,20 +15,19 @@ export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget }: N
   const handleEdit = useCallback(() => onEdit(npc), [onEdit, npc]);
   const handleRemove = useCallback(() => onRemove(npc.id), [onRemove, npc.id]);
   const handleToggleDead = useCallback(() => onToggleDead(npc.id), [onToggleDead, npc.id]);
-  const rowCx = cn('npc-row', npc.dead && 'npc-row-dead');
-  const nameCx = cn(npc.dead && 'npc-row-npc-name-strike');
-  const tombstoneCx = cn(npc.dead && 'npc-row-tombstone-active');
   return (
-    <div className={rowCx} role="listitem">
-      <div className="npc-row-npc-info">
-        <Text as="span" className="npc-row-npc-name">
-          <span className={nameCx}>{npc.name}</span>
+    <div className="npc-row" data-dead={npc.dead || undefined} role="listitem">
+      <div className="npc-row__info">
+        <Text as="span" className="npc-row__name">
+          <span className="npc-row__name-text" data-dead={npc.dead || undefined}>
+            {npc.name}
+          </span>
           {npc.dead && (
-            <Text as="span" className="npc-row-npc-dead-label">
+            <Text as="span" className="npc-row__dead-label">
               (DEAD)
             </Text>
           )}
-          {npc.pronouns && <span className="npc-row-npc-pronouns">{npc.pronouns}</span>}
+          {npc.pronouns && <span className="npc-row__pronouns">{npc.pronouns}</span>}
         </Text>
         {npc.occupation && (
           <Text as="span" size="xs" color="muted" italic>
@@ -38,7 +37,7 @@ export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget }: N
         {npc.traits && npc.traits.length > 0 && (
           <div className="flex wrap gap-1">
             {npc.traits.map((t) => (
-              <span key={t} className="npc-row-npc-trait npc-row-npc-pill">
+              <span key={t} className="npc-row__trait npc-row__pill">
                 {t}
               </span>
             ))}
@@ -49,7 +48,7 @@ export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget }: N
             {npc.relationships.map((rel) => {
               const label = [rel.type, rel.targetId ? resolveTarget(rel) : ''].filter(Boolean).join(': ');
               return label ? (
-                <span key={rel.id} className="npc-row-npc-rel-trait npc-row-npc-pill">
+                <span key={rel.id} className="npc-row__rel-trait npc-row__pill">
                   {label}
                 </span>
               ) : null;
@@ -62,22 +61,29 @@ export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget }: N
           </Text>
         )}
       </div>
-      <div className="npc-row-npc-actions">
-        <Button variant="ghost" size="sm" onClick={handleEdit} aria-label={`Edit ${npc.name}`}>
+      <div className="npc-row__actions">
+        <Button variant="ghost" size="sm" onPress={handleEdit} aria-label={`Edit ${npc.name}`}>
           Edit
         </Button>
         <Tooltip text={npc.dead ? 'Mark as alive' : 'Mark as dead'}>
           <Button
             variant="ghost"
             size="sm"
-            icon="tombstone"
-            onClick={handleToggleDead}
+            icon={<Icon name="tombstone" size="small" />}
+            onPress={handleToggleDead}
             aria-label={npc.dead ? `Mark ${npc.name} as alive` : `Mark ${npc.name} as dead`}
-            className={tombstoneCx}
+            className="npc-row__tombstone"
+            data-dead={npc.dead || undefined}
           />
         </Tooltip>
         <Tooltip text="Remove NPC">
-          <Button variant="ghost" size="sm" icon="trash" onClick={handleRemove} aria-label={`Remove ${npc.name}`} />
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Icon name="trash" size="small" />}
+            onPress={handleRemove}
+            aria-label={`Remove ${npc.name}`}
+          />
         </Tooltip>
       </div>
     </div>

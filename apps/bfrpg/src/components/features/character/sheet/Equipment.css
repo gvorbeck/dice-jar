@@ -4,7 +4,6 @@
   }
   .equip-empty.card {
     padding-block: calc(var(--space) * 8);
-    text-align: center;
   }
   .equip-empty .typography:first-child:not(:last-child) {
     margin-bottom: calc(var(--space) * 4);
@@ -17,7 +16,7 @@
   .equip-info {
     flex: 1 1 0%;
   }
-  .equip-name-row {
+  .equip-name__row {
     display: flex;
     align-items: flex-start;
     gap: calc(var(--space) * 3);

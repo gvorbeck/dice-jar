@@ -1,6 +1,7 @@
-import { TextArea } from '@/components/ui/core/primitives';
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+
 import { SectionWrapper } from '@/components/ui/core/layout';
-import { useDebouncedTextField } from '@dice-jar/browser';
+import { useDebouncedTextField, Field } from '@dice-jar/browser';
 import type { Character } from '@/types';
 import './CharacterDescription.css';
 
@@ -26,18 +27,19 @@ export default function CharacterDescription({
     <SectionWrapper title="Character Description" size={size} className={className}>
       <div className="desc-body">
         {editable ? (
-          <TextArea
+          <Field
             value={debouncedDescription.value}
             onChange={debouncedDescription.onChange}
             onBlur={debouncedDescription.onBlur}
             placeholder="Write your character's backstory, personality, appearance, notes, and anything else you'd like to remember..."
-            maxLength={5000}
-            size={size === 'lg' ? 'md' : 'sm'}
+            max={5000}
+            data-size={size === 'lg' ? 'md' : 'sm'}
             rows={size === 'lg' ? 12 : size === 'md' ? 8 : 6}
-            showClearButton={true}
             aria-label="Character description and notes"
             className="note-input"
-            resize="vertical"
+            data-resize="vertical"
+            clearable={CLEAR}
+            area
           />
         ) : (
           character.desc && <div className="desc-text">{character.desc}</div>

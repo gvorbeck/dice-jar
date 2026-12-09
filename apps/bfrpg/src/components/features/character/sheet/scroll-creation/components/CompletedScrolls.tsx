@@ -1,6 +1,8 @@
+import { Button } from '@dice-jar/browser';
+import { Icon } from '@/components/ui';
 import type { ScrollCreationProject } from '@/types';
 import { Badge, Card, Typography } from '@/components/ui/core/display';
-import { Button } from '@/components/ui/core/primitives';
+
 import { SectionHeader } from '@/components/ui/composite';
 import './../ScrollCreation.css';
 
@@ -19,7 +21,7 @@ export const CompletedScrolls = ({ projects, isOwner, onDeleteProject }: Complet
       <div className="scrolls-list">
         {projects.map((project) => (
           <Card key={project.id} className="scroll-done">
-            <div className="scroll-done-row">
+            <div className="scroll-done__row">
               <div>
                 <Typography variant="body">{project.spellName}</Typography>
                 <div className="scroll-tags">
@@ -45,9 +47,8 @@ export const CompletedScrolls = ({ projects, isOwner, onDeleteProject }: Complet
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={() => onDeleteProject(project.id)}
-                    icon="close"
-                    iconSize="xs"
+                    onPress={() => onDeleteProject(project.id)}
+                    icon={<Icon name="close" size="xs" />}
                     title="Delete completed scroll"
                   />
                 )}

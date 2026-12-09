@@ -1,6 +1,7 @@
+import { Button } from '@dice-jar/browser';
 import { Typography } from '@/components/ui/core/display';
 import { SectionWrapper } from '@/components/ui/core/layout';
-import { Button } from '@/components/ui/core/primitives';
+
 import InitiativeTable from './InitiativeTable';
 import type { CombatantWithInitiative } from '@/types';
 import { roll } from '@dice-jar/dice';
@@ -24,14 +25,14 @@ export default function PreCombatInitiativeSection({
   return (
     <SectionWrapper title="Set Initiative" collapsible collapsibleKey="pre-combat-initiative">
       <div className="precombat">
-        <div className="precombat-intro">
+        <div className="precombat__intro">
           <Typography variant="bodySmall" color="secondary">
             Set custom initiative values before starting combat, or leave at 0 to auto-roll when combat begins.
           </Typography>
 
           {combatants.some((c) => !c.isPlayer) && (
             <Button
-              onClick={() => {
+              onPress={() => {
                 const monsters = combatants.filter((c) => !c.isPlayer);
 
                 if (onUpdateMultipleInitiatives) {

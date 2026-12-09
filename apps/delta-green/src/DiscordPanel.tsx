@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Win } from './ui/Win';
-import { Alert, Hint, LineForm } from './ui/bits';
-import { useLoad, useRun } from '@dice-jar/browser';
+import { LineForm } from './ui/bits';
+import { ErrorNote, Hint, useLoad, useRun } from '@dice-jar/browser';
 import { discordError, discordWebhook, type DiscordStatus } from './lib/discord';
 
 /**
@@ -65,7 +65,7 @@ export function DiscordPanel({ gameId }: { gameId: string }) {
       <p className="ok" role="status">
         {note}
       </p>
-      <Alert>{err}</Alert>
+      <ErrorNote>{err}</ErrorNote>
     </Win>
   );
 }

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useUndoToast } from '@dice-jar/browser';
+import { useUndoToast, Button, Field, NumField } from '@dice-jar/browser';
 import { PROFESSIONS, GROUP_LABEL, POSTINGS, type Group } from '@/rules/data/professions';
 import { PACKAGES } from '@/rules/data/creation';
+import { okWarn } from '@/rules/outcome';
 import {
   BONUS_PICKS,
   BONUS_POINTS,
@@ -25,7 +26,7 @@ import {
   type Slot,
 } from '@/rules';
 import { MAX_NAME } from '@/model/character';
-import { Btn, Choice, Num, Pick, Select, RadioGroup, Label, Rule, SkillPicker, SkillTable, Text, TypeInput, type StepProps } from '@/ui';
+import { Choice, Pick, Select, RadioGroup, Label, Rule, SkillPicker, SkillTable, TypeInput, type StepProps } from '@/ui';
 
 const altLabel = (a: Alt) => `${a.family}${a.type ? `(${a.type})` : a.askType ? ' (type)' : ''} ${a.rating}%`;
 
@@ -99,7 +100,7 @@ export function ProfessionStep({ c, up }: StepProps) {
         bonus points (max {MAX_CREATION_SKILL}%).
       </p>
       <Rule />
-      <div className="grid split">
+      <div className="grid grid--split">
         <RadioGroup
           value={c.professionId}
           onChange={(v) =>
@@ -136,7 +137,7 @@ export function ProfessionStep({ c, up }: StepProps) {
           {c.professionId === CUSTOM_ID ? (
             <>
               <h3>New profession</h3>
-              <Text
+              <Field
                 label="Name"
                 value={c.custom.name}
                 max={MAX_NAME}
@@ -163,11 +164,11 @@ export function ProfessionStep({ c, up }: StepProps) {
                   ))}
                 </Select>
                 <span className="dim">
-                  {budget} points · <span className={left === 0 ? 'ok' : 'warn'}>{left} left</span> · max {CUSTOM_MAX_RATING}% each
+                  {budget} points · <span {...okWarn(left === 0)}>{left} left</span> · max {CUSTOM_MAX_RATING}% each
                 </span>
               </div>
               {c.custom.skills.map((k, i) => (
-                <div key={i} className="row nowrap">
+                <div key={i} className="row row--nowrap">
                   <SkillPicker
                     label={`Skill ${i + 1}`}
                     value={k}
@@ -177,7 +178,7 @@ export function ProfessionStep({ c, up }: StepProps) {
                       })
                     }
                   />
-                  <Num
+                  <NumField
                     label={`Points ${i + 1}`}
                     value={c.custom.points[i] ?? 0}
                     min={0}
@@ -207,7 +208,7 @@ export function ProfessionStep({ c, up }: StepProps) {
                 <>
                   <h3>
                     Choose {kit.n}{' '}
-                    <span className={c.picks.length === kit.n ? 'ok' : 'warn'}>
+                    <span {...okWarn(c.picks.length === kit.n)}>
                       ({c.picks.length}/{kit.n})
                     </span>
                   </h3>
@@ -291,9 +292,9 @@ export function ProfessionStep({ c, up }: StepProps) {
       <h3>Handler adjustments</h3>
       <p className="dim">Agreed fudges, added to the skill's total (±99). Marked ± on the sheet; a positive one skips the 80% warning.</p>
       {Object.entries(c.adjust).map(([k, n]) => (
-        <div key={k} className="row adjust">
+        <div key={k} className="row row--adjust">
           <span>{k}</span>
-          <Num
+          <NumField
             label={`${k} adjustment`}
             value={n}
             min={-99}
@@ -304,7 +305,7 @@ export function ProfessionStep({ c, up }: StepProps) {
               })
             }
           />
-          <Btn
+          <Button
             onPress={() => {
               up((d) => {
                 delete d.adjust[k];
@@ -318,7 +319,7 @@ export function ProfessionStep({ c, up }: StepProps) {
             }}
           >
             Remove
-          </Btn>
+          </Button>
         </div>
       ))}
       <div className="row">
@@ -328,9 +329,9 @@ export function ProfessionStep({ c, up }: StepProps) {
           onChange={(k) => (k && !TYPED_SKILLS.includes(familyOf(k)) ? addAdjust(k) : setAdjusting(k))}
         />
         {TYPED_SKILLS.includes(familyOf(adjusting)) && (
-          <Btn disabled={!typeOf(adjusting).trim()} onPress={() => addAdjust(adjusting)}>
+          <Button disabled={!typeOf(adjusting).trim()} onPress={() => addAdjust(adjusting)}>
             Add
-          </Btn>
+          </Button>
         )}
       </div>
       <h3>Skills so far</h3>

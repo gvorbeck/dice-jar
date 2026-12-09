@@ -1,5 +1,4 @@
 import { useCallback, useId } from 'react';
-import { cn } from '@dice-jar/cn';
 import { Checkbox, Text } from '@/ui';
 import { UseDots } from '@/ui/UseDots/UseDots';
 import { consequenceMarkId, parseConsequenceMarks } from '../arcanaParsing';
@@ -41,14 +40,13 @@ export const ConsequenceRow = ({
   const handleTracker = useCallback((v: number) => onTrackerChange?.(id, v), [id, onTrackerChange]);
   // The first box marked means the consequence is in effect: its left spine goes solid and the row
   // takes a faint danger wash.
-  const rowCx = cn('arcana-card-consequence-row', checkedMarks[0] && 'arcana-card-consequence-row-marked');
   // Not a <label>: each box is its own labelable control, so wrapping the shared prose in one label
   // would bind every click to only the first box. Each box is named by the prose instead (via
   // aria-labelledby, so the rendered text—not its markdown markers—is read), plus a hidden position
   // when there is more than one box.
   return (
-    <div className={rowCx}>
-      <span className="arcana-card-consequence-marks">
+    <div className="arcana-card__consequence-row" data-marked={checkedMarks[0] || undefined}>
+      <span className="arcana-card__consequence-marks">
         {Array.from({ length: markCount }, (_, i) => {
           const markId = consequenceMarkId(id, i);
           const posId = `${proseId}-pos-${i}`;
@@ -64,7 +62,7 @@ export const ConsequenceRow = ({
         })}
         {markCount > 1 &&
           Array.from({ length: markCount }, (_, i) => (
-            <span key={`${proseId}-pos-${i}`} id={`${proseId}-pos-${i}`} className="arcana-card-sr-only field-sr-only">
+            <span key={`${proseId}-pos-${i}`} id={`${proseId}-pos-${i}`} className="arcana-card__sr-only field-sr-only">
               mark {i + 1} of {markCount}
             </span>
           ))}

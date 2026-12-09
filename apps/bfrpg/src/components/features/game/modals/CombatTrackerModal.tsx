@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { EmptyState } from '@dice-jar/browser';
 import { Modal } from '@/components/modals';
 import { Typography } from '@/components/ui/core/display';
 import { SectionWrapper } from '@/components/ui/core/layout';
@@ -80,11 +81,11 @@ export default function CombatTrackerModal({ isOpen, onClose, game, onUpdateGame
   if (!game) {
     return (
       <Modal isOpen={isOpen} onClose={onClose} title="Combat Tracker" size="lg">
-        <div className="game-modal-empty">
+        <EmptyState className="game-modal__empty">
           <Typography variant="body" color="muted">
             No game data available for combat tracking.
           </Typography>
-        </div>
+        </EmptyState>
       </Modal>
     );
   }
@@ -108,20 +109,20 @@ export default function CombatTrackerModal({ isOpen, onClose, game, onUpdateGame
 
         {/* No Combatants */}
         {currentCombatants.length === 0 && (
-          <div className="game-modal-empty" role="status">
+          <EmptyState className="game-modal__empty" role="status">
             <Typography variant="body" color="secondary">
               No combatants available for combat.
             </Typography>
             <Typography variant="bodySmall" color="muted">
               Add monsters from the Bestiary or players from below to begin combat.
             </Typography>
-          </div>
+          </EmptyState>
         )}
 
         {/* Initiative Order with Table */}
         {combatants.length > 0 && (
           <SectionWrapper title="Initiative Order">
-            <div className="game-modal-pad">
+            <div className="game-modal__pad">
               <InitiativeTable
                 combatants={sortCombatantsByInitiative(combatants)}
                 currentTurn={currentTurn}

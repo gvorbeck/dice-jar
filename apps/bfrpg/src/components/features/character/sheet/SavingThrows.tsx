@@ -83,7 +83,7 @@ export default function SavingThrows({ character, className = '', size = 'md' }:
       <TextHeader variant="h6" size="sm" underlined={false}>
         {SAVING_THROW_HELP.title}
       </TextHeader>
-      <div className="rules-tip-list">
+      <div className="rules-tip__list">
         {SAVING_THROW_HELP.rules.map((rule, index) => (
           <div key={index}>{rule}</div>
         ))}
@@ -94,7 +94,7 @@ export default function SavingThrows({ character, className = '', size = 'md' }:
   return (
     <SectionWrapper
       title={
-        <div className="icon-heading">
+        <div className="icon__heading">
           <span>Saving Throws</span>
           <InfoTooltip content={tooltipContent} ariaLabel="Saving throw rules" />
         </div>
@@ -109,7 +109,7 @@ export default function SavingThrows({ character, className = '', size = 'md' }:
               key={index}
               label={item.label}
               value={`${item.target}+`}
-              onClick={() => rollSavingThrow(item.label, item.target, item.usesModifier ? item.modifier : undefined)}
+              onPress={() => rollSavingThrow(item.label, item.target, item.usesModifier ? item.modifier : undefined)}
               tooltip={`Click to roll ${item.label.toLowerCase()} save (need ${item.target}+ on d20)${
                 item.usesModifier ? ` with ${item.modifier >= 0 ? '+' : ''}${item.modifier} modifier` : ''
               }`}

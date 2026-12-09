@@ -1,12 +1,11 @@
 import { useNavigate } from 'react-router-dom';
-import { useTitle } from '@dice-jar/browser';
+import { useTitle, Tabs, TabList, Tab, TabPanels, TabPanel } from '@dice-jar/browser';
 import { Card, Image } from '@/components/ui';
 import { FABGroup } from '@/components/ui/core/primitives/FloatingActionButton';
 import { Icon, HeroSection, FeatureCard } from '@/components/ui/composite';
 import { TextHeader } from '@/components/ui/composite/TextHeader';
 import { PageWrapper } from '@/components/ui/core/layout';
 import { LoadingState } from '@/components/ui/core/feedback';
-import { Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui/core/layout/Tabs';
 import { CharactersList } from '@/components/features/character/management';
 import { GamesList } from '@/components/features/game/management';
 import { useAuth } from '@/hooks';
@@ -27,14 +26,14 @@ function Home() {
       <section className="home">
         {/* Show loading state while checking authentication */}
         {authLoading && (
-          <Card variant="standard" size="compact" className="home-card">
+          <Card variant="standard" size="compact" className="home__card">
             <LoadingState variant="inline" message="Loading your adventure..." />
           </Card>
         )}
 
         {/* Show character list for authenticated users */}
         {!authLoading && user && (
-          <Card variant="standard" size="compact" className="home-card">
+          <Card variant="standard" size="compact" className="home__card">
             <Tabs defaultValue="characters">
               <TabList aria-label="Main navigation">
                 <Tab value="characters">Characters</Tab>
@@ -58,16 +57,16 @@ function Home() {
             <HeroSection
               title="Welcome to Codex.Quest"
               subtitle="Forge your legendary hero with our comprehensive character generator for Basic Fantasy RPG. Roll ability scores, choose from diverse races and classes, and equip your adventurer for epic quests ahead."
-              logo={<Image variant="logo" src="/images/logo.webp" alt="Codex.Quest Logo" className="home-logo" />}
+              logo={<Image variant="logo" src="/images/logo.webp" alt="Codex.Quest Logo" className="home__logo" />}
             />
 
             <Card variant="hero">
-              <div className="home-forge-body">
+              <div className="home__forge-body">
                 <TextHeader variant="h3" size="lg">
                   Forge Your Legend
                 </TextHeader>
 
-                <div className="home-features">
+                <div className="home__features">
                   <div>
                     <FeatureCard
                       icon="dice"

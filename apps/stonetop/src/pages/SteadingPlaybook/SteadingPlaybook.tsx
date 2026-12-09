@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { useHashTabs } from '@/lib/useHashTabs';
 import { useParams } from 'react-router-dom';
-import { useTitle } from '@dice-jar/browser';
+import { useTitle, Button } from '@dice-jar/browser';
 import { useGame } from '@/lib/useGame';
 import { useNotesActions } from '@/lib/useNotesActions';
 import { SharedNotes, type NotesActions } from '@/playbook/SharedNotes/SharedNotes';
-import { ScrollToTop, Tabs, Dropdown, Button, PlaybookColumns } from '@/ui';
+import { ScrollToTop, PageTabs, Dropdown, PlaybookColumns } from '@/ui';
 import type { DropdownGroup } from '@/ui';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
 import { buildGameNav } from '@/ui/PageHeader/gameNav';
@@ -51,7 +51,7 @@ const NpcFilterRow = ({ g, npcFilter, onFilterChange }: NpcFilterRowProps) => {
         className="steading-playbook-npc-filter-dropdown"
       />
       {npcFilter && (
-        <Button variant="ghost" size="sm" className="steading-playbook-npc-filter-clear" onClick={() => onFilterChange('')}>
+        <Button variant="ghost" size="sm" className="steading-playbook-npc-filter-clear" onPress={() => onFilterChange('')}>
           Clear filter
         </Button>
       )}
@@ -231,7 +231,7 @@ const SteadingContent = ({ g, id, updateSteading, logRoll, notesActions }: Stead
     >
       <ScrollToTop sentinelRef={headerRef} />
       <div ref={headerRef} />
-      <Tabs
+      <PageTabs
         aria-label="Steading sections"
         className="steading-playbook-tabs"
         tabs={tabs}

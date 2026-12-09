@@ -1,6 +1,6 @@
 /* Layout patterns several components share; one-off layout lives in the component's own CSS. */
 @layer components {
-  .icon-heading {
+  .icon__heading {
     display: flex;
     align-items: center;
     gap: calc(var(--space) * 2);
@@ -59,7 +59,7 @@
     flex-direction: column;
     gap: calc(var(--space) * 2);
   }
-  .modal-footer {
+  .modal__footer {
     display: flex;
     justify-content: flex-end;
     margin-top: calc(var(--space) * 6);
@@ -83,12 +83,12 @@
   .roll-list > :not(:last-child) {
     margin-bottom: calc(var(--space) * 3);
   }
-  .modal-buttons {
+  .modal__buttons {
     display: flex;
     gap: calc(var(--space) * 3);
     padding-top: calc(var(--space) * 4);
   }
-  .modal-buttons[data-roomy] {
+  .modal__buttons[data-roomy] {
     padding-top: calc(var(--space) * 6);
   }
   /* A block of a creation step, with the gap before the next one. */
@@ -136,8 +136,8 @@
     gap: calc(var(--space) * 2);
   }
   /* The notes box on a sheet and the line of counts under it. */
-  .note-input.text-area,
-  .note-input.text-area[data-focused] {
+  .note-input textarea,
+  .note-input textarea[data-focused] {
     line-height: 1.625;
     background: color-mix(in oklab, var(--zinc-800) 50%, transparent);
     border-color: color-mix(in oklab, var(--zinc-600) 50%, transparent);
@@ -153,9 +153,17 @@
   .note-foot span:last-child {
     color: var(--zinc-600);
   }
+  .empty-state {
+    text-align: center;
+  }
+  .empty-state__icon {
+    margin-bottom: calc(var(--space) * 3);
+  }
+  .empty-state__icon .icon {
+    margin-inline: auto;
+  }
   .empty-card.card {
     padding: calc(var(--space) * 8);
-    text-align: center;
   }
   .empty-card .typography {
     color: var(--zinc-400);
@@ -164,13 +172,15 @@
   .joined-row {
     display: flex;
   }
-  .joined-input.text-input {
+  .joined-input.text-input,
+  .joined-input input {
     border-right: 0;
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
     box-shadow: 0 3px 0 0 var(--zinc-700);
   }
-  .joined-input.text-input[data-focused] {
+  .joined-input.text-input[data-focused],
+  .joined-input input[data-focused] {
     box-shadow: 0 4px 0 0 var(--amber-700);
   }
   .joined-button.btn {
@@ -214,13 +224,13 @@
     padding-top: calc(var(--space) * 6);
     border-top: 1px solid var(--zinc-600);
   }
-  .modal-stack > :not(:last-child) {
+  .modal__stack > :not(:last-child) {
     margin-bottom: calc(var(--space) * 6);
   }
-  .modal-stack > .callout {
+  .modal__stack > .callout {
     margin-top: calc(var(--space) * 4);
   }
-  .modal-actions {
+  .modal__actions {
     display: flex;
     justify-content: flex-end;
     gap: calc(var(--space) * 3);

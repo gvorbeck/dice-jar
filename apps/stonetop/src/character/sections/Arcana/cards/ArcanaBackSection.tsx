@@ -65,10 +65,10 @@ export const ArcanaBackSection = ({
   // A section whose entries are all moves lays them out masonry-style (two columns on desktop, one
   // below); a section that mixes in consequences or followers stays a single stacked column.
   const isMovesOnly = section.content.every((item) => !isConsequence(item) && !isFollowerEntry(item));
-  const itemsClassName = isMovesOnly ? 'arcana-card-move-grid' : 'col gap-2';
+  const itemsClassName = isMovesOnly ? 'arcana-card__move-grid' : 'col gap-2';
   return (
     <div className="col gap-2">
-      <Text font="serif" size="xs" weight="bold" className="arcana-card-consequences-label">
+      <Text font="serif" size="xs" weight="bold" className="arcana-card__consequences-label">
         {section.label}
       </Text>
       {section.creature && projectedCreature && <MysteryCreatureCard creature={projectedCreature} onSave={onMysteryCreatureSave} />}
@@ -253,7 +253,7 @@ const ConsequenceConsequence = ({
         />
       )}
       {consequence.children && consequence.children.length > 0 && (
-        <div className="arcana-card-consequence-children">
+        <div className="arcana-card__consequence-children">
           {consequence.children.map((child) => (
             <ConsequenceConsequence
               key={child.id}

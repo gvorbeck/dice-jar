@@ -1,5 +1,7 @@
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Button, Field } from '@dice-jar/browser';
 import { useFormValidation } from '@/hooks';
-import { Button, NumberInput, TextArea, TextInput, FormField } from '@/components/ui/core/primitives';
+import { NumberInput } from '@/components/ui/core/primitives';
 import { Modal } from '@/components/modals';
 import './../ScrollCreation.css';
 
@@ -44,22 +46,22 @@ export const ScrollCreationModal = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Create New Scroll" size="md">
       <div className="form-stack">
-        <FormField label="Spell Name">
-          <TextInput
-            value={newProject.spellName}
-            onChange={(value) => handleProjectFieldChange('spellName', value)}
-            placeholder="Enter spell name..."
-          />
-        </FormField>
+        <Field
+          label="Spell Name"
+          value={newProject.spellName}
+          onChange={(value) => handleProjectFieldChange('spellName', value)}
+          placeholder="Enter spell name..."
+          clearable={CLEAR}
+        />
 
-        <FormField label="Spell Level">
+        <Field label="Spell Level">
           <NumberInput
             value={newProject.spellLevel}
             onChange={(value) => handleProjectFieldChange('spellLevel', value || 1)}
             minValue={1}
             maxValue={9}
           />
-        </FormField>
+        </Field>
 
         <div className="scroll-estimate">
           <div>
@@ -79,20 +81,20 @@ export const ScrollCreationModal = ({
           </div>
         </div>
 
-        <FormField label="Notes (Optional)">
-          <TextArea
-            value={newProject.notes}
-            onChange={(value) => handleProjectFieldChange('notes', value)}
-            placeholder="Add any notes about this project..."
-            rows={3}
-          />
-        </FormField>
+        <Field
+          label="Notes (Optional)"
+          value={newProject.notes}
+          onChange={(value) => handleProjectFieldChange('notes', value)}
+          placeholder="Add any notes about this project..."
+          rows={3}
+          area
+        />
 
         <div className="scroll-form-actions">
-          <Button onClick={handleCreateProject} disabled={!isProjectValid}>
+          <Button variant="primary" size="md" onPress={handleCreateProject} disabled={!isProjectValid}>
             Start Scroll
           </Button>
-          <Button variant="secondary" onClick={onClose}>
+          <Button size="md" variant="secondary" onPress={onClose}>
             Cancel
           </Button>
         </div>

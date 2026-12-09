@@ -14,7 +14,7 @@ interface PageProps {
   actions?: ReactNode;
   /** Status bar items before the legal line. */
   status?: ReactNode;
-  /** The page lays out its own column (.shell) instead of the .page one. */
+  /** The page lays out its own column (.shell) instead of the default narrow one. */
   wide?: boolean;
   children: ReactNode;
 }
@@ -41,7 +41,7 @@ export const Page = ({ title, heading, subtitle, actions, status, wide, children
   return (
     <>
       <MenuBar subtitle={subtitle}>{actions}</MenuBar>
-      <main id="main" tabIndex={-1} className={wide ? undefined : 'page'}>
+      <main id="main" tabIndex={-1} className="page" data-wide={wide || undefined}>
         {heading ?? <h1 className="sr-only">{title || 'Agent intake'}</h1>}
         {children}
       </main>

@@ -1,49 +1,10 @@
 import { useId, useRef, type ReactNode } from 'react';
-import { copyLabel, copyNote, useCopy } from '@dice-jar/browser';
-import { outcomeClass } from '@/rules/outcome';
-import { cn } from '@dice-jar/cn';
+import { outcomeAttrs } from '@/rules/outcome';
 
 // Small shared pieces with no react-aria, so the landing and game pages can use them without the form-control chunk.
 
-/** An error to announce; renders nothing when empty. `inline` for inside a line of text. */
-export const Alert = ({ children, inline }: { children: ReactNode; inline?: boolean }) =>
-  children ? (
-    inline ? (
-      <span className="warn" role="alert">
-        {children}
-      </span>
-    ) : (
-      <p className="warn" role="alert">
-        {children}
-      </p>
-    )
-  ) : null;
-
-/** A small dim note under a control. */
-export const Hint = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <p className={cn('dim', className)}>
-    <small>{children}</small>
-  </p>
-);
-
 /** A d% result in its colour: SUCCESS, FUMBLE… */
-export const OutcomeText = ({ o }: { o: string }) => <span className={outcomeClass(o)}>{o.toUpperCase()}</span>;
-
-/** `quiet` for a placeholder inside a page that already announced its own loading; a page's own gets redacted lines under it. */
-export const Loading = ({ what, className = 'dim', quiet }: { what?: string; className?: string; quiet?: boolean }) => (
-  <div className={className} role={quiet ? undefined : 'status'}>
-    <p>Loading{what && ` ${what}`}…</p>
-    {!quiet && (
-      <div className="redact-lines" aria-hidden>
-        {[28, 40, 18].map((n) => (
-          <span key={n} className="redact">
-            {'x'.repeat(n)}
-          </span>
-        ))}
-      </div>
-    )}
-  </div>
-);
+export const OutcomeText = ({ o }: { o: string }) => <span {...outcomeAttrs(o)}>{o.toUpperCase()}</span>;
 
 /** A one-line form: label, text input, then `children` (the submit button). `url`: a URL keyboard on phones. */
 export function LineForm({
@@ -106,36 +67,4 @@ export function useJsonPicker(onFile: (f: File) => void, label?: string) {
     />
   );
   return { open: () => ref.current?.click(), input };
-}
-
-/** Copies `text()` (read at click time) and says so, on the button and to screen readers. */
-export function CopyButton({ text, label, ok }: { text: () => string; label: string; ok?: string }) {
-  const [copied, copy] = useCopy();
-  return (
-    <>
-      <button className="btn" onClick={() => copy(text())}>
-        {copyLabel(copied, label, ok)}
-      </button>
-      <span className="sr-only" role="status">
-        {copyNote(copied)}
-      </span>
-    </>
-  );
-}
-
-/** A live list's error, loading or empty message, or the list itself. */
-export function SubList<T>({
-  sub,
-  error,
-  empty,
-  children,
-}: {
-  sub: { data?: T[]; error?: Error };
-  error: string;
-  empty: string;
-  children: (data: T[]) => ReactNode;
-}) {
-  if (sub.error) return <p className="warn">{error}</p>;
-  if (sub.data === undefined) return <Loading quiet />;
-  return sub.data.length ? children(sub.data) : <p className="dim">{empty}</p>;
 }

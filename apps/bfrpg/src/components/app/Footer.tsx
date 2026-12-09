@@ -4,8 +4,8 @@ import './Footer.css';
 
 export function Footer() {
   return (
-    <DiceJarFooter className="site-footer" creditClassName="site-footer-credit" linkClassName="footer-link">
-      <nav aria-label="Footer Navigation" className="site-footer-links">
+    <DiceJarFooter className="site-footer" creditClassName="site-footer__credit" linkClassName="footer-link">
+      <nav aria-label="Footer Navigation" className="site-footer__links">
         <a
           href="https://github.com/gvorbeck/dice-jar/blob/main/apps/bfrpg/LICENSE"
           target="_blank"

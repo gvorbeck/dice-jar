@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { useRun } from '@dice-jar/browser';
+import { useRun, Button } from '@dice-jar/browser';
 import { Modal } from '@/components/modals';
 import { Typography } from '@/components/ui/core/display';
-import { Button } from '@/components/ui/core/primitives';
+
 import { useHPGain } from '@/hooks';
 import { LEVEL_UP_CONSTANTS } from '@/constants';
 import { isCustomClass, getClassById } from '@/utils';
@@ -116,7 +116,7 @@ export default function LevelUpModal({ isOpen, onClose, character, classes, onLe
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title={`Level Up ${character.name}`} size="lg">
-      <div className="modal-stack">
+      <div className="modal__stack">
         {/* Current Status */}
         <CurrentStatusCard character={character} currentLevel={currentLevel} requiredXP={requiredXP} availableClasses={classes} />
 
@@ -143,7 +143,7 @@ export default function LevelUpModal({ isOpen, onClose, character, classes, onLe
             <Typography variant="helper" color="secondary">
               {hpError || levelUpError}
             </Typography>
-            <Button onClick={clearErrors} variant="destructive" size="sm">
+            <Button onPress={clearErrors} variant="destructive" size="sm">
               Dismiss
             </Button>
           </div>

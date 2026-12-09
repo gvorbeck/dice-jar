@@ -1,10 +1,10 @@
+import { Button, type ButtonProps } from '@dice-jar/browser';
 import { forwardRef } from 'react';
 import { cn } from '@dice-jar/cn';
 import { StatusDot } from '@/components/ui/composite';
 import './RollableButton.css';
-import Button, { type ButtonProps } from '@/components/ui/core/primitives/Button';
 
-interface RollableButtonProps extends Omit<ButtonProps, 'children'> {
+interface RollableButtonProps extends Omit<ButtonProps, 'children' | 'value'> {
   label: string;
   value: string | number;
   tooltip: string;
@@ -24,11 +24,11 @@ const RollableButton = forwardRef<HTMLButtonElement, RollableButtonProps>(
         role="button"
         {...props}
       >
-        <div className="rollable-lead">
-          <StatusDot size="xs" status="inactive" className="rollable-dot" ariaLabel="Rollable button indicator" />
-          <span className="rollable-label">{label}</span>
+        <div className="rollable__lead">
+          <StatusDot size="xs" status="inactive" className="rollable__dot" ariaLabel="Rollable button indicator" />
+          <span className="rollable__label">{label}</span>
         </div>
-        <div className="rollable-value">{value}</div>
+        <div className="rollable__value">{value}</div>
       </Button>
     );
   },

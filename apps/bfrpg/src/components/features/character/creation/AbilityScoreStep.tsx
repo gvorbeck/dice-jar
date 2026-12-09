@@ -1,4 +1,5 @@
-import { Button, Card, Typography, Icon } from '@/components/ui';
+import { Button } from '@dice-jar/browser';
+import { Card, Typography, Icon } from '@/components/ui';
 import { SimpleRoller } from '@/components/domain/dice';
 import { StepWrapper } from '@/components/ui/core/layout';
 import { InfoCardHeader, StatGrid } from '@/components/ui/composite';
@@ -166,11 +167,11 @@ function AbilityScoreStep({ character, onCharacterChange }: AbilityScoreStepProp
         <legend className="sr-only">Ability score generation controls</legend>
 
         <div className="roll-controls">
-          <Button onClick={rollAllAbilities} variant="primary" size="lg">
+          <Button onPress={rollAllAbilities} variant="primary" size="lg">
             Roll All Abilities
           </Button>
           {hasRolledScores && (
-            <Button onClick={flipAbilityScores} variant="secondary" size="lg">
+            <Button onPress={flipAbilityScores} variant="secondary" size="lg">
               Flip All Scores
             </Button>
           )}
@@ -222,7 +223,7 @@ function AbilityScoreStep({ character, onCharacterChange }: AbilityScoreStepProp
                   aria-pressed={isSelected}
                   className="ability-pick"
                 >
-                  <span className="ability-pick-name">{abilityName}</span>{' '}
+                  <span className="ability-pick__name">{abilityName}</span>{' '}
                   {/* Part of the button's name, so the visible text stays inside it */}
                   <span className="sr-only">
                     {hasRolledScores
@@ -233,7 +234,7 @@ function AbilityScoreStep({ character, onCharacterChange }: AbilityScoreStepProp
                   </span>
                   {ability.value > 0 && (
                     <div
-                      className="ability-pick-mod"
+                      className="ability-pick__mod"
                       aria-label={`${abilityName} modifier: ${
                         ability.modifier >= 0 ? 'plus ' : 'minus '
                       }${Math.abs(ability.modifier)}. ${getModifierDescription(ability.modifier)}`}

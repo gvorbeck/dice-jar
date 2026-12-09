@@ -1,4 +1,5 @@
-import { Button, Icon, Text } from '@/ui';
+import { Button } from '@dice-jar/browser';
+import { Icon, Text } from '@/ui';
 
 interface ArcanaCardHeaderProps {
   id: string;
@@ -13,14 +14,14 @@ interface ArcanaCardHeaderProps {
 // button. Minor cards pass a weight; major cards omit it.
 export const ArcanaCardHeader = ({ id, name, tags, weight, onRemove }: ArcanaCardHeaderProps) => (
   <div className="flex start gap-2">
-    <div className="arcana-card-header-text">
+    <div className="arcana-card__header-text">
       <Text font="serif" weight="bold">
         {name}
       </Text>
       {(weight !== undefined || tags) && (
         <div className="row gap-2">
           {weight !== undefined && (
-            <span className="arcana-card-header-provisions">
+            <span className="arcana-card__header-provisions">
               {Array.from({ length: weight }).map((_, i) => (
                 <Icon key={`prov-${id}-${i}`} name="empty-provisions" size="small" aria-label="provisions" />
               ))}
@@ -34,6 +35,13 @@ export const ArcanaCardHeader = ({ id, name, tags, weight, onRemove }: ArcanaCar
         </div>
       )}
     </div>
-    <Button variant="ghost" icon="close" onClick={onRemove} aria-label={`Remove ${name}`} className="arcana-card-header-remove-btn" />
+    <Button
+      size="md"
+      variant="ghost"
+      icon={<Icon name="close" size="small" />}
+      onPress={onRemove}
+      aria-label={`Remove ${name}`}
+      className="arcana-card__header-remove-btn"
+    />
   </div>
 );

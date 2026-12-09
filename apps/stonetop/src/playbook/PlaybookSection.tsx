@@ -1,6 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { useState, useCallback } from 'react';
-import { cn } from '@dice-jar/cn';
-import { Button, Heading, Icon, Text, Tooltip } from '@/ui';
+import { Heading, Icon, Text, Tooltip } from '@/ui';
 
 const DEFAULT_WARN_TEXT = 'This section has unresolved choices — select an option to complete it.';
 
@@ -42,28 +42,24 @@ export const PlaybookSection = ({
   const handleToggle = isUncontrolled ? handleSelfToggle : onToggleCollapse;
 
   const showCollapse = collapsible && !overrideNote;
-  const chevronCx = cn('playbook-section-collapse-chevron', !collapsed && 'playbook-section-collapse-chevron-open');
-  const collapseCx = cn('playbook-section-collapse-toggle field-focus-visible', warn && 'playbook-section-collapse-toggle-hidden');
-  const chooseCx = cn('playbook-section-title-choose', (!warn || !!overrideNote) && 'playbook-section-title-choose-hidden');
-  const warnCx = cn('playbook-section-title-warn', (!warn || !!overrideNote) && 'playbook-section-title-warn-hidden');
-  const sectionCx = cn('playbook-section', overrideNote && 'playbook-section-override');
+  const hideWarn = !warn || !!overrideNote;
 
   return (
-    <section className={sectionCx}>
-      <div className="playbook-section-header">
-        <Heading as="h3" size="label" className="playbook-section-title">
+    <section className="playbook-section" data-override={!!overrideNote || undefined}>
+      <div className="playbook-section__header">
+        <Heading as="h3" size="label" className="playbook-section__title">
           {title}
           {(choose !== undefined || chooseNote) && (
-            <Text as="span" className={chooseCx}>
+            <Text as="span" className="playbook-section__title-choose" data-hidden={hideWarn || undefined}>
               {choose !== undefined ? `(Choose ${choose}${chooseNote ? `, ${chooseNote}` : ''})` : `(${chooseNote})`}
             </Text>
           )}
-          <Tooltip text={warnText} side="top" plain noTabStop={!warn || !!overrideNote} className={warnCx}>
+          <Tooltip text={warnText} side="top" plain noTabStop={hideWarn} hidden={hideWarn} className="playbook-section__title-warn">
             <Icon name="warning" size="small" role="img" aria-label="Warning" aria-hidden={undefined} />
           </Tooltip>
         </Heading>
         {overrideNote && (
-          <Text as="span" className="playbook-section-override-note">
+          <Text as="span" className="playbook-section__override-note">
             {overrideNote}
           </Text>
         )}
@@ -71,14 +67,21 @@ export const PlaybookSection = ({
           <Button
             variant="ghost"
             size="sm"
-            className={collapseCx}
-            onClick={warn ? undefined : handleToggle}
+            className="playbook-section__collapse-toggle field-focus-visible"
+            data-hidden={warn || undefined}
+            onPress={warn ? undefined : handleToggle}
             aria-expanded={!collapsed}
             aria-label={collapsed ? `Expand ${title}` : `Collapse ${title}`}
             tabIndex={warn ? -1 : undefined}
             aria-hidden={warn || undefined}
           >
-            <Icon name="chevron-down" size="small" className={chevronCx} aria-hidden="true" />
+            <Icon
+              name="chevron-down"
+              size="small"
+              className="playbook-section__collapse-chevron"
+              data-open={!collapsed || undefined}
+              aria-hidden="true"
+            />
           </Button>
         )}
       </div>

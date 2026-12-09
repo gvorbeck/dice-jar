@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Dialog, Heading, Modal as AriaModal, ModalOverlay } from 'react-aria-components';
-import { Button } from '@/components/ui';
+import { Heading } from 'react-aria-components';
+import { Modal as BaseModal, Button } from '@dice-jar/browser';
+import { Icon } from '@/components/ui';
 import './Modal.css';
 
 interface ModalProps {
@@ -11,36 +12,24 @@ interface ModalProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
-// React Aria supplies the focus trap, Escape and outside-click dismissal, scroll lock and focus return.
+// The shared Modal supplies the dialog; this adds bfrpg's titled header with a close button, and its body.
 export default function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalProps) {
   return (
-    <ModalOverlay
-      isOpen={isOpen}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-      isDismissable
-      className="modal-backdrop"
-    >
-      <AriaModal className="modal-panel" data-size={size}>
-        <Dialog className="modal-dialog">
-          <div className="modal-header">
-            <Heading slot="title" className="modal-title">
-              {title}
-            </Heading>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onClose}
-              aria-label="Close modal"
-              className="modal-close"
-              icon="close"
-              iconSize="lg"
-            />
-          </div>
-          <div className="modal-body">{children}</div>
-        </Dialog>
-      </AriaModal>
-    </ModalOverlay>
+    <BaseModal open={isOpen} onClose={onClose} size={size}>
+      <div className="modal__header">
+        <Heading slot="title" className="modal__title">
+          {title}
+        </Heading>
+        <Button
+          variant="ghost"
+          size="sm"
+          onPress={onClose}
+          aria-label="Close modal"
+          className="modal__close"
+          icon={<Icon name="close" size="lg" />}
+        />
+      </div>
+      <div className="modal__body">{children}</div>
+    </BaseModal>
   );
 }

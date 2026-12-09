@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useFocusMain } from '@dice-jar/browser';
+import { CopyButton, ErrorNote, Hint, useFocusMain, Button } from '@dice-jar/browser';
 import { useSiteTitle } from '@/lib/useSiteTitle';
 import { STATS, STAT_NAMES, type Stat } from './rules/data/creation';
 import { activeBonds, featureOf, isSuccess, liveOutcome, motivationsOf, professionOf, rollD100, testOutcome, type Outcome } from './rules';
@@ -23,12 +23,12 @@ import {
   type Live,
 } from './model/live';
 import { DETAIL_FIELDS, nameOf, type Character } from './model/character';
-import { Btn, ConfirmDialog, Counter, Select, SkillTable, Win } from './ui';
+import { ConfirmDialog, Counter, Select, SkillTable, Win } from './ui';
 import { SanSection } from './SanSection';
 import { DiceRoller } from './DiceRoller';
 import { MenuBar } from './ui/MenuBar';
 import { Footer } from './pages/Page';
-import { Alert, CopyButton, Hint, OutcomeText } from './ui/bits';
+import { OutcomeText } from './ui/bits';
 import { gameUrl } from './lib/paths';
 import type { HeldSan } from './lib/games';
 import * as play from './model/actions';
@@ -240,14 +240,14 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
         <h1 className="sr-only">Live sheet: {name}</h1>
         <div className="shell live">
           <div className="rollbar noprint">
-            <Btn className="phone-only" onPress={() => jump('.live-skills', '.skill-find')}>
+            <Button className="btn--phone-only" onPress={() => jump('.live-skills', '.skill-find')}>
               Skills ↓
-            </Btn>
+            </Button>
             {rolls.length === 0 ? (
-              <span className="dim hint">Tap a stat, Luck or skill name to roll d% against it (at or below passes).</span>
+              <span className="dim rollbar__hint">Tap a stat, Luck or skill name to roll d% against it (at or below passes).</span>
             ) : (
               rolls.map((r, i) => (
-                <span key={r.id} className={i === 0 ? 'latest' : 'dim'}>
+                <span key={r.id} data-latest={i === 0 || undefined} data-dim={i !== 0 || undefined}>
                   <RollLine r={r} />
                 </span>
               ))
@@ -264,10 +264,10 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
                   <Link className="btn" to={gameUrl(game.gameId)}>
                     &lt; Game
                   </Link>
-                  <Btn onPress={game.back}>Edit agent</Btn>
+                  <Button onPress={game.back}>Edit agent</Button>
                 </>
               ) : (
-                <Btn onPress={() => setLeaving(true)}>&lt; Home</Btn>
+                <Button onPress={() => setLeaving(true)}>&lt; Home</Button>
               )}
               <CopyButton
                 text={() => (game ? location.href : location.origin + location.pathname + link)}
@@ -285,17 +285,17 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
               >
                 Bookmark or copy its link first to keep your progress.
               </ConfirmDialog>
-              <Btn onPress={() => window.print()}>Print / PDF</Btn>
-              <Btn onPress={undo} disabled={undoLabel === null}>
+              <Button onPress={() => window.print()}>Print / PDF</Button>
+              <Button onPress={undo} disabled={undoLabel === null}>
                 {undoLabel ? `Undo: ${undoLabel}` : 'Undo'}
-              </Btn>
+              </Button>
             </div>
             <p className="noprint live-note">
               <small>
                 {!game ? (
                   "Saved in this page's link: bookmark it to resume. A copied link is a snapshot."
                 ) : game.failed ? (
-                  <Alert inline>{game.failed}</Alert>
+                  <ErrorNote inline>{game.failed}</ErrorNote>
                 ) : (
                   `Saved to game ${game.gameId}. Your rolls appear in its log.`
                 )}
@@ -311,14 +311,14 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
               )}
             </div>
             {fumble && (
-              <div className="alerts noprint">
+              <div className="alerts noprint" data-active>
                 <p>Fumble on {fumble.label} (p. 44). The Handler picks a cost:</p>
-                <div className="row even">
-                  <Btn onPress={strain}>Strain: −1D6 HP</Btn>
-                  <Btn onPress={burnout}>Burnout: −1D6 WP</Btn>
-                  <Btn onPress={exhaust}>Exhaustion</Btn>
-                  <Btn onPress={distract}>Distraction: next test −20%</Btn>
-                  <Btn onPress={() => setDismissed(fumble.id)}>Dismiss</Btn>
+                <div className="row row--even">
+                  <Button onPress={strain}>Strain: −1D6 HP</Button>
+                  <Button onPress={burnout}>Burnout: −1D6 WP</Button>
+                  <Button onPress={exhaust}>Exhaustion</Button>
+                  <Button onPress={distract}>Distraction: next test −20%</Button>
+                  <Button onPress={() => setDismissed(fumble.id)}>Dismiss</Button>
                 </div>
                 <p>
                   <small>
@@ -328,13 +328,13 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
                 </p>
               </div>
             )}
-            <div className={alerts.length ? 'alerts noprint' : 'noprint'}>
+            <div className="alerts noprint" data-active={alerts.length > 0 || undefined}>
               <div role="status">
                 {alerts.map((a, i) => (
                   <p key={i}>{a}</p>
                 ))}
               </div>
-              {alerts.length > 0 && <Btn onPress={() => setAlerts([])}>Clear</Btn>}
+              {alerts.length > 0 && <Button onPress={() => setAlerts([])}>Clear</Button>}
             </div>
 
             <h3>Vitals</h3>
@@ -351,23 +351,23 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
             <Counter label="Penalty %" value={l.penalty} step={10} max={60} onChange={(v) => set('penalty', v)} />
             {l.exhausted && <p className="warn">Exhausted: −20% to every test until a full night's sleep (p. 47).</p>}
             {once > 0 && <p className="warn">Distracted: your next test is at −{once}%.</p>}
-            <div className="row even noprint">
+            <div className="row row--even noprint">
               {l.hp > 0 && l.hp <= 2 && (
-                <Btn onPress={injuryTest} disabled={!canInjuryTest(l)}>
+                <Button onPress={injuryTest} disabled={!canInjuryTest(l)}>
                   CON×5 injury test
-                </Btn>
+                </Button>
               )}
-              <Btn onPress={heal} disabled={!canHeal(l)}>
+              <Button onPress={heal} disabled={!canHeal(l)}>
                 Heal 1D4
-              </Btn>
-              <Btn onPress={recuperate} disabled={l.spent.rest}>
+              </Button>
+              <Button onPress={recuperate} disabled={l.spent.rest}>
                 Rest a day (CON×5)
-              </Btn>
-              <Btn onPress={sleep} disabled={l.spent.sleep}>
+              </Button>
+              <Button onPress={sleep} disabled={l.spent.sleep}>
                 Full night's sleep
-              </Btn>
+              </Button>
               {(l.spent.rest || l.spent.sleep) && (
-                <Btn onPress={() => setL((p) => ({ ...p, spent: { ...p.spent, rest: false, sleep: false } }))}>New day</Btn>
+                <Button onPress={() => setL((p) => ({ ...p, spent: { ...p.spent, rest: false, sleep: false } }))}>New day</Button>
               )}
             </div>
             {(!canHeal(l) || l.spent.rest || l.spent.sleep) && (
@@ -388,8 +388,8 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
                     <option key={s}>{s}</option>
                   ))}
                 </Select>
-                <Btn onPress={applyInjury}>Apply</Btn>
-                <Btn onPress={() => setInjury(null)}>Skip</Btn>
+                <Button onPress={applyInjury}>Apply</Button>
+                <Button onPress={() => setInjury(null)}>Skip</Button>
               </div>
             )}
 
@@ -417,13 +417,13 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
                       <td className="num">{e * 5}%</td>
                       <td className="noprint">
                         <div className="lost">
-                          <Btn label={`Restore 1 lost ${s}`} onPress={() => lose(s, -1)}>
+                          <Button aria-label={`Restore 1 lost ${s}`} onPress={() => lose(s, -1)}>
                             −
-                          </Btn>
+                          </Button>
                           <output aria-label={`${s} lost`}>{l.statLoss[s] ?? 0}</output>
-                          <Btn label={`Lose 1 ${s}`} onPress={() => lose(s, 1)}>
+                          <Button aria-label={`Lose 1 ${s}`} onPress={() => lose(s, 1)}>
                             +
-                          </Btn>
+                          </Button>
                         </div>
                       </td>
                     </tr>
@@ -463,9 +463,9 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
                   <option key={m}>{m}</option>
                 ))}
               </Select>
-              <Btn onPress={addDisorder} disabled={!disorder.trim()}>
+              <Button onPress={addDisorder} disabled={!disorder.trim()}>
                 Add disorder
-              </Btn>
+              </Button>
             </div>
 
             <h3>Bonds</h3>
@@ -484,9 +484,9 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
           </Win>
 
           <Win className="live-skills" title="SKILLS">
-            <Btn className="phone-only noprint" onPress={() => jump('.live-status', '.live-status .btn')}>
+            <Button className="btn--phone-only noprint" onPress={() => jump('.live-status', '.live-status .btn')}>
               ↑ Status
-            </Btn>
+            </Button>
             <input
               className="noprint skill-find"
               type="search"
@@ -496,9 +496,9 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
               onChange={(e) => setFind(e.target.value)}
             />
             <div className="row noprint">
-              <Btn onPress={endSession} disabled={l.checked.length === 0}>
+              <Button onPress={endSession} disabled={l.checked.length === 0}>
                 End session: advance {l.checked.length} checked
-              </Btn>
+              </Button>
             </div>
             <SkillTable
               c={c}

@@ -1,5 +1,7 @@
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Field } from '@dice-jar/browser';
 import { useCallback, useMemo, memo } from 'react';
-import { TextInput } from '@/components/ui/core/primitives';
+
 import { StepWrapper } from '@/components/ui/core/layout';
 import { HorizontalRule } from '@/components/ui/composite';
 import { Icon, Image, Card, Typography, Badge } from '@/components/ui/core/display';
@@ -75,20 +77,21 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
         <Typography variant="sectionHeading">Character Name</Typography>
 
         <Card variant="standard" className="review-card">
-          <TextInput
+          <Field
             value={character.name}
             onChange={handleNameChange}
             placeholder="Enter your character's name"
-            maxLength={50}
+            max={50}
             required
             aria-label="Character name"
             {...(nameValidation.errors.length > 0 && {
               'aria-describedby': 'name-error',
             })}
             aria-invalid={!nameValidation.isValid}
+            clearable={CLEAR}
           />
           {nameValidation.errors.length > 0 && (
-            <div id="name-error" role="alert" aria-live="assertive" className="review-name-error">
+            <div id="name-error" role="alert" aria-live="assertive" className="review-name__error">
               {nameValidation.errors[0]}
             </div>
           )}
@@ -214,7 +217,7 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
               <div className="review-gear">
                 <div>
                   {character.equipment.map((item, index) => (
-                    <div key={index} className="review-gear-item">
+                    <div key={index} className="review-gear__item">
                       <span>{item.name}</span>
                       {item.amount > 1 && <span>× {item.amount}</span>}
                     </div>
@@ -242,8 +245,8 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
                       hasReadMagic && (
                         <div className="review-spell">
                           <span className="review-auto">Auto</span>
-                          <span className="review-spell-name">Read Magic</span>
-                          <span className="review-spell-note">(automatically known)</span>
+                          <span className="review-spell__name">Read Magic</span>
+                          <span className="review-spell__note">(automatically known)</span>
                         </div>
                       )
                     );
@@ -251,7 +254,7 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
                   {character.spells.map((spell, index) => (
                     <div key={index} className="review-spell">
                       <Badge variant="status">L1</Badge>
-                      <span className="review-spell-name">{spell.name}</span>
+                      <span className="review-spell__name">{spell.name}</span>
                     </div>
                   ))}
                 </div>

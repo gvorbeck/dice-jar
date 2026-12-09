@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { EmptyState } from '@dice-jar/browser';
 import { Card, Typography } from '@/components/ui/core/display';
 import { LoadingState } from '@/components/ui/core/feedback';
 import type { TableColumn } from '@/components/ui/composite/Table';
@@ -97,13 +98,13 @@ SkillClassTableWrapper.displayName = 'SkillClassTableWrapper';
 const SkillClassTable = memo(({ classData, columns }: SkillClassTableProps) => {
   return (
     <Card className="skills-card">
-      <div className="skills-card-head">
+      <div className="skills-card__head">
         <Typography variant="h4" weight="semibold" id={`${classData.classId}-heading`}>
           {classData.displayName}
         </Typography>
       </div>
 
-      <div className="skills-card-body">
+      <div className="skills-card__body">
         <EnhancedSkillTable columns={columns} data={classData.skills} caption={`${classData.displayName} skill progression by level`} />
       </div>
 
@@ -133,14 +134,14 @@ export const SkillsTab = memo(({ game, className }: SkillsTabProps) => {
   if (error) {
     return (
       <Card className={className}>
-        <div className="skills-empty">
+        <EmptyState className="skills-empty">
           <Typography variant="body" color="secondary">
             {error}
           </Typography>
           <Typography variant="caption" color="muted">
             Unable to load player character data. Please try refreshing the page.
           </Typography>
-        </div>
+        </EmptyState>
       </Card>
     );
   }
@@ -148,7 +149,7 @@ export const SkillsTab = memo(({ game, className }: SkillsTabProps) => {
   if (skillDataByClass.length === 0) {
     return (
       <Card className={className}>
-        <div className="skills-empty">
+        <EmptyState className="skills-empty">
           <Typography variant="body" color="secondary">
             No players with skill-based classes found in this game.
           </Typography>
@@ -158,7 +159,7 @@ export const SkillsTab = memo(({ game, className }: SkillsTabProps) => {
               .map((c) => c.displayName)
               .join(', ')}
           </Typography>
-        </div>
+        </EmptyState>
       </Card>
     );
   }

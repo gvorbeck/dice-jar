@@ -26,7 +26,7 @@ describe('Skeleton', () => {
 
   it('draws a list of rows, with an avatar circle when asked', () => {
     const { rerender } = render(<SkeletonList items={2} />);
-    expect(document.querySelectorAll('.skeleton-row')).toHaveLength(2);
+    expect(document.querySelectorAll('.skeleton__row')).toHaveLength(2);
     expect(document.querySelector('[data-variant="circle"]')).toBeNull();
     rerender(<SkeletonList items={2} showAvatar label="Loading characters" />);
     expect(document.querySelectorAll('[data-variant="circle"]')).toHaveLength(2);

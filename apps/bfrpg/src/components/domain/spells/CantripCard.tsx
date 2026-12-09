@@ -1,5 +1,6 @@
+import { Button } from '@dice-jar/browser';
 import { Card, Typography, Badge } from '@/components/ui/core/display';
-import { Button } from '@/components/ui/core/primitives';
+
 import { Icon } from '@/components/ui';
 import type { Cantrip } from '@/types';
 import type { SpellTypeInfo } from '@/types';
@@ -40,10 +41,10 @@ export default function CantripCard({ cantrip, spellTypeInfo, onRemove, showRemo
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => onRemove(cantrip.name)}
+            onPress={() => onRemove(cantrip.name)}
             className="cantrip-remove"
             aria-label={`Remove ${cantrip.name} ${spellTypeInfo.singular}`}
-            icon="trash"
+            icon={<Icon name="trash" size="sm" />}
           />
         )}
       </div>

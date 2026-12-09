@@ -1,8 +1,10 @@
+import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
+import { Icon } from '@/components/ui';
 import { useState } from 'react';
 import { Modal } from '@/components/modals';
-import { Button, TextInput, FormField } from '@/components/ui/core/primitives';
+
 import { rollNotation } from '@dice-jar/dice';
-import { useToast } from '@dice-jar/browser';
+import { useToast, Button, Field } from '@dice-jar/browser';
 import './DiceRollerModal.css';
 
 interface DiceRollerModalProps {
@@ -48,22 +50,23 @@ export default function DiceRollerModal({ isOpen, onClose }: DiceRollerModalProp
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="Dice Roller" size="md">
-      <div className="modal-stack">
-        <FormField label="Dice Notation" hint="Examples: 1d20, 3d6+2, 4d6dl1 (drop lowest), 2d20kh1 (keep highest)">
-          <TextInput
-            value={diceNotation}
-            onChange={setDiceNotation}
-            onKeyDown={handleKeyPress}
-            placeholder="e.g., 3d6, 1d20+5, 4d6dl1"
-            aria-label="Enter dice notation"
-          />
-        </FormField>
+      <div className="modal__stack">
+        <Field
+          label="Dice Notation"
+          hint="Examples: 1d20, 3d6+2, 4d6dl1 (drop lowest), 2d20kh1 (keep highest)"
+          value={diceNotation}
+          onChange={setDiceNotation}
+          onKeyDown={handleKeyPress}
+          placeholder="e.g., 3d6, 1d20+5, 4d6dl1"
+          aria-label="Enter dice notation"
+          clearable={CLEAR}
+        />
 
-        <div className="dice-roll-actions modal-actions">
-          <Button variant="secondary" onClick={handleClose}>
+        <div className="dice-roll-actions modal__actions">
+          <Button size="md" variant="secondary" onPress={handleClose}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={handleRoll} disabled={!diceNotation.trim()} icon="dice">
+          <Button size="md" variant="primary" onPress={handleRoll} disabled={!diceNotation.trim()} icon={<Icon name="dice" size="sm" />}>
             Roll
           </Button>
         </div>

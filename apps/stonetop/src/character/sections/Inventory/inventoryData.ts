@@ -61,16 +61,19 @@ export const MAIN_ITEMS: MainItem[] = [
 export interface SmallItem {
   id: string;
   label: string;
+  uses?: number;
 }
 
 export const SMALL_ITEMS: SmallItem[] = [
   { id: 'knife', label: '**Knife** or dagger, iron *(hand)*' },
-  { id: 'sling', label: '**Sling** *(near, reload, awkward, ○ low ammo, ○ all out)*' },
+  // two ammo statuses, low ammo and all out (Stonetop Book 1, p. 94; inventory insert pp. 141-142)
+  { id: 'sling', label: '**Sling** *(near, reload, awkward, ○ low ammo, ○ all out)*', uses: 2 },
   { id: 'rushlight', label: '**Rushlight** *(lasts ~15-30 minutes, hand, crude)*' },
   { id: 'tinderbox', label: '**Tinderbox** *(slow)*' },
   { id: 'needle-thread', label: '**Needle & thread**' },
   { id: 'handful-coppers', label: '**Handful of coppers**' },
-  { id: 'whisky', label: '**Whisky**, skin *(○○ uses)*' },
+  // a skin holds two uses (Stonetop Book 1, inventory insert pp. 141-142)
+  { id: 'whisky', label: '**Whisky**, skin *(○○ uses)*', uses: 2 },
   { id: 'awl', label: '**Awl**' },
   { id: 'bowstring', label: '**Bowstring**' },
   { id: 'chalk', label: '**Chalk**' },

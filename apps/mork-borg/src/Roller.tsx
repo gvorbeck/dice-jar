@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { rollNotation } from '@dice-jar/dice';
 import { MAX_TOTAL, type Character } from '@/model/character';
 import { ABILITIES, ABILITY_NAMES, DEFAULT_DR, DRS, KIND_ABILITY, KIND_NAMES, signed, testDr, type Ability, type RollKind } from '@/rules';
-import { Btn, Select } from '@/ui';
-import { Alert } from '@/ui/bits';
+import { Select } from '@/ui';
+import { ErrorNote, Button } from '@dice-jar/browser';
 
 export type OnRoll = (label: string, detail: string, total: number) => void;
 
@@ -58,9 +58,9 @@ export function Roller({
             </option>
           ))}
         </Select>
-        <Btn variant={kind === 'test' ? 'slab' : 'signal'} onPress={() => onTest(kind, ability, base)}>
+        <Button variant={kind === 'test' ? 'slab' : 'signal'} onPress={() => onTest(kind, ability, base)}>
           Roll d20
-        </Btn>
+        </Button>
       </div>
       <p className="small">
         <b>DR{dr}</b>
@@ -73,13 +73,15 @@ export function Roller({
           free();
         }}
       >
-        <label className="cr-field">
-          <span className="cr-label">Dice</span>
+        <label className="field">
+          <span className="micro-label">Dice</span>
           <input value={dice} onChange={(e) => setDice(e.target.value)} autoComplete="off" spellCheck={false} />
         </label>
-        <button className="cr-btn cr-btn--ghost">Roll dice</button>
+        <button className="btn" data-variant="ghost">
+          Roll dice
+        </button>
       </form>
-      <Alert>{bad}</Alert>
+      <ErrorNote>{bad}</ErrorNote>
     </div>
   );
 }

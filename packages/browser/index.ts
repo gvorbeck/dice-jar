@@ -1,5 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
-
 /** localStorage that never throws (private mode, storage blocked): reads give null and `set` says whether it stuck. */
 export const store = {
   get: (k: string) => {
@@ -40,35 +38,6 @@ export function downloadText(name: string, text: string, type = 'text/plain') {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000); // revoking in the same tick can cancel the download
 }
 
-export type CopyState = 'idle' | 'ok' | 'fail';
-
-/** Clipboard write with a short-lived result, so a button can show "copied" or "failed" instead of a blocking alert. */
-export function useCopy(): [CopyState, (text: string) => Promise<boolean>] {
-  const [state, setState] = useState<CopyState>('idle');
-  const timer = useRef<number>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  /** Resolves to whether the write worked, so a caller can react to every failure, not only the first. */
-  const copy = async (text: string) => {
-    const ok = await Promise.resolve()
-      .then(() => navigator.clipboard.writeText(text))
-      .then(
-        () => true,
-        () => false,
-      );
-    setState(ok ? 'ok' : 'fail');
-    clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setState('idle'), ok ? 1500 : 4000);
-    return ok;
-  };
-  return [state, copy];
-}
-
-/** Button label for each copy state; `idle` is the resting text. */
-export const copyLabel = (s: CopyState, idle: string, ok = 'Link copied ✓') => (s === 'ok' ? ok : s === 'fail' ? 'Copy failed' : idle);
-
-/** For a `role="status"` sr-only span beside the button, since a changed button label isn't announced. */
-export const copyNote = (s: CopyState) => (s === 'ok' ? 'Copied' : s === 'fail' ? 'Copy failed: select and copy it by hand' : '');
-
 /** Game IDs this browser opened, newest first, kept under `key` so a landing page can offer a way back in. */
 export const recentIds = (key: string): string[] => {
   try {
@@ -85,6 +54,12 @@ export const rememberId = (key: string, id: string) => {
 export { ErrorBoundary } from './ErrorBoundary';
 export { DiceJarFooter } from './DiceJarFooter';
 export { GlobalAlerts, parseAlerts, type Alert } from './GlobalAlerts';
+export { Modal } from './Modal';
+export { EmptyState, ErrorNote, Hint, Loading, SubList } from './states';
+export { Button, type ButtonProps } from './Button';
+export { Field, NumField } from './Field';
+export { Tabs, TabList, Tab, TabPanels, TabPanel } from './Tabs';
+export { CopyButton, copyLabel, copyNote, useCopy, type CopyState } from './copy';
 export { SkipLink, useFocusMain } from './focus';
 export { useTitle } from './useTitle';
 export { useSub, useLoad, type Sub } from './useSub';
