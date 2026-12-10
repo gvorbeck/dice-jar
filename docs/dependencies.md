@@ -59,7 +59,6 @@ bfrpg has no `@dice-jar/game-id`. This is correct: bfrpg does not import it.
 
 - Keep one lockfile per folder. Firebase deploys each alone.
 - `@google-cloud/billing`, `firebase-functions`, `firebase-admin` and `esbuild` repeat in all five folders. Nothing shares them. Dependabot opens one PR for each folder, and `minor-and-patch` groups them.
-- Version gap: `firebase-admin` is `^14.5.0` in apps and `^14.5.1` in `functions/`. Align the apps to `^14.5.1`.
 - Version gap: `typescript` is `^7.0.2` in `functions/` and `^5.9.3` at the root. The root stays on 5 because `typescript-eslint` does not allow 7 yet (see `.github/dependabot.yml`). Move the root to 7 when it does.
 
 ## Other tools
@@ -70,6 +69,5 @@ bfrpg has no `@dice-jar/game-id`. This is correct: bfrpg does not import it.
 
 ## Follow-up PRs
 
-1. Align `firebase-admin` to `^14.5.1` in the apps.
-2. Add a `scripts/` test that fails when the same dependency has two ranges across workspaces and `functions/` folders. List the known exceptions in the test.
-3. Pick one way for an app's e2e helper to load `firebase-admin`.
+1. Add a `scripts/` test that fails when the same dependency has two ranges across workspaces and `functions/` folders. List the known exceptions in the test.
+2. Pick one way for an app's e2e helper to load `firebase-admin`.
