@@ -2,12 +2,13 @@ import { useState, useCallback, useId } from 'react';
 import { Heading, Fieldset } from '@/ui';
 import { Modal, Button, Field } from '@dice-jar/browser';
 import { TagInput } from '@/ui/TagInput/TagInput';
-import { Icon, type DropdownGroup } from '@/ui';
+import { Icon } from '@/ui';
 import { randomNpcName } from '@/lib/npcNames';
 import type { NpcRelationship } from '@/model';
 import { NPC_TRAITS, EMPTY_FORM } from './npcData';
 import type { NpcFormState, RelTarget } from './npcData';
 import { RelationshipRepeater } from './RelationshipRepeater';
+import { type SelectGroup } from '@dice-jar/browser';
 
 interface NpcModalProps {
   open: boolean;
@@ -15,7 +16,7 @@ interface NpcModalProps {
   onSave: (form: NpcFormState) => void;
   initial?: NpcFormState | undefined;
   title: string;
-  relationshipGroups: DropdownGroup<RelTarget>[];
+  relationshipGroups: SelectGroup<RelTarget>[];
 }
 
 export const NpcModal = ({ open, onClose, onSave, initial = EMPTY_FORM, title, relationshipGroups }: NpcModalProps) => {

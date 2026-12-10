@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { Button as AriaButton, Heading } from 'react-aria-components';
-import { Check, Counter, Hint, Modal, Button, Field, NumField } from '@dice-jar/browser';
+import { Select, Check, Counter, Hint, Modal, Button, Field, NumField } from '@dice-jar/browser';
 import { roll } from '@dice-jar/dice';
 import type { RollDoc } from '@/lib/games';
 import { MAX_ITEMS, MAX_SILVER, className, type Character, MAX_LINE, MAX_PROSE } from '@/model/character';
@@ -30,7 +30,7 @@ import {
 } from '@/rules';
 import { classById } from '@/rules/data/classes';
 import { ARMOR } from '@/rules/data/tables';
-import { Amount, Select, type Up } from '@/ui';
+import { Amount, type Up } from '@/ui';
 import { Outcome, SectionTitle, Tag } from '@/ui/bits';
 import { Abilities, ClassNotes } from './Abilities';
 import { Inventory } from './Inventory';
@@ -497,20 +497,16 @@ export function Sheet({
             <Silver c={c} up={up} />
             <div className="strip">
               <Select
+                visible
                 label="Armor"
-                value={c.armor}
+                value={String(c.armor)}
                 onChange={(v) =>
                   up((d) => {
                     d.armor = d.armorTier = Number(v);
                   })
                 }
-              >
-                {ARMOR.map((a, i) => (
-                  <option key={a.name} value={i}>
-                    {a.name}
-                  </option>
-                ))}
-              </Select>
+                options={ARMOR.map((a, i) => ({ value: String(i), label: a.name }))}
+              />
               {c.armor > 0 && (
                 <Counter
                   label="Armor tier"

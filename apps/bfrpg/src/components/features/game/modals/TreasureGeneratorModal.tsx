@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from 'react';
 import { Modal } from '@/components/modals';
-import { Select } from '@/components/ui/core/primitives';
+import { Select } from '@dice-jar/browser';
 import { Typography, Card } from '@/components/ui/core/display';
 import { Icon, List, GridListItem, type IconName } from '@/components/ui/composite';
 import { ErrorBoundary, useCopy } from '@dice-jar/browser';
@@ -120,9 +120,10 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
 
           {treasureType === 'lair' && (
             <Select
+              visible
               label="Lair Type"
               value={lairType}
-              onValueChange={(value) => setLairType(value as LairTreasureType)}
+              onChange={(value) => setLairType(value as LairTreasureType)}
               options={LAIR_TREASURE_TYPES.map((t) => ({
                 value: t.value,
                 label: t.label,
@@ -133,9 +134,10 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
 
           {treasureType === 'individual' && (
             <Select
+              visible
               label="Individual Type"
               value={individualType}
-              onValueChange={(value) => setIndividualType(value as IndividualTreasureType)}
+              onChange={(value) => setIndividualType(value as IndividualTreasureType)}
               options={INDIVIDUAL_TREASURE_TYPES.map((t) => ({
                 value: t.value,
                 label: t.label,
@@ -146,9 +148,10 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
 
           {treasureType === 'unguarded' && (
             <Select
+              visible
               label="Treasure Level"
               value={unguardedLevel.toString()}
-              onValueChange={(value) => setUnguardedLevel(parseInt(value) as UnguardedTreasureLevel)}
+              onChange={(value) => setUnguardedLevel(parseInt(value) as UnguardedTreasureLevel)}
               options={UNGUARDED_TREASURE_LEVELS.map((t) => ({
                 value: t.value.toString(),
                 label: t.label,

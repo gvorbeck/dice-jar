@@ -1,6 +1,7 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { Field } from '@dice-jar/browser';
-import { Select, OptionToggle } from '@/components/ui/core/primitives';
+import { Select } from '@dice-jar/browser';
+import { OptionToggle } from '@/components/ui/core/primitives';
 import { Card, Typography } from '@/components/ui/core/display';
 import { InfoCardHeader, DetailSection } from '@/components/ui/composite';
 import { Icon } from '@/components/ui';
@@ -83,9 +84,10 @@ function StandardClassSelectorComponent({
       <Card variant="standard" className="step-card">
         <div className="form-stack">
           <Select
+            visible
             label="Select Class"
             value={selectValue}
-            onValueChange={handleClassChange}
+            onChange={handleClassChange}
             options={classOptions}
             placeholder="Choose a class"
             required
@@ -110,9 +112,10 @@ function StandardClassSelectorComponent({
                   Hit Die
                 </Typography>
                 <Select
+                  visible
                   label="Hit Die"
                   value={character.hp.die || '1d6'}
-                  onValueChange={handleCustomClassHitDieChange}
+                  onChange={handleCustomClassHitDieChange}
                   options={[
                     { value: '1d4', label: 'd4' },
                     { value: '1d6', label: 'd6' },

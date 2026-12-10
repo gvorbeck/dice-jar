@@ -1,6 +1,6 @@
-import type { DropdownGroup } from '@/ui';
 import { getPlaybook } from '@/lib/constants';
 import type { NpcRelationship, GameSession } from '@/model';
+import { type SelectGroup } from '@dice-jar/browser';
 
 export const NPC_TRAITS = [
   'all thumbs',
@@ -139,7 +139,7 @@ export const NPC_CONFIG = {
   },
 } as const;
 
-export const buildGroups = (game: GameSession): DropdownGroup<RelTarget>[] => {
+export const buildGroups = (game: GameSession): SelectGroup<RelTarget>[] => {
   const pcs = game.characters.map((c) => ({
     value: `pc::${c.id}` as RelTarget,
     label: `${c.name} (${getPlaybook(c.playbook)?.label ?? c.playbook})`,
@@ -153,7 +153,7 @@ export const buildGroups = (game: GameSession): DropdownGroup<RelTarget>[] => {
     label: n.name,
   }));
 
-  const groups: DropdownGroup<RelTarget>[] = [];
+  const groups: SelectGroup<RelTarget>[] = [];
   if (pcs.length > 0) groups.push({ label: 'Player Characters', options: pcs });
   if (residents.length > 0) groups.push({ label: 'Stonetop Residents', options: residents });
   if (neighbors.length > 0) groups.push({ label: 'Notable Neighbors', options: neighbors });
@@ -166,7 +166,7 @@ export const buildGroups = (game: GameSession): DropdownGroup<RelTarget>[] => {
  * with no options are dropped. Used to keep each relationship row's dropdown from
  * offering a character another row already points at.
  */
-export const filterLinkedTargets = (groups: DropdownGroup<RelTarget>[], taken: Set<string>): DropdownGroup<RelTarget>[] =>
+export const filterLinkedTargets = (groups: SelectGroup<RelTarget>[], taken: Set<string>): SelectGroup<RelTarget>[] =>
   groups
     .map((group) => ({ ...group, options: group.options.filter((opt) => !taken.has(opt.value)) }))
     .filter((group) => group.options.length > 0);

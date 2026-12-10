@@ -1,6 +1,7 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { Field } from '@dice-jar/browser';
-import { Select, OptionToggle } from '@/components/ui/core/primitives';
+import { Select } from '@dice-jar/browser';
+import { OptionToggle } from '@/components/ui/core/primitives';
 import { StepWrapper } from '@/components/ui/core/layout';
 import { Card, Typography, Badge } from '@/components/ui/core/display';
 import { Icon } from '@/components/ui/core/display';
@@ -134,10 +135,11 @@ function RaceStep({ character, onCharacterChange, includeSupplemental, onInclude
 
               <div>
                 <Select
+                  visible
                   label="Race"
                   options={raceOptions}
                   value={selectValue}
-                  onValueChange={handleRaceChange}
+                  onChange={handleRaceChange}
                   placeholder="Select a race..."
                   required
                   aria-describedby={selectedRace ? 'race-details' : undefined}

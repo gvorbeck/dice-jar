@@ -22,9 +22,9 @@ import {
   carried,
 } from '@/rules';
 import { CAREERS } from '@/rules/data/careers';
-import { DetailFields, Select, type Up } from '@/ui';
+import { DetailFields, type Up } from '@/ui';
 import { TableTitle } from '@/ui/bits';
-import { Check, Counter, Hint, Button } from '@dice-jar/browser';
+import { Select, Check, Counter, Hint, Button } from '@dice-jar/browser';
 import { AbilityScores } from './AbilityScores';
 import { Inventory } from './Inventory';
 
@@ -161,14 +161,11 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                           value={name ?? ''}
                           disabled={i > c.careers.length}
                           onChange={(v) => setCareer(i, v)}
-                        >
-                          <option value="">— choose —</option>
-                          {CAREERS.map((x) => (
-                            <option key={x.name} disabled={x.name === c.careers[1 - i]}>
-                              {x.name}
-                            </option>
-                          ))}
-                        </Select>
+                          options={[
+                            { value: '', label: '— choose —' },
+                            ...CAREERS.map((x) => ({ value: x.name, label: x.name, disabled: x.name === c.careers[1 - i] })),
+                          ]}
+                        />
                         <Button
                           aria-label={`Roll career ${i + 1}`}
                           disabled={i > c.careers.length}

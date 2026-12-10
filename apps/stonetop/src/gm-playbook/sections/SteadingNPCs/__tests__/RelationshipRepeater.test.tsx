@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { RelationshipRepeater } from '../RelationshipRepeater';
-import type { DropdownGroup } from '@/ui';
 import type { RelTarget } from '../npcData';
 import type { NpcRelationship } from '@/model';
+import { type SelectGroup } from '@dice-jar/browser';
 
-const groups: DropdownGroup<RelTarget>[] = [
+const groups: SelectGroup<RelTarget>[] = [
   {
     label: 'Stonetop Residents',
     options: [

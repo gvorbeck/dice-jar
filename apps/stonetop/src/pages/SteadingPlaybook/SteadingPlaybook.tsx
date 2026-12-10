@@ -5,8 +5,7 @@ import { useTitle, Button } from '@dice-jar/browser';
 import { useGame } from '@/lib/useGame';
 import { useNotesActions } from '@/lib/useNotesActions';
 import { SharedNotes, type NotesActions } from '@/playbook/SharedNotes/SharedNotes';
-import { ScrollToTop, PageTabs, Dropdown, PlaybookColumns } from '@/ui';
-import type { DropdownGroup } from '@/ui';
+import { ScrollToTop, PageTabs, PlaybookColumns } from '@/ui';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
 import { buildGameNav } from '@/ui/PageHeader/gameNav';
 import { SteadingImprovementList, RESOURCES_CONFIG, FORTIFICATIONS_CONFIG } from '@/gm-playbook/sections/SteadingImprovementList';
@@ -21,6 +20,7 @@ import { SteadingNPCs } from '@/gm-playbook/sections/SteadingNPCs/SteadingNPCs';
 import { RelationshipGraph } from '@/gm-playbook/sections/SteadingNPCs/RelationshipGraph';
 import { PlacesOfInterest, ReferenceNames, NpcTraits } from '@/gm-playbook/sections/SteadingReference';
 import type { GameSession, LoggedRoll, SteadingData, SteadingNPC } from '@/model';
+import { Select, type SelectGroup } from '@dice-jar/browser';
 
 interface SteadingContentProps {
   g: GameSession;
@@ -41,9 +41,9 @@ const NpcFilterRow = ({ g, npcFilter, onFilterChange }: NpcFilterRowProps) => {
   if (groups.length === 0) return null;
   return (
     <div className="row gap-3">
-      <Dropdown
+      <Select
         id="npc-relationship-filter"
-        aria-label="Filter NPCs by relationship"
+        label="Filter NPCs by relationship"
         groups={groups}
         value={npcFilter}
         onChange={onFilterChange}
@@ -59,7 +59,7 @@ const NpcFilterRow = ({ g, npcFilter, onFilterChange }: NpcFilterRowProps) => {
   );
 };
 
-const buildFilterGroups = (g: GameSession): DropdownGroup<string>[] => {
+const buildFilterGroups = (g: GameSession): SelectGroup<string>[] => {
   const residents = g.steading?.residents ?? [];
   const neighbors = g.steading?.neighbors ?? [];
   const allNpcs: SteadingNPC[] = [...residents, ...neighbors];
@@ -71,7 +71,7 @@ const buildFilterGroups = (g: GameSession): DropdownGroup<string>[] => {
   const residentOpts = residents.filter((r) => referencedIds.has(r.id)).map((r) => ({ value: r.id, label: r.name }));
   const neighborOpts = neighbors.filter((n) => referencedIds.has(n.id)).map((n) => ({ value: n.id, label: n.name }));
 
-  const groups: DropdownGroup<string>[] = [];
+  const groups: SelectGroup<string>[] = [];
   if (pcs.length > 0) groups.push({ label: 'Player Characters', options: pcs });
   if (residentOpts.length > 0) groups.push({ label: 'Stonetop Residents', options: residentOpts });
   if (neighborOpts.length > 0) groups.push({ label: 'Notable Neighbors', options: neighborOpts });

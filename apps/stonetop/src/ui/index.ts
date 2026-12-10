@@ -2,8 +2,6 @@ export { Divider } from './Divider/Divider';
 export { Fieldset } from './Fieldset/Fieldset';
 export { Checkbox } from './Checkbox/Checkbox';
 export { Collapse } from './Collapse/Collapse';
-export { Dropdown } from './Dropdown/Dropdown';
-export type { DropdownGroup } from './Dropdown/Dropdown';
 export { Heading } from './Heading/Heading';
 export { Icon } from './Icon/Icon';
 export { Input } from './Input/Input';

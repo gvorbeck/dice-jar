@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useUndoToast, Button, Check, Field, NumField } from '@dice-jar/browser';
+import { Select, useUndoToast, Button, Check, Field, NumField } from '@dice-jar/browser';
 import { PROFESSIONS, GROUP_LABEL, POSTINGS, type Group } from '@/rules/data/professions';
 import { PACKAGES } from '@/rules/data/creation';
 import { okWarn } from '@/rules/outcome';
@@ -26,7 +26,7 @@ import {
   type Slot,
 } from '@/rules';
 import { MAX_NAME } from '@/model/character';
-import { Choice, Select, RadioGroup, Label, Rule, SkillPicker, SkillTable, TypeInput, type StepProps } from '@/ui';
+import { Choice, RadioGroup, Label, Rule, SkillPicker, SkillTable, TypeInput, type StepProps } from '@/ui';
 
 const altLabel = (a: Alt) => `${a.family}${a.type ? `(${a.type})` : a.askType ? ' (type)' : ''} ${a.rating}%`;
 
@@ -152,17 +152,14 @@ export function ProfessionStep({ c, up }: StepProps) {
                   visible
                   label="Bonds"
                   className="auto-width"
-                  value={c.custom.bonds}
+                  value={String(c.custom.bonds)}
                   onChange={(v) =>
                     up((d) => {
                       d.custom.bonds = Number(v);
                     })
                   }
-                >
-                  {[1, 2, 3, 4].map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </Select>
+                  options={[1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) }))}
+                />
                 <span className="dim">
                   {budget} points · <span {...okWarn(left === 0)}>{left} left</span> · max {CUSTOM_MAX_RATING}% each
                 </span>
@@ -265,14 +262,8 @@ export function ProfessionStep({ c, up }: StepProps) {
               if (pk) d.bonus = pk.skills.map((s) => (s === '?' ? '' : s.replaceAll('*', '')));
             })
           }
-        >
-          <option value="">— custom —</option>
-          {PACKAGES.map((k) => (
-            <option key={k.id} value={k.id}>
-              {k.name}
-            </option>
-          ))}
-        </Select>
+          options={[{ value: '', label: '— custom —' }, ...PACKAGES.map((k) => ({ value: k.id, label: k.name }))]}
+        />
         <span className="dim">Pick {BONUS_PICKS}; repeats stack. Not Unnatural.</span>
       </div>
       <div className="grid mt-s">

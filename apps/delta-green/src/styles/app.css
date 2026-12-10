@@ -19,6 +19,7 @@ h3,
 .steps,
 .choice,
 .lbl,
+.select__label,
 .field > label,
 th,
 td,
@@ -398,9 +399,28 @@ button.skillname__mark:hover {
   gap: 0.125rem;
 }
 .field > label,
-.lbl {
+.lbl,
+.select__label {
   font-size: 0.8rem;
   color: var(--dim);
+}
+/* The Select wrappers add no box: the select is the row item, as a bare select was. */
+.select,
+.select__control {
+  display: contents;
+}
+/* A visible Select: the text, then the select, on one line like the row it sits in. */
+.select:has(> .select__label) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.select:has(> .select__label) select {
+  align-self: stretch;
+}
+.select:has(> .select__label):not(:has(.auto-width)) {
+  flex: 1 1 auto; /* fills the row, as the bare select did */
+  min-width: 0;
 }
 input,
 textarea,
@@ -889,7 +909,8 @@ th.num {
   padding-bottom: 0.4rem;
 }
 /* One height for every control in a row, however it wraps (same as the roll button above). */
-.live .win .row > :is(input, select, .btn, .counter__minus, .counter__plus) {
+.live .win .row > :is(input, select, .btn, .select, .counter__minus, .counter__plus),
+.live .win .row > .select select {
   align-self: stretch;
   min-height: var(--control-h);
 }
@@ -1186,7 +1207,7 @@ a.btn {
 .row.row--nowrap {
   flex-wrap: nowrap;
 }
-.row.row--nowrap > select {
+.row.row--nowrap > .select select {
   flex: 1;
   min-width: 0;
   width: auto;

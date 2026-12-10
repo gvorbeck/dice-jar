@@ -8,7 +8,8 @@ import { useAuth, useInitialLoadingState } from '@/hooks';
 import { useEnhancedCharacters } from '@/hooks/queries/useEnhancedQueries';
 import { useCharacterMutations } from '@/hooks/mutations/useEnhancedMutations';
 import { useState, useMemo } from 'react';
-import { Select, Icon } from '@/components/ui';
+import { Select } from '@dice-jar/browser';
+import { Icon } from '@/components/ui';
 import type { CharacterListItem } from '@/services';
 import './CharactersList.css';
 
@@ -88,13 +89,7 @@ export function CharactersList() {
       <div className="chars-bar">
         {characters.length > 1 && (
           <div className="chars-sort">
-            <Select
-              label="Sort by"
-              options={sortOptions}
-              value={sortBy}
-              onValueChange={(value) => setSortBy(value as SortOption)}
-              size="sm"
-            />
+            <Select visible label="Sort by" options={sortOptions} value={sortBy} onChange={(value) => setSortBy(value as SortOption)} />
           </div>
         )}
         <div className="chars-tools">

@@ -3,9 +3,8 @@ import { roll, rollNotation } from '@dice-jar/dice';
 import { MAX_TOTAL, type Character } from '@/model/character';
 import { ABILITIES, DEFAULT_DIFFICULTY, checkResult, checkTarget } from '@/rules';
 import type { Ability } from '@/rules';
-import { Select } from '@/ui';
 import { TableTitle } from '@/ui/bits';
-import { ErrorNote, Button, NumField } from '@dice-jar/browser';
+import { Select, ErrorNote, Button, NumField } from '@dice-jar/browser';
 
 type Kind = 'check' | 'attack';
 const SIGNED = (n: number) => (n < 0 ? `− ${-n}` : `+ ${n}`);
@@ -55,23 +54,34 @@ export function Roller({ c, onRoll }: { c: Character; onRoll: (label: string, de
         <span id="rolls">ROLL</span>
       </TableTitle>
       <div className="row">
-        <Select label="Roll type" value={kind} onChange={(v) => setKind(v as Kind)}>
-          <option value="check">Check</option>
-          <option value="attack">Attack</option>
-        </Select>
-        <Select label="Ability" value={ability} onChange={(v) => setAbility(v as Ability | 'none')}>
-          {ABILITIES.map((a) => (
-            <option key={a} value={a}>
-              {a.toUpperCase()} {c.abilities[a]}
-            </option>
-          ))}
-          <option value="none">No ability</option>
-        </Select>
-        <Select label="Advantage" value={edge} onChange={(v) => setEdge(Number(v))}>
-          <option value={0}>No advantage</option>
-          <option value={5}>Advantage +5</option>
-          <option value={-5}>Disadvantage −5</option>
-        </Select>
+        <Select
+          label="Roll type"
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: 'check', label: 'Check' },
+            { value: 'attack', label: 'Attack' },
+          ]}
+        />
+        <Select
+          label="Ability"
+          value={ability}
+          onChange={setAbility}
+          options={[
+            ...ABILITIES.map((a) => ({ value: a, label: `${a.toUpperCase()} ${c.abilities[a]}` })),
+            { value: 'none' as const, label: 'No ability' },
+          ]}
+        />
+        <Select
+          label="Advantage"
+          value={String(edge)}
+          onChange={(v) => setEdge(Number(v))}
+          options={[
+            { value: '0', label: 'No advantage' },
+            { value: '5', label: 'Advantage +5' },
+            { value: '-5', label: 'Disadvantage −5' },
+          ]}
+        />
         {kind === 'check' ? (
           <NumField label="Difficulty (0-10)" value={difficulty} max={10} onChange={setDifficulty} />
         ) : (
