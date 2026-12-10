@@ -8,7 +8,5 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit"
   },
-  "devDependencies": {
-    "jsdom": "^31.0.0"
-  }
+  "devDependencies": {}
 }
