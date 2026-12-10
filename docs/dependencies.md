@@ -15,21 +15,22 @@ Where each dependency belongs, and why. Checked against `dev` at commit `41f5106
 - App `dependencies`: a library that the app's browser bundle imports, and a font the app loads.
 - App `devDependencies`: `@dice-jar/*` workspace packages, and anything only that app's scripts or tests use.
 - Package `peerDependencies`: a library the package imports and the app must supply. A `devDependencies` copy stays for the package's own tests.
+- A package that imports a test tool, such as `@playwright/test` in `packages/e2e-helpers`, takes it from the root and does not list it.
 - Same dependency, same range in every workspace. A comment or an entry below says why when it differs.
 
 ## Root `devDependencies`
 
-Test: the entries were moved to the root in a scratch copy, then reverted. `npm run knip` was clean. Typecheck passed for dice-jar and knave. Build passed for dice-jar and knave. Unit tests passed for bfrpg, stonetop, `packages/browser` and `packages/stale-build`. The lockfile lost about 300 lines, because six nested copies of `@vitejs/plugin-react` became one. `test:rules` and `test:e2e` did not run (no Java, no browser here). Run both in the follow-up PR.
+Two or more workspaces run each of these tools, so the root `package.json` lists them. No app or package lists them again.
 
-| Dependency                                       | Now in                                                | Reason                                                                                                                               |
-| ------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `vite`, `@vitejs/plugin-react`                   | every app                                             | Every app builds and tests the same way.                                                                                             |
-| `@types/react`, `@types/react-dom`               | every app, `packages/browser`                         | Type tools, one version for all.                                                                                                     |
-| `@playwright/test`                               | every app, `packages/e2e-helpers`                     | Two copies of Playwright in one tree break a test run. One copy removes the risk.                                                    |
-| `jsdom`                                          | five apps, `packages/browser`, `packages/stale-build` | Test environment for vitest.                                                                                                         |
-| `@testing-library/*`                             | bfrpg, stonetop, `packages/browser`                   | Three workspaces use them. The next app that tests UI needs them too.                                                                |
-| `@types/node`                                    | bfrpg                                                 | Every `tsconfig.node.json` and two packages ask for `types: ["node"]`. Five of them work today only because bfrpg's copy is hoisted. |
-| `firebase-tools`, `@firebase/rules-unit-testing` | five Firebase apps                                    | The emulator scripts call the CLI. Every rules test uses the same library.                                                           |
+| Dependency                                       | Reason                                                                            |
+| ------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `vite`, `@vitejs/plugin-react`                   | Every app builds and tests the same way.                                          |
+| `@types/react`, `@types/react-dom`               | Type tools, one version for all.                                                  |
+| `@playwright/test`                               | Two copies of Playwright in one tree break a test run. One copy removes the risk. |
+| `jsdom`                                          | Test environment for vitest.                                                      |
+| `@testing-library/*`                             | Three workspaces use them. The next app that tests UI needs them too.             |
+| `@types/node`                                    | Every `tsconfig.node.json` and two packages ask for `types: ["node"]`.            |
+| `firebase-tools`, `@firebase/rules-unit-testing` | The emulator scripts call the CLI. Every rules test uses the same library.        |
 
 ## App `dependencies`
 
@@ -71,8 +72,7 @@ bfrpg has no `@dice-jar/game-id`. This is correct: bfrpg does not import it.
 
 ## Follow-up PRs
 
-1. Move the root `devDependencies` from the table above. One PR, because every app and two packages change together. Run `check`, `test:rules` and `test:e2e` for every app.
-2. Fix the wrong-place entries. Packages first, then bfrpg.
-3. Align `firebase-admin` to `^14.5.1` in the apps.
-4. Add a `scripts/` test that fails when the same dependency has two ranges across workspaces and `functions/` folders. List the known exceptions in the test.
-5. Pick one way for an app's e2e helper to load `firebase-admin`.
+1. Fix the wrong-place entries. Packages first, then bfrpg.
+2. Align `firebase-admin` to `^14.5.1` in the apps.
+3. Add a `scripts/` test that fails when the same dependency has two ranges across workspaces and `functions/` folders. List the known exceptions in the test.
+4. Pick one way for an app's e2e helper to load `firebase-admin`.
