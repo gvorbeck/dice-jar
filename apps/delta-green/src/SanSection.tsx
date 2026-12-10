@@ -1,10 +1,10 @@
-import { Hint, Button } from '@dice-jar/browser';
+import { Counter, Hint, Button } from '@dice-jar/browser';
 import { useState } from 'react';
 import { activeBonds, type Outcome } from './rules';
 import { SAN_KINDS, SAN_KIND_LABEL, SAN_LOSS, loseSan, maxSanOf, setUnnatural, unnaturalOf, type Live, type SanKind } from './model/live';
 import type { Character } from './model/character';
 import * as play from './model/actions';
-import { Counter, Select } from './ui';
+import { Select } from './ui';
 
 /** Three boxes toward adapting to a kind of trauma (p. 74). */
 const Pips = ({ label, n }: { label: string; n: number }) => (
@@ -68,9 +68,20 @@ export function SanSection({ c, l, set, setL, act, say, test, onRollSan, undone 
   return (
     <>
       <h3>Sanity</h3>
-      <Counter label="SAN" warn={l.san <= l.bp} value={l.san} max={maxSanOf(c, l)} onChange={(v) => set('san', v)} onRoll={onRollSan} />
-      <Counter label="Breaking pt" value={l.bp} onChange={(v) => set('bp', v)} />
       <Counter
+        showMax
+        className="row"
+        label="SAN"
+        warn={l.san <= l.bp}
+        value={l.san}
+        max={maxSanOf(c, l)}
+        onChange={(v) => set('san', v)}
+        onRoll={onRollSan}
+      />
+      <Counter className="row" label="Breaking pt" value={l.bp} onChange={(v) => set('bp', v)} />
+      <Counter
+        showMax
+        className="row"
         label="Unnatural"
         note="Raises with exposure; maximum SAN is 99 minus it (p. 15)."
         value={unnaturalOf(c, l)}

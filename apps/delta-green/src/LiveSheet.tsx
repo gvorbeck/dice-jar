@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CopyButton, ErrorNote, Hint, useFocusMain, Button, ConfirmDialog } from '@dice-jar/browser';
+import { CopyButton, ErrorNote, Hint, useFocusMain, Button, ConfirmDialog, Counter } from '@dice-jar/browser';
 import { useSiteTitle } from '@/lib/useSiteTitle';
 import { STATS, STAT_NAMES, type Stat } from './rules/data/creation';
 import { activeBonds, featureOf, isSuccess, liveOutcome, motivationsOf, professionOf, rollD100, testOutcome, type Outcome } from './rules';
@@ -23,7 +23,7 @@ import {
   type Live,
 } from './model/live';
 import { DETAIL_FIELDS, nameOf, type Character } from './model/character';
-import { Counter, Select, SkillTable, Win } from './ui';
+import { Select, SkillTable, Win } from './ui';
 import { SanSection } from './SanSection';
 import { DiceRoller } from './DiceRoller';
 import { MenuBar } from './ui/MenuBar';
@@ -338,17 +338,17 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
             </div>
 
             <h3>Vitals</h3>
-            <Counter label="HP" warn={lowHp(l.hp)} value={l.hp} max={d.hp} onChange={(v) => set('hp', v)} />
+            <Counter showMax className="row" label="HP" warn={lowHp(l.hp)} value={l.hp} max={d.hp} onChange={(v) => set('hp', v)} />
             {l.hp === 0 && <p className="warn">0 HP: dead. First Aid within CON minutes can resuscitate (p. 55).</p>}
             {l.hp > 0 && l.hp <= 2 && (
               <p className="warn">
                 2 HP or fewer: unconscious. Make the CON×5 injury test, and SAN 0/1D6 (pp. 55, 67). A hit for half your HP also stuns.
               </p>
             )}
-            <Counter label="WP" warn={!!wpNote(l.wp)} value={l.wp} max={d.wp} onChange={(v) => set('wp', v)} />
+            <Counter showMax className="row" label="WP" warn={!!wpNote(l.wp)} value={l.wp} max={d.wp} onChange={(v) => set('wp', v)} />
             {l.wp === 0 && <p className="warn">0 WP: the Handler controls the Agent and no test can succeed (p. 47).</p>}
             {l.wp > 0 && l.wp <= 2 && <p className="warn">1–2 WP: emotional breakdown, −20% to everything (p. 47).</p>}
-            <Counter label="Penalty %" value={l.penalty} step={10} max={60} onChange={(v) => set('penalty', v)} />
+            <Counter showMax className="row" label="Penalty %" value={l.penalty} step={10} max={60} onChange={(v) => set('penalty', v)} />
             {l.exhausted && <p className="warn">Exhausted: −20% to every test until a full night's sleep (p. 47).</p>}
             {once > 0 && <p className="warn">Distracted: your next test is at −{once}%.</p>}
             <div className="row row--even noprint">
@@ -472,6 +472,8 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
             <div className="live-bonds">
               {bonds.map((b) => (
                 <Counter
+                  showMax
+                  className="row"
                   key={b.i}
                   label={b.name}
                   note={b.note}
