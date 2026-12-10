@@ -17,7 +17,7 @@ Where each dependency belongs, and why. Checked against `dev` after the move of 
 - Package `peerDependencies`: a library the package imports and every app that uses the package also lists, such as `react` and `firebase`. A `devDependencies` copy stays for the package's own tests.
 - Package `dependencies`: a library that apps use through the package without listing it. `react-aria-components` in `packages/browser` is one: knave and dice-jar use the package and never import the library themselves, so `npm run knip` fails if they list it.
 - A package that imports a test tool, such as `@playwright/test` in `packages/e2e-helpers`, takes it from the root and does not list it.
-- Same dependency, same range in every workspace. A comment or an entry below says why when it differs.
+- Same dependency, same range in every workspace. A comment or an entry below says why when it differs. `scripts/dependencies.test.js` checks this for every manifest, `functions/` folders included. A reason in its `exceptions` list allows a gap.
 
 ## Root `devDependencies`
 
@@ -69,5 +69,4 @@ bfrpg has no `@dice-jar/game-id`. This is correct: bfrpg does not import it.
 
 ## Follow-up PRs
 
-1. Add a `scripts/` test that fails when the same dependency has two ranges across workspaces and `functions/` folders. List the known exceptions in the test.
-2. Pick one way for an app's e2e helper to load `firebase-admin`.
+1. Pick one way for an app's e2e helper to load `firebase-admin`.
