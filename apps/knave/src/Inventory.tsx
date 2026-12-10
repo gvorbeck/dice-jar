@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useUndoableRemove, ErrorNote, Button, Field } from '@dice-jar/browser';
+import { Check, useUndoableRemove, ErrorNote, Button, Field } from '@dice-jar/browser';
 import { MAX_ITEMS, hasRoom, type Character, MAX_LINE } from '@/model/character';
 import { COINS_PER_SLOT, droppedSlots, slotCount, slotsUsed } from '@/rules';
-import { Check, Select, type Up } from '@/ui';
+import { Select, type Up } from '@/ui';
 import { TableTitle } from '@/ui/bits';
 
 /** Gear, with the slots it fills (p. 6): 10 + CON in all, wounds fill them from the top down. Used by the Gear step and the sheet. */

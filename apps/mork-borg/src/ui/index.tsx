@@ -1,4 +1,4 @@
-import { Button as AriaButton, Checkbox, Radio, RadioGroup } from 'react-aria-components';
+import { Button as AriaButton, Radio, RadioGroup } from 'react-aria-components';
 import { useId, type ReactNode } from 'react';
 import { type Character } from '@/model/character';
 import { Field } from '@dice-jar/browser';
@@ -67,23 +67,6 @@ export function Counter({
     </div>
   );
 }
-
-export const Check = ({
-  selected,
-  onChange,
-  disabled = false,
-  children,
-}: {
-  selected: boolean;
-  onChange: (v: boolean) => void;
-  disabled?: boolean;
-  children: ReactNode;
-}) => (
-  <Checkbox className="choice" isSelected={selected} onChange={onChange} isDisabled={disabled}>
-    <span className="choice__mark" />
-    {children}
-  </Checkbox>
-);
 
 /** The class picker: one tile per choice, a radio group underneath (ClassTile). */
 export const Tiles = ({

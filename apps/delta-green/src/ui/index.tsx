@@ -1,15 +1,4 @@
-import {
-  Checkbox,
-  ComboBox,
-  ComboBoxStateContext,
-  Input,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Radio,
-  RadioGroup,
-} from 'react-aria-components';
+import { ComboBox, ComboBoxStateContext, Input, Label, ListBox, ListBoxItem, Popover, Radio, RadioGroup } from 'react-aria-components';
 import { useContext, useId, type ReactNode } from 'react';
 export { Win } from './Win';
 import { type Character } from '@/model/character';
@@ -143,25 +132,6 @@ export const Choice = ({ value, children, disabled = false }: { value: string; c
     <span className="choice__mark" />
     {children}
   </Radio>
-);
-
-export const Pick = ({
-  id,
-  selected,
-  onChange,
-  children,
-  disabled = false,
-}: {
-  id: string;
-  selected: boolean;
-  onChange: (v: boolean) => void;
-  children: ReactNode;
-  disabled?: boolean;
-}) => (
-  <Checkbox className="choice" id={id} isSelected={selected} onChange={onChange} isDisabled={disabled}>
-    <span className="choice__mark" />
-    {children}
-  </Checkbox>
 );
 
 export { RadioGroup, Label };

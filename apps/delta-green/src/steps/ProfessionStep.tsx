@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useUndoToast, Button, Field, NumField } from '@dice-jar/browser';
+import { useUndoToast, Button, Check, Field, NumField } from '@dice-jar/browser';
 import { PROFESSIONS, GROUP_LABEL, POSTINGS, type Group } from '@/rules/data/professions';
 import { PACKAGES } from '@/rules/data/creation';
 import { okWarn } from '@/rules/outcome';
@@ -26,7 +26,7 @@ import {
   type Slot,
 } from '@/rules';
 import { MAX_NAME } from '@/model/character';
-import { Choice, Pick, Select, RadioGroup, Label, Rule, SkillPicker, SkillTable, TypeInput, type StepProps } from '@/ui';
+import { Choice, Select, RadioGroup, Label, Rule, SkillPicker, SkillTable, TypeInput, type StepProps } from '@/ui';
 
 const altLabel = (a: Alt) => `${a.family}${a.type ? `(${a.type})` : a.askType ? ' (type)' : ''} ${a.rating}%`;
 
@@ -217,7 +217,7 @@ export function ProfessionStep({ c, up }: StepProps) {
                     const have = !on && duplicatesKit(c, o);
                     return (
                       <div key={o.id}>
-                        <Pick
+                        <Check
                           id={o.id}
                           selected={on}
                           disabled={!on && (have || c.picks.length >= kit.n)}
@@ -229,7 +229,7 @@ export function ProfessionStep({ c, up }: StepProps) {
                         >
                           {o.alts.map(altLabel).join(' / ')}
                           {have && <span className="dim"> · already have</span>}
-                        </Pick>
+                        </Check>
                         {on && typeInput(o.id, o.alts[0]!)}
                       </div>
                     );
