@@ -256,6 +256,11 @@ footer p {
   gap: 0.5rem 0.75rem;
   margin-block: 0.5rem;
 }
+/* The Select wrappers add no box: the select is the item in its row. */
+.select,
+.select__control {
+  display: contents;
+}
 input,
 textarea,
 select {

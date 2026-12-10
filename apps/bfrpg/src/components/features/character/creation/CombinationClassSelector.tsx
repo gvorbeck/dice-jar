@@ -1,4 +1,4 @@
-import { Select } from '@/components/ui/core/primitives';
+import { Select } from '@dice-jar/browser';
 import { Card, Typography, Badge } from '@/components/ui/core/display';
 import { Icon } from '@/components/ui';
 import type { Character } from '@/types';
@@ -36,9 +36,10 @@ function CombinationClassSelectorComponent({ character, onCombinationChange, rac
 
       <Card variant="standard" className="step-card">
         <Select
+          visible
           label="Select Combination Class"
           value={character.class || ''}
-          onValueChange={onCombinationChange}
+          onChange={onCombinationChange}
           options={combinationClassOptions}
           placeholder="Choose a combination class"
           required

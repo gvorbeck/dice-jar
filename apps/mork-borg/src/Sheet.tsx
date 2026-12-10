@@ -499,19 +499,14 @@ export function Sheet({
               <Select
                 visible
                 label="Armor"
-                value={c.armor}
+                value={String(c.armor)}
                 onChange={(v) =>
                   up((d) => {
                     d.armor = d.armorTier = Number(v);
                   })
                 }
-              >
-                {ARMOR.map((a, i) => (
-                  <option key={a.name} value={i}>
-                    {a.name}
-                  </option>
-                ))}
-              </Select>
+                options={ARMOR.map((a, i) => ({ value: String(i), label: a.name }))}
+              />
               {c.armor > 0 && (
                 <Counter
                   label="Armor tier"

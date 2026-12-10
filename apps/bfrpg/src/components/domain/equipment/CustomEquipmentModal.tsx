@@ -2,7 +2,8 @@ import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { Button, Field } from '@dice-jar/browser';
 import { useCallback } from 'react';
 import { Modal } from '@/components/modals';
-import { Select, NumberInput } from '@/components/ui/core/primitives';
+import { Select } from '@dice-jar/browser';
+import { NumberInput } from '@/components/ui/core/primitives';
 import { Typography } from '@/components/ui/core/display';
 import { useFormValidation } from '@/hooks';
 import type { Equipment } from '@/types';
@@ -179,10 +180,11 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
 
           {/* Category */}
           <Select
+            visible
             label="Category"
             options={EQUIPMENT_CATEGORIES}
             value={formData.category || ''}
-            onValueChange={(value) => handleFieldChangeTyped('category', value)}
+            onChange={(value) => handleFieldChangeTyped('category', value)}
             placeholder="Select a category..."
             required
           />
@@ -235,10 +237,11 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
               />
             </Field>
             <Select
+              visible
               label="Currency"
               options={CURRENCIES}
               value={formData.costCurrency || 'gp'}
-              onValueChange={(value) => handleFieldChangeTyped('costCurrency', value as 'gp' | 'sp' | 'cp')}
+              onChange={(value) => handleFieldChangeTyped('costCurrency', value as 'gp' | 'sp' | 'cp')}
             />
           </div>
 
@@ -263,19 +266,21 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
 
             {/* Weapon Type */}
             <Select
+              visible
               label="Weapon Type"
               options={WEAPON_TYPES}
               value={formData.type || ''}
-              onValueChange={(value) => handleFieldChangeTyped('type', value as 'melee' | 'missile' | 'both')}
+              onChange={(value) => handleFieldChangeTyped('type', value as 'melee' | 'missile' | 'both')}
               placeholder="Select weapon type..."
             />
 
             {/* Weapon Size */}
             <Select
+              visible
               label="Size"
               options={WEAPON_SIZES}
               value={formData.size || ''}
-              onValueChange={(value) => handleFieldChangeTyped('size', value as 'S' | 'M' | 'L')}
+              onChange={(value) => handleFieldChangeTyped('size', value as 'S' | 'M' | 'L')}
               placeholder="Select weapon size..."
             />
 

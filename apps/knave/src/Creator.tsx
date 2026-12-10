@@ -161,14 +161,11 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                           value={name ?? ''}
                           disabled={i > c.careers.length}
                           onChange={(v) => setCareer(i, v)}
-                        >
-                          <option value="">— choose —</option>
-                          {CAREERS.map((x) => (
-                            <option key={x.name} disabled={x.name === c.careers[1 - i]}>
-                              {x.name}
-                            </option>
-                          ))}
-                        </Select>
+                          options={[
+                            { value: '', label: '— choose —' },
+                            ...CAREERS.map((x) => ({ value: x.name, label: x.name, disabled: x.name === c.careers[1 - i] })),
+                          ]}
+                        />
                         <Button
                           aria-label={`Roll career ${i + 1}`}
                           disabled={i > c.careers.length}

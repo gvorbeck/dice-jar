@@ -34,29 +34,29 @@ export function Roller({
   return (
     <div className="roller">
       <div className="row">
-        <Select visible label="Roll type" value={kind} onChange={(v) => setKind(v as RollKind)}>
-          {Object.entries(KIND_NAMES).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </Select>
+        <Select
+          visible
+          label="Roll type"
+          value={kind}
+          onChange={setKind}
+          options={(Object.entries(KIND_NAMES) as [RollKind, string][]).map(([value, label]) => ({ value, label }))}
+        />
         {kind === 'test' && (
-          <Select visible label="Ability" value={picked} onChange={(v) => setPicked(v as Ability)}>
-            {ABILITIES.map((a) => (
-              <option key={a} value={a}>
-                {ABILITY_NAMES[a]} {signed(c.abilities[a])}
-              </option>
-            ))}
-          </Select>
+          <Select
+            visible
+            label="Ability"
+            value={picked}
+            onChange={setPicked}
+            options={ABILITIES.map((a) => ({ value: a, label: `${ABILITY_NAMES[a]} ${signed(c.abilities[a])}` }))}
+          />
         )}
-        <Select visible label="Difficulty" value={base} onChange={(v) => setBase(Number(v))}>
-          {DRS.map((x) => (
-            <option key={x.dr} value={x.dr}>
-              DR{x.dr}: {x.label}
-            </option>
-          ))}
-        </Select>
+        <Select
+          visible
+          label="Difficulty"
+          value={String(base)}
+          onChange={(v) => setBase(Number(v))}
+          options={DRS.map((x) => ({ value: String(x.dr), label: `DR${x.dr}: ${x.label}` }))}
+        />
         <Button variant={kind === 'test' ? 'slab' : 'signal'} onPress={() => onTest(kind, ability, base)}>
           Roll d20
         </Button>

@@ -1,9 +1,10 @@
 import { useState, useCallback, useId, useMemo } from 'react';
-import { Dropdown, Heading, Text } from '@/ui';
+import { Heading, Text } from '@/ui';
 import { useToast, Modal, Button } from '@dice-jar/browser';
 import { PLAYBOOKS, getPlaybook } from '@/lib/constants';
 import { generateId } from '@/lib/id';
 import type { Character, PlaybookType } from '@/model';
+import { Select } from '@dice-jar/browser';
 
 interface AddCharacterModalProps {
   open: boolean;
@@ -50,8 +51,9 @@ export const AddCharacterModal = ({ open, onClose, existingPlaybooks, onAdd }: A
       <Heading as="h2" size="md" id={headingId}>
         Add Character
       </Heading>
-      <Dropdown
+      <Select
         id="playbook-select"
+        visible
         label="Playbook"
         options={availablePlaybooks}
         value={playbook}

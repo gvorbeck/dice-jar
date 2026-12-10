@@ -89,13 +89,12 @@ export function SanSection({ c, l, set, setL, act, say, test, onRollSan, undone 
       />
       {l.san <= l.bp && <p className="warn">SAN at or below breaking point.</p>}
       <div className="row noprint">
-        <Select label="Trauma type" value={san.kind} onChange={(v) => setSan({ ...san, kind: v as SanKind })}>
-          {SAN_KINDS.map((k) => (
-            <option key={k} value={k}>
-              {SAN_KIND_LABEL[k]}
-            </option>
-          ))}
-        </Select>
+        <Select
+          label="Trauma type"
+          value={san.kind}
+          onChange={(kind) => setSan({ ...san, kind })}
+          options={SAN_KINDS.map((k) => ({ value: k, label: SAN_KIND_LABEL[k] }))}
+        />
         <input
           className="short-input"
           aria-label="SAN loss as success/failure, like 0/1D4"
@@ -127,13 +126,14 @@ export function SanSection({ c, l, set, setL, act, say, test, onRollSan, undone 
         )}
       </div>
       <div className="row noprint">
-        <Select visible label="Bond to strain" value={bond ?? ''} onChange={(v) => setBondPick(Number(v))} disabled={bond === undefined}>
-          {bonds.map((b) => (
-            <option key={b.i} value={b.i}>
-              {b.name}
-            </option>
-          ))}
-        </Select>
+        <Select
+          visible
+          label="Bond to strain"
+          value={bond === undefined ? '' : String(bond)}
+          onChange={(v) => setBondPick(Number(v))}
+          disabled={bond === undefined}
+          options={bonds.map((b) => ({ value: String(b.i), label: b.name }))}
+        />
         <Button onPress={repress} disabled={bond === undefined}>
           Repress insanity (1D4 WP)
         </Button>

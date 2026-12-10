@@ -75,13 +75,12 @@ export function Inventory({
         }}
       >
         <Field max={MAX_LINE} label="New item" value={name} onChange={setName} />
-        <Select label="Slots" value={slots} onChange={(v) => setSlots(Number(v))}>
-          {[1, 2, 3, 4].map((n) => (
-            <option key={n} value={n}>
-              {n} {n === 1 ? 'slot' : 'slots'}
-            </option>
-          ))}
-        </Select>
+        <Select
+          label="Slots"
+          value={String(slots)}
+          onChange={(v) => setSlots(Number(v))}
+          options={[1, 2, 3, 4].map((n) => ({ value: String(n), label: `${n} ${n === 1 ? 'slot' : 'slots'}` }))}
+        />
         <Check selected={armor} onChange={setArmor}>
           Armor piece
         </Check>

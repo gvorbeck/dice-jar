@@ -1,7 +1,6 @@
 import { useState, useCallback, useMemo } from 'react';
 import { useUndoToast, Button } from '@dice-jar/browser';
 import { Text } from '@/ui';
-import type { DropdownGroup } from '@/ui';
 import { useOptimisticField } from '@/lib/useOptimisticField';
 import { changedById } from '@/lib/gameMutations';
 import type { SteadingData, SteadingNPC, NpcRelationship, GameSession } from '@/model';
@@ -10,8 +9,9 @@ import { NPC_CONFIG, buildGroups, buildNameMap } from './npcData';
 import type { NpcFormState, RelTarget } from './npcData';
 import { NpcModal } from './NpcModal';
 import { NpcRow } from './NpcRow';
+import { type SelectGroup } from '@dice-jar/browser';
 
-const excludeFromGroups = (groups: DropdownGroup<RelTarget>[], excludeId: string): DropdownGroup<RelTarget>[] =>
+const excludeFromGroups = (groups: SelectGroup<RelTarget>[], excludeId: string): SelectGroup<RelTarget>[] =>
   groups.map((g) => ({ ...g, options: g.options.filter((o) => !o.value.endsWith(`::${excludeId}`)) })).filter((g) => g.options.length > 0);
 
 interface NpcSectionProps {
@@ -20,7 +20,7 @@ interface NpcSectionProps {
   npcs: SteadingNPC[];
   onUpdate: (transform: (current: SteadingNPC[]) => SteadingNPC[], removedId?: string) => void;
   onToggleDead: (id: string) => void;
-  relationshipGroups: DropdownGroup<RelTarget>[];
+  relationshipGroups: SelectGroup<RelTarget>[];
   resolveTarget: (rel: NpcRelationship) => string;
 }
 

@@ -1,9 +1,8 @@
 import { Button, Field } from '@dice-jar/browser';
 import { Icon } from '@/components/ui';
 import type { Character, Spell } from '@/types';
-import type { SelectOption } from '@/components/ui/core/primitives/Select';
 import { Typography, Badge } from '@/components/ui/core/display';
-import { Select } from '@/components/ui/core/primitives';
+import { Select, type SelectOption } from '@dice-jar/browser';
 import { Accordion } from '@/components/ui/core/layout';
 import { SkeletonList } from '@/components/ui/core/feedback';
 import { SectionHeader } from '@/components/ui/composite';
@@ -92,11 +91,12 @@ export default function PreparedSpellsSection({
                             <div>
                               {canEdit ? (
                                 <Select
+                                  visible
                                   label={`Slot ${index + 1}`}
                                   options={selectOptions}
                                   value={preparedSpell?.name || ''}
                                   placeholder="Select a spell"
-                                  onValueChange={(spellName) => {
+                                  onChange={(spellName) => {
                                     if (spellName) {
                                       onSpellPreparation(level, index, spellName);
                                     } else {

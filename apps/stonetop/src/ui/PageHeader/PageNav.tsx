@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Dropdown } from '@/ui';
 import type { GameNav } from './gameNav';
+import { Select } from '@dice-jar/browser';
 
 /*
  * PageNav — lateral navigation between the sibling pages of a game (each
@@ -12,7 +12,7 @@ import type { GameNav } from './gameNav';
  *   - Wide viewports — a visible pill bar of links, so the most frequent
  *     in-session navigation is one click and the destinations are always
  *     discoverable. The current page is marked with aria-current="page".
- *   - Narrow viewports — the original grouped <Dropdown>, which stays compact
+ *   - Narrow viewports — the original grouped <Select>, which stays compact
  *     where a horizontal bar of links would wrap badly.
  *
  * The flat pill list is derived from the same `groups` the dropdown consumes,
@@ -58,14 +58,14 @@ export const PageNav = ({ nav, dropdownId }: PageNavProps) => {
         </ul>
       </nav>
       {/*
-       * Wrap the Dropdown in our own element to toggle visibility: the
-       * className the Dropdown accepts lands on its inner <select>, not its
+       * Wrap the Select in our own element to toggle visibility: the
+       * className the Select accepts lands on its <select>, not its
        * wrapper, so hiding via that prop would leave the chevron floating.
        */}
       <div className="page-nav-dropdown">
-        <Dropdown
+        <Select
           id={dropdownId}
-          aria-label="Switch to another page"
+          label="Switch to another page"
           groups={nav.groups}
           value={nav.current}
           placeholder="Switch to…"

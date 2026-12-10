@@ -383,11 +383,12 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
             {injury !== null && (
               <div className="row noprint">
                 <span>Permanent injury: lose {injury} from</span>
-                <Select label="Stat to lose" value={injuryStat} onChange={(v) => setInjuryStat(v as Stat)}>
-                  {STATS.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </Select>
+                <Select
+                  label="Stat to lose"
+                  value={injuryStat}
+                  onChange={setInjuryStat}
+                  options={STATS.map((s) => ({ value: s, label: s }))}
+                />
                 <Button onPress={applyInjury}>Apply</Button>
                 <Button onPress={() => setInjury(null)}>Skip</Button>
               </div>
@@ -457,12 +458,12 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
                 maxLength={100}
                 onChange={(e) => setDisorder(e.target.value)}
               />
-              <Select label="Motivation it replaces" value={drop} onChange={setDrop}>
-                <option value="">— no motivation lost —</option>
-                {motivations.map((m) => (
-                  <option key={m}>{m}</option>
-                ))}
-              </Select>
+              <Select
+                label="Motivation it replaces"
+                value={drop}
+                onChange={setDrop}
+                options={[{ value: '', label: '— no motivation lost —' }, ...motivations.map((m) => ({ value: m, label: m }))]}
+              />
               <Button onPress={addDisorder} disabled={!disorder.trim()}>
                 Add disorder
               </Button>

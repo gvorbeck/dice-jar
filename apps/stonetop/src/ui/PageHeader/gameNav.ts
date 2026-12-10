@@ -1,6 +1,6 @@
 import type { GameSession } from '@/model';
-import type { DropdownGroup } from '@/ui';
 import { getPlaybook } from '@/lib/constants';
+import { type SelectGroup } from '@dice-jar/browser';
 
 /*
  * The header "switch" dropdown navigates by route path, so each option's value
@@ -8,7 +8,7 @@ import { getPlaybook } from '@/lib/constants';
  * `current` path so the select shows where you are.
  */
 export interface GameNav {
-  groups: DropdownGroup<string>[];
+  groups: SelectGroup<string>[];
   current: string;
 }
 
@@ -36,7 +36,7 @@ export const buildGameNav = (game: GameSession, id: string, current: string): Ga
   // The overview is the page that used to be the breadcrumb's "up" link; it now
   // lives in the switcher so every lateral destination is in one place. GM and
   // Steading lead, then the party characters.
-  const groups: DropdownGroup<string>[] = [
+  const groups: SelectGroup<string>[] = [
     { label: 'Overview', options: [{ value: base, label: 'Party Overview' }] },
     {
       label: 'Playbooks',
