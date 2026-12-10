@@ -1,6 +1,6 @@
 # Dependencies
 
-Where each dependency belongs, and why. Checked against `dev` at commit `41f5106`.
+Where each dependency belongs, and why. Checked against `dev` after the move of the shared dev tools to the root.
 
 ## How installs work
 
@@ -14,7 +14,8 @@ Where each dependency belongs, and why. Checked against `dev` at commit `41f5106
 - Root `devDependencies`: a tool that two or more workspaces run. One copy, one version, one place to bump.
 - App `dependencies`: a library that the app's browser bundle imports, and a font the app loads.
 - App `devDependencies`: `@dice-jar/*` workspace packages, and anything only that app's scripts or tests use.
-- Package `peerDependencies`: a library the package imports and the app must supply. A `devDependencies` copy stays for the package's own tests.
+- Package `peerDependencies`: a library the package imports and every app that uses the package also lists, such as `react` and `firebase`. A `devDependencies` copy stays for the package's own tests.
+- Package `dependencies`: a library that apps use through the package without listing it. `react-aria-components` in `packages/browser` is one: knave and dice-jar use the package and never import the library themselves, so `npm run knip` fails if they list it.
 - A package that imports a test tool, such as `@playwright/test` in `packages/e2e-helpers`, takes it from the root and does not list it.
 - Same dependency, same range in every workspace. A comment or an entry below says why when it differs.
 
@@ -38,16 +39,13 @@ Two or more workspaces run each of these tools, so the root `package.json` lists
 - `@fontsource/*`: each app has its own look. Every range is `^5.3.0`. A font two apps share stays in both.
 - `@tiptap/*`: only stonetop uses it.
 - `firebase-admin` in bfrpg and stonetop: their scripts import it directly.
-- `@dice-jar/*`: always `devDependencies` in an app. See "Wrong place" for bfrpg.
+- `@dice-jar/*`: always `devDependencies` in an app.
 
 ## Wrong place
 
-| Entry                                            | Problem                                                                                                                    | Change                                                                     |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `@dice-jar/firebase` in bfrpg `dependencies`     | Every other app lists it in `devDependencies`.                                                                             | Move to `devDependencies`.                                                 |
-| `firebase` in `packages/firebase`                | The package imports `firebase/*` and needs the app to supply it. It is a `devDependency` only.                             | Add `peerDependencies`, keep the `devDependencies` copy.                   |
-| `react-aria-components` in `packages/browser`    | It is a `dependency`. A different range in an app could install a second copy.                                             | Move to `peerDependencies`, keep a `devDependencies` copy, as for `react`. |
-| `firebase-admin` in delta-green `e2e/helpers.ts` | The helper loads it from `functions/` with a custom `require`. The other apps import it from the app or `@dice-jar/admin`. | Follow-up: pick one mechanism for all apps. Run it as its own change.      |
+| Entry                                            | Problem                                                                                                                    | Change                                                                |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `firebase-admin` in delta-green `e2e/helpers.ts` | The helper loads it from `functions/` with a custom `require`. The other apps import it from the app or `@dice-jar/admin`. | Follow-up: pick one mechanism for all apps. Run it as its own change. |
 
 bfrpg has no `@dice-jar/game-id`. This is correct: bfrpg does not import it.
 
@@ -72,7 +70,6 @@ bfrpg has no `@dice-jar/game-id`. This is correct: bfrpg does not import it.
 
 ## Follow-up PRs
 
-1. Fix the wrong-place entries. Packages first, then bfrpg.
-2. Align `firebase-admin` to `^14.5.1` in the apps.
-3. Add a `scripts/` test that fails when the same dependency has two ranges across workspaces and `functions/` folders. List the known exceptions in the test.
-4. Pick one way for an app's e2e helper to load `firebase-admin`.
+1. Align `firebase-admin` to `^14.5.1` in the apps.
+2. Add a `scripts/` test that fails when the same dependency has two ranges across workspaces and `functions/` folders. List the known exceptions in the test.
+3. Pick one way for an app's e2e helper to load `firebase-admin`.
