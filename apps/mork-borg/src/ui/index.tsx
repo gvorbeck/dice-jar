@@ -1,5 +1,4 @@
 import { Button as AriaButton, Radio, RadioGroup } from 'react-aria-components';
-import type { ReactNode } from 'react';
 import { type Character } from '@/model/character';
 import { Field } from '@dice-jar/browser';
 
@@ -56,24 +55,4 @@ export const Tiles = ({
       </Radio>
     ))}
   </RadioGroup>
-);
-
-/** A native select, labelled. */
-export const Select = ({
-  label,
-  value,
-  onChange,
-  children,
-}: {
-  label: string;
-  value: string | number;
-  onChange: (v: string) => void;
-  children: ReactNode;
-}) => (
-  <label className="field field--select">
-    <span className="micro-label">{label}</span>
-    <select value={value} onChange={(e) => onChange(e.target.value)}>
-      {children}
-    </select>
-  </label>
 );

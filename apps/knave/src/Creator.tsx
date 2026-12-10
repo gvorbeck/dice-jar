@@ -22,9 +22,9 @@ import {
   carried,
 } from '@/rules';
 import { CAREERS } from '@/rules/data/careers';
-import { DetailFields, Select, type Up } from '@/ui';
+import { DetailFields, type Up } from '@/ui';
 import { TableTitle } from '@/ui/bits';
-import { Check, Counter, Hint, Button } from '@dice-jar/browser';
+import { Select, Check, Counter, Hint, Button } from '@dice-jar/browser';
 import { AbilityScores } from './AbilityScores';
 import { Inventory } from './Inventory';
 

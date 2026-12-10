@@ -82,6 +82,7 @@ export {
 } from './toast';
 export { Check } from './Check';
 export { Counter } from './Counter';
+export { Select } from './Select';
 export { ToastEntry } from './ToastEntry';
 export { Tooltip, type TooltipProps } from './Tooltip';
 export { useUndoToast } from './useUndoToast';

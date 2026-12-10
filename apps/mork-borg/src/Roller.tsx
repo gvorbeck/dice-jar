@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { rollNotation } from '@dice-jar/dice';
 import { MAX_TOTAL, type Character } from '@/model/character';
 import { ABILITIES, ABILITY_NAMES, DEFAULT_DR, DRS, KIND_ABILITY, KIND_NAMES, signed, testDr, type Ability, type RollKind } from '@/rules';
-import { Select } from '@/ui';
-import { ErrorNote, Button } from '@dice-jar/browser';
+import { Select, ErrorNote, Button } from '@dice-jar/browser';
 
 export type OnRoll = (label: string, detail: string, total: number) => void;
 
@@ -35,7 +34,7 @@ export function Roller({
   return (
     <div className="roller">
       <div className="row">
-        <Select label="Roll type" value={kind} onChange={(v) => setKind(v as RollKind)}>
+        <Select visible label="Roll type" value={kind} onChange={(v) => setKind(v as RollKind)}>
           {Object.entries(KIND_NAMES).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
@@ -43,7 +42,7 @@ export function Roller({
           ))}
         </Select>
         {kind === 'test' && (
-          <Select label="Ability" value={picked} onChange={(v) => setPicked(v as Ability)}>
+          <Select visible label="Ability" value={picked} onChange={(v) => setPicked(v as Ability)}>
             {ABILITIES.map((a) => (
               <option key={a} value={a}>
                 {ABILITY_NAMES[a]} {signed(c.abilities[a])}
@@ -51,7 +50,7 @@ export function Roller({
             ))}
           </Select>
         )}
-        <Select label="Difficulty" value={base} onChange={(v) => setBase(Number(v))}>
+        <Select visible label="Difficulty" value={base} onChange={(v) => setBase(Number(v))}>
           {DRS.map((x) => (
             <option key={x.dr} value={x.dr}>
               DR{x.dr}: {x.label}

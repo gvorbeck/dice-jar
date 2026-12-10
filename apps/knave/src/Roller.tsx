@@ -3,9 +3,8 @@ import { roll, rollNotation } from '@dice-jar/dice';
 import { MAX_TOTAL, type Character } from '@/model/character';
 import { ABILITIES, DEFAULT_DIFFICULTY, checkResult, checkTarget } from '@/rules';
 import type { Ability } from '@/rules';
-import { Select } from '@/ui';
 import { TableTitle } from '@/ui/bits';
-import { ErrorNote, Button, NumField } from '@dice-jar/browser';
+import { Select, ErrorNote, Button, NumField } from '@dice-jar/browser';
 
 type Kind = 'check' | 'attack';
 const SIGNED = (n: number) => (n < 0 ? `− ${-n}` : `+ ${n}`);
