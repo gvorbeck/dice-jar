@@ -38,7 +38,7 @@ body {
 .die:focus-visible,
 .tile:focus-visible,
 .pip:focus-visible,
-.step:focus-visible,
+:is(.step, .counter__minus, .counter__plus):focus-visible,
 .field input:focus-visible,
 .field textarea:focus-visible,
 .hp-act:focus-visible {
@@ -202,6 +202,7 @@ body {
 
 /* ---------- micro label ---------- */
 .micro-label,
+.counter__label,
 .field__label {
   font-family: var(--font-shout);
   font-weight: 800;
@@ -254,7 +255,7 @@ body {
   display: grid;
   gap: var(--space-1);
 }
-.step {
+:is(.step, .counter__minus, .counter__plus) {
   appearance: none;
   cursor: pointer;
   width: 28px;
@@ -269,11 +270,11 @@ body {
   line-height: 1;
   border-radius: var(--radius-none);
 }
-.step:hover {
+:is(.step, .counter__minus, .counter__plus):hover {
   background: var(--slab);
   color: var(--on-slab);
 }
-.step[disabled] {
+:is(.step, .counter__minus, .counter__plus)[disabled] {
   opacity: 0.35;
   cursor: not-allowed;
   background: var(--ground);

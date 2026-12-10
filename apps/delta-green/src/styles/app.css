@@ -26,6 +26,8 @@ td,
 .stamp,
 .agents,
 .btn,
+.counter__minus,
+.counter__plus,
 .option,
 option,
 legend,
@@ -96,6 +98,7 @@ h3::after {
   content: '================================================================================================================';
 }
 .dim,
+.counter__note,
 .hint,
 .sub-list__empty,
 .loading,
@@ -116,6 +119,7 @@ h3::after {
 /* Bare buttons: no browser chrome, just a pointer; each rule below adds its own look. */
 .menubar button,
 .rollable,
+.counter__roll,
 button.skillname__mark,
 .win__toggle,
 .steps button {
@@ -192,7 +196,8 @@ button.skillname__mark,
   min-width: 0;
   overflow-wrap: anywhere;
 } /* own line, so a long note never stretches the stepper */
-.counter strong {
+.counter__label {
+  font-weight: bold; /* was a <strong> */
   flex: none;
   width: 13ch;
   overflow-wrap: anywhere;
@@ -270,17 +275,20 @@ html {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 } /* critical successes and fumbles stand out beyond color */
-.rollable {
+.rollable,
+.counter__roll {
   display: inline-block;
   padding: 0.2rem 0.25rem;
   margin: -0.2rem -0.25rem;
   border-bottom: var(--border-thin) solid transparent;
 }
-.rollable:hover {
+.rollable:hover,
+.counter__roll:hover {
   border-bottom-style: dotted;
   border-bottom-color: currentColor;
 } /* dotted underline marks the one thing under the pointer; row rules in the live sheet are solid */
 .rollable:focus-visible,
+.counter__roll:focus-visible,
 button.skillname__mark:focus-visible,
 .log:focus-visible {
   outline: 2px solid var(--fg);
@@ -421,6 +429,8 @@ textarea[data-focused] {
 }
 
 .btn,
+.counter__minus,
+.counter__plus,
 button[data-rac].btn {
   font: inherit;
   text-transform: uppercase;
@@ -432,7 +442,10 @@ button[data-rac].btn {
   padding: 0.125rem 0.75rem;
 }
 /* One hover and focus look for every .btn: react-aria buttons, plain <button>s (forms, Game page) and links. */
-.btn:is(:hover, [data-hovered], :focus-visible, [data-focus-visible]):not(:disabled, [data-disabled]) {
+:is(.btn, .counter__minus, .counter__plus):is(:hover, [data-hovered], :focus-visible, [data-focus-visible]):not(
+    :disabled,
+    [data-disabled]
+  ) {
   background: var(--inv-bg);
   color: var(--inv-fg);
   outline: none;
@@ -463,8 +476,8 @@ button[data-rac].btn.confirm__yes {
   background: var(--warn);
   color: var(--panel);
 }
-.btn[data-disabled],
-button.btn:disabled {
+:is(.btn, .counter__minus, .counter__plus)[data-disabled],
+button:is(.btn, .counter__minus, .counter__plus):disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
@@ -717,7 +730,7 @@ th.num {
   h3 {
     margin-top: 0.75rem;
   }
-  .btn {
+  :is(.btn, .counter__minus, .counter__plus) {
     padding: 0.4rem 0.9rem;
   }
   :root {
@@ -828,7 +841,7 @@ th.num {
   display: grid;
   grid-template-columns: auto auto auto 1fr;
 }
-.live-bonds .counter :is(strong, .counter__note) {
+.live-bonds .counter :is(.counter__label, .counter__note) {
   grid-column: 1 / -1;
   width: auto;
 }
@@ -876,7 +889,7 @@ th.num {
   padding-bottom: 0.4rem;
 }
 /* One height for every control in a row, however it wraps (same as the roll button above). */
-.live .win .row > :is(input, select, .btn) {
+.live .win .row > :is(input, select, .btn, .counter__minus, .counter__plus) {
   align-self: stretch;
   min-height: var(--control-h);
 }

@@ -1,49 +1,8 @@
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
-import { Button, Field } from '@dice-jar/browser';
+import { Field } from '@dice-jar/browser';
 
 export type Up = (fn: (draft: Character) => void) => void;
-
-/** A labelled number with − and + buttons. `note` is announced with the group. */
-export function Counter({
-  label,
-  note,
-  value,
-  min = 0,
-  max,
-  warn,
-  card,
-  onChange,
-}: {
-  label: string;
-  note?: string;
-  value: number;
-  min?: number;
-  max: number;
-  warn?: boolean;
-  /** A box with a big number and the buttons under it, for a score that is the point of its step. */
-  card?: boolean;
-  onChange: (v: number) => void;
-}) {
-  const noteId = useId();
-  return (
-    <div className="counter" data-card={card || undefined} role="group" aria-label={label} aria-describedby={note ? noteId : undefined}>
-      <strong>{label}</strong>
-      <Button className="counter__minus" aria-label={`Decrease ${label}`} disabled={value <= min} onPress={() => onChange(value - 1)}>
-        −
-      </Button>
-      <output data-warn={warn || undefined}>{value}</output>
-      <Button className="counter__plus" aria-label={`Increase ${label}`} disabled={value >= max} onPress={() => onChange(value + 1)}>
-        +
-      </Button>
-      {note && (
-        <span className="dim" id={noteId}>
-          {note}
-        </span>
-      )}
-    </div>
-  );
-}
 
 /** Name and description, as the creator's last step and the sheet both ask for them. */
 export const DetailFields = ({ c, up }: { c: Character; up: Up }) => (

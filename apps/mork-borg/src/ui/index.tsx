@@ -1,5 +1,5 @@
 import { Button as AriaButton, Radio, RadioGroup } from 'react-aria-components';
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { type Character } from '@/model/character';
 import { Field } from '@dice-jar/browser';
 
@@ -31,42 +31,6 @@ export const Amount = ({ label, value, onChange, max }: { label: string; value: 
     }}
   />
 );
-
-/** A labelled number with − and + buttons. `note` is announced with the group. */
-export function Counter({
-  label,
-  note,
-  value,
-  min = 0,
-  max,
-  onChange,
-}: {
-  label: string;
-  note?: string;
-  value: number;
-  min?: number;
-  max: number;
-  onChange: (v: number) => void;
-}) {
-  const noteId = useId();
-  return (
-    <div className="counter" role="group" aria-label={label} aria-describedby={note ? noteId : undefined}>
-      <span className="micro-label">{label}</span>
-      <AriaButton className="step" aria-label={`Decrease ${label}`} isDisabled={value <= min} onPress={() => onChange(value - 1)}>
-        −
-      </AriaButton>
-      <output>{value}</output>
-      <AriaButton className="step" aria-label={`Increase ${label}`} isDisabled={value >= max} onPress={() => onChange(value + 1)}>
-        +
-      </AriaButton>
-      {note && (
-        <span className="counter__note" id={noteId}>
-          {note}
-        </span>
-      )}
-    </div>
-  );
-}
 
 /** The class picker: one tile per choice, a radio group underneath (ClassTile). */
 export const Tiles = ({

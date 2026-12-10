@@ -324,7 +324,7 @@ footer p {
   width: 8ch;
 }
 .btn[data-disabled],
-.step[data-disabled] {
+:is(.step, .counter__minus, .counter__plus)[data-disabled] {
   cursor: not-allowed;
 }
 
@@ -336,7 +336,7 @@ footer p {
   align-items: center;
   gap: var(--space-2) var(--space-3);
 }
-.counter > .micro-label {
+.counter > .counter__label {
   grid-column: 1 / -1;
 }
 .counter output {
@@ -796,7 +796,7 @@ ul.roster {
   grid-template-rows: auto var(--control) auto;
   row-gap: var(--space-2);
 }
-.strip .step {
+.strip :is(.step, .counter__minus, .counter__plus) {
   width: var(--control);
   height: var(--control);
 }
@@ -926,11 +926,11 @@ ul.roster {
   font-size: 18px;
   border-bottom-width: var(--stroke-bar);
 }
-.vitals .step,
+.vitals :is(.step, .counter__minus, .counter__plus),
 .vitals :where(.btn)[data-size='sm'] {
   height: var(--control);
 }
-.vitals .step {
+.vitals :is(.step, .counter__minus, .counter__plus) {
   width: var(--control);
 }
 .vitals :where(.btn)[data-size='sm'] {
