@@ -23,6 +23,8 @@
     "kn:local": "npm run dev:local -w apps/knave",
     "mb": "npm run dev -w apps/mork-borg -- --open",
     "mb:local": "npm run dev:local -w apps/mork-borg",
+    "ms": "npm run dev -w apps/mothership -- --open",
+    "ms:local": "npm run dev:local -w apps/mothership",
     "format": "prettier --write .",
     "lint": "eslint . --max-warnings 0",
     "knip": "knip",

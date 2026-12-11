@@ -1,0 +1,346 @@
+/* The page frame, type and the controls every screen shares. Colours and fonts come from tokens.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 20px/1.2 var(--font-term);
+}
+/* Scan lines over everything, never in the way of a click. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, var(--scanline) 0 1px, transparent 1px 3px);
+}
+#root {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  padding: var(--pad);
+  display: flex;
+}
+.page {
+  flex: 1;
+  width: 100%;
+  max-width: var(--page-w);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.page[data-narrow] {
+  max-width: var(--page-w-narrow);
+}
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+main:focus {
+  outline: none;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  line-height: 1.4;
+}
+h1 {
+  font-size: 24px;
+}
+h2 {
+  font-size: 12px;
+}
+h3 {
+  font-size: 10px;
+}
+p {
+  margin: 0;
+}
+a {
+  color: inherit;
+}
+a:hover {
+  color: var(--live);
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  border-radius: 0;
+}
+input,
+textarea,
+select {
+  width: 100%;
+  background: var(--ground);
+  border: var(--stroke) solid var(--rule);
+  padding: 8px 10px;
+}
+.dim,
+.hint,
+.loading,
+.sub-list__empty,
+.counter__note {
+  color: var(--ink-muted);
+}
+.warn,
+.error-note,
+.sub-list__error,
+[data-warn] {
+  color: var(--alert);
+}
+.sr-only,
+.toast-announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -64px;
+  z-index: 4;
+  padding: 8px 12px;
+  background: var(--ink);
+  color: var(--ground);
+}
+.skip:focus {
+  top: 8px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Header bar and footer */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: var(--stroke) solid var(--rule);
+}
+.topbar__home {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 16px var(--font-pixel);
+  text-decoration: none;
+}
+.topbar__logo {
+  color: var(--live);
+}
+.topbar__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-muted);
+}
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: var(--stroke) solid var(--rule);
+  color: var(--ink-muted);
+}
+.footer p {
+  margin: 0;
+}
+
+/* Buttons: clear, square, inverted on hover. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--target);
+  min-width: var(--target);
+  padding: 6px 14px;
+  background: transparent;
+  border: var(--stroke) solid var(--rule);
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn[data-hovered]:not([data-disabled]),
+a.btn:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ground);
+}
+.btn[data-disabled] {
+  cursor: default;
+  opacity: 0.8;
+  color: var(--ink-muted);
+}
+.btn[data-full-width] {
+  width: 100%;
+}
+.btn__label {
+  display: contents;
+}
+.btn[data-variant='primary'],
+a.btn[data-variant='primary'] {
+  border-color: var(--live);
+}
+/* A link that looks like text: COMMANDS, CLOSE. */
+.btn[data-variant='link'] {
+  border-color: transparent;
+  padding-inline: 6px;
+  text-decoration: underline;
+}
+.btn[data-variant='link'][data-hovered] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--live);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+/* A panel: a border, four corner brackets, an inverse title tab with a slanted edge, a hatch stripe and a blinking LED. */
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--panel);
+  border: var(--stroke) solid var(--rule);
+}
+.panel::before,
+.panel::after,
+.panel__body::before,
+.panel__body::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 0 solid var(--ink);
+  pointer-events: none;
+}
+.panel::before {
+  top: calc(-1 * var(--bracket));
+  left: calc(-1 * var(--bracket));
+  border-width: var(--bracket) 0 0 var(--bracket);
+}
+.panel::after {
+  top: calc(-1 * var(--bracket));
+  right: calc(-1 * var(--bracket));
+  border-width: var(--bracket) var(--bracket) 0 0;
+}
+.panel__body::before {
+  bottom: calc(-1 * var(--bracket));
+  left: calc(-1 * var(--bracket));
+  border-width: 0 0 var(--bracket) var(--bracket);
+}
+.panel__body::after {
+  bottom: calc(-1 * var(--bracket));
+  right: calc(-1 * var(--bracket));
+  border-width: 0 var(--bracket) var(--bracket) 0;
+}
+.panel__head {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  border-bottom: var(--stroke) solid var(--rule);
+}
+.panel__title {
+  padding: 10px 24px 8px 12px;
+  background: var(--ink);
+  color: var(--ground);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+.panel__hatch {
+  flex: 1;
+  margin: 9px 0;
+}
+.panel__code {
+  align-self: center;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.panel__led {
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  margin-right: 10px;
+  background: var(--live);
+  animation: blink var(--blink, 1.6s) steps(1) infinite;
+  animation-delay: var(--blink-delay, 0s);
+}
+.panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+.hatch {
+  background: repeating-linear-gradient(115deg, var(--rule) 0 3px, transparent 3px 7px);
+}
+@keyframes blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel__led {
+    animation: none;
+  }
+}
+
+/* Shared states and fields */
+.loading,
+.error-note,
+.hint {
+  margin: 0;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field__label {
+  color: var(--ink);
+}
+.field__error {
+  color: var(--alert);
+}
+
+/* Home */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-block: var(--pad);
+}
+.hero__title {
+  font-size: 40px;
+}
+.hero__lede {
+  font-size: 26px;
+}

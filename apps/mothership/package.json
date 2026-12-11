@@ -1,0 +1,38 @@
+{
+  "name": "mothership",
+  "private": true,
+  "license": "SEE LICENSE IN NOTICE",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:local": "firebase emulators:exec --only firestore --ui --project demo-mothership 'vite --mode emulator --open'",
+    "build": "tsc --noEmit && vite build && npm --prefix functions run build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && npm --prefix functions run typecheck",
+    "knip": "knip",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-mothership 'vitest run --config vitest.rules.config.ts'",
+    "test:e2e": "firebase emulators:exec --only firestore --project demo-mothership 'playwright test'",
+    "test:coverage": "vitest run --coverage",
+    "check": "npm run lint && npm run typecheck && npm run knip && npm run test:coverage"
+  },
+  "dependencies": {
+    "@fontsource/press-start-2p": "^5.3.1",
+    "@fontsource/vt323": "^5.3.1",
+    "firebase": "^13.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@dice-jar/browser": "*",
+    "@dice-jar/dice": "*",
+    "@dice-jar/e2e-helpers": "*",
+    "@dice-jar/firebase": "*",
+    "@dice-jar/game-id": "*",
+    "@dice-jar/stale-build": "*"
+  }
+}

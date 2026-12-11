@@ -1,0 +1,18 @@
+Flatline (apps/mothership)
+
+Flatline is an independent production by J. Garrett Vorbeck and is not
+affiliated with Tuesday Knight Games. Mothership is a tabletop RPG by Tuesday
+Knight Games.
+
+The code is released under the MIT license in the LICENSE file at the root of
+this repository. That license does not extend to the game's content (rules,
+the class, skill and table data in src/rules/data, names and trademarks),
+which stays with its owners.
+
+Fonts are under the SIL Open Font License, installed from @fontsource.
+
+TODO(owner): Tuesday Knight Games requires approval for third-party content.
+State here the license the owner gets from them, and what it allows for the
+data in src/rules/data. Until then the app stays private. The pixel icons,
+layout and copy of the design were made with AI help; the owner decides what
+to replace before release.

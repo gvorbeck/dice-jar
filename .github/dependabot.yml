@@ -12,7 +12,15 @@ updates:
   # Minor and patch updates come as one PR a week; each major version gets its own PR, since those can break things.
   - package-ecosystem: npm
     directories:
-      [/, /apps/delta-green/functions, /apps/knave/functions, /apps/mork-borg/functions, /apps/stonetop/functions, /apps/bfrpg/functions]
+      [
+        /,
+        /apps/delta-green/functions,
+        /apps/knave/functions,
+        /apps/mork-borg/functions,
+        /apps/mothership/functions,
+        /apps/stonetop/functions,
+        /apps/bfrpg/functions,
+      ]
     target-branch: dev
     schedule:
       interval: weekly
