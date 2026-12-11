@@ -9,7 +9,7 @@ import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { overBudget, type BudgetAlert } from '../../../../packages/budget';
 import { handle, privately, type Interaction } from './bot.js';
-import { answer } from './connector.js';
+import { answer, callerIp } from './connector.js';
 import { gamePath, isGameId, secretPath } from '../../src/lib/paths';
 import { formatEntry, isWebhookUrl, postWebhook, verifyDiscord, webhookName, type Roll } from './discord.js';
 
@@ -119,10 +119,12 @@ export const discordBot = onRequest({ invoker: 'public' }, async (req, res) => {
   }
 });
 
-/** Read-only MCP endpoint for a game's sheets (connector.ts). The URL ends in a key the owner made. */
-export const agentsMcp = onRequest({ invoker: 'public' }, async (req, res) => {
+/** Read-only MCP endpoint for a game's sheets (connector.ts). One instance, so abuse can't scale the bill. */
+export const agentsMcp = onRequest({ invoker: 'public', maxInstances: 1 }, async (req, res) => {
   try {
-    const { status, body } = await answer(req.method, req.path.replace(/^\/|\/$/g, ''), req.body);
+    const ip = callerIp(req.get('x-forwarded-for'), req.socket.remoteAddress);
+    const { status, body } = await answer(req.method, ip, req.body);
+    if (status === 403) logger.info('agentsMcp refused an address', { ip });
     if (body) res.status(status).json(body);
     else res.status(status).end();
   } catch (e) {

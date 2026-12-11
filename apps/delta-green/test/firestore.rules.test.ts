@@ -43,7 +43,7 @@ beforeEach(async () => {
 });
 
 describe('server-only collections', () => {
-  for (const path of ['gameSecrets/g1', 'discordPending/a1', 'discordGuilds/x', 'discordClaims/x', 'connectorKeys/x']) {
+  for (const path of ['gameSecrets/g1', 'discordPending/a1', 'discordGuilds/x', 'discordClaims/x']) {
     it(`${path} cannot be read or written`, async () => {
       await assertFails(getDoc(doc(db(), path)));
       await assertFails(setDoc(doc(db(), path), { url: 'https://evil.example' }));

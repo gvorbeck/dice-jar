@@ -1,22 +1,42 @@
 // A read-only MCP server (Streamable HTTP, no sessions) so an assistant can read a game's current sheets.
-// The key is the last part of the URL: connectorKeys/{key} → { gameId }. The owner makes and deletes keys in the console.
+// Like the site, a game is gated by its ID. There is no App Check here, so the limits below take its place.
+import { BlockList, isIP } from 'node:net';
 import { getFirestore } from 'firebase-admin/firestore';
-import { bondScoreOf, capsOf, conditionsOf, adaptNote, maxSanOf, testsOf } from '../../src/model/live';
+import { adaptNote, bondScoreOf, capsOf, conditionsOf, maxSanOf, testsOf } from '../../src/model/live';
 import { agentLabel } from '../../src/model/names';
 import { activeBonds, matches, motivationsOf, professionOf } from '../../src/rules';
-import { agentsPath } from '../../src/lib/paths';
+import { agentsPath, gamePath, isGameId } from '../../src/lib/paths';
+import { cached } from './bot.js';
 import { agentOf } from './dg.js';
 
-const KEY = /^[A-Za-z0-9_-]{32,128}$/; // long enough to be unguessable, and never a path
+// Claude's connectors call from this range only: https://platform.claude.com/docs/en/api/ip-addresses
+const callers = new BlockList();
+callers.addSubnet('160.79.104.0', 21);
+
+const MAX_AGENTS = 30;
+const CALLS_PER_MINUTE = 30;
+// shortcut: counted per instance, which is the whole count only while agentsMcp has maxInstances 1.
+let window = { start: 0, calls: 0 };
+function tooMany(now = Date.now()) {
+  if (now - window.start >= 60_000) window = { start: now, calls: 0 };
+  return ++window.calls > CALLS_PER_MINUTE;
+}
+
+/** The front end appends the real address to X-Forwarded-For; anything before it is the caller's own text. */
+export const callerIp = (forwarded: string | undefined, socket: string | undefined) => forwarded?.split(',').at(-1)?.trim() || socket || '';
 
 const TOOL = {
   name: 'get_agents',
   title: 'Get Agents',
   description:
-    'Current Delta Green character sheets for the game: HP, WP, SAN, Breaking Point, every test chance, conditions, Bonds, motivations, disorders and background. Test chances do not include the listed penalties.',
+    'Current Delta Green character sheets in a yourcodena.me game: HP, WP, SAN, Breaking Point, every test chance, conditions, Bonds, motivations, disorders and background. Test chances do not include the listed penalties.',
   inputSchema: {
     type: 'object',
-    properties: { name: { type: 'string', description: 'Part of a codename or name. Leave out to get every Agent.' } },
+    properties: {
+      game: { type: 'string', description: 'The game ID, the last part of yourcodena.me/g/<game ID>.' },
+      name: { type: 'string', description: 'Part of a codename or name. Leave out to get every Agent.' },
+    },
+    required: ['game'],
   },
   annotations: { readOnlyHint: true },
 };
@@ -51,10 +71,17 @@ function sheet(data: { character?: unknown; live?: unknown }): string {
   ].join('\n');
 }
 
-async function getAgents(gameId: string, name: string): Promise<string> {
-  const docs = (await getFirestore().collection(agentsPath(gameId)).get()).docs;
-  const sheets = docs.flatMap((d) => {
-    const data = d.data();
+/** A game's Agent documents, or null when there is no such game. Kept 30 s, so repeated calls cost no reads. */
+const agentsIn = cached(async (gameId) => {
+  const db = getFirestore();
+  if (!(await db.doc(gamePath(gameId)).get()).exists) return null;
+  return (await db.collection(agentsPath(gameId)).limit(MAX_AGENTS).get()).docs.map((d) => d.data());
+}, 30_000);
+
+async function getAgents(gameId: unknown, name: string): Promise<string> {
+  const agents = typeof gameId === 'string' && isGameId(gameId) ? await agentsIn(gameId) : null;
+  if (!agents) return 'No such game.';
+  const sheets = agents.flatMap((data) => {
     if (!matches(`${data['codename'] ?? ''} ${data['name'] ?? ''}`, name)) return [];
     try {
       return [sheet(data)];
@@ -69,13 +96,12 @@ async function getAgents(gameId: string, name: string): Promise<string> {
 interface Rpc {
   id?: string | number;
   method?: string;
-  params?: { protocolVersion?: unknown; name?: unknown; arguments?: { name?: unknown } };
+  params?: { protocolVersion?: unknown; name?: unknown; arguments?: { game?: unknown; name?: unknown } };
 }
 
 /** One HTTP request in, its status and JSON body out. */
-export async function answer(method: string, key: string, body: unknown): Promise<{ status: number; body?: object }> {
-  const gameId = KEY.test(key) ? ((await getFirestore().doc(`connectorKeys/${key}`).get()).get('gameId') as unknown) : undefined;
-  if (typeof gameId !== 'string' || !gameId) return { status: 404 };
+export async function answer(method: string, ip: string, body: unknown): Promise<{ status: number; body?: object }> {
+  if (!isIP(ip) || !callers.check(ip, isIP(ip) === 6 ? 'ipv6' : 'ipv4')) return { status: 403 };
   if (method !== 'POST') return { status: 405 };
 
   const req = (body ?? {}) as Rpc;
@@ -98,8 +124,9 @@ export async function answer(method: string, key: string, body: unknown): Promis
       return reply({ tools: [TOOL] });
     case 'tools/call': {
       if (req.params?.name !== TOOL.name) return fail(-32602, 'Unknown tool');
-      const name = req.params.arguments?.name;
-      return reply({ content: [{ type: 'text', text: await getAgents(gameId, typeof name === 'string' ? name : '') }] });
+      if (tooMany()) return { status: 429 };
+      const { game, name } = req.params.arguments ?? {};
+      return reply({ content: [{ type: 'text', text: await getAgents(game, typeof name === 'string' ? name.slice(0, 100) : '') }] });
     }
     default:
       return fail(-32601, 'Method not found');

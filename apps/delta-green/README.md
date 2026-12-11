@@ -114,7 +114,6 @@ When an Agent saves, it only sends the fields that changed since that tab last r
 These collections are Functions-only, and the rules deny browsers entirely:
 
 - `gameSecrets/{gameId}`: the game's webhook URL.
-- `connectorKeys/{key}`: `{ gameId }`, the game a connector key opens (see [Connector](#connector)).
 - `discordGuilds/{guildId}`: which game a Discord server plays (`/dg link`).
 - `discordPending/{agentId}`: a SAN loss held while its player decides whether to project it onto a Bond. The bot keeps a copy of just its amount and kind in `games/{gameId}/pendingSan/{agentId}` for the site to show, and clears both together.
 - `discordClaims/{gameId}_{userId}`: which Agent a Discord user plays.
@@ -150,15 +149,16 @@ npm --prefix apps/delta-green/functions run webhook:test
 
 ## Connector
 
-The connector is an MCP server (Model Context Protocol, the way an AI assistant calls outside tools). It has one tool, `get_agents`, which reads the current sheets of one game. It cannot write. Code: `functions/src/connector.ts`.
+The connector is an MCP server (Model Context Protocol, the way an AI assistant calls outside tools). It has one tool, `get_agents`, which takes a game ID and reads that game's current sheets. It cannot write. Code: `functions/src/connector.ts`.
 
-To connect a game:
+To use it, add a custom connector in Claude with the URL `https://us-central1-codename-dg.cloudfunctions.net/agentsMcp`. Then give Claude your game ID.
 
-1. Make a random key: `openssl rand -hex 32`.
-2. In the Firebase console, open Firestore and make a document in `connectorKeys`. Use the key as the document ID, and add a string field `gameId` with the game's ID.
-3. In your assistant, add a custom connector with the URL `https://us-central1-codename-dg.cloudfunctions.net/agentsMcp/KEY`.
+As on the site, anyone with a game's ID can read it. The connector has no App Check, so it limits use in other ways:
 
-Anyone with that URL can read the game's sheets. To shut it off, delete the document.
+- It answers only the [addresses Claude's connectors call from](https://platform.claude.com/docs/en/api/ip-addresses). Other callers get a 403, and the address goes in the log.
+- It takes 30 tool calls a minute, for everyone together.
+- It runs on one instance at most.
+- It reads a game at most once in 30 seconds, and at most 30 Agents.
 
 ## Deploying
 
