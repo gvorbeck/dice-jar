@@ -16,6 +16,7 @@ Rules MCP server: `delta-green-rules`.
 - Discord: post a game's rolls to a channel through a webhook, and play from Discord with the `/dg` bot (tests, dice, damage, SAN loss with Bond projection, sheet). See [Discord bot](#discord-bot).
 - Game backup: download a game's Agents (sheets and live play) and roll log as one file. A game page can add Agents back from a backup, from one exported Agent or Green Agent file, or from a standalone sheet link. The roll log is saved in the file but not restored.
 - A SAN loss the Discord bot is holding for a player's projection choice shows on that Agent's live sheet and in the Handler's Sanity box.
+- A read-only connector gives an AI assistant a game's current sheets. See [Connector](#connector).
 - Standalone sheets that live entirely in the URL hash (`/#sheet=...`). Nothing is stored on a server. If you lose the link you lose the Agent.
 - A plain-text sheet, 30 columns wide, for pasting into chat. Also a print stylesheet.
 - The home page remembers the last five games you opened in this browser.
@@ -85,7 +86,7 @@ src/
   styles/   tokens, app, print
   Editor.tsx  LiveSheet.tsx  GmScreen.tsx  DiscordPanel.tsx  DiceRoller.tsx  ...
 firestore.rules
-functions/  Cloud Functions: the budget kill switch and the Discord bot
+functions/  Cloud Functions: the budget kill switch, the Discord bot and the connector
 docs/       plans in progress
 ```
 
@@ -113,6 +114,7 @@ When an Agent saves, it only sends the fields that changed since that tab last r
 These collections are Functions-only, and the rules deny browsers entirely:
 
 - `gameSecrets/{gameId}`: the game's webhook URL.
+- `connectorKeys/{key}`: `{ gameId }`, the game a connector key opens (see [Connector](#connector)).
 - `discordGuilds/{guildId}`: which game a Discord server plays (`/dg link`).
 - `discordPending/{agentId}`: a SAN loss held while its player decides whether to project it onto a Bond. The bot keeps a copy of just its amount and kind in `games/{gameId}/pendingSan/{agentId}` for the site to show, and clears both together.
 - `discordClaims/{gameId}_{userId}`: which Agent a Discord user plays.
@@ -146,6 +148,18 @@ To see how roll messages look without the app, run this and paste a webhook URL 
 npm --prefix apps/delta-green/functions run webhook:test
 ```
 
+## Connector
+
+The connector is an MCP server (Model Context Protocol, the way an AI assistant calls outside tools). It has one tool, `get_agents`, which reads the current sheets of one game. It cannot write. Code: `functions/src/connector.ts`.
+
+To connect a game:
+
+1. Make a random key: `openssl rand -hex 32`.
+2. In the Firebase console, open Firestore and make a document in `connectorKeys`. Use the key as the document ID, and add a string field `gameId` with the game's ID.
+3. In your assistant, add a custom connector with the URL `https://us-central1-codename-dg.cloudfunctions.net/agentsMcp/KEY`.
+
+Anyone with that URL can read the game's sheets. To shut it off, delete the document.
+
 ## Deploying
 
 Pushing to `main` runs [deploy-delta-green.yml](../../.github/workflows/deploy-delta-green.yml), which calls the shared [deploy-firebase.yml](../../.github/workflows/deploy-firebase.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` or a `src/` file the bot bundles changed), deploy Hosting to the `codename-dg` project. A manual run of the workflow always deploys Functions. Functions deploy before Hosting, so a new build never calls a Function that isn't live yet. The deploy runs without `--force`: a Function deleted from the code fails the deploy instead of being removed. Delete it by hand with `firebase functions:delete`.
@@ -162,6 +176,7 @@ Firestore triggers have to run in `us-central1`, because the database is in `nam
 | `discordWebhook`   | us-central1 | Game page Discord panel: connect, disconnect, status                                                                                                                       |
 | `rollToDiscord`    | us-central1 | Posts each new roll-log entry (d% tests, `/dg roll` dice, `/dg damage` and `/dg san` losses) to the game's Discord webhook, unless the bot already answered in the channel |
 | `discordBot`       | us-central1 | Discord's Interactions Endpoint for `/dg` (link, claim, roll, damage, san, sheet) and its buttons                                                                          |
+| `agentsMcp`        | us-central1 | The read-only [connector](#connector) for a game's sheets                                                                                                                  |
 | `keepBotWarm`      | us-central1 | Pings `discordBot` every 5 minutes so a cold start doesn't blow Discord's 3-second limit                                                                                   |
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).

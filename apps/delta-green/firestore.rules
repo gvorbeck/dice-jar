@@ -28,6 +28,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Keys for the read-only connector (functions/src/connector.ts). The owner makes them in the console.
+    match /connectorKeys/{key} {
+      allow read, write: if false;
+    }
+
     match /games/{gameId} {
       allow get: if true;
       allow list: if false;

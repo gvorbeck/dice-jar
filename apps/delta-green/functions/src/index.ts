@@ -9,6 +9,7 @@ import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { overBudget, type BudgetAlert } from '../../../../packages/budget';
 import { handle, privately, type Interaction } from './bot.js';
+import { answer } from './connector.js';
 import { gamePath, isGameId, secretPath } from '../../src/lib/paths';
 import { formatEntry, isWebhookUrl, postWebhook, verifyDiscord, webhookName, type Roll } from './discord.js';
 
@@ -115,6 +116,18 @@ export const discordBot = onRequest({ invoker: 'public' }, async (req, res) => {
   } catch (e) {
     logger.error('discordBot failed', e);
     res.json(privately('Something went wrong. Try again.'));
+  }
+});
+
+/** Read-only MCP endpoint for a game's sheets (connector.ts). The URL ends in a key the owner made. */
+export const agentsMcp = onRequest({ invoker: 'public' }, async (req, res) => {
+  try {
+    const { status, body } = await answer(req.method, req.path.replace(/^\/|\/$/g, ''), req.body);
+    if (body) res.status(status).json(body);
+    else res.status(status).end();
+  } catch (e) {
+    logger.error('agentsMcp failed', e);
+    res.status(500).end();
   }
 });
 
