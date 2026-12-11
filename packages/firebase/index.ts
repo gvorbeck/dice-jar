@@ -96,7 +96,7 @@ interface SaveOptions {
  * A write counts as sent as soon as it is queued (offline it is not acknowledged until the server is back). The promise
  * rejects when the server rejects the write, and the next save sends those leaves again.
  * shortcut: a value this tab never read goes whole, as the field at `prefix`, so it needs a document that exists and a prefix;
- * create new documents with setDoc, and add a way to write them here when a second app needs it.
+ * a whole document that may not exist yet goes through saveDoc.
  */
 export function createSaver() {
   const saves = trackSaves();
