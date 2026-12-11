@@ -70,6 +70,41 @@ export const updatePairs = (changes: Change[], prefix: string[] = []) =>
     ...unknown[],
   ];
 
+interface SaveOptions {
+  /** Where the value sits in the document, for example `['character']`; empty when the value is the document. */
+  prefix?: string[];
+  /** Fields sent in the same write beside the changed leaves, for example a summary and `updatedAt`. */
+  extra?: Record<string, unknown>;
+  /** Gets the changed leaves, before the write is sent. Not called when nothing changed. */
+  onChange?: (leaves: Change[]) => void;
+}
+
+/**
+ * What this tab last read or wrote of each document, and the save that sends only what changed since, so two devices editing
+ * different fields of one document do not overwrite each other. `read` records what the server holds; `save` takes the
+ * document reference from the app, so shared code never builds a path.
+ * A write counts as sent as soon as it is queued (offline it is not acknowledged until the server is back). The promise
+ * rejects when the server rejects the write, and the next save sends those leaves again.
+ * shortcut: a value this tab never read goes whole, as the field at `prefix`, so it needs a document that exists and a prefix;
+ * create new documents with setDoc, and add a way to write them here when a second app needs it.
+ */
+export function createSaver() {
+  const saves = trackSaves();
+  return {
+    read: saves.read,
+    save: (ref: DocumentReference, key: string, next: unknown, { prefix = [], extra = {}, onChange }: SaveOptions = {}) => {
+      const leaves = diffPaths(saves.base(key), next);
+      // A whole value with no prefix is the whole document, which updateDoc cannot write (and FieldPath() needs a name).
+      if (!prefix.length && leaves.some(([path]) => !path.length))
+        return Promise.reject(new Error('read the document first, or save under a prefix'));
+      if (leaves.length) onChange?.(leaves);
+      const pairs = [...(leaves.length ? updatePairs(leaves, prefix) : []), ...Object.entries(extra).flat()];
+      if (!pairs.length) return Promise.resolve();
+      return saves.send(key, next, () => updateDoc(ref, ...(pairs as [string, unknown, ...unknown[]])));
+    },
+  };
+}
+
 /** Creates the document at `ref`; rejects with Error('taken') when there is one already. */
 export const createOnce = (ref: DocumentReference, data: DocumentData) =>
   runTransaction(ref.firestore, async (tx) => {
@@ -129,7 +164,7 @@ interface SheetStore<T> {
  * changes into the open sheet (see mergeRemote in @dice-jar/diff) when a table plays one character from two devices.
  */
 export function sheetStore<T>({ collection, ref, parse, summary }: SheetStore<T>) {
-  const saves = trackSaves();
+  const saver = createSaver();
   const slot = (g: string, id: string) => `${g}/${id}`;
   return {
     // shortcut: the write is not awaited (the promise only settles once the server acknowledges it, which never happens offline). The character
@@ -141,14 +176,8 @@ export function sheetStore<T>({ collection, ref, parse, summary }: SheetStore<T>
       return created.id;
     },
     /** Sends only the leaves this tab changed. */
-    save: (g: string, id: string, sheet: T) => {
-      const leaves = diffPaths(saves.base(slot(g, id)), sheet);
-      const pairs = [
-        ...(leaves.length ? updatePairs(leaves, ['character']) : []),
-        ...Object.entries({ ...summary(sheet), updatedAt: Date.now() }).flat(),
-      ] as [string, unknown, ...unknown[]];
-      return saves.send(slot(g, id), sheet, () => updateDoc(ref(g, id), ...pairs));
-    },
+    save: (g: string, id: string, sheet: T) =>
+      saver.save(ref(g, id), slot(g, id), sheet, { prefix: ['character'], extra: { ...summary(sheet), updatedAt: Date.now() } }),
     /** One read, not a subscription: the open page is the source of truth while editing, so a snapshot echo can't clobber typing. */
     load: async (g: string, id: string): Promise<T | null> => {
       const snap = await getDoc(ref(g, id));
@@ -159,7 +188,7 @@ export function sheetStore<T>({ collection, ref, parse, summary }: SheetStore<T>
       } catch {
         throw new DamagedSheet();
       }
-      saves.read(slot(g, id), sheet);
+      saver.read(slot(g, id), sheet);
       return sheet;
     },
   };
