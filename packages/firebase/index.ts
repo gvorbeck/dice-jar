@@ -82,6 +82,11 @@ interface SaveOptions {
   onChange?: (leaves: Change[]) => void;
   /** Dot paths (below the prefix) of arrays that other writers also add to: sent as additions and removals, not replaced. */
   sets?: string[];
+  /**
+   * A top-level field set to the time of the save, only when a leaf other than it changed: a save with nothing new writes
+   * nothing, and a value that lacks the field does not delete it.
+   */
+  stamp?: string;
 }
 
 /**
@@ -95,36 +100,59 @@ interface SaveOptions {
  */
 export function createSaver() {
   const saves = trackSaves();
+  const save = (
+    ref: DocumentReference,
+    key: string,
+    next: unknown,
+    { prefix = [], extra = {}, onChange, sets, stamp }: SaveOptions = {},
+  ) => {
+    const before = saves.base(key);
+    const leaves = diffPaths(before, next).filter(([path]) => !stamp || path[0] !== stamp);
+    // A whole value with no prefix is the whole document, which updateDoc cannot write (and FieldPath() needs a name).
+    if (!prefix.length && leaves.some(([path]) => !path.length))
+      return Promise.reject(new Error('read the document first, or save under a prefix'));
+    if (stamp && !leaves.length) return Promise.resolve();
+    if (leaves.length) onChange?.(leaves);
+    const isSet = ([path, v]: Change) => v !== REMOVED && !!sets?.includes(path.join('.'));
+    const main: unknown[] = [],
+      removals: unknown[] = [];
+    const plain = leaves.filter((l) => !isSet(l));
+    if (plain.length) main.push(...updatePairs(plain, prefix));
+    for (const [path, v] of leaves.filter(isSet)) {
+      const field = new FieldPath(...prefix, ...path);
+      const { add, remove } = setDelta(at(before, path), v);
+      if (add.length) main.push(field, arrayUnion(...add));
+      if (remove.length) removals.push(field, arrayRemove(...remove));
+    }
+    const stamped = stamp ? { [stamp]: Date.now() } : {};
+    const pairs = [...main, ...Object.entries({ ...extra, ...stamped }).flat()];
+    if (!pairs.length && !removals.length) return Promise.resolve();
+    const sent = stamp ? { ...(next as object), ...stamped } : next;
+    if (!sets) return saves.send(key, sent, () => updateDoc(ref, ...(pairs as [string, unknown, ...unknown[]])));
+    // A union and a removal cannot touch one field in one update, so removals go in a second update of the same batch.
+    const batch = writeBatch(ref.firestore);
+    if (removals.length) batch.update(ref, ...(removals as [string, unknown, ...unknown[]]));
+    if (pairs.length) batch.update(ref, ...(pairs as [string, unknown, ...unknown[]]));
+    return saves.send(key, sent, () => batch.commit());
+  };
   return {
     read: saves.read,
     /** What this tab last read or wrote under `key`; undefined when it has read nothing. */
     base: saves.base,
-    save: (ref: DocumentReference, key: string, next: unknown, { prefix = [], extra = {}, onChange, sets }: SaveOptions = {}) => {
-      const before = saves.base(key);
-      const leaves = diffPaths(before, next);
-      // A whole value with no prefix is the whole document, which updateDoc cannot write (and FieldPath() needs a name).
-      if (!prefix.length && leaves.some(([path]) => !path.length))
-        return Promise.reject(new Error('read the document first, or save under a prefix'));
-      if (leaves.length) onChange?.(leaves);
-      const isSet = ([path, v]: Change) => v !== REMOVED && !!sets?.includes(path.join('.'));
-      const main: unknown[] = [],
-        removals: unknown[] = [];
-      const plain = leaves.filter((l) => !isSet(l));
-      if (plain.length) main.push(...updatePairs(plain, prefix));
-      for (const [path, v] of leaves.filter(isSet)) {
-        const field = new FieldPath(...prefix, ...path);
-        const { add, remove } = setDelta(at(before, path), v);
-        if (add.length) main.push(field, arrayUnion(...add));
-        if (remove.length) removals.push(field, arrayRemove(...remove));
+    save,
+    /**
+     * Saves a whole document, stamped with `updatedAt`: only the changed fields once this tab has read it, otherwise all of it.
+     * `existing` is for a caller that names a document that may exist already: it is read first so its fields can be diffed, never overwritten whole.
+     * shortcut: a new document goes whole, so two devices creating the same id at once overwrite each other; new ids are fresh, so that does not happen today.
+     */
+    saveDoc: async (ref: DocumentReference, key: string, next: DocumentData, existing = false) => {
+      if (saves.base(key) === undefined && existing) {
+        const snapshot = await getDoc(ref);
+        if (snapshot.exists()) saves.read(key, snapshot.data());
       }
-      const pairs = [...main, ...Object.entries(extra).flat()];
-      if (!pairs.length && !removals.length) return Promise.resolve();
-      if (!sets) return saves.send(key, next, () => updateDoc(ref, ...(pairs as [string, unknown, ...unknown[]])));
-      // A union and a removal cannot touch one field in one update, so removals go in a second update of the same batch.
-      const batch = writeBatch(ref.firestore);
-      if (removals.length) batch.update(ref, ...(removals as [string, unknown, ...unknown[]]));
-      if (pairs.length) batch.update(ref, ...(pairs as [string, unknown, ...unknown[]]));
-      return saves.send(key, next, () => batch.commit());
+      if (saves.base(key) !== undefined) return save(ref, key, next, { stamp: 'updatedAt' });
+      const created = { ...next, updatedAt: Date.now() };
+      return saves.send(key, created, () => setDoc(ref, created));
     },
   };
 }
