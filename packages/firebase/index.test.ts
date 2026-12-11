@@ -149,6 +149,14 @@ describe('createSaver', () => {
     expect(m.batchCommit).toHaveBeenCalledTimes(1);
   });
 
+  it('sends a lone removal when there is nothing else to write', async () => {
+    const saver = createSaver();
+    saver.read('c', { checked: ['a', 'b'] });
+    m.batchUpdate.mockClear();
+    await saver.save(ref, 'c', { checked: ['b'] }, { sets: ['checked'] });
+    expect(m.batchUpdate.mock.calls).toEqual([[ref, field('checked'), { remove: ['a'] }]]);
+  });
+
   it('gives the changed leaves to onChange, and not when nothing changed', async () => {
     const saver = createSaver();
     const onChange = vi.fn();
