@@ -21,10 +21,14 @@ export const createGame = async (page: Page) => {
 
 /** Adds a character with the given playbook label from the game page. */
 export const addCharacter = async (page: Page, playbook: string) => {
+  const id = new URL(page.url()).pathname.split('/')[2]!; // /game/<id>
+  const before = (await serverGame(id)).characters.length;
   await page.getByRole('button', { name: 'Add Character Playbook' }).click();
   await page.getByRole('dialog').getByLabel('Playbook').selectOption({ label: playbook });
   await page.getByRole('dialog').getByRole('button', { name: /^Add/ }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
+  // The save runs after the dialog closes. A reload or another device only sees what reached the server, and otherwise shows "Character not found".
+  await expect.poll(async () => (await serverGame(id)).characters.length).toBe(before + 1);
 };
 
 /** A game as the app created it before Release D: no schemaVersion, characters in the document. */
