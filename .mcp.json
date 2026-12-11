@@ -19,6 +19,10 @@
     "mork-borg-rules": {
       "command": "node",
       "args": ["../mork-borg-rules-mcp/rules-server/dist/index.js"]
+    },
+    "mothership-rules": {
+      "command": "node",
+      "args": ["../mothership-rules-mcp/rules-server/dist/index.js"]
     }
   }
 }
