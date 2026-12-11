@@ -121,6 +121,17 @@ describe('createSaver', () => {
     expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('character'), sheet);
   });
 
+  it('sends an array in an extra field as one value', async () => {
+    const saver = createSaver();
+    saver.read('c', sheet);
+    await saver.save(ref, 'c', sheet, { extra: { tags: ['a', 'b'] } });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, 'tags', ['a', 'b']);
+  });
+
+  it('rejects a document this tab never read when there is no prefix to write it under', async () => {
+    await expect(createSaver().save(ref, 'c', sheet)).rejects.toThrow('read the document first, or save under a prefix');
+  });
+
   it('gives the changed leaves to onChange, and not when nothing changed', async () => {
     const saver = createSaver();
     const onChange = vi.fn();

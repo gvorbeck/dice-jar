@@ -85,7 +85,7 @@ interface SaveOptions {
  * document reference from the app, so shared code never builds a path.
  * A write counts as sent as soon as it is queued (offline it is not acknowledged until the server is back). The promise
  * rejects when the server rejects the write, and the next save sends those leaves again.
- * shortcut: a value this tab never read goes whole (a field of the document at `prefix`), so it needs a document that exists;
+ * shortcut: a value this tab never read goes whole, as the field at `prefix`, so it needs a document that exists and a prefix;
  * create new documents with setDoc, and add a way to write them here when a second app needs it.
  */
 export function createSaver() {
@@ -94,6 +94,9 @@ export function createSaver() {
     read: saves.read,
     save: (ref: DocumentReference, key: string, next: unknown, { prefix = [], extra = {}, onChange }: SaveOptions = {}) => {
       const leaves = diffPaths(saves.base(key), next);
+      // A whole value with no prefix is the whole document, which updateDoc cannot write (and FieldPath() needs a name).
+      if (!prefix.length && leaves.some(([path]) => !path.length))
+        return Promise.reject(new Error('read the document first, or save under a prefix'));
       if (leaves.length) onChange?.(leaves);
       const pairs = [...(leaves.length ? updatePairs(leaves, prefix) : []), ...Object.entries(extra).flat()];
       if (!pairs.length) return Promise.resolve();
