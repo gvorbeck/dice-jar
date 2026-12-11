@@ -157,6 +157,17 @@ describe('createSaver', () => {
     expect(m.batchUpdate.mock.calls).toEqual([[ref, field('checked'), { remove: ['a'] }]]);
   });
 
+  it('sets the stamp field only on a save that changes something, and never deletes it when the value lacks it', async () => {
+    const saver = createSaver();
+    saver.read('c', { a: 1, updatedAt: 5 });
+    m.updateDoc.mockClear();
+    await saver.save(ref, 'c', { a: 1, updatedAt: 5 }, { stamp: 'updatedAt' });
+    await saver.save(ref, 'c', { a: 1 }, { stamp: 'updatedAt' });
+    expect(m.updateDoc).not.toHaveBeenCalled();
+    await saver.save(ref, 'c', { a: 2 }, { stamp: 'updatedAt' });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('a'), 2, 'updatedAt', expect.any(Number));
+  });
+
   it('gives the changed leaves to onChange, and not when nothing changed', async () => {
     const saver = createSaver();
     const onChange = vi.fn();
@@ -191,6 +202,53 @@ describe('createSaver', () => {
     await expect(saver.save(ref, 'c', { ...sheet, hp: 3 })).rejects.toThrow('denied');
     await saver.save(ref, 'c', { ...sheet, hp: 3 });
     expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('hp'), 3);
+  });
+});
+
+describe('saveDoc', () => {
+  const field = (...segments: string[]) => ({ segments });
+
+  it('writes a document this tab never read whole, stamped', async () => {
+    m.getDoc.mockClear();
+    await createSaver().saveDoc(ref, 'new', { a: 1 });
+    expect(m.setDoc).toHaveBeenLastCalledWith(ref, { a: 1, updatedAt: expect.any(Number) });
+    expect(m.getDoc).not.toHaveBeenCalled();
+  });
+
+  it('sends only what changed once the document was read', async () => {
+    const saver = createSaver();
+    saver.read('c', { a: 1, b: 1 });
+    await saver.saveDoc(ref, 'c', { a: 1, b: 2 });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('b'), 2, 'updatedAt', expect.any(Number));
+  });
+
+  it('reads a document that may exist first, and sends only what changed', async () => {
+    m.getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ a: 1, b: 2 }) });
+    m.setDoc.mockClear();
+    await createSaver().saveDoc(ref, 'named', { a: 1, b: 3 }, true);
+    expect(m.setDoc).not.toHaveBeenCalled();
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('b'), 3, 'updatedAt', expect.any(Number));
+  });
+
+  it('writes a named document whole when it does not exist yet', async () => {
+    m.getDoc.mockResolvedValueOnce({ exists: () => false });
+    await createSaver().saveDoc(ref, 'named-new', { a: 1 }, true);
+    expect(m.setDoc).toHaveBeenLastCalledWith(ref, { a: 1, updatedAt: expect.any(Number) });
+  });
+
+  it('sends both changes again when two overlapping saves are refused', async () => {
+    const saver = createSaver();
+    saver.read('c', { a: 1, b: 1 });
+    const refusals: ((e: Error) => void)[] = [];
+    m.updateDoc.mockImplementation(() => new Promise((_ok, bad) => void refusals.push(bad)));
+    const first = saver.saveDoc(ref, 'c', { a: 2, b: 1 });
+    const second = saver.saveDoc(ref, 'c', { a: 2, b: 2 });
+    await Promise.resolve();
+    refusals.forEach((refuse) => refuse(new Error('denied')));
+    await Promise.allSettled([first, second]);
+    m.updateDoc.mockReset().mockImplementation(async () => {});
+    await saver.saveDoc(ref, 'c', { a: 2, b: 2 });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('a'), 2, field('b'), 2, 'updatedAt', expect.any(Number));
   });
 });
 

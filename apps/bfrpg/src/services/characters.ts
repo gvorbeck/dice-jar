@@ -5,9 +5,8 @@ import { FIREBASE_COLLECTIONS } from '@/constants';
 import type { Character } from '@/types';
 import { characterSchema, problemWith, SCHEMA_VERSION } from './documentSchemas';
 import { processCharacterData, needsMigration } from './characterMigration';
-import { watchDoc } from '@dice-jar/firebase';
+import { createSaver, watchDoc } from '@dice-jar/firebase';
 import { handleServiceError } from '@/utils';
-import { forget, remember, saveDiff } from './diffSave';
 
 // Simple interface for listing characters - we don't need the full Character type
 export interface CharacterListItem {
@@ -27,14 +26,15 @@ export interface CharacterListItem {
 const charactersRef = (userId: string) => collection(db, FIREBASE_COLLECTIONS.USERS, userId, FIREBASE_COLLECTIONS.CHARACTERS);
 const characterRef = (userId: string, characterId: string) => doc(charactersRef(userId), characterId);
 const slot = (userId: string, characterId: string) => `characters/${userId}/${characterId}`;
+const saver = createSaver();
 
 /** Saves a character stored in an older shape back in the current one: only the owner may write, and only the changed fields go. */
 const persistMigration = (userId: string, ref: DocumentReference, stored: Record<string, unknown>, migrated: Character) => {
   if (auth.currentUser?.uid !== userId) return;
-  remember(slot(userId, ref.id), stored);
-  saveDiff(ref, slot(userId, ref.id), migrated as unknown as Record<string, unknown>).catch((error) =>
-    console.error(`Failed to persist migration for character ${ref.id}:`, error),
-  );
+  saver.read(slot(userId, ref.id), stored);
+  saver
+    .saveDoc(ref, slot(userId, ref.id), migrated as unknown as Record<string, unknown>)
+    .catch((error) => console.error(`Failed to persist migration for character ${ref.id}:`, error));
 };
 
 const toListItem = (id: string, data: Record<string, unknown>): CharacterListItem => {
@@ -72,7 +72,7 @@ export const watchCharacter = (userId: string, characterId: string, ok: (charact
     (snapshot) => {
       const data = snapshot.data();
       if (!data) {
-        forget(slot(userId, characterId));
+        saver.read(slot(userId, characterId), undefined);
         ok(null);
         return;
       }
@@ -80,7 +80,7 @@ export const watchCharacter = (userId: string, characterId: string, ok: (charact
       if (needsMigration(data)) persistMigration(userId, snapshot.ref, data, character);
       const problem = problemWith(characterSchema, character);
       if (problem) console.warn(`Character ${characterId} doesn't match its schema, ${problem}`);
-      remember(slot(userId, characterId), character);
+      saver.read(slot(userId, characterId), character);
       ok(character);
     },
     bad,
@@ -106,7 +106,7 @@ export const saveCharacter = async (userId: string, character: Character, charac
       ...(characterId ? {} : { createdAt: Date.now() }),
     };
     const ref = characterId ? characterRef(userId, characterId) : doc(charactersRef(userId));
-    await saveDiff(ref, slot(userId, ref.id), dataToSave as unknown as Record<string, unknown>, Boolean(characterId));
+    await saver.saveDoc(ref, slot(userId, ref.id), dataToSave as unknown as Record<string, unknown>, Boolean(characterId));
     return ref.id;
   } catch (error) {
     handleServiceError(error, { action: 'saving character', context: { userId, characterId, characterName: character.name } });
@@ -117,7 +117,7 @@ export const saveCharacter = async (userId: string, character: Character, charac
 export const deleteCharacter = async (userId: string, characterId: string): Promise<void> => {
   try {
     await deleteDoc(characterRef(userId, characterId));
-    forget(slot(userId, characterId));
+    saver.read(slot(userId, characterId), undefined);
   } catch (error) {
     handleServiceError(error, { action: 'deleting character', context: { userId, characterId } });
   }
