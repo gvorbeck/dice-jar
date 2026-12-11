@@ -344,3 +344,54 @@ a.btn[data-variant='primary'] {
 .hero__lede {
   font-size: 26px;
 }
+
+/* Heart monitor: the panel border and brackets, no title tab. */
+.monitor__body {
+  gap: 8px;
+  padding: 12px;
+}
+.monitor__readout {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  line-height: 1;
+}
+.monitor__tag {
+  color: var(--ink-muted);
+}
+.monitor__mid {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 22px;
+}
+.monitor__rate {
+  font-size: 34px;
+  color: var(--live);
+}
+.monitor__rate[data-alert] {
+  color: var(--alert);
+}
+.monitor__screen {
+  background: var(--ground);
+  border: var(--stroke) solid var(--rule);
+}
+.monitor__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.monitor[data-size='sheet'] .monitor__screen {
+  height: 199px;
+}
+.monitor[data-size='phone'] .monitor__screen {
+  height: 110px;
+}
+.monitor[data-size='card'] .monitor__screen {
+  height: 90px;
+}
+.monitor[data-size='home'] .monitor__screen {
+  height: 120px;
+}

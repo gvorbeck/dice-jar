@@ -1,3 +1,4 @@
+import { Monitor } from '@/ui/Monitor';
 import { Page } from './Page';
 
 export default function Home() {
@@ -7,6 +8,7 @@ export default function Home() {
         <h1 className="hero__title">FLATLINE</h1>
         <p className="hero__lede">Character sheets and crew vitals for Mothership.</p>
       </div>
+      <Monitor stress={4} tag="SYSTEM" size="home" />
     </Page>
   );
 }
