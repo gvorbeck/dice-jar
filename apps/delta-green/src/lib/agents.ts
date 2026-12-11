@@ -1,10 +1,9 @@
-import { FieldPath, arrayRemove, arrayUnion, doc, getDoc, onSnapshot, setDoc, writeBatch, type Unsubscribe } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, setDoc, type Unsubscribe } from 'firebase/firestore';
 import { characterFrom, newCharacter, parseCharacter, type Character } from '@/model/character';
 import { advanceSkills, parseLive, type Live } from '@/model/live';
 import { professionOf } from '@/rules';
-import { REMOVED, at, diffPaths, setDelta, trackSaves, type Change } from '@dice-jar/diff';
-import { DamagedSheet, updatePairs } from '@dice-jar/firebase';
-import { db } from './firebase';
+import { diffPaths } from '@dice-jar/diff';
+import { DamagedSheet, createSaver } from '@dice-jar/firebase';
 import { agentRef, agentsCol } from './games';
 
 // Kept apart from games.ts so the game page only loads the sheet model (and its rules) when an agent is created or opened.
@@ -36,39 +35,20 @@ export function readImport(raw: unknown): { c: Character; live: Live | null }[] 
 }
 
 /** What this tab last read or wrote, per agent field. */
-const saves = trackSaves();
+const saver = createSaver();
 const slot = (g: string, a: string, field: string) => `${g}/${a}/${field}`;
 
 // Arrays in `live` that other writers also add to (the Discord bot checks failed skills): saved and merged as additions and removals, not replaced.
 export const LIVE_SETS = ['checked'];
-type Pairs = (string | FieldPath | unknown)[];
 
-function saveField(g: string, a: string, field: 'character' | 'live', value: unknown, extra: Record<string, unknown> = {}) {
-  const k = slot(g, a, field);
-  const before = saves.base(k);
-  // shortcut: with no live sheet on the server yet, the first one is written whole, so if the Discord bot or another device writes
-  // one in the same second, the last write wins (watchLive merges any that arrive first). A transaction would close it, but not offline.
-  const leaves = diffPaths(before, value); // one whole-value leaf when `before` is missing or null
-  const isSet = ([path, v]: Change) => v !== REMOVED && field === 'live' && LIVE_SETS.includes(path.join('.'));
-  const plain = leaves.filter((l) => !isSet(l));
-  const main: Pairs = plain.length ? updatePairs(plain, [field]) : [],
-    removals: Pairs = [];
-  for (const [path, v] of leaves.filter(isSet)) {
-    const fp = new FieldPath(field, ...path);
-    // Union and remove can't touch one field in one update, so removals go in a second write of the same batch.
-    const { add, remove } = setDelta(at(before, path), v);
-    if (add.length) main.push(fp, arrayUnion(...add));
-    if (remove.length) removals.push(fp, arrayRemove(...remove));
-  }
-  const batch = writeBatch(db);
-  const update = (p: Pairs) => {
-    const [f, v, ...rest] = p as [string | FieldPath, unknown, ...unknown[]];
-    batch.update(agentRef(g, a), f, v, ...rest);
-  };
-  if (removals.length) update(removals);
-  update([...main, 'updatedAt', Date.now(), ...Object.entries(extra).flat()]);
-  return saves.send(k, value, () => batch.commit());
-}
+// shortcut: with no live sheet on the server yet, the first one is written whole, so if the Discord bot or another device writes
+// one in the same second, the last write wins (watchLive merges any that arrive first). A transaction would close it, but not offline.
+const saveField = (g: string, a: string, field: 'character' | 'live', value: unknown, extra: Record<string, unknown> = {}) =>
+  saver.save(agentRef(g, a), slot(g, a, field), value, {
+    prefix: [field],
+    extra: { updatedAt: Date.now(), ...extra },
+    ...(field === 'live' && { sets: LIVE_SETS }),
+  });
 
 /**
  * Calls `onRemote(remote, base)` whenever the agent's `live` on the server differs from what this tab last read or
@@ -82,7 +62,7 @@ export function watchLive(g: string, a: string, onRemote: (remote: Live, base: L
   return onSnapshot(
     agentRef(g, a),
     (snap) => {
-      const base = saves.base(k) as Live | null | undefined;
+      const base = saver.base(k) as Live | null | undefined;
       if (snap.metadata.hasPendingWrites || !snap.exists() || base === undefined) return; // not loaded yet
       let remote: Live;
       try {
@@ -91,7 +71,7 @@ export function watchLive(g: string, a: string, onRemote: (remote: Live, base: L
         return;
       } // missing or unreadable: keep what's on screen
       if (base && !diffPaths(base, remote).length) return; // nothing new (key order doesn't matter)
-      saves.read(k, remote);
+      saver.read(k, remote);
       onRemote(remote, base);
     },
     () => {},
@@ -113,8 +93,8 @@ export const loadAgent = async (g: string, a: string): Promise<{ c: Character; l
   } catch {
     throw new DamagedSheet();
   }
-  saves.read(slot(g, a, 'character'), c);
-  saves.read(slot(g, a, 'live'), live);
+  saver.read(slot(g, a, 'character'), c);
+  saver.read(slot(g, a, 'live'), live);
   return { c, live };
 };
 

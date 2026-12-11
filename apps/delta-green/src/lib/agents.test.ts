@@ -18,6 +18,11 @@ vi.mock('firebase/firestore', () => {
     }
   }
   const key = (f: unknown) => (f instanceof FieldPath ? f.segments.join('.') : String(f));
+  const pairsOf = (args: unknown[]) => {
+    const p: Pairs = {};
+    for (let i = 0; i < args.length; i += 2) p[key(args[i])] = args[i + 1];
+    return p;
+  };
   return {
     FieldPath,
     arrayUnion: (...v: unknown[]) => ({ union: v }),
@@ -40,13 +45,15 @@ vi.mock('firebase/firestore', () => {
           writes.tx.push(v);
         },
       }),
+    updateDoc: async (_ref: unknown, ...args: unknown[]) => {
+      await commit();
+      writes.updates.push([pairsOf(args)]);
+    },
     writeBatch: () => {
       const batch: Pairs[] = [];
       return {
         update: (_ref: unknown, ...args: unknown[]) => {
-          const p: Pairs = {};
-          for (let i = 0; i < args.length; i += 2) p[key(args[i])] = args[i + 1];
-          batch.push(p);
+          batch.push(pairsOf(args));
         },
         commit: async () => {
           await commit();
