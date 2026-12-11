@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({
   initializeApp: vi.fn(() => 'app'),
@@ -10,6 +10,8 @@ const m = vi.hoisted(() => ({
   updateDoc: vi.fn(async () => {}),
   getDoc: vi.fn(),
   txSet: vi.fn(),
+  txUpdate: vi.fn(),
+  txData: undefined as unknown,
   taken: false,
   batchUpdate: vi.fn(),
   batchCommit: vi.fn(async () => {}),
@@ -40,10 +42,10 @@ vi.mock('firebase/firestore', () => ({
   orderBy: () => ({}),
   limit: () => ({}),
   runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<void>) =>
-    fn({ get: async () => ({ exists: () => m.taken }), set: m.txSet }),
+    fn({ get: async () => ({ exists: () => m.taken, data: () => m.txData }), set: m.txSet, update: m.txUpdate }),
 }));
 import { REMOVED } from '@dice-jar/diff';
-import { createOnce, createSaver, DamagedSheet, initFirestore, sheetStore, updatePairs, watchDoc, watchNewest } from './index';
+import { createOnce, createSaver, saveGuarded, DamagedSheet, initFirestore, sheetStore, updatePairs, watchDoc, watchNewest } from './index';
 
 const env = {
   VITE_FIREBASE_API_KEY: 'k',
@@ -63,6 +65,34 @@ describe('createOnce', () => {
     m.taken = true;
     await expect(createOnce(ref, { a: 1 })).rejects.toThrow('taken');
     m.taken = false;
+  });
+});
+
+describe('saveGuarded', () => {
+  const field = (...segments: string[]) => ({ segments });
+  const stored = { a: 1, b: 2, order: 3 };
+  beforeEach(() => {
+    m.taken = true;
+    m.txData = stored;
+    m.txUpdate.mockClear();
+  });
+  afterEach(() => {
+    m.taken = false;
+  });
+
+  it('writes the leaves that differ from what the transaction read', async () => {
+    await saveGuarded(ref, (snap) => [snap.data(), { ...stored, b: 5 }]);
+    expect(m.txUpdate).toHaveBeenCalledWith(ref, field('b'), 5);
+  });
+
+  it('writes nothing when nothing differs, and nothing when the edit refuses', async () => {
+    await saveGuarded(ref, (snap) => [snap.data(), snap.data()]);
+    await expect(
+      saveGuarded(ref, () => {
+        throw new Error('not found');
+      }),
+    ).rejects.toThrow('not found');
+    expect(m.txUpdate).not.toHaveBeenCalled();
   });
 });
 

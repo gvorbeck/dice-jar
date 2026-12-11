@@ -8,11 +8,9 @@ import {
   getDocs,
   runTransaction,
   setDoc,
-  updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { diffPaths } from '@dice-jar/diff';
-import { updatePairs } from '@dice-jar/firebase';
+import { createSaver, saveGuarded } from '@dice-jar/firebase';
 import { db } from '@/lib/firebase';
 import { GAMES_COLLECTION } from '@/lib/constants';
 import { assembleGame, restoredLevel, splitGame, type Stored } from '@/lib/gameShape';
@@ -67,6 +65,9 @@ export const readMovedGame = async (gameId: string): Promise<Raw> => {
   throw new Error('The game kept changing while it was being read. Try again in a moment.');
 };
 
+// Each edit reads the stored document first, so the saver's own memory of it is never stale.
+const saver = createSaver();
+
 // The fields of a character document this build knows. `order` and anything else on the document are not the character's to change.
 const CHARACTER_FIELDS = ['id', 'name', 'playbook', 'level', 'data'];
 
@@ -88,8 +89,8 @@ export const editCharacter = async (
   confirmed = false,
 ): Promise<void> => {
   const ref = characterRef(gameId, characterId);
-  // The updateDoc arguments for the edit, or undefined when nothing changed.
-  const plan = (snap: { exists: () => boolean; data: () => Raw | undefined }) => {
+  // What the document holds and what it should hold, in the fields this build knows.
+  const edit = (snap: { exists: () => boolean; data: () => Raw | undefined }): [Raw, Raw] => {
     // Fail loud: a missing document means the character was removed mid-session, and "Saved" would be a lie.
     if (!snap.exists()) throw new Error('Character not found — it may have been removed.');
     const raw = snap.data() as Raw;
@@ -99,20 +100,13 @@ export const editCharacter = async (
     // Compared with what is stored, not with the parsed copy, so what the reader repairs or drops (a missing level, a key it no longer knows) is written too.
     const known = (from: Record<string, unknown>) =>
       Object.fromEntries(CHARACTER_FIELDS.filter((field) => field in from).map((field) => [field, from[field]]));
-    const changes = diffPaths(known(raw), known({ ...after }));
-    if (!changes.length) return undefined;
-    return updatePairs(changes);
+    return [known(raw), known({ ...after })];
   };
-  if (confirmed) {
-    // Read, guard and write in one transaction: the server reruns it on fresh data if another device wrote meanwhile, so two devices can never both pass a check against the same stale copy.
-    await runTransaction(db, async (tx) => {
-      const writes = plan(await tx.get(ref));
-      if (writes) tx.update(ref, ...writes);
-    });
-    return;
-  }
-  const writes = plan(await getDocFromCache(ref).catch(() => getDoc(ref))); // not cached: ask the server
-  if (writes) updateDoc(ref, ...writes).catch(onRejected);
+  // Read, guard and write in one transaction.
+  if (confirmed) return saveGuarded(ref, edit);
+  const [before, after] = edit(await getDocFromCache(ref).catch(() => getDoc(ref))); // not cached: ask the server
+  saver.read(ref.path, before);
+  saver.save(ref, ref.path, after).catch(onRejected);
 };
 
 /**

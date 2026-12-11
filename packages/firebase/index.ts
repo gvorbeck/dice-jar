@@ -157,6 +157,18 @@ export function createSaver() {
   };
 }
 
+/**
+ * Reads `ref` inside a transaction, lets `edit` say what it held (`before`) and what it should hold (`after`), and writes only the
+ * leaves that differ. The server reruns it on fresh data if another device wrote meanwhile, so a check in `edit` is never made against a
+ * stale copy. `edit` throws to refuse. Online only: resolves once the server accepts the write, and rejects if it refuses.
+ */
+export const saveGuarded = (ref: DocumentReference, edit: (snap: DocumentSnapshot) => [before: unknown, after: unknown]) =>
+  runTransaction(ref.firestore, async (tx) => {
+    const [before, after] = edit(await tx.get(ref));
+    const leaves = diffPaths(before, after);
+    if (leaves.length) tx.update(ref, ...updatePairs(leaves));
+  });
+
 /** Creates the document at `ref`; rejects with Error('taken') when there is one already. */
 export const createOnce = (ref: DocumentReference, data: DocumentData) =>
   runTransaction(ref.firestore, async (tx) => {
