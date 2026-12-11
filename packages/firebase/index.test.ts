@@ -11,6 +11,8 @@ const m = vi.hoisted(() => ({
   getDoc: vi.fn(),
   txSet: vi.fn(),
   taken: false,
+  batchUpdate: vi.fn(),
+  batchCommit: vi.fn(async () => {}),
 }));
 vi.mock('firebase/app', () => ({ initializeApp: m.initializeApp }));
 vi.mock('firebase/app-check', () => ({ initializeAppCheck: m.initializeAppCheck, ReCaptchaEnterpriseProvider: class {} }));
@@ -22,6 +24,9 @@ vi.mock('firebase/firestore', () => ({
     }
   },
   deleteField: () => 'DELETE',
+  arrayUnion: (...v: unknown[]) => ({ union: v }),
+  arrayRemove: (...v: unknown[]) => ({ remove: v }),
+  writeBatch: () => ({ update: m.batchUpdate, commit: m.batchCommit }),
   initializeFirestore: m.initializeFirestore,
   connectFirestoreEmulator: m.connectFirestoreEmulator,
   persistentLocalCache: () => ({}),
@@ -130,6 +135,18 @@ describe('createSaver', () => {
 
   it('rejects a document this tab never read when there is no prefix to write it under', async () => {
     await expect(createSaver().save(ref, 'c', sheet)).rejects.toThrow('read the document first, or save under a prefix');
+  });
+
+  it('sends additions and removals of a set as array unions and removals, removals in a second update of one batch', async () => {
+    const saver = createSaver();
+    saver.read('c', { hp: 4, checked: ['a', 'b'] });
+    m.batchUpdate.mockClear();
+    await saver.save(ref, 'c', { hp: 3, checked: ['b', 'c'] }, { sets: ['checked'], extra: { updatedAt: 7 } });
+    expect(m.batchUpdate.mock.calls).toEqual([
+      [ref, field('checked'), { remove: ['a'] }],
+      [ref, field('hp'), 3, field('checked'), { union: ['c'] }, 'updatedAt', 7],
+    ]);
+    expect(m.batchCommit).toHaveBeenCalledTimes(1);
   });
 
   it('gives the changed leaves to onChange, and not when nothing changed', async () => {

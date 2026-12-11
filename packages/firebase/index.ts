@@ -2,6 +2,8 @@ import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import {
   FieldPath,
+  arrayRemove,
+  arrayUnion,
   connectFirestoreEmulator,
   deleteField,
   doc,
@@ -16,12 +18,13 @@ import {
   runTransaction,
   setDoc,
   updateDoc,
+  writeBatch,
   type CollectionReference,
   type DocumentData,
   type DocumentReference,
   type DocumentSnapshot,
 } from 'firebase/firestore';
-import { REMOVED, diffPaths, trackSaves, type Change } from '@dice-jar/diff';
+import { REMOVED, at, diffPaths, setDelta, trackSaves, type Change } from '@dice-jar/diff';
 
 // Config field -> the Vite env var it reads (see the app's .env.example). Fail loud at startup rather than as opaque Firestore errors.
 const envVars = {
@@ -77,6 +80,8 @@ interface SaveOptions {
   extra?: Record<string, unknown>;
   /** Gets the changed leaves, before the write is sent. Not called when nothing changed. */
   onChange?: (leaves: Change[]) => void;
+  /** Dot paths (below the prefix) of arrays that other writers also add to: sent as additions and removals, not replaced. */
+  sets?: string[];
 }
 
 /**
@@ -92,15 +97,34 @@ export function createSaver() {
   const saves = trackSaves();
   return {
     read: saves.read,
-    save: (ref: DocumentReference, key: string, next: unknown, { prefix = [], extra = {}, onChange }: SaveOptions = {}) => {
-      const leaves = diffPaths(saves.base(key), next);
+    /** What this tab last read or wrote under `key`; undefined when it has read nothing. */
+    base: saves.base,
+    save: (ref: DocumentReference, key: string, next: unknown, { prefix = [], extra = {}, onChange, sets }: SaveOptions = {}) => {
+      const before = saves.base(key);
+      const leaves = diffPaths(before, next);
       // A whole value with no prefix is the whole document, which updateDoc cannot write (and FieldPath() needs a name).
       if (!prefix.length && leaves.some(([path]) => !path.length))
         return Promise.reject(new Error('read the document first, or save under a prefix'));
       if (leaves.length) onChange?.(leaves);
-      const pairs = [...(leaves.length ? updatePairs(leaves, prefix) : []), ...Object.entries(extra).flat()];
-      if (!pairs.length) return Promise.resolve();
-      return saves.send(key, next, () => updateDoc(ref, ...(pairs as [string, unknown, ...unknown[]])));
+      const isSet = ([path, v]: Change) => v !== REMOVED && !!sets?.includes(path.join('.'));
+      const main: unknown[] = [],
+        removals: unknown[] = [];
+      const plain = leaves.filter((l) => !isSet(l));
+      if (plain.length) main.push(...updatePairs(plain, prefix));
+      for (const [path, v] of leaves.filter(isSet)) {
+        const field = new FieldPath(...prefix, ...path);
+        const { add, remove } = setDelta(at(before, path), v);
+        if (add.length) main.push(field, arrayUnion(...add));
+        if (remove.length) removals.push(field, arrayRemove(...remove));
+      }
+      const pairs = [...main, ...Object.entries(extra).flat()];
+      if (!pairs.length && !removals.length) return Promise.resolve();
+      if (!sets) return saves.send(key, next, () => updateDoc(ref, ...(pairs as [string, unknown, ...unknown[]])));
+      // A union and a removal cannot touch one field in one update, so removals go in a second update of the same batch.
+      const batch = writeBatch(ref.firestore);
+      if (removals.length) batch.update(ref, ...(removals as [string, unknown, ...unknown[]]));
+      if (pairs.length) batch.update(ref, ...(pairs as [string, unknown, ...unknown[]]));
+      return saves.send(key, next, () => batch.commit());
     },
   };
 }
