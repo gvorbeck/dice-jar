@@ -58,7 +58,7 @@ interface SheetProps {
   prosperity: number;
   nav: GameNav;
   updateCharacterName: (characterId: string, name: string) => Promise<void>;
-  updateCharacterData: (characterId: string, data: Partial<CharacterData>) => Promise<void>;
+  updateCharacterData: (characterId: string, data: Partial<CharacterData>, onlyMissing?: boolean) => Promise<void>;
   adjustCharacterStats: (characterId: string, deltas: Partial<Record<AdditiveStat, number>>, guard?: SheetGuard) => Promise<void>;
   logRoll: (roll: LoggedRoll) => Promise<void>;
   notesHtml: string | undefined;
@@ -133,7 +133,7 @@ const CharacterSheet = ({
   const rollContextValue = useMemo(() => ({ data: character.data, onRoll: handleRoll, burn }), [character.data, handleRoll, burn]);
 
   const handleSaveCharacterData = useCallback(
-    (data: Partial<CharacterData>) => updateCharacterData(character.id, data),
+    (data: Partial<CharacterData>, onlyMissing?: boolean) => updateCharacterData(character.id, data, onlyMissing),
     [updateCharacterData, character.id],
   );
 
@@ -378,7 +378,7 @@ const CharacterPlaybookContent = ({
   id: string;
   playbook: PlaybookType;
   updateCharacterName: (characterId: string, name: string) => Promise<void>;
-  updateCharacterData: (characterId: string, data: Partial<CharacterData>) => Promise<void>;
+  updateCharacterData: (characterId: string, data: Partial<CharacterData>, onlyMissing?: boolean) => Promise<void>;
   adjustCharacterStats: (characterId: string, deltas: Partial<Record<AdditiveStat, number>>, guard?: SheetGuard) => Promise<void>;
   logRoll: (roll: LoggedRoll) => Promise<void>;
   notesActions: NotesActions;
