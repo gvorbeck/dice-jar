@@ -41,11 +41,10 @@ Two or more workspaces run each of these tools, so the root `package.json` lists
 - `firebase-admin` in bfrpg and stonetop: their scripts import it directly.
 - `@dice-jar/*`: always `devDependencies` in an app.
 
-## Wrong place
+## Where an e2e helper gets `firebase-admin`
 
-| Entry                                            | Problem                                                                                                                    | Change                                                                |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `firebase-admin` in delta-green `e2e/helpers.ts` | The helper loads it from `functions/` with a custom `require`. The other apps import it from the app or `@dice-jar/admin`. | Follow-up: pick one mechanism for all apps. Run it as its own change. |
+- An app's e2e helper calls `adminDb` from `@dice-jar/admin`. Stonetop does.
+- Delta-green's helper loads `firebase-admin` from `functions/` instead. Its `discord.spec.ts` imports the real bot handler from `functions/src`, and that handler uses the copy in `functions/`. With `adminDb` (the root copy), those three tests fail. Change it when the bot no longer needs its own copy. The helper has a comment with this reason.
 
 bfrpg has no `@dice-jar/game-id`. This is correct: bfrpg does not import it.
 
@@ -66,7 +65,3 @@ bfrpg has no `@dice-jar/game-id`. This is correct: bfrpg does not import it.
 - npm `overrides` only force a version of a package already in the tree. They do not declare a dependency. They do not help here.
 - npm catalogs (one shared version list) were not found in npm 10.9.9 (`npm help package-json` has no entry). CI uses the npm that ships with Node 24. That version was not checked.
 - Dependabot needs no change. The `/` entry covers the root lockfile and every workspace. Each `functions/` folder keeps its own entry.
-
-## Follow-up PRs
-
-1. Pick one way for an app's e2e helper to load `firebase-admin`.

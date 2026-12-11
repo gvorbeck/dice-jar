@@ -1,6 +1,5 @@
-import { getApps, initializeApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
 import { expect, test, type Page } from '@playwright/test';
+import { adminDb } from '@dice-jar/admin';
 import { serveAlerts } from '@dice-jar/e2e-helpers';
 import { migrateGame } from '../scripts/migrateCore.ts';
 
@@ -28,26 +27,20 @@ export const addCharacter = async (page: Page, playbook: string) => {
   await expect(page.getByRole('dialog')).toBeHidden();
 };
 
-// firebase-admin reads the emulator from FIRESTORE_EMULATOR_HOST, which `firebase emulators:exec` sets.
-const admin = () => {
-  if (!getApps().length) initializeApp({ projectId: 'demo-stonetop' });
-  return getFirestore();
-};
-
 /** A game as the app created it before Release D: no schemaVersion, characters in the document. */
 export const createOldShapeGame = async (id: string) => {
-  await admin().doc(`games/${id}`).set({ name: '', createdAt: Date.now(), characters: [] });
+  await adminDb('demo-stonetop').doc(`games/${id}`).set({ name: '', createdAt: Date.now(), characters: [] });
 };
 
 /** The real migration, run against the emulator: the game's characters and rolls become documents of their own. */
 export const moveGame = async (id: string) => {
-  const outcome = await migrateGame(admin(), id);
+  const outcome = await migrateGame(adminDb('demo-stonetop'), id);
   if (outcome.status !== 'moved') throw new Error(`The game did not move: ${outcome.status}`);
 };
 
 /** The game as the server has it: the document, and the names of its characters in order. */
 export const serverGame = async (id: string) => {
-  const ref = admin().doc(`games/${id}`);
+  const ref = adminDb('demo-stonetop').doc(`games/${id}`);
   const [game, characters, rolls] = await Promise.all([
     ref.get(),
     ref.collection('characters').orderBy('order').get(),
