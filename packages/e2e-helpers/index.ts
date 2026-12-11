@@ -6,6 +6,7 @@ export const expectAccessible = async (page: Page) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // entrance animations start at opacity 0, which axe reads as low contrast
   await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' }); // axe reads a colour mid-transition
   await expect(page.getByRole('main')).toBeVisible(); // past the loading fallback
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible(); // the loading fallback has a <main> too; axe fails page-has-heading-one if it runs before the header renders
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target} (${n.any[0]?.message ?? ''})`).join(' | ')}`)).toEqual([]);
 };
