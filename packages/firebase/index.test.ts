@@ -38,7 +38,7 @@ vi.mock('firebase/firestore', () => ({
     fn({ get: async () => ({ exists: () => m.taken }), set: m.txSet }),
 }));
 import { REMOVED } from '@dice-jar/diff';
-import { createOnce, DamagedSheet, initFirestore, sheetStore, updatePairs, watchDoc, watchNewest } from './index';
+import { createOnce, createSaver, DamagedSheet, initFirestore, sheetStore, updatePairs, watchDoc, watchNewest } from './index';
 
 const env = {
   VITE_FIREBASE_API_KEY: 'k',
@@ -103,6 +103,59 @@ it('watchNewest reads each document, estimating times the server has not set yet
   (m.onSnapshot.mock.lastCall![1] as (s: unknown) => void)({ docs: [{ id: 'r1', data }] });
   expect(ok).toHaveBeenCalledWith(['r1:5']);
   expect(data).toHaveBeenCalledWith({ serverTimestamps: 'estimate' });
+});
+
+describe('createSaver', () => {
+  const field = (...segments: string[]) => ({ segments });
+  const sheet = { name: 'Wren', hp: 4, bag: ['rope'] };
+
+  it('sends only the leaves that changed since the last read, under the prefix, with the extra fields', async () => {
+    const saver = createSaver();
+    saver.read('c', sheet);
+    await saver.save(ref, 'c', { ...sheet, hp: 3 }, { prefix: ['character'], extra: { updatedAt: 7 } });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('character', 'hp'), 3, 'updatedAt', 7);
+  });
+
+  it('sends the whole value when this tab never read it', async () => {
+    await createSaver().save(ref, 'c', sheet, { prefix: ['character'] });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('character'), sheet);
+  });
+
+  it('gives the changed leaves to onChange, and not when nothing changed', async () => {
+    const saver = createSaver();
+    const onChange = vi.fn();
+    saver.read('c', sheet);
+    await saver.save(ref, 'c', sheet, { extra: { updatedAt: 1 }, onChange });
+    expect(onChange).not.toHaveBeenCalled();
+    await saver.save(ref, 'c', { ...sheet, hp: 3 }, { onChange });
+    expect(onChange).toHaveBeenCalledWith([[['hp'], 3]]);
+  });
+
+  it('writes nothing when no leaf changed and there is nothing extra', async () => {
+    const saver = createSaver();
+    saver.read('c', sheet);
+    m.updateDoc.mockClear();
+    await saver.save(ref, 'c', sheet);
+    expect(m.updateDoc).not.toHaveBeenCalled();
+  });
+
+  it('counts a write still waiting for the server as sent, so offline edits queue one after the other', () => {
+    const saver = createSaver();
+    saver.read('c', sheet);
+    m.updateDoc.mockReturnValueOnce(new Promise(() => {})); // offline: never acknowledged
+    void saver.save(ref, 'c', { ...sheet, hp: 3 });
+    void saver.save(ref, 'c', { ...sheet, hp: 3, name: 'Fern' });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('name'), 'Fern');
+  });
+
+  it('rejects when the server rejects the write, and sends those leaves again with the next save', async () => {
+    const saver = createSaver();
+    saver.read('c', sheet);
+    m.updateDoc.mockRejectedValueOnce(new Error('denied'));
+    await expect(saver.save(ref, 'c', { ...sheet, hp: 3 })).rejects.toThrow('denied');
+    await saver.save(ref, 'c', { ...sheet, hp: 3 });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('hp'), 3);
+  });
 });
 
 describe('sheetStore', () => {
