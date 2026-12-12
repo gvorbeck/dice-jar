@@ -74,7 +74,7 @@ export function Sheet({
 
   const mid = [k?.name.toUpperCase(), c.pronouns.trim().toUpperCase(), !phone && `HIGH SCORE ${c.highScore}`].filter(Boolean).join(' · ');
   const monitor = (
-    <Monitor stress={c.stress} flat={dying} jolt={jolt} mid={mid} size={phone ? 'phone' : 'sheet'}>
+    <Monitor stress={c.stress} flat={dying} android={c.className === 'android'} jolt={jolt} mid={mid} size={phone ? 'phone' : 'sheet'}>
       <TraumaResponse c={c} />
     </Monitor>
   );

@@ -2,16 +2,20 @@
 
 type Rng = () => number;
 
-/** Stress mapped to the monitor: e is 0 at the lowest Stress (2) and 1 at the highest (20). */
-export const vitals = (stress: number, flat: boolean) => {
+/** Stress mapped to the monitor: e is 0 at the lowest Stress (2) and 1 at the highest (20). An Android reads a signal in Hz, not a pulse. */
+export const vitals = (stress: number, flat: boolean, android = false) => {
   const e = Math.max(0, Math.min(1, (stress - 2) / 18));
-  const bpm = flat ? null : Math.round(62 + e * 118);
+  const rate = flat ? null : Math.round(android ? 310 + e * 590 : 62 + e * 118);
+  const reading = android
+    ? `Signal monitor: ${rate === null ? 'no signal' : `${rate} hertz`}`
+    : `Heart monitor: ${rate === null ? 'no pulse' : `${rate} beats per minute`}`;
   return {
     e,
-    rate: bpm,
+    rate,
+    unit: android ? 'HZ' : 'BPM',
     alert: flat || stress >= 15,
     noisy: stress >= 18,
-    label: `Heart monitor: ${bpm === null ? 'no pulse' : `${bpm} beats per minute`}, Stress ${stress}`,
+    label: `${reading}, Stress ${stress}`,
   };
 };
 
@@ -32,6 +36,13 @@ export const nextBeat = (at: number, bpm: number, e: number, rng: Rng): Beat => 
   amp: 1 + (rng() - 0.5) * e * 0.9,
   odd: e > 0.4 && rng() < (e - 0.4) * 0.6,
 });
+
+/** An Android's trace at time `t`: a smooth wave when calm that runs faster, squarer and noisier as e rises. `rough` adds the same fast noise as `signal`. */
+export const carrier = (t: number, e: number, rough: boolean, rng: Rng) => {
+  const wave = Math.sin(2 * Math.PI * (1.2 + 2.4 * e) * t);
+  const v = 0.25 + (Math.tanh(wave * (1 + 6 * e)) / Math.tanh(1 + 6 * e)) * 0.55 + (rng() - 0.5) * e * e * 0.28;
+  return rough ? v * 0.7 + Math.sin(t * 38) * 0.18 + (rng() - 0.5) * 0.3 : v;
+};
 
 const bump = (p: number, at: number, sd: number, a: number) => a * Math.exp(-((p - at) ** 2) / (2 * sd * sd));
 

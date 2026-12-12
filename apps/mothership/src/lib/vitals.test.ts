@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextBeat, signal, vitals } from './vitals';
+import { carrier, nextBeat, signal, vitals } from './vitals';
 
 const mid = () => 0.5; // a random source that adds no wobble
 
@@ -26,6 +26,26 @@ describe('vitals', () => {
   it('describes itself for screen readers', () => {
     expect(vitals(7, false).label).toBe('Heart monitor: 95 beats per minute, Stress 7');
     expect(vitals(7, true).label).toBe('Heart monitor: no pulse, Stress 7');
+  });
+  it('reads in BPM for a human and in Hz for an Android, rising with Stress', () => {
+    expect(vitals(7, false).unit).toBe('BPM');
+    expect(vitals(2, false, true)).toMatchObject({ rate: 310, unit: 'HZ' });
+    expect(vitals(20, false, true).rate).toBe(900);
+    expect(vitals(7, false, true).label).toBe('Signal monitor: 474 hertz, Stress 7');
+    expect(vitals(7, true, true).label).toBe('Signal monitor: no signal, Stress 7');
+  });
+});
+
+describe('carrier', () => {
+  const samples = (e: number) => Array.from({ length: 2000 }, (_, i) => carrier(i / 200, e, false, mid));
+  const nearPeak = (vs: number[]) => vs.filter((v) => Math.abs(v - 0.25) > 0.45).length / vs.length;
+  it('is a steady wave when calm, the same every 1 / 1.2 seconds', () => {
+    expect(carrier(0.3, 0, false, mid)).toBeCloseTo(carrier(0.3 + 1 / 1.2, 0, false, mid));
+  });
+  it('turns square as Stress rises', () => expect(nearPeak(samples(1))).toBeGreaterThan(nearPeak(samples(0)) + 0.2));
+  it('stays centred in the screen', () => {
+    const vs = samples(0.5);
+    expect(vs.reduce((a, v) => a + v, 0) / vs.length).toBeCloseTo(0.25, 1);
   });
 });
 

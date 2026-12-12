@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { JOLT, nextBeat, signal, vitals, type Beat } from '@/lib/vitals';
+import { carrier, JOLT, nextBeat, signal, vitals, type Beat } from '@/lib/vitals';
 
 /** Canvas heights from the design, as `data-size`: the desktop sheet, the phone sheet, a crew card and the home page. */
 type Size = 'sheet' | 'phone' | 'card' | 'home';
@@ -10,11 +10,13 @@ const SAMPLES = 4; // each column keeps the tallest of four samples, so narrow s
 /**
  * The heart monitor: a trace that follows Stress, drawn at a third of its CSS size and scaled up pixelated.
  * `flat` draws a straight line; the caller decides when. A change of `jolt` shakes the trace for a few seconds.
+ * `android` draws a steady wave read in Hz in place of heartbeats.
  */
 export const Monitor = ({
   stress,
   flat = false,
   jolt = 0,
+  android,
   tag = 'VITALS',
   mid,
   size,
@@ -23,20 +25,22 @@ export const Monitor = ({
   stress: number;
   flat?: boolean;
   jolt?: number;
+  android: boolean;
   tag?: ReactNode;
   mid?: string;
   size: Size;
   children?: ReactNode;
 }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ stress, flat, joltUntil: 0, t: 0, refill: () => {} });
-  const v = vitals(stress, flat);
+  const live = useRef({ stress, flat, android, joltUntil: 0, t: 0, refill: () => {} });
+  const v = vitals(stress, flat, android);
 
   useEffect(() => {
     live.current.stress = stress;
     live.current.flat = flat;
+    live.current.android = android;
     live.current.refill();
-  }, [stress, flat]);
+  }, [stress, flat, android]);
   useEffect(() => {
     if (jolt) live.current.joltUntil = live.current.t + JOLT.seconds;
   }, [jolt]);
@@ -68,8 +72,10 @@ export const Monitor = ({
           if (s.flat) continue;
           const jolted = s.t < s.joltUntil;
           const { e, rate, noisy } = vitals(s.stress, false);
-          if (s.t >= beat.at + beat.gap) beat = nextBeat(s.t, jolted ? JOLT.bpm : rate!, jolted ? 1 : e, Math.random);
-          const y = signal(s.t, beat, jolted ? 1 : e, jolted || noisy, Math.random);
+          if (!s.android && s.t >= beat.at + beat.gap) beat = nextBeat(s.t, jolted ? JOLT.bpm : rate!, jolted ? 1 : e, Math.random);
+          const y = s.android
+            ? carrier(s.t, jolted ? 1 : e, jolted || noisy, Math.random)
+            : signal(s.t, beat, jolted ? 1 : e, jolted || noisy, Math.random);
           if (Math.abs(y) > Math.abs(peak)) peak = y;
         }
         buf[head] = peak;
@@ -150,7 +156,7 @@ export const Monitor = ({
             <span className="monitor__rate" data-alert={v.alert || undefined}>
               {v.rate ?? '--'}
             </span>{' '}
-            BPM
+            {v.unit}
           </span>
         </div>
         <div className="monitor__screen" role="img" aria-label={v.label}>

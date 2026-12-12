@@ -54,6 +54,18 @@ test('a new class clears the class picks but keeps the rolls', async ({ page }) 
   await expect(page.getByText(/^Roll your (Stats|Saves|Health)/)).toBeHidden();
 });
 
+test("an Android's monitor reads a signal in Hz, not a pulse", async ({ page }) => {
+  await startCharacter(page);
+  await page.getByRole('link', { name: '< BACK TO CREW' }).click();
+  await expect(page.getByRole('img', { name: /^Heart monitor: \d+ beats per minute/ })).toBeVisible(); // the Marine startCharacter makes
+  await page.getByRole('link', { name: 'UNNAMED' }).click();
+  await page.getByRole('button', { name: /^2 CLASS/ }).click();
+  await page.getByRole('button', { name: /^ANDROID/ }).click();
+  await page.getByRole('link', { name: '< BACK TO CREW' }).click();
+  await expect(page.getByRole('img', { name: /^Signal monitor: \d+ hertz/ })).toBeVisible();
+  await expect(page.locator('.crew-card .monitor__bpm')).toContainText('HZ');
+});
+
 test('Health at zero gives a Wound and resets Health, and Max Wounds calls for a Death Save', async ({ page }) => {
   await createCharacter(page);
   await command(page, 'hp 0');

@@ -120,6 +120,7 @@ export default function Game() {
                     <Monitor
                       stress={c.stress}
                       flat={dying}
+                      android={c.className === 'android'}
                       tag={
                         <Link className="crew-card__name" to={characterUrl(gameId, c.id)}>
                           {c.name.trim() || 'UNNAMED'}

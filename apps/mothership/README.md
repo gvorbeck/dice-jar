@@ -81,7 +81,7 @@ firestore.rules
 functions/  the budget kill switch
 ```
 
-The look is a ship's terminal: green on black, pixel headings, bracketed panels and a scrolling star field you can pause. The heart monitor beats faster with Stress and goes flat at a Death Save. Colours and fonts are tokens in `styles/tokens.css`. Animations stop when the system asks for reduced motion.
+The look is a ship's terminal: green on black, pixel headings, bracketed panels and a scrolling star field you can pause. The heart monitor beats faster with Stress and goes flat at a Death Save. An Android shows a wave read in Hz instead, which runs faster and rougher with Stress. Colours and fonts are tokens in `styles/tokens.css`. Animations stop when the system asks for reduced motion.
 
 ## Data
 
