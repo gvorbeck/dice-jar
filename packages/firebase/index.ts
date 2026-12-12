@@ -293,15 +293,15 @@ export type RollDoc = Roll & { id: string; createdAt: number };
 /** A live subscription keyed by game ID, in the shape useSub from @dice-jar/browser takes; written here because this package does not depend on that one. */
 type Sub<T> = (g: string, ok: (v: T) => void, bad: (e: Error) => void) => () => void;
 
+/** Bump it, and teach each app's firestore.rules the new value, when the game document's shape changes. */
+const SCHEMA_VERSION = 1;
+
 /**
  * The Firestore layout every character app shares (each app's firestore.rules checks it):
  *   games/{gameId}                   { createdAt, schemaVersion }                                       immutable
  *   games/{gameId}/characters/{id}   the card fields toCard reads, character (the sheet), createdAt, updatedAt
  *   games/{gameId}/rolls/{id}        { characterId, characterName, label, detail, total, createdAt }   append-only
  */
-/** Bump it, and teach each app's firestore.rules the new value, when the game document's shape changes. */
-const SCHEMA_VERSION = 1;
-
 export function gameStore<Card>(db: Firestore, toCard: (id: string, d: DocumentData) => Card) {
   const gameRef = (g: string) => doc(db, `games/${g}`);
   const charactersCol = (g: string) => collection(db, `games/${g}/characters`);
