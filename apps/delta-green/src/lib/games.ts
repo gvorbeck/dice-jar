@@ -12,7 +12,6 @@ import {
 } from 'firebase/firestore';
 import { useSub, type Sub } from '@dice-jar/browser';
 import { createOnce, watchDoc, watchNewest } from '@dice-jar/firebase';
-import { gameUrl } from '@dice-jar/game-id';
 import { agentLabel } from '@/model/names';
 import { db } from './firebase';
 import { agentPath, agentsPath, gamePath, pendingSanPath, rollsPath } from './paths';
@@ -28,8 +27,6 @@ import type { RollEntry, TestEntry } from '@/rules/outcome';
  * Anything new at game level (NPCs, session notes) becomes another sibling subcollection.
  */
 export const SCHEMA_VERSION = 1;
-
-export const agentUrl = (g: string, a: string) => `${gameUrl(g)}/a/${a}`;
 
 export const gameRef = (g: string) => doc(db, gamePath(g));
 export const agentsCol = (g: string) => collection(db, agentsPath(g));

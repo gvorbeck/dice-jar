@@ -290,7 +290,7 @@ export interface Roll {
 }
 export type RollDoc = Roll & { id: string; createdAt: number };
 
-/** A live subscription keyed by game ID, in the shape useSub from @dice-jar/browser takes. */
+/** A live subscription keyed by game ID, in the shape useSub from @dice-jar/browser takes; written here because this package does not depend on that one. */
 type Sub<T> = (g: string, ok: (v: T) => void, bad: (e: Error) => void) => () => void;
 
 /**
@@ -299,6 +299,9 @@ type Sub<T> = (g: string, ok: (v: T) => void, bad: (e: Error) => void) => () => 
  *   games/{gameId}/characters/{id}   the card fields toCard reads, character (the sheet), createdAt, updatedAt
  *   games/{gameId}/rolls/{id}        { characterId, characterName, label, detail, total, createdAt }   append-only
  */
+/** Bump it, and teach each app's firestore.rules the new value, when the game document's shape changes. */
+const SCHEMA_VERSION = 1;
+
 export function gameStore<Card>(db: Firestore, toCard: (id: string, d: DocumentData) => Card) {
   const gameRef = (g: string) => doc(db, `games/${g}`);
   const charactersCol = (g: string) => collection(db, `games/${g}/characters`);
@@ -315,7 +318,7 @@ export function gameStore<Card>(db: Firestore, toCard: (id: string, d: DocumentD
     charactersCol,
     characterRef,
     /** Rejects with Error('taken') when the ID is in use. */
-    createGame: (id: string) => createOnce(gameRef(id), { createdAt: Date.now(), schemaVersion: 1 }),
+    createGame: (id: string) => createOnce(gameRef(id), { createdAt: Date.now(), schemaVersion: SCHEMA_VERSION }),
     deleteCharacter: (g: string, c: string) => deleteDoc(characterRef(g, c)),
     /** Server time, so devices with wrong clocks still log in order. A long label or breakdown is cut to what the rules allow. */
     logRoll: (g: string, r: Roll) =>

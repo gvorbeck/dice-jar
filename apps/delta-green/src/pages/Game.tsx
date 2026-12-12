@@ -17,7 +17,6 @@ import {
   Button,
 } from '@dice-jar/browser';
 import {
-  agentUrl,
   createGame,
   deleteAgent,
   exportGame,
@@ -29,6 +28,7 @@ import {
   type RollDoc,
 } from '@/lib/games';
 import { gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
+import { agentUrl } from '@/lib/urls';
 import { forgetSavedAgent, hasSavedAgent, RECENT_GAMES } from '@/lib/gameId';
 import { ScrollRegion } from '@/ui/ScrollRegion';
 import { Win } from '@/ui/Win';

@@ -461,7 +461,7 @@ button[data-rac].btn {
   border-radius: 0;
   padding: 0.125rem 0.75rem;
 }
-/* One hover and focus look for every .btn: react-aria buttons, plain <button>s (forms, Game page) and links. */
+/* One hover and focus look for every .btn: buttons and links. */
 :is(.btn, .counter__minus, .counter__plus):is(:hover, [data-hovered], :focus-visible, [data-focus-visible]):not(
     :disabled,
     [data-disabled]
