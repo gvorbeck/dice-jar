@@ -324,6 +324,7 @@ describe('runCommand', () => {
     expect(runCommand({ do: 'panic', edge: 0 }, c, faces(20, 3))).toEqual(panicCheck(c, faces(20, 3)));
     expect(runCommand({ do: 'stress', n: 2, relative: true }, c, Math.random)).toEqual(setStress(c, 9));
     expect(runCommand({ do: 'stress', n: 9, relative: false }, c, Math.random)).toEqual(setStress(c, 9));
+    expect(runCommand({ do: 'stress', n: 25, relative: false }, c, Math.random).line).toBe('STRESS SET TO 20.'); // only Stress gained past 20 costs a Stat or Save (p. 20.1)
     expect(runCommand({ do: 'hp', n: -3, relative: true }, c, Math.random)).toEqual(setHealth(c, 11));
     expect(runCommand({ do: 'hp', n: 3, relative: false }, c, Math.random)).toEqual(setHealth(c, 3));
     expect(runCommand({ do: 'min', n: 1, relative: true }, c, Math.random)).toEqual(setMinStress(c, 3));
