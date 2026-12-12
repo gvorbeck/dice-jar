@@ -22,7 +22,7 @@ const COMMANDS: readonly [string, string][] = [
   ['DAMAGE <WEAPON>', 'Roll the damage of a weapon in your kit. DAMAGE RIFLE. DMG works too.'],
   [
     'INJURY <TYPE>',
-    'Roll the Wound table: BLUNT, BLEEDING, GUNSHOT, FIRE or GORE. The result stays on the sheet. INJURY HEAL RIB removes one.',
+    'Roll the Wound table: BLUNT, BLEEDING, GUNSHOT, FIRE (or EXPLOSIVES), GORE (or MASSIVE). The result stays on the sheet. INJURY HEAL RIB removes one.',
   ],
   [
     'ADD <ITEM> / DROP <ITEM>',

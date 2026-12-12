@@ -39,6 +39,7 @@ describe('parseCommand', () => {
     expect(parseCommand('roll 4d6kh3', c)).toEqual({ do: 'dice', expr: '4d6kh3' });
     expect(parseCommand('roll 1d', c)).toEqual({ do: 'dice', expr: '1d' }); // a bad roll is an error line when it runs
     expect(parseCommand('ROLL LUCK', c)).toEqual({ error: 'ROLL WHAT? TRY ROLL STRENGTH OR ROLL 1D20.' });
+    expect(parseCommand('ROLL HLD', c)).toEqual({ error: 'ROLL WHAT? TRY ROLL STRENGTH OR ROLL 1D20.' });
   });
   it('reads ADD and DROP with the item as typed', () => {
     expect(parseCommand('ADD Flare Gun', c)).toEqual({ do: 'add', what: 'Flare Gun' });

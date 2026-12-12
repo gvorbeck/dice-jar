@@ -135,15 +135,18 @@ export function Sheet({
 /** The panels in columns, balanced by hand so a short panel sits under its neighbour: three columns when wide, two otherwise. */
 function Columns({ c, act }: { c: Character; act: Act }) {
   const wide = useWide();
-  const panels = [
-    <Scores key="stats" c={c} act={act} title="STATS" keys={STATS} />,
-    <Scores key="saves" c={c} act={act} title="SAVES" keys={SAVES} />,
-    <BodyPanel key="body" c={c} act={act} />,
-    <KitPanel key="kit" c={c} act={act} />,
-    <SkillsPanel key="skills" c={c} />,
-  ];
+  const stats = <Scores key="stats" c={c} act={act} title="STATS" keys={STATS} />;
+  const saves = <Scores key="saves" c={c} act={act} title="SAVES" keys={SAVES} />;
+  const body = <BodyPanel key="body" c={c} act={act} />;
+  const kit = <KitPanel key="kit" c={c} act={act} />;
+  const skills = <SkillsPanel key="skills" c={c} />;
   // shortcut: panels move to new parents when the window crosses the wide breakpoint, so they remount and lose focus; upgrade if a panel gets state worth keeping.
-  const columns = wide ? [[panels[0]!, panels[1]!], [panels[2]!, panels[4]!], [panels[3]!]] : [panels.slice(0, 3), panels.slice(3)];
+  const columns = wide
+    ? [[stats, saves], [body, skills], [kit]]
+    : [
+        [stats, saves, body],
+        [kit, skills],
+      ];
   return (
     <div className="sheet__grid">
       {columns.map((col) => (
