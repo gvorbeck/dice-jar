@@ -187,6 +187,8 @@ describe('panic checks (p. 21)', () => {
     expect(panicCheck({ ...c, stress: 20, conditions: 'Coward, Spiraling; Blind' }, faces(20, 17)).set).toBeUndefined();
     expect(panicCheck({ ...c, stress: 20, conditions: 'Spiralingly odd' }, faces(20, 17)).set).toBeDefined();
     expect(panicCheck({ ...c, conditions: 'Frightened of the dark (backstory)' }, faces(20, 6)).set).toBeDefined();
+    expect(panicCheck({ ...c, stress: 20, conditions: 'Spiraling (Panic Checks [-])' }, faces(20, 17)).set).toBeUndefined();
+    expect(panicCheck({ ...c, conditions: 'Coward.' }, faces(20, 5)).set).toBeUndefined();
     expect(panicCheck({ ...c, stress: 20, conditions: 'Not spiraling: yet' }, faces(20, 17)).set).toEqual({
       conditions: 'Not spiraling: yet\nSpiraling: Panic Checks are at [-].',
     });
