@@ -1,5 +1,5 @@
 import { collection, doc, onSnapshot, runTransaction, updateDoc, type FirestoreError } from 'firebase/firestore';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { useSub, type Sub } from '@dice-jar/browser';
 import { watchDoc } from '@dice-jar/firebase';
 import { useLatest } from '@dice-jar/browser';
@@ -244,6 +244,7 @@ export const useGame = (gameId: string): UseGameResult => {
     [editCharacter, reportSave],
   );
 
+  const mergedWrites = useRef<Promise<unknown>>(Promise.resolve());
   const updateSteading = useCallback(
     async (patch: Partial<SteadingData>) => {
       const writes = (existing: SteadingData) => {
@@ -294,13 +295,18 @@ export const useGame = (gameId: string): UseGameResult => {
       };
       // Only the merged lists need the server's copy; every other field is its own path, so it queues offline like the game's other text.
       if (!Object.keys(patch).some((k) => MERGED_STEADING_FIELDS.has(k))) return queueGameWrite(writes({}));
-      await reportSave(() =>
-        runTransaction(db, async (tx) => {
-          const snap = await tx.get(gameRef);
-          if (!snap.exists()) throw new Error('Game not found — it may have been deleted.');
-          tx.update(gameRef, writes(parseSteading(snap.data()['steading']) ?? {}));
-        }),
+      // One at a time, in the order made: an Undo that reached the server before the removal it undoes would be undone by it.
+      const run = mergedWrites.current.then(() =>
+        reportSave(() =>
+          runTransaction(db, async (tx) => {
+            const snap = await tx.get(gameRef);
+            if (!snap.exists()) throw new Error('Game not found — it may have been deleted.');
+            tx.update(gameRef, writes(parseSteading(snap.data()['steading']) ?? {}));
+          }),
+        ),
       );
+      mergedWrites.current = run.catch(() => {}); // a refused write does not hold back the next one
+      await run;
     },
     [gameRef, reportSave, queueGameWrite],
   );
