@@ -111,6 +111,31 @@ test('a character left blank is deleted, so the crew keeps no empty card', async
   await expect(page.getByText('No characters yet.')).toBeVisible();
 });
 
+test('the sheet panels sit in three columns when wide and in two below that', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await createCharacter(page);
+  const left = async (name: string) => (await page.getByRole('heading', { name, exact: true }).boundingBox())!.x;
+  const [stats, body, kit] = [await left('STATS'), await left('BODY'), await left('KIT')];
+  expect(stats < body && body < kit).toBe(true);
+  await page.setViewportSize({ width: 900, height: 900 });
+  const [stats2, saves2, body2, trauma2, kit2] = [
+    await left('STATS'),
+    await left('SAVES'),
+    await left('BODY'),
+    await left('TRAUMA RESPONSE'),
+    await left('KIT'),
+  ];
+  expect([saves2, body2]).toEqual([stats2, stats2]); // STATS, SAVES and BODY share the left column
+  expect(trauma2).toBe(kit2); // TRAUMA RESPONSE and KIT share the right one
+  expect(trauma2).toBeGreaterThan(stats2);
+  expect(await left('SKILLS')).toBe(kit2); // SKILLS sits under KIT
+  await page.setViewportSize({ width: 1200, height: 900 });
+  expect(await left('STATS')).toBeLessThan(await left('BODY')); // back to three columns, every panel still there
+  expect(await left('SKILLS')).toBe(await left('KIT'));
+  await page.setViewportSize({ width: 725, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true); // two columns at the narrowest still fit
+});
+
 test('a phone shows one section of the sheet at a time', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await createCharacter(page);

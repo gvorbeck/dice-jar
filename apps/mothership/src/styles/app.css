@@ -841,10 +841,12 @@ select {
   flex: 1 1 340px;
 }
 .sheet__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  display: flex;
   gap: var(--gap);
-  align-items: start;
+  align-items: flex-start;
+}
+.sheet__grid > .sheet__stack {
+  flex: 1 1 0;
 }
 .sheet__stack {
   display: flex;

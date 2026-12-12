@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Button, Counter, Field, Tab, TabList, TabPanel, TabPanels, Tabs } from '@dice-jar/browser';
 import { check, damage, panicCheck, setHealth, setStress, setWounds, takeWound, takeStimpak, type Outcome } from '@/lib/actions';
 import type { RollDoc } from '@/lib/games';
-import { usePhone } from '@/lib/usePhone';
+import { usePhone, useWide } from '@/lib/usePhone';
 import { MAX_PROSE, allSkills, type Character } from '@/model/character';
 import { armorPoints, atMaxWounds, classOf, loadoutItems, maxWounds, save, skillBonus, stat, stimpaksIn, weaponsIn } from '@/rules';
 import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
@@ -113,20 +113,7 @@ export function Sheet({
             {monitor}
             <StressPanel c={c} up={up} act={act} />
           </div>
-          <div className="sheet__grid">
-            <div className="sheet__stack">
-              <Scores c={c} act={act} title="STATS" keys={STATS} />
-              <Scores c={c} act={act} title="SAVES" keys={SAVES} />
-            </div>
-            <div className="sheet__stack">
-              <BodyPanel c={c} act={act} />
-              <TraumaPanel c={c} />
-            </div>
-            <div className="sheet__stack">
-              <KitPanel c={c} act={act} />
-              <SkillsPanel c={c} />
-            </div>
-          </div>
+          <Columns c={c} act={act} />
           <div className="sheet__bottom">
             {terminal}
             <NotesPanel c={c} up={up} />
@@ -138,6 +125,30 @@ export function Sheet({
         <span className="last-roll__line">{last && <LogText text={last.text} />}</span>
       </div>
     </>
+  );
+}
+
+/** The panels in columns, balanced by hand so a short panel sits under its neighbour: three columns when wide, two otherwise. */
+function Columns({ c, act }: { c: Character; act: Act }) {
+  const wide = useWide();
+  const panels = [
+    <Scores key="stats" c={c} act={act} title="STATS" keys={STATS} />,
+    <Scores key="saves" c={c} act={act} title="SAVES" keys={SAVES} />,
+    <BodyPanel key="body" c={c} act={act} />,
+    <TraumaPanel key="trauma" c={c} />,
+    <KitPanel key="kit" c={c} act={act} />,
+    <SkillsPanel key="skills" c={c} />,
+  ];
+  // shortcut: panels move to new parents when the window crosses the wide breakpoint, so they remount and lose focus; upgrade if a panel gets state worth keeping.
+  const columns = wide ? [panels.slice(0, 2), panels.slice(2, 4), panels.slice(4)] : [panels.slice(0, 3), panels.slice(3)];
+  return (
+    <div className="sheet__grid">
+      {columns.map((col) => (
+        <div key={col[0]!.key} className="sheet__stack">
+          {col}
+        </div>
+      ))}
+    </div>
   );
 }
 
