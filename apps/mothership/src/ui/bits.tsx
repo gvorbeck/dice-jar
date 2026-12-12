@@ -31,8 +31,9 @@ export const Panel = ({
 );
 
 /** A roll log line, with its result words colored, or all of it in alert when it reports harm. */
-export const LogText = ({ text }: { text: string }) => (
+export const LogText = ({ text, who }: { text: string; who?: string | undefined }) => (
   <span className="log-text" data-alert={isBad(text) || undefined}>
+    {who && `${who} · `}
     {logParts(text).map((p, i) =>
       p.tone ? (
         <span key={i} className="log-text__word" data-tone={p.tone}>

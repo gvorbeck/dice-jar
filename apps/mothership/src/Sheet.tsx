@@ -58,7 +58,8 @@ export function Sheet({
     ...(rolls ?? []).map((r) => ({
       id: r.id,
       at: r.createdAt,
-      text: r.characterId === characterId ? r.detail : `${r.characterName} · ${r.detail}`,
+      text: r.detail,
+      ...(r.characterId !== characterId && { who: r.characterName }),
     })),
     ...local,
   ]
@@ -126,7 +127,7 @@ export function Sheet({
       )}
       <div className="last-roll" role="status">
         <span className="last-roll__label">LAST ROLL</span>
-        <span className="last-roll__line">{last && <LogText text={last.text} />}</span>
+        <span className="last-roll__line">{last && <LogText text={last.text} who={last.who} />}</span>
       </div>
     </>
   );

@@ -9,6 +9,8 @@ export interface Line {
   id: string;
   at: number;
   text: string;
+  /** The character of another player's line. */
+  who?: string;
 }
 
 const COMMANDS: readonly [string, string][] = [
@@ -95,7 +97,7 @@ export function Terminal({
         {lines.map((l) => (
           <li key={l.id}>
             <span aria-hidden="true">&gt; </span>
-            <LogText text={l.text} />
+            <LogText text={l.text} who={l.who} />
           </li>
         ))}
       </ol>
