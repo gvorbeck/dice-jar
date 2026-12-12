@@ -328,7 +328,7 @@ export const runCommand = (cmd: Extract<Command, { do: string }>, c: Character, 
     case 'rest':
       return rest(c, rng, cmd.edge);
     case 'stress':
-      return setStress(c, cmd.relative ? c.stress + cmd.n : Math.min(cmd.n, 20)); // only Stress gained past 20 costs a Stat or Save (p. 20.1)
+      return setStress(c, cmd.relative ? c.stress + cmd.n : cmd.n);
     case 'min':
       return setMinStress(c, cmd.relative ? c.minStress + cmd.n : cmd.n);
     case 'hp':
