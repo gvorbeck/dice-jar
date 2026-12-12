@@ -28,6 +28,8 @@ import {
   togglePick,
   weaponsIn,
 } from './index';
+import { PATCHES } from './data/patches';
+import { TRINKETS } from './data/trinkets';
 
 const low = () => 0;
 const high = () => 0.999;
@@ -173,10 +175,21 @@ describe('stimpaks (pp. 11, 33.3)', () => {
   });
 });
 
+describe('trinket and patch tables (pp. 8-9)', () => {
+  it('have a row for each d100 result', () => {
+    expect([TRINKETS.length, PATCHES.length]).toEqual([100, 100]);
+  });
+});
+
 describe('a class change (p. 4)', () => {
   it('clears the old class choices and keeps Wounds within the new maximum', () => {
     const d = char({ className: 'marine', wounds: 3, skills: ['Firearms'], loadout: 2, stimpaks: 5 });
     pickClass(d, 'scientist');
     expect(d).toMatchObject({ className: 'scientist', wounds: 2, skills: [], loadout: -1, stimpaks: 0 });
+  });
+  it('picking the same class again keeps its choices', () => {
+    const d = char({ className: 'marine', skills: ['Firearms'], loadout: 2 });
+    pickClass(d, 'marine');
+    expect(d).toMatchObject({ skills: ['Firearms'], loadout: 2 });
   });
 });
