@@ -81,9 +81,8 @@ test('the sheet shows the trinket and the patch that were rolled', async ({ page
 
 test('Minimum Stress can rise, as Panic results ask, and lifts Stress with it', async ({ page }) => {
   await createCharacter(page);
-  await page.getByRole('button', { name: 'Increase Minimum Stress' }).click();
-  await page.getByRole('button', { name: 'Increase Minimum Stress' }).click();
-  await expect(counter(page, 'Minimum Stress')).toHaveText('4');
+  await command(page, 'min +2');
+  await expect(page.getByText('MIN 4', { exact: true })).toBeVisible();
   await expect(counter(page, 'Stress')).toHaveText('4');
   await expect(page.getByRole('button', { name: 'Decrease Stress' })).toBeDisabled();
 });

@@ -1,7 +1,7 @@
 // Each expectation follows the Player's Survival Guide (PSG) page its rule comes from; the log wording is the design's.
 import { describe, expect, it } from 'vitest';
 import { newCharacter, type Character } from '@/model/character';
-import { check, damage, panicCheck, runCommand, setHealth, setStress, setWounds, takeWound, takeStimpak } from './actions';
+import { check, damage, panicCheck, runCommand, setHealth, setMinStress, setStress, setWounds, takeWound, takeStimpak } from './actions';
 
 /** An rng that gives these die faces in turn for dice of `sides`. */
 const faces = (sides: number, ...f: number[]) => {
@@ -57,6 +57,17 @@ describe('stress, health and wounds (pp. 20, 28-29)', () => {
   it('sets Stress inside Minimum Stress and 20', () => {
     expect(setStress(c, 25)).toEqual({ line: 'STRESS SET TO 20.', label: 'STRESS', total: 20, set: { stress: 20 }, quiet: true });
     expect(setStress(c, 0).set).toEqual({ stress: 2 });
+  });
+  it('sets Minimum Stress from 0 to 20 and lifts Stress with it', () => {
+    expect(setMinStress(c, 9)).toEqual({
+      line: 'MINIMUM STRESS SET TO 9.',
+      label: 'MINIMUM STRESS',
+      total: 9,
+      set: { minStress: 9, stress: 9 },
+      quiet: true,
+    });
+    expect(setMinStress(c, 3).set).toEqual({ minStress: 3, stress: 7 });
+    expect(setMinStress(c, -4).set).toEqual({ minStress: 0, stress: 7 });
   });
   it('sets Health, and at zero gives a Wound and resets Health less the carryover', () => {
     expect(setHealth(c, 12)).toEqual({ line: 'HEALTH SET TO 12.', label: 'HEALTH', total: 12, set: { health: 12 }, quiet: true });

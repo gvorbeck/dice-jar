@@ -12,7 +12,7 @@ export interface Outcome {
   line: string;
   label: string;
   total: number;
-  set?: Partial<Pick<Character, 'stress' | 'health' | 'wounds' | 'stimpaks' | 'doses'>>;
+  set?: Partial<Pick<Character, 'stress' | 'minStress' | 'health' | 'wounds' | 'stimpaks' | 'doses'>>;
   /** A failed Panic Check shakes the heart monitor. */
   jolt?: true;
   /** A plain change from a button, kept out of the crew log. A typed command is logged all the same. */
@@ -52,6 +52,18 @@ export const panicCheck = (c: Character, rng: Rng = Math.random): Outcome => {
 export const setStress = (c: Character, to: number): Outcome => {
   const stress = clampStress(c, to);
   return { line: `STRESS SET TO ${stress}.`, label: 'STRESS', total: stress, set: { stress }, quiet: true };
+};
+
+/** pp. 19-20, 21, 29: Minimum Stress starts at 2, and Panic results and Wounds change it. Stress never sits under it. */
+export const setMinStress = (c: Character, to: number): Outcome => {
+  const minStress = Math.max(0, Math.min(20, to));
+  return {
+    line: `MINIMUM STRESS SET TO ${minStress}.`,
+    label: 'MINIMUM STRESS',
+    total: minStress,
+    set: { minStress, stress: Math.max(c.stress, minStress) },
+    quiet: true,
+  };
 };
 
 /** p. 28.2: Health at zero gives a Wound. */
@@ -125,6 +137,8 @@ export const runCommand = (cmd: Extract<Command, { do: string }>, c: Character, 
       return panicCheck(c, rng);
     case 'stress':
       return setStress(c, cmd.relative ? c.stress + cmd.n : cmd.n);
+    case 'min':
+      return setMinStress(c, cmd.relative ? c.minStress + cmd.n : cmd.n);
     case 'hp':
       return setHealth(c, cmd.relative ? c.health + cmd.n : cmd.n);
     case 'wound':

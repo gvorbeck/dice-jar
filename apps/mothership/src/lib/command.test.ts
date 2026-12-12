@@ -25,6 +25,11 @@ describe('parseCommand', () => {
     expect(parseCommand('HP -3', c)).toEqual({ do: 'hp', n: -3, relative: true });
     expect(parseCommand('h 12', c)).toEqual({ do: 'hp', n: 12, relative: false });
   });
+  it('reads signed and plain numbers for MIN', () => {
+    expect(parseCommand('MIN +1', c)).toEqual({ do: 'min', n: 1, relative: true });
+    expect(parseCommand('m 3', c)).toEqual({ do: 'min', n: 3, relative: false });
+    expect(parseCommand('min', c)).toEqual({ error: 'MIN NEEDS A NUMBER. TRY MIN +1.' });
+  });
   it('reads WOUND +1 and WOUND -1', () => {
     expect(parseCommand('WOUND +1', c)).toEqual({ do: 'wound', n: 1 });
     expect(parseCommand('w -1', c)).toEqual({ do: 'wound', n: -1 });
