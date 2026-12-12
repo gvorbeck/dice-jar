@@ -32,6 +32,9 @@ describe('isBad', () => {
       'ROLL WHAT? TRY ROLL STRENGTH.',
       'STRESS NEEDS A NUMBER. TRY STRESS +1.',
       'UNKNOWN COMMAND: X. TYPE HELP.',
+      'PANIC TAKES ONLY + OR -.',
+      'END WITH + OR - FOR ADVANTAGE OR DISADVANTAGE.',
+      'ADVANTAGE IS FOR CHECKS, PANIC, REST AND DAMAGE. FOR DICE, KEEP THE HIGHEST DIE: ROLL 2D20KH1 FOR A D20.',
     ])
       expect(isBad(line), line).toBe(true);
   });
