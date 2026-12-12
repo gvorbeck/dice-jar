@@ -9,6 +9,7 @@ import {
   leftToPick,
   loadoutItems,
   maxWounds,
+  pickClass,
   rollCredits,
   rollD100Row,
   rollD10Row,
@@ -109,16 +110,6 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
   const issues = missing(c);
   const tables = c.trinket >= 0 && c.patch >= 0 && c.credits >= 0;
 
-  const pickClass = (id: Character['className']) =>
-    up((d) => {
-      if (d.className === id) return;
-      d.className = id;
-      d.pick = '';
-      d.skills = [];
-      d.path = 0;
-      d.loadout = -1;
-      d.stimpaks = 0;
-    });
   const rollLoadout = () =>
     up((d) => {
       d.loadout = rollD10Row();
@@ -184,7 +175,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
               <Panel title="2. CLASS" code="PSG P. 4" titleId="step">
                 <div className="choices">
                   {CLASSES.map((x) => (
-                    <Button key={x.id} className="choice" aria-pressed={c.className === x.id} onPress={() => pickClass(x.id)}>
+                    <Button key={x.id} className="choice" aria-pressed={c.className === x.id} onPress={() => up((d) => pickClass(d, x.id))}>
                       <span className="choice__name">
                         {c.className === x.id && '> '}
                         {x.name.toUpperCase()}

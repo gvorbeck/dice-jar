@@ -42,6 +42,17 @@ export const atMaxWounds = (c: Character) => c.wounds >= maxWounds(c);
 /** p. 20: Stress runs from Minimum Stress up to 20. shortcut: Stress past 20 is dropped, not taken off a Stat or Save; upgrade when the sheet tracks that. */
 export const clampStress = (c: Character, v: number) => Math.max(c.minStress, Math.min(20, v));
 
+/** p. 4: a new class clears what the old one chose: its Stat pick, bonus skills and loadout. */
+export const pickClass = (d: Character, id: Character['className']) => {
+  if (d.className === id) return;
+  d.className = id;
+  d.pick = '';
+  d.skills = [];
+  d.path = 0;
+  d.loadout = -1;
+  d.stimpaks = 0;
+};
+
 /** p. 5: the class's own skills. */
 export const classSkills = (c: Character) => classOf(c)?.skills ?? [];
 /** p. 22: the bonus a skill adds to a Stat or Save. */
