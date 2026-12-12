@@ -1,5 +1,5 @@
 // PSG p. 21: the Panic table, rows 01-20 of the Panic Die (1d20).
-// What the sheet can apply: a Stress gain, a Stress reduction to roll, a Minimum Stress increase, and a new Condition.
+// shortcut: a Condition goes on the sheet as text, and rolls it changes (Spiraling, Nightmares) take no [-] by themselves; upgrade when Conditions are stored as rules.
 
 export interface PanicRow {
   name: string;
