@@ -10,7 +10,7 @@ describe('logParts', () => {
     ]);
     expect(logParts('COMBAT 12 VS 40. SUCCESS.')[1]).toEqual({ text: 'SUCCESS', tone: 'live' });
     expect(logParts('PANIC CHECK 18 VS STRESS 7. YOU HOLD IT TOGETHER.')[1]).toEqual({ text: 'YOU HOLD IT TOGETHER', tone: 'live' });
-    expect(logParts('PANIC CHECK 3 VS STRESS 7. PANIC. SEE PANIC TABLE 3.')[1]).toEqual({ text: 'PANIC.', tone: 'alert' });
+    expect(logParts('PANIC CHECK 3 VS STRESS 7. PANIC. 03 JUMPY. GAIN 1 STRESS.')[1]).toEqual({ text: 'PANIC.', tone: 'alert' });
     expect(logParts('LOG CLEARED.')).toEqual([{ text: 'LOG CLEARED.' }]);
   });
 });

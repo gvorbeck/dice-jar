@@ -115,6 +115,13 @@ test('INJURY rolls the Wound table, keeps the result on the sheet and HEAL remov
   await expect(page.getByRole('list', { name: 'Injuries' })).toBeHidden();
 });
 
+test('a failed Panic Check rolls the Panic table', async ({ page }) => {
+  await createCharacter(page);
+  await command(page, 'stress 20');
+  await command(page, 'panic');
+  await expect(log(page)).toContainText(/PANIC CHECK \d+ VS STRESS 20\. PANIC\. \d\d [A-Z]/); // any d20 is at or under 20 Stress (PSG p. 21)
+});
+
 test('ROLL takes dice notation as well as a stat', async ({ page }) => {
   await createCharacter(page);
   await command(page, 'roll 2d6+3');

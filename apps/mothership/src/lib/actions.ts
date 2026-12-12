@@ -1,5 +1,5 @@
 import { roll, rollNotation } from '@dice-jar/dice';
-import { MAX_GEAR, MAX_INJURIES, MAX_TOTAL, type Character } from '@/model/character';
+import { MAX_GEAR, MAX_INJURIES, MAX_PROSE, MAX_TOTAL, type Character } from '@/model/character';
 import {
   check as checkResult,
   clampStress,
@@ -15,6 +15,7 @@ import {
 } from '@/rules';
 import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
 import { INJURY_NAMES, type InjuryType } from '@/rules/data/injuries';
+import { PANIC } from '@/rules/data/panic';
 import type { Command, Edge, Weapon } from './command';
 
 // What a button press or a command does to the sheet: the log line, the roll to keep in the crew log, and the fields to change.
@@ -25,7 +26,7 @@ export interface Outcome {
   line: string;
   label: string;
   total: number;
-  set?: Partial<Pick<Character, 'stress' | 'minStress' | 'health' | 'wounds' | 'gear' | 'injuries' | 'stimpaks' | 'doses'>>;
+  set?: Partial<Pick<Character, 'stress' | 'minStress' | 'conditions' | 'health' | 'wounds' | 'gear' | 'injuries' | 'stimpaks' | 'doses'>>;
   /** A line for the sheet that typed it, kept off the crew log. */
   error?: true;
   /** A failed Panic Check shakes the heart monitor. */
@@ -96,6 +97,24 @@ export const rollDice = (expr: string, rng: Rng = Math.random): Outcome => {
   return { line: `ROLL ${short(notation.toUpperCase())}: ${working}${total}.`, label: 'DICE', total };
 };
 
+/** p. 21: the Panic table row, and what it changes on the sheet. */
+const panicRow = (c: Character, r: number, rng: Rng) => {
+  const row = PANIC[r - 1]!;
+  const minStress = Math.min(20, c.minStress + (row.minStress ?? 0));
+  const relief = row.relief ? roll(row.relief, rng).total : 0;
+  const stress = Math.max(minStress, Math.min(20, c.stress + (row.gain ?? 0) - relief));
+  const condition = row.condition && `${row.name}: ${row.text.replace('Gain a new Condition: ', '')}`;
+  const set: Outcome['set'] = {
+    ...(minStress !== c.minStress && { minStress }),
+    ...((stress !== c.stress || minStress !== c.minStress) && { stress }),
+    ...(condition && { conditions: [c.conditions.trim(), condition].filter(Boolean).join('\n').slice(0, MAX_PROSE) }),
+  };
+  return {
+    text: `${two(r)} ${row.name.toUpperCase()}. ${row.text.toUpperCase()}${relief ? ` STRESS -${relief}.` : ''}`,
+    set: Object.keys(set).length ? set : undefined,
+  };
+};
+
 /** p. 21: a Panic Check on 1d20 against current Stress. */
 export const panicCheck = (c: Character, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
   const { kept: r, dropped } = withEdge(
@@ -104,9 +123,9 @@ export const panicCheck = (c: Character, rng: Rng = Math.random, edge: Edge = 0)
     (t) => t,
   );
   const head = `PANIC CHECK${MARK[edge]} ${r} VS STRESS ${c.stress}${dropped ? `, ${dropped} DROPPED` : ''}. `;
-  return panics(c.stress, r)
-    ? { line: `${head}PANIC. SEE PANIC TABLE ${r}.`, label: 'PANIC CHECK', total: r, jolt: true }
-    : { line: `${head}YOU HOLD IT TOGETHER.`, label: 'PANIC CHECK', total: r };
+  if (!panics(c.stress, r)) return { line: `${head}YOU HOLD IT TOGETHER.`, label: 'PANIC CHECK', total: r };
+  const { text, set } = panicRow(c, r, rng);
+  return { line: `${head}PANIC. ${text}`, label: 'PANIC CHECK', total: r, jolt: true, ...(set && { set }) };
 };
 
 /** p. 20: Stress stays between Minimum Stress and 20. */

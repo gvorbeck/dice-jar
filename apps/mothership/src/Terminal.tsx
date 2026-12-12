@@ -17,7 +17,10 @@ const COMMANDS: readonly [string, string][] = [
     'Roll under a stat or save. ROLL FEAR, ROLL COMBAT. A failure adds 1 Stress. End with + for Advantage or - for Disadvantage: ROLL FEAR +.',
   ],
   ['ROLL <DICE>', 'Roll any dice. ROLL 1D20, ROLL 2D6+3, ROLL D%. The result goes in the log.'],
-  ['PANIC', 'Make a Panic Check against current Stress. PANIC + or PANIC - for Advantage or Disadvantage.'],
+  [
+    'PANIC',
+    'Make a Panic Check against current Stress. A panic rolls the Panic table and applies its Stress, Minimum Stress and Condition. PANIC + or PANIC - for Advantage or Disadvantage.',
+  ],
   ['REST', 'Rest somewhere safe: a Rest Save on your worst Save. A success lowers Stress by the ones digit. REST + for Advantage.'],
   ['STRESS +1 / -2 / 9', 'Raise, lower or set Stress.'],
   ['MIN +1 / -1 / 3', 'Raise, lower or set Minimum Stress. Panic results and Wounds change it. Stress never drops under it.'],

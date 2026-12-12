@@ -25,6 +25,14 @@ const faces = (sides: number, ...f: number[]) => {
   let i = 0;
   return () => (f[i++]! - 1 + 0.5) / sides;
 };
+/** An rng that gives these [sides, face] rolls in turn, for dice of different sizes. */
+const dice = (...rolls: [number, number][]) => {
+  let i = 0;
+  return () => {
+    const [sides, face] = rolls[i++]!;
+    return (face - 1 + 0.5) / sides;
+  };
+};
 const c: Character = {
   ...newCharacter(),
   className: 'marine',
@@ -99,11 +107,40 @@ describe('rest saves (p. 20.2)', () => {
 });
 
 describe('panic checks (p. 21)', () => {
-  it('panics at or under current Stress and shakes the monitor', () => {
+  it('panics at or under current Stress, shakes the monitor and applies the Panic table row', () => {
     expect(panicCheck(c, faces(20, 3))).toEqual({
-      line: 'PANIC CHECK 3 VS STRESS 7. PANIC. SEE PANIC TABLE 3.',
+      line: 'PANIC CHECK 3 VS STRESS 7. PANIC. 03 JUMPY. GAIN 1 STRESS. ALL CLOSE CREWMEMBERS GAIN 2 STRESS.',
       label: 'PANIC CHECK',
       total: 3,
+      jolt: true,
+      set: { stress: 8 },
+    });
+  });
+  it('rolls the Stress a row reduces', () => {
+    expect(panicCheck(c, dice([20, 1], [5, 3]))).toMatchObject({
+      line: 'PANIC CHECK 1 VS STRESS 7. PANIC. 01 ADRENALINE RUSH. [+] ON ALL ROLLS FOR THE NEXT 2D10 MINUTES. REDUCE STRESS BY 1D5. STRESS -3.',
+      set: { stress: 4 },
+    });
+    expect(panicCheck({ ...c, stress: 15, minStress: 8 }, dice([20, 15], [10, 9])).set).toEqual({ stress: 8 }); // CATATONIC stops at Minimum Stress
+  });
+  it('raises Minimum Stress, and Stress with it', () => {
+    expect(panicCheck(c, faces(20, 4)).set).toEqual({ minStress: 3, stress: 7 });
+    expect(panicCheck({ ...c, stress: 14 }, faces(20, 14)).set).toEqual({ minStress: 4, stress: 14 });
+    expect(panicCheck({ ...c, stress: 2 }, faces(20, 2)).set).toEqual({ stress: 3 });
+  });
+  it('adds a Condition to the sheet', () => {
+    expect(panicCheck(c, faces(20, 5)).set).toEqual({
+      conditions: 'Coward: You must make a Fear Save to engage in violence, otherwise you flee.',
+    });
+    expect(panicCheck({ ...c, conditions: 'Blind.' }, faces(20, 7)).set).toEqual({
+      conditions: 'Blind.\nNightmares: Sleep is difficult, gain [-] on Rest Saves.',
+    });
+  });
+  it('logs a row with nothing to change on the sheet', () => {
+    expect(panicCheck({ ...c, stress: 20 }, faces(20, 20))).toEqual({
+      line: 'PANIC CHECK 20 VS STRESS 20. PANIC. 20 RETIRE. ROLL UP A NEW CHARACTER TO PLAY.',
+      label: 'PANIC CHECK',
+      total: 20,
       jolt: true,
     });
   });
