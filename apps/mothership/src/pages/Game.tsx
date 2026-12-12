@@ -137,7 +137,7 @@ export default function Game() {
                           })
                         }
                         disabled={busy}
-                        aria-label={`Delete ${c.name || 'unnamed character'}`}
+                        aria-label={`Delete ${c.name.trim() || 'unnamed character'}`}
                       >
                         DELETE
                       </button>
@@ -151,7 +151,8 @@ export default function Game() {
         {doomed && (
           <Suspense>
             <ConfirmDialog title="Delete this character?" confirm="Delete" onClose={() => setDoomed(null)} onConfirm={() => remove(doomed)}>
-              Delete {doomed.name || 'this character'} for everyone in this crew? This cannot be undone. Their past rolls stay in the log.
+              Delete {doomed.name.trim() || 'this character'} for everyone in this crew? This cannot be undone. Their past rolls stay in the
+              log.
             </ConfirmDialog>
           </Suspense>
         )}
