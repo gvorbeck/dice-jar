@@ -73,9 +73,9 @@ describe('parseCommand', () => {
     expect(parseCommand('PANIC -', c)).toEqual({ do: 'panic', edge: -1 });
     expect(parseCommand('panic [+]', c)).toEqual({ do: 'panic', edge: 1 });
     expect(parseCommand('DAMAGE RIFLE +', c)).toMatchObject({ do: 'damage', edge: 1 });
-    const forDice = { error: 'ADVANTAGE IS FOR CHECKS, PANIC, REST AND DAMAGE. FOR DICE, TRY ROLL 2D20KH1.' };
-    expect(parseCommand('ROLL 1D20 +', c)).toEqual(forDice);
-    expect(parseCommand('roll 2d6 [-]', c)).toEqual(forDice);
+    const forDice = (keep: string) => ({ error: `ADVANTAGE IS FOR CHECKS, PANIC, REST AND DAMAGE. FOR DICE, TRY ROLL 2D20${keep}1.` });
+    expect(parseCommand('ROLL 1D20 +', c)).toEqual(forDice('KH'));
+    expect(parseCommand('roll 2d6 [-]', c)).toEqual(forDice('KL'));
   });
   it('reads REST, with Advantage or Disadvantage', () => {
     expect(parseCommand('REST', c)).toEqual({ do: 'rest', edge: 0 });
