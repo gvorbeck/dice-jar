@@ -64,19 +64,19 @@ describe('checks (pp. 18-19)', () => {
     expect(check(c, 'combat', faces(100, 56)).line).toBe('COMBAT 55 VS 40. CRITICAL FAILURE. STRESS +1. MAKE A PANIC CHECK.');
   });
   it('Advantage keeps the better of two rolls, Disadvantage the worse (p. 19.1)', () => {
-    expect(check(c, 'combat', faces(100, 72, 6), 1)).toEqual({
+    expect(check(c, 'combat', faces(100, 72, 6), 'adv')).toEqual({
       line: 'COMBAT [+] 05 VS 40, 71 DROPPED. SUCCESS.',
       label: 'COMBAT',
       total: 5,
     });
-    expect(check(c, 'combat', faces(100, 6, 23), 1).line).toBe('COMBAT [+] 22 VS 40, 05 DROPPED. CRITICAL SUCCESS.');
-    expect(check(c, 'combat', faces(100, 6, 72), -1)).toEqual({
+    expect(check(c, 'combat', faces(100, 6, 23), 'adv').line).toBe('COMBAT [+] 22 VS 40, 05 DROPPED. CRITICAL SUCCESS.');
+    expect(check(c, 'combat', faces(100, 6, 72), 'dis')).toEqual({
       line: 'COMBAT [-] 71 VS 40, 05 DROPPED. FAILURE. STRESS +1.',
       label: 'COMBAT',
       total: 71,
       set: { stress: 8 },
     });
-    expect(check(c, 'combat', faces(100, 72, 56), -1).line).toBe(
+    expect(check(c, 'combat', faces(100, 72, 56), 'dis').line).toBe(
       'COMBAT [-] 55 VS 40, 71 DROPPED. CRITICAL FAILURE. STRESS +1. MAKE A PANIC CHECK.',
     );
   });
@@ -109,14 +109,14 @@ describe('rest saves (p. 20.2)', () => {
     expect(rest(c, faces(100, 56)).line).toBe('REST SAVE (SANITY) 55 VS 20. CRITICAL FAILURE. STRESS +1. MAKE A PANIC CHECK.');
   });
   it('takes Advantage, and of two successes keeps the one that relieves more Stress', () => {
-    expect(rest(c, faces(100, 72, 15), 1).total).toBe(14);
-    expect(rest(c, faces(100, 11, 10), 1)).toMatchObject({ total: 9, set: { stress: 2 } });
-    expect(rest({ ...c, stress: 15 }, faces(100, 12, 20), 1).total).toBe(19); // the larger relief beats a Critical Success
-    expect(rest({ ...c, stress: 15 }, faces(100, 2, 12), 1).total).toBe(11); // 01 and 11 relieve 1 each; the Critical wins the tie
-    expect(rest({ ...c, saves: { ...c.saves, sanity: 14 } }, faces(100, 23, 57), 1).line).toBe(
+    expect(rest(c, faces(100, 72, 15), 'adv').total).toBe(14);
+    expect(rest(c, faces(100, 11, 10), 'adv')).toMatchObject({ total: 9, set: { stress: 2 } });
+    expect(rest({ ...c, stress: 15 }, faces(100, 12, 20), 'adv').total).toBe(19); // the larger relief beats a Critical Success
+    expect(rest({ ...c, stress: 15 }, faces(100, 2, 12), 'adv').total).toBe(11); // 01 and 11 relieve 1 each; the Critical wins the tie
+    expect(rest({ ...c, saves: { ...c.saves, sanity: 14 } }, faces(100, 23, 57), 'adv').line).toBe(
       'REST SAVE (SANITY) [+] 56 VS 14, 22 DROPPED. FAILURE. STRESS +1.',
     ); // Knox rolls 22 and 56: "with Advantage it's just a normal fail" (p. 20)
-    expect(rest({ ...c, stress: 3 }, faces(100, 20, 12), 1).total).toBe(11); // both bring Stress to Minimum Stress, so the Critical wins
+    expect(rest({ ...c, stress: 3 }, faces(100, 20, 12), 'adv').total).toBe(11); // both bring Stress to Minimum Stress, so the Critical wins
   });
   it('logs the Stress change the sheet makes', () => {
     expect(rest({ ...c, stress: 3 }, faces(100, 10)).line).toBe('REST SAVE (SANITY) 09 VS 20. SUCCESS. STRESS -1.');
@@ -214,11 +214,11 @@ describe('panic checks (p. 21)', () => {
     });
   });
   it('Advantage keeps the higher d20, Disadvantage the lower (p. 19.1)', () => {
-    expect(panicCheck(c, faces(20, 3, 18), 1).line).toBe('PANIC CHECK [+] 18 VS STRESS 7, 3 DROPPED. YOU HOLD IT TOGETHER.');
-    expect(panicCheck(c, faces(20, 18, 3), -1)).toMatchObject({ total: 3, jolt: true });
+    expect(panicCheck(c, faces(20, 3, 18), 'adv').line).toBe('PANIC CHECK [+] 18 VS STRESS 7, 3 DROPPED. YOU HOLD IT TOGETHER.');
+    expect(panicCheck(c, faces(20, 18, 3), 'dis')).toMatchObject({ total: 3, jolt: true });
     // When both rolls panic, the lower row is the milder one.
-    expect(panicCheck({ ...c, stress: 18 }, faces(20, 13, 3), 1).total).toBe(3);
-    expect(panicCheck({ ...c, stress: 18 }, faces(20, 3, 13), -1).total).toBe(13);
+    expect(panicCheck({ ...c, stress: 18 }, faces(20, 13, 3), 'adv').total).toBe(3);
+    expect(panicCheck({ ...c, stress: 18 }, faces(20, 3, 13), 'dis').total).toBe(13);
   });
   it('holds over current Stress', () => {
     expect(panicCheck(c, faces(20, 18)).line).toBe('PANIC CHECK 18 VS STRESS 7. YOU HOLD IT TOGETHER.');
@@ -286,17 +286,17 @@ describe('damage (p. 2)', () => {
   });
   it('Advantage keeps the higher total, Disadvantage the lower (p. 19.1)', () => {
     const rifle = { name: 'Pulse Rifle', dmg: '3d10', item: '' };
-    expect(damage(rifle, faces(10, 1, 1, 1, 4, 9, 2), 1)).toEqual({
+    expect(damage(rifle, faces(10, 1, 1, 1, 4, 9, 2), 'adv')).toEqual({
       line: 'PULSE RIFLE DAMAGE [+] 3D10: 4+9+2 = 15, 3 DROPPED.',
       label: 'PULSE RIFLE DAMAGE',
       total: 15,
     });
-    expect(damage(rifle, faces(10, 1, 1, 1, 4, 9, 2), -1).total).toBe(3);
+    expect(damage(rifle, faces(10, 1, 1, 1, 4, 9, 2), 'dis').total).toBe(3);
   });
   it("adds a weapon's own Advantage, which a typed Disadvantage cancels (pp. 7, 19.1)", () => {
-    const knife = { name: 'Combat Knife', dmg: '1d5', edge: 1 as const, item: '' };
+    const knife = { name: 'Combat Knife', dmg: '1d5', mode: 'adv' as const, item: '' };
     expect(damage(knife, faces(5, 2, 4)).line).toBe('COMBAT KNIFE DAMAGE [+] 1D5: 4 = 4, 2 DROPPED.');
-    expect(damage(knife, faces(5, 2), -1).line).toBe('COMBAT KNIFE DAMAGE [+] [-] 1D5: 2 = 2.');
+    expect(damage(knife, faces(5, 2), 'dis').line).toBe('COMBAT KNIFE DAMAGE [+] [-] 1D5: 2 = 2.');
   });
 });
 
@@ -325,9 +325,9 @@ describe('stimpaks (pp. 11, 33.3)', () => {
 
 describe('runCommand', () => {
   it('runs a command with the same functions the buttons use', () => {
-    expect(runCommand({ do: 'roll', key: 'fear', edge: 0 }, c, faces(100, 72))).toEqual(check(c, 'fear', faces(100, 72)));
-    expect(runCommand({ do: 'rest', edge: 1 }, c, faces(100, 72, 15))).toEqual(rest(c, faces(100, 72, 15), 1));
-    expect(runCommand({ do: 'panic', edge: 0 }, c, faces(20, 3))).toEqual(panicCheck(c, faces(20, 3)));
+    expect(runCommand({ do: 'roll', key: 'fear', mode: 'normal' }, c, faces(100, 72))).toEqual(check(c, 'fear', faces(100, 72)));
+    expect(runCommand({ do: 'rest', mode: 'adv' }, c, faces(100, 72, 15))).toEqual(rest(c, faces(100, 72, 15), 'adv'));
+    expect(runCommand({ do: 'panic', mode: 'normal' }, c, faces(20, 3))).toEqual(panicCheck(c, faces(20, 3)));
     expect(runCommand({ do: 'stress', n: 2, relative: true }, c, Math.random)).toEqual(setStress(c, 9));
     expect(runCommand({ do: 'stress', n: 9, relative: false }, c, Math.random)).toEqual(setStress(c, 9));
     expect(runCommand({ do: 'hp', n: -3, relative: true }, c, Math.random)).toEqual(setHealth(c, 11));
@@ -340,7 +340,7 @@ describe('runCommand', () => {
     expect(runCommand({ do: 'heal', what: 'rib' }, c, Math.random)).toEqual(healInjury(c, 'rib'));
     expect(runCommand({ do: 'wound', n: 1 }, c, Math.random)).toEqual(setWounds(c, 1));
     const rifle = { name: 'Pulse Rifle', dmg: '3d10', item: '' };
-    expect(runCommand({ do: 'damage', weapon: rifle, edge: 0 }, c, faces(10, 1, 1, 1))).toEqual(damage(rifle, faces(10, 1, 1, 1)));
+    expect(runCommand({ do: 'damage', weapon: rifle, mode: 'normal' }, c, faces(10, 1, 1, 1))).toEqual(damage(rifle, faces(10, 1, 1, 1)));
   });
 });
 

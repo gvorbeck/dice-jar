@@ -1,4 +1,4 @@
-import { roll, rollNotation } from '@dice-jar/dice';
+import { netMode, roll, rollNotation, type RollMode } from '@dice-jar/dice';
 import { MAX_GEAR, MAX_INJURIES, MAX_PROSE, MAX_TOTAL, type Character } from '@/model/character';
 import {
   check as checkResult,
@@ -16,7 +16,7 @@ import {
 import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
 import { INJURY_NAMES, type InjuryType } from '@/rules/data/injuries';
 import { PANIC } from '@/rules/data/panic';
-import type { Command, Edge, Weapon } from './command';
+import type { Command, Weapon } from './command';
 
 // What a button press or a command does to the sheet: the log line, the roll to keep in the crew log, and the fields to change.
 // The buttons and the command line both call these, so a roll gives one result whichever way it is made.
@@ -37,13 +37,13 @@ export interface Outcome {
 
 const isStat = (k: Stat | Save): k is Stat => (STATS as readonly string[]).includes(k);
 const two = (n: number) => String(n).padStart(2, '0');
-const MARK = { 1: ' [+]', [-1]: ' [-]', 0: '' } as const;
+const MARK = { adv: ' [+]', dis: ' [-]', normal: '' } as const;
 /** p. 19.1: with Advantage, roll twice and keep the better result; with Disadvantage, the worse. `rank` is higher for a better result. */
-const withEdge = <T>(edge: Edge, once: () => T, rank: (t: T) => number) => {
+const withMode = <T>(mode: RollMode, once: () => T, rank: (t: T) => number) => {
   const a = once();
-  if (!edge) return { kept: a, dropped: undefined };
+  if (mode === 'normal') return { kept: a, dropped: undefined };
   const b = once();
-  return rank(a) >= rank(b) === edge > 0 ? { kept: a, dropped: b } : { kept: b, dropped: a };
+  return rank(a) >= rank(b) === (mode === 'adv') ? { kept: a, dropped: b } : { kept: b, dropped: a };
 };
 // The Warden rolls the Death Save in secret, so the log only calls for it (PSG p. 29.2).
 const deathOr = (dying: boolean, otherwise: string) => (dying ? ' WARDEN MAKES A DEATH SAVE.' : otherwise);
@@ -53,16 +53,16 @@ type Roll = { r: number; success: boolean; critical: boolean };
 const checkRank = (t: Roll) => (t.success ? 2 : 0) + (t.critical ? (t.success ? 1 : -1) : 0);
 
 /** pp. 18-19: 1d100 under a target, and the start of its log line. */
-const rollUnder = (label: string, target: number, rng: Rng, edge: Edge, rank: (t: Roll) => number) => {
+const rollUnder = (label: string, target: number, rng: Rng, mode: RollMode, rank: (t: Roll) => number) => {
   const rollOnce = () => {
     const r = rollD100Row(rng);
     return { r, ...checkResult(target, r) };
   };
-  const { kept, dropped } = withEdge(edge, rollOnce, rank);
+  const { kept, dropped } = withMode(mode, rollOnce, rank);
   const { r, critical } = kept;
   return {
     ...kept,
-    head: `${label}${MARK[edge]} ${two(r)} VS ${target}${dropped ? `, ${two(dropped.r)} DROPPED` : ''}. ${critical ? 'CRITICAL ' : ''}`,
+    head: `${label}${MARK[mode]} ${two(r)} VS ${target}${dropped ? `, ${two(dropped.r)} DROPPED` : ''}. ${critical ? 'CRITICAL ' : ''}`,
   };
 };
 
@@ -81,21 +81,21 @@ const failed = (c: Character, head: string, critical: boolean, label: string, r:
 
 /** pp. 18-19: a Stat Check or Save on 1d100. */
 // shortcut: no Skill bonus is added (p. 19.1), so the player adds a relevant Skill to the target by hand, upgrade when ROLL can name a Skill.
-export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
+export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, mode: RollMode = 'normal'): Outcome => {
   const label = isStat(key) ? key.toUpperCase() : `${key.toUpperCase()} SAVE`;
-  const { r, success, critical, head } = rollUnder(label, isStat(key) ? stat(c, key) : save(c, key), rng, edge, checkRank);
+  const { r, success, critical, head } = rollUnder(label, isStat(key) ? stat(c, key) : save(c, key), rng, mode, checkRank);
   if (success) return { line: `${head}SUCCESS.`, label, total: r };
   return failed(c, head, critical, label, r);
 };
 
 /** p. 20.2: a Rest Save on the worst Save. A success lowers Stress by the ones digit rolled; a failure adds 1. */
-export const rest = (c: Character, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
+export const rest = (c: Character, rng: Rng = Math.random, mode: RollMode = 'normal'): Outcome => {
   const worst = SAVES.reduce((a, b) => (save(c, b) < save(c, a) ? b : a));
   const label = 'REST SAVE';
   // The book says only to keep the better result (p. 19.1); this reading ranks a success by the Stress it removes, then a Critical, and a failure as a check.
   const relief = (t: Roll) => Math.max(0, Math.min(t.r % 10, c.stress - c.minStress));
   const rank = (t: Roll) => (t.success ? 100 + 10 * relief(t) + (t.critical ? 1 : 0) : checkRank(t));
-  const { r, success, critical, head } = rollUnder(`${label} (${worst.toUpperCase()})`, save(c, worst), rng, edge, rank);
+  const { r, success, critical, head } = rollUnder(`${label} (${worst.toUpperCase()})`, save(c, worst), rng, mode, rank);
   if (!success) return failed(c, head, critical, label, r);
   const { stress, note } = stressTo(c, c.stress - (r % 10));
   return { line: `${head}SUCCESS. ${note}`, label, total: r, set: { stress } };
@@ -150,11 +150,11 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
 };
 
 /** p. 21: a Panic Check on 1d20 against current Stress. */
-export const panicCheck = (c: Character, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
+export const panicCheck = (c: Character, rng: Rng = Math.random, mode: RollMode = 'normal'): Outcome => {
   // The book does not rank two panics (p. 19.1); this reading keeps the lower row, since Heart attack and Retire end the table.
   const rank = (t: number) => (panics(c.stress, t) ? -t : t);
-  const { kept: r, dropped } = withEdge(edge, () => roll('1d20', rng).total, rank);
-  const head = `PANIC CHECK${MARK[edge]} ${r} VS STRESS ${c.stress}${dropped ? `, ${dropped} DROPPED` : ''}. `;
+  const { kept: r, dropped } = withMode(mode, () => roll('1d20', rng).total, rank);
+  const head = `PANIC CHECK${MARK[mode]} ${r} VS STRESS ${c.stress}${dropped ? `, ${dropped} DROPPED` : ''}. `;
   if (!panics(c.stress, r)) return { line: `${head}YOU HOLD IT TOGETHER.`, label: 'PANIC CHECK', total: r };
   const { text, set } = panicRow(c, r, rng);
   return { line: `${head}PANIC. ${text}`, label: 'PANIC CHECK', total: r, jolt: true, ...(set && { set }) };
@@ -250,18 +250,18 @@ export const setWounds = (c: Character, to: number): Outcome => {
 
 /** p. 2: the weapon's damage dice. */
 // shortcut: it rolls and logs, and does not take armor or Health into account, upgrade when the sheet applies damage.
-export const damage = (w: Weapon, rng: Rng = Math.random, typed: Edge = 0): Outcome => {
+export const damage = (w: Weapon, rng: Rng = Math.random, typed: RollMode = 'normal'): Outcome => {
   // A weapon's own [+] and a typed [-] cancel out (p. 19.1).
-  const edge = Math.sign((w.edge ?? 0) + typed) as Edge;
-  const { kept: r, dropped } = withEdge(
-    edge,
+  const mode = netMode(w.mode ?? 'normal', typed);
+  const { kept: r, dropped } = withMode(
+    mode,
     () => roll(w.dmg, rng),
     (t) => t.total,
   );
   const dice = r.breakdown.replace(/[[\]]/g, '').replace(/, | \+ /g, '+');
   const label = `${w.name.toUpperCase()} DAMAGE`;
   // Both marks show when they cancel, so the log says why one die was rolled.
-  const mark = w.edge && typed && !edge ? ' [+] [-]' : MARK[edge];
+  const mark = w.mode && typed !== 'normal' && mode === 'normal' ? ' [+] [-]' : MARK[mode];
   return {
     line: `${label}${mark} ${w.dmg.toUpperCase()}: ${dice} = ${r.total}${dropped ? `, ${dropped.total} DROPPED` : ''}.`,
     label,
@@ -323,13 +323,13 @@ export const takeStimpak = (c: Character, rng: Rng = Math.random): Outcome => {
 export const runCommand = (cmd: Extract<Command, { do: string }>, c: Character, rng: Rng = Math.random): Outcome | null => {
   switch (cmd.do) {
     case 'roll':
-      return check(c, cmd.key, rng, cmd.edge);
+      return check(c, cmd.key, rng, cmd.mode);
     case 'dice':
       return rollDice(cmd.expr, rng);
     case 'panic':
-      return panicCheck(c, rng, cmd.edge);
+      return panicCheck(c, rng, cmd.mode);
     case 'rest':
-      return rest(c, rng, cmd.edge);
+      return rest(c, rng, cmd.mode);
     case 'stress':
       return setStress(c, cmd.relative ? c.stress + cmd.n : cmd.n);
     case 'min':
@@ -347,7 +347,7 @@ export const runCommand = (cmd: Extract<Command, { do: string }>, c: Character, 
     case 'drop':
       return dropItem(c, cmd.what);
     case 'damage':
-      return damage(cmd.weapon, rng, cmd.edge);
+      return damage(cmd.weapon, rng, cmd.mode);
     default:
       return null;
   }

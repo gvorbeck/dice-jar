@@ -1,3 +1,4 @@
+import type { RollMode } from '@dice-jar/dice';
 import type { Character } from '@/model/character';
 import { weaponsIn } from '@/rules';
 import { type InjuryType } from '@/rules/data/injuries';
@@ -7,14 +8,13 @@ import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
 
 export type Weapon = ReturnType<typeof weaponsIn>[number];
 /** p. 19.1: Advantage [+] is 1, Disadvantage [-] is -1. */
-export type Edge = 1 | -1 | 0;
 export type Command =
-  | { do: 'roll'; key: Stat | Save; edge: Edge }
+  | { do: 'roll'; key: Stat | Save; mode: RollMode }
   | { do: 'dice'; expr: string }
-  | { do: 'panic' | 'rest'; edge: Edge }
+  | { do: 'panic' | 'rest'; mode: RollMode }
   | { do: 'stress' | 'hp' | 'min'; n: number; relative: boolean }
   | { do: 'wound'; n: 1 | -1 }
-  | { do: 'damage'; weapon: Weapon; edge: Edge }
+  | { do: 'damage'; weapon: Weapon; mode: RollMode }
   | { do: 'add' | 'drop' | 'heal'; what: string }
   | { do: 'injury'; type: InjuryType }
   | { do: 'clear' }
@@ -45,9 +45,10 @@ const number = (word: string | undefined) => {
 };
 
 // A last word of + or [+] gives Advantage, - or [-] Disadvantage.
-const edgeOf = (word: string | undefined): Edge => (word === '+' || word === '[+]' ? 1 : word === '-' || word === '[-]' ? -1 : 0);
+const modeOf = (word: string | undefined): RollMode =>
+  word === '+' || word === '[+]' ? 'adv' : word === '-' || word === '[-]' ? 'dis' : 'normal';
 // A last word of signs, brackets and digits that is not an edge, like +1 or ++, is a mistyped one: rolling without it would log a roll nobody can edit.
-const edgeTypo = (word: string) => /^[[\]+\-\d]+$/.test(word) && !edgeOf(word);
+const edgeTypo = (word: string) => /^[[\]+\-\d]+$/.test(word) && modeOf(word) === 'normal';
 const EDGE_TYPO = { error: 'END WITH + OR - FOR ADVANTAGE OR DISADVANTAGE.' };
 
 /** null for an empty line. */
@@ -69,14 +70,14 @@ export const parseCommand = (text: string, c: Character): Command | null => {
         if (after.length === 1 && /^[+-]?\d+$/.test(last!))
           return { error: 'ROLL TAKES NO BONUS OR PENALTY. ROLL 1D100-1 AND COMPARE IT WITH THE TARGET PLUS THE BONUS.' };
         if (after.length === 1 && edgeTypo(last!)) return EDGE_TYPO;
-        if (after.length > 1 || (last && !edgeOf(last))) return { error: 'ROLL TAKES A STAT OR SAVE, THEN + OR -.' };
-        return { do: 'roll', key, edge: edgeOf(last) };
+        if (after.length > 1 || (last && modeOf(last) === 'normal')) return { error: 'ROLL TAKES A STAT OR SAVE, THEN + OR -.' };
+        return { do: 'roll', key, mode: modeOf(last) };
       }
-      const edge = edgeOf(rest.at(-1));
+      const mode = modeOf(rest.at(-1));
       // Keep the highest die for Advantage, the lowest for Disadvantage.
-      if (edge && DICE.test(rest.slice(0, -1).join(' ')))
+      if (mode !== 'normal' && DICE.test(rest.slice(0, -1).join(' ')))
         return {
-          error: `ADVANTAGE IS FOR CHECKS, PANIC, REST AND DAMAGE. FOR DICE, KEEP THE ${edge > 0 ? 'HIGHEST DIE: ROLL 2D20KH1' : 'LOWEST DIE: ROLL 2D20KL1'} FOR A D20.`,
+          error: `ADVANTAGE IS FOR CHECKS, PANIC, REST AND DAMAGE. FOR DICE, KEEP THE ${mode === 'adv' ? 'HIGHEST DIE: ROLL 2D20KH1' : 'LOWEST DIE: ROLL 2D20KL1'} FOR A D20.`,
         };
       const expr = rest.join(' ');
       if (!DICE.test(expr)) return { error: 'ROLL WHAT? TRY ROLL STRENGTH OR ROLL 1D20.' };
@@ -84,10 +85,10 @@ export const parseCommand = (text: string, c: Character): Command | null => {
     }
     case 'panic':
     case 'rest': {
-      const edge = edgeOf(arg);
+      const mode = modeOf(arg);
       // A typo like PANIC +1 would otherwise roll with no edge, into a log nobody can edit.
-      if (rest.length > 1 || (arg && !edge)) return { error: `${name.toUpperCase()} TAKES ONLY + OR -.` };
-      return { do: name, edge };
+      if (rest.length > 1 || (arg && mode === 'normal')) return { error: `${name.toUpperCase()} TAKES ONLY + OR -.` };
+      return { do: name, mode };
     }
     case 'clear':
     case 'help':
@@ -122,9 +123,9 @@ export const parseCommand = (text: string, c: Character): Command | null => {
       const kit = weaponsIn(c.gear);
       if (!kit.length) return { error: 'NO WEAPON IN YOUR KIT.' };
       if (rest.length > 1 && edgeTypo(rest.at(-1)!)) return EDGE_TYPO;
-      const edge = rest.length > 1 ? edgeOf(rest.at(-1)) : 0;
+      const mode = rest.length > 1 ? modeOf(rest.at(-1)) : 'normal';
       // Every word but the edge names the weapon, so nothing typed is dropped from a roll.
-      const words = (edge ? rest.slice(0, -1) : rest).map((w) => w.toLowerCase());
+      const words = (mode !== 'normal' ? rest.slice(0, -1) : rest).map((w) => w.toLowerCase());
       const weapon =
         words.length > 0 &&
         kit.find((w) => {
@@ -132,7 +133,7 @@ export const parseCommand = (text: string, c: Character): Command | null => {
           return words.every((x) => parts.some((part) => part.startsWith(x)));
         });
       if (!weapon) return { error: `DAMAGE WHICH? TRY DAMAGE ${kit[0]!.name.split(' ').at(-1)!.toUpperCase()}.` };
-      return { do: 'damage', weapon, edge };
+      return { do: 'damage', weapon, mode };
     }
     default:
       return { error: `UNKNOWN COMMAND: ${word.toUpperCase()}. TYPE HELP.` };

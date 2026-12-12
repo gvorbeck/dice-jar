@@ -9,14 +9,14 @@ const c: Character = { ...marine, gear: [...loadoutItems(marine)] };
 
 describe('parseCommand', () => {
   it('reads a check on a Stat or Save, whole or shortened, in any case', () => {
-    expect(parseCommand('ROLL FEAR', c)).toEqual({ do: 'roll', key: 'fear', edge: 0 });
-    expect(parseCommand('roll str', c)).toEqual({ do: 'roll', key: 'strength', edge: 0 });
-    expect(parseCommand('  r   co ', c)).toEqual({ do: 'roll', key: 'combat', edge: 0 });
-    expect(parseCommand('ROLL SA', c)).toEqual({ do: 'roll', key: 'sanity', edge: 0 });
+    expect(parseCommand('ROLL FEAR', c)).toEqual({ do: 'roll', key: 'fear', mode: 'normal' });
+    expect(parseCommand('roll str', c)).toEqual({ do: 'roll', key: 'strength', mode: 'normal' });
+    expect(parseCommand('  r   co ', c)).toEqual({ do: 'roll', key: 'combat', mode: 'normal' });
+    expect(parseCommand('ROLL SA', c)).toEqual({ do: 'roll', key: 'sanity', mode: 'normal' });
   });
   it('reads PANIC, CLEAR and HELP, shortened too', () => {
-    expect(parseCommand('PANIC', c)).toEqual({ do: 'panic', edge: 0 });
-    expect(parseCommand('pan', c)).toEqual({ do: 'panic', edge: 0 });
+    expect(parseCommand('PANIC', c)).toEqual({ do: 'panic', mode: 'normal' });
+    expect(parseCommand('pan', c)).toEqual({ do: 'panic', mode: 'normal' });
     expect(parseCommand('CLEAR', c)).toEqual({ do: 'clear' });
     expect(parseCommand('he', c)).toEqual({ do: 'help' });
   });
@@ -63,16 +63,16 @@ describe('parseCommand', () => {
     expect(parseCommand('w -1', c)).toEqual({ do: 'wound', n: -1 });
   });
   it('reads DAMAGE or DMG with a word of a weapon in the kit', () => {
-    const rifle = { do: 'damage', weapon: { name: 'Pulse Rifle', dmg: '3d10', item: 'Pulse Rifle (3 mags)' }, edge: 0 };
+    const rifle = { do: 'damage', weapon: { name: 'Pulse Rifle', dmg: '3d10', item: 'Pulse Rifle (3 mags)' }, mode: 'normal' };
     expect(parseCommand('DAMAGE RIFLE', c)).toEqual(rifle);
     expect(parseCommand('dmg pul', c)).toEqual(rifle);
   });
   it('reads Advantage [+] and Disadvantage [-] at the end of a check, a Panic Check or Damage (PSG p. 19.1)', () => {
-    expect(parseCommand('roll str +', c)).toEqual({ do: 'roll', key: 'strength', edge: 1 });
-    expect(parseCommand('ROLL BODY [-]', c)).toEqual({ do: 'roll', key: 'body', edge: -1 });
-    expect(parseCommand('PANIC -', c)).toEqual({ do: 'panic', edge: -1 });
-    expect(parseCommand('panic [+]', c)).toEqual({ do: 'panic', edge: 1 });
-    expect(parseCommand('DAMAGE RIFLE +', c)).toMatchObject({ do: 'damage', edge: 1 });
+    expect(parseCommand('roll str +', c)).toEqual({ do: 'roll', key: 'strength', mode: 'adv' });
+    expect(parseCommand('ROLL BODY [-]', c)).toEqual({ do: 'roll', key: 'body', mode: 'dis' });
+    expect(parseCommand('PANIC -', c)).toEqual({ do: 'panic', mode: 'dis' });
+    expect(parseCommand('panic [+]', c)).toEqual({ do: 'panic', mode: 'adv' });
+    expect(parseCommand('DAMAGE RIFLE +', c)).toMatchObject({ do: 'damage', mode: 'adv' });
     const forDice = (die: string, keep: string) => ({
       error: `ADVANTAGE IS FOR CHECKS, PANIC, REST AND DAMAGE. FOR DICE, KEEP THE ${die} DIE: ROLL 2D20${keep}1 FOR A D20.`,
     });
@@ -90,21 +90,21 @@ describe('parseCommand', () => {
     expect(parseCommand('roll str -10', c)).toEqual({
       error: 'ROLL TAKES NO BONUS OR PENALTY. ROLL 1D100-1 AND COMPARE IT WITH THE TARGET PLUS THE BONUS.',
     });
-    expect(parseCommand('ROLL FEAR SAVE -', c)).toEqual({ do: 'roll', key: 'fear', edge: -1 });
-    expect(parseCommand('roll strength check', c)).toEqual({ do: 'roll', key: 'strength', edge: 0 });
+    expect(parseCommand('ROLL FEAR SAVE -', c)).toEqual({ do: 'roll', key: 'fear', mode: 'dis' });
+    expect(parseCommand('roll strength check', c)).toEqual({ do: 'roll', key: 'strength', mode: 'normal' });
     const words = { error: 'ROLL TAKES A STAT OR SAVE, THEN + OR -.' };
     expect(parseCommand('roll strength 2d6 +', c)).toEqual(words);
     expect(parseCommand('roll strength hard', c)).toEqual(words);
     expect(parseCommand('roll strength save +', c)).toEqual(words);
     expect(parseCommand('roll fear check', c)).toEqual(words);
     expect(parseCommand('DAMAGE RIFLE ++', c)).toEqual(typo);
-    expect(parseCommand('damage pulse rifle', c)).toMatchObject({ do: 'damage', edge: 0 });
-    expect(parseCommand('damage pulse rifle +', c)).toMatchObject({ do: 'damage', edge: 1 });
+    expect(parseCommand('damage pulse rifle', c)).toMatchObject({ do: 'damage', mode: 'normal' });
+    expect(parseCommand('damage pulse rifle +', c)).toMatchObject({ do: 'damage', mode: 'adv' });
     expect(parseCommand('damage rifle extra +', c)).toEqual({ error: 'DAMAGE WHICH? TRY DAMAGE RIFLE.' });
   });
   it('reads REST, with Advantage or Disadvantage', () => {
-    expect(parseCommand('REST', c)).toEqual({ do: 'rest', edge: 0 });
-    expect(parseCommand('re +', c)).toEqual({ do: 'rest', edge: 1 });
+    expect(parseCommand('REST', c)).toEqual({ do: 'rest', mode: 'normal' });
+    expect(parseCommand('re +', c)).toEqual({ do: 'rest', mode: 'adv' });
     expect(parseCommand('rest safe -', c)).toEqual({ error: 'REST TAKES ONLY + OR -.' });
     expect(parseCommand('panic +1', c)).toEqual({ error: 'PANIC TAKES ONLY + OR -.' });
   });

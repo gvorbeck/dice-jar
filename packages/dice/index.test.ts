@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { roll, rollNotation, shuffle, withDie, withModifier } from './index';
+import { netMode, roll, rollNotation, shuffle, withDie, withModifier } from './index';
 
 describe('roll', () => {
   it('returns the outcome of valid notation', () => {
@@ -145,5 +145,19 @@ describe('shuffle', () => {
     expect(shuffle(input, () => 0)).toEqual(['b', 'c', 'a']);
     expect(shuffle(input, () => 0.999)).toEqual(['a', 'b', 'c']);
     expect(input).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('netMode', () => {
+  it.each([
+    [[], 'normal'],
+    [['normal', 'normal'], 'normal'],
+    [['adv'], 'adv'],
+    [['dis', 'normal'], 'dis'],
+    [['adv', 'adv'], 'adv'],
+    [['adv', 'dis'], 'normal'],
+    [['adv', 'adv', 'dis'], 'normal'],
+  ] as const)('%j nets to %s', (modes, net) => {
+    expect(netMode(...modes)).toBe(net);
   });
 });

@@ -2,7 +2,8 @@ import { Button } from '@dice-jar/browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, Icon } from '@/ui';
 import type { RollBand, RollStat } from '@/model';
-import { bandFor, effectiveMode, remodeRoll, rollAction, type RollMode, type RollResult } from '@/lib/rollDice';
+import { netMode, type RollMode } from '@dice-jar/dice';
+import { bandFor, remodeRoll, rollAction, type RollResult } from '@/lib/rollDice';
 import { generateId } from '@/lib/id';
 import { BURN_BRIGHTLY_COST } from '@/lib/burnBrightly';
 import { useCharacterRollOptional } from './CharacterRollContext';
@@ -92,10 +93,10 @@ export const RollAffordance = ({
   const activeResource = isMultiStat && selectedStat ? selectedStat.resource : initialResource;
 
   const [open, setOpen] = useState(false);
-  // What the player has from moves, gear or the GM. A marked debility adds disadvantage on top; effectiveMode combines them.
+  // What the player has from moves, gear or the GM. A marked debility on the rolled stat adds disadvantage on top; netMode combines them.
   const [chosen, setChosen] = useState<RollMode>('normal');
   const activeDebility = isMultiStat && selectedStat ? selectedStat.debilityDisadvantage : initialDebilityDis;
-  const mode = effectiveMode(chosen, activeDebility);
+  const mode = netMode(chosen, activeDebility ? 'dis' : 'normal');
   const [result, setResult] = useState<RollResult | null>(null);
   const [tumbling, setTumbling] = useState(false);
   const [adjust, setAdjust] = useState(0);
@@ -159,7 +160,7 @@ export const RollAffordance = ({
   const handleStatClick = useCallback(
     (option: StatOption) => {
       setSelectedStat(option);
-      const newMode = effectiveMode('normal', option.debilityDisadvantage);
+      const newMode = netMode(option.debilityDisadvantage ? 'dis' : 'normal');
       setChosen('normal');
       setResult(null);
       spare.current = null;
@@ -173,7 +174,7 @@ export const RollAffordance = ({
     (next: RollMode) => {
       if (next === chosen) return;
       setChosen(next);
-      const nextMode = effectiveMode(next, activeDebility);
+      const nextMode = netMode(next, activeDebility ? 'dis' : 'normal');
       if (!result || nextMode === result.mode) return;
       const remoded = remodeRoll(result, nextMode, spare.current);
       spare.current = remoded.dice[2] ?? result.dice[2] ?? spare.current;
