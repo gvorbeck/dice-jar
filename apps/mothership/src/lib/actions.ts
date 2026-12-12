@@ -97,7 +97,7 @@ export const damage = (w: Weapon, rng: Rng = Math.random): Outcome => {
 };
 
 /** pp. 11, 33.3: a stimpak, and past one dose in 24 hours an overdose roll. */
-export const useStimpak = (c: Character, rng: Rng = Math.random): Outcome => {
+export const takeStimpak = (c: Character, rng: Rng = Math.random): Outcome => {
   const s = stimpak(c, rng);
   const dose =
     s.overdose === null

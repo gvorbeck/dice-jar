@@ -1,7 +1,7 @@
 // Each expectation follows the Player's Survival Guide (PSG) page its rule comes from; the log wording is the design's.
 import { describe, expect, it } from 'vitest';
 import { newCharacter, type Character } from '@/model/character';
-import { check, damage, panicCheck, runCommand, setHealth, setStress, setWounds, takeWound, useStimpak } from './actions';
+import { check, damage, panicCheck, runCommand, setHealth, setStress, setWounds, takeWound, takeStimpak } from './actions';
 
 /** An rng that gives these die faces in turn for dice of `sides`. */
 const faces = (sides: number, ...f: number[]) => {
@@ -93,19 +93,19 @@ describe('damage (p. 2)', () => {
 
 describe('stimpaks (pp. 11, 33.3)', () => {
   it('heals 1d10 up to the maximum, lowers Stress by 1 and uses one', () => {
-    expect(useStimpak(c, faces(10, 3))).toEqual({
+    expect(takeStimpak(c, faces(10, 3))).toEqual({
       line: 'STIMPAK. HEALTH +3. STRESS -1. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN.',
       label: 'STIMPAK',
       total: 3,
       set: { health: 17, stress: 6, stimpaks: 1, doses: 1 },
     });
-    expect(useStimpak(c, faces(10, 9)).set?.health).toBe(18);
+    expect(takeStimpak(c, faces(10, 9)).set?.health).toBe(18);
   });
   it('past one dose, rolls for an overdose', () => {
-    expect(useStimpak({ ...c, doses: 2 }, faces(10, 3, 2)).line).toBe(
+    expect(takeStimpak({ ...c, doses: 2 }, faces(10, 3, 2)).line).toBe(
       'STIMPAK. HEALTH +3. STRESS -1. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN. DOSE 3 IN 24 HRS. OVERDOSE ROLL 2 UNDER 3. MAKE A DEATH SAVE.',
     );
-    expect(useStimpak({ ...c, doses: 1 }, faces(10, 3, 7)).line).toBe(
+    expect(takeStimpak({ ...c, doses: 1 }, faces(10, 3, 7)).line).toBe(
       'STIMPAK. HEALTH +3. STRESS -1. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN. DOSE 2 IN 24 HRS. OVERDOSE ROLL 7. SAFE.',
     );
   });

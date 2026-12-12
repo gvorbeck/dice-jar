@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useDebouncedSave, useLoad, useWriteStatus, Loading } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { deleteCharacterIfBlank, loadCharacter, saveCharacter } from '@/lib/characters';
+import { logRoll, useRolls } from '@/lib/games';
 import { gameUrl } from '@/lib/paths';
-import { isBlank, type Character as Sheet_ } from '@/model/character';
+import { isBlank, isCreated, type Character as Sheet_ } from '@/model/character';
 import { Creator } from '@/Creator';
+import { Sheet } from '@/Sheet';
 import type { Up } from '@/ui';
 import { Notice, Page } from './Page';
 
@@ -41,7 +43,8 @@ export default function Character() {
 /** One character, loaded once. Local state is the source of truth while the page is open; changes are written back as they settle. */
 function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }) {
   const [c, setC] = useState(init);
-  const nav = useNavigate();
+  const [mode, setMode] = useState<'create' | 'sheet'>(isCreated(init) ? 'sheet' : 'create');
+  const rolls = useRolls(gameId).data;
   const { failed, track } = useWriteStatus('character'); // a roll is never retried, so its warning stays until a later roll is logged
   const [saved, setSaved] = useState<'' | 'saving' | 'saved'>(''); // '' until the first edit, and after a failed write (the warning says so)
   const up: Up = (fn) => {
@@ -76,10 +79,11 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
     };
   }, [gameId, id]);
 
+  const draft = mode === 'create' ? 'DRAFT SAVED' : 'SAVED';
   return (
     <Page
       title={c.name.trim() || 'Unnamed'}
-      status={`CREW ${gameId}${saved === 'saved' ? ' · DRAFT SAVED' : saved === 'saving' ? ' · SAVING…' : ''}`}
+      status={`CREW ${gameId}${saved === 'saved' ? ` · ${draft}` : saved === 'saving' ? ' · SAVING…' : ''}`}
     >
       <Link className="back" to={gameUrl(gameId)}>
         &lt; BACK TO CREW
@@ -87,14 +91,34 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
       <p className="warn" role="alert">
         {failed}
       </p>
-      <Creator
-        c={c}
-        up={up}
-        onDone={() => {
-          up((d) => void (d.created = true));
-          nav(gameUrl(gameId));
-        }}
-      />
+      {mode === 'create' ? (
+        <Creator
+          c={c}
+          up={up}
+          onDone={() => {
+            up((d) => void (d.created = true));
+            setMode('sheet');
+          }}
+        />
+      ) : (
+        <>
+          <div className="sheet-head">
+            <h1 className="sheet-head__name">{c.name.trim() || 'UNNAMED'}</h1>
+            <button className="btn" onClick={() => setMode('create')}>
+              EDIT RECORD
+            </button>
+          </div>
+          <Sheet
+            c={c}
+            up={up}
+            characterId={id}
+            rolls={rolls}
+            onRoll={(label, detail, total) =>
+              track('roll', logRoll(gameId, { characterId: id, characterName: c.name, label, detail, total }))
+            }
+          />
+        </>
+      )}
     </Page>
   );
 }

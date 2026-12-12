@@ -25,6 +25,36 @@ const ICONS = {
     h: 10,
     d: 'M6 0h1v1h-1zM5 1h3v1h-3zM5 2h1v1h-1zM7 2h1v1h-1zM4 3h2v1h-2zM7 3h2v1h-2zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM3 5h2v1h-2zM6 5h1v1h-1zM8 5h2v1h-2zM3 6h2v1h-2zM6 6h1v1h-1zM8 6h2v1h-2zM2 7h3v1h-3zM8 7h3v1h-3zM2 8h4v1h-4zM7 8h4v1h-4zM1 9h11v1h-11z',
   },
+  figure: {
+    w: 11,
+    h: 15,
+    d: 'M4 0h3v1h-3zM3 1h5v1h-5zM3 2h1v1h-1zM7 2h1v1h-1zM3 3h5v1h-5zM4 4h3v1h-3zM2 5h7v1h-7zM1 6h9v1h-9zM0 7h2v1h-2zM3 7h5v1h-5zM9 7h2v1h-2zM0 8h2v1h-2zM3 8h5v1h-5zM9 8h2v1h-2zM0 9h2v1h-2zM3 9h5v1h-5zM9 9h2v1h-2zM3 10h5v1h-5zM3 11h2v1h-2zM6 11h2v1h-2zM3 12h2v1h-2zM6 12h2v1h-2zM3 13h2v1h-2zM6 13h2v1h-2zM2 14h3v1h-3zM6 14h3v1h-3z',
+  },
+  skull: {
+    w: 7,
+    h: 7,
+    d: 'M1 0h5v1h-5zM0 1h7v1h-7zM0 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM0 4h3v1h-3zM4 4h3v1h-3zM1 5h5v1h-5zM1 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1z',
+  },
+  armor: {
+    w: 12,
+    h: 10,
+    d: 'M0 0h4v1h-4zM8 0h4v1h-4zM0 1h5v1h-5zM7 1h5v1h-5zM1 2h10v1h-10zM2 3h8v1h-8zM2 4h3v1h-3zM7 4h3v1h-3zM2 5h8v1h-8zM2 6h3v1h-3zM7 6h3v1h-3zM2 7h8v1h-8zM3 8h6v1h-6zM3 9h2v1h-2zM7 9h2v1h-2z',
+  },
+  rifle: {
+    w: 16,
+    h: 7,
+    d: 'M7 1h4v1h-4zM0 2h14v1h-14zM0 3h15v1h-15zM0 4h4v1h-4zM6 4h2v1h-2zM10 4h6v1h-6zM0 5h3v1h-3zM6 5h2v1h-2zM0 6h2v1h-2zM6 6h2v1h-2z',
+  },
+  knife: {
+    w: 16,
+    h: 7,
+    d: 'M4 1h5v1h-5zM2 2h7v1h-7zM0 3h9v1h-9zM3 4h6v1h-6zM6 5h3v1h-3zM9 0h2v7h-2zM11 2h1v3h-1zM12 3h1v1h-1zM13 2h1v3h-1zM14 3h1v1h-1zM15 1h1v5h-1z',
+  },
+  stimpak: {
+    w: 16,
+    h: 7,
+    d: 'M0 1h1v5h-1zM1 3h4v1h-4zM4 1h1v5h-1zM5 2h7v1h-7zM5 4h7v1h-7zM5 3h2v1h-2zM8 3h1v1h-1zM10 3h1v1h-1zM12 2h1v3h-1zM13 3h3v1h-3z',
+  },
 } as const;
 
 export type IconName = keyof typeof ICONS;
