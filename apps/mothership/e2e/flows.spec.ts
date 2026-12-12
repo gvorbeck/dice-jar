@@ -48,7 +48,7 @@ test('Health at zero gives a Wound and resets Health, and Max Wounds calls for a
   await expect(counter(page, 'Wounds')).toHaveText('1 / 3');
   await page.getByRole('button', { name: 'Increase Wounds' }).click();
   await page.getByRole('button', { name: 'Increase Wounds' }).click();
-  await expect(log(page)).toContainText('WOUND TAKEN. 3 OF 3. MAKE A DEATH SAVE.');
+  await expect(log(page)).toContainText('WOUND TAKEN. 3 OF 3. WARDEN MAKES A DEATH SAVE.');
   await expect(page.getByText('DEATH SAVE', { exact: true })).toBeVisible();
   await expect(page.getByRole('img', { name: /no pulse/ })).toBeVisible();
 });

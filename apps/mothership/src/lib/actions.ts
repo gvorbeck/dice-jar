@@ -36,7 +36,8 @@ export interface Outcome {
 
 const isStat = (k: Stat | Save): k is Stat => (STATS as readonly string[]).includes(k);
 const two = (n: number) => String(n).padStart(2, '0');
-const deathOr = (dying: boolean, otherwise: string) => (dying ? ' MAKE A DEATH SAVE.' : otherwise);
+// The Warden rolls the Death Save in secret, so the log only calls for it (PSG p. 29.2).
+const deathOr = (dying: boolean, otherwise: string) => (dying ? ' WARDEN MAKES A DEATH SAVE.' : otherwise);
 
 /** pp. 18-19: a Stat Check or Save on 1d100. */
 export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random): Outcome => {
@@ -206,7 +207,7 @@ export const takeStimpak = (c: Character, rng: Rng = Math.random): Outcome => {
   const dose =
     s.overdose === null
       ? ''
-      : ` DOSE ${s.doses} IN 24 HRS. OVERDOSE ROLL ${s.overdose}${s.deathSave ? ` UNDER ${s.doses}. MAKE A DEATH SAVE.` : '. SAFE.'}`;
+      : ` DOSE ${s.doses} IN 24 HRS. OVERDOSE ROLL ${s.overdose}${s.deathSave ? ` UNDER ${s.doses}. WARDEN MAKES A DEATH SAVE.` : '. SAFE.'}`;
   return {
     line: `STIMPAK. HEALTH +${s.heal}. STRESS -1. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN.${dose}`,
     label: 'STIMPAK',

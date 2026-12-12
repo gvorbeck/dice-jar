@@ -95,16 +95,21 @@ describe('stress, health and wounds (pp. 20, 28-29)', () => {
       total: 16,
       set: { health: 16, wounds: 1 },
     });
-    expect(setHealth({ ...c, wounds: 2 }, 0).line).toBe('HEALTH AT ZERO. WOUND 3 OF 3. MAKE A DEATH SAVE.');
+    expect(setHealth({ ...c, wounds: 2 }, 0).line).toBe('HEALTH AT ZERO. WOUND 3 OF 3. WARDEN MAKES A DEATH SAVE.');
   });
   it('takes a Wound up to Max Wounds', () => {
     expect(takeWound(c)).toEqual({ line: 'WOUND TAKEN. 1 OF 3. ROLL ON WOUND TABLE.', label: 'WOUND', total: 1, set: { wounds: 1 } });
-    expect(takeWound({ ...c, wounds: 2 }).line).toBe('WOUND TAKEN. 3 OF 3. MAKE A DEATH SAVE.');
+    expect(takeWound({ ...c, wounds: 2 }).line).toBe('WOUND TAKEN. 3 OF 3. WARDEN MAKES A DEATH SAVE.');
     expect(takeWound({ ...c, wounds: 3 }).set).toEqual({ wounds: 3 });
   });
   it('sets Wounds inside 0 and Max Wounds', () => {
     expect(setWounds(c, 1)).toEqual({ line: 'WOUNDS SET TO 1 OF 3.', label: 'WOUND', total: 1, set: { wounds: 1 }, quiet: true });
-    expect(setWounds(c, 9)).toEqual({ line: 'WOUNDS SET TO 3 OF 3. MAKE A DEATH SAVE.', label: 'WOUND', total: 3, set: { wounds: 3 } });
+    expect(setWounds(c, 9)).toEqual({
+      line: 'WOUNDS SET TO 3 OF 3. WARDEN MAKES A DEATH SAVE.',
+      label: 'WOUND',
+      total: 3,
+      set: { wounds: 3 },
+    });
     expect(setWounds(c, -1).set).toEqual({ wounds: 0 });
   });
 });
@@ -132,7 +137,7 @@ describe('stimpaks (pp. 11, 33.3)', () => {
   });
   it('past one dose, rolls for an overdose', () => {
     expect(takeStimpak({ ...c, doses: 2 }, faces(10, 3, 2)).line).toBe(
-      'STIMPAK. HEALTH +3. STRESS -1. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN. DOSE 3 IN 24 HRS. OVERDOSE ROLL 2 UNDER 3. MAKE A DEATH SAVE.',
+      'STIMPAK. HEALTH +3. STRESS -1. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN. DOSE 3 IN 24 HRS. OVERDOSE ROLL 2 UNDER 3. WARDEN MAKES A DEATH SAVE.',
     );
     expect(takeStimpak({ ...c, doses: 1 }, faces(10, 3, 7)).line).toBe(
       'STIMPAK. HEALTH +3. STRESS -1. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN. DOSE 2 IN 24 HRS. OVERDOSE ROLL 7. SAFE.',
