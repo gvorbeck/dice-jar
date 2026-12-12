@@ -84,6 +84,11 @@ describe('parseCommand', () => {
     expect(parseCommand('roll combat 15', c)).toEqual({ error: 'ROLL TAKES NO SKILL BONUS. ADD IT TO THE TARGET BY HAND.' });
     expect(parseCommand('roll fear ++', c)).toEqual(typo);
     expect(parseCommand('roll str -10', c)).toEqual(typo);
+    expect(parseCommand('ROLL FEAR SAVE -', c)).toEqual({ do: 'roll', key: 'fear', edge: -1 });
+    expect(parseCommand('roll strength check', c)).toEqual({ do: 'roll', key: 'strength', edge: 0 });
+    const words = { error: 'ROLL TAKES A STAT OR SAVE, THEN + OR -.' };
+    expect(parseCommand('roll strength 2d6 +', c)).toEqual(words);
+    expect(parseCommand('roll strength hard', c)).toEqual(words);
     expect(parseCommand('DAMAGE RIFLE ++', c)).toEqual(typo);
     expect(parseCommand('damage pulse rifle', c)).toMatchObject({ do: 'damage', edge: 0 });
   });

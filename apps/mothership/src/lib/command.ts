@@ -47,7 +47,7 @@ const number = (word: string | undefined) => {
 // A last word of + or [+] gives Advantage, - or [-] Disadvantage.
 const edgeOf = (word: string | undefined): Edge => (word === '+' || word === '[+]' ? 1 : word === '-' || word === '[-]' ? -1 : 0);
 // A last word of signs, brackets and digits that is not an edge, like +1 or ++, is a mistyped one: rolling without it would log a roll nobody can edit.
-const edgeTypo = (words: string[]) => words.length > 1 && /^[[\]+\-\d]+$/.test(words.at(-1)!) && !edgeOf(words.at(-1));
+const edgeTypo = (word: string) => /^[[\]+\-\d]+$/.test(word) && !edgeOf(word);
 const EDGE_TYPO = { error: 'END WITH + OR - FOR ADVANTAGE OR DISADVANTAGE.' };
 
 /** null for an empty line. */
@@ -60,10 +60,16 @@ export const parseCommand = (text: string, c: Character): Command | null => {
   switch (name) {
     case 'roll': {
       const key = pick(KEYS, arg ?? '');
-      // check() adds no Skill bonus, so a typed 10 or +10 gets its own error and not the edge one.
-      if (key && rest.length > 1 && /^\+?\d+$/.test(rest.at(-1)!))
-        return { error: 'ROLL TAKES NO SKILL BONUS. ADD IT TO THE TARGET BY HAND.' };
-      if (key) return edgeTypo(rest) ? EDGE_TYPO : { do: 'roll', key, edge: edgeOf(rest.at(-1)) };
+      if (key) {
+        // ROLL FEAR SAVE reads as ROLL FEAR. Any other word must be the edge, so nothing typed is dropped from a roll.
+        const after = rest.slice(1).filter((w) => !/^(save|check)$/i.test(w));
+        const last = after.at(-1);
+        // check() adds no Skill bonus, so a typed 10 or +10 gets its own error and not the edge one.
+        if (after.length === 1 && /^\+?\d+$/.test(last!)) return { error: 'ROLL TAKES NO SKILL BONUS. ADD IT TO THE TARGET BY HAND.' };
+        if (after.length === 1 && edgeTypo(last!)) return EDGE_TYPO;
+        if (after.length > 1 || (last && !edgeOf(last))) return { error: 'ROLL TAKES A STAT OR SAVE, THEN + OR -.' };
+        return { do: 'roll', key, edge: edgeOf(last) };
+      }
       const edge = edgeOf(rest.at(-1));
       // Keep the highest die for Advantage, the lowest for Disadvantage.
       if (edge && DICE.test(rest.slice(0, -1).join(' ')))
@@ -122,7 +128,7 @@ export const parseCommand = (text: string, c: Character): Command | null => {
             .some((part) => part.startsWith(arg)),
         );
       if (!weapon) return { error: `DAMAGE WHICH? TRY DAMAGE ${kit[0]!.name.split(' ').at(-1)!.toUpperCase()}.` };
-      return edgeTypo(rest) ? EDGE_TYPO : { do: 'damage', weapon, edge: edgeOf(rest.at(-1)) };
+      return rest.length > 1 && edgeTypo(rest.at(-1)!) ? EDGE_TYPO : { do: 'damage', weapon, edge: edgeOf(rest.at(-1)) };
     }
     default:
       return { error: `UNKNOWN COMMAND: ${word.toUpperCase()}. TYPE HELP.` };
