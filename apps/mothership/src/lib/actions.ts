@@ -49,13 +49,17 @@ const withEdge = <T>(edge: Edge, once: () => T, rank: (t: T) => number) => {
 const deathOr = (dying: boolean, otherwise: string) => (dying ? ' WARDEN MAKES A DEATH SAVE.' : otherwise);
 
 /** pp. 18-19: 1d100 under a target, and the start of its log line. */
-const rollUnder = (label: string, target: number, rng: Rng, edge: Edge) => {
+const rollUnder = (label: string, target: number, rng: Rng, edge: Edge, tie: (r: number) => number) => {
   const rollOnce = () => {
     const r = rollD100Row(rng);
     return { r, ...checkResult(target, r) };
   };
-  // Best to worst: Critical Success, Success, Failure, Critical Failure.
-  const { kept, dropped } = withEdge(edge, rollOnce, (t) => (t.success ? 2 : 0) + (t.critical ? (t.success ? 1 : -1) : 0));
+  // Best to worst: Critical Success, Success, Failure, Critical Failure; `tie` (0-9) ranks two rolls of the same kind.
+  const { kept, dropped } = withEdge(
+    edge,
+    rollOnce,
+    (t) => 10 * ((t.success ? 2 : 0) + (t.critical ? (t.success ? 1 : -1) : 0)) + tie(t.r),
+  );
   const { r, critical } = kept;
   return {
     ...kept,
@@ -63,13 +67,17 @@ const rollUnder = (label: string, target: number, rng: Rng, edge: Edge) => {
   };
 };
 
+/** The Stress change the sheet makes, which Minimum Stress can cut short. */
+const stressChange = (from: number, to: number) =>
+  to === from ? 'STRESS UNCHANGED.' : `STRESS ${to > from ? '+' : '-'}${Math.abs(to - from)}.`;
+
 /** A failed check or save adds 1 Stress, and a Critical Failure calls for a Panic Check (pp. 19.1, 20.1). */
 const failed = (head: string, critical: boolean) => `${head}FAILURE. STRESS +1.${critical ? ' MAKE A PANIC CHECK.' : ''}`;
 
 /** pp. 18-19: a Stat Check or Save on 1d100. */
 export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
   const label = isStat(key) ? key.toUpperCase() : `${key.toUpperCase()} SAVE`;
-  const { r, success, critical, head } = rollUnder(label, isStat(key) ? stat(c, key) : save(c, key), rng, edge);
+  const { r, success, critical, head } = rollUnder(label, isStat(key) ? stat(c, key) : save(c, key), rng, edge, () => 0);
   if (success) return { line: `${head}SUCCESS.`, label, total: r };
   return { line: failed(head, critical), label, total: r, set: { stress: clampStress(c, c.stress + 1) } };
 };
@@ -78,8 +86,10 @@ export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, ed
 export const rest = (c: Character, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
   const worst = SAVES.reduce((a, b) => (save(c, b) < save(c, a) ? b : a));
   const label = 'REST SAVE';
-  const { r, success, critical, head } = rollUnder(`${label} (${worst.toUpperCase()})`, save(c, worst), rng, edge);
-  if (success) return { line: `${head}SUCCESS. STRESS -${r % 10}.`, label, total: r, set: { stress: clampStress(c, c.stress - (r % 10)) } };
+  // Of two successes, the larger ones digit relieves more Stress.
+  const { r, success, critical, head } = rollUnder(`${label} (${worst.toUpperCase()})`, save(c, worst), rng, edge, (r) => r % 10);
+  const stress = clampStress(c, c.stress - (r % 10));
+  if (success) return { line: `${head}SUCCESS. ${stressChange(c.stress, stress)}`, label, total: r, set: { stress } };
   return { line: failed(head, critical), label, total: r, set: { stress: clampStress(c, c.stress + 1) } };
 };
 
@@ -102,15 +112,17 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
   const row = PANIC[r - 1]!;
   const minStress = Math.min(20, c.minStress + (row.minStress ?? 0));
   const relief = row.relief ? roll(row.relief, rng).total : 0;
-  const stress = Math.max(minStress, Math.min(20, c.stress + (row.gain ?? 0) - relief));
+  const stress = clampStress({ ...c, minStress }, c.stress + (row.gain ?? 0) - relief);
   const condition = row.condition && `${row.name}: ${row.text.replace('Gain a new Condition: ', '')}`;
+  const conditions = condition && !c.conditions.includes(condition) ? [c.conditions.trim(), condition].filter(Boolean).join('\n') : '';
+  const fits = conditions.length <= MAX_PROSE;
   const set: Outcome['set'] = {
     ...(minStress !== c.minStress && { minStress }),
     ...((stress !== c.stress || minStress !== c.minStress) && { stress }),
-    ...(condition && { conditions: [c.conditions.trim(), condition].filter(Boolean).join('\n').slice(0, MAX_PROSE) }),
+    ...(conditions && fits && { conditions }),
   };
   return {
-    text: `${two(r)} ${row.name.toUpperCase()}. ${row.text.toUpperCase()}${relief ? ` STRESS -${relief}.` : ''}`,
+    text: `${two(r)} ${row.name.toUpperCase()}. ${row.text.toUpperCase()}${relief ? ` ${stressChange(c.stress, stress)}` : ''}${fits ? '' : ' CONDITIONS FULL. ADD IT BY HAND.'}`,
     set: Object.keys(set).length ? set : undefined,
   };
 };

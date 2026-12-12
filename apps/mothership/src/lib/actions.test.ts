@@ -1,6 +1,6 @@
 // Each expectation follows the Player's Survival Guide (PSG) page its rule comes from; the log wording is the design's.
 import { describe, expect, it } from 'vitest';
-import { newCharacter, type Character } from '@/model/character';
+import { MAX_PROSE, newCharacter, type Character } from '@/model/character';
 import {
   check,
   damage,
@@ -103,7 +103,14 @@ describe('rest saves (p. 20.2)', () => {
     });
     expect(rest(c, faces(100, 56)).line).toBe('REST SAVE (SANITY) 55 VS 20. CRITICAL FAILURE. STRESS +1. MAKE A PANIC CHECK.');
   });
-  it('takes Advantage', () => expect(rest(c, faces(100, 72, 15), 1).total).toBe(14));
+  it('takes Advantage, and of two successes keeps the larger ones digit', () => {
+    expect(rest(c, faces(100, 72, 15), 1).total).toBe(14);
+    expect(rest(c, faces(100, 11, 10), 1)).toMatchObject({ total: 9, set: { stress: 2 } });
+  });
+  it('logs the Stress change the sheet makes', () => {
+    expect(rest({ ...c, stress: 3 }, faces(100, 10)).line).toBe('REST SAVE (SANITY) 09 VS 20. SUCCESS. STRESS -1.');
+    expect(rest(c, faces(100, 11)).line).toBe('REST SAVE (SANITY) 10 VS 20. SUCCESS. STRESS UNCHANGED.');
+  });
 });
 
 describe('panic checks (p. 21)', () => {
@@ -121,7 +128,10 @@ describe('panic checks (p. 21)', () => {
       line: 'PANIC CHECK 1 VS STRESS 7. PANIC. 01 ADRENALINE RUSH. [+] ON ALL ROLLS FOR THE NEXT 2D10 MINUTES. REDUCE STRESS BY 1D5. STRESS -3.',
       set: { stress: 4 },
     });
-    expect(panicCheck({ ...c, stress: 15, minStress: 8 }, dice([20, 15], [10, 9])).set).toEqual({ stress: 8 }); // CATATONIC stops at Minimum Stress
+    expect(panicCheck({ ...c, stress: 15, minStress: 8 }, dice([20, 15], [10, 9]))).toMatchObject({
+      line: expect.stringMatching(/REDUCE STRESS BY 1D10\. STRESS -7\.$/) as string, // CATATONIC stops at Minimum Stress
+      set: { stress: 8 },
+    }); // CATATONIC stops at Minimum Stress
   });
   it('raises Minimum Stress, and Stress with it', () => {
     expect(panicCheck(c, faces(20, 4)).set).toEqual({ minStress: 3, stress: 7 });
@@ -135,6 +145,13 @@ describe('panic checks (p. 21)', () => {
     expect(panicCheck({ ...c, conditions: 'Blind.' }, faces(20, 7)).set).toEqual({
       conditions: 'Blind.\nNightmares: Sleep is difficult, gain [-] on Rest Saves.',
     });
+  });
+  it('keeps a Condition the sheet has already, and one that does not fit stays in the log', () => {
+    const spiraling = 'Spiraling: Panic Checks are at [-].';
+    expect(panicCheck({ ...c, stress: 20, conditions: spiraling }, faces(20, 17)).set).toBeUndefined();
+    const full = { ...c, stress: 20, conditions: 'x'.repeat(MAX_PROSE - 10) };
+    expect(panicCheck(full, faces(20, 17))).toMatchObject({ line: expect.stringMatching(/CONDITIONS FULL\. ADD IT BY HAND\.$/) as string });
+    expect(panicCheck(full, faces(20, 17)).set).toBeUndefined();
   });
   it('logs a row with nothing to change on the sheet', () => {
     expect(panicCheck({ ...c, stress: 20 }, faces(20, 20))).toEqual({
