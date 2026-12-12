@@ -123,7 +123,10 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
   const condition = row.condition && `${row.name}: ${row.text.replace('Gain a new Condition: ', '')}`;
   // An entry is the Condition when it is the name alone or before a colon or dash; "Frightened of dogs" is not.
   const has =
-    row.condition && c.conditions.split(/[\n,;]/).some((l) => new RegExp(`^[-*•]?\\s*${row.name}\\s*(?:$|[:\\-–])`, 'i').test(l.trim()));
+    row.condition &&
+    c.conditions
+      .split(/[\n,;]/)
+      .some((l) => new RegExp(`^[-*•]?\\s*${row.name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}\\s*(?:$|[:\\-–])`, 'i').test(l.trim()));
   const conditions = condition && !has ? [c.conditions.trimEnd(), condition].filter(Boolean).join('\n') : '';
   const fits = conditions.length <= MAX_PROSE;
   const set: Outcome['set'] = {
