@@ -304,7 +304,8 @@ export const takeStimpak = (c: Character, rng: Rng = Math.random): Outcome => {
     s.overdose === null
       ? ''
       : ` DOSE ${s.doses} IN 24 HRS. OVERDOSE ROLL ${s.overdose}${s.deathSave ? ` UNDER ${s.doses}. WARDEN MAKES A DEATH SAVE.` : '. SAFE.'}`;
-  const health = Math.min(c.healthMax, c.health + s.heal);
+  // A stimpak heals up to the maximum and never lowers Health that sits above a lowered maximum.
+  const health = Math.max(c.health, Math.min(c.healthMax, c.health + s.heal));
   const { stress, note } = stressTo(c, c.stress - 1);
   return {
     line: `STIMPAK. HEALTH +${health - c.health}. ${note} ADVANTAGE ON ALL ROLLS FOR 1D10 MIN.${dose}`,

@@ -309,6 +309,10 @@ describe('stimpaks (pp. 11, 33.3)', () => {
       set: { health: 17, stress: 6, stimpaks: 1, doses: 1 },
     });
     expect(takeStimpak(c, faces(10, 9)).set?.health).toBe(18);
+    expect(takeStimpak({ ...c, health: 20 }, faces(10, 3))).toMatchObject({
+      line: expect.stringMatching(/^STIMPAK\. HEALTH \+0\./) as string,
+      set: { health: 20 },
+    }); // Health above a lowered maximum stays
     expect(takeStimpak({ ...c, stress: 2 }, faces(10, 9)).line).toBe(
       'STIMPAK. HEALTH +4. STRESS UNCHANGED. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN.',
     ); // the line says what the sheet changes
