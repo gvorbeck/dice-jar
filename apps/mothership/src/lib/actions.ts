@@ -130,8 +130,15 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
     ...((stress !== c.stress || minStress !== c.minStress) && { stress }),
     ...(conditions && fits && { conditions }),
   };
+  const raised = minStress - c.minStress;
+  // What the sheet did where it differs from the book's text, or what the book leaves to a roll.
+  const notes = [
+    raised < (row.minStress ?? 0) && (raised ? `MINIMUM STRESS +${raised}, TO 20.` : 'MINIMUM STRESS ALREADY 20.'),
+    (row.gain || relief || stress !== c.stress) && note,
+    has ? 'ALREADY ON THE SHEET.' : !fits && 'CONDITIONS FULL. ADD IT BY HAND.',
+  ].filter(Boolean);
   return {
-    text: `${two(r)} ${row.name.toUpperCase()}. ${row.text.toUpperCase()}${minStress - c.minStress < (row.minStress ?? 0) ? (minStress === c.minStress ? ' MINIMUM STRESS ALREADY 20.' : ` MINIMUM STRESS +${minStress - c.minStress}, TO 20.`) : ''}${row.gain || relief || stress !== c.stress ? ` ${note}` : ''}${has ? ' ALREADY ON THE SHEET.' : fits ? '' : ' CONDITIONS FULL. ADD IT BY HAND.'}`,
+    text: [`${two(r)} ${row.name.toUpperCase()}. ${row.text.toUpperCase()}`, ...notes].join(' '),
     set: Object.keys(set).length ? set : undefined,
   };
 };
