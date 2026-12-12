@@ -61,7 +61,7 @@ export const parseCommand = (text: string, c: Character): Command | null => {
     case 'roll': {
       const key = pick(KEYS, arg ?? '');
       // check() adds no Skill bonus, so a typed +10 gets its own error and not the edge one.
-      if (key && rest.length > 1 && /^[+-]\d+$/.test(rest.at(-1)!))
+      if (key && rest.length > 1 && /^\+\d+$/.test(rest.at(-1)!))
         return { error: 'ROLL TAKES NO SKILL BONUS. ADD IT TO THE TARGET BY HAND.' };
       if (key) return edgeTypo(rest) ? EDGE_TYPO : { do: 'roll', key, edge: edgeOf(rest.at(-1)) };
       const edge = edgeOf(rest.at(-1));

@@ -82,6 +82,7 @@ describe('parseCommand', () => {
     const typo = { error: 'END WITH + OR - FOR ADVANTAGE OR DISADVANTAGE.' };
     expect(parseCommand('roll str +10', c)).toEqual({ error: 'ROLL TAKES NO SKILL BONUS. ADD IT TO THE TARGET BY HAND.' });
     expect(parseCommand('roll fear ++', c)).toEqual(typo);
+    expect(parseCommand('roll str -10', c)).toEqual(typo);
     expect(parseCommand('DAMAGE RIFLE ++', c)).toEqual(typo);
     expect(parseCommand('damage pulse rifle', c)).toMatchObject({ do: 'damage', edge: 0 });
   });
