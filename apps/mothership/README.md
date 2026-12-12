@@ -1,0 +1,107 @@
+# Flatline
+
+Flatline is a character creator and crew tracker for Mothership 1st Edition, styled as a ship's terminal with a heart monitor. The app is `apps/mothership`, named for the game, the way knave is Glyph Quest. It has no domain or Firebase project yet.
+
+It follows the Player's Survival Guide in order: stats and saves, class, skills, loadout, then a name. After that you keep playing from the sheet. A crew keeps everyone's characters and rolls in one place. There are no accounts.
+
+Rules MCP server: `mothership-rules`. Every rule in `src/rules` cites its page.
+
+## What's in it
+
+- Character creation in five steps, same order as the book. Roll stats, saves, Health, the loadout, a trinket, a patch and credits; choose the class and skills.
+- Shared crews. You get an ID like `computers-jury-rigging-7f3k2a` and send the link to people. Anyone with the link can read and write the crew. It's unlisted, not secret, so don't put anything in there you'd mind losing.
+- A sheet for play: Stress with a dial, stats and saves to roll under, Health and Wounds, the Trauma Response, the kit with weapons and stimpaks, the skill tree, notes, conditions and High Score.
+- A terminal on the sheet. Type `roll fear`, `panic`, `stress +1`, `hp -3`, `wound +1` or `damage rifle`, or open COMMANDS for the list. The buttons on the sheet run the same actions.
+- Rolls, Wounds and typed commands go into the crew's log. You can't edit or delete log entries.
+- On a phone, the sheet splits into tabs: SHEET, SKILLS, KIT and LOG.
+- The home page remembers the last five crews you opened in this browser.
+
+Left out for now: a light theme, a GM screen, backup and import, standalone sheets, a print stylesheet, and the Wound, Panic and Death tables (the log says which table to roll on and points at the book).
+
+## Routes
+
+| Path                        |                                     |
+| --------------------------- | ----------------------------------- |
+| `/`                         | Open a crew by ID or make a new one |
+| `/g/:gameId`                | A crew's characters and roll log    |
+| `/g/:gameId/c/:characterId` | One character, creation and sheet   |
+
+Anything else redirects to `/`.
+
+## Stack
+
+React 19, TypeScript, Vite, React Router, React Aria Components, Zod, Firebase (Firestore, Hosting, optional App Check). Tests are Vitest and Playwright. Lint is ESLint with jsx-a11y.
+
+## Running locally
+
+Use Node 24 (see `.nvmrc`). Install once, at the repo root:
+
+```bash
+npm install
+```
+
+To try the app with no Firebase project, run it against the local emulator. It needs Java 21 and no `.env`, and the data is gone when you stop it:
+
+```bash
+npm run ms:local
+```
+
+To use a real Firebase project, copy `.env.example` to `.env` and put the project's values in it:
+
+```bash
+cp apps/mothership/.env.example apps/mothership/.env
+```
+
+```bash
+npm run ms
+```
+
+`VITE_APPCHECK_SITE_KEY` is optional. App Check makes Firestore refuse requests that don't come from the real site. Once it is enforced, the dev server needs a debug token: see [App Check](../../docs/firebase-project.md#6-app-check) in the Firebase project setup.
+
+Other scripts (run with `-w apps/mothership`):
+
+|                      |                                                                         |
+| -------------------- | ----------------------------------------------------------------------- |
+| `npm run build`      | Typecheck, then build to `dist/`                                        |
+| `npm test`           | Run the tests once                                                      |
+| `npm run check`      | Lint, typecheck, unused code (knip), unit tests with the coverage floor |
+| `npm run test:rules` | `firestore.rules` against the emulator (needs Java 21)                  |
+| `npm run test:e2e`   | Click-through tests and the accessibility scan (needs Java 21)          |
+
+## Where things are
+
+```
+src/
+  pages/    Home, Game, Character (each loaded separately)
+  rules/    the book's rules as functions (index.ts), and its tables (data/)
+  model/    the Zod schema of a character
+  lib/      Firestore, crew IDs, terminal commands, sheet actions, the backdrop and vitals
+  ui/       the heart monitor, the backdrop, icons, form pieces and small shared parts
+  styles/   tokens and app CSS
+  Creator.tsx  Sheet.tsx  Terminal.tsx  Dial.tsx
+firestore.rules
+functions/  the budget kill switch
+```
+
+The look is a ship's terminal: green on black, pixel headings, bracketed panels and a scrolling star field you can pause. The heart monitor beats faster with Stress and goes flat at a Death Save. Colours and fonts are tokens in `styles/tokens.css`. Animations stop when the system asks for reduced motion.
+
+## Data
+
+Firestore, no auth. Knowing a crew's ID is the only thing that gets you into it.
+
+```
+games/{gameId}                      { createdAt, schemaVersion }                      never changes
+games/{gameId}/characters/{id}      { name, className, health, healthMax, stress,     create, update, delete
+                                      wounds, woundsMax, character, createdAt,
+                                      updatedAt }
+games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,      create only
+                                      total, createdAt }
+```
+
+The first seven fields of a character are a copy of what the crew page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list crews or delete a crew or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was rolled, chosen or written is deleted, so the crew doesn't fill with empty cards. The delete checks the stored sheet is still blank, so one that another tab has filled in since is kept. Every write is checked against an allowed set of keys, string lengths and number ranges.
+
+If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/characters.test.ts` catches this: it records what the app writes and fails when a field isn't in the rules, or the sheet goes past its 30-key cap. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
+
+## Legal
+
+Mothership is by Tuesday Knight Games. This app is an independent production of J. Garrett Vorbeck and is not affiliated with Tuesday Knight Games. The code is MIT, from the root `LICENSE`; the game's content (its rules, the class, skill and table data in `src/rules/data`, names and trademarks) stays with its owners. See [NOTICE](NOTICE).
