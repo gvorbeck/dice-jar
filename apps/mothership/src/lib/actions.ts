@@ -1,4 +1,4 @@
-import { roll } from '@dice-jar/dice';
+import { roll, rollNotation } from '@dice-jar/dice';
 import { MAX_GEAR, MAX_INJURIES, type Character } from '@/model/character';
 import {
   check as checkResult,
@@ -26,6 +26,8 @@ export interface Outcome {
   label: string;
   total: number;
   set?: Partial<Pick<Character, 'stress' | 'minStress' | 'health' | 'wounds' | 'gear' | 'injuries' | 'stimpaks' | 'doses'>>;
+  /** A line for the sheet that typed it, kept off the crew log. */
+  error?: true;
   /** A failed Panic Check shakes the heart monitor. */
   jolt?: true;
   /** A plain change from a button, kept out of the crew log. A typed command is logged all the same. */
@@ -52,15 +54,17 @@ export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random): O
   };
 };
 
-/** The terminal's free roller: any dice notation, for rolls the sheet has no button for. */
+const WORKING_MAX = 60;
+const short = (t: string) => (t.length > WORKING_MAX ? `${t.slice(0, WORKING_MAX)}...` : t);
+
+/** The terminal's free roller: any dice notation, for rolls the sheet has no button for. The crew log is shared and permanent, so a long working stays out of it. */
 export const rollDice = (expr: string, rng: Rng = Math.random): Outcome => {
-  const r = roll(expr, rng);
-  const dice = r.breakdown.replace(/[[\]]/g, '').replace(/ \+ /g, ' + ');
-  return {
-    line: `ROLL ${r.notation.toUpperCase()}: ${dice}${dice === String(r.total) ? '' : ` = ${r.total}`}.`,
-    label: 'DICE',
-    total: r.total,
-  };
+  const r = rollNotation(expr, rng);
+  if (!r.ok) return { line: r.error.toUpperCase(), label: 'DICE', total: 0, error: true };
+  const { notation, total, breakdown } = r.outcome;
+  const dice = breakdown.replace(/[[\]]/g, '');
+  const working = dice === String(total) || dice.length > WORKING_MAX ? '' : `${dice} = `;
+  return { line: `ROLL ${short(notation.toUpperCase())}: ${working}${total}.`, label: 'DICE', total };
 };
 
 /** p. 21: a Panic Check on 1d20 against current Stress. */

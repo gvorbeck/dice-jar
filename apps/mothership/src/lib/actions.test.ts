@@ -165,6 +165,15 @@ describe('the free dice roller', () => {
     expect(rollDice('1d20', faces(20, 14))).toEqual({ line: 'ROLL 1D20: 14.', label: 'DICE', total: 14 });
     expect(rollDice('2d6 + 3', faces(6, 2, 5))).toEqual({ line: 'ROLL 2D6+3: 2, 5 + 3 = 10.', label: 'DICE', total: 10 });
   });
+  it('gives an error line, kept off the crew log, for notation that cannot roll', () => {
+    expect(rollDice('1d')).toMatchObject({ error: true, label: 'DICE', total: 0 });
+    expect(rollDice('10/(1d6-1)', faces(6, 1))).toEqual({ line: "CAN'T DIVIDE BY ZERO.", label: 'DICE', total: 0, error: true });
+  });
+  it('keeps a long working out of the crew log', () => {
+    const o = rollDice('100d6', () => 0.5);
+    expect(o.line).toBe('ROLL 100D6: 400.');
+    expect(rollDice('1d6+1d6+1d6+1d6+1d6+1d6+1d6+1d6+1d6+1d6+1d6+1d6+1d6+1d6+1d6+1d6', () => 0.5).line.length).toBeLessThan(120);
+  });
   it('is a command that runs the same roll', () => {
     expect(runCommand({ do: 'dice', expr: '1d20' }, c, faces(20, 3))).toEqual(rollDice('1d20', faces(20, 3)));
   });

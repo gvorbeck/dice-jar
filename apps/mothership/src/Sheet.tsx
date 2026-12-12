@@ -49,6 +49,7 @@ export function Sheet({
   };
   // A plain button change shows on the sheet itself; a roll, a Wound and anything typed go to the crew log.
   const act: Act = (o, typed = false) => {
+    if (o.error) return say(o.line);
     if (o.set) up((d) => void Object.assign(d, o.set));
     if (o.jolt) setJolt((j) => j + 1);
     if (typed || !o.quiet) onRoll(o.label, o.line, o.total);
