@@ -6,7 +6,7 @@ export type Stat = (typeof STATS)[number];
 export type Save = (typeof SAVES)[number];
 
 /** Bonus skills a class picks: how many of each rank. Scientist's Master needs its Expert and Trained chain, so its need is 1 Trained + 1 Expert + 1 Master, plus 1 more Trained. */
-export interface SkillPath {
+interface SkillPath {
   label: string;
   need: readonly [trained: number, expert: number, master: number];
 }

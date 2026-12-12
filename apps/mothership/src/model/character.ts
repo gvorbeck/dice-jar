@@ -1,13 +1,13 @@
 import { z } from 'zod';
-import { CLASSES, SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
+import { CLASSES, SAVES, STATS, type Stat } from '@/rules/data/classes';
 import { classOf, classSkills, leftToPick, maxWounds } from '@/rules';
 
 /** Lengths the rules in firestore.rules also enforce. */
 export const MAX_LINE = 100;
 export const MAX_PROSE = 4000;
-export const MAX_SKILLS = 20;
+const MAX_SKILLS = 20;
 /** The largest total a roll can log. */
-export const MAX_TOTAL = 9_999_999;
+const MAX_TOTAL = 9_999_999;
 
 const whole = (max: number) => z.number().int().min(0).max(max);
 /** A table roll: -1 until rolled, then the row (0-99 on a d100, 0-9 on a d10). */
@@ -50,7 +50,6 @@ const schema = z.object({
 });
 
 export type Character = z.infer<typeof schema> & { className: '' | (typeof CLASSES)[number]['id']; pick: '' | Stat };
-export type { Save, Stat };
 
 export const newCharacter = (): Character => ({
   version: 1,
