@@ -862,9 +862,14 @@ select {
 }
 .stress__row {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: 16px;
+}
+/* The monitor beside it is taller, so the dial takes the spare height and the Panic button stays at the foot. */
+.stress .panel__body {
+  flex: 1;
 }
 .dial {
   flex: 1 1 200px;
