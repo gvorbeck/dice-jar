@@ -3,7 +3,7 @@ import { useSub } from '@dice-jar/browser';
 import { gameStore } from '@dice-jar/firebase';
 import { db } from './firebase';
 
-// The layout is in gameStore. A character document keeps these card fields beside the sheet, for the game page.
+// The summary fields a character document keeps beside its sheet, so the game page lists characters without reading sheets.
 export interface CharacterCard {
   id: string;
   name: string;

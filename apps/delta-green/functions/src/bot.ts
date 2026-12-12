@@ -25,7 +25,7 @@ import {
 } from './dg.js';
 import { bold, formatEntry, formatRoll, plain, type Roll } from './discord.js';
 import { ALIASES } from './commands.js';
-import { isGameId } from '../../../../packages/game-id/index';
+import { isGameId } from '../../../../packages/game-id';
 import { agentPath, agentsPath, gamePath, pendingSanPath, rollsPath, secretPath } from '../../src/lib/paths';
 
 interface Option {

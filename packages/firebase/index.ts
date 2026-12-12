@@ -290,18 +290,10 @@ export interface Roll {
 }
 export type RollDoc = Roll & { id: string; createdAt: number };
 
-/** A live subscription keyed by game ID, in the shape useSub from @dice-jar/browser takes; written here because this package does not depend on that one. */
-type Sub<T> = (g: string, ok: (v: T) => void, bad: (e: Error) => void) => () => void;
-
 /** Bump it, and teach each app's firestore.rules the new value, when the game document's shape changes. */
 const SCHEMA_VERSION = 1;
 
-/**
- * The Firestore layout every character app shares (each app's firestore.rules checks it):
- *   games/{gameId}                   { createdAt, schemaVersion }                                       immutable
- *   games/{gameId}/characters/{id}   the card fields toCard reads, character (the sheet), createdAt, updatedAt
- *   games/{gameId}/rolls/{id}        { characterId, characterName, label, detail, total, createdAt }   append-only
- */
+/** Every character app's Firestore paths in one place: games/{id}, its characters and its rolls. */
 export function gameStore<Card>(db: Firestore, toCard: (id: string, d: DocumentData) => Card) {
   const gameRef = (g: string) => doc(db, `games/${g}`);
   const charactersCol = (g: string) => collection(db, `games/${g}/characters`);
@@ -309,10 +301,10 @@ export function gameStore<Card>(db: Firestore, toCard: (id: string, d: DocumentD
   const rollsCol = (g: string) => collection(db, `games/${g}/rolls`);
   const toRoll = (id: string, d: DocumentData) => ({ ...d, id, createdAt: d['createdAt'].toMillis() }) as RollDoc;
 
-  const subGame: Sub<boolean> = (g, ok, bad) => watchDoc(gameRef(g), (s) => ok(s.exists()), bad);
-  const subCharacters: Sub<Card[]> = (g, ok, bad) =>
+  const subGame = (g: string, ok: (v: boolean) => void, bad: (e: Error) => void) => watchDoc(gameRef(g), (s) => ok(s.exists()), bad);
+  const subCharacters = (g: string, ok: (v: Card[]) => void, bad: (e: Error) => void) =>
     onSnapshot(query(charactersCol(g), orderBy('createdAt')), (s) => ok(s.docs.map((d) => toCard(d.id, d.data()))), bad);
-  const subRolls: Sub<RollDoc[]> = (g, ok, bad) => watchNewest(rollsCol(g), toRoll, ok, bad);
+  const subRolls = (g: string, ok: (v: RollDoc[]) => void, bad: (e: Error) => void) => watchNewest(rollsCol(g), toRoll, ok, bad);
 
   return {
     charactersCol,

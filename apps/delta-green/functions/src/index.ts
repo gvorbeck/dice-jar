@@ -9,7 +9,7 @@ import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { overBudget, type BudgetAlert } from '../../../../packages/budget';
 import { handle, privately, type Interaction } from './bot.js';
-import { isGameId } from '../../../../packages/game-id/index';
+import { isGameId } from '../../../../packages/game-id';
 import { gamePath, secretPath } from '../../src/lib/paths';
 import { formatEntry, isWebhookUrl, postWebhook, verifyDiscord, webhookName, type Roll } from './discord.js';
 
