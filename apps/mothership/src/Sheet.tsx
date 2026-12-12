@@ -279,7 +279,7 @@ function KitPanel({ c, act }: { c: Character; act: Act }) {
             <span className="live">AP {armorPoints(items)}</span>
           </div>
         )}
-        <Button className="kit__tile" aria-label="Use a stimpak" disabled={c.stimpaks < 1} onPress={() => act(takeStimpak(c))}>
+        <Button className="kit__tile" disabled={c.stimpaks < 1} onPress={() => act(takeStimpak(c))}>
           <Icon name="stimpak" size={64} />
           <span>STIMPAK</span>
           <span className="live">x{c.stimpaks}</span>

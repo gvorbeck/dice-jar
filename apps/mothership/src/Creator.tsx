@@ -318,24 +318,30 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                 <dl className="tables">
                   <div>
                     <dt>TRINKET (D100)</dt>
-                    <dd>{c.trinket >= 0 ? <Glow>{TRINKETS[c.trinket]!}</Glow> : '--'}</dd>
-                    <Button aria-label="Reroll trinket" onPress={() => up((d) => void (d.trinket = rollD100Row()))}>
-                      REROLL
-                    </Button>
+                    <dd>
+                      {c.trinket >= 0 ? <Glow>{TRINKETS[c.trinket]!}</Glow> : '--'}
+                      <Button aria-label="Reroll trinket" onPress={() => up((d) => void (d.trinket = rollD100Row()))}>
+                        REROLL
+                      </Button>
+                    </dd>
                   </div>
                   <div>
                     <dt>PATCH (D100)</dt>
-                    <dd>{c.patch >= 0 ? <Glow>{PATCHES[c.patch]!}</Glow> : '--'}</dd>
-                    <Button aria-label="Reroll patch" onPress={() => up((d) => void (d.patch = rollD100Row()))}>
-                      REROLL
-                    </Button>
+                    <dd>
+                      {c.patch >= 0 ? <Glow>{PATCHES[c.patch]!}</Glow> : '--'}
+                      <Button aria-label="Reroll patch" onPress={() => up((d) => void (d.patch = rollD100Row()))}>
+                        REROLL
+                      </Button>
+                    </dd>
                   </div>
                   <div>
                     <dt>CREDITS (2D10 X 10)</dt>
-                    <dd>{c.credits >= 0 ? <Glow>{`${c.credits}cr`}</Glow> : '--'}</dd>
-                    <Button aria-label="Reroll credits" onPress={() => up((d) => void (d.credits = rollCredits()))}>
-                      REROLL
-                    </Button>
+                    <dd>
+                      {c.credits >= 0 ? <Glow>{`${c.credits}cr`}</Glow> : '--'}
+                      <Button aria-label="Reroll credits" onPress={() => up((d) => void (d.credits = rollCredits()))}>
+                        REROLL
+                      </Button>
+                    </dd>
                   </div>
                 </dl>
                 <RollButton

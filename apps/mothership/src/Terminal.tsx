@@ -71,7 +71,7 @@ export function Terminal({
           <span key={i} className="terminal__bar" />
         ))}
       </div>
-      <ol className="terminal__log" role="log" aria-labelledby="terminal">
+      <ol className="terminal__log" aria-labelledby="terminal">
         {lines.map((l) => (
           <li key={l.id}>
             <span aria-hidden="true">&gt; </span>
