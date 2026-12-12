@@ -58,6 +58,7 @@ export const parseCommand = (text: string, c: Character): Command | null => {
     case 'roll': {
       const key = pick(KEYS, arg ?? '');
       if (key) return { do: 'roll', key, edge: edgeOf(rest.at(-1)) };
+      if (edgeOf(rest.at(-1))) return { error: 'ADVANTAGE IS FOR CHECKS, PANIC, REST AND DAMAGE. FOR DICE, TRY ROLL 2D20KH1.' };
       const expr = rest.join(' ');
       if (!DICE.test(expr)) return { error: 'ROLL WHAT? TRY ROLL STRENGTH OR ROLL 1D20.' };
       return { do: 'dice', expr };

@@ -301,6 +301,7 @@ describe('the free dice roller', () => {
     expect(rollDice('1d20', faces(20, 14))).toEqual({ line: 'ROLL 1D20: 14.', label: 'DICE', total: 14 });
     expect(rollDice('2d6 + 3', faces(6, 2, 5))).toEqual({ line: 'ROLL 2D6+3: 2, 5 + 3 = 10.', label: 'DICE', total: 10 });
   });
+  it('keeps the highest die, the notation the Advantage hint names', () => expect(rollDice('2d20kh1', faces(20, 3, 15)).total).toBe(15));
   it('gives an error line, kept off the crew log, for notation that cannot roll', () => {
     expect(rollDice('1d')).toMatchObject({ error: true, label: 'DICE', total: 0 });
     expect(rollDice('10/(1d6-1)', faces(6, 1))).toEqual({
