@@ -207,16 +207,21 @@ test('the sheet panels sit in three columns when wide and in two below that', as
   const left = async (name: string) => (await page.getByRole('heading', { name, exact: true }).boundingBox())!.x;
   const [stats, body, kit] = [await left('STATS'), await left('BODY'), await left('KIT')];
   expect(stats < body && body < kit).toBe(true);
+  // After each resize the layout settles over a frame or two, so each check retries until it does.
   await page.setViewportSize({ width: 900, height: 900 });
-  const [stats2, saves2, body2, kit2] = [await left('STATS'), await left('SAVES'), await left('BODY'), await left('KIT')];
-  expect([saves2, body2]).toEqual([stats2, stats2]); // STATS, SAVES and BODY share the left column
-  expect(kit2).toBeGreaterThan(stats2); // KIT has the right one
-  expect(await left('SKILLS')).toBe(kit2); // SKILLS sits under KIT
+  await expect(async () => {
+    const [stats2, saves2, body2, kit2] = [await left('STATS'), await left('SAVES'), await left('BODY'), await left('KIT')];
+    expect([saves2, body2]).toEqual([stats2, stats2]); // STATS, SAVES and BODY share the left column
+    expect(kit2).toBeGreaterThan(stats2); // KIT has the right one
+    expect(await left('SKILLS')).toBe(kit2); // SKILLS sits under KIT
+  }).toPass();
   await page.setViewportSize({ width: 1200, height: 900 });
-  expect(await left('STATS')).toBeLessThan(await left('BODY')); // back to three columns, every panel still there
-  expect(await left('SKILLS')).toBe(await left('BODY')); // SKILLS sits under BODY when wide
+  await expect(async () => {
+    expect(await left('STATS')).toBeLessThan(await left('BODY')); // back to three columns, every panel still there
+    expect(await left('SKILLS')).toBe(await left('BODY')); // SKILLS sits under BODY when wide
+  }).toPass();
   await page.setViewportSize({ width: 725, height: 900 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true); // two columns at the narrowest still fit
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true); // two columns at the narrowest still fit
 });
 
 test('a phone shows one section of the sheet at a time', async ({ page }) => {
