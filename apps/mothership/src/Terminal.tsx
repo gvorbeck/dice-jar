@@ -11,6 +11,8 @@ export interface Line {
   text: string;
   /** The character of another player's line. */
   who?: string;
+  /** An error line, shown in alert. */
+  alert?: boolean;
 }
 
 const COMMANDS: readonly [string, string][] = [
@@ -54,7 +56,7 @@ export function Terminal({
   c: Character;
   lines: readonly Line[];
   run: (o: Outcome, typed: boolean) => void;
-  say: (text: string) => void;
+  say: (text: string, alert: boolean) => void;
   clear: () => void;
 }) {
   const [text, setText] = useState('');
@@ -67,7 +69,7 @@ export function Terminal({
     const cmd = parseCommand(text, c);
     setText('');
     if (!cmd) return;
-    if ('error' in cmd) return say(cmd.error);
+    if ('error' in cmd) return say(cmd.error, true);
     if (cmd.do === 'clear') return clear();
     if (cmd.do === 'help') return setHelp(true);
     const o = runCommand(cmd, c);
@@ -97,7 +99,7 @@ export function Terminal({
         {lines.map((l) => (
           <li key={l.id}>
             <span aria-hidden="true">&gt; </span>
-            <LogText text={l.text} who={l.who} />
+            <LogText text={l.text} who={l.who} alert={l.alert} />
           </li>
         ))}
       </ol>

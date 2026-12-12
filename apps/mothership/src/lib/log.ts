@@ -1,8 +1,7 @@
 // How a roll log line is colored. The crew page reads lines back from Firestore, so the tone comes from the text alone.
 
 const RESULT = /(SUCCESS|YOU HOLD IT TOGETHER|FAILURE|FAILED|PANIC\.)/;
-const HARM =
-  /HEALTH AT ZERO|WOUND TAKEN|DEATH SAVE|OVERDOSE ROLL \d+ UNDER|STRESS SET TO (1[5-9]|20)\.|WHAT\?|WHICH\?|NEEDS|UNKNOWN COMMAND|TAKES ONLY|END WITH \+ OR -|ADVANTAGE IS FOR/;
+const HARM = /HEALTH AT ZERO|WOUND TAKEN|DEATH SAVE|OVERDOSE ROLL \d+ UNDER|STRESS SET TO (1[5-9]|20)\./;
 
 export type Tone = 'live' | 'alert';
 
@@ -20,5 +19,5 @@ export const logParts = (line: string): { text: string; tone?: Tone }[] => {
   return parts.filter((p) => p.text);
 };
 
-/** A line with no result word that reports a Wound, an overdose, high Stress or an error shows all in alert. */
+/** A crew log line with no result word that reports a Wound, an overdose or high Stress shows all in alert. Error lines are marked where they are made. */
 export const isBad = (line: string) => !RESULT.test(line) && HARM.test(line);

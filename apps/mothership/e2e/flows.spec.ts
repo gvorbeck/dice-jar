@@ -132,6 +132,7 @@ test('ROLL takes dice notation as well as a stat', async ({ page }) => {
   ).toBeVisible();
   await command(page, 'roll 1d');
   await expect(page.locator('.last-roll')).toContainText('TRY ROLL 1D20'); // bad notation is an error line on this sheet
+  await expect(page.locator('.last-roll .log-text')).toHaveAttribute('data-alert'); // and shows as one
   await expect(
     log(page)
       .getByRole('listitem')

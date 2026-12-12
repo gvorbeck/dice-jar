@@ -22,19 +22,13 @@ describe('logParts', () => {
 });
 
 describe('isBad', () => {
-  it('is true for a line that reports harm or an error and has no result word', () => {
+  it('is true for a line that reports harm and has no result word', () => {
     for (const line of [
       'HEALTH AT ZERO. WOUND 1 OF 3. ROLL ON WOUND TABLE. HEALTH RESET.',
       'WOUND TAKEN. 2 OF 3. ROLL ON WOUND TABLE.',
       'WOUNDS SET TO 3 OF 3. WARDEN MAKES A DEATH SAVE.',
       'STIMPAK. HEALTH +4. STRESS -1. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN. DOSE 3 IN 24 HRS. OVERDOSE ROLL 2 UNDER 3. WARDEN MAKES A DEATH SAVE.',
       'STRESS SET TO 15.',
-      'ROLL WHAT? TRY ROLL STRENGTH.',
-      'STRESS NEEDS A NUMBER. TRY STRESS +1.',
-      'UNKNOWN COMMAND: X. TYPE HELP.',
-      'PANIC TAKES ONLY + OR -.',
-      'END WITH + OR - FOR ADVANTAGE OR DISADVANTAGE.',
-      'ADVANTAGE IS FOR CHECKS, PANIC, REST AND DAMAGE. FOR DICE, KEEP THE HIGHEST DIE: ROLL 2D20KH1 FOR A D20.',
     ])
       expect(isBad(line), line).toBe(true);
   });

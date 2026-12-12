@@ -43,18 +43,19 @@ export function Sheet({
   const dying = atMaxWounds(c);
 
   const seq = useRef(0); // ids for local lines: the list is capped, so its length can't tell them apart
-  const say = (text: string) => {
+  // A line only this sheet sees: an error, or a note like LOG CLEARED.
+  const say = (text: string, alert: boolean) => {
     const id = `local-${seq.current++}`;
-    setLocal((l) => [...l, { id, at: Date.now(), text }].slice(-KEEP));
+    setLocal((l) => [...l, { id, at: Date.now(), text, ...(alert && { alert }) }].slice(-KEEP));
   };
   // A plain button change shows on the sheet itself; a roll, a Wound and anything typed go to the crew log.
   const act: Act = (o, typed = false) => {
-    if (o.error) return say(o.line);
+    if (o.error) return say(o.line, true);
     if (o.set) up((d) => void Object.assign(d, o.set));
     if (o.jolt) setJolt((j) => j + 1);
     if (typed || !o.quiet) onRoll(o.label, o.line, o.total);
   };
-  const lines = [
+  const lines: Line[] = [
     ...(rolls ?? []).map((r) => ({
       id: r.id,
       at: r.createdAt,
@@ -68,7 +69,7 @@ export function Sheet({
     .slice(-KEEP);
   const clear = () => {
     setClearedAt(Date.now());
-    say('LOG CLEARED.');
+    say('LOG CLEARED.', false);
   };
 
   const mid = [k?.name.toUpperCase(), c.pronouns.trim().toUpperCase(), !phone && `HIGH SCORE ${c.highScore}`].filter(Boolean).join(' · ');
@@ -127,7 +128,7 @@ export function Sheet({
       )}
       <div className="last-roll" role="status">
         <span className="last-roll__label">LAST ROLL</span>
-        <span className="last-roll__line">{last && <LogText text={last.text} who={last.who} />}</span>
+        <span className="last-roll__line">{last && <LogText text={last.text} who={last.who} alert={last.alert} />}</span>
       </div>
     </>
   );
