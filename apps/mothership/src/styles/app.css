@@ -443,14 +443,31 @@ select {
   gap: 8px;
   min-width: 0;
 }
-.crew-card__head,
 .crew-card__foot {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
 }
+.crew-card .monitor {
+  position: relative;
+}
+/* The name's link covers the whole monitor, so a click anywhere on it opens the sheet. */
+.crew-card__name::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+/* The focus ring goes round the whole monitor, the area the link covers. */
+.crew-card__name:focus-visible {
+  outline: none;
+}
+.crew-card .monitor:has(.crew-card__name:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
 .crew-card__name {
+  color: var(--ink);
   font-family: var(--font-pixel);
   font-size: 12px;
   line-height: 1.8;
@@ -458,6 +475,7 @@ select {
   overflow-wrap: anywhere;
 }
 .crew-card__class {
+  align-self: flex-end;
   color: var(--ink-muted);
 }
 .crew-card__line[data-alert] {

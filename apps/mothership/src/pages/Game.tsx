@@ -116,13 +116,17 @@ export default function Game() {
                 const dying = c.healthMax > 0 && c.wounds >= c.woundsMax;
                 return (
                   <li key={c.id} className="crew-card">
-                    <div className="crew-card__head">
-                      <Link className="crew-card__name" to={characterUrl(gameId, c.id)}>
-                        {c.name.trim() || 'UNNAMED'}
-                      </Link>
-                      <span className="crew-card__class">{classById(c.className)?.name.toUpperCase() ?? 'NO CLASS'}</span>
-                    </div>
-                    <Monitor stress={c.stress} flat={dying} tag="" size="card" />
+                    <span className="crew-card__class">{classById(c.className)?.name.toUpperCase() ?? 'NO CLASS'}</span>
+                    <Monitor
+                      stress={c.stress}
+                      flat={dying}
+                      tag={
+                        <Link className="crew-card__name" to={characterUrl(gameId, c.id)}>
+                          {c.name.trim() || 'UNNAMED'}
+                        </Link>
+                      }
+                      size="card"
+                    />
                     <div className="crew-card__foot">
                       <span className="crew-card__line" data-alert={dying || undefined}>
                         {!c.healthMax ? 'NOT FINISHED' : dying ? 'DEATH SAVE' : `HEALTH ${c.health} · STRESS ${c.stress}`}

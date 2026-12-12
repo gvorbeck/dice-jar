@@ -23,7 +23,7 @@ export const Monitor = ({
   stress: number;
   flat?: boolean;
   jolt?: number;
-  tag?: string;
+  tag?: ReactNode;
   mid?: string;
   size: Size;
   children?: ReactNode;

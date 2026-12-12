@@ -28,6 +28,15 @@ test('a character goes from creation to the crew roll log', async ({ page }) => 
   await expect(page.getByText('UNKNOWN COMMAND')).toBeHidden(); // an error stays on the sheet that typed it
 });
 
+test('a crew card names its character inside the monitor, and a click anywhere on it opens the sheet', async ({ page }) => {
+  const { gameUrl } = await createCharacter(page);
+  await page.getByRole('link', { name: '< BACK TO CREW' }).click();
+  const box = page.locator('.crew-card .monitor');
+  await expect(box.getByRole('link', { name: 'Okafor' })).toBeVisible();
+  await box.click({ position: { x: 20, y: 70 } }); // on the trace, away from the name
+  await expect(page).toHaveURL(new RegExp(`${gameUrl}/c/[^/]+$`));
+});
+
 test('Finish character shows only once creation is complete', async ({ page }) => {
   await startCharacter(page);
   await expect(page.getByRole('button', { name: 'FINISH CHARACTER' })).toBeHidden();
