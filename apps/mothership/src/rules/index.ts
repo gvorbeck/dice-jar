@@ -1,0 +1,113 @@
+import { roll } from '@dice-jar/dice';
+import type { Character } from '@/model/character';
+import { classById, SAVES, STATS, type Save, type Stat } from './data/classes';
+import { LOADOUTS } from './data/loadouts';
+import { BONUS, skillByName, SKILLS, type Rank } from './data/skills';
+import { WEAPONS } from './data/weapons';
+
+// Every rule here cites its page in the Mothership Player's Survival Guide (PSG).
+
+type Rng = () => number;
+const d = (dice: string, rng: Rng) => roll(dice, rng).total;
+const each = <K extends string>(keys: readonly K[], f: () => number) => Object.fromEntries(keys.map((k) => [k, f()])) as Record<K, number>;
+
+/** p. 4: 2d10+25 for each Stat. */
+export const rollStats = (rng: Rng = Math.random) => each(STATS, () => d('2d10+25', rng));
+/** p. 4: 2d10+10 for each Save. */
+export const rollSaves = (rng: Rng = Math.random) => each(SAVES, () => d('2d10+10', rng));
+/** p. 5: 1d10+10 for Maximum Health. */
+export const rollHealth = (rng: Rng = Math.random) => d('1d10+10', rng);
+/** p. 5: 2d10 × 10 starting Credits. */
+export const rollCredits = (rng: Rng = Math.random) => d('2d10', rng) * 10;
+/** A row of a d10 table (loadouts, p. 7), read 00-09. */
+export const rollD10Row = (rng: Rng = Math.random) => d('1d10', rng) - 1;
+/** A row of a d100 table (trinkets p. 8, patches p. 9), read 00-99. */
+export const rollD100Row = (rng: Rng = Math.random) => d('1d100', rng) - 1;
+
+export const classOf = (c: Character) => classById(c.className);
+
+/** p. 4: a Stat is its roll plus the class's adjustment, and the picked Stat takes the Android's -10 or the Scientist's +5. 0 until rolled. */
+export const stat = (c: Character, s: Stat) => {
+  const k = classOf(c);
+  return c.stats[s] && c.stats[s] + (k?.stats[s] ?? 0) + (k?.pick && c.pick === s ? k.pick : 0);
+};
+/** p. 4: a Save is its roll plus the class's adjustment. 0 until rolled. */
+export const save = (c: Character, s: Save) => c.saves[s] && c.saves[s] + (classOf(c)?.saves[s] ?? 0);
+
+/** p. 4: 2 Maximum Wounds, 3 for Marines and Androids. */
+export const maxWounds = (c: Character) => classOf(c)?.maxWounds ?? 2;
+/** p. 28.2: at Maximum Wounds the character makes a Death Save. */
+export const atMaxWounds = (c: Character) => c.wounds >= maxWounds(c);
+
+/** p. 20: Stress runs from Minimum Stress up to 20. shortcut: Stress past 20 is dropped, not taken off a Stat or Save; upgrade when the sheet tracks that. */
+export const clampStress = (c: Character, v: number) => Math.max(c.minStress, Math.min(20, v));
+
+/** p. 5: the class's own skills. */
+export const classSkills = (c: Character) => classOf(c)?.skills ?? [];
+/** p. 22: the bonus a skill adds to a Stat or Save. */
+export const skillBonus = (name: string) => {
+  const s = skillByName(name);
+  return s ? BONUS[s.rank] : 0;
+};
+/** p. 5: an Expert or Master skill needs at least one of its prerequisites. */
+export const isOpen = (name: string, have: readonly string[]) => {
+  const s = skillByName(name);
+  return !!s && (s.rank === 1 || s.from.some((f) => have.includes(f)));
+};
+/** p. 5: how many bonus skills of each rank are still to pick on the chosen path. */
+export const leftToPick = (c: Character): [number, number, number] => {
+  const k = classOf(c);
+  const need = (k?.paths[c.path] ?? k?.paths[0])?.need ?? [0, 0, 0];
+  const count = (r: Rank) => c.skills.filter((n) => skillByName(n)?.rank === r).length;
+  return [need[0] - count(1), need[1] - count(2), need[2] - count(3)];
+};
+/** Adds a bonus skill, or takes it away with every pick that needed it. */
+export const togglePick = (c: Character, name: string) => {
+  if (!c.skills.includes(name)) return [...c.skills, name];
+  let next = c.skills.filter((n) => n !== name);
+  for (let pass = 0; pass < 2; pass++) next = next.filter((n) => isOpen(n, [...classSkills(c), ...next]));
+  return next;
+};
+/** Skills sorted by rank, for the creator's columns. */
+export const skillsOfRank = (r: Rank) => SKILLS.filter((s) => s.rank === r);
+
+/** p. 7: the loadout rolled for the class, armor first. */
+export const loadoutItems = (c: Character): readonly string[] => (c.className && c.loadout >= 0 ? LOADOUTS[c.className][c.loadout]! : []);
+/** The armor's Armor Points, as the loadout writes them: "Vaccsuit (AP 3)". */
+export const armorPoints = (items: readonly string[]) => Number(/\(AP (\d+)\)/.exec(items[0] ?? '')?.[1] ?? 0);
+/** The weapons among the items, with their damage (p. 2). */
+export const weaponsIn = (items: readonly string[]) =>
+  items.flatMap((item) => WEAPONS.filter((w) => item.startsWith(w.name)).map((w) => ({ ...w, item })));
+/** Stimpaks among the items: "Stimpak" or "Stimpak (x5)". */
+export const stimpaksIn = (items: readonly string[]) =>
+  items.reduce((n, item) => n + (item.startsWith('Stimpak') ? Number(/\(x(\d+)\)/.exec(item)?.[1] ?? 1) : 0), 0);
+
+/**
+ * pp. 18-19: roll 1d100 (00-99) under the target. 90-99 always fails. Doubles are a Critical; 00 is always a Critical Success
+ * and 99 always a Critical Failure. A failure gives 1 Stress, and a Critical Failure calls for a Panic Check.
+ */
+export const check = (target: number, r: number) => {
+  const success = r === 0 || (r < target && r < 90);
+  return { success, critical: r % 11 === 0 };
+};
+/** p. 21: roll 1d20; at or under current Stress, the character Panics. */
+export const panics = (stress: number, r: number) => r <= stress;
+
+/** p. 28.2: at zero Health, gain a Wound and reset Health to its Maximum less the carryover Damage. At Maximum Wounds, make a Death Save. */
+export const takeHealth = (c: Character, to: number) => {
+  if (to > 0 || atMaxWounds(c)) return { health: Math.max(0, Math.min(c.healthMax, to)), wounds: c.wounds, wounded: false };
+  const wounds = c.wounds + 1;
+  const dying = wounds >= maxWounds(c);
+  return { health: dying ? 0 : Math.max(0, c.healthMax + to), wounds, wounded: true };
+};
+
+/**
+ * p. 11: a stimpak restores 1d10 Health, lowers Stress by 1 and gives [+] for 1d10 minutes.
+ * p. 33.3: past the first dose in 24 hours, roll 1d10; under the doses taken, make a Death Save.
+ */
+export const stimpak = (c: Character, rng: Rng = Math.random) => {
+  const heal = d('1d10', rng);
+  const doses = c.doses + 1;
+  const overdose = doses > 1 ? d('1d10', rng) : null;
+  return { heal, doses, overdose, deathSave: overdose !== null && overdose < doses };
+};
