@@ -180,6 +180,9 @@ test('a phone shows one section of the sheet at a time', async ({ page }) => {
   await createCharacter(page);
   await expect(page.getByRole('button', { name: /^STRENGTH/ })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'CREW@FLATLINE:~$' })).toBeHidden();
+  await expect(page.getByText('MIN +1 or MIN -1 on the LOG tab.')).toBeVisible();
+  await page.getByRole('tab', { name: 'KIT' }).click();
+  await expect(page.getByText(/^Type ADD or DROP on the LOG tab/)).toBeVisible();
   await page.getByRole('tab', { name: 'LOG' }).click();
   await command(page, 'panic');
   await expect(log(page)).toContainText(/PANIC CHECK \d+ VS STRESS 2\./);

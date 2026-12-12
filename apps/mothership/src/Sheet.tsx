@@ -102,7 +102,7 @@ export function Sheet({
                 <SkillsPanel c={c} />
               </TabPanel>
               <TabPanel value="kit" className="sheet__stack">
-                <KitPanel c={c} act={act} />
+                <KitPanel c={c} act={act} phone />
               </TabPanel>
               <TabPanel value="log" className="sheet__stack">
                 {terminal}
@@ -115,7 +115,7 @@ export function Sheet({
         <div className="sheet">
           <div className="sheet__top">
             {monitor}
-            <StressPanel c={c} act={act} />
+            <StressPanel c={c} act={act} phone={false} />
           </div>
           <Columns c={c} act={act} />
           <div className="sheet__bottom">
@@ -138,7 +138,7 @@ function Columns({ c, act }: { c: Character; act: Act }) {
   const stats = <Scores key="stats" c={c} act={act} title="STATS" keys={STATS} />;
   const saves = <Scores key="saves" c={c} act={act} title="SAVES" keys={SAVES} />;
   const body = <BodyPanel key="body" c={c} act={act} />;
-  const kit = <KitPanel key="kit" c={c} act={act} />;
+  const kit = <KitPanel key="kit" c={c} act={act} phone={false} />;
   const skills = <SkillsPanel key="skills" c={c} />;
   // shortcut: panels move to new parents when the window crosses the wide breakpoint, so they remount and lose focus; upgrade if a panel gets state worth keeping.
   const columns = wide
@@ -158,7 +158,10 @@ function Columns({ c, act }: { c: Character; act: Act }) {
   );
 }
 
-function StressPanel({ c, act, phone }: { c: Character; act: Act; phone?: boolean }) {
+/** Where a hint sends the player to type: a phone keeps the terminal on the LOG tab. */
+const terminalAt = (phone: boolean) => (phone ? 'on the LOG tab' : 'in the terminal');
+
+function StressPanel({ c, act, phone }: { c: Character; act: Act; phone: boolean }) {
   const hot = c.stress >= 15 || undefined;
   return (
     <Panel title="STRESS" code={`MIN ${c.minStress}`} className="stress">
@@ -182,7 +185,7 @@ function StressPanel({ c, act, phone }: { c: Character; act: Act; phone?: boolea
           onChange={(v) => act(setStress(c, v))}
         />
       </div>
-      <p className="dim">Minimum Stress: type MIN +1 or MIN -1 in the terminal.</p>
+      <p className="dim">Minimum Stress: type MIN +1 or MIN -1 {terminalAt(phone)}.</p>
       <RollButton variant="panic" onPress={() => act(panicCheck(c))}>
         PANIC CHECK
       </RollButton>
@@ -284,7 +287,7 @@ function TraumaResponse({ c }: { c: Character }) {
   );
 }
 
-function KitPanel({ c, act }: { c: Character; act: Act }) {
+function KitPanel({ c, act, phone }: { c: Character; act: Act; phone: boolean }) {
   const items = c.gear;
   const weapons = weaponsIn(items);
   const armor = items.find(isArmor);
@@ -325,7 +328,7 @@ function KitPanel({ c, act }: { c: Character; act: Act }) {
             ))}
         </ul>
       )}
-      <p className="dim">Type ADD or DROP in the terminal to change the kit. ADD STIMPAK 2 adds Stimpaks.</p>
+      <p className="dim">Type ADD or DROP {terminalAt(phone)} to change the kit. ADD STIMPAK 2 adds Stimpaks.</p>
       <dl className="facts">
         <div>
           <dt className="dim">TRINKET</dt>
