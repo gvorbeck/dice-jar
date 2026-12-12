@@ -243,7 +243,9 @@ export const setWounds = (c: Character, to: number): Outcome => {
 
 /** p. 2: the weapon's damage dice. */
 // shortcut: it rolls and logs, and does not take armor or Health into account; upgrade when the sheet applies damage.
-export const damage = (w: Weapon, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
+export const damage = (w: Weapon, rng: Rng = Math.random, typed: Edge = 0): Outcome => {
+  // A weapon's own [+] and a typed [-] cancel out (p. 19.1).
+  const edge = Math.sign((w.edge ?? 0) + typed) as Edge;
   const { kept: r, dropped } = withEdge(
     edge,
     () => roll(w.dmg, rng),

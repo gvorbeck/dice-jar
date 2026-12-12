@@ -274,6 +274,11 @@ describe('damage (p. 2)', () => {
     });
     expect(damage(rifle, faces(10, 1, 1, 1, 4, 9, 2), -1).total).toBe(3);
   });
+  it("adds a weapon's own Advantage, which a typed Disadvantage cancels (pp. 7, 19.1)", () => {
+    const knife = { name: 'Combat Knife', dmg: '1d5', edge: 1 as const, item: '' };
+    expect(damage(knife, faces(5, 2, 4)).line).toBe('COMBAT KNIFE DAMAGE [+] 1D5: 4 = 4, 2 DROPPED.');
+    expect(damage(knife, faces(5, 2), -1).line).toBe('COMBAT KNIFE DAMAGE 1D5: 2 = 2.');
+  });
 });
 
 describe('stimpaks (pp. 11, 33.3)', () => {

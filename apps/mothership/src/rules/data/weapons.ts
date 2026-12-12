@@ -1,9 +1,10 @@
 // PSG p. 2: damage of each weapon a loadout (p. 7) can hold. A loadout item names its weapon first.
 // shortcut: only the damage dice; range, shots, Wound type and specials stay in the book.
 
-export const WEAPONS: readonly { name: string; dmg: string }[] = [
+/** `edge` 1: the weapon's damage has Advantage. */
+export const WEAPONS: readonly { name: string; dmg: string; edge?: 1 }[] = [
   { name: 'Boarding Axe', dmg: '2d10' },
-  { name: 'Combat Knife', dmg: '1d5' }, // as Scalpel (p. 7)
+  { name: 'Combat Knife', dmg: '1d5', edge: 1 }, // as Scalpel DMG [+] (p. 7)
   { name: 'Combat Shotgun', dmg: '4d10' },
   { name: 'Crowbar', dmg: '1d5' },
   { name: 'Flamethrower', dmg: '2d10' },
