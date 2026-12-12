@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { newCharacter, type Character } from '@/model/character';
 import {
   armorPoints,
+  damageReduction,
   gearFrom,
   injuryAt,
   atMaxWounds,
@@ -117,6 +118,11 @@ describe('kit from the loadout (pp. 2, 7)', () => {
   it('finds the armor wherever it sits, and keeps Stimpaks out of the gear', () => {
     expect(armorPoints(['Rope', 'Vaccsuit (AP 3)'])).toBe(3);
     expect(gearFrom(['Vaccsuit (AP 3)', 'Stimpak (x5)', 'Rope'])).toEqual(['Vaccsuit (AP 3)', 'Rope']);
+  });
+  it('gives Advanced Battle Dress its Damage Reduction of 3 (PSG p. 2)', () => {
+    expect(damageReduction(['Rope', 'Advanced Battle Dress (AP 10)'])).toBe(3);
+    expect(damageReduction(['Standard Battle Dress (AP 7)'])).toBe(0);
+    expect(damageReduction([])).toBe(0);
   });
   it('is empty before the loadout is rolled', () => {
     expect(loadoutItems(char({ className: 'marine' }))).toEqual([]);

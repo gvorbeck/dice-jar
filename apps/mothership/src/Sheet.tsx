@@ -4,7 +4,7 @@ import { check, damage, panicCheck, setHealth, setStress, setWounds, takeWound, 
 import type { RollDoc } from '@/lib/games';
 import { usePhone, useWide } from '@/lib/usePhone';
 import { MAX_PROSE, allSkills, type Character } from '@/model/character';
-import { armorPoints, atMaxWounds, classOf, isArmor, maxWounds, save, skillBonus, stat, weaponsIn } from '@/rules';
+import { armorPoints, atMaxWounds, classOf, damageReduction, isArmor, maxWounds, save, skillBonus, stat, weaponsIn } from '@/rules';
 import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
 import { PATCHES } from '@/rules/data/patches';
 import { skillByName } from '@/rules/data/skills';
@@ -246,6 +246,11 @@ function BodyPanel({ c, act }: { c: Character; act: Act }) {
           <p>
             ARMOR POINTS <span className="live">{armorPoints(c.gear)}</span>
           </p>
+          {damageReduction(c.gear) > 0 && (
+            <p>
+              DAMAGE REDUCTION <span className="live">{damageReduction(c.gear)}</span>
+            </p>
+          )}
           <p>
             CONDITIONS <span className="live">{c.conditions.trim().toUpperCase() || 'NONE'}</span>
           </p>
@@ -308,7 +313,10 @@ function KitPanel({ c, act, phone }: { c: Character; act: Act; phone: boolean })
           <div className="kit__tile">
             <Icon name="armor" size={60} />
             <span>{armor.replace(/ \(AP \d+\)/, '').toUpperCase()}</span>
-            <span className="live">AP {armorPoints(items)}</span>
+            <span className="live">
+              AP {armorPoints(items)}
+              {damageReduction(items) > 0 && ` · DR ${damageReduction(items)}`}
+            </span>
           </div>
         )}
         {c.stimpaks > 0 && (
