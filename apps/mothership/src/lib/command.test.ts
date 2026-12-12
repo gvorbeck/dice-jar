@@ -80,8 +80,8 @@ describe('parseCommand', () => {
   it('reads REST, with Advantage or Disadvantage', () => {
     expect(parseCommand('REST', c)).toEqual({ do: 'rest', edge: 0 });
     expect(parseCommand('re +', c)).toEqual({ do: 'rest', edge: 1 });
-    expect(parseCommand('rest safe -', c)).toEqual({ do: 'rest', edge: -1 });
-    expect(parseCommand('panic now +', c)).toEqual({ do: 'panic', edge: 1 });
+    expect(parseCommand('rest safe -', c)).toEqual({ error: 'REST TAKES ONLY + OR -.' });
+    expect(parseCommand('panic +1', c)).toEqual({ error: 'PANIC TAKES ONLY + OR -.' });
   });
   it('ignores an empty line', () => expect(parseCommand('   ', c)).toBeNull());
   it('gives the error line for each bad command', () => {

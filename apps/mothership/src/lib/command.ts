@@ -66,8 +66,12 @@ export const parseCommand = (text: string, c: Character): Command | null => {
       return { do: 'dice', expr };
     }
     case 'panic':
-    case 'rest':
-      return { do: name, edge: edgeOf(rest.at(-1)) };
+    case 'rest': {
+      const edge = edgeOf(arg);
+      // A typo like PANIC +1 would otherwise roll with no edge, into a log nobody can edit.
+      if (rest.length > 1 || (arg && !edge)) return { error: `${name.toUpperCase()} TAKES ONLY + OR -.` };
+      return { do: name, edge };
+    }
     case 'clear':
     case 'help':
       return { do: name };
