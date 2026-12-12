@@ -8,6 +8,8 @@ import {
   runCommand,
   addItem,
   dropItem,
+  healInjury,
+  rollInjury,
   setHealth,
   setMinStress,
   setStress,
@@ -32,6 +34,7 @@ const c: Character = {
   loadout: 3,
   stimpaks: 2,
   gear: ['Standard Battle Dress (AP 3)', 'Pulse Rifle', 'Infrared Goggles'],
+  injuries: [],
 };
 
 describe('checks (pp. 18-19)', () => {
@@ -148,6 +151,8 @@ describe('runCommand', () => {
     expect(runCommand({ do: 'min', n: 4, relative: false }, c, Math.random)).toEqual(setMinStress(c, 4));
     expect(runCommand({ do: 'add', what: 'Rope' }, c, Math.random)).toEqual(addItem(c, 'Rope'));
     expect(runCommand({ do: 'drop', what: 'Rope' }, c, Math.random)).toEqual(dropItem(c, 'Rope'));
+    expect(runCommand({ do: 'injury', type: 'blunt' }, c, faces(10, 4))).toEqual(rollInjury(c, 'blunt', faces(10, 4)));
+    expect(runCommand({ do: 'heal', what: 'rib' }, c, Math.random)).toEqual(healInjury(c, 'rib'));
     expect(runCommand({ do: 'wound', n: 1 }, c, Math.random)).toEqual(setWounds(c, 1));
     const rifle = { name: 'Pulse Rifle', dmg: '3d10', item: '' };
     expect(runCommand({ do: 'damage', weapon: rifle }, c, faces(10, 1, 1, 1))).toEqual(damage(rifle, faces(10, 1, 1, 1)));
@@ -184,5 +189,27 @@ describe('adding and losing equipment', () => {
   });
   it('says when nothing matches', () => {
     expect(dropItem(c, 'rope')).toEqual({ line: 'NOTHING IN YOUR KIT MATCHES ROPE.', label: 'KIT', total: 3 });
+  });
+});
+
+describe('the Wound table as a roll (p. 29)', () => {
+  it('rolls a d10 on the type and records the injury on the sheet', () => {
+    const o = rollInjury(c, 'blunt', faces(10, 4));
+    expect(o.line).toBe('BLUNT FORCE 03: CONCUSSION. [-] ON MENTAL TASKS. MINOR INJURY.');
+    expect(o.label).toBe('WOUND TABLE');
+    expect(o.set).toEqual({ injuries: ['Blunt: Concussion. [-] on mental tasks.'] });
+  });
+  it('raises Minimum Stress, and Stress with it, for an awesome scar', () => {
+    const o = rollInjury({ ...c, minStress: 2, stress: 2 }, 'fire', faces(10, 2));
+    expect(o.set).toEqual({ injuries: ['Fire: Awesome scar. +1 Minimum Stress.'], minStress: 3, stress: 3 });
+  });
+  it('says when the injury log is full', () => {
+    const full = { ...c, injuries: Array.from({ length: 20 }, (_, i) => `Blunt: ${i}`) };
+    expect(rollInjury(full, 'gore', faces(10, 1)).set).toBeUndefined();
+  });
+  it('heals the first injury that matches', () => {
+    const hurt = { ...c, injuries: ['Blunt: Broken rib.', 'Fire: Singed.'] };
+    expect(healInjury(hurt, 'singed').set).toEqual({ injuries: ['Blunt: Broken rib.'] });
+    expect(healInjury(hurt, 'nope').set).toBeUndefined();
   });
 });

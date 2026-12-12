@@ -1046,6 +1046,11 @@ select {
 .body__health {
   grid-template-columns: repeat(9, 1fr);
 }
+.body__injuries {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--alert);
+}
 .body__wounds {
   display: flex;
   flex-wrap: wrap;

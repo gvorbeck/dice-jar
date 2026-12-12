@@ -240,6 +240,13 @@ function BodyPanel({ c, act }: { c: Character; act: Act }) {
           <p>
             CONDITIONS <span className="live">{c.conditions.trim().toUpperCase() || 'NONE'}</span>
           </p>
+          {c.injuries.length > 0 && (
+            <ul className="body__injuries" aria-label="Injuries">
+              {c.injuries.map((i, n) => (
+                <li key={n}>{i}</li>
+              ))}
+            </ul>
+          )}
           {atMaxWounds(c) && <p className="warn">DEATH SAVE</p>}
         </div>
       </div>

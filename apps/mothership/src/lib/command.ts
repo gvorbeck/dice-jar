@@ -1,5 +1,6 @@
 import type { Character } from '@/model/character';
 import { weaponsIn } from '@/rules';
+import { type InjuryType } from '@/rules/data/injuries';
 import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
 
 // The terminal's command line: text in, an action or an error line out. The sheet runs the action with the same rules its buttons use.
@@ -11,14 +12,26 @@ export type Command =
   | { do: 'stress' | 'hp' | 'min'; n: number; relative: boolean }
   | { do: 'wound'; n: 1 | -1 }
   | { do: 'damage'; weapon: Weapon }
-  | { do: 'add' | 'drop'; what: string }
+  | { do: 'add' | 'drop' | 'heal'; what: string }
+  | { do: 'injury'; type: InjuryType }
   | { do: 'clear' }
   | { do: 'help' }
   | { error: string };
 
 // In this order, so a shortened name picks the first match: H is HP, S is STRESS, M is MIN, ROLL S is STRENGTH.
-const NAMES = ['roll', 'panic', 'stress', 'min', 'hp', 'help', 'wound', 'damage', 'dmg', 'drop', 'add', 'clear'] as const;
+const NAMES = ['roll', 'panic', 'stress', 'min', 'hp', 'help', 'wound', 'damage', 'dmg', 'drop', 'add', 'injury', 'clear'] as const;
 const KEYS = [...STATS, ...SAVES];
+// The columns of the Wound table (p. 29), and the book's long names for two of them.
+const TYPES = ['blunt', 'bleeding', 'gunshot', 'fire', 'explosives', 'gore', 'massive'] as const;
+const TYPE_OF: Record<(typeof TYPES)[number], InjuryType> = {
+  blunt: 'blunt',
+  bleeding: 'bleeding',
+  gunshot: 'gunshot',
+  fire: 'fire',
+  explosives: 'fire',
+  gore: 'gore',
+  massive: 'gore',
+};
 
 const pick = <T extends string>(list: readonly T[], word: string) => (word ? list.find((x) => x.startsWith(word)) : undefined);
 const number = (word: string | undefined) => {
@@ -54,6 +67,16 @@ export const parseCommand = (text: string, c: Character): Command | null => {
       const what = rest.join(' ');
       if (what) return { do: name, what };
       return { error: name === 'add' ? 'ADD WHAT? TRY ADD ROPE.' : 'DROP WHAT? TRY DROP GOGGLES.' };
+    }
+    case 'injury': {
+      if (arg === 'heal') {
+        const what = rest.slice(1).join(' ');
+        return what ? { do: 'heal', what } : { error: 'HEAL WHICH INJURY? TRY INJURY HEAL RIB.' };
+      }
+      const type = pick(TYPES, arg ?? '');
+      return type
+        ? { do: 'injury', type: TYPE_OF[type] }
+        : { error: 'INJURY WHAT? BLUNT, BLEEDING, GUNSHOT, FIRE OR GORE. HEAL <INJURY> REMOVES ONE.' };
     }
     case 'wound':
       return arg === '+1' || arg === '-1' ? { do: 'wound', n: arg === '+1' ? 1 : -1 } : { error: 'WOUND NEEDS +1 OR -1.' };

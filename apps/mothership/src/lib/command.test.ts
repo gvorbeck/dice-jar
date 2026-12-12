@@ -39,6 +39,15 @@ describe('parseCommand', () => {
     expect(parseCommand('add', c)).toEqual({ error: 'ADD WHAT? TRY ADD ROPE.' });
     expect(parseCommand('drop', c)).toEqual({ error: 'DROP WHAT? TRY DROP GOGGLES.' });
   });
+  it('reads INJURY with a Wound type, shortened too, or HEAL with the injury', () => {
+    expect(parseCommand('INJURY BLUNT', c)).toEqual({ do: 'injury', type: 'blunt' });
+    expect(parseCommand('inj ble', c)).toEqual({ do: 'injury', type: 'bleeding' });
+    expect(parseCommand('injury explosives', c)).toEqual({ do: 'injury', type: 'fire' });
+    expect(parseCommand('injury massive', c)).toEqual({ do: 'injury', type: 'gore' });
+    expect(parseCommand('injury heal Broken Rib', c)).toEqual({ do: 'heal', what: 'Broken Rib' });
+    expect(parseCommand('injury', c)).toEqual({ error: 'INJURY WHAT? BLUNT, BLEEDING, GUNSHOT, FIRE OR GORE. HEAL <INJURY> REMOVES ONE.' });
+    expect(parseCommand('injury heal', c)).toEqual({ error: 'HEAL WHICH INJURY? TRY INJURY HEAL RIB.' });
+  });
   it('reads WOUND +1 and WOUND -1', () => {
     expect(parseCommand('WOUND +1', c)).toEqual({ do: 'wound', n: 1 });
     expect(parseCommand('w -1', c)).toEqual({ do: 'wound', n: -1 });

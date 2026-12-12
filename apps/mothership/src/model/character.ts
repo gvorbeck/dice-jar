@@ -8,6 +8,7 @@ export const MAX_PROSE = 4000;
 const MAX_SKILLS = 20;
 /** Items in the kit, Stimpaks apart. */
 export const MAX_GEAR = 30;
+export const MAX_INJURIES = 20;
 /** The largest total a roll can log. */
 const MAX_TOTAL = 9_999_999;
 
@@ -39,6 +40,8 @@ const schema = z.object({
   skills: z.array(z.string().max(MAX_LINE)).max(MAX_SKILLS),
   /** Which of the class's bonus-skill paths. */
   path: whole(1),
+  /** Results rolled on the Wound table, one line each, until the crew heals them. */
+  injuries: z.array(z.string().max(MAX_LINE)).max(MAX_INJURIES),
   loadout: row(9),
   /** The kit: the loadout's items when it is rolled, then what the crew adds and loses. Stimpaks are the count below. */
   gear: z.array(z.string().max(MAX_LINE)).max(MAX_GEAR),
@@ -74,6 +77,7 @@ export const newCharacter = (): Character => ({
   path: 0,
   loadout: -1,
   gear: [],
+  injuries: [],
   trinket: -1,
   patch: -1,
   credits: -1,

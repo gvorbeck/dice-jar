@@ -1,6 +1,7 @@
 import { roll } from '@dice-jar/dice';
 import type { Character } from '@/model/character';
 import { classById, SAVES, STATS, type Save, type Stat } from './data/classes';
+import { INJURIES, type InjuryType } from './data/injuries';
 import { LOADOUTS } from './data/loadouts';
 import { BONUS, skillByName, SKILLS, type Rank } from './data/skills';
 import { WEAPONS } from './data/weapons';
@@ -85,6 +86,12 @@ export const skillsOfRank = (r: Rank) => SKILLS.filter((s) => s.rank === r);
 
 /** p. 7: the loadout rolled for the class, armor first. */
 export const loadoutItems = (c: Character): readonly string[] => (c.className && c.loadout >= 0 ? LOADOUTS[c.className][c.loadout]! : []);
+/** p. 29: a row of the Wound table, its severity, and the Minimum Stress an awesome scar adds. */
+export const injuryAt = (type: InjuryType, row: number) => ({
+  text: INJURIES[type][row]!,
+  severity: row === 0 ? 'FLESH WOUND' : row < 5 ? 'MINOR INJURY' : row < 7 ? 'MAJOR INJURY' : row < 9 ? 'LETHAL INJURY' : 'FATAL INJURY',
+  minStress: INJURIES[type][row]!.includes('+1 Minimum Stress') ? 1 : 0,
+});
 /** The armor is the item with Armor Points. */
 export const isArmor = (item: string) => /\(AP \d+\)/.test(item);
 /** The kit a rolled loadout starts as: the items, with Stimpaks left to their own count. */

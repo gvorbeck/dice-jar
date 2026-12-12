@@ -4,6 +4,7 @@ import { newCharacter, type Character } from '@/model/character';
 import {
   armorPoints,
   gearFrom,
+  injuryAt,
   atMaxWounds,
   check,
   clampStress,
@@ -196,5 +197,19 @@ describe('a class change (p. 4)', () => {
     const d = char({ className: 'marine', skills: ['Firearms'], loadout: 2 });
     pickClass(d, 'marine');
     expect(d).toMatchObject({ skills: ['Firearms'], loadout: 2 });
+  });
+});
+
+describe('Wound table (p. 29)', () => {
+  it('reads a row of each column, with its severity', () => {
+    expect(injuryAt('blunt', 3)).toEqual({ text: 'Concussion. [-] on mental tasks.', severity: 'MINOR INJURY', minStress: 0 });
+    expect(injuryAt('bleeding', 0).severity).toBe('FLESH WOUND');
+    expect(injuryAt('gunshot', 5).severity).toBe('MAJOR INJURY');
+    expect(injuryAt('fire', 8)).toEqual({ text: 'Body on fire. 3d10 Damage per round.', severity: 'LETHAL INJURY', minStress: 0 });
+    expect(injuryAt('gore', 9)).toEqual({ text: 'Head explodes. No Death Save. You have died.', severity: 'FATAL INJURY', minStress: 0 });
+  });
+  it('raises Minimum Stress for an awesome scar', () => {
+    expect(injuryAt('fire', 1).minStress).toBe(1);
+    expect(injuryAt('gore', 1).minStress).toBe(1);
   });
 });

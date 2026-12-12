@@ -1,7 +1,20 @@
 import { roll } from '@dice-jar/dice';
-import { MAX_GEAR, type Character } from '@/model/character';
-import { check as checkResult, clampStress, maxWounds, panics, rollD100Row, save, stat, stimpak, takeHealth } from '@/rules';
+import { MAX_GEAR, MAX_INJURIES, type Character } from '@/model/character';
+import {
+  check as checkResult,
+  clampStress,
+  injuryAt,
+  maxWounds,
+  rollD10Row,
+  panics,
+  rollD100Row,
+  save,
+  stat,
+  stimpak,
+  takeHealth,
+} from '@/rules';
 import { STATS, type Save, type Stat } from '@/rules/data/classes';
+import { INJURY_NAMES, type InjuryType } from '@/rules/data/injuries';
 import type { Command, Weapon } from './command';
 
 // What a button press or a command does to the sheet: the log line, the roll to keep in the crew log, and the fields to change.
@@ -12,7 +25,7 @@ export interface Outcome {
   line: string;
   label: string;
   total: number;
-  set?: Partial<Pick<Character, 'stress' | 'minStress' | 'health' | 'wounds' | 'gear' | 'stimpaks' | 'doses'>>;
+  set?: Partial<Pick<Character, 'stress' | 'minStress' | 'health' | 'wounds' | 'gear' | 'injuries' | 'stimpaks' | 'doses'>>;
   /** A failed Panic Check shakes the heart monitor. */
   jolt?: true;
   /** A plain change from a button, kept out of the crew log. A typed command is logged all the same. */
@@ -64,6 +77,35 @@ export const setMinStress = (c: Character, to: number): Outcome => {
     set: { minStress, stress: Math.max(c.stress, minStress) },
     quiet: true,
   };
+};
+
+const sentence = (t: string) => t[0]!.toUpperCase() + t.slice(1);
+
+/** p. 29: a d10 on one column of the Wound table. The result is kept on the sheet, and an awesome scar raises Minimum Stress. */
+export const rollInjury = (c: Character, type: InjuryType, rng: Rng = Math.random): Outcome => {
+  const r = rollD10Row(rng);
+  const hit = injuryAt(type, r);
+  const line = `${INJURY_NAMES[type]} ${two(r)}: ${hit.text.toUpperCase()} ${hit.severity}.`;
+  if (c.injuries.length >= MAX_INJURIES)
+    return { line: `${line} INJURY LIST FULL. HEAL ONE TO KEEP THIS.`, label: 'WOUND TABLE', total: r };
+  const minStress = Math.min(20, c.minStress + hit.minStress);
+  return {
+    line,
+    label: 'WOUND TABLE',
+    total: r,
+    set: {
+      injuries: [...c.injuries, `${sentence(type)}: ${hit.text}`],
+      ...(hit.minStress && { minStress, stress: Math.max(c.stress, minStress) }),
+    },
+  };
+};
+
+/** The injury list loses the first entry the text matches. */
+export const healInjury = (c: Character, what: string): Outcome => {
+  const at = c.injuries.findIndex((i) => i.toLowerCase().includes(what.toLowerCase()));
+  if (at < 0) return { line: `NO INJURY MATCHES ${what.toUpperCase()}.`, label: 'WOUND TABLE', total: c.injuries.length };
+  const injuries = c.injuries.filter((_, i) => i !== at);
+  return { line: `HEALED ${c.injuries[at]!.toUpperCase()}`, label: 'WOUND TABLE', total: injuries.length, set: { injuries }, quiet: true };
 };
 
 /** p. 28.2: Health at zero gives a Wound. */
@@ -171,6 +213,10 @@ export const runCommand = (cmd: Extract<Command, { do: string }>, c: Character, 
       return setHealth(c, cmd.relative ? c.health + cmd.n : cmd.n);
     case 'wound':
       return setWounds(c, c.wounds + cmd.n);
+    case 'injury':
+      return rollInjury(c, cmd.type, rng);
+    case 'heal':
+      return healInjury(c, cmd.what);
     case 'add':
       return addItem(c, cmd.what);
     case 'drop':

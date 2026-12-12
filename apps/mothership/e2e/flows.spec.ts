@@ -99,6 +99,15 @@ test('ADD and DROP change the kit, and the Stimpak tile shows only when there ar
   await expect(page.getByRole('button', { name: /^STIMPAK/ })).toContainText('x2');
 });
 
+test('INJURY rolls the Wound table, keeps the result on the sheet and HEAL removes it', async ({ page }) => {
+  await createCharacter(page);
+  await command(page, 'injury blunt');
+  await expect(page.getByRole('list', { name: 'Injuries' }).getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByRole('list', { name: 'Injuries' })).toContainText('Blunt:');
+  await command(page, 'injury heal blunt');
+  await expect(page.getByRole('list', { name: 'Injuries' })).toBeHidden();
+});
+
 test('what changes on the sheet reaches the server', async ({ page, browser }) => {
   const { characterUrl } = await createCharacter(page);
   await command(page, 'stress 9');
