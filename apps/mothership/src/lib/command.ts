@@ -7,7 +7,6 @@ import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
 // The terminal's command line: text in, an action or an error line out. The sheet runs the action with the same rules its buttons use.
 
 export type Weapon = ReturnType<typeof weaponsIn>[number];
-/** p. 19.1: Advantage [+] is 1, Disadvantage [-] is -1. */
 export type Command =
   | { do: 'roll'; key: Stat | Save; mode: RollMode }
   | { do: 'dice'; expr: string }
