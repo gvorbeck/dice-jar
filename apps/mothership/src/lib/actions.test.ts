@@ -108,10 +108,12 @@ describe('rest saves (p. 20.2)', () => {
     });
     expect(rest(c, faces(100, 56)).line).toBe('REST SAVE (SANITY) 55 VS 20. CRITICAL FAILURE. STRESS +1. MAKE A PANIC CHECK.');
   });
-  it('takes Advantage, and of two plain successes keeps the larger ones digit', () => {
+  it('takes Advantage, and of two successes keeps the one that relieves more Stress', () => {
     expect(rest(c, faces(100, 72, 15), 1).total).toBe(14);
     expect(rest(c, faces(100, 11, 10), 1)).toMatchObject({ total: 9, set: { stress: 2 } });
-    expect(rest({ ...c, stress: 15 }, faces(100, 12, 20), 1).total).toBe(11); // a Critical Success ranks first, as in the example on p. 20
+    expect(rest({ ...c, stress: 15 }, faces(100, 12, 20), 1).total).toBe(19); // the larger relief beats a Critical Success
+    expect(rest({ ...c, stress: 15 }, faces(100, 2, 12), 1).total).toBe(11); // 01 and 11 relieve 1 each; the Critical wins the tie
+    expect(rest(c, faces(100, 23, 56), 1).total).toBe(22); // a Critical Failure still ranks last (p. 20)
   });
   it('logs the Stress change the sheet makes', () => {
     expect(rest({ ...c, stress: 3 }, faces(100, 10)).line).toBe('REST SAVE (SANITY) 09 VS 20. SUCCESS. STRESS -1.');
