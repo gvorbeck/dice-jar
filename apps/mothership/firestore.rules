@@ -1,0 +1,90 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // No auth: a game is gated by its hard-to-guess ID. Anyone with the ID can
+    // read and write that game and delete its characters, but cannot list games or
+    // delete anything else (cleanup goes through admin scripts). Writes are shape-checked: only the
+    // fields below, with bounded strings and numbers, so a document can't be stuffed with
+    // arbitrary keys and the roll log can't hold impossible totals. Rules can't count children or
+    // measure bytes, so the number of characters and rolls per game is not capped here
+    // (turn on App Check: see VITE_APPCHECK_SITE_KEY in .env.example).
+    // Adding a field to a document means adding it to its hasOnly list.
+
+    // shortcut: skills is checked for its length only (rules can't walk a list), so one skill name is not bounded here; the 1 MiB document limit is the cap.
+    function validCharacter(c) {
+      return c is map
+        && c.keys().size() <= 30
+        && c.version == 1
+        && c.created is bool
+        && c.name is string && c.name.size() <= 100
+        && c.pronouns is string && c.pronouns.size() <= 100
+        && c.notes is string && c.notes.size() <= 4000
+        && c.conditions is string && c.conditions.size() <= 4000
+        && c.className in ['', 'marine', 'android', 'scientist', 'teamster']
+        && c.stats is map && c.stats.keys().hasOnly(['strength', 'speed', 'intellect', 'combat'])
+        && c.stats.strength is int && c.stats.strength >= 0 && c.stats.strength <= 99
+        && c.stats.speed is int && c.stats.speed >= 0 && c.stats.speed <= 99
+        && c.stats.intellect is int && c.stats.intellect >= 0 && c.stats.intellect <= 99
+        && c.stats.combat is int && c.stats.combat >= 0 && c.stats.combat <= 99
+        && c.saves is map && c.saves.keys().hasOnly(['sanity', 'fear', 'body'])
+        && c.saves.sanity is int && c.saves.sanity >= 0 && c.saves.sanity <= 99
+        && c.saves.fear is int && c.saves.fear >= 0 && c.saves.fear <= 99
+        && c.saves.body is int && c.saves.body >= 0 && c.saves.body <= 99
+        && c.pick in ['', 'strength', 'speed', 'intellect', 'combat']
+        && c.health is int && c.health >= 0 && c.health <= 999
+        && c.healthMax is int && c.healthMax >= 0 && c.healthMax <= 999
+        && c.wounds is int && c.wounds >= 0 && c.wounds <= 9
+        && c.stress is int && c.stress >= 0 && c.stress <= 20
+        && c.minStress is int && c.minStress >= 0 && c.minStress <= 20
+        && c.skills is list && c.skills.size() <= 20
+        && c.path is int && c.path >= 0 && c.path <= 1
+        && c.loadout is int && c.loadout >= -1 && c.loadout <= 9
+        && c.trinket is int && c.trinket >= -1 && c.trinket <= 99
+        && c.patch is int && c.patch >= -1 && c.patch <= 99
+        && c.credits is int && c.credits >= -1 && c.credits <= 9999999
+        && c.stimpaks is int && c.stimpaks >= 0 && c.stimpaks <= 99
+        && c.doses is int && c.doses >= 0 && c.doses <= 99
+        && c.highScore is int && c.highScore >= 0 && c.highScore <= 999;
+    }
+
+    match /games/{gameId} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.resource.data.keys().hasOnly(['createdAt', 'schemaVersion'])
+        && request.resource.data.createdAt is number
+        && request.resource.data.schemaVersion is number;
+      allow update, delete: if false;
+
+      match /characters/{characterId} {
+        allow read: if true;
+        allow create, update: if request.resource.data.keys().hasOnly(['name', 'className', 'health', 'healthMax', 'stress', 'wounds', 'woundsMax', 'character', 'createdAt', 'updatedAt'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 100
+          && request.resource.data.className in ['', 'marine', 'android', 'scientist', 'teamster']
+          && request.resource.data.health is int && request.resource.data.health >= 0 && request.resource.data.health <= 999
+          && request.resource.data.healthMax is int && request.resource.data.healthMax >= 0 && request.resource.data.healthMax <= 999
+          && request.resource.data.stress is int && request.resource.data.stress >= 0 && request.resource.data.stress <= 20
+          && request.resource.data.wounds is int && request.resource.data.wounds >= 0 && request.resource.data.wounds <= 9
+          && request.resource.data.woundsMax is int && request.resource.data.woundsMax >= 0 && request.resource.data.woundsMax <= 9
+          && validCharacter(request.resource.data.character)
+          && request.resource.data.createdAt is number
+          && request.resource.data.updatedAt is number;
+        // Anyone with the ID can already overwrite a character, so deleting adds no new power.
+        allow delete: if true;
+      }
+
+      // Append-only roll log.
+      match /rolls/{rollId} {
+        allow read: if true;
+        allow create: if request.resource.data.keys().hasOnly(['characterId', 'characterName', 'label', 'detail', 'total', 'createdAt'])
+          && request.resource.data.characterId is string && request.resource.data.characterId.size() > 0 && request.resource.data.characterId.size() <= 40
+          && request.resource.data.characterName is string && request.resource.data.characterName.size() <= 100
+          && request.resource.data.label is string && request.resource.data.label.size() > 0 && request.resource.data.label.size() <= 120
+          && request.resource.data.detail is string && request.resource.data.detail.size() <= 1000
+          && request.resource.data.total is int && request.resource.data.total >= -9999999 && request.resource.data.total <= 9999999
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
