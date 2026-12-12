@@ -16,8 +16,6 @@ Rules MCP server: `mothership-rules`. Every rule in `src/rules` cites its page.
 - On a phone, the sheet splits into tabs: SHEET, SKILLS, KIT and LOG.
 - The home page remembers the last five crews you opened in this browser.
 
-Left out for now: a light theme, a GM screen, backup and import, standalone sheets and a print stylesheet.
-
 ## Routes
 
 | Path                        |                                     |
