@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Button, Counter, Field, Tab, TabList, TabPanel, TabPanels, Tabs } from '@dice-jar/browser';
 import { check, damage, panicCheck, setHealth, setStress, setWounds, takeWound, takeStimpak, type Outcome } from '@/lib/actions';
 import type { RollDoc } from '@/lib/games';
@@ -40,7 +40,11 @@ export function Sheet({
   const k = classOf(c);
   const dying = atMaxWounds(c);
 
-  const say = (text: string) => setLocal((l) => [...l, { id: `local-${l.length}-${Date.now()}`, at: Date.now(), text }].slice(-KEEP));
+  const seq = useRef(0); // ids for local lines: the list is capped, so its length can't tell them apart
+  const say = (text: string) => {
+    const id = `local-${seq.current++}`;
+    setLocal((l) => [...l, { id, at: Date.now(), text }].slice(-KEEP));
+  };
   // A plain button change shows on the sheet itself; a roll, a Wound and anything typed go to the crew log.
   const act: Act = (o, typed = false) => {
     if (o.set) up((d) => void Object.assign(d, o.set));
