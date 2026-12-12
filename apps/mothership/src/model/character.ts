@@ -85,6 +85,21 @@ export const parseCharacter = (raw: unknown): Character => schema.parse(raw) as 
 /** Set by Finish character. A flag, not a guess from the fields: every field stays editable after creation. */
 export const isCreated = (c: Character) => c.created;
 
+/** Nothing rolled, picked or written yet: a character left like this is deleted, so the crew keeps no card nobody made. */
+export const isBlank = (c: Character) =>
+  !c.created &&
+  !c.stats.strength &&
+  !c.saves.sanity &&
+  !c.className &&
+  !c.healthMax &&
+  c.loadout < 0 &&
+  c.trinket < 0 &&
+  c.patch < 0 &&
+  c.credits < 0 &&
+  !c.name.trim() &&
+  !c.pronouns.trim() &&
+  !c.notes.trim();
+
 /** What still blocks Finish character, in the order of creation (pp. 4-5). */
 export const missing = (c: Character) => {
   const k = classOf(c);

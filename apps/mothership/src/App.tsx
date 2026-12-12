@@ -6,6 +6,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 // Each page is its own chunk, so the landing page doesn't download the sheet and react-aria it never shows.
 const Home = lazy(() => import('./pages/Home'));
 const Game = lazy(() => import('./pages/Game'));
+const Character = lazy(() => import('./pages/Character'));
 
 export const App = () => {
   const { pathname } = useLocation();
@@ -17,6 +18,7 @@ export const App = () => {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/g/:gameId" element={<Game />} />
+            <Route path="/g/:gameId/c/:characterId" element={<Character />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

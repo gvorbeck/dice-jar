@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { isBad, logParts } from '@/lib/log';
 
 // Small shared pieces with no react-aria, so the landing and game pages can use them without the form-control chunk.
@@ -44,3 +44,13 @@ export const LogText = ({ text }: { text: string }) => (
     )}
   </span>
 );
+
+/** A value that glows for a moment each time it changes after the first render, as after a roll. */
+export const Glow = ({ children }: { children: string | number }) => {
+  const first = useRef(children);
+  return (
+    <span key={children} className="glow" data-on={first.current !== children || undefined}>
+      {children}
+    </span>
+  );
+};

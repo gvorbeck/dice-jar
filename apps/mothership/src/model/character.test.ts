@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allSkills, isCreated, missing, newCharacter, parseCharacter, summary, type Character } from './character';
+import { allSkills, isBlank, isCreated, missing, newCharacter, parseCharacter, summary, type Character } from './character';
 
 /** A Marine with everything character creation (PSG pp. 4-5) asks for. */
 const done = (over: Partial<Character> = {}): Character => ({
@@ -71,5 +71,18 @@ describe('isCreated', () => {
   it('follows the flag that Finish character sets, not the fields', () => {
     expect(isCreated(newCharacter())).toBe(false);
     expect(isCreated(done({ name: '' }))).toBe(true);
+  });
+});
+
+describe('isBlank', () => {
+  it('is true only before anything was rolled, picked or written', () => {
+    expect(isBlank(newCharacter())).toBe(true);
+    expect(isBlank(done())).toBe(false);
+    expect(isBlank({ ...newCharacter(), name: 'Okafor' })).toBe(false);
+    expect(isBlank({ ...newCharacter(), className: 'marine' })).toBe(false);
+    expect(isBlank({ ...newCharacter(), stats: { strength: 30, speed: 30, intellect: 30, combat: 30 } })).toBe(false);
+    expect(isBlank({ ...newCharacter(), credits: 40 })).toBe(false);
+    expect(isBlank({ ...newCharacter(), notes: 'x' })).toBe(false);
+    expect(isBlank({ ...newCharacter(), created: true })).toBe(false);
   });
 });

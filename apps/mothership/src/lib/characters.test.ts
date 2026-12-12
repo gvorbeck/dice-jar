@@ -42,7 +42,8 @@ vi.mock('firebase/firestore', () => {
     },
     runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<void>) =>
       fn({
-        get: async () => ({ exists: () => false }),
+        get: async (ref: { path: string }) => ({ ref, exists: () => docs.has(ref.path), data: () => docs.get(ref.path) }),
+        delete: (ref: { path: string }) => void deleted.push(ref.path),
         set: (_ref: unknown, v: Pairs) => {
           writes.tx.push(v);
         },
@@ -51,7 +52,7 @@ vi.mock('firebase/firestore', () => {
 });
 
 const { DamagedSheet } = await import('@dice-jar/firebase');
-const { createCharacter, loadCharacter, saveCharacter } = await import('./characters');
+const { createCharacter, deleteCharacterIfBlank, loadCharacter, saveCharacter } = await import('./characters');
 const { createGame, deleteCharacter, logRoll } = await import('./games');
 
 /** The hasOnly list of the first match block whose path starts with `path`. */
@@ -151,5 +152,19 @@ describe('deleteCharacter', () => {
   it('deletes that character document and nothing else', async () => {
     await deleteCharacter('g', 'c9');
     expect(deleted).toEqual(['games/g/characters/c9']);
+  });
+});
+
+describe('deleteCharacterIfBlank', () => {
+  it('deletes a stored sheet that is still blank', async () => {
+    docs.set('games/g/characters/b1', stored(newCharacter()));
+    await deleteCharacterIfBlank('g', 'b1');
+    expect(deleted).toEqual(['games/g/characters/b1']);
+  });
+  it('leaves a sheet another tab filled in, one that is gone, and one it cannot read', async () => {
+    docs.set('games/g/characters/b2', stored({ ...newCharacter(), name: 'Okafor' }));
+    docs.set('games/g/characters/b3', { character: { version: 1 } });
+    for (const id of ['b2', 'b3', 'none']) await deleteCharacterIfBlank('g', id);
+    expect(deleted).toEqual([]);
   });
 });
