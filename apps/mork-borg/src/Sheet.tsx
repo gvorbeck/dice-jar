@@ -181,9 +181,9 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
         </span>
         <div className="vitals__val">
           <Amount label="Damage" value={damage} max={999} onChange={setDamage} />
-          <button className="btn" data-variant="signal" data-size="sm" disabled={damage < 1 || dead}>
+          <Button type="submit" variant="signal" size="sm" disabled={damage < 1 || dead}>
             {dead ? 'Already dead' : 'Take damage'}
-          </button>
+          </Button>
           {armored && (
             <Check selected={soak} onChange={setSoak}>
               {[c.armorTier > 0 && `Armor −${ARMOR[c.armorTier]!.reduce}`, shield && 'shield −1'].filter(Boolean).join(', ')}

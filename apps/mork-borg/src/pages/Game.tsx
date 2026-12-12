@@ -11,6 +11,7 @@ import {
   useRun,
   useSlow,
   SubList,
+  Button,
 } from '@dice-jar/browser';
 import { createGame, deleteCharacter, useCharacters, useGameExists, useRolls, type CharacterCard } from '@/lib/games';
 import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
@@ -74,9 +75,9 @@ export default function Game() {
           No game has the ID <b>{gameId}</b>.
         </p>
         <div className="row">
-          <button className="btn" onClick={() => run(() => createGame(gameId))} disabled={busy || !valid}>
+          <Button onPress={() => run(() => createGame(gameId))} disabled={busy || !valid}>
             Create game {gameId}
-          </button>
+          </Button>
           <Link className="btn" data-variant="ghost" to="/">
             Back
           </Link>
@@ -129,11 +130,10 @@ export default function Game() {
                           </Tag>
                         )}
                       </div>
-                      <button
-                        className="btn"
-                        data-variant="ghost"
-                        data-size="sm"
-                        onClick={() =>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onPress={() =>
                           run(async () => {
                             await import('@/ui');
                             setDoomed(c);
@@ -143,7 +143,7 @@ export default function Game() {
                         aria-label={`Delete ${c.name || 'unnamed character'}`}
                       >
                         Delete
-                      </button>
+                      </Button>
                     </div>
                     {status === 'dead' && <Stamp className="card__stamp">Dead</Stamp>}
                   </li>
@@ -152,9 +152,9 @@ export default function Game() {
             </ul>
           )}
         </SubList>
-        <button ref={newCharacter} className="btn" onClick={add} disabled={busy}>
+        <Button ref={newCharacter} onPress={add} disabled={busy}>
           New character
-        </button>
+        </Button>
         <ErrorNote>{err}</ErrorNote>
         <ErrorNote>{deleteFailed && 'Could not delete the character. Check your connection and try again.'}</ErrorNote>
         {doomed && (

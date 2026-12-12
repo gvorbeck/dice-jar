@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ErrorNote, Hint, recentIds, useRun } from '@dice-jar/browser';
+import { ErrorNote, Hint, recentIds, useRun, Button } from '@dice-jar/browser';
 import { gameUrl, isOpenableId, MIN_GAME_ID, slugifyGameId } from '@dice-jar/game-id';
 import { makeGameId, RECENT_GAMES } from '@/lib/gameId';
 import { SectionTitle } from '@/ui/bits';
@@ -46,9 +46,9 @@ export default function Home() {
             A new game gets an ID to share with your table. Anyone with the ID can see its characters and rolls, so it works like an
             unlisted link.
           </p>
-          <button className="btn" data-size="lg" onClick={generate} disabled={busy}>
+          <Button size="lg" onPress={generate} disabled={busy}>
             {busy ? 'Digging…' : 'Generate game'}
-          </button>
+          </Button>
           <ErrorNote>{err}</ErrorNote>
         </section>
 
@@ -61,9 +61,9 @@ export default function Home() {
               <span className="micro-label">Game ID</span>
               <input value={raw} onChange={(e) => setRaw(e.target.value)} autoCapitalize="none" autoComplete="off" spellCheck={false} />
             </label>
-            <button className="btn" disabled={!isOpenableId(slug)}>
+            <Button type="submit" disabled={!isOpenableId(slug)}>
               Open
-            </button>
+            </Button>
           </form>
           <Hint>
             {slug && slug !== raw ? `Opens ${slug}. ` : ''}Any ID you like: letters, numbers and dashes, {MIN_GAME_ID} or more. If no game
