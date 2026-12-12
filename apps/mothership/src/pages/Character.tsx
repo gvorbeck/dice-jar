@@ -79,7 +79,7 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
     };
   }, [gameId, id]);
 
-  const draft = mode === 'create' ? 'DRAFT SAVED' : 'SAVED';
+  const draft = isCreated(c) ? 'SAVED' : 'DRAFT SAVED'; // a finished character in EDIT RECORD saves to the live sheet
   return (
     <Page
       title={c.name.trim() || 'Unnamed'}

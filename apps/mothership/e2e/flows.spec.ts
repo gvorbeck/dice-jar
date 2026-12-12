@@ -67,6 +67,9 @@ test('Edit record opens the creator on the saved character', async ({ page }) =>
   await page.getByRole('button', { name: 'EDIT RECORD' }).click();
   await expect(page.getByRole('heading', { name: 'NEW CREW RECORD' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'ROLL AGAIN' })).toBeVisible();
+  await page.getByRole('button', { name: /^5 IDENTITY/ }).click();
+  await page.getByRole('textbox', { name: 'Pronouns', exact: true }).fill('she/her');
+  await expect(page.getByRole('banner')).toContainText(/CREW \S+ · SAVED/); // a finished character saves to the live sheet, not a draft
 });
 
 test('what changes on the sheet reaches the server', async ({ page, browser }) => {
