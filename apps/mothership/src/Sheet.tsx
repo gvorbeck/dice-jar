@@ -222,6 +222,7 @@ function Scores({ c, act, title, keys }: { c: Character; act: Act; title: string
 function BodyPanel({ c, act }: { c: Character; act: Act }) {
   const max = maxWounds(c);
   const alert = c.health <= LOW_HEALTH || atMaxWounds(c) || undefined;
+  const dr = damageReduction(c.gear);
   return (
     <Panel title="BODY" code="SCAN" className="body">
       <div className="body__row">
@@ -246,9 +247,9 @@ function BodyPanel({ c, act }: { c: Character; act: Act }) {
           <p>
             ARMOR POINTS <span className="live">{armorPoints(c.gear)}</span>
           </p>
-          {damageReduction(c.gear) > 0 && (
+          {dr > 0 && (
             <p>
-              DAMAGE REDUCTION <span className="live">{damageReduction(c.gear)}</span>
+              DAMAGE REDUCTION <span className="live">{dr}</span>
             </p>
           )}
           <p>
@@ -296,6 +297,7 @@ function KitPanel({ c, act, phone }: { c: Character; act: Act; phone: boolean })
   const items = c.gear;
   const weapons = weaponsIn(items);
   const armor = items.find(isArmor);
+  const dr = damageReduction(items);
   const used = new Set([armor, ...weapons.map((w) => w.item)]);
   const credits = String(Math.max(0, c.credits)).padStart(6, '0');
   const zeros = /^0*/.exec(credits)![0].slice(0, 5);
@@ -315,7 +317,7 @@ function KitPanel({ c, act, phone }: { c: Character; act: Act; phone: boolean })
             <span>{armor.replace(/ \(AP \d+\)/, '').toUpperCase()}</span>
             <span className="live">
               AP {armorPoints(items)}
-              {damageReduction(items) > 0 && ` · DR ${damageReduction(items)}`}
+              {dr > 0 && ` · DR ${dr}`}
             </span>
           </div>
         )}
