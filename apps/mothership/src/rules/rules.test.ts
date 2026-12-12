@@ -150,6 +150,10 @@ describe('health and wounds (pp. 28.2, 29.2)', () => {
     expect(takeHealth(c, 0)).toEqual({ health: 18, wounds: 1, wounded: true });
     expect(takeHealth(c, -4)).toEqual({ health: 14, wounds: 1, wounded: true });
   });
+  it('carryover past a full reset gives another Wound, and the rest comes off the next reset', () => {
+    expect(takeHealth(c, -20)).toEqual({ health: 16, wounds: 2, wounded: true });
+    expect(takeHealth({ ...c, wounds: 1 }, -40)).toEqual({ health: 0, wounds: 3, wounded: true });
+  });
   it('the last Wound leaves Health at 0 for the Death Save', () => {
     const dying = { ...c, wounds: 2 };
     expect(takeHealth(dying, -1)).toEqual({ health: 0, wounds: 3, wounded: true });

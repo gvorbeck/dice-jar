@@ -107,9 +107,11 @@ export const panics = (stress: number, r: number) => r <= stress;
 /** p. 28.2: at zero Health, gain a Wound and reset Health to its Maximum less the carryover Damage. At Maximum Wounds, make a Death Save. */
 export const takeHealth = (c: Character, to: number) => {
   if (to > 0 || atMaxWounds(c)) return { health: Math.max(0, Math.min(c.healthMax, to)), wounds: c.wounds, wounded: false };
-  const wounds = c.wounds + 1;
-  const dying = wounds >= maxWounds(c);
-  return { health: dying ? 0 : Math.max(0, c.healthMax + to), wounds, wounded: true };
+  const max = maxWounds(c);
+  let [health, wounds] = [to, c.wounds];
+  // Each reset that still leaves Health at zero or less is another Wound.
+  while (health <= 0 && wounds < max) [health, wounds] = [c.healthMax + health, wounds + 1];
+  return { health: wounds >= max ? 0 : health, wounds, wounded: true };
 };
 
 /**
