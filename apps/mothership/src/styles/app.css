@@ -1219,7 +1219,7 @@ select {
   flex-direction: column;
   gap: 12px;
   /* The panel's corner brackets sit outside its box, so the list scrolls here, not on the panel. */
-  max-height: calc(100dvh - 32px - 2 * var(--pad));
+  max-height: calc(100dvh - 32px - 2 * var(--pad) - 2 * var(--stroke));
   overflow-y: auto;
   overflow-x: hidden;
 }

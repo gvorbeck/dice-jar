@@ -169,6 +169,11 @@ describe('the free dice roller', () => {
     expect(rollDice('1d')).toMatchObject({ error: true, label: 'DICE', total: 0 });
     expect(rollDice('10/(1d6-1)', faces(6, 1))).toEqual({ line: "CAN'T DIVIDE BY ZERO.", label: 'DICE', total: 0, error: true });
   });
+  it('refuses a total the crew log cannot hold', () => {
+    expect(rollDice('999999*999999')).toEqual({ line: 'THAT TOTAL IS TOO LARGE FOR THE LOG.', label: 'DICE', total: 0, error: true });
+    expect(rollDice('1-9999999-1')).toMatchObject({ error: true });
+    expect(rollDice('999999*10')).toMatchObject({ total: 9999990 });
+  });
   it('keeps a long working out of the crew log', () => {
     const o = rollDice('100d6', () => 0.5);
     expect(o.line).toBe('ROLL 100D6: 400.');

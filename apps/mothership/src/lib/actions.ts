@@ -1,5 +1,5 @@
 import { roll, rollNotation } from '@dice-jar/dice';
-import { MAX_GEAR, MAX_INJURIES, type Character } from '@/model/character';
+import { MAX_GEAR, MAX_INJURIES, MAX_TOTAL, type Character } from '@/model/character';
 import {
   check as checkResult,
   clampStress,
@@ -62,6 +62,7 @@ export const rollDice = (expr: string, rng: Rng = Math.random): Outcome => {
   const r = rollNotation(expr, rng);
   if (!r.ok) return { line: r.error.toUpperCase(), label: 'DICE', total: 0, error: true };
   const { notation, total, breakdown } = r.outcome;
+  if (Math.abs(total) > MAX_TOTAL) return { line: 'THAT TOTAL IS TOO LARGE FOR THE LOG.', label: 'DICE', total: 0, error: true };
   const dice = breakdown.replace(/[[\]]/g, '');
   const working = dice === String(total) || dice.length > WORKING_MAX ? '' : `${dice} = `;
   return { line: `ROLL ${short(notation.toUpperCase())}: ${working}${total}.`, label: 'DICE', total };

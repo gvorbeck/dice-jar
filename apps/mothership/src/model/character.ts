@@ -10,7 +10,7 @@ const MAX_SKILLS = 20;
 export const MAX_GEAR = 30;
 export const MAX_INJURIES = 20;
 /** The largest total a roll can log. */
-const MAX_TOTAL = 9_999_999;
+export const MAX_TOTAL = 9_999_999;
 
 const whole = (max: number) => z.number().int().min(0).max(max);
 /** A table roll: -1 until rolled, then the row (0-99 on a d100, 0-9 on a d10). */

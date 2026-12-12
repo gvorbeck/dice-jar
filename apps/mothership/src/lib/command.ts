@@ -23,7 +23,7 @@ export type Command =
 const NAMES = ['roll', 'panic', 'stress', 'min', 'hp', 'help', 'wound', 'damage', 'dmg', 'drop', 'add', 'injury', 'clear'] as const;
 const KEYS = [...STATS, ...SAVES];
 // Looks like dice notation (digits, d, %, F, keep/drop, arithmetic), so ROLL LUCK stays an error about stats. The dice package judges the rest when it rolls.
-const DICE = /^(?=.*(?:\d|d%|df))[\ddf%!()+\-*/×÷klh\s]+$/i;
+const DICE = /^(?=.*(?:\dd|d\d|d%|df))[\ddf%!()+\-*/×÷klh\s]+$/i;
 // The columns of the Wound table (p. 29), and the book's long names for two of them.
 const TYPES = ['blunt', 'bleeding', 'gunshot', 'fire', 'explosives', 'gore', 'massive'] as const;
 const TYPE_OF: Record<(typeof TYPES)[number], InjuryType> = {
