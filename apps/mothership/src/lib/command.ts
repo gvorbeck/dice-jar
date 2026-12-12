@@ -66,7 +66,8 @@ export const parseCommand = (text: string, c: Character): Command | null => {
         const after = rest.slice(1).filter((w) => w.toLowerCase() !== kind);
         const last = after.at(-1);
         // check() adds no Skill bonus or penalty, so a typed number gets its own error and not the edge one.
-        if (after.length === 1 && /^[+-]?\d+$/.test(last!)) return { error: 'ROLL TAKES NO BONUS OR PENALTY. CHANGE THE TARGET BY HAND.' };
+        if (after.length === 1 && /^[+-]?\d+$/.test(last!))
+          return { error: 'ROLL TAKES NO BONUS OR PENALTY. ROLL 1D100-1 AND COMPARE IT WITH THE TARGET PLUS THE BONUS.' };
         if (after.length === 1 && edgeTypo(last!)) return EDGE_TYPO;
         if (after.length > 1 || (last && !edgeOf(last))) return { error: 'ROLL TAKES A STAT OR SAVE, THEN + OR -.' };
         return { do: 'roll', key, edge: edgeOf(last) };

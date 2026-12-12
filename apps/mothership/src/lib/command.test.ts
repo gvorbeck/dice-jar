@@ -80,10 +80,16 @@ describe('parseCommand', () => {
     expect(parseCommand('roll 2d6 [-]', c)).toEqual(forDice('LOWEST', 'KL'));
     expect(parseCommand('roll feer +', c)).toEqual({ error: 'ROLL WHAT? TRY ROLL STRENGTH OR ROLL 1D20.' });
     const typo = { error: 'END WITH + OR - FOR ADVANTAGE OR DISADVANTAGE.' };
-    expect(parseCommand('roll str +10', c)).toEqual({ error: 'ROLL TAKES NO BONUS OR PENALTY. CHANGE THE TARGET BY HAND.' });
-    expect(parseCommand('roll combat 15', c)).toEqual({ error: 'ROLL TAKES NO BONUS OR PENALTY. CHANGE THE TARGET BY HAND.' });
+    expect(parseCommand('roll str +10', c)).toEqual({
+      error: 'ROLL TAKES NO BONUS OR PENALTY. ROLL 1D100-1 AND COMPARE IT WITH THE TARGET PLUS THE BONUS.',
+    });
+    expect(parseCommand('roll combat 15', c)).toEqual({
+      error: 'ROLL TAKES NO BONUS OR PENALTY. ROLL 1D100-1 AND COMPARE IT WITH THE TARGET PLUS THE BONUS.',
+    });
     expect(parseCommand('roll fear ++', c)).toEqual(typo);
-    expect(parseCommand('roll str -10', c)).toEqual({ error: 'ROLL TAKES NO BONUS OR PENALTY. CHANGE THE TARGET BY HAND.' });
+    expect(parseCommand('roll str -10', c)).toEqual({
+      error: 'ROLL TAKES NO BONUS OR PENALTY. ROLL 1D100-1 AND COMPARE IT WITH THE TARGET PLUS THE BONUS.',
+    });
     expect(parseCommand('ROLL FEAR SAVE -', c)).toEqual({ do: 'roll', key: 'fear', edge: -1 });
     expect(parseCommand('roll strength check', c)).toEqual({ do: 'roll', key: 'strength', edge: 0 });
     const words = { error: 'ROLL TAKES A STAT OR SAVE, THEN + OR -.' };
