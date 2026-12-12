@@ -39,6 +39,7 @@ service cloud.firestore {
         && c.minStress is int && c.minStress >= 0 && c.minStress <= 20
         && c.skills is list && c.skills.size() <= 20
         && c.path is int && c.path >= 0 && c.path <= 1
+        && c.gear is list && c.gear.size() <= 30
         && c.loadout is int && c.loadout >= -1 && c.loadout <= 9
         && c.trinket is int && c.trinket >= -1 && c.trinket <= 99
         && c.patch is int && c.patch >= -1 && c.patch <= 99

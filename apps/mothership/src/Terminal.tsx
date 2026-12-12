@@ -19,6 +19,10 @@ const COMMANDS: readonly [string, string][] = [
   ['HP -3 / +2 / 12', 'Change Health. Hitting zero gives a Wound and resets Health.'],
   ['WOUND +1 / -1', 'Add or remove a Wound.'],
   ['DAMAGE <WEAPON>', 'Roll the damage of a weapon in your kit. DAMAGE RIFLE. DMG works too.'],
+  [
+    'ADD <ITEM> / DROP <ITEM>',
+    'Add an item to your kit, or lose the first one that matches. ADD STIMPAK 2 and DROP STIMPAK change the Stimpak count.',
+  ],
   ['CLEAR / HELP', 'Wipe the log, or open this list.'],
 ];
 

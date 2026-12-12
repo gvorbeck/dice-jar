@@ -19,6 +19,7 @@ import {
   save,
   skillsOfRank,
   stat,
+  gearFrom,
   stimpaksIn,
   togglePick,
 } from '@/rules';
@@ -113,6 +114,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
   const rollLoadout = () =>
     up((d) => {
       d.loadout = rollD10Row();
+      d.gear = gearFrom(loadoutItems(d));
       d.stimpaks = stimpaksIn(loadoutItems(d));
     });
 

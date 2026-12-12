@@ -6,6 +6,8 @@ import { classOf, classSkills, leftToPick, maxWounds } from '@/rules';
 export const MAX_LINE = 100;
 export const MAX_PROSE = 4000;
 const MAX_SKILLS = 20;
+/** Items in the kit, Stimpaks apart. */
+export const MAX_GEAR = 30;
 /** The largest total a roll can log. */
 const MAX_TOTAL = 9_999_999;
 
@@ -38,6 +40,8 @@ const schema = z.object({
   /** Which of the class's bonus-skill paths. */
   path: whole(1),
   loadout: row(9),
+  /** The kit: the loadout's items when it is rolled, then what the crew adds and loses. Stimpaks are the count below. */
+  gear: z.array(z.string().max(MAX_LINE)).max(MAX_GEAR),
   trinket: row(99),
   patch: row(99),
   /** -1 until rolled. */
@@ -69,6 +73,7 @@ export const newCharacter = (): Character => ({
   skills: [],
   path: 0,
   loadout: -1,
+  gear: [],
   trinket: -1,
   patch: -1,
   credits: -1,

@@ -1,5 +1,5 @@
 import { roll } from '@dice-jar/dice';
-import type { Character } from '@/model/character';
+import { MAX_GEAR, type Character } from '@/model/character';
 import { check as checkResult, clampStress, maxWounds, panics, rollD100Row, save, stat, stimpak, takeHealth } from '@/rules';
 import { STATS, type Save, type Stat } from '@/rules/data/classes';
 import type { Command, Weapon } from './command';
@@ -12,7 +12,7 @@ export interface Outcome {
   line: string;
   label: string;
   total: number;
-  set?: Partial<Pick<Character, 'stress' | 'minStress' | 'health' | 'wounds' | 'stimpaks' | 'doses'>>;
+  set?: Partial<Pick<Character, 'stress' | 'minStress' | 'health' | 'wounds' | 'gear' | 'stimpaks' | 'doses'>>;
   /** A failed Panic Check shakes the heart monitor. */
   jolt?: true;
   /** A plain change from a button, kept out of the crew log. A typed command is logged all the same. */
@@ -108,6 +108,34 @@ export const damage = (w: Weapon, rng: Rng = Math.random): Outcome => {
   return { line: `${label} ${w.dmg.toUpperCase()}: ${dice} = ${r.total}.`, label, total: r.total };
 };
 
+const STIMPAK = /^stimpaks?(?:\s+(\d{1,3}))?$/i;
+
+/** The kit grows by an item, or by Stimpaks, which are a count. */
+export const addItem = (c: Character, what: string): Outcome => {
+  const s = STIMPAK.exec(what);
+  if (s) {
+    const stimpaks = Math.min(99, c.stimpaks + Number(s[1] ?? 1));
+    return { line: `STIMPAKS ${stimpaks}.`, label: 'KIT', total: stimpaks, set: { stimpaks }, quiet: true };
+  }
+  if (c.gear.length >= MAX_GEAR) return { line: 'KIT FULL. DROP SOMETHING FIRST.', label: 'KIT', total: c.gear.length };
+  const gear = [...c.gear, what];
+  return { line: `ADDED ${what.toUpperCase()}.`, label: 'KIT', total: gear.length, set: { gear }, quiet: true };
+};
+
+/** The kit loses the first item the text matches, or Stimpaks from the count. */
+export const dropItem = (c: Character, what: string): Outcome => {
+  const s = STIMPAK.exec(what);
+  if (s) {
+    if (!c.stimpaks) return { line: 'NO STIMPAKS TO DROP.', label: 'KIT', total: 0 };
+    const stimpaks = Math.max(0, c.stimpaks - Number(s[1] ?? 1));
+    return { line: `STIMPAKS ${stimpaks}.`, label: 'KIT', total: stimpaks, set: { stimpaks }, quiet: true };
+  }
+  const at = c.gear.findIndex((i) => i.toLowerCase().includes(what.toLowerCase()));
+  if (at < 0) return { line: `NOTHING IN YOUR KIT MATCHES ${what.toUpperCase()}.`, label: 'KIT', total: c.gear.length };
+  const gear = c.gear.filter((_, i) => i !== at);
+  return { line: `DROPPED ${c.gear[at]!.toUpperCase()}.`, label: 'KIT', total: gear.length, set: { gear }, quiet: true };
+};
+
 /** pp. 11, 33.3: a stimpak, and past one dose in 24 hours an overdose roll. */
 export const takeStimpak = (c: Character, rng: Rng = Math.random): Outcome => {
   const s = stimpak(c, rng);
@@ -143,6 +171,10 @@ export const runCommand = (cmd: Extract<Command, { do: string }>, c: Character, 
       return setHealth(c, cmd.relative ? c.health + cmd.n : cmd.n);
     case 'wound':
       return setWounds(c, c.wounds + cmd.n);
+    case 'add':
+      return addItem(c, cmd.what);
+    case 'drop':
+      return dropItem(c, cmd.what);
     case 'damage':
       return damage(cmd.weapon, rng);
     default:

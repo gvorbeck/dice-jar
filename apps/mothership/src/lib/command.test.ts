@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter, type Character } from '@/model/character';
+import { loadoutItems } from '@/rules';
 import { parseCommand } from './command';
 
 // A Marine with loadout row 3: Standard Battle Dress, a Pulse Rifle and Infrared Goggles (PSG p. 7).
-const c: Character = { ...newCharacter(), className: 'marine', loadout: 3 };
+const marine: Character = { ...newCharacter(), className: 'marine', loadout: 3 };
+const c: Character = { ...marine, gear: [...loadoutItems(marine)] };
 
 describe('parseCommand', () => {
   it('reads a check on a Stat or Save, whole or shortened, in any case', () => {
@@ -30,6 +32,13 @@ describe('parseCommand', () => {
     expect(parseCommand('m 3', c)).toEqual({ do: 'min', n: 3, relative: false });
     expect(parseCommand('min', c)).toEqual({ error: 'MIN NEEDS A NUMBER. TRY MIN +1.' });
   });
+  it('reads ADD and DROP with the item as typed', () => {
+    expect(parseCommand('ADD Flare Gun', c)).toEqual({ do: 'add', what: 'Flare Gun' });
+    expect(parseCommand('drop goggles', c)).toEqual({ do: 'drop', what: 'goggles' });
+    expect(parseCommand('dr stimpak 2', c)).toEqual({ do: 'drop', what: 'stimpak 2' });
+    expect(parseCommand('add', c)).toEqual({ error: 'ADD WHAT? TRY ADD ROPE.' });
+    expect(parseCommand('drop', c)).toEqual({ error: 'DROP WHAT? TRY DROP GOGGLES.' });
+  });
   it('reads WOUND +1 and WOUND -1', () => {
     expect(parseCommand('WOUND +1', c)).toEqual({ do: 'wound', n: 1 });
     expect(parseCommand('w -1', c)).toEqual({ do: 'wound', n: -1 });
@@ -44,7 +53,7 @@ describe('parseCommand', () => {
     expect(parseCommand('ROLL', c)).toEqual({ error: 'ROLL WHAT? TRY ROLL STRENGTH.' });
     expect(parseCommand('ROLL LUCK', c)).toEqual({ error: 'ROLL WHAT? TRY ROLL STRENGTH.' });
     expect(parseCommand('DAMAGE KNIFE', c)).toEqual({ error: 'DAMAGE WHICH? TRY DAMAGE RIFLE.' });
-    expect(parseCommand('DAMAGE', { ...c, loadout: -1 })).toEqual({ error: 'NO WEAPON IN YOUR KIT.' });
+    expect(parseCommand('DAMAGE', { ...c, gear: [] })).toEqual({ error: 'NO WEAPON IN YOUR KIT.' });
     expect(parseCommand('STRESS', c)).toEqual({ error: 'STRESS NEEDS A NUMBER. TRY STRESS +1.' });
     expect(parseCommand('STRESS up', c)).toEqual({ error: 'STRESS NEEDS A NUMBER. TRY STRESS +1.' });
     expect(parseCommand('HP x', c)).toEqual({ error: 'HP NEEDS A NUMBER. TRY HP -3.' });

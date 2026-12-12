@@ -4,7 +4,7 @@ import { check, damage, panicCheck, setHealth, setStress, setWounds, takeWound, 
 import type { RollDoc } from '@/lib/games';
 import { usePhone, useWide } from '@/lib/usePhone';
 import { MAX_PROSE, allSkills, type Character } from '@/model/character';
-import { armorPoints, atMaxWounds, classOf, loadoutItems, maxWounds, save, skillBonus, stat, stimpaksIn, weaponsIn } from '@/rules';
+import { armorPoints, atMaxWounds, classOf, isArmor, maxWounds, save, skillBonus, stat, weaponsIn } from '@/rules';
 import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
 import { PATCHES } from '@/rules/data/patches';
 import { skillByName } from '@/rules/data/skills';
@@ -235,7 +235,7 @@ function BodyPanel({ c, act }: { c: Character; act: Act }) {
             ))}
           </p>
           <p>
-            ARMOR POINTS <span className="live">{armorPoints(loadoutItems(c))}</span>
+            ARMOR POINTS <span className="live">{armorPoints(c.gear)}</span>
           </p>
           <p>
             CONDITIONS <span className="live">{c.conditions.trim().toUpperCase() || 'NONE'}</span>
@@ -275,13 +275,14 @@ function TraumaPanel({ c }: { c: Character }) {
 }
 
 function KitPanel({ c, act }: { c: Character; act: Act }) {
-  const items = loadoutItems(c);
+  const items = c.gear;
   const weapons = weaponsIn(items);
-  const used = new Set([items[0], ...weapons.map((w) => w.item), ...items.filter((i) => stimpaksIn([i]))]);
+  const armor = items.find(isArmor);
+  const used = new Set([armor, ...weapons.map((w) => w.item)]);
   const credits = String(Math.max(0, c.credits)).padStart(6, '0');
   const zeros = /^0*/.exec(credits)![0].slice(0, 5);
   return (
-    <Panel title="KIT" code={`${items.length} ITEMS`}>
+    <Panel title="KIT" code={`${items.length + (c.stimpaks > 0 ? 1 : 0)} ITEMS`}>
       <div className="kit">
         {weapons.map((w) => (
           <Button key={w.item} className="kit__tile" onPress={() => act(damage(w))}>
@@ -290,28 +291,31 @@ function KitPanel({ c, act }: { c: Character; act: Act }) {
             <span className="live">{w.dmg.toUpperCase()}</span>
           </Button>
         ))}
-        {items[0] && (
+        {armor && (
           <div className="kit__tile">
             <Icon name="armor" size={60} />
-            <span>{items[0].replace(/ \(AP \d+\)/, '').toUpperCase()}</span>
+            <span>{armor.replace(/ \(AP \d+\)/, '').toUpperCase()}</span>
             <span className="live">AP {armorPoints(items)}</span>
           </div>
         )}
-        <Button className="kit__tile" disabled={c.stimpaks < 1} onPress={() => act(takeStimpak(c))}>
-          <Icon name="stimpak" size={64} />
-          <span>STIMPAK</span>
-          <span className="live">x{c.stimpaks}</span>
-        </Button>
+        {c.stimpaks > 0 && (
+          <Button className="kit__tile" onPress={() => act(takeStimpak(c))}>
+            <Icon name="stimpak" size={64} />
+            <span>STIMPAK</span>
+            <span className="live">x{c.stimpaks}</span>
+          </Button>
+        )}
       </div>
       {items.some((i) => !used.has(i)) && (
         <ul className="kit__other">
           {items
             .filter((i) => !used.has(i))
-            .map((i) => (
-              <li key={i}>{i}</li>
+            .map((i, n) => (
+              <li key={n}>{i}</li>
             ))}
         </ul>
       )}
+      <p className="dim">Type ADD or DROP in the terminal to change the kit. ADD STIMPAK 2 adds Stimpaks.</p>
       <dl className="facts">
         <div>
           <dt className="dim">TRINKET</dt>

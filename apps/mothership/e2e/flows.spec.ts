@@ -87,6 +87,18 @@ test('Minimum Stress can rise, as Panic results ask, and lifts Stress with it', 
   await expect(page.getByRole('button', { name: 'Decrease Stress' })).toBeDisabled();
 });
 
+test('ADD and DROP change the kit, and the Stimpak tile shows only when there are Stimpaks', async ({ page }) => {
+  await createCharacter(page);
+  await command(page, 'add Rope');
+  await expect(page.locator('.kit__other li', { hasText: 'Rope' })).toBeVisible();
+  await command(page, 'drop rope');
+  await expect(page.locator('.kit__other li', { hasText: 'Rope' })).toBeHidden();
+  await command(page, 'drop stimpak 99');
+  await expect(page.getByRole('button', { name: /^STIMPAK/ })).toBeHidden();
+  await command(page, 'add stimpak 2');
+  await expect(page.getByRole('button', { name: /^STIMPAK/ })).toContainText('x2');
+});
+
 test('what changes on the sheet reaches the server', async ({ page, browser }) => {
   const { characterUrl } = await createCharacter(page);
   await command(page, 'stress 9');

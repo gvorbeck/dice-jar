@@ -1,7 +1,20 @@
 // Each expectation follows the Player's Survival Guide (PSG) page its rule comes from; the log wording is the design's.
 import { describe, expect, it } from 'vitest';
 import { newCharacter, type Character } from '@/model/character';
-import { check, damage, panicCheck, runCommand, setHealth, setMinStress, setStress, setWounds, takeWound, takeStimpak } from './actions';
+import {
+  check,
+  damage,
+  panicCheck,
+  runCommand,
+  addItem,
+  dropItem,
+  setHealth,
+  setMinStress,
+  setStress,
+  setWounds,
+  takeWound,
+  takeStimpak,
+} from './actions';
 
 /** An rng that gives these die faces in turn for dice of `sides`. */
 const faces = (sides: number, ...f: number[]) => {
@@ -18,6 +31,7 @@ const c: Character = {
   stress: 7,
   loadout: 3,
   stimpaks: 2,
+  gear: ['Standard Battle Dress (AP 3)', 'Pulse Rifle', 'Infrared Goggles'],
 };
 
 describe('checks (pp. 18-19)', () => {
@@ -130,8 +144,45 @@ describe('runCommand', () => {
     expect(runCommand({ do: 'stress', n: 9, relative: false }, c, Math.random)).toEqual(setStress(c, 9));
     expect(runCommand({ do: 'hp', n: -3, relative: true }, c, Math.random)).toEqual(setHealth(c, 11));
     expect(runCommand({ do: 'hp', n: 3, relative: false }, c, Math.random)).toEqual(setHealth(c, 3));
+    expect(runCommand({ do: 'min', n: 1, relative: true }, c, Math.random)).toEqual(setMinStress(c, 3));
+    expect(runCommand({ do: 'min', n: 4, relative: false }, c, Math.random)).toEqual(setMinStress(c, 4));
+    expect(runCommand({ do: 'add', what: 'Rope' }, c, Math.random)).toEqual(addItem(c, 'Rope'));
+    expect(runCommand({ do: 'drop', what: 'Rope' }, c, Math.random)).toEqual(dropItem(c, 'Rope'));
     expect(runCommand({ do: 'wound', n: 1 }, c, Math.random)).toEqual(setWounds(c, 1));
     const rifle = { name: 'Pulse Rifle', dmg: '3d10', item: '' };
     expect(runCommand({ do: 'damage', weapon: rifle }, c, faces(10, 1, 1, 1))).toEqual(damage(rifle, faces(10, 1, 1, 1)));
+  });
+});
+
+describe('adding and losing equipment', () => {
+  it('adds an item to the kit', () => {
+    expect(addItem(c, 'Flare Gun')).toEqual({
+      line: 'ADDED FLARE GUN.',
+      label: 'KIT',
+      total: 4,
+      set: { gear: [...c.gear, 'Flare Gun'] },
+      quiet: true,
+    });
+  });
+  it('adds Stimpaks to the count, one by default, up to 99', () => {
+    expect(addItem(c, 'stimpak').set).toEqual({ stimpaks: 3 });
+    expect(addItem(c, 'Stimpaks 5').set).toEqual({ stimpaks: 7 });
+    expect(addItem(c, 'stimpak 200').set).toEqual({ stimpaks: 99 });
+  });
+  it('refuses an item when the kit is full', () => {
+    const full = { ...c, gear: Array.from({ length: 30 }, (_, i) => `Item ${i}`) };
+    expect(addItem(full, 'Rope')).toEqual({ line: 'KIT FULL. DROP SOMETHING FIRST.', label: 'KIT', total: 30 });
+  });
+  it('loses the first item that matches, in any case', () => {
+    expect(dropItem(c, 'goggles').set).toEqual({ gear: ['Standard Battle Dress (AP 3)', 'Pulse Rifle'] });
+    expect(dropItem(c, 'goggles').line).toBe('DROPPED INFRARED GOGGLES.');
+  });
+  it('loses Stimpaks from the count, not under zero', () => {
+    expect(dropItem(c, 'stimpak').set).toEqual({ stimpaks: 1 });
+    expect(dropItem(c, 'stimpak 5').set).toEqual({ stimpaks: 0 });
+    expect(dropItem({ ...c, stimpaks: 0 }, 'stimpak')).toEqual({ line: 'NO STIMPAKS TO DROP.', label: 'KIT', total: 0 });
+  });
+  it('says when nothing matches', () => {
+    expect(dropItem(c, 'rope')).toEqual({ line: 'NOTHING IN YOUR KIT MATCHES ROPE.', label: 'KIT', total: 3 });
   });
 });

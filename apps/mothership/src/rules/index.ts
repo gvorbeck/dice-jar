@@ -85,8 +85,12 @@ export const skillsOfRank = (r: Rank) => SKILLS.filter((s) => s.rank === r);
 
 /** p. 7: the loadout rolled for the class, armor first. */
 export const loadoutItems = (c: Character): readonly string[] => (c.className && c.loadout >= 0 ? LOADOUTS[c.className][c.loadout]! : []);
+/** The armor is the item with Armor Points. */
+export const isArmor = (item: string) => /\(AP \d+\)/.test(item);
+/** The kit a rolled loadout starts as: the items, with Stimpaks left to their own count. */
+export const gearFrom = (items: readonly string[]) => items.filter((item) => !item.startsWith('Stimpak'));
 /** The armor's Armor Points, as the loadout writes them: "Vaccsuit (AP 3)". */
-export const armorPoints = (items: readonly string[]) => Number(/\(AP (\d+)\)/.exec(items[0] ?? '')?.[1] ?? 0);
+export const armorPoints = (items: readonly string[]) => Number(/\(AP (\d+)\)/.exec(items.find(isArmor) ?? '')?.[1] ?? 0);
 /** The weapons among the items, with their damage (p. 2). */
 export const weaponsIn = (items: readonly string[]) =>
   items.flatMap((item) => WEAPONS.filter((w) => item.startsWith(w.name)).map((w) => ({ ...w, item })));

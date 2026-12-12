@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { newCharacter, type Character } from '@/model/character';
 import {
   armorPoints,
+  gearFrom,
   atMaxWounds,
   check,
   clampStress,
@@ -111,6 +112,10 @@ describe('kit from the loadout (pp. 2, 7)', () => {
     expect(weaponsIn(items)).toEqual([{ name: 'Combat Knife', dmg: '1d5', item: items[1] }]);
     expect(stimpaksIn(items)).toBe(5);
     expect(stimpaksIn(['Stimpak', 'Rope'])).toBe(1);
+  });
+  it('finds the armor wherever it sits, and keeps Stimpaks out of the gear', () => {
+    expect(armorPoints(['Rope', 'Vaccsuit (AP 3)'])).toBe(3);
+    expect(gearFrom(['Vaccsuit (AP 3)', 'Stimpak (x5)', 'Rope'])).toEqual(['Vaccsuit (AP 3)', 'Rope']);
   });
   it('is empty before the loadout is rolled', () => {
     expect(loadoutItems(char({ className: 'marine' }))).toEqual([]);
