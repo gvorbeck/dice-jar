@@ -47,25 +47,30 @@ const withEdge = <T>(edge: Edge, once: () => T, rank: (t: T) => number) => {
 // The Warden rolls the Death Save in secret, so the log only calls for it (PSG p. 29.2).
 const deathOr = (dying: boolean, otherwise: string) => (dying ? ' WARDEN MAKES A DEATH SAVE.' : otherwise);
 
-/** pp. 18-19: a Stat Check or Save on 1d100. */
-export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
-  const label = isStat(key) ? key.toUpperCase() : `${key.toUpperCase()} SAVE`;
-  const target = isStat(key) ? stat(c, key) : save(c, key);
+/** pp. 18-19: 1d100 under a target, and the start of its log line. */
+const rollUnder = (label: string, target: number, rng: Rng, edge: Edge) => {
   const rollOnce = () => {
     const r = rollD100Row(rng);
     return { r, ...checkResult(target, r) };
   };
   // Best to worst: Critical Success, Success, Failure, Critical Failure.
   const { kept, dropped } = withEdge(edge, rollOnce, (t) => (t.success ? 2 : 0) + (t.critical ? (t.success ? 1 : -1) : 0));
-  const { r, success, critical } = kept;
-  const head = `${label}${MARK[edge]} ${two(r)} VS ${target}${dropped ? `, ${two(dropped.r)} DROPPED` : ''}. ${critical ? 'CRITICAL ' : ''}`;
-  if (success) return { line: `${head}SUCCESS.`, label, total: r };
+  const { r, critical } = kept;
   return {
-    line: `${head}FAILURE. STRESS +1.${critical ? ' MAKE A PANIC CHECK.' : ''}`,
-    label,
-    total: r,
-    set: { stress: clampStress(c, c.stress + 1) },
+    ...kept,
+    head: `${label}${MARK[edge]} ${two(r)} VS ${target}${dropped ? `, ${two(dropped.r)} DROPPED` : ''}. ${critical ? 'CRITICAL ' : ''}`,
   };
+};
+
+/** A failed check or save adds 1 Stress, and a Critical Failure calls for a Panic Check (pp. 19.1, 20.1). */
+const failed = (head: string, critical: boolean) => `${head}FAILURE. STRESS +1.${critical ? ' MAKE A PANIC CHECK.' : ''}`;
+
+/** pp. 18-19: a Stat Check or Save on 1d100. */
+export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
+  const label = isStat(key) ? key.toUpperCase() : `${key.toUpperCase()} SAVE`;
+  const { r, success, critical, head } = rollUnder(label, isStat(key) ? stat(c, key) : save(c, key), rng, edge);
+  if (success) return { line: `${head}SUCCESS.`, label, total: r };
+  return { line: failed(head, critical), label, total: r, set: { stress: clampStress(c, c.stress + 1) } };
 };
 
 const WORKING_MAX = 60;
