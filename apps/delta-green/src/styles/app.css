@@ -488,7 +488,8 @@ button[data-rac].btn.confirm__yes {
   outline: 2px solid var(--fg);
   outline-offset: 2px;
 } /* already filled, so focus needs a ring */
-.btn.btn--danger {
+.btn.btn--danger,
+button[data-rac].btn.btn--danger {
   color: var(--warn);
   border-color: var(--warn);
 }
@@ -750,7 +751,7 @@ th.num {
   h3 {
     margin-top: 0.75rem;
   }
-  :is(.btn, .counter__minus, .counter__plus) {
+  :is(.btn, .counter__minus, .counter__plus, button[data-rac].btn) {
     padding: 0.4rem 0.9rem;
   }
   :root {
