@@ -1091,7 +1091,7 @@ select {
   font-size: 18px;
 }
 .credits__zeros {
-  opacity: 0.25;
+  color: var(--ink-muted);
 }
 .skills {
   display: flex;
