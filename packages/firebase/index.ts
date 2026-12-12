@@ -255,5 +255,22 @@ export function sheetStore<T>({ collection, ref, parse, summary }: SheetStore<T>
       saver.read(slot(g, id), sheet);
       return sheet;
     },
+    /**
+     * Deletes the sheet only if what is stored still passes `blank`: a tab that opened it blank may be leaving after another tab filled it in.
+     * A sheet that can't be read is left alone.
+     * shortcut: a transaction needs the server, so a blank sheet left while offline stays as a stray card; sweep strays from the game page if they pile up.
+     */
+    deleteIfBlank: (g: string, id: string, blank: (sheet: T) => boolean) =>
+      runTransaction(ref(g, id).firestore, async (tx) => {
+        const r = ref(g, id);
+        const snap = await tx.get(r);
+        if (!snap.exists()) return;
+        try {
+          if (!blank(parse(snap.data()['character']))) return;
+        } catch {
+          return;
+        }
+        tx.delete(r);
+      }),
   };
 }

@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   getDoc: vi.fn(),
   txSet: vi.fn(),
   txUpdate: vi.fn(),
+  txDelete: vi.fn(),
   txData: undefined as unknown,
   taken: false,
   batchUpdate: vi.fn(),
@@ -42,7 +43,7 @@ vi.mock('firebase/firestore', () => ({
   orderBy: () => ({}),
   limit: () => ({}),
   runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<void>) =>
-    fn({ get: async () => ({ exists: () => m.taken, data: () => m.txData }), set: m.txSet, update: m.txUpdate }),
+    fn({ get: async () => ({ exists: () => m.taken, data: () => m.txData }), set: m.txSet, update: m.txUpdate, delete: m.txDelete }),
 }));
 import { REMOVED } from '@dice-jar/diff';
 import { createOnce, createSaver, saveGuarded, DamagedSheet, initFirestore, sheetStore, updatePairs, watchDoc, watchNewest } from './index';
@@ -322,6 +323,33 @@ describe('sheetStore', () => {
     expect(await store.load('g', 'none')).toBeNull();
     m.getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({}) });
     await expect(store.load('g', 'bad')).rejects.toBeInstanceOf(DamagedSheet);
+  });
+
+  describe('deleteIfBlank', () => {
+    const blank = (s: Sheet) => !s.name;
+    beforeEach(() => {
+      m.txDelete.mockClear();
+      m.taken = true;
+    });
+    afterEach(() => {
+      m.taken = false;
+      m.txData = undefined;
+    });
+
+    it('deletes a stored sheet that is still blank', async () => {
+      m.txData = { character: { name: '', hp: 0 } };
+      await store.deleteIfBlank('g', 'c', blank);
+      expect(m.txDelete).toHaveBeenCalledWith(ref);
+    });
+    it('leaves a sheet another tab filled in, one that cannot be read, and one that is gone', async () => {
+      m.txData = { character: { name: 'Wren', hp: 0 } };
+      await store.deleteIfBlank('g', 'c', blank);
+      m.txData = {};
+      await store.deleteIfBlank('g', 'c', blank);
+      m.taken = false;
+      await store.deleteIfBlank('g', 'c', blank);
+      expect(m.txDelete).not.toHaveBeenCalled();
+    });
   });
 });
 

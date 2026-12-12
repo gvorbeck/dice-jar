@@ -1,0 +1,201 @@
+import { freshPage } from '@dice-jar/e2e-helpers';
+import { expect, test } from '@playwright/test';
+import { command, counter, log, createCharacter, finishCharacter, startCharacter } from './helpers';
+
+test('a character goes from creation to the crew roll log', async ({ page }) => {
+  const { gameUrl } = await createCharacter(page);
+  await expect(page.getByText('MARINE · HIGH SCORE 0')).toBeVisible();
+  await expect(page.getByText('TRIGGER: YOU PANIC')).toBeVisible(); // the Marine's Trauma Response (PSG p. 4)
+
+  await page.getByRole('button', { name: /^FEAR/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: /^LAST ROLL\s*FEAR SAVE \d\d VS \d+\./ })).toBeVisible();
+
+  await command(page, 'roll str');
+  await expect(log(page)).toContainText(/STRENGTH \d\d VS \d+\./);
+  await command(page, 'roll str +');
+  await expect(log(page)).toContainText(/STRENGTH \[\+\] \d\d VS \d+, \d\d DROPPED\./); // Advantage rolls twice (PSG p. 19.1)
+  await command(page, 'rest');
+  await expect(log(page)).toContainText(/REST SAVE \(\w+\) \d\d VS \d+\./); // the worst Save (PSG p. 20.2)
+  await command(page, 'xyzzy');
+  await expect(log(page)).toContainText('UNKNOWN COMMAND: XYZZY. TYPE HELP.');
+
+  await page.getByRole('link', { name: '< BACK TO CREW' }).click();
+  await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
+  await expect(page.getByRole('region', { name: 'Characters' }).getByRole('link', { name: 'Okafor' })).toBeVisible();
+  await expect(page.getByText(/^HEALTH \d+ · STRESS \d+$/)).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: /FEAR SAVE \d\d VS/ })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: /STRENGTH \d\d VS/ })).toBeVisible();
+  await expect(page.getByText('UNKNOWN COMMAND')).toBeHidden(); // an error stays on the sheet that typed it
+});
+
+test('Finish character shows only once creation is complete', async ({ page }) => {
+  await startCharacter(page);
+  await expect(page.getByRole('button', { name: 'FINISH CHARACTER' })).toBeHidden();
+  await expect(page.getByText('Enter a name.')).toBeVisible();
+  await finishCharacter(page);
+});
+
+test('a new class clears the class picks but keeps the rolls', async ({ page }) => {
+  await startCharacter(page);
+  await page.getByRole('button', { name: /^2 CLASS/ }).click();
+  await page.getByRole('button', { name: /^TEAMSTER/ }).click();
+  await page.getByRole('button', { name: /^5 IDENTITY/ }).click();
+  for (const line of ['Choose your bonus Skills.', 'Roll your Loadout.', 'Enter a name.'])
+    await expect(page.getByText(line, { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Roll your (Stats|Saves|Health)/)).toBeHidden();
+});
+
+test('Health at zero gives a Wound and resets Health, and Max Wounds calls for a Death Save', async ({ page }) => {
+  await createCharacter(page);
+  await command(page, 'hp 0');
+  await expect(log(page)).toContainText('HEALTH AT ZERO. WOUND 1 OF 3. ROLL ON WOUND TABLE. HEALTH RESET.');
+  await expect(counter(page, 'Wounds')).toHaveText('1 / 3');
+  await page.getByRole('button', { name: 'Increase Wounds' }).click();
+  await page.getByRole('button', { name: 'Increase Wounds' }).click();
+  await expect(log(page)).toContainText('WOUND TAKEN. 3 OF 3. WARDEN MAKES A DEATH SAVE.');
+  await expect(page.getByText('DEATH SAVE', { exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: /no pulse/ })).toBeVisible();
+});
+
+test('the Commands dialog opens from HELP and gives focus back', async ({ page }) => {
+  await createCharacter(page);
+  await page.getByRole('button', { name: 'COMMANDS' }).click();
+  await expect(page.getByRole('dialog', { name: 'TERMINAL COMMANDS' })).toBeVisible();
+  for (const name of ['MIN', 'INJURY', 'ADD']) await expect(page.getByRole('term').filter({ hasText: name })).toBeVisible(); // every command is listed
+  const list = page.locator('.commands');
+  expect(await list.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true); // no sideways scroll bar
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'COMMANDS' })).toBeFocused();
+});
+
+test('Edit character opens the creator on the saved character', async ({ page }) => {
+  await createCharacter(page);
+  await page.getByRole('button', { name: 'EDIT CHARACTER' }).click();
+  await expect(page.getByRole('heading', { name: 'NEW CREW RECORD' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ROLL AGAIN' })).toBeVisible();
+  await page.getByRole('button', { name: /^5 IDENTITY/ }).click();
+  await page.getByRole('textbox', { name: 'Pronouns', exact: true }).fill('she/her');
+  await expect(page.getByRole('banner')).toContainText(/CREW \S+ · SAVED/); // a finished character saves to the live sheet, not a draft
+});
+
+test('the sheet shows the trinket and the patch that were rolled', async ({ page }) => {
+  await createCharacter(page);
+  await expect(page.getByRole('term').filter({ hasText: 'TRINKET' })).toBeVisible();
+  await expect(page.getByRole('term').filter({ hasText: 'PATCH' })).toBeVisible();
+  await expect(page.getByRole('definition')).toHaveText([/\S/, /\S/]);
+});
+
+test('Minimum Stress can rise, as Panic results ask, and lifts Stress with it', async ({ page }) => {
+  await createCharacter(page);
+  await command(page, 'min +2');
+  await expect(page.getByText('MIN 4', { exact: true })).toBeVisible();
+  await expect(counter(page, 'Stress')).toHaveText('4');
+  await expect(page.getByRole('button', { name: 'Decrease Stress' })).toBeDisabled();
+});
+
+test('ADD and DROP change the kit, and the Stimpak tile shows only when there are Stimpaks', async ({ page }) => {
+  await createCharacter(page);
+  await command(page, 'add Rope');
+  await expect(page.locator('.kit__other li', { hasText: 'Rope' })).toBeVisible();
+  await command(page, 'drop rope');
+  await expect(page.locator('.kit__other li', { hasText: 'Rope' })).toBeHidden();
+  await command(page, 'drop stimpak 99');
+  await expect(page.getByRole('button', { name: /^STIMPAK/ })).toBeHidden();
+  await command(page, 'add stimpak 2');
+  await expect(page.getByRole('button', { name: /^STIMPAK/ })).toContainText('x2');
+});
+
+test('INJURY rolls the Wound table, keeps the result on the sheet and HEAL removes it', async ({ page }) => {
+  await createCharacter(page);
+  await command(page, 'injury blunt');
+  await expect(page.getByRole('list', { name: 'Injuries' }).getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByRole('list', { name: 'Injuries' })).toContainText('Blunt:');
+  await command(page, 'injury heal blunt');
+  await expect(page.getByRole('list', { name: 'Injuries' })).toBeHidden();
+});
+
+test('a failed Panic Check rolls the Panic table', async ({ page }) => {
+  await createCharacter(page);
+  await command(page, 'stress 20');
+  await command(page, 'panic');
+  await expect(log(page)).toContainText(/PANIC CHECK \d+ VS STRESS 20\. PANIC\. \d\d [A-Z]/); // any d20 is at or under 20 Stress (PSG p. 21)
+});
+
+test('ROLL takes dice notation as well as a stat', async ({ page }) => {
+  await createCharacter(page);
+  await command(page, 'roll 2d6+3');
+  await expect(
+    log(page)
+      .getByRole('listitem')
+      .filter({ hasText: /^> ROLL 2D6\+3: / }),
+  ).toBeVisible();
+  await command(page, 'roll 1d');
+  await expect(page.locator('.last-roll')).toContainText('TRY ROLL 1D20'); // bad notation is an error line on this sheet
+  await expect(page.locator('.last-roll .log-text')).toHaveAttribute('data-alert'); // and shows as one
+  await expect(
+    log(page)
+      .getByRole('listitem')
+      .filter({ hasText: /> ROLL 1D:/ }),
+  ).toBeHidden(); // and never a log entry
+});
+
+test('what changes on the sheet reaches the server', async ({ page, browser }) => {
+  const { characterUrl } = await createCharacter(page);
+  await command(page, 'stress 9');
+  await page.getByRole('textbox', { name: 'Personal notes' }).fill('Owes the teamster 20 credits.');
+
+  const other = await freshPage(browser); // its own cache: only what the server has
+  await expect(async () => {
+    await other.goto(characterUrl);
+    await expect(counter(other, 'Stress')).toHaveText('9', { timeout: 1000 });
+    await expect(other.getByRole('textbox', { name: 'Personal notes' })).toHaveValue('Owes the teamster 20 credits.', { timeout: 1000 });
+  }).toPass();
+  await other.context().close();
+});
+
+test('a character left blank is deleted, so the crew keeps no empty card', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'CREATE CREW' }).click();
+  await page.getByRole('button', { name: 'NEW CHARACTER' }).click();
+  await expect(page.getByRole('heading', { name: 'NEW CREW RECORD' })).toBeVisible();
+  await page.getByRole('link', { name: '< BACK TO CREW' }).click();
+  await expect(page.getByText('No characters yet.')).toBeVisible();
+});
+
+test('the Trauma Response sits under the heart monitor, not in a panel of its own', async ({ page }) => {
+  await createCharacter(page);
+  await expect(page.locator('.monitor')).toContainText('TRAUMA RESPONSE');
+  await expect(page.getByRole('heading', { name: 'TRAUMA RESPONSE' })).toBeHidden();
+});
+
+test('the sheet panels sit in three columns when wide and in two below that', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await createCharacter(page);
+  const left = async (name: string) => (await page.getByRole('heading', { name, exact: true }).boundingBox())!.x;
+  const [stats, body, kit] = [await left('STATS'), await left('BODY'), await left('KIT')];
+  expect(stats < body && body < kit).toBe(true);
+  await page.setViewportSize({ width: 900, height: 900 });
+  const [stats2, saves2, body2, kit2] = [await left('STATS'), await left('SAVES'), await left('BODY'), await left('KIT')];
+  expect([saves2, body2]).toEqual([stats2, stats2]); // STATS, SAVES and BODY share the left column
+  expect(kit2).toBeGreaterThan(stats2); // KIT has the right one
+  expect(await left('SKILLS')).toBe(kit2); // SKILLS sits under KIT
+  await page.setViewportSize({ width: 1200, height: 900 });
+  expect(await left('STATS')).toBeLessThan(await left('BODY')); // back to three columns, every panel still there
+  expect(await left('SKILLS')).toBe(await left('BODY')); // SKILLS sits under BODY when wide
+  await page.setViewportSize({ width: 725, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true); // two columns at the narrowest still fit
+});
+
+test('a phone shows one section of the sheet at a time', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await createCharacter(page);
+  await expect(page.getByRole('button', { name: /^STRENGTH/ })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'CREW@FLATLINE:~$' })).toBeHidden();
+  await expect(page.getByText('MIN +1 or MIN -1 on the LOG tab.')).toBeVisible();
+  await page.getByRole('tab', { name: 'KIT' }).click();
+  await expect(page.getByText(/^Type ADD or DROP on the LOG tab/)).toBeVisible();
+  await page.getByRole('tab', { name: 'LOG' }).click();
+  await command(page, 'panic');
+  await expect(log(page)).toContainText(/PANIC CHECK \d+ VS STRESS 2\./);
+});

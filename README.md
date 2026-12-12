@@ -2,7 +2,7 @@
 
 Tabletop RPG character apps, one per game, sharing their tooling and, once a second app needs it, their code. Package scope: `@dice-jar/*`.
 
-delta-green, stonetop, bfrpg, knave and mork-borg are in so far (stonetop is the app behind hearthfire.camp, bfrpg the one behind codex.quest, knave the one behind glyph.quest, called Glyph Quest, and mork-borg the one called Corpseroll). `apps/dice-jar` is the landing page at dicejar.games, listing the apps. The plan and the conventions every app follows are in [docs/brief.md](docs/brief.md). The rules for changing anything, including how an app's README is written, are in [AGENTS.md](AGENTS.md). Setting up an app's Firebase project is in [docs/firebase-project.md](docs/firebase-project.md), and what to do when a site is shut off for going over budget is in [docs/budget-shutoff.md](docs/budget-shutoff.md).
+delta-green, stonetop, bfrpg, knave, mork-borg and mothership are in so far (stonetop is the app behind hearthfire.camp, bfrpg the one behind codex.quest, knave the one behind glyph.quest, called Glyph Quest, mork-borg the one called Corpseroll, and mothership the one called Flatline). `apps/dice-jar` is the landing page at dicejar.games, listing the apps. The plan and the conventions every app follows are in [docs/brief.md](docs/brief.md). The rules for changing anything, including how an app's README is written, are in [AGENTS.md](AGENTS.md). Setting up an app's Firebase project is in [docs/firebase-project.md](docs/firebase-project.md), and what to do when a site is shut off for going over budget is in [docs/budget-shutoff.md](docs/budget-shutoff.md).
 
 | App         | Game              | Rules MCP server      | Access    |
 | ----------- | ----------------- | --------------------- | --------- |
@@ -12,8 +12,9 @@ delta-green, stonetop, bfrpg, knave and mork-borg are in so far (stonetop is the
 | bfrpg       | Basic Fantasy RPG | `basic-fantasy-rules` | accounts  |
 | knave       | Knave             | `knave-rules`         | link-only |
 | mork-borg   | Mörk Borg         | `mork-borg-rules`     | link-only |
+| mothership  | Mothership        | `mothership-rules`    | link-only |
 
-Rules servers are named `<game>-rules`; bfrpg's is `basic-fantasy-rules`, named for the game as its books call it. `delta-green-rules`, `stonetop-rules`, `basic-fantasy-rules`, `knave-rules` and `mork-borg-rules` are connected.
+Rules servers are named `<game>-rules`; bfrpg's is `basic-fantasy-rules`, named for the game as its books call it. `delta-green-rules`, `stonetop-rules`, `basic-fantasy-rules`, `knave-rules`, `mork-borg-rules` and `mothership-rules` are connected.
 
 ## Licensing
 
@@ -52,7 +53,7 @@ npm ci
 npm run check
 ```
 
-`npm ci` also installs the git hooks. One app's script: `npm run dev -w apps/<app>`. To start an app's dev server: `npm run dj` (the landing page), `npm run dg` (delta-green), `npm run st` (stonetop), `npm run bf` (bfrpg), `npm run kn` (knave) or `npm run mb` (mork-borg).
+`npm ci` also installs the git hooks. One app's script: `npm run dev -w apps/<app>`. To start an app's dev server: `npm run dj` (the landing page), `npm run dg` (delta-green), `npm run st` (stonetop), `npm run bf` (bfrpg), `npm run kn` (knave), `npm run mb` (mork-borg) or `npm run ms` (mothership).
 
 Add `:local` to any of those but `dj` (`npm run mb:local`) to run the app against a local Firestore emulator (and Auth for bfrpg) instead of its real Firebase project: no `.env` needed, nothing reaches production, and the data is gone when you stop it. It needs Java 21, and only one app at a time can run this way, since they share port 8080. The emulator UI is at http://127.0.0.1:4000. The fake config is the app's `.env.emulator`, the same one its browser tests use.
 

@@ -14,6 +14,8 @@
     "apps/knave/functions": { "entry": ["src/**/*.test.ts"] },
     "apps/mork-borg": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
     "apps/mork-borg/functions": { "entry": ["src/**/*.test.ts"] },
+    "apps/mothership": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
+    "apps/mothership/functions": { "entry": ["src/**/*.test.ts"] },
     "apps/stonetop/functions": { "entry": ["src/**/*.test.ts"] },
     "apps/bfrpg/functions": { "entry": ["src/**/*.test.ts"] },
     "apps/delta-green/functions": {
