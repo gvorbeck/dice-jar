@@ -186,6 +186,9 @@ describe('panic checks (p. 21)', () => {
   it('Advantage keeps the higher d20, Disadvantage the lower (p. 19.1)', () => {
     expect(panicCheck(c, faces(20, 3, 18), 1).line).toBe('PANIC CHECK [+] 18 VS STRESS 7, 3 DROPPED. YOU HOLD IT TOGETHER.');
     expect(panicCheck(c, faces(20, 18, 3), -1)).toMatchObject({ total: 3, jolt: true });
+    // When both rolls panic, the lower row is the milder one.
+    expect(panicCheck({ ...c, stress: 18 }, faces(20, 13, 3), 1).total).toBe(3);
+    expect(panicCheck({ ...c, stress: 18 }, faces(20, 3, 13), -1).total).toBe(13);
   });
   it('holds over current Stress', () => {
     expect(panicCheck(c, faces(20, 18)).line).toBe('PANIC CHECK 18 VS STRESS 7. YOU HOLD IT TOGETHER.');

@@ -136,11 +136,9 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
 
 /** p. 21: a Panic Check on 1d20 against current Stress. */
 export const panicCheck = (c: Character, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
-  const { kept: r, dropped } = withEdge(
-    edge,
-    () => roll('1d20', rng).total,
-    (t) => t,
-  );
+  // Holding beats panicking; of two panics the lower row is milder, as the table worsens toward 20.
+  const rank = (t: number) => (panics(c.stress, t) ? -t : t);
+  const { kept: r, dropped } = withEdge(edge, () => roll('1d20', rng).total, rank);
   const head = `PANIC CHECK${MARK[edge]} ${r} VS STRESS ${c.stress}${dropped ? `, ${dropped} DROPPED` : ''}. `;
   if (!panics(c.stress, r)) return { line: `${head}YOU HOLD IT TOGETHER.`, label: 'PANIC CHECK', total: r };
   const { text, set } = panicRow(c, r, rng);
