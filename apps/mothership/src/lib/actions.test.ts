@@ -113,7 +113,9 @@ describe('rest saves (p. 20.2)', () => {
     expect(rest(c, faces(100, 11, 10), 1)).toMatchObject({ total: 9, set: { stress: 2 } });
     expect(rest({ ...c, stress: 15 }, faces(100, 12, 20), 1).total).toBe(19); // the larger relief beats a Critical Success
     expect(rest({ ...c, stress: 15 }, faces(100, 2, 12), 1).total).toBe(11); // 01 and 11 relieve 1 each; the Critical wins the tie
-    expect(rest(c, faces(100, 23, 57), 1).line).toBe('REST SAVE (SANITY) [+] 56 VS 20, 22 DROPPED. FAILURE. STRESS +1.'); // Knox rolls 22 and 56: "with Advantage it's just a normal fail" (p. 20)
+    expect(rest({ ...c, saves: { ...c.saves, sanity: 14 } }, faces(100, 23, 57), 1).line).toBe(
+      'REST SAVE (SANITY) [+] 56 VS 14, 22 DROPPED. FAILURE. STRESS +1.',
+    ); // Knox rolls 22 and 56: "with Advantage it's just a normal fail" (p. 20)
     expect(rest({ ...c, stress: 3 }, faces(100, 20, 12), 1).total).toBe(11); // both bring Stress to Minimum Stress, so the Critical wins
   });
   it('logs the Stress change the sheet makes', () => {

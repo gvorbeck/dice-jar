@@ -92,7 +92,7 @@ export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, ed
 export const rest = (c: Character, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
   const worst = SAVES.reduce((a, b) => (save(c, b) < save(c, a) ? b : a));
   const label = 'REST SAVE';
-  // A success ranks by the Stress it removes above Minimum Stress (p. 20.2), a Critical breaks a tie, and a failure ranks as a check (p. 19.1).
+  // The book says only to keep the better result (p. 19.1); this reading ranks a success by the Stress it removes, then a Critical, and a failure as a check.
   const relief = (t: Roll) => Math.max(0, Math.min(t.r % 10, c.stress - c.minStress));
   const rank = (t: Roll) => (t.success ? 100 + 10 * relief(t) + (t.critical ? 1 : 0) : checkRank(t));
   const { r, success, critical, head } = rollUnder(`${label} (${worst.toUpperCase()})`, save(c, worst), rng, edge, rank);
