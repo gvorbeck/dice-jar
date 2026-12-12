@@ -92,7 +92,7 @@ export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, ed
 export const rest = (c: Character, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
   const worst = SAVES.reduce((a, b) => (save(c, b) < save(c, a) ? b : a));
   const label = 'REST SAVE';
-  // A success is ranked by the Stress it relieves, its ones digit; a Critical Success relieves no more.
+  // The best Rest Save relieves the most Stress, which is the ones digit of a success (p. 20.2); a Critical Success relieves no more.
   const rank = (t: Roll) => (t.success ? 10 + (t.r % 10) : checkRank(t));
   const { r, success, critical, head } = rollUnder(`${label} (${worst.toUpperCase()})`, save(c, worst), rng, edge, rank);
   if (!success) return failed(c, head, critical, label, r);

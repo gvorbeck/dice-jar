@@ -1,4 +1,5 @@
 // PSG p. 21: the Panic table, rows 01-20 of the Panic Die (1d20).
+// shortcut: timed [+] and [-] (Adrenaline rush, Overwhelmed, Rage, Heart attack) stay in the log for the player to type; upgrade when the sheet tracks timed effects.
 // shortcut: Stress for other crew (Jumpy, Rage) stays in the log for each player to apply; upgrade when one roll can change other sheets.
 // shortcut: a Condition goes on the sheet as text, and the rolls it changes (Spiraling, Nightmares, Doomed) do not apply it; upgrade when Conditions are stored as rules.
 
