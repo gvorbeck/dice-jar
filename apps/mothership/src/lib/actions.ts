@@ -304,13 +304,15 @@ export const takeStimpak = (c: Character, rng: Rng = Math.random): Outcome => {
     s.overdose === null
       ? ''
       : ` DOSE ${s.doses} IN 24 HRS. OVERDOSE ROLL ${s.overdose}${s.deathSave ? ` UNDER ${s.doses}. WARDEN MAKES A DEATH SAVE.` : '. SAFE.'}`;
+  const health = Math.min(c.healthMax, c.health + s.heal);
+  const { stress, note } = stressTo(c, c.stress - 1);
   return {
-    line: `STIMPAK. HEALTH +${s.heal}. STRESS -1. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN.${dose}`,
+    line: `STIMPAK. HEALTH +${health - c.health}. ${note} ADVANTAGE ON ALL ROLLS FOR 1D10 MIN.${dose}`,
     label: 'STIMPAK',
     total: s.heal,
     set: {
-      health: Math.min(c.healthMax, c.health + s.heal),
-      stress: clampStress(c, c.stress - 1),
+      health,
+      stress,
       stimpaks: Math.max(0, c.stimpaks - 1),
       doses: s.doses,
     },
