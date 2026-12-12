@@ -118,7 +118,7 @@ export default function Game() {
                   <li key={c.id} className="crew-card">
                     <div className="crew-card__head">
                       <Link className="crew-card__name" to={characterUrl(gameId, c.id)}>
-                        {c.name || 'UNNAMED'}
+                        {c.name.trim() || 'UNNAMED'}
                       </Link>
                       <span className="crew-card__class">{classById(c.className)?.name.toUpperCase() ?? 'NO CLASS'}</span>
                     </div>
@@ -170,10 +170,10 @@ export default function Game() {
                   <span aria-hidden="true">&gt; </span>
                   <span className="dim">{rollTime(r.createdAt)}</span>{' '}
                   {has(r.characterId) ? (
-                    <Link to={characterUrl(gameId, r.characterId)}>{r.characterName || 'UNNAMED'}</Link>
+                    <Link to={characterUrl(gameId, r.characterId)}>{r.characterName.trim() || 'UNNAMED'}</Link>
                   ) : (
                     <span>
-                      {r.characterName || 'UNNAMED'}
+                      {r.characterName.trim() || 'UNNAMED'}
                       <span className="sr-only"> (deleted)</span>
                     </span>
                   )}
