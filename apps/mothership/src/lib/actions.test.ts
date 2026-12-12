@@ -162,6 +162,11 @@ describe('panic checks (p. 21)', () => {
       conditions: 'Blind.\nNightmares: Sleep is difficult, gain [-] on Rest Saves.',
     });
   });
+  it('adds a Condition after the text as the player wrote it', () => {
+    expect(panicCheck({ ...c, conditions: '  Blind\n\n' }, faces(20, 5)).set).toEqual({
+      conditions: '  Blind\nCoward: You must make a Fear Save to engage in violence, otherwise you flee.',
+    });
+  });
   it('keeps a Condition the sheet has already, and one that does not fit stays in the log', () => {
     const spiraling = 'Spiraling: Panic Checks are at [-].';
     expect(panicCheck({ ...c, stress: 20, conditions: spiraling }, faces(20, 17)).set).toBeUndefined();
