@@ -120,7 +120,12 @@ test('ROLL takes dice notation as well as a stat', async ({ page }) => {
       .filter({ hasText: /^> ROLL 2D6\+3: / }),
   ).toBeVisible();
   await command(page, 'roll 1d');
-  await expect(page.locator('.last-roll')).not.toContainText('ROLL 1D'); // bad notation is an error line, not a roll
+  await expect(page.locator('.last-roll')).toContainText('TRY ROLL 1D20'); // bad notation is an error line on this sheet
+  await expect(
+    log(page)
+      .getByRole('listitem')
+      .filter({ hasText: /> ROLL 1D:/ }),
+  ).toBeHidden(); // and never a log entry
 });
 
 test('what changes on the sheet reaches the server', async ({ page, browser }) => {
