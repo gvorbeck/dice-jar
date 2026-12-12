@@ -131,7 +131,7 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
     ...(conditions && fits && { conditions }),
   };
   return {
-    text: `${two(r)} ${row.name.toUpperCase()}. ${row.text.toUpperCase()}${row.gain || relief || stress !== c.stress ? ` ${note}` : ''}${has ? ' ALREADY ON THE SHEET.' : fits ? '' : ' CONDITIONS FULL. ADD IT BY HAND.'}`,
+    text: `${two(r)} ${row.name.toUpperCase()}. ${row.text.toUpperCase()}${row.minStress && minStress === c.minStress ? ' MINIMUM STRESS ALREADY 20.' : ''}${row.gain || relief || stress !== c.stress ? ` ${note}` : ''}${has ? ' ALREADY ON THE SHEET.' : fits ? '' : ' CONDITIONS FULL. ADD IT BY HAND.'}`,
     set: Object.keys(set).length ? set : undefined,
   };
 };

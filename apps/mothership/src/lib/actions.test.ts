@@ -149,6 +149,11 @@ describe('panic checks (p. 21)', () => {
     expect(panicCheck({ ...c, stress: 14, minStress: 14 }, faces(20, 14)).line).toMatch(/INCREASE MINIMUM STRESS BY 2\. STRESS \+2\.$/);
     expect(panicCheck(c, faces(20, 4)).line).toMatch(/INCREASE MINIMUM STRESS BY 1\.$/);
   });
+  it('says when Minimum Stress is already 20', () => {
+    expect(panicCheck({ ...c, stress: 20, minStress: 20 }, faces(20, 4))).toMatchObject({
+      line: expect.stringMatching(/INCREASE MINIMUM STRESS BY 1\. MINIMUM STRESS ALREADY 20\.$/) as string,
+    });
+  });
   it('logs the Stress past 20 that a row would add', () => {
     expect(panicCheck({ ...c, stress: 20 }, faces(20, 2)).line).toBe(
       'PANIC CHECK 2 VS STRESS 20. PANIC. 02 NERVOUS. GAIN 1 STRESS. STRESS UNCHANGED. STRESS OVER 20: LOWER THE MOST RELEVANT STAT OR SAVE BY 1.',
