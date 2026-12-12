@@ -172,7 +172,10 @@ describe('panic checks (p. 21)', () => {
   });
   it('adds a Condition after the text as the player wrote it', () => {
     expect(panicCheck({ ...c, conditions: '  Blind\n\n' }, faces(20, 5)).set).toEqual({
-      conditions: '  Blind\nCoward: You must make a Fear Save to engage in violence, otherwise you flee.',
+      conditions: '  Blind\n\nCoward: You must make a Fear Save to engage in violence, otherwise you flee.',
+    });
+    expect(panicCheck({ ...c, conditions: 'Blind' }, faces(20, 5)).set).toEqual({
+      conditions: 'Blind\nCoward: You must make a Fear Save to engage in violence, otherwise you flee.',
     });
   });
   it('keeps a Condition the sheet has already, and one that does not fit stays in the log', () => {

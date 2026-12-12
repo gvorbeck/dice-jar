@@ -127,7 +127,7 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
     c.conditions
       .split(/[\n,;]/)
       .some((l) => new RegExp(`^[-*•]?\\s*${row.name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}\\s*(?:$|[:\\-–.(])`, 'i').test(l.trim()));
-  const conditions = condition && !has ? [c.conditions.trimEnd(), condition].filter(Boolean).join('\n') : '';
+  const conditions = condition && !has ? `${c.conditions}${c.conditions && !c.conditions.endsWith('\n') ? '\n' : ''}${condition}` : '';
   const fits = conditions.length <= MAX_PROSE;
   const set: Outcome['set'] = {
     ...(minStress !== c.minStress && { minStress }),
