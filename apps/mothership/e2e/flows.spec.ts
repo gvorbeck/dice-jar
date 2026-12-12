@@ -63,7 +63,7 @@ test("an Android's monitor reads a signal in Hz, not a pulse", async ({ page }) 
   await page.getByRole('button', { name: /^ANDROID/ }).click();
   await page.getByRole('link', { name: '< BACK TO CREW' }).click();
   await expect(page.getByRole('img', { name: /^Signal monitor: \d+ hertz/ })).toBeVisible();
-  await expect(page.locator('.crew-card .monitor__bpm')).toContainText('HZ');
+  await expect(page.locator('.crew-card .monitor__reading')).toContainText('HZ');
 });
 
 test('Health at zero gives a Wound and resets Health, and Max Wounds calls for a Death Save', async ({ page }) => {

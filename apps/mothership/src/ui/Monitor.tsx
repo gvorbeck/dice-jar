@@ -152,7 +152,7 @@ export const Monitor = ({
         <div className="monitor__readout">
           <span className="monitor__tag">{tag}</span>
           <span className="monitor__mid">{mid}</span>
-          <span className="monitor__bpm">
+          <span className="monitor__reading">
             <span className="monitor__rate" data-alert={v.alert || undefined}>
               {v.rate ?? '--'}
             </span>{' '}
