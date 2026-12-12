@@ -12,14 +12,17 @@ export interface Line {
 }
 
 const COMMANDS: readonly [string, string][] = [
-  ['ROLL <STAT OR SAVE>', 'Roll under a stat or save. ROLL FEAR, ROLL COMBAT. A failure adds 1 Stress.'],
+  [
+    'ROLL <STAT OR SAVE>',
+    'Roll under a stat or save. ROLL FEAR, ROLL COMBAT. A failure adds 1 Stress. End with + for Advantage or - for Disadvantage: ROLL FEAR +.',
+  ],
   ['ROLL <DICE>', 'Roll any dice. ROLL 1D20, ROLL 2D6+3, ROLL D%. The result goes in the log.'],
-  ['PANIC', 'Make a Panic Check against current Stress.'],
+  ['PANIC', 'Make a Panic Check against current Stress. PANIC + or PANIC - for Advantage or Disadvantage.'],
   ['STRESS +1 / -2 / 9', 'Raise, lower or set Stress.'],
   ['MIN +1 / -1 / 3', 'Raise, lower or set Minimum Stress. Panic results and Wounds change it. Stress never drops under it.'],
   ['HP -3 / +2 / 12', 'Change Health. Hitting zero gives a Wound and resets Health.'],
   ['WOUND +1 / -1', 'Add or remove a Wound.'],
-  ['DAMAGE <WEAPON>', 'Roll the damage of a weapon in your kit. DAMAGE RIFLE. DMG works too.'],
+  ['DAMAGE <WEAPON>', 'Roll the damage of a weapon in your kit. DAMAGE RIFLE, or DAMAGE RIFLE + for Advantage. DMG works too.'],
   [
     'INJURY <TYPE>',
     'Roll the Wound table: BLUNT, BLEEDING, GUNSHOT, FIRE (or EXPLOSIVES), GORE (or MASSIVE). The result stays on the sheet. INJURY HEAL RIB removes one.',

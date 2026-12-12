@@ -9,14 +9,14 @@ const c: Character = { ...marine, gear: [...loadoutItems(marine)] };
 
 describe('parseCommand', () => {
   it('reads a check on a Stat or Save, whole or shortened, in any case', () => {
-    expect(parseCommand('ROLL FEAR', c)).toEqual({ do: 'roll', key: 'fear' });
-    expect(parseCommand('roll str', c)).toEqual({ do: 'roll', key: 'strength' });
-    expect(parseCommand('  r   co ', c)).toEqual({ do: 'roll', key: 'combat' });
-    expect(parseCommand('ROLL SA', c)).toEqual({ do: 'roll', key: 'sanity' });
+    expect(parseCommand('ROLL FEAR', c)).toEqual({ do: 'roll', key: 'fear', edge: 0 });
+    expect(parseCommand('roll str', c)).toEqual({ do: 'roll', key: 'strength', edge: 0 });
+    expect(parseCommand('  r   co ', c)).toEqual({ do: 'roll', key: 'combat', edge: 0 });
+    expect(parseCommand('ROLL SA', c)).toEqual({ do: 'roll', key: 'sanity', edge: 0 });
   });
   it('reads PANIC, CLEAR and HELP, shortened too', () => {
-    expect(parseCommand('PANIC', c)).toEqual({ do: 'panic' });
-    expect(parseCommand('pan', c)).toEqual({ do: 'panic' });
+    expect(parseCommand('PANIC', c)).toEqual({ do: 'panic', edge: 0 });
+    expect(parseCommand('pan', c)).toEqual({ do: 'panic', edge: 0 });
     expect(parseCommand('CLEAR', c)).toEqual({ do: 'clear' });
     expect(parseCommand('he', c)).toEqual({ do: 'help' });
   });
@@ -63,9 +63,16 @@ describe('parseCommand', () => {
     expect(parseCommand('w -1', c)).toEqual({ do: 'wound', n: -1 });
   });
   it('reads DAMAGE or DMG with a word of a weapon in the kit', () => {
-    const rifle = { do: 'damage', weapon: { name: 'Pulse Rifle', dmg: '3d10', item: 'Pulse Rifle (3 mags)' } };
+    const rifle = { do: 'damage', weapon: { name: 'Pulse Rifle', dmg: '3d10', item: 'Pulse Rifle (3 mags)' }, edge: 0 };
     expect(parseCommand('DAMAGE RIFLE', c)).toEqual(rifle);
     expect(parseCommand('dmg pul', c)).toEqual(rifle);
+  });
+  it('reads Advantage [+] and Disadvantage [-] at the end of a check, a Panic Check or Damage (PSG p. 19.1)', () => {
+    expect(parseCommand('roll str +', c)).toEqual({ do: 'roll', key: 'strength', edge: 1 });
+    expect(parseCommand('ROLL BODY [-]', c)).toEqual({ do: 'roll', key: 'body', edge: -1 });
+    expect(parseCommand('PANIC -', c)).toEqual({ do: 'panic', edge: -1 });
+    expect(parseCommand('panic [+]', c)).toEqual({ do: 'panic', edge: 1 });
+    expect(parseCommand('DAMAGE RIFLE +', c)).toMatchObject({ do: 'damage', edge: 1 });
   });
   it('ignores an empty line', () => expect(parseCommand('   ', c)).toBeNull());
   it('gives the error line for each bad command', () => {

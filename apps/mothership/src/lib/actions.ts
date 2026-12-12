@@ -15,7 +15,7 @@ import {
 } from '@/rules';
 import { STATS, type Save, type Stat } from '@/rules/data/classes';
 import { INJURY_NAMES, type InjuryType } from '@/rules/data/injuries';
-import type { Command, Weapon } from './command';
+import type { Command, Edge, Weapon } from './command';
 
 // What a button press or a command does to the sheet: the log line, the roll to keep in the crew log, and the fields to change.
 // The buttons and the command line both call these, so a roll gives one result whichever way it is made.
@@ -36,16 +36,29 @@ export interface Outcome {
 
 const isStat = (k: Stat | Save): k is Stat => (STATS as readonly string[]).includes(k);
 const two = (n: number) => String(n).padStart(2, '0');
+const MARK = { 1: ' [+]', [-1]: ' [-]', 0: '' } as const;
+/** p. 19.1: with Advantage, roll twice and keep the better result; with Disadvantage, the worse. `rank` is higher for a better result. */
+const withEdge = <T>(edge: Edge, once: () => T, rank: (t: T) => number) => {
+  const a = once();
+  if (!edge) return { kept: a, dropped: undefined };
+  const b = once();
+  return rank(a) >= rank(b) === edge > 0 ? { kept: a, dropped: b } : { kept: b, dropped: a };
+};
 // The Warden rolls the Death Save in secret, so the log only calls for it (PSG p. 29.2).
 const deathOr = (dying: boolean, otherwise: string) => (dying ? ' WARDEN MAKES A DEATH SAVE.' : otherwise);
 
 /** pp. 18-19: a Stat Check or Save on 1d100. */
-export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random): Outcome => {
+export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
   const label = isStat(key) ? key.toUpperCase() : `${key.toUpperCase()} SAVE`;
   const target = isStat(key) ? stat(c, key) : save(c, key);
-  const r = rollD100Row(rng);
-  const { success, critical } = checkResult(target, r);
-  const head = `${label} ${two(r)} VS ${target}. ${critical ? 'CRITICAL ' : ''}`;
+  const rollOnce = () => {
+    const r = rollD100Row(rng);
+    return { r, ...checkResult(target, r) };
+  };
+  // Best to worst: Critical Success, Success, Failure, Critical Failure.
+  const { kept, dropped } = withEdge(edge, rollOnce, (t) => (t.success ? 2 : 0) + (t.critical ? (t.success ? 1 : -1) : 0));
+  const { r, success, critical } = kept;
+  const head = `${label}${MARK[edge]} ${two(r)} VS ${target}${dropped ? `, ${two(dropped.r)} DROPPED` : ''}. ${critical ? 'CRITICAL ' : ''}`;
   if (success) return { line: `${head}SUCCESS.`, label, total: r };
   return {
     line: `${head}FAILURE. STRESS +1.${critical ? ' MAKE A PANIC CHECK.' : ''}`,
@@ -70,9 +83,13 @@ export const rollDice = (expr: string, rng: Rng = Math.random): Outcome => {
 };
 
 /** p. 21: a Panic Check on 1d20 against current Stress. */
-export const panicCheck = (c: Character, rng: Rng = Math.random): Outcome => {
-  const r = roll('1d20', rng).total;
-  const head = `PANIC CHECK ${r} VS STRESS ${c.stress}. `;
+export const panicCheck = (c: Character, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
+  const { kept: r, dropped } = withEdge(
+    edge,
+    () => roll('1d20', rng).total,
+    (t) => t,
+  );
+  const head = `PANIC CHECK${MARK[edge]} ${r} VS STRESS ${c.stress}${dropped ? `, ${dropped} DROPPED` : ''}. `;
   return panics(c.stress, r)
     ? { line: `${head}PANIC. SEE PANIC TABLE ${r}.`, label: 'PANIC CHECK', total: r, jolt: true }
     : { line: `${head}YOU HOLD IT TOGETHER.`, label: 'PANIC CHECK', total: r };
@@ -166,11 +183,19 @@ export const setWounds = (c: Character, to: number): Outcome => {
 };
 
 /** p. 2: the weapon's damage dice. shortcut: it rolls and logs, and does not take armor or Health into account; upgrade when the sheet applies damage. */
-export const damage = (w: Weapon, rng: Rng = Math.random): Outcome => {
-  const r = roll(w.dmg, rng);
+export const damage = (w: Weapon, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
+  const { kept: r, dropped } = withEdge(
+    edge,
+    () => roll(w.dmg, rng),
+    (t) => t.total,
+  );
   const dice = r.breakdown.replace(/[[\]]/g, '').replace(/, | \+ /g, '+');
   const label = `${w.name.toUpperCase()} DAMAGE`;
-  return { line: `${label} ${w.dmg.toUpperCase()}: ${dice} = ${r.total}.`, label, total: r.total };
+  return {
+    line: `${label}${MARK[edge]} ${w.dmg.toUpperCase()}: ${dice} = ${r.total}${dropped ? `, ${dropped.total} DROPPED` : ''}.`,
+    label,
+    total: r.total,
+  };
 };
 
 const STIMPAK = /^stimpaks?(?:\s+(\d{1,3}))?$/i;
@@ -225,11 +250,11 @@ export const takeStimpak = (c: Character, rng: Rng = Math.random): Outcome => {
 export const runCommand = (cmd: Extract<Command, { do: string }>, c: Character, rng: Rng = Math.random): Outcome | null => {
   switch (cmd.do) {
     case 'roll':
-      return check(c, cmd.key, rng);
+      return check(c, cmd.key, rng, cmd.edge);
     case 'dice':
       return rollDice(cmd.expr, rng);
     case 'panic':
-      return panicCheck(c, rng);
+      return panicCheck(c, rng, cmd.edge);
     case 'stress':
       return setStress(c, cmd.relative ? c.stress + cmd.n : cmd.n);
     case 'min':
@@ -247,7 +272,7 @@ export const runCommand = (cmd: Extract<Command, { do: string }>, c: Character, 
     case 'drop':
       return dropItem(c, cmd.what);
     case 'damage':
-      return damage(cmd.weapon, rng);
+      return damage(cmd.weapon, rng, cmd.edge);
     default:
       return null;
   }

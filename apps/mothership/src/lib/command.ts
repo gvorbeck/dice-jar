@@ -6,13 +6,15 @@ import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
 // The terminal's command line: text in, an action or an error line out. The sheet runs the action with the same rules its buttons use.
 
 export type Weapon = ReturnType<typeof weaponsIn>[number];
+/** p. 19.1: Advantage [+] is 1, Disadvantage [-] is -1. */
+export type Edge = 1 | -1 | 0;
 export type Command =
-  | { do: 'roll'; key: Stat | Save }
+  | { do: 'roll'; key: Stat | Save; edge: Edge }
   | { do: 'dice'; expr: string }
-  | { do: 'panic' }
+  | { do: 'panic'; edge: Edge }
   | { do: 'stress' | 'hp' | 'min'; n: number; relative: boolean }
   | { do: 'wound'; n: 1 | -1 }
-  | { do: 'damage'; weapon: Weapon }
+  | { do: 'damage'; weapon: Weapon; edge: Edge }
   | { do: 'add' | 'drop' | 'heal'; what: string }
   | { do: 'injury'; type: InjuryType }
   | { do: 'clear' }
@@ -42,6 +44,9 @@ const number = (word: string | undefined) => {
   return m ? { n: Number(m[0]), relative: /^[+-]/.test(m[0]) } : null;
 };
 
+// A last word of + or [+] gives Advantage, - or [-] Disadvantage.
+const edgeOf = (word: string | undefined): Edge => (word === '+' || word === '[+]' ? 1 : word === '-' || word === '[-]' ? -1 : 0);
+
 /** null for an empty line. */
 export const parseCommand = (text: string, c: Character): Command | null => {
   const [first = '', ...rest] = text.trim().split(/\s+/);
@@ -52,12 +57,13 @@ export const parseCommand = (text: string, c: Character): Command | null => {
   switch (name) {
     case 'roll': {
       const key = pick(KEYS, arg ?? '');
-      if (key) return { do: 'roll', key };
+      if (key) return { do: 'roll', key, edge: edgeOf(rest.at(-1)) };
       const expr = rest.join(' ');
       if (!DICE.test(expr)) return { error: 'ROLL WHAT? TRY ROLL STRENGTH OR ROLL 1D20.' };
       return { do: 'dice', expr };
     }
     case 'panic':
+      return { do: name, edge: edgeOf(arg) };
     case 'clear':
     case 'help':
       return { do: name };
@@ -98,7 +104,9 @@ export const parseCommand = (text: string, c: Character): Command | null => {
             .split(' ')
             .some((part) => part.startsWith(arg)),
         );
-      return weapon ? { do: 'damage', weapon } : { error: `DAMAGE WHICH? TRY DAMAGE ${kit[0]!.name.split(' ').at(-1)!.toUpperCase()}.` };
+      return weapon
+        ? { do: 'damage', weapon, edge: edgeOf(rest.at(-1)) }
+        : { error: `DAMAGE WHICH? TRY DAMAGE ${kit[0]!.name.split(' ').at(-1)!.toUpperCase()}.` };
     }
     default:
       return { error: `UNKNOWN COMMAND: ${word.toUpperCase()}. TYPE HELP.` };

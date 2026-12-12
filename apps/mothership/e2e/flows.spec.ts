@@ -12,6 +12,8 @@ test('a character goes from creation to the crew roll log', async ({ page }) => 
 
   await command(page, 'roll str');
   await expect(log(page)).toContainText(/STRENGTH \d\d VS \d+\./);
+  await command(page, 'roll str +');
+  await expect(log(page)).toContainText(/STRENGTH \[\+\] \d\d VS \d+, \d\d DROPPED\./); // Advantage rolls twice (PSG p. 19.1)
   await command(page, 'xyzzy');
   await expect(log(page)).toContainText('UNKNOWN COMMAND: XYZZY. TYPE HELP.');
 
