@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { newCharacter, type Character } from '@/model/character';
+import { parseCommand } from './command';
+
+// A Marine with loadout row 3: Standard Battle Dress, a Pulse Rifle and Infrared Goggles (PSG p. 7).
+const c: Character = { ...newCharacter(), className: 'marine', loadout: 3 };
+
+describe('parseCommand', () => {
+  it('reads a check on a Stat or Save, whole or shortened, in any case', () => {
+    expect(parseCommand('ROLL FEAR', c)).toEqual({ do: 'roll', key: 'fear' });
+    expect(parseCommand('roll str', c)).toEqual({ do: 'roll', key: 'strength' });
+    expect(parseCommand('  r   co ', c)).toEqual({ do: 'roll', key: 'combat' });
+    expect(parseCommand('ROLL SA', c)).toEqual({ do: 'roll', key: 'sanity' });
+  });
+  it('reads PANIC, CLEAR and HELP, shortened too', () => {
+    expect(parseCommand('PANIC', c)).toEqual({ do: 'panic' });
+    expect(parseCommand('pan', c)).toEqual({ do: 'panic' });
+    expect(parseCommand('CLEAR', c)).toEqual({ do: 'clear' });
+    expect(parseCommand('he', c)).toEqual({ do: 'help' });
+  });
+  it('reads signed and plain numbers for STRESS and HP', () => {
+    expect(parseCommand('STRESS +1', c)).toEqual({ do: 'stress', n: 1, relative: true });
+    expect(parseCommand('STRESS -2', c)).toEqual({ do: 'stress', n: -2, relative: true });
+    expect(parseCommand('STRESS 9', c)).toEqual({ do: 'stress', n: 9, relative: false });
+    expect(parseCommand('HP -3', c)).toEqual({ do: 'hp', n: -3, relative: true });
+    expect(parseCommand('h 12', c)).toEqual({ do: 'hp', n: 12, relative: false });
+  });
+  it('reads WOUND +1 and WOUND -1', () => {
+    expect(parseCommand('WOUND +1', c)).toEqual({ do: 'wound', n: 1 });
+    expect(parseCommand('w -1', c)).toEqual({ do: 'wound', n: -1 });
+  });
+  it('reads DAMAGE or DMG with a word of a weapon in the kit', () => {
+    const rifle = { do: 'damage', weapon: { name: 'Pulse Rifle', dmg: '3d10', item: 'Pulse Rifle (3 mags)' } };
+    expect(parseCommand('DAMAGE RIFLE', c)).toEqual(rifle);
+    expect(parseCommand('dmg pul', c)).toEqual(rifle);
+  });
+  it('ignores an empty line', () => expect(parseCommand('   ', c)).toBeNull());
+  it('gives the error line for each bad command', () => {
+    expect(parseCommand('ROLL', c)).toEqual({ error: 'ROLL WHAT? TRY ROLL STRENGTH.' });
+    expect(parseCommand('ROLL LUCK', c)).toEqual({ error: 'ROLL WHAT? TRY ROLL STRENGTH.' });
+    expect(parseCommand('DAMAGE KNIFE', c)).toEqual({ error: 'DAMAGE WHICH? TRY DAMAGE RIFLE.' });
+    expect(parseCommand('DAMAGE', { ...c, loadout: -1 })).toEqual({ error: 'NO WEAPON IN YOUR KIT.' });
+    expect(parseCommand('STRESS', c)).toEqual({ error: 'STRESS NEEDS A NUMBER. TRY STRESS +1.' });
+    expect(parseCommand('STRESS up', c)).toEqual({ error: 'STRESS NEEDS A NUMBER. TRY STRESS +1.' });
+    expect(parseCommand('HP x', c)).toEqual({ error: 'HP NEEDS A NUMBER. TRY HP -3.' });
+    expect(parseCommand('WOUND 2', c)).toEqual({ error: 'WOUND NEEDS +1 OR -1.' });
+    expect(parseCommand('xyzzy now', c)).toEqual({ error: 'UNKNOWN COMMAND: XYZZY. TYPE HELP.' });
+  });
+});

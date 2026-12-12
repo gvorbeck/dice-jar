@@ -1,0 +1,126 @@
+// Each expectation follows the Player's Survival Guide (PSG) page its rule comes from; the log wording is the design's.
+import { describe, expect, it } from 'vitest';
+import { newCharacter, type Character } from '@/model/character';
+import { check, damage, panicCheck, runCommand, setHealth, setStress, setWounds, takeWound, useStimpak } from './actions';
+
+/** An rng that gives these die faces in turn for dice of `sides`. */
+const faces = (sides: number, ...f: number[]) => {
+  let i = 0;
+  return () => (f[i++]! - 1 + 0.5) / sides;
+};
+const c: Character = {
+  ...newCharacter(),
+  className: 'marine',
+  stats: { strength: 30, speed: 30, intellect: 30, combat: 30 },
+  saves: { sanity: 20, fear: 25, body: 20 },
+  health: 14,
+  healthMax: 18,
+  stress: 7,
+  loadout: 3,
+  stimpaks: 2,
+};
+
+describe('checks (pp. 18-19)', () => {
+  it('succeeds under the target and logs the roll in two digits', () => {
+    expect(check(c, 'combat', faces(100, 6))).toEqual({ line: 'COMBAT 05 VS 40. SUCCESS.', label: 'COMBAT', total: 5 });
+  });
+  it('a failure adds 1 Stress', () => {
+    expect(check(c, 'fear', faces(100, 72))).toEqual({
+      line: 'FEAR SAVE 71 VS 45. FAILURE. STRESS +1.',
+      label: 'FEAR SAVE',
+      total: 71,
+      set: { stress: 8 },
+    });
+  });
+  it('doubles are a Critical, and a Critical Failure calls for a Panic Check', () => {
+    expect(check(c, 'combat', faces(100, 23)).line).toBe('COMBAT 22 VS 40. CRITICAL SUCCESS.');
+    expect(check(c, 'combat', faces(100, 56)).line).toBe('COMBAT 55 VS 40. CRITICAL FAILURE. STRESS +1. MAKE A PANIC CHECK.');
+  });
+  it('Stress stops at 20 (p. 20)', () => expect(check({ ...c, stress: 20 }, 'fear', faces(100, 72)).set).toEqual({ stress: 20 }));
+});
+
+describe('panic checks (p. 21)', () => {
+  it('panics at or under current Stress and shakes the monitor', () => {
+    expect(panicCheck(c, faces(20, 3))).toEqual({
+      line: 'PANIC CHECK 3 VS STRESS 7. PANIC. SEE PANIC TABLE 3.',
+      label: 'PANIC CHECK',
+      total: 3,
+      jolt: true,
+    });
+  });
+  it('holds over current Stress', () => {
+    expect(panicCheck(c, faces(20, 18)).line).toBe('PANIC CHECK 18 VS STRESS 7. YOU HOLD IT TOGETHER.');
+  });
+});
+
+describe('stress, health and wounds (pp. 20, 28-29)', () => {
+  it('sets Stress inside Minimum Stress and 20', () => {
+    expect(setStress(c, 25)).toEqual({ line: 'STRESS SET TO 20.', label: 'STRESS', total: 20, set: { stress: 20 }, quiet: true });
+    expect(setStress(c, 0).set).toEqual({ stress: 2 });
+  });
+  it('sets Health, and at zero gives a Wound and resets Health less the carryover', () => {
+    expect(setHealth(c, 12)).toEqual({ line: 'HEALTH SET TO 12.', label: 'HEALTH', total: 12, set: { health: 12 }, quiet: true });
+    expect(setHealth(c, -2)).toEqual({
+      line: 'HEALTH AT ZERO. WOUND 1 OF 3. ROLL ON WOUND TABLE. HEALTH RESET.',
+      label: 'HEALTH',
+      total: 16,
+      set: { health: 16, wounds: 1 },
+    });
+    expect(setHealth({ ...c, wounds: 2 }, 0).line).toBe('HEALTH AT ZERO. WOUND 3 OF 3. MAKE A DEATH SAVE.');
+  });
+  it('takes a Wound up to Max Wounds', () => {
+    expect(takeWound(c)).toEqual({ line: 'WOUND TAKEN. 1 OF 3. ROLL ON WOUND TABLE.', label: 'WOUND', total: 1, set: { wounds: 1 } });
+    expect(takeWound({ ...c, wounds: 2 }).line).toBe('WOUND TAKEN. 3 OF 3. MAKE A DEATH SAVE.');
+    expect(takeWound({ ...c, wounds: 3 }).set).toEqual({ wounds: 3 });
+  });
+  it('sets Wounds inside 0 and Max Wounds', () => {
+    expect(setWounds(c, 1)).toEqual({ line: 'WOUNDS SET TO 1 OF 3.', label: 'WOUND', total: 1, set: { wounds: 1 }, quiet: true });
+    expect(setWounds(c, 9)).toEqual({ line: 'WOUNDS SET TO 3 OF 3. MAKE A DEATH SAVE.', label: 'WOUND', total: 3, set: { wounds: 3 } });
+    expect(setWounds(c, -1).set).toEqual({ wounds: 0 });
+  });
+});
+
+describe('damage (p. 2)', () => {
+  it('rolls the weapon and shows each die', () => {
+    expect(damage({ name: 'Pulse Rifle', dmg: '3d10', item: '' }, faces(10, 4, 9, 2))).toEqual({
+      line: 'PULSE RIFLE DAMAGE 3D10: 4+9+2 = 15.',
+      label: 'PULSE RIFLE DAMAGE',
+      total: 15,
+    });
+    expect(damage({ name: 'Revolver', dmg: '1d10+1', item: '' }, faces(10, 6)).line).toBe('REVOLVER DAMAGE 1D10+1: 6+1 = 7.');
+  });
+});
+
+describe('stimpaks (pp. 11, 33.3)', () => {
+  it('heals 1d10 up to the maximum, lowers Stress by 1 and uses one', () => {
+    expect(useStimpak(c, faces(10, 3))).toEqual({
+      line: 'STIMPAK. HEALTH +3. STRESS -1. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN.',
+      label: 'STIMPAK',
+      total: 3,
+      set: { health: 17, stress: 6, stimpaks: 1, doses: 1 },
+    });
+    expect(useStimpak(c, faces(10, 9)).set?.health).toBe(18);
+  });
+  it('past one dose, rolls for an overdose', () => {
+    expect(useStimpak({ ...c, doses: 2 }, faces(10, 3, 2)).line).toBe(
+      'STIMPAK. HEALTH +3. STRESS -1. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN. DOSE 3 IN 24 HRS. OVERDOSE ROLL 2 UNDER 3. MAKE A DEATH SAVE.',
+    );
+    expect(useStimpak({ ...c, doses: 1 }, faces(10, 3, 7)).line).toBe(
+      'STIMPAK. HEALTH +3. STRESS -1. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN. DOSE 2 IN 24 HRS. OVERDOSE ROLL 7. SAFE.',
+    );
+  });
+});
+
+describe('runCommand', () => {
+  it('runs a command with the same functions the buttons use', () => {
+    expect(runCommand({ do: 'roll', key: 'fear' }, c, faces(100, 72))).toEqual(check(c, 'fear', faces(100, 72)));
+    expect(runCommand({ do: 'panic' }, c, faces(20, 3))).toEqual(panicCheck(c, faces(20, 3)));
+    expect(runCommand({ do: 'stress', n: 2, relative: true }, c, Math.random)).toEqual(setStress(c, 9));
+    expect(runCommand({ do: 'stress', n: 9, relative: false }, c, Math.random)).toEqual(setStress(c, 9));
+    expect(runCommand({ do: 'hp', n: -3, relative: true }, c, Math.random)).toEqual(setHealth(c, 11));
+    expect(runCommand({ do: 'hp', n: 3, relative: false }, c, Math.random)).toEqual(setHealth(c, 3));
+    expect(runCommand({ do: 'wound', n: 1 }, c, Math.random)).toEqual(setWounds(c, 1));
+    const rifle = { name: 'Pulse Rifle', dmg: '3d10', item: '' };
+    expect(runCommand({ do: 'damage', weapon: rifle }, c, faces(10, 1, 1, 1))).toEqual(damage(rifle, faces(10, 1, 1, 1)));
+  });
+});

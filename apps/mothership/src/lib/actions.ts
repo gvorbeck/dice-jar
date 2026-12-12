@@ -1,0 +1,137 @@
+import { roll } from '@dice-jar/dice';
+import type { Character } from '@/model/character';
+import { check as checkResult, clampStress, maxWounds, panics, rollD100Row, save, stat, stimpak, takeHealth } from '@/rules';
+import { STATS, type Save, type Stat } from '@/rules/data/classes';
+import type { Command, Weapon } from './command';
+
+// What a button press or a command does to the sheet: the log line, the roll to keep in the crew log, and the fields to change.
+// The buttons and the command line both call these, so a roll gives one result whichever way it is made.
+
+type Rng = () => number;
+export interface Outcome {
+  line: string;
+  label: string;
+  total: number;
+  set?: Partial<Pick<Character, 'stress' | 'health' | 'wounds' | 'stimpaks' | 'doses'>>;
+  /** A failed Panic Check shakes the heart monitor. */
+  jolt?: true;
+  /** A plain change from a button, kept out of the crew log. A typed command is logged all the same. */
+  quiet?: true;
+}
+
+const isStat = (k: Stat | Save): k is Stat => (STATS as readonly string[]).includes(k);
+const two = (n: number) => String(n).padStart(2, '0');
+const deathOr = (dying: boolean, otherwise: string) => (dying ? ' MAKE A DEATH SAVE.' : otherwise);
+
+/** pp. 18-19: a Stat Check or Save on 1d100. */
+export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random): Outcome => {
+  const label = isStat(key) ? key.toUpperCase() : `${key.toUpperCase()} SAVE`;
+  const target = isStat(key) ? stat(c, key) : save(c, key);
+  const r = rollD100Row(rng);
+  const { success, critical } = checkResult(target, r);
+  const head = `${label} ${two(r)} VS ${target}. ${critical ? 'CRITICAL ' : ''}`;
+  if (success) return { line: `${head}SUCCESS.`, label, total: r };
+  return {
+    line: `${head}FAILURE. STRESS +1.${critical ? ' MAKE A PANIC CHECK.' : ''}`,
+    label,
+    total: r,
+    set: { stress: clampStress(c, c.stress + 1) },
+  };
+};
+
+/** p. 21: a Panic Check on 1d20 against current Stress. */
+export const panicCheck = (c: Character, rng: Rng = Math.random): Outcome => {
+  const r = roll('1d20', rng).total;
+  const head = `PANIC CHECK ${r} VS STRESS ${c.stress}. `;
+  return panics(c.stress, r)
+    ? { line: `${head}PANIC. SEE PANIC TABLE ${r}.`, label: 'PANIC CHECK', total: r, jolt: true }
+    : { line: `${head}YOU HOLD IT TOGETHER.`, label: 'PANIC CHECK', total: r };
+};
+
+/** p. 20: Stress stays between Minimum Stress and 20. */
+export const setStress = (c: Character, to: number): Outcome => {
+  const stress = clampStress(c, to);
+  return { line: `STRESS SET TO ${stress}.`, label: 'STRESS', total: stress, set: { stress }, quiet: true };
+};
+
+/** p. 28.2: Health at zero gives a Wound. */
+export const setHealth = (c: Character, to: number): Outcome => {
+  const { health, wounds, wounded } = takeHealth(c, to);
+  if (!wounded) return { line: `HEALTH SET TO ${health}.`, label: 'HEALTH', total: health, set: { health }, quiet: true };
+  const max = maxWounds(c);
+  return {
+    line: `HEALTH AT ZERO. WOUND ${wounds} OF ${max}.${deathOr(wounds >= max, ' ROLL ON WOUND TABLE. HEALTH RESET.')}`,
+    label: 'HEALTH',
+    total: health,
+    set: { health, wounds },
+  };
+};
+
+/** p. 29.2: a Wound, and at Max Wounds a Death Save. */
+export const takeWound = (c: Character): Outcome => {
+  const max = maxWounds(c);
+  const wounds = Math.min(max, c.wounds + 1);
+  return {
+    line: `WOUND TAKEN. ${wounds} OF ${max}.${deathOr(wounds >= max, ' ROLL ON WOUND TABLE.')}`,
+    label: 'WOUND',
+    total: wounds,
+    set: { wounds },
+  };
+};
+
+export const setWounds = (c: Character, to: number): Outcome => {
+  const max = maxWounds(c);
+  const wounds = Math.max(0, Math.min(max, to));
+  const line = `WOUNDS SET TO ${wounds} OF ${max}.${deathOr(wounds >= max, '')}`;
+  return wounds >= max
+    ? { line, label: 'WOUND', total: wounds, set: { wounds } }
+    : { line, label: 'WOUND', total: wounds, set: { wounds }, quiet: true };
+};
+
+/** p. 2: the weapon's damage dice. shortcut: it rolls and logs, and does not take armor or Health into account; upgrade when the sheet applies damage. */
+export const damage = (w: Weapon, rng: Rng = Math.random): Outcome => {
+  const r = roll(w.dmg, rng);
+  const dice = r.breakdown.replace(/[[\]]/g, '').replace(/, | \+ /g, '+');
+  const label = `${w.name.toUpperCase()} DAMAGE`;
+  return { line: `${label} ${w.dmg.toUpperCase()}: ${dice} = ${r.total}.`, label, total: r.total };
+};
+
+/** pp. 11, 33.3: a stimpak, and past one dose in 24 hours an overdose roll. */
+export const useStimpak = (c: Character, rng: Rng = Math.random): Outcome => {
+  const s = stimpak(c, rng);
+  const dose =
+    s.overdose === null
+      ? ''
+      : ` DOSE ${s.doses} IN 24 HRS. OVERDOSE ROLL ${s.overdose}${s.deathSave ? ` UNDER ${s.doses}. MAKE A DEATH SAVE.` : '. SAFE.'}`;
+  return {
+    line: `STIMPAK. HEALTH +${s.heal}. STRESS -1. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN.${dose}`,
+    label: 'STIMPAK',
+    total: s.heal,
+    set: {
+      health: Math.min(c.healthMax, c.health + s.heal),
+      stress: clampStress(c, c.stress - 1),
+      stimpaks: Math.max(0, c.stimpaks - 1),
+      doses: s.doses,
+    },
+  };
+};
+
+/** The actions a command can name. CLEAR, HELP and errors stay with the terminal. */
+export const runCommand = (cmd: Extract<Command, { do: string }>, c: Character, rng: Rng = Math.random): Outcome | null => {
+  switch (cmd.do) {
+    case 'roll':
+      return check(c, cmd.key, rng);
+    case 'panic':
+      return panicCheck(c, rng);
+    case 'stress':
+      return setStress(c, cmd.relative ? c.stress + cmd.n : cmd.n);
+    case 'hp':
+      return setHealth(c, cmd.relative ? c.health + cmd.n : cmd.n);
+    case 'wound':
+      return setWounds(c, c.wounds + cmd.n);
+    case 'damage':
+      return damage(cmd.weapon, rng);
+    default:
+      return null;
+  }
+};
