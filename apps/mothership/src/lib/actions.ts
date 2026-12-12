@@ -80,6 +80,7 @@ const failed = (c: Character, head: string, critical: boolean, label: string, r:
 };
 
 /** pp. 18-19: a Stat Check or Save on 1d100. */
+// shortcut: no Skill bonus is added (p. 19.1), so the player adds a relevant Skill to the target by hand; upgrade when ROLL can name a Skill.
 export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
   const label = isStat(key) ? key.toUpperCase() : `${key.toUpperCase()} SAVE`;
   const { r, success, critical, head } = rollUnder(label, isStat(key) ? stat(c, key) : save(c, key), rng, edge, checkRank);
