@@ -290,10 +290,10 @@ export interface Roll {
 }
 export type RollDoc = Roll & { id: string; createdAt: number };
 
-/** Bump it, and teach each app's firestore.rules the new value, when the game document's shape changes. */
+/** Bump it when the game document's shape changes; the rules only check that it is a number. */
 const SCHEMA_VERSION = 1;
 
-/** Every character app's Firestore paths in one place: games/{id}, its characters and its rolls. */
+/** The Firestore paths of the apps whose games hold characters and rolls (knave, mork-borg, mothership), in one place. */
 export function gameStore<Card>(db: Firestore, toCard: (id: string, d: DocumentData) => Card) {
   const gameRef = (g: string) => doc(db, `games/${g}`);
   const charactersCol = (g: string) => collection(db, `games/${g}/characters`);
