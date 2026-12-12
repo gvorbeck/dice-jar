@@ -1,4 +1,5 @@
 // PSG p. 21: the Panic table, rows 01-20 of the Panic Die (1d20).
+// shortcut: Stress for other crew (Jumpy, Rage) stays in the log for each player to apply; upgrade when one roll can change other sheets.
 // shortcut: a Condition goes on the sheet as text, and the rolls it changes (Spiraling, Nightmares, Doomed) do not apply it; upgrade when Conditions are stored as rules.
 
 export interface PanicRow {
@@ -50,7 +51,6 @@ export const PANIC: readonly PanicRow[] = [
     minStress: 2,
   },
   { name: 'Catatonic', text: 'Become unresponsive and unmoving for 2d10 minutes. Reduce Stress by 1d10.', relief: '1d10' },
-  // shortcut: "All crewmembers" stays in the log for each player to apply, upgrade when one roll can change other sheets.
   { name: 'Rage', text: '[+] on all Damage rolls for the next 1d10 hours. All crewmembers gain 1 Stress.' },
   { name: 'Spiraling', text: 'Gain a new Condition: Panic Checks are at [-].', condition: true },
   // shortcut: the two extra rolls are left to the player (PANIC would make a new check), upgrade when the terminal can roll a table row alone.
