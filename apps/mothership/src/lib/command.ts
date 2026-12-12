@@ -119,16 +119,18 @@ export const parseCommand = (text: string, c: Character): Command | null => {
     case 'dmg': {
       const kit = weaponsIn(c.gear);
       if (!kit.length) return { error: 'NO WEAPON IN YOUR KIT.' };
+      if (rest.length > 1 && edgeTypo(rest.at(-1)!)) return EDGE_TYPO;
+      const edge = rest.length > 1 ? edgeOf(rest.at(-1)) : 0;
+      // Every word but the edge names the weapon, so nothing typed is dropped from a roll.
+      const words = (edge ? rest.slice(0, -1) : rest).map((w) => w.toLowerCase());
       const weapon =
-        arg &&
-        kit.find((w) =>
-          w.name
-            .toLowerCase()
-            .split(' ')
-            .some((part) => part.startsWith(arg)),
-        );
+        words.length > 0 &&
+        kit.find((w) => {
+          const parts = w.name.toLowerCase().split(' ');
+          return words.every((x) => parts.some((part) => part.startsWith(x)));
+        });
       if (!weapon) return { error: `DAMAGE WHICH? TRY DAMAGE ${kit[0]!.name.split(' ').at(-1)!.toUpperCase()}.` };
-      return rest.length > 1 && edgeTypo(rest.at(-1)!) ? EDGE_TYPO : { do: 'damage', weapon, edge: edgeOf(rest.at(-1)) };
+      return { do: 'damage', weapon, edge };
     }
     default:
       return { error: `UNKNOWN COMMAND: ${word.toUpperCase()}. TYPE HELP.` };

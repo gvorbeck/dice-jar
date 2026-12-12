@@ -91,6 +91,8 @@ describe('parseCommand', () => {
     expect(parseCommand('roll strength hard', c)).toEqual(words);
     expect(parseCommand('DAMAGE RIFLE ++', c)).toEqual(typo);
     expect(parseCommand('damage pulse rifle', c)).toMatchObject({ do: 'damage', edge: 0 });
+    expect(parseCommand('damage pulse rifle +', c)).toMatchObject({ do: 'damage', edge: 1 });
+    expect(parseCommand('damage rifle extra +', c)).toEqual({ error: 'DAMAGE WHICH? TRY DAMAGE RIFLE.' });
   });
   it('reads REST, with Advantage or Disadvantage', () => {
     expect(parseCommand('REST', c)).toEqual({ do: 'rest', edge: 0 });
