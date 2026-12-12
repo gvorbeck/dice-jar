@@ -114,7 +114,8 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
   const relief = row.relief ? roll(row.relief, rng).total : 0;
   const stress = clampStress({ ...c, minStress }, c.stress + (row.gain ?? 0) - relief);
   const condition = row.condition && `${row.name}: ${row.text.replace('Gain a new Condition: ', '')}`;
-  const conditions = condition && !c.conditions.includes(condition) ? [c.conditions.trim(), condition].filter(Boolean).join('\n') : '';
+  const has = row.condition && c.conditions.split('\n').some((l) => l.trim().toLowerCase().startsWith(`${row.name.toLowerCase()}:`));
+  const conditions = condition && !has ? [c.conditions.trim(), condition].filter(Boolean).join('\n') : '';
   const fits = conditions.length <= MAX_PROSE;
   const set: Outcome['set'] = {
     ...(minStress !== c.minStress && { minStress }),
@@ -122,7 +123,7 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
     ...(conditions && fits && { conditions }),
   };
   return {
-    text: `${two(r)} ${row.name.toUpperCase()}. ${row.text.toUpperCase()}${relief ? ` ${stressChange(c.stress, stress)}` : ''}${fits ? '' : ' CONDITIONS FULL. ADD IT BY HAND.'}`,
+    text: `${two(r)} ${row.name.toUpperCase()}. ${row.text.toUpperCase()}${relief ? ` ${stressChange(c.stress, stress)}` : ''}${has ? ' ALREADY ON THE SHEET.' : fits ? '' : ' CONDITIONS FULL. ADD IT BY HAND.'}`,
     set: Object.keys(set).length ? set : undefined,
   };
 };

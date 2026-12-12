@@ -132,7 +132,7 @@ describe('panic checks (p. 21)', () => {
     expect(panicCheck({ ...c, stress: 15, minStress: 8 }, dice([20, 15], [10, 9]))).toMatchObject({
       line: expect.stringMatching(/REDUCE STRESS BY 1D10\. STRESS -7\.$/) as string, // CATATONIC stops at Minimum Stress
       set: { stress: 8 },
-    }); // CATATONIC stops at Minimum Stress
+    });
   });
   it('raises Minimum Stress, and Stress with it', () => {
     expect(panicCheck(c, faces(20, 4)).set).toEqual({ minStress: 3, stress: 7 });
@@ -150,6 +150,12 @@ describe('panic checks (p. 21)', () => {
   it('keeps a Condition the sheet has already, and one that does not fit stays in the log', () => {
     const spiraling = 'Spiraling: Panic Checks are at [-].';
     expect(panicCheck({ ...c, stress: 20, conditions: spiraling }, faces(20, 17)).set).toBeUndefined();
+    expect(panicCheck({ ...c, stress: 20, conditions: 'Blind.\nSPIRALING: panic at [-]' }, faces(20, 17))).toMatchObject({
+      line: expect.stringMatching(/ALREADY ON THE SHEET\.$/) as string,
+    });
+    expect(panicCheck({ ...c, stress: 20, conditions: 'Not spiraling: yet' }, faces(20, 17)).set).toEqual({
+      conditions: 'Not spiraling: yet\nSpiraling: Panic Checks are at [-].',
+    });
     const full = { ...c, stress: 20, conditions: 'x'.repeat(MAX_PROSE - 10) };
     expect(panicCheck(full, faces(20, 17))).toMatchObject({ line: expect.stringMatching(/CONDITIONS FULL\. ADD IT BY HAND\.$/) as string });
     expect(panicCheck(full, faces(20, 17)).set).toBeUndefined();
