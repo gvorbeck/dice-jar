@@ -73,9 +73,11 @@ describe('parseCommand', () => {
     expect(parseCommand('PANIC -', c)).toEqual({ do: 'panic', edge: -1 });
     expect(parseCommand('panic [+]', c)).toEqual({ do: 'panic', edge: 1 });
     expect(parseCommand('DAMAGE RIFLE +', c)).toMatchObject({ do: 'damage', edge: 1 });
-    const forDice = (keep: string) => ({ error: `ADVANTAGE IS FOR CHECKS, PANIC, REST AND DAMAGE. FOR DICE, TRY ROLL 2D20${keep}1.` });
-    expect(parseCommand('ROLL 1D20 +', c)).toEqual(forDice('KH'));
-    expect(parseCommand('roll 2d6 [-]', c)).toEqual(forDice('KL'));
+    const forDice = (die: string, keep: string) => ({
+      error: `ADVANTAGE IS FOR CHECKS, PANIC, REST AND DAMAGE. FOR DICE, KEEP THE ${die} DIE: ROLL 2D20${keep}1 FOR A D20.`,
+    });
+    expect(parseCommand('ROLL 1D100 +', c)).toEqual(forDice('HIGHEST', 'KH'));
+    expect(parseCommand('roll 2d6 [-]', c)).toEqual(forDice('LOWEST', 'KL'));
     expect(parseCommand('roll feer +', c)).toEqual({ error: 'ROLL WHAT? TRY ROLL STRENGTH OR ROLL 1D20.' });
     const typo = { error: 'END WITH + OR - FOR ADVANTAGE OR DISADVANTAGE.' };
     expect(parseCommand('roll fear +1', c)).toEqual(typo);

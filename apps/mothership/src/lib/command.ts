@@ -64,7 +64,9 @@ export const parseCommand = (text: string, c: Character): Command | null => {
       const edge = edgeOf(rest.at(-1));
       // Keep the highest die for Advantage, the lowest for Disadvantage.
       if (edge && DICE.test(rest.slice(0, -1).join(' ')))
-        return { error: `ADVANTAGE IS FOR CHECKS, PANIC, REST AND DAMAGE. FOR DICE, TRY ROLL 2D20${edge > 0 ? 'KH' : 'KL'}1.` };
+        return {
+          error: `ADVANTAGE IS FOR CHECKS, PANIC, REST AND DAMAGE. FOR DICE, KEEP THE ${edge > 0 ? 'HIGHEST DIE: ROLL 2D20KH1' : 'LOWEST DIE: ROLL 2D20KL1'} FOR A D20.`,
+        };
       const expr = rest.join(' ');
       if (!DICE.test(expr)) return { error: 'ROLL WHAT? TRY ROLL STRENGTH OR ROLL 1D20.' };
       return { do: 'dice', expr };
