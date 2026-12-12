@@ -122,6 +122,7 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
   const { stress, note } = stressTo({ ...c, minStress }, c.stress + (row.gain ?? 0) - relief);
   const condition = row.condition && `${row.name}: ${row.text.replace('Gain a new Condition: ', '')}`;
   // An entry is the Condition when it is the name alone or before a colon, dash, period or bracket of either kind; "Frightened of dogs" is not.
+  // shortcut: a comma clause that starts with the name, as in "Hates the dark, frightened.", reads as a list entry, upgrade when Conditions is a list.
   const has =
     row.condition &&
     c.conditions
