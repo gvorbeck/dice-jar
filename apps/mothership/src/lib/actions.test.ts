@@ -106,6 +106,7 @@ describe('rest saves (p. 20.2)', () => {
   it('takes Advantage, and of two successes keeps the larger ones digit', () => {
     expect(rest(c, faces(100, 72, 15), 1).total).toBe(14);
     expect(rest(c, faces(100, 11, 10), 1)).toMatchObject({ total: 9, set: { stress: 2 } });
+    expect(rest({ ...c, stress: 15 }, faces(100, 12, 20), 1).total).toBe(19); // a Critical Success relieves no more than a Success
   });
   it('logs the Stress change the sheet makes', () => {
     expect(rest({ ...c, stress: 3 }, faces(100, 10)).line).toBe('REST SAVE (SANITY) 09 VS 20. SUCCESS. STRESS -1.');

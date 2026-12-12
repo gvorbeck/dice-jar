@@ -49,17 +49,16 @@ const withEdge = <T>(edge: Edge, once: () => T, rank: (t: T) => number) => {
 const deathOr = (dying: boolean, otherwise: string) => (dying ? ' WARDEN MAKES A DEATH SAVE.' : otherwise);
 
 /** pp. 18-19: 1d100 under a target, and the start of its log line. */
-const rollUnder = (label: string, target: number, rng: Rng, edge: Edge, tie: (r: number) => number) => {
+type Roll = { r: number; success: boolean; critical: boolean };
+// Best to worst: Critical Success, Success, Failure, Critical Failure.
+const checkRank = (t: Roll) => (t.success ? 2 : 0) + (t.critical ? (t.success ? 1 : -1) : 0);
+
+const rollUnder = (label: string, target: number, rng: Rng, edge: Edge, rank: (t: Roll) => number) => {
   const rollOnce = () => {
     const r = rollD100Row(rng);
     return { r, ...checkResult(target, r) };
   };
-  // Best to worst: Critical Success, Success, Failure, Critical Failure; `tie` (0-9) ranks two rolls of the same kind.
-  const { kept, dropped } = withEdge(
-    edge,
-    rollOnce,
-    (t) => 10 * ((t.success ? 2 : 0) + (t.critical ? (t.success ? 1 : -1) : 0)) + tie(t.r),
-  );
+  const { kept, dropped } = withEdge(edge, rollOnce, rank);
   const { r, critical } = kept;
   return {
     ...kept,
@@ -77,7 +76,7 @@ const failed = (head: string, critical: boolean) => `${head}FAILURE. STRESS +1.$
 /** pp. 18-19: a Stat Check or Save on 1d100. */
 export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
   const label = isStat(key) ? key.toUpperCase() : `${key.toUpperCase()} SAVE`;
-  const { r, success, critical, head } = rollUnder(label, isStat(key) ? stat(c, key) : save(c, key), rng, edge, () => 0);
+  const { r, success, critical, head } = rollUnder(label, isStat(key) ? stat(c, key) : save(c, key), rng, edge, checkRank);
   if (success) return { line: `${head}SUCCESS.`, label, total: r };
   return { line: failed(head, critical), label, total: r, set: { stress: clampStress(c, c.stress + 1) } };
 };
@@ -86,8 +85,9 @@ export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, ed
 export const rest = (c: Character, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
   const worst = SAVES.reduce((a, b) => (save(c, b) < save(c, a) ? b : a));
   const label = 'REST SAVE';
-  // Of two successes, the larger ones digit relieves more Stress.
-  const { r, success, critical, head } = rollUnder(`${label} (${worst.toUpperCase()})`, save(c, worst), rng, edge, (r) => r % 10);
+  // A success is ranked by the Stress it relieves, its ones digit; a Critical Success relieves no more.
+  const rank = (t: Roll) => (t.success ? 10 + (t.r % 10) : checkRank(t));
+  const { r, success, critical, head } = rollUnder(`${label} (${worst.toUpperCase()})`, save(c, worst), rng, edge, rank);
   const stress = clampStress(c, c.stress - (r % 10));
   if (success) return { line: `${head}SUCCESS. ${stressChange(c.stress, stress)}`, label, total: r, set: { stress } };
   return { line: failed(head, critical), label, total: r, set: { stress: clampStress(c, c.stress + 1) } };
