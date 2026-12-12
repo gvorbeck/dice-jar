@@ -59,7 +59,7 @@ export function Sheet({
       id: r.id,
       at: r.createdAt,
       text: r.detail,
-      ...(r.characterId !== characterId && { who: r.characterName }),
+      ...(r.characterId !== characterId && { who: r.characterName || 'UNNAMED' }),
     })),
     ...local,
   ]
