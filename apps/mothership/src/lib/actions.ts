@@ -48,11 +48,11 @@ const withEdge = <T>(edge: Edge, once: () => T, rank: (t: T) => number) => {
 // The Warden rolls the Death Save in secret, so the log only calls for it (PSG p. 29.2).
 const deathOr = (dying: boolean, otherwise: string) => (dying ? ' WARDEN MAKES A DEATH SAVE.' : otherwise);
 
-/** pp. 18-19: 1d100 under a target, and the start of its log line. */
 type Roll = { r: number; success: boolean; critical: boolean };
 // Best to worst: Critical Success, Success, Failure, Critical Failure.
 const checkRank = (t: Roll) => (t.success ? 2 : 0) + (t.critical ? (t.success ? 1 : -1) : 0);
 
+/** pp. 18-19: 1d100 under a target, and the start of its log line. */
 const rollUnder = (label: string, target: number, rng: Rng, edge: Edge, rank: (t: Roll) => number) => {
   const rollOnce = () => {
     const r = rollD100Row(rng);
