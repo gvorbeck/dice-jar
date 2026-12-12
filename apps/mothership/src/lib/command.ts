@@ -64,7 +64,7 @@ export const parseCommand = (text: string, c: Character): Command | null => {
     }
     case 'panic':
     case 'rest':
-      return { do: name, edge: edgeOf(arg) };
+      return { do: name, edge: edgeOf(rest.at(-1)) };
     case 'clear':
     case 'help':
       return { do: name };
