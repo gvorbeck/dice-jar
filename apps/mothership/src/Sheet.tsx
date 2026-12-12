@@ -77,7 +77,7 @@ export function Sheet({
       {phone ? (
         <div className="sheet" data-phone>
           {monitor}
-          <StressPanel c={c} act={act} phone />
+          <StressPanel c={c} up={up} act={act} phone />
           <Tabs defaultValue="sheet" className="sheet__tabs">
             <TabList aria-label="Sheet sections">
               <Tab value="sheet">SHEET</Tab>
@@ -109,7 +109,7 @@ export function Sheet({
         <div className="sheet">
           <div className="sheet__top">
             {monitor}
-            <StressPanel c={c} act={act} />
+            <StressPanel c={c} up={up} act={act} />
           </div>
           <div className="sheet__grid">
             <div className="sheet__stack">
@@ -139,7 +139,7 @@ export function Sheet({
   );
 }
 
-function StressPanel({ c, act, phone }: { c: Character; act: Act; phone?: boolean }) {
+function StressPanel({ c, up, act, phone }: { c: Character; up: Up; act: Act; phone?: boolean }) {
   const hot = c.stress >= 15 || undefined;
   return (
     <Panel title="STRESS" code={`MIN ${c.minStress}`} className="stress">
@@ -163,6 +163,18 @@ function StressPanel({ c, act, phone }: { c: Character; act: Act; phone?: boolea
           onChange={(v) => act(setStress(c, v))}
         />
       </div>
+      {/* p. 21: Panic results raise Minimum Stress, and Stress never sits under it. */}
+      <Counter
+        label="Minimum Stress"
+        value={c.minStress}
+        max={20}
+        onChange={(v) =>
+          up((d) => {
+            d.minStress = v;
+            d.stress = Math.max(d.stress, v);
+          })
+        }
+      />
       <RollButton variant="panic" onPress={() => act(panicCheck(c))}>
         PANIC CHECK
       </RollButton>

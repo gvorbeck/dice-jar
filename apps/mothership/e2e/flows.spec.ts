@@ -72,6 +72,15 @@ test('Edit record opens the creator on the saved character', async ({ page }) =>
   await expect(page.getByRole('banner')).toContainText(/CREW \S+ · SAVED/); // a finished character saves to the live sheet, not a draft
 });
 
+test('Minimum Stress can rise, as Panic results ask, and lifts Stress with it', async ({ page }) => {
+  await createCharacter(page);
+  await page.getByRole('button', { name: 'Increase Minimum Stress' }).click();
+  await page.getByRole('button', { name: 'Increase Minimum Stress' }).click();
+  await expect(counter(page, 'Minimum Stress')).toHaveText('4');
+  await expect(counter(page, 'Stress')).toHaveText('4');
+  await expect(page.getByRole('button', { name: 'Decrease Stress' })).toBeDisabled();
+});
+
 test('what changes on the sheet reaches the server', async ({ page, browser }) => {
   const { characterUrl } = await createCharacter(page);
   await command(page, 'stress 9');
