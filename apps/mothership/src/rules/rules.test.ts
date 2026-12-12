@@ -11,6 +11,7 @@ import {
   loadoutItems,
   maxWounds,
   panics,
+  pickClass,
   rollCredits,
   rollD100Row,
   rollD10Row,
@@ -169,5 +170,13 @@ describe('stimpaks (pp. 11, 33.3)', () => {
   it('past one dose, rolls 1d10 and calls for a Death Save under the doses taken', () => {
     expect(stimpak(char({ doses: 2 }), low)).toEqual({ heal: 1, doses: 3, overdose: 1, deathSave: true });
     expect(stimpak(char({ doses: 1 }), high)).toEqual({ heal: 10, doses: 2, overdose: 10, deathSave: false });
+  });
+});
+
+describe('a class change (p. 4)', () => {
+  it('clears the old class choices and keeps Wounds within the new maximum', () => {
+    const d = char({ className: 'marine', wounds: 3, skills: ['Firearms'], loadout: 2, stimpaks: 5 });
+    pickClass(d, 'scientist');
+    expect(d).toMatchObject({ className: 'scientist', wounds: 2, skills: [], loadout: -1, stimpaks: 0 });
   });
 });
