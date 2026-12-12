@@ -92,7 +92,7 @@ export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, ed
 export const rest = (c: Character, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
   const worst = SAVES.reduce((a, b) => (save(c, b) < save(c, a) ? b : a));
   const label = 'REST SAVE';
-  // Ranked as a check, as the example on p. 20 does; of two plain successes, the one that relieves more Stress (p. 20.2).
+  // Ranked as a check, as the example on p. 20 does: a Critical Success means something very good happens (p. 19.1). Ties go to the larger relief (p. 20.2).
   const rank = (t: Roll) => 10 * checkRank(t) + (t.success ? t.r % 10 : 0);
   const { r, success, critical, head } = rollUnder(`${label} (${worst.toUpperCase()})`, save(c, worst), rng, edge, rank);
   if (!success) return failed(c, head, critical, label, r);
