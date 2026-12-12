@@ -322,11 +322,13 @@ export const takeStimpak = (c: Character, rng: Rng = Math.random): Outcome => {
   };
 };
 
-/** Credits are spent and earned in play; a character cannot spend credits it does not have. */
+/** p. 6: credits (cr). The sheet holds no debt: debt is owed to lenders and raises Minimum Stress by 1 for each (WOM p. 50.1), so credits never go under 0. */
+// shortcut: credits stop at MAX_TOTAL (9,999,999cr), upgrade when a character holds tens of millions.
 const setCredits = (c: Character, to: number): Outcome => {
   const held = Math.max(0, c.credits);
   if (to < 0) return { line: `ONLY ${held}CR. CREDITS UNCHANGED.`, label: 'CREDITS', total: held, error: true };
   const credits = Math.min(MAX_TOTAL, to);
+  if (credits === held) return { line: `CREDITS UNCHANGED. ${held}CR.`, label: 'CREDITS', total: held, quiet: true };
   const change = credits - held;
   return {
     line: `CREDITS ${change < 0 ? '-' : '+'}${Math.abs(change)}. ${credits}CR.`,

@@ -338,6 +338,12 @@ describe('credits', () => {
       quiet: true,
     });
     expect(runCommand({ do: 'credits', n: 1500, relative: false }, c)?.line).toBe('CREDITS +1000. 1500CR.');
+    expect(runCommand({ do: 'credits', n: 500, relative: false }, c)).toEqual({
+      line: 'CREDITS UNCHANGED. 500CR.',
+      label: 'CREDITS',
+      total: 500,
+      quiet: true,
+    }); // nothing to save
     expect(runCommand({ do: 'credits', n: -600, relative: true }, c)).toEqual({
       line: 'ONLY 500CR. CREDITS UNCHANGED.',
       label: 'CREDITS',
