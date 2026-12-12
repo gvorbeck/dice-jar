@@ -15,7 +15,7 @@ export const newGameId = (words: readonly string[]) => {
   return `${word()}-${word()}-${Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')}`;
 };
 
-/** The longest game ID; each app's firestore.rules allow no longer. */
+/** The longest game ID: the Open box (slugifyGameId, isOpenableId) and the Functions (isGameId) hold to it; the rules do not check it. */
 export const MAX_ID = 100;
 const GAME_ID = new RegExp(`^[a-z0-9-]{1,${MAX_ID}}$`);
 /** Server-side check (Functions): any ID an app could have made, older short ones included. */
