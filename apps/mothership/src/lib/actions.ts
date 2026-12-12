@@ -121,12 +121,12 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
   const relief = row.relief ? roll(row.relief, rng).total : 0;
   const { stress, note } = stressTo({ ...c, minStress }, c.stress + (row.gain ?? 0) - relief);
   const condition = row.condition && `${row.name}: ${row.text.replace('Gain a new Condition: ', '')}`;
-  // An entry is the Condition when it is the name alone or before a colon, dash, period or bracket; "Frightened of dogs" is not.
+  // An entry is the Condition when it is the name alone or before a colon, dash, period or bracket of either kind; "Frightened of dogs" is not.
   const has =
     row.condition &&
     c.conditions
       .split(/[\n,;]/)
-      .some((l) => new RegExp(`^[-*•]?\\s*${row.name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}\\s*(?:$|[:\\-–.(])`, 'i').test(l.trim()));
+      .some((l) => new RegExp(`^[-*•]?\\s*${row.name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}\\s*(?:$|[:\\-–.([])`, 'i').test(l.trim()));
   const conditions = condition && !has ? `${c.conditions}${c.conditions && !c.conditions.endsWith('\n') ? '\n' : ''}${condition}` : '';
   const fits = conditions.length <= MAX_PROSE;
   const set: Outcome['set'] = {
