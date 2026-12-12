@@ -13,7 +13,7 @@ import {
   stimpak,
   takeHealth,
 } from '@/rules';
-import { STATS, type Save, type Stat } from '@/rules/data/classes';
+import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
 import { INJURY_NAMES, type InjuryType } from '@/rules/data/injuries';
 import type { Command, Edge, Weapon } from './command';
 
@@ -70,6 +70,15 @@ export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, ed
   const label = isStat(key) ? key.toUpperCase() : `${key.toUpperCase()} SAVE`;
   const { r, success, critical, head } = rollUnder(label, isStat(key) ? stat(c, key) : save(c, key), rng, edge);
   if (success) return { line: `${head}SUCCESS.`, label, total: r };
+  return { line: failed(head, critical), label, total: r, set: { stress: clampStress(c, c.stress + 1) } };
+};
+
+/** p. 20.2: a Rest Save on the worst Save. A success lowers Stress by the ones digit rolled; a failure adds 1. */
+export const rest = (c: Character, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
+  const worst = SAVES.reduce((a, b) => (save(c, b) < save(c, a) ? b : a));
+  const label = 'REST SAVE';
+  const { r, success, critical, head } = rollUnder(`${label} (${worst.toUpperCase()})`, save(c, worst), rng, edge);
+  if (success) return { line: `${head}SUCCESS. STRESS -${r % 10}.`, label, total: r, set: { stress: clampStress(c, c.stress - (r % 10)) } };
   return { line: failed(head, critical), label, total: r, set: { stress: clampStress(c, c.stress + 1) } };
 };
 
@@ -260,6 +269,8 @@ export const runCommand = (cmd: Extract<Command, { do: string }>, c: Character, 
       return rollDice(cmd.expr, rng);
     case 'panic':
       return panicCheck(c, rng, cmd.edge);
+    case 'rest':
+      return rest(c, rng, cmd.edge);
     case 'stress':
       return setStress(c, cmd.relative ? c.stress + cmd.n : cmd.n);
     case 'min':

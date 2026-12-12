@@ -74,6 +74,10 @@ describe('parseCommand', () => {
     expect(parseCommand('panic [+]', c)).toEqual({ do: 'panic', edge: 1 });
     expect(parseCommand('DAMAGE RIFLE +', c)).toMatchObject({ do: 'damage', edge: 1 });
   });
+  it('reads REST, with Advantage or Disadvantage', () => {
+    expect(parseCommand('REST', c)).toEqual({ do: 'rest', edge: 0 });
+    expect(parseCommand('re +', c)).toEqual({ do: 'rest', edge: 1 });
+  });
   it('ignores an empty line', () => expect(parseCommand('   ', c)).toBeNull());
   it('gives the error line for each bad command', () => {
     expect(parseCommand('ROLL', c)).toEqual({ error: 'ROLL WHAT? TRY ROLL STRENGTH OR ROLL 1D20.' });

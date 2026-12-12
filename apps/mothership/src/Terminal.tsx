@@ -18,6 +18,7 @@ const COMMANDS: readonly [string, string][] = [
   ],
   ['ROLL <DICE>', 'Roll any dice. ROLL 1D20, ROLL 2D6+3, ROLL D%. The result goes in the log.'],
   ['PANIC', 'Make a Panic Check against current Stress. PANIC + or PANIC - for Advantage or Disadvantage.'],
+  ['REST', 'Rest somewhere safe: a Rest Save on your worst Save. A success lowers Stress by the ones digit. REST + for Advantage.'],
   ['STRESS +1 / -2 / 9', 'Raise, lower or set Stress.'],
   ['MIN +1 / -1 / 3', 'Raise, lower or set Minimum Stress. Panic results and Wounds change it. Stress never drops under it.'],
   ['HP -3 / +2 / 12', 'Change Health. Hitting zero gives a Wound and resets Health.'],

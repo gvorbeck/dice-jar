@@ -11,7 +11,7 @@ export type Edge = 1 | -1 | 0;
 export type Command =
   | { do: 'roll'; key: Stat | Save; edge: Edge }
   | { do: 'dice'; expr: string }
-  | { do: 'panic'; edge: Edge }
+  | { do: 'panic' | 'rest'; edge: Edge }
   | { do: 'stress' | 'hp' | 'min'; n: number; relative: boolean }
   | { do: 'wound'; n: 1 | -1 }
   | { do: 'damage'; weapon: Weapon; edge: Edge }
@@ -22,7 +22,7 @@ export type Command =
   | { error: string };
 
 // In this order, so a shortened name picks the first match: H is HP, S is STRESS, M is MIN, ROLL S is STRENGTH.
-const NAMES = ['roll', 'panic', 'stress', 'min', 'hp', 'help', 'wound', 'damage', 'dmg', 'drop', 'add', 'injury', 'clear'] as const;
+const NAMES = ['roll', 'panic', 'stress', 'min', 'hp', 'help', 'wound', 'damage', 'dmg', 'drop', 'add', 'injury', 'clear', 'rest'] as const;
 const KEYS = [...STATS, ...SAVES];
 // Looks like dice notation (digits, d, %, F, keep/drop, arithmetic), so ROLL LUCK stays an error about stats. The dice package judges the rest when it rolls.
 const DICE = /^(?=.*(?:\dd|d\d|d%|df))[\ddf%!()+\-*/×÷klh\s]+$/i;
@@ -63,6 +63,7 @@ export const parseCommand = (text: string, c: Character): Command | null => {
       return { do: 'dice', expr };
     }
     case 'panic':
+    case 'rest':
       return { do: name, edge: edgeOf(arg) };
     case 'clear':
     case 'help':

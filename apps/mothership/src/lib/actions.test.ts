@@ -5,6 +5,7 @@ import {
   check,
   damage,
   panicCheck,
+  rest,
   runCommand,
   addItem,
   rollDice,
@@ -72,6 +73,29 @@ describe('checks (pp. 18-19)', () => {
     );
   });
   it('Stress stops at 20 (p. 20)', () => expect(check({ ...c, stress: 20 }, 'fear', faces(100, 72)).set).toEqual({ stress: 20 }));
+});
+
+describe('rest saves (p. 20.2)', () => {
+  // The Marine's worst Save is Sanity at 20.
+  it('a success lowers Stress by the ones digit, down to Minimum Stress', () => {
+    expect(rest(c, faces(100, 15))).toEqual({
+      line: 'REST SAVE (SANITY) 14 VS 20. SUCCESS. STRESS -4.',
+      label: 'REST SAVE',
+      total: 14,
+      set: { stress: 3 },
+    });
+    expect(rest({ ...c, stress: 3 }, faces(100, 10)).set).toEqual({ stress: 2 });
+  });
+  it('a failure adds 1 Stress, and a Critical Failure calls for a Panic Check', () => {
+    expect(rest(c, faces(100, 72))).toEqual({
+      line: 'REST SAVE (SANITY) 71 VS 20. FAILURE. STRESS +1.',
+      label: 'REST SAVE',
+      total: 71,
+      set: { stress: 8 },
+    });
+    expect(rest(c, faces(100, 56)).line).toBe('REST SAVE (SANITY) 55 VS 20. CRITICAL FAILURE. STRESS +1. MAKE A PANIC CHECK.');
+  });
+  it('takes Advantage', () => expect(rest(c, faces(100, 72, 15), 1).total).toBe(14));
 });
 
 describe('panic checks (p. 21)', () => {
@@ -178,6 +202,7 @@ describe('stimpaks (pp. 11, 33.3)', () => {
 describe('runCommand', () => {
   it('runs a command with the same functions the buttons use', () => {
     expect(runCommand({ do: 'roll', key: 'fear', edge: 0 }, c, faces(100, 72))).toEqual(check(c, 'fear', faces(100, 72)));
+    expect(runCommand({ do: 'rest', edge: 1 }, c, faces(100, 72, 15))).toEqual(rest(c, faces(100, 72, 15), 1));
     expect(runCommand({ do: 'panic', edge: 0 }, c, faces(20, 3))).toEqual(panicCheck(c, faces(20, 3)));
     expect(runCommand({ do: 'stress', n: 2, relative: true }, c, Math.random)).toEqual(setStress(c, 9));
     expect(runCommand({ do: 'stress', n: 9, relative: false }, c, Math.random)).toEqual(setStress(c, 9));
