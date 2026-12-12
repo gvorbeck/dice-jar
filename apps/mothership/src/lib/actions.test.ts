@@ -167,7 +167,12 @@ describe('the free dice roller', () => {
   });
   it('gives an error line, kept off the crew log, for notation that cannot roll', () => {
     expect(rollDice('1d')).toMatchObject({ error: true, label: 'DICE', total: 0 });
-    expect(rollDice('10/(1d6-1)', faces(6, 1))).toEqual({ line: "CAN'T DIVIDE BY ZERO.", label: 'DICE', total: 0, error: true });
+    expect(rollDice('10/(1d6-1)', faces(6, 1))).toEqual({
+      line: "CAN'T DIVIDE BY ZERO. TRY ROLL 1D20.",
+      label: 'DICE',
+      total: 0,
+      error: true,
+    });
   });
   it('refuses a total the crew log cannot hold', () => {
     expect(rollDice('999999*999999')).toEqual({ line: 'THAT TOTAL IS TOO LARGE FOR THE LOG.', label: 'DICE', total: 0, error: true });

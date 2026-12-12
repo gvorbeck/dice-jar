@@ -60,7 +60,7 @@ const short = (t: string) => (t.length > WORKING_MAX ? `${t.slice(0, WORKING_MAX
 /** The terminal's free roller: any dice notation, for rolls the sheet has no button for. The crew log is shared and permanent, so a long working stays out of it. */
 export const rollDice = (expr: string, rng: Rng = Math.random): Outcome => {
   const r = rollNotation(expr, rng);
-  if (!r.ok) return { line: r.error.toUpperCase(), label: 'DICE', total: 0, error: true };
+  if (!r.ok) return { line: `${r.error.toUpperCase()} TRY ROLL 1D20.`, label: 'DICE', total: 0, error: true };
   const { notation, total, breakdown } = r.outcome;
   if (Math.abs(total) > MAX_TOTAL) return { line: 'THAT TOTAL IS TOO LARGE FOR THE LOG.', label: 'DICE', total: 0, error: true };
   const dice = breakdown.replace(/[[\]]/g, '');
