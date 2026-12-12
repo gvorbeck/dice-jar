@@ -257,8 +257,10 @@ export const damage = (w: Weapon, rng: Rng = Math.random, typed: Edge = 0): Outc
   );
   const dice = r.breakdown.replace(/[[\]]/g, '').replace(/, | \+ /g, '+');
   const label = `${w.name.toUpperCase()} DAMAGE`;
+  // Both marks show when they cancel, so the log says why one die was rolled.
+  const mark = w.edge && typed && !edge ? ' [+] [-]' : MARK[edge];
   return {
-    line: `${label}${MARK[edge]} ${w.dmg.toUpperCase()}: ${dice} = ${r.total}${dropped ? `, ${dropped.total} DROPPED` : ''}.`,
+    line: `${label}${mark} ${w.dmg.toUpperCase()}: ${dice} = ${r.total}${dropped ? `, ${dropped.total} DROPPED` : ''}.`,
     label,
     total: r.total,
   };
