@@ -8,7 +8,7 @@ export const vitals = (stress: number, flat: boolean) => {
   const bpm = flat ? null : Math.round(62 + e * 118);
   return {
     e,
-    bpm,
+    rate: bpm,
     alert: flat || stress >= 15,
     noisy: stress >= 18,
     label: `Heart monitor: ${bpm === null ? 'no pulse' : `${bpm} beats per minute`}, Stress ${stress}`,

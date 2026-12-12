@@ -5,15 +5,15 @@ const mid = () => 0.5; // a random source that adds no wobble
 
 describe('vitals', () => {
   it('runs from 62 BPM at the lowest Stress to 180 at the highest', () => {
-    expect(vitals(2, false).bpm).toBe(62);
-    expect(vitals(11, false).bpm).toBe(121);
-    expect(vitals(20, false).bpm).toBe(180);
+    expect(vitals(2, false).rate).toBe(62);
+    expect(vitals(11, false).rate).toBe(121);
+    expect(vitals(20, false).rate).toBe(180);
   });
   it('keeps the excitement between 0 and 1 outside the Stress range', () => {
-    expect(vitals(0, false)).toMatchObject({ e: 0, bpm: 62 });
-    expect(vitals(30, false)).toMatchObject({ e: 1, bpm: 180 });
+    expect(vitals(0, false)).toMatchObject({ e: 0, rate: 62 });
+    expect(vitals(30, false)).toMatchObject({ e: 1, rate: 180 });
   });
-  it('has no BPM when flat', () => expect(vitals(7, true).bpm).toBeNull());
+  it('has no BPM when flat', () => expect(vitals(7, true).rate).toBeNull());
   it('uses alert ink from Stress 15, or when flat', () => {
     expect(vitals(14, false).alert).toBe(false);
     expect(vitals(15, false).alert).toBe(true);

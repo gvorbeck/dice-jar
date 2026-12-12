@@ -67,8 +67,8 @@ export const Monitor = ({
           s.t += 1 / (COLUMNS_PER_SECOND * SAMPLES);
           if (s.flat) continue;
           const jolted = s.t < s.joltUntil;
-          const { e, bpm, noisy } = vitals(s.stress, false);
-          if (s.t >= beat.at + beat.gap) beat = nextBeat(s.t, jolted ? JOLT.bpm : bpm!, jolted ? 1 : e, Math.random);
+          const { e, rate, noisy } = vitals(s.stress, false);
+          if (s.t >= beat.at + beat.gap) beat = nextBeat(s.t, jolted ? JOLT.bpm : rate!, jolted ? 1 : e, Math.random);
           const y = signal(s.t, beat, jolted ? 1 : e, jolted || noisy, Math.random);
           if (Math.abs(y) > Math.abs(peak)) peak = y;
         }
@@ -148,7 +148,7 @@ export const Monitor = ({
           <span className="monitor__mid">{mid}</span>
           <span className="monitor__bpm">
             <span className="monitor__rate" data-alert={v.alert || undefined}>
-              {v.bpm ?? '--'}
+              {v.rate ?? '--'}
             </span>{' '}
             BPM
           </span>
