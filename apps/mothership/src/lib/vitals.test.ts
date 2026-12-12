@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carrier, nextBeat, signal, vitals } from './vitals';
+import { carrier, carrierSpeed, nextBeat, signal, vitals } from './vitals';
 
 const mid = () => 0.5; // a random source that adds no wobble
 
@@ -37,15 +37,18 @@ describe('vitals', () => {
 });
 
 describe('carrier', () => {
-  const samples = (e: number) => Array.from({ length: 2000 }, (_, i) => carrier(i / 200, e, false, mid));
-  const nearPeak = (vs: number[]) => vs.filter((v) => Math.abs(v - 0.25) > 0.45).length / vs.length;
-  it('is a steady wave when calm, the same every 1 / 1.2 seconds', () => {
-    expect(carrier(0.3, 0, false, mid)).toBeCloseTo(carrier(0.3 + 1 / 1.2, 0, false, mid));
+  // A phase that grows at carrierSpeed, as the monitor keeps it.
+  const samples = (e: number) =>
+    Array.from({ length: 2000 }, (_, i) => carrier(i / 200, (2 * Math.PI * carrierSpeed(e) * i) / 200, e, false, mid));
+  const nearPeak = (vs: number[]) => vs.filter((v) => Math.abs(v) > 0.45).length / vs.length;
+  it('is a steady wave when calm, the same after a full turn of its phase', () => {
+    expect(carrier(0.3, 1, 0, false, mid)).toBeCloseTo(carrier(0.3, 1 + 2 * Math.PI, 0, false, mid));
   });
+  it('runs faster as Stress rises', () => expect(carrierSpeed(1)).toBeGreaterThan(carrierSpeed(0)));
   it('turns square as Stress rises', () => expect(nearPeak(samples(1))).toBeGreaterThan(nearPeak(samples(0)) + 0.2));
-  it('stays centred in the screen', () => {
+  it('is centred on 0, so the monitor keeps its tallest samples evenly above and below', () => {
     const vs = samples(0.5);
-    expect(vs.reduce((a, v) => a + v, 0) / vs.length).toBeCloseTo(0.25, 1);
+    expect(vs.reduce((a, v) => a + v, 0) / vs.length).toBeCloseTo(0, 1);
   });
 });
 

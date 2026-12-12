@@ -37,10 +37,16 @@ export const nextBeat = (at: number, bpm: number, e: number, rng: Rng): Beat => 
   odd: e > 0.4 && rng() < (e - 0.4) * 0.6,
 });
 
-/** An Android's trace at time `t`: a smooth wave when calm that runs faster, squarer and noisier as e rises. `rough` adds the same fast noise as `signal`. */
-export const carrier = (t: number, e: number, rough: boolean, rng: Rng) => {
-  const wave = Math.sin(2 * Math.PI * (1.2 + 2.4 * e) * t);
-  const v = 0.25 + (Math.tanh(wave * (1 + 6 * e)) / Math.tanh(1 + 6 * e)) * 0.55 + (rng() - 0.5) * e * e * 0.28;
+/** Turns per second of an Android's wave: it runs faster as e rises. */
+export const carrierSpeed = (e: number) => 1.2 + 2.4 * e;
+
+/**
+ * An Android's trace at `phase` radians: a smooth wave when calm that turns squarer and noisier as e rises, centred on 0.
+ * The caller grows the phase at carrierSpeed, so a change of speed bends the wave instead of breaking it. `rough` adds the same fast noise as `signal`.
+ */
+export const carrier = (t: number, phase: number, e: number, rough: boolean, rng: Rng) => {
+  const wave = Math.sin(phase);
+  const v = (Math.tanh(wave * (1 + 6 * e)) / Math.tanh(1 + 6 * e)) * 0.55 + (rng() - 0.5) * e * e * 0.28;
   return rough ? v * 0.7 + Math.sin(t * 38) * 0.18 + (rng() - 0.5) * 0.3 : v;
 };
 
