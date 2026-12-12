@@ -79,7 +79,7 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
     };
   }, [gameId, id]);
 
-  const draft = isCreated(c) ? 'SAVED' : 'DRAFT SAVED'; // a finished character in EDIT RECORD saves to the live sheet
+  const draft = isCreated(c) ? 'SAVED' : 'DRAFT SAVED'; // a finished character in EDIT CHARACTER saves to the live sheet
   return (
     <Page
       title={c.name.trim() || 'Unnamed'}
@@ -105,7 +105,7 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
           <div className="sheet-head">
             <h1 className="sheet-head__name">{c.name.trim() || 'UNNAMED'}</h1>
             <button className="btn" onClick={() => setMode('create')}>
-              EDIT RECORD
+              EDIT CHARACTER
             </button>
           </div>
           <Sheet
