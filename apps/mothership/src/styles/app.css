@@ -217,6 +217,8 @@ select {
   font-family: var(--font-pixel);
   font-size: 12px;
   line-height: 1.6;
+  gap: 12px;
+  padding: 0; /* the stripes reach the border; they stretch to the button's height */
   color: var(--live);
   border-color: var(--live);
 }
@@ -230,8 +232,8 @@ select {
 }
 .btn__hatch {
   align-self: stretch;
-  width: 18px;
-  flex: none;
+  flex: 1 1 0; /* the stripes run from the label out to the button's ends */
+  min-width: 18px;
 }
 .btn[aria-pressed='true'] {
   border-color: var(--live);
@@ -690,13 +692,16 @@ select {
   flex: 0 0 170px;
   color: var(--ink-muted);
 }
+.tables dd .btn {
+  flex: none;
+  white-space: nowrap;
+}
 .tables dd {
   display: flex;
   flex: 1 1 200px;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 12px;
+  gap: 12px;
   margin: 0;
   color: var(--live);
 }
