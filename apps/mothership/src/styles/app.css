@@ -462,7 +462,7 @@ select {
 .crew-card__name:focus-visible {
   outline: none;
 }
-.crew-card .monitor:has(.crew-card__name:focus-visible) {
+.crew-card__name:focus-visible::after {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
