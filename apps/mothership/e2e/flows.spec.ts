@@ -72,6 +72,13 @@ test('Edit record opens the creator on the saved character', async ({ page }) =>
   await expect(page.getByRole('banner')).toContainText(/CREW \S+ · SAVED/); // a finished character saves to the live sheet, not a draft
 });
 
+test('the sheet shows the trinket and the patch that were rolled', async ({ page }) => {
+  await createCharacter(page);
+  await expect(page.getByRole('term').filter({ hasText: 'TRINKET' })).toBeVisible();
+  await expect(page.getByRole('term').filter({ hasText: 'PATCH' })).toBeVisible();
+  await expect(page.getByRole('definition')).toHaveText([/\S/, /\S/]);
+});
+
 test('Minimum Stress can rise, as Panic results ask, and lifts Stress with it', async ({ page }) => {
   await createCharacter(page);
   await page.getByRole('button', { name: 'Increase Minimum Stress' }).click();

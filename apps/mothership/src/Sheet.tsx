@@ -6,7 +6,9 @@ import { usePhone } from '@/lib/usePhone';
 import { MAX_PROSE, allSkills, type Character } from '@/model/character';
 import { armorPoints, atMaxWounds, classOf, loadoutItems, maxWounds, save, skillBonus, stat, stimpaksIn, weaponsIn } from '@/rules';
 import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
+import { PATCHES } from '@/rules/data/patches';
 import { skillByName } from '@/rules/data/skills';
+import { TRINKETS } from '@/rules/data/trinkets';
 import { RollButton, type Up } from '@/ui';
 import { LogText, Panel } from '@/ui/bits';
 import { Icon } from '@/ui/Icon';
@@ -310,6 +312,16 @@ function KitPanel({ c, act }: { c: Character; act: Act }) {
             ))}
         </ul>
       )}
+      <dl className="facts">
+        <div>
+          <dt className="dim">TRINKET</dt>
+          <dd>{c.trinket >= 0 ? TRINKETS[c.trinket] : '--'}</dd>
+        </div>
+        <div>
+          <dt className="dim">PATCH</dt>
+          <dd>{c.patch >= 0 ? PATCHES[c.patch] : '--'}</dd>
+        </div>
+      </dl>
       <p className="credits">
         <span className="dim">CREDITS</span>
         <span className="credits__value">
