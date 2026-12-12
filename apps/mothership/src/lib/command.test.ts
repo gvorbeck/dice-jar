@@ -76,6 +76,7 @@ describe('parseCommand', () => {
     const forDice = (keep: string) => ({ error: `ADVANTAGE IS FOR CHECKS, PANIC, REST AND DAMAGE. FOR DICE, TRY ROLL 2D20${keep}1.` });
     expect(parseCommand('ROLL 1D20 +', c)).toEqual(forDice('KH'));
     expect(parseCommand('roll 2d6 [-]', c)).toEqual(forDice('KL'));
+    expect(parseCommand('roll feer +', c)).toEqual({ error: 'ROLL WHAT? TRY ROLL STRENGTH OR ROLL 1D20.' });
   });
   it('reads REST, with Advantage or Disadvantage', () => {
     expect(parseCommand('REST', c)).toEqual({ do: 'rest', edge: 0 });
