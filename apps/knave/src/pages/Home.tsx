@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ErrorNote, Hint, recentIds, useRun } from '@dice-jar/browser';
+import { ErrorNote, Hint, recentIds, useRun, Button } from '@dice-jar/browser';
 import { gameUrl, isOpenableId, MIN_GAME_ID, slugifyGameId } from '@dice-jar/game-id';
 import { makeGameId, RECENT_GAMES } from '@/lib/gameId';
 import { TableTitle } from '@/ui/bits';
@@ -50,9 +50,9 @@ export default function Home() {
               Get a fresh game ID to share with your table. Anyone with the ID can see the game's characters and rolls, so it works like an
               unlisted link.
             </p>
-            <button className="btn btn--primary" onClick={generate} disabled={busy}>
+            <Button className="btn--primary" onPress={generate} disabled={busy}>
               {busy ? 'Creating…' : 'Generate game'}
-            </button>
+            </Button>
             <ErrorNote>{err}</ErrorNote>
           </section>
 
@@ -70,9 +70,9 @@ export default function Home() {
                 autoComplete="off"
                 spellCheck={false}
               />
-              <button className="btn btn--primary" disabled={!isOpenableId(slug)}>
+              <Button type="submit" className="btn--primary" disabled={!isOpenableId(slug)}>
                 Open
-              </button>
+              </Button>
             </form>
             <Hint>
               {slug && slug !== raw ? `Opens ${slug}. ` : ''}Type any ID you like (letters, numbers and dashes, {MIN_GAME_ID} or more). If

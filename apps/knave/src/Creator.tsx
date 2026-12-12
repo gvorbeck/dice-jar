@@ -95,9 +95,9 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
         <ol className="steps">
           {STEPS.map((s, i) => (
             <li key={s}>
-              <button className="btn" aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)}>
+              <Button aria-current={i === step ? 'step' : undefined} onPress={() => setStep(i)}>
                 <span className="steps__number">{i + 1}</span> {s}
-              </button>
+              </Button>
             </li>
           ))}
         </ol>

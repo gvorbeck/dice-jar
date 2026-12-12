@@ -11,6 +11,7 @@ import {
   useRun,
   useSlow,
   SubList,
+  Button,
 } from '@dice-jar/browser';
 import { createGame, deleteCharacter, useCharacters, useGameExists, useRolls, type CharacterCard } from '@/lib/games';
 import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
@@ -74,9 +75,9 @@ export default function Game() {
           No game has the ID <b>{gameId}</b>.
         </p>
         <div className="row">
-          <button className="btn btn--primary" onClick={() => run(() => createGame(gameId))} disabled={busy || !valid}>
+          <Button className="btn--primary" onPress={() => run(() => createGame(gameId))} disabled={busy || !valid}>
             Create game {gameId}
-          </button>
+          </Button>
           <Link className="btn" to="/">
             Back
           </Link>
@@ -115,9 +116,8 @@ export default function Game() {
                       </span>
                     )}
                   </div>
-                  <button
-                    className="btn"
-                    onClick={() =>
+                  <Button
+                    onPress={() =>
                       run(async () => {
                         await import('@/ui');
                         setDoomed(c);
@@ -127,15 +127,15 @@ export default function Game() {
                     aria-label={`Delete ${c.name || 'unnamed character'}`}
                   >
                     Delete
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
         </SubList>
-        <button ref={newCharacter} className="btn btn--primary" onClick={add} disabled={busy}>
+        <Button ref={newCharacter} className="btn--primary" onPress={add} disabled={busy}>
           New character
-        </button>
+        </Button>
         <ErrorNote>{err}</ErrorNote>
         <ErrorNote>{deleteFailed && 'Could not delete the character. Check your connection and try again.'}</ErrorNote>
         {doomed && (
