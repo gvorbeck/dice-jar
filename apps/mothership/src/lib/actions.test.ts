@@ -338,19 +338,18 @@ describe('credits', () => {
       quiet: true,
     });
     expect(runCommand({ do: 'credits', n: 1500, relative: false }, c)?.line).toBe('CREDITS +1000. 1500CR.');
-    expect(runCommand({ do: 'credits', n: 500, relative: false }, c)).toEqual({
-      line: 'CREDITS UNCHANGED. 500CR.',
-      label: 'CREDITS',
-      total: 500,
-      quiet: true,
-    }); // nothing to save
+    expect(runCommand({ do: 'credits', n: 500, relative: false }, c)?.line).toBe('CREDITS UNCHANGED. 500CR.');
+    expect(runCommand({ do: 'credits', n: 0, relative: false }, { ...c, credits: -1 })?.set).toEqual({ credits: 0 }); // an unrolled -1 becomes 0
     expect(runCommand({ do: 'credits', n: -600, relative: true }, c)).toEqual({
       line: 'ONLY 500CR. CREDITS UNCHANGED.',
       label: 'CREDITS',
       total: 500,
       error: true,
     });
-    expect(runCommand({ do: 'credits', n: 9_999_999, relative: true }, c)?.set).toEqual({ credits: 9_999_999 }); // capped at the model's maximum
+    expect(runCommand({ do: 'credits', n: 9_999_999, relative: true }, c)).toMatchObject({
+      line: 'CREDITS +9999499. 9999999CR. CREDITS STOP AT 9999999CR.',
+      set: { credits: 9_999_999 },
+    }); // capped at the model's maximum, and the line says so
   });
 });
 

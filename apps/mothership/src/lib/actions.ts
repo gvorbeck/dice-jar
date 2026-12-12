@@ -328,10 +328,11 @@ const setCredits = (c: Character, to: number): Outcome => {
   const held = Math.max(0, c.credits);
   if (to < 0) return { line: `ONLY ${held}CR. CREDITS UNCHANGED.`, label: 'CREDITS', total: held, error: true };
   const credits = Math.min(MAX_TOTAL, to);
-  if (credits === held) return { line: `CREDITS UNCHANGED. ${held}CR.`, label: 'CREDITS', total: held, quiet: true };
   const change = credits - held;
+  const note = change ? `CREDITS ${change < 0 ? '-' : '+'}${Math.abs(change)}.` : 'CREDITS UNCHANGED.';
+  const cap = to > MAX_TOTAL ? ` CREDITS STOP AT ${MAX_TOTAL}CR.` : '';
   return {
-    line: `CREDITS ${change < 0 ? '-' : '+'}${Math.abs(change)}. ${credits}CR.`,
+    line: `${note} ${credits}CR.${cap}`,
     label: 'CREDITS',
     total: credits,
     set: { credits },
