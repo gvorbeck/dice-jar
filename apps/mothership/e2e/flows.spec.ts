@@ -57,6 +57,9 @@ test('the Commands dialog opens from HELP and gives focus back', async ({ page }
   await createCharacter(page);
   await page.getByRole('button', { name: 'COMMANDS' }).click();
   await expect(page.getByRole('dialog', { name: 'TERMINAL COMMANDS' })).toBeVisible();
+  for (const name of ['MIN', 'INJURY', 'ADD']) await expect(page.getByRole('term').filter({ hasText: name })).toBeVisible(); // every command is listed
+  const list = page.locator('.commands');
+  expect(await list.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true); // no sideways scroll bar
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByRole('button', { name: 'COMMANDS' })).toBeFocused();
@@ -106,6 +109,18 @@ test('INJURY rolls the Wound table, keeps the result on the sheet and HEAL remov
   await expect(page.getByRole('list', { name: 'Injuries' })).toContainText('Blunt:');
   await command(page, 'injury heal blunt');
   await expect(page.getByRole('list', { name: 'Injuries' })).toBeHidden();
+});
+
+test('ROLL takes dice notation as well as a stat', async ({ page }) => {
+  await createCharacter(page);
+  await command(page, 'roll 2d6+3');
+  await expect(
+    log(page)
+      .getByRole('listitem')
+      .filter({ hasText: /^> ROLL 2D6\+3: / }),
+  ).toBeVisible();
+  await command(page, 'roll 1d');
+  await expect(page.locator('.last-roll')).not.toContainText('ROLL 1D'); // bad notation is an error line, not a roll
 });
 
 test('what changes on the sheet reaches the server', async ({ page, browser }) => {

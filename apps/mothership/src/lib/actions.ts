@@ -52,6 +52,17 @@ export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random): O
   };
 };
 
+/** The terminal's free roller: any dice notation, for rolls the sheet has no button for. */
+export const rollDice = (expr: string, rng: Rng = Math.random): Outcome => {
+  const r = roll(expr, rng);
+  const dice = r.breakdown.replace(/[[\]]/g, '').replace(/ \+ /g, ' + ');
+  return {
+    line: `ROLL ${r.notation.toUpperCase()}: ${dice}${dice === String(r.total) ? '' : ` = ${r.total}`}.`,
+    label: 'DICE',
+    total: r.total,
+  };
+};
+
 /** p. 21: a Panic Check on 1d20 against current Stress. */
 export const panicCheck = (c: Character, rng: Rng = Math.random): Outcome => {
   const r = roll('1d20', rng).total;
@@ -209,6 +220,8 @@ export const runCommand = (cmd: Extract<Command, { do: string }>, c: Character, 
   switch (cmd.do) {
     case 'roll':
       return check(c, cmd.key, rng);
+    case 'dice':
+      return rollDice(cmd.expr, rng);
     case 'panic':
       return panicCheck(c, rng);
     case 'stress':

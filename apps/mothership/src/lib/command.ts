@@ -1,3 +1,4 @@
+import { rollNotation } from '@dice-jar/dice';
 import type { Character } from '@/model/character';
 import { weaponsIn } from '@/rules';
 import { type InjuryType } from '@/rules/data/injuries';
@@ -8,6 +9,7 @@ import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
 export type Weapon = ReturnType<typeof weaponsIn>[number];
 export type Command =
   | { do: 'roll'; key: Stat | Save }
+  | { do: 'dice'; expr: string }
   | { do: 'panic' }
   | { do: 'stress' | 'hp' | 'min'; n: number; relative: boolean }
   | { do: 'wound'; n: 1 | -1 }
@@ -21,6 +23,8 @@ export type Command =
 // In this order, so a shortened name picks the first match: H is HP, S is STRESS, M is MIN, ROLL S is STRENGTH.
 const NAMES = ['roll', 'panic', 'stress', 'min', 'hp', 'help', 'wound', 'damage', 'dmg', 'drop', 'add', 'injury', 'clear'] as const;
 const KEYS = [...STATS, ...SAVES];
+// Looks like dice notation (digits, d, %, F, keep/drop, arithmetic), so ROLL LUCK stays an error about stats.
+const DICE = /^(?=.*[\dd])[\ddf%!()+\-*/×÷klh\s]+$/i;
 // The columns of the Wound table (p. 29), and the book's long names for two of them.
 const TYPES = ['blunt', 'bleeding', 'gunshot', 'fire', 'explosives', 'gore', 'massive'] as const;
 const TYPE_OF: Record<(typeof TYPES)[number], InjuryType> = {
@@ -49,7 +53,11 @@ export const parseCommand = (text: string, c: Character): Command | null => {
   switch (name) {
     case 'roll': {
       const key = pick(KEYS, arg ?? '');
-      return key ? { do: 'roll', key } : { error: 'ROLL WHAT? TRY ROLL STRENGTH.' };
+      if (key) return { do: 'roll', key };
+      const expr = rest.join(' ');
+      if (!DICE.test(expr)) return { error: 'ROLL WHAT? TRY ROLL STRENGTH OR ROLL 1D20.' };
+      const r = rollNotation(expr, () => 0); // only to check the notation; the real roll comes later
+      return r.ok ? { do: 'dice', expr } : { error: r.error.toUpperCase() };
     }
     case 'panic':
     case 'clear':

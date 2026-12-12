@@ -7,6 +7,7 @@ import {
   panicCheck,
   runCommand,
   addItem,
+  rollDice,
   dropItem,
   healInjury,
   rollInjury,
@@ -156,6 +157,16 @@ describe('runCommand', () => {
     expect(runCommand({ do: 'wound', n: 1 }, c, Math.random)).toEqual(setWounds(c, 1));
     const rifle = { name: 'Pulse Rifle', dmg: '3d10', item: '' };
     expect(runCommand({ do: 'damage', weapon: rifle }, c, faces(10, 1, 1, 1))).toEqual(damage(rifle, faces(10, 1, 1, 1)));
+  });
+});
+
+describe('the free dice roller', () => {
+  it('rolls dice notation and logs the working', () => {
+    expect(rollDice('1d20', faces(20, 14))).toEqual({ line: 'ROLL 1D20: 14.', label: 'DICE', total: 14 });
+    expect(rollDice('2d6 + 3', faces(6, 2, 5))).toEqual({ line: 'ROLL 2D6+3: 2, 5 + 3 = 10.', label: 'DICE', total: 10 });
+  });
+  it('is a command that runs the same roll', () => {
+    expect(runCommand({ do: 'dice', expr: '1d20' }, c, faces(20, 3))).toEqual(rollDice('1d20', faces(20, 3)));
   });
 });
 

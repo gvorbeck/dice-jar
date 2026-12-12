@@ -32,6 +32,14 @@ describe('parseCommand', () => {
     expect(parseCommand('m 3', c)).toEqual({ do: 'min', n: 3, relative: false });
     expect(parseCommand('min', c)).toEqual({ error: 'MIN NEEDS A NUMBER. TRY MIN +1.' });
   });
+  it('reads any dice notation after ROLL, spaces and all', () => {
+    expect(parseCommand('ROLL 1d20', c)).toEqual({ do: 'dice', expr: '1d20' });
+    expect(parseCommand('r 2d6 + 3', c)).toEqual({ do: 'dice', expr: '2d6 + 3' });
+    expect(parseCommand('roll d%', c)).toEqual({ do: 'dice', expr: 'd%' });
+    expect(parseCommand('roll 4d6kh3', c)).toEqual({ do: 'dice', expr: '4d6kh3' });
+    expect(parseCommand('roll 1d', c)).toEqual({ error: expect.stringMatching(/^[A-Z0-9 ."',!+*/()-]+$/) });
+    expect(parseCommand('roll 9999d9', c)).toEqual({ error: expect.any(String) });
+  });
   it('reads ADD and DROP with the item as typed', () => {
     expect(parseCommand('ADD Flare Gun', c)).toEqual({ do: 'add', what: 'Flare Gun' });
     expect(parseCommand('drop goggles', c)).toEqual({ do: 'drop', what: 'goggles' });
@@ -59,8 +67,8 @@ describe('parseCommand', () => {
   });
   it('ignores an empty line', () => expect(parseCommand('   ', c)).toBeNull());
   it('gives the error line for each bad command', () => {
-    expect(parseCommand('ROLL', c)).toEqual({ error: 'ROLL WHAT? TRY ROLL STRENGTH.' });
-    expect(parseCommand('ROLL LUCK', c)).toEqual({ error: 'ROLL WHAT? TRY ROLL STRENGTH.' });
+    expect(parseCommand('ROLL', c)).toEqual({ error: 'ROLL WHAT? TRY ROLL STRENGTH OR ROLL 1D20.' });
+    expect(parseCommand('ROLL LUCK', c)).toEqual({ error: 'ROLL WHAT? TRY ROLL STRENGTH OR ROLL 1D20.' });
     expect(parseCommand('DAMAGE KNIFE', c)).toEqual({ error: 'DAMAGE WHICH? TRY DAMAGE RIFLE.' });
     expect(parseCommand('DAMAGE', { ...c, gear: [] })).toEqual({ error: 'NO WEAPON IN YOUR KIT.' });
     expect(parseCommand('STRESS', c)).toEqual({ error: 'STRESS NEEDS A NUMBER. TRY STRESS +1.' });
