@@ -85,7 +85,6 @@ export function Terminal({
           id={inputId}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="type help"
           autoCapitalize="none"
           autoComplete="off"
           spellCheck={false}

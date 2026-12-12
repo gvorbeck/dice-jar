@@ -1173,16 +1173,36 @@ select {
   list-style: none;
   background: var(--ground);
   border: var(--stroke) solid var(--rule);
+  border-bottom: 0;
   overflow-wrap: anywhere;
 }
 .terminal__prompt {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: baseline;
+  gap: 1ch;
+  padding: 0 12px 10px;
+  background: var(--ground);
+  border: var(--stroke) solid var(--rule);
+  border-top: 0;
+  margin-top: -12px; /* closes the panel body gap: log and prompt read as one screen */
 }
 .terminal__prompt label {
   flex: none;
   color: var(--live);
+}
+.terminal__prompt input {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  caret-color: var(--live);
+  caret-shape: block;
+}
+.terminal__prompt:focus-within {
+  outline: var(--stroke) solid var(--live);
+  outline-offset: 2px;
 }
 .commands {
   display: flex;
