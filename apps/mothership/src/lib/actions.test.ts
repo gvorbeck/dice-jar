@@ -80,7 +80,12 @@ describe('checks (pp. 18-19)', () => {
       'COMBAT [-] 55 VS 40, 71 DROPPED. CRITICAL FAILURE. STRESS +1. MAKE A PANIC CHECK.',
     );
   });
-  it('Stress stops at 20 (p. 20)', () => expect(check({ ...c, stress: 20 }, 'fear', faces(100, 72)).set).toEqual({ stress: 20 }));
+  it('Stress stops at 20, and the log says what to lower for the rest (p. 20.1)', () => {
+    expect(check({ ...c, stress: 20 }, 'fear', faces(100, 72))).toMatchObject({
+      line: 'FEAR SAVE 71 VS 45. FAILURE. STRESS UNCHANGED. STRESS OVER 20: LOWER THE MOST RELEVANT STAT OR SAVE BY 1.',
+      set: { stress: 20 },
+    });
+  });
 });
 
 describe('rest saves (p. 20.2)', () => {
@@ -111,13 +116,16 @@ describe('rest saves (p. 20.2)', () => {
   it('logs the Stress change the sheet makes', () => {
     expect(rest({ ...c, stress: 3 }, faces(100, 10)).line).toBe('REST SAVE (SANITY) 09 VS 20. SUCCESS. STRESS -1.');
     expect(rest(c, faces(100, 11)).line).toBe('REST SAVE (SANITY) 10 VS 20. SUCCESS. STRESS UNCHANGED.');
+    expect(rest({ ...c, stress: 20 }, faces(100, 72)).line).toBe(
+      'REST SAVE (SANITY) 71 VS 20. FAILURE. STRESS UNCHANGED. STRESS OVER 20: LOWER THE MOST RELEVANT STAT OR SAVE BY 1.',
+    );
   });
 });
 
 describe('panic checks (p. 21)', () => {
   it('panics at or under current Stress, shakes the monitor and applies the Panic table row', () => {
     expect(panicCheck(c, faces(20, 3))).toEqual({
-      line: 'PANIC CHECK 3 VS STRESS 7. PANIC. 03 JUMPY. GAIN 1 STRESS. ALL CLOSE CREWMEMBERS GAIN 2 STRESS.',
+      line: 'PANIC CHECK 3 VS STRESS 7. PANIC. 03 JUMPY. GAIN 1 STRESS. ALL CLOSE CREWMEMBERS GAIN 2 STRESS. STRESS +1.',
       label: 'PANIC CHECK',
       total: 3,
       jolt: true,
@@ -138,6 +146,13 @@ describe('panic checks (p. 21)', () => {
     expect(panicCheck(c, faces(20, 4)).set).toEqual({ minStress: 3, stress: 7 });
     expect(panicCheck({ ...c, stress: 14 }, faces(20, 14)).set).toEqual({ minStress: 4, stress: 14 });
     expect(panicCheck({ ...c, stress: 2 }, faces(20, 2)).set).toEqual({ stress: 3 });
+    expect(panicCheck({ ...c, stress: 14, minStress: 14 }, faces(20, 14)).line).toMatch(/INCREASE MINIMUM STRESS BY 2\. STRESS \+2\.$/);
+    expect(panicCheck(c, faces(20, 4)).line).toMatch(/INCREASE MINIMUM STRESS BY 1\.$/);
+  });
+  it('logs the Stress past 20 that a row would add', () => {
+    expect(panicCheck({ ...c, stress: 20 }, faces(20, 2)).line).toBe(
+      'PANIC CHECK 2 VS STRESS 20. PANIC. 02 NERVOUS. GAIN 1 STRESS. STRESS UNCHANGED. STRESS OVER 20: LOWER THE MOST RELEVANT STAT OR SAVE BY 1.',
+    );
   });
   it('adds a Condition to the sheet', () => {
     expect(panicCheck(c, faces(20, 5)).set).toEqual({

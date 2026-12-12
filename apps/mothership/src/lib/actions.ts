@@ -66,19 +66,25 @@ const rollUnder = (label: string, target: number, rng: Rng, edge: Edge, rank: (t
   };
 };
 
-/** The Stress change the sheet makes, which Minimum Stress can cut short. */
-const stressChange = (from: number, to: number) =>
-  to === from ? 'STRESS UNCHANGED.' : `STRESS ${to > from ? '+' : '-'}${Math.abs(to - from)}.`;
+/** p. 20.1: the Stress the sheet keeps and the change for the log. Minimum Stress can cut a drop short, and Stress past 20 comes off a Stat or Save. */
+const stressTo = (c: Character, wanted: number) => {
+  const stress = clampStress(c, wanted);
+  const change = stress === c.stress ? 'STRESS UNCHANGED.' : `STRESS ${stress > c.stress ? '+' : '-'}${Math.abs(stress - c.stress)}.`;
+  return { stress, note: wanted > 20 ? `${change} STRESS OVER 20: LOWER THE MOST RELEVANT STAT OR SAVE BY ${wanted - 20}.` : change };
+};
 
 /** A failed check or save adds 1 Stress, and a Critical Failure calls for a Panic Check (pp. 19.1, 20.1). */
-const failed = (head: string, critical: boolean) => `${head}FAILURE. STRESS +1.${critical ? ' MAKE A PANIC CHECK.' : ''}`;
+const failed = (c: Character, head: string, critical: boolean, label: string, r: number): Outcome => {
+  const { stress, note } = stressTo(c, c.stress + 1);
+  return { line: `${head}FAILURE. ${note}${critical ? ' MAKE A PANIC CHECK.' : ''}`, label, total: r, set: { stress } };
+};
 
 /** pp. 18-19: a Stat Check or Save on 1d100. */
 export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
   const label = isStat(key) ? key.toUpperCase() : `${key.toUpperCase()} SAVE`;
   const { r, success, critical, head } = rollUnder(label, isStat(key) ? stat(c, key) : save(c, key), rng, edge, checkRank);
   if (success) return { line: `${head}SUCCESS.`, label, total: r };
-  return { line: failed(head, critical), label, total: r, set: { stress: clampStress(c, c.stress + 1) } };
+  return failed(c, head, critical, label, r);
 };
 
 /** p. 20.2: a Rest Save on the worst Save. A success lowers Stress by the ones digit rolled; a failure adds 1. */
@@ -88,9 +94,9 @@ export const rest = (c: Character, rng: Rng = Math.random, edge: Edge = 0): Outc
   // A success is ranked by the Stress it relieves, its ones digit; a Critical Success relieves no more.
   const rank = (t: Roll) => (t.success ? 10 + (t.r % 10) : checkRank(t));
   const { r, success, critical, head } = rollUnder(`${label} (${worst.toUpperCase()})`, save(c, worst), rng, edge, rank);
-  const stress = clampStress(c, c.stress - (r % 10));
-  if (success) return { line: `${head}SUCCESS. ${stressChange(c.stress, stress)}`, label, total: r, set: { stress } };
-  return { line: failed(head, critical), label, total: r, set: { stress: clampStress(c, c.stress + 1) } };
+  if (!success) return failed(c, head, critical, label, r);
+  const { stress, note } = stressTo(c, c.stress - (r % 10));
+  return { line: `${head}SUCCESS. ${note}`, label, total: r, set: { stress } };
 };
 
 const WORKING_MAX = 60;
@@ -112,7 +118,7 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
   const row = PANIC[r - 1]!;
   const minStress = Math.min(20, c.minStress + (row.minStress ?? 0));
   const relief = row.relief ? roll(row.relief, rng).total : 0;
-  const stress = clampStress({ ...c, minStress }, c.stress + (row.gain ?? 0) - relief);
+  const { stress, note } = stressTo({ ...c, minStress }, c.stress + (row.gain ?? 0) - relief);
   const condition = row.condition && `${row.name}: ${row.text.replace('Gain a new Condition: ', '')}`;
   const has = row.condition && c.conditions.split('\n').some((l) => l.trim().toLowerCase().startsWith(`${row.name.toLowerCase()}:`));
   const conditions = condition && !has ? [c.conditions.trim(), condition].filter(Boolean).join('\n') : '';
@@ -123,7 +129,7 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
     ...(conditions && fits && { conditions }),
   };
   return {
-    text: `${two(r)} ${row.name.toUpperCase()}. ${row.text.toUpperCase()}${relief ? ` ${stressChange(c.stress, stress)}` : ''}${has ? ' ALREADY ON THE SHEET.' : fits ? '' : ' CONDITIONS FULL. ADD IT BY HAND.'}`,
+    text: `${two(r)} ${row.name.toUpperCase()}. ${row.text.toUpperCase()}${row.gain || relief || stress !== c.stress ? ` ${note}` : ''}${has ? ' ALREADY ON THE SHEET.' : fits ? '' : ' CONDITIONS FULL. ADD IT BY HAND.'}`,
     set: Object.keys(set).length ? set : undefined,
   };
 };
