@@ -121,6 +121,7 @@ describe('kit from the loadout (pp. 2, 7)', () => {
   });
   it('gives Advanced Battle Dress its Damage Reduction of 3 (PSG p. 2)', () => {
     expect(damageReduction(['Rope', 'Advanced Battle Dress (AP 10)'])).toBe(3);
+    expect(damageReduction(['ADVANCED BATTLE DRESS (AP 10)'])).toBe(3); // as ADD stores it
     expect(damageReduction(['Standard Battle Dress (AP 7)'])).toBe(0);
     expect(damageReduction([])).toBe(0);
   });

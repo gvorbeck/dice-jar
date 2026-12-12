@@ -101,7 +101,7 @@ export const gearFrom = (items: readonly string[]) => items.filter((item) => !it
 /** The armor's Armor Points, as the loadout writes them: "Vaccsuit (AP 3)". */
 export const armorPoints = (items: readonly string[]) => Number(/\(AP (\d+)\)/.exec(items.find(isArmor) ?? '')?.[1] ?? 0);
 /** p. 2: Advanced Battle Dress is the only armor with Damage Reduction. */
-export const damageReduction = (items: readonly string[]) => (items.find(isArmor)?.startsWith('Advanced Battle Dress') ? 3 : 0);
+export const damageReduction = (items: readonly string[]) => (/^advanced battle dress/i.test(items.find(isArmor) ?? '') ? 3 : 0);
 /** The weapons among the items, with their damage (p. 2). */
 export const weaponsIn = (items: readonly string[]) =>
   items.flatMap((item) => WEAPONS.filter((w) => item.startsWith(w.name)).map((w) => ({ ...w, item })));
