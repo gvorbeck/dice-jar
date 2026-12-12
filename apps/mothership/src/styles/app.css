@@ -77,6 +77,10 @@ a:hover {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-muted) var(--ground);
+}
 button,
 input,
 textarea,
@@ -801,7 +805,6 @@ select {
 .modal__panel {
   width: min(100%, 560px);
   max-height: 100%;
-  overflow: auto;
   padding: var(--pad);
 }
 .modal__dialog {
@@ -1213,6 +1216,10 @@ select {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  /* The panel's corner brackets sit outside its box, so the list scrolls here, not on the panel. */
+  max-height: calc(100dvh - 32px - 2 * var(--pad));
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 .commands__head {
   display: flex;

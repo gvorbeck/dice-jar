@@ -176,7 +176,7 @@ function StressPanel({ c, act, phone }: { c: Character; act: Act; phone?: boolea
           onChange={(v) => act(setStress(c, v))}
         />
       </div>
-      <p className="dim">Minimum Stress changes with Panic results and Wounds. Type MIN +1 or MIN -1 in the terminal.</p>
+      <p className="dim">Minimum Stress: type MIN +1 or MIN -1 in the terminal.</p>
       <RollButton variant="panic" onPress={() => act(panicCheck(c))}>
         PANIC CHECK
       </RollButton>
