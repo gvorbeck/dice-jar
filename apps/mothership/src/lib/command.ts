@@ -61,8 +61,9 @@ export const parseCommand = (text: string, c: Character): Command | null => {
     case 'roll': {
       const key = pick(KEYS, arg ?? '');
       if (key) {
-        // ROLL FEAR SAVE reads as ROLL FEAR. Any other word must be the edge, so nothing typed is dropped from a roll.
-        const after = rest.slice(1).filter((w) => !/^(save|check)$/i.test(w));
+        // ROLL FEAR SAVE and ROLL STRENGTH CHECK read as ROLL FEAR and ROLL STRENGTH. Any other word must be the edge, so nothing typed is dropped from a roll.
+        const kind = (STATS as readonly string[]).includes(key) ? 'check' : 'save';
+        const after = rest.slice(1).filter((w) => w.toLowerCase() !== kind);
         const last = after.at(-1);
         // check() adds no Skill bonus or penalty, so a typed number gets its own error and not the edge one.
         if (after.length === 1 && /^[+-]?\d+$/.test(last!)) return { error: 'ROLL TAKES NO BONUS OR PENALTY. CHANGE THE TARGET BY HAND.' };

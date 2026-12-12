@@ -89,6 +89,8 @@ describe('parseCommand', () => {
     const words = { error: 'ROLL TAKES A STAT OR SAVE, THEN + OR -.' };
     expect(parseCommand('roll strength 2d6 +', c)).toEqual(words);
     expect(parseCommand('roll strength hard', c)).toEqual(words);
+    expect(parseCommand('roll strength save +', c)).toEqual(words);
+    expect(parseCommand('roll fear check', c)).toEqual(words);
     expect(parseCommand('DAMAGE RIFLE ++', c)).toEqual(typo);
     expect(parseCommand('damage pulse rifle', c)).toMatchObject({ do: 'damage', edge: 0 });
     expect(parseCommand('damage pulse rifle +', c)).toMatchObject({ do: 'damage', edge: 1 });
