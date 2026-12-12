@@ -21,7 +21,10 @@ const COMMANDS: readonly [string, string][] = [
     'PANIC',
     'Make a Panic Check against current Stress. A panic rolls the Panic table and applies its Stress, Minimum Stress and Condition. PANIC + or PANIC - for Advantage or Disadvantage.',
   ],
-  ['REST', 'Rest somewhere safe: a Rest Save on your worst Save. A success lowers Stress by the ones digit. REST + for Advantage.'],
+  [
+    'REST',
+    'Rest somewhere safe: a Rest Save on your worst Save. A success lowers Stress by the ones digit. REST + or REST - for Advantage or Disadvantage.',
+  ],
   ['STRESS +1 / -2 / 9', 'Raise, lower or set Stress.'],
   ['MIN +1 / -1 / 3', 'Raise, lower or set Minimum Stress. Panic results and Wounds change it. Stress never drops under it.'],
   ['HP -3 / +2 / 12', 'Change Health. Hitting zero gives a Wound and resets Health.'],

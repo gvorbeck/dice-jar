@@ -11,12 +11,12 @@ Rules MCP server: `mothership-rules`. Every rule in `src/rules` cites its page.
 - Character creation in five steps, same order as the book. Roll stats, saves, Health, the loadout, a trinket, a patch and credits; choose the class and skills.
 - Shared crews. You get an ID like `computers-jury-rigging-7f3k2a` and send the link to people. Anyone with the link can read and write the crew. It's unlisted, not secret, so don't put anything in there you'd mind losing.
 - A sheet for play: Stress with a dial (MIN in the terminal sets Minimum Stress), stats and saves to roll under, Health and Wounds (INJURY in the terminal rolls the Wound table and keeps the result), the Trauma Response, the kit with weapons and stimpaks (ADD and DROP in the terminal change it), the skill tree, notes, conditions and High Score.
-- A terminal on the sheet. Type `roll fear`, `panic`, `rest`, `stress +1`, `hp -3`, `wound +1` or `damage rifle`, or open COMMANDS for the list. A failed Panic Check rolls the Panic table and applies the row's Stress, Minimum Stress and Condition to the sheet. A `+` or `-` at the end of a check, a Panic Check or a damage roll gives Advantage or Disadvantage: the terminal rolls twice and keeps the better or worse result. The buttons on the sheet run the same actions.
+- A terminal on the sheet. Type `roll fear`, `panic`, `rest`, `stress +1`, `hp -3`, `wound +1` or `damage rifle`, or open COMMANDS for the list. A failed Panic Check rolls the Panic table and applies the row's Stress, Minimum Stress and Condition to the sheet. A `+` or `-` at the end of a check, a Panic Check, a Rest Save or a damage roll gives Advantage or Disadvantage: the terminal rolls twice and keeps the better or worse result. The buttons on the sheet run the same actions. The Warden rolls the Death Save in secret (PSG p. 29.2), so the log only says when one is due.
 - Rolls, Wounds and typed commands (ROLL also takes dice, like ROLL 1D20) go into the crew's log. You can't edit or delete log entries.
 - On a phone, the sheet splits into tabs: SHEET, SKILLS, KIT and LOG.
 - The home page remembers the last five crews you opened in this browser.
 
-Left out for now: a light theme, a GM screen, backup and import, standalone sheets, a print stylesheet, and the Death table (the Warden rolls it in secret, so the log only says when a Death Save is due).
+Left out for now: a light theme, a GM screen, backup and import, standalone sheets and a print stylesheet.
 
 ## Routes
 
