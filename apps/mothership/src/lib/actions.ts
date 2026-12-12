@@ -80,7 +80,7 @@ const failed = (c: Character, head: string, critical: boolean, label: string, r:
 };
 
 /** pp. 18-19: a Stat Check or Save on 1d100. */
-// shortcut: no Skill bonus is added (p. 19.1), so the player adds a relevant Skill to the target by hand; upgrade when ROLL can name a Skill.
+// shortcut: no Skill bonus is added (p. 19.1), so the player adds a relevant Skill to the target by hand, upgrade when ROLL can name a Skill.
 export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
   const label = isStat(key) ? key.toUpperCase() : `${key.toUpperCase()} SAVE`;
   const { r, success, critical, head } = rollUnder(label, isStat(key) ? stat(c, key) : save(c, key), rng, edge, checkRank);
@@ -121,8 +121,7 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
   const relief = row.relief ? roll(row.relief, rng).total : 0;
   const { stress, note } = stressTo({ ...c, minStress }, c.stress + (row.gain ?? 0) - relief);
   const condition = row.condition && `${row.name}: ${row.text.replace('Gain a new Condition: ', '')}`;
-  // An entry (a line, or a part between commas or semicolons) that is the row's name, alone or before a colon or dash, after any list mark.
-  // Free text that only starts with the word, like "Frightened of dogs", is not the Condition. Condition names are plain words.
+  // An entry is the Condition when it is the name alone or before a colon or dash; "Frightened of dogs" is not.
   const has =
     row.condition && c.conditions.split(/[\n,;]/).some((l) => new RegExp(`^[-*•]?\\s*${row.name}\\s*(?:$|[:\\-–])`, 'i').test(l.trim()));
   const conditions = condition && !has ? [c.conditions.trimEnd(), condition].filter(Boolean).join('\n') : '';
@@ -147,7 +146,7 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
 
 /** p. 21: a Panic Check on 1d20 against current Stress. */
 export const panicCheck = (c: Character, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
-  // Holding beats panicking; of two panics the lower row is milder, as the table worsens toward 20.
+  // The book does not rank two panics (p. 19.1); this reading keeps the lower row, since Heart attack and Retire end the table.
   const rank = (t: number) => (panics(c.stress, t) ? -t : t);
   const { kept: r, dropped } = withEdge(edge, () => roll('1d20', rng).total, rank);
   const head = `PANIC CHECK${MARK[edge]} ${r} VS STRESS ${c.stress}${dropped ? `, ${dropped} DROPPED` : ''}. `;
@@ -244,7 +243,7 @@ export const setWounds = (c: Character, to: number): Outcome => {
 };
 
 /** p. 2: the weapon's damage dice. */
-// shortcut: it rolls and logs, and does not take armor or Health into account; upgrade when the sheet applies damage.
+// shortcut: it rolls and logs, and does not take armor or Health into account, upgrade when the sheet applies damage.
 export const damage = (w: Weapon, rng: Rng = Math.random, typed: Edge = 0): Outcome => {
   // A weapon's own [+] and a typed [-] cancel out (p. 19.1).
   const edge = Math.sign((w.edge ?? 0) + typed) as Edge;

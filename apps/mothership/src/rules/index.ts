@@ -41,7 +41,7 @@ export const maxWounds = (c: Character) => classOf(c)?.maxWounds ?? 2;
 export const atMaxWounds = (c: Character) => c.wounds >= maxWounds(c);
 
 /** p. 20: Stress runs from Minimum Stress up to 20. */
-// shortcut: the sheet drops Stress past 20, and the log of a roll tells the player what to lower (p. 20.1); upgrade when the sheet asks which Stat or Save.
+// shortcut: the sheet drops Stress past 20, and the log of a roll tells the player what to lower (p. 20.1), upgrade when the sheet asks which Stat or Save.
 export const clampStress = (c: Character, v: number) => Math.max(c.minStress, Math.min(20, v));
 
 /** p. 4: a new class clears what the old one chose (its Stat pick, bonus skills and loadout), and Wounds stay within its Maximum Wounds. */
@@ -101,6 +101,7 @@ export const gearFrom = (items: readonly string[]) => items.filter((item) => !it
 /** The armor's Armor Points, as the loadout writes them: "Vaccsuit (AP 3)". */
 export const armorPoints = (items: readonly string[]) => Number(/\(AP (\d+)\)/.exec(items.find(isArmor) ?? '')?.[1] ?? 0);
 /** p. 2: Advanced Battle Dress is the only armor with Damage Reduction. */
+// shortcut: armor [+] and [-] (Strength [+] and Speed [-] in Advanced Battle Dress, Speed [-] in a Vaccsuit) are left to the player to type, upgrade when armor carries its edges.
 export const damageReduction = (items: readonly string[]) => (/^advanced battle dress/i.test(items.find(isArmor) ?? '') ? 3 : 0);
 /** The weapons among the items, with their damage (p. 2). */
 export const weaponsIn = (items: readonly string[]) =>
