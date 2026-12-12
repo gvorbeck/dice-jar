@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { JOLT, nextBeat, signal, vitals, type Beat } from '@/lib/vitals';
 
 /** Canvas heights from the design, as `data-size`: the desktop sheet, the phone sheet, a crew card and the home page. */
@@ -18,6 +18,7 @@ export const Monitor = ({
   tag = 'VITALS',
   mid,
   size,
+  children,
 }: {
   stress: number;
   flat?: boolean;
@@ -25,6 +26,7 @@ export const Monitor = ({
   tag?: string;
   mid?: string;
   size: Size;
+  children?: ReactNode;
 }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const live = useRef({ stress, flat, joltUntil: 0, t: 0, refill: () => {} });
@@ -154,6 +156,7 @@ export const Monitor = ({
         <div className="monitor__screen" role="img" aria-label={v.label}>
           <canvas ref={canvas} className="monitor__canvas" />
         </div>
+        {children}
       </div>
     </div>
   );

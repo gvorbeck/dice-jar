@@ -1067,9 +1067,6 @@ select {
 .body__skull[data-taken] {
   color: var(--alert);
 }
-.trauma-panel__band {
-  height: 10px;
-}
 .kit {
   display: grid;
   grid-template-columns: 1fr 1fr;

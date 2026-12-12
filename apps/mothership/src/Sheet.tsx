@@ -70,7 +70,11 @@ export function Sheet({
   };
 
   const mid = [k?.name.toUpperCase(), c.pronouns.trim().toUpperCase(), !phone && `HIGH SCORE ${c.highScore}`].filter(Boolean).join(' · ');
-  const monitor = <Monitor stress={c.stress} flat={dying} jolt={jolt} mid={mid} size={phone ? 'phone' : 'sheet'} />;
+  const monitor = (
+    <Monitor stress={c.stress} flat={dying} jolt={jolt} mid={mid} size={phone ? 'phone' : 'sheet'}>
+      <TraumaResponse c={c} />
+    </Monitor>
+  );
   const terminal = <Terminal c={c} lines={lines} run={act} say={say} clear={clear} />;
   const last = lines.at(-1);
 
@@ -95,7 +99,6 @@ export function Sheet({
               </TabPanel>
               <TabPanel value="skills" className="sheet__stack">
                 <SkillsPanel c={c} />
-                <TraumaPanel c={c} />
               </TabPanel>
               <TabPanel value="kit" className="sheet__stack">
                 <KitPanel c={c} act={act} />
@@ -135,12 +138,11 @@ function Columns({ c, act }: { c: Character; act: Act }) {
     <Scores key="stats" c={c} act={act} title="STATS" keys={STATS} />,
     <Scores key="saves" c={c} act={act} title="SAVES" keys={SAVES} />,
     <BodyPanel key="body" c={c} act={act} />,
-    <TraumaPanel key="trauma" c={c} />,
     <KitPanel key="kit" c={c} act={act} />,
     <SkillsPanel key="skills" c={c} />,
   ];
   // shortcut: panels move to new parents when the window crosses the wide breakpoint, so they remount and lose focus; upgrade if a panel gets state worth keeping.
-  const columns = wide ? [panels.slice(0, 2), panels.slice(2, 4), panels.slice(4)] : [panels.slice(0, 3), panels.slice(3)];
+  const columns = wide ? [[panels[0]!, panels[1]!], [panels[2]!, panels[4]!], [panels[3]!]] : [panels.slice(0, 3), panels.slice(3)];
   return (
     <div className="sheet__grid">
       {columns.map((col) => (
@@ -263,21 +265,18 @@ function BodyPanel({ c, act }: { c: Character; act: Act }) {
   );
 }
 
-function TraumaPanel({ c }: { c: Character }) {
+/** The class's Trauma Response (PSG p. 4, step 6), under the heart monitor. */
+function TraumaResponse({ c }: { c: Character }) {
   const k = classOf(c);
   if (!k) return null;
   return (
-    <Panel title="TRAUMA RESPONSE" className="trauma-panel">
-      <span aria-hidden="true" className="hatch trauma-panel__band" />
-      <div className="trauma">
-        <Icon name="trauma" size={52} />
-        <div>
-          <p className="dim">TRIGGER: {k.trigger}</p>
-          <p>{k.trauma}</p>
-        </div>
+    <div className="trauma">
+      <Icon name="trauma" size={52} />
+      <div>
+        <p className="dim">TRAUMA RESPONSE · TRIGGER: {k.trigger}</p>
+        <p>{k.trauma}</p>
       </div>
-      <span aria-hidden="true" className="hatch trauma-panel__band" />
-    </Panel>
+    </div>
   );
 }
 

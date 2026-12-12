@@ -146,6 +146,12 @@ test('a character left blank is deleted, so the crew keeps no empty card', async
   await expect(page.getByText('No characters yet.')).toBeVisible();
 });
 
+test('the Trauma Response sits under the heart monitor, not in a panel of its own', async ({ page }) => {
+  await createCharacter(page);
+  await expect(page.locator('.monitor')).toContainText('TRAUMA RESPONSE');
+  await expect(page.getByRole('heading', { name: 'TRAUMA RESPONSE' })).toBeHidden();
+});
+
 test('the sheet panels sit in three columns when wide and in two below that', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 900 });
   await createCharacter(page);
@@ -153,20 +159,13 @@ test('the sheet panels sit in three columns when wide and in two below that', as
   const [stats, body, kit] = [await left('STATS'), await left('BODY'), await left('KIT')];
   expect(stats < body && body < kit).toBe(true);
   await page.setViewportSize({ width: 900, height: 900 });
-  const [stats2, saves2, body2, trauma2, kit2] = [
-    await left('STATS'),
-    await left('SAVES'),
-    await left('BODY'),
-    await left('TRAUMA RESPONSE'),
-    await left('KIT'),
-  ];
+  const [stats2, saves2, body2, kit2] = [await left('STATS'), await left('SAVES'), await left('BODY'), await left('KIT')];
   expect([saves2, body2]).toEqual([stats2, stats2]); // STATS, SAVES and BODY share the left column
-  expect(trauma2).toBe(kit2); // TRAUMA RESPONSE and KIT share the right one
-  expect(trauma2).toBeGreaterThan(stats2);
+  expect(kit2).toBeGreaterThan(stats2); // KIT has the right one
   expect(await left('SKILLS')).toBe(kit2); // SKILLS sits under KIT
   await page.setViewportSize({ width: 1200, height: 900 });
   expect(await left('STATS')).toBeLessThan(await left('BODY')); // back to three columns, every panel still there
-  expect(await left('SKILLS')).toBe(await left('KIT'));
+  expect(await left('SKILLS')).toBe(await left('BODY')); // SKILLS sits under BODY when wide
   await page.setViewportSize({ width: 725, height: 900 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true); // two columns at the narrowest still fit
 });
