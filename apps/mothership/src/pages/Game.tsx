@@ -13,9 +13,8 @@ import {
   SubList,
 } from '@dice-jar/browser';
 import { createGame, deleteCharacter, useCharacters, useGameExists, useRolls, type CharacterCard } from '@/lib/games';
-import { isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
+import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
-import { characterUrl, gameUrl, MAX_ID } from '@/lib/paths';
 import { classById } from '@/rules/data/classes';
 import { LogText, Panel } from '@/ui/bits';
 import { Monitor } from '@/ui/Monitor';
@@ -70,7 +69,7 @@ export default function Game() {
       </Page>
     );
   if (!exists.data) {
-    const valid = isOpenableId(gameId, MAX_ID);
+    const valid = isOpenableId(gameId);
     return (
       <Notice page={gameId} title="NO SUCH CREW">
         <p>

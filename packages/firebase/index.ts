@@ -2,9 +2,12 @@ import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import {
   FieldPath,
+  addDoc,
   arrayRemove,
   arrayUnion,
+  collection,
   connectFirestoreEmulator,
+  deleteDoc,
   deleteField,
   doc,
   getDoc,
@@ -16,6 +19,7 @@ import {
   persistentMultipleTabManager,
   query,
   runTransaction,
+  serverTimestamp,
   setDoc,
   updateDoc,
   writeBatch,
@@ -23,6 +27,7 @@ import {
   type DocumentData,
   type DocumentReference,
   type DocumentSnapshot,
+  type Firestore,
 } from 'firebase/firestore';
 import { REMOVED, at, diffPaths, setDelta, trackSaves, type Change } from '@dice-jar/diff';
 
@@ -272,5 +277,51 @@ export function sheetStore<T>({ collection, ref, parse, summary }: SheetStore<T>
         }
         tx.delete(r);
       }),
+  };
+}
+
+/** A roll the sheet logs for the whole table to see. */
+export interface Roll {
+  characterId: string;
+  characterName: string;
+  label: string;
+  /** The log line, so the table sees how the total came about. */ detail: string;
+  total: number;
+}
+export type RollDoc = Roll & { id: string; createdAt: number };
+
+/** A live subscription keyed by game ID, in the shape useSub from @dice-jar/browser takes. */
+type Sub<T> = (g: string, ok: (v: T) => void, bad: (e: Error) => void) => () => void;
+
+/**
+ * The Firestore layout every character app shares (each app's firestore.rules checks it):
+ *   games/{gameId}                   { createdAt, schemaVersion }                                       immutable
+ *   games/{gameId}/characters/{id}   the card fields toCard reads, character (the sheet), createdAt, updatedAt
+ *   games/{gameId}/rolls/{id}        { characterId, characterName, label, detail, total, createdAt }   append-only
+ */
+export function gameStore<Card>(db: Firestore, toCard: (id: string, d: DocumentData) => Card) {
+  const gameRef = (g: string) => doc(db, `games/${g}`);
+  const charactersCol = (g: string) => collection(db, `games/${g}/characters`);
+  const characterRef = (g: string, c: string) => doc(db, `games/${g}/characters/${c}`);
+  const rollsCol = (g: string) => collection(db, `games/${g}/rolls`);
+  const toRoll = (id: string, d: DocumentData) => ({ ...d, id, createdAt: d['createdAt'].toMillis() }) as RollDoc;
+
+  const subGame: Sub<boolean> = (g, ok, bad) => watchDoc(gameRef(g), (s) => ok(s.exists()), bad);
+  const subCharacters: Sub<Card[]> = (g, ok, bad) =>
+    onSnapshot(query(charactersCol(g), orderBy('createdAt')), (s) => ok(s.docs.map((d) => toCard(d.id, d.data()))), bad);
+  const subRolls: Sub<RollDoc[]> = (g, ok, bad) => watchNewest(rollsCol(g), toRoll, ok, bad);
+
+  return {
+    charactersCol,
+    characterRef,
+    /** Rejects with Error('taken') when the ID is in use. */
+    createGame: (id: string) => createOnce(gameRef(id), { createdAt: Date.now(), schemaVersion: 1 }),
+    deleteCharacter: (g: string, c: string) => deleteDoc(characterRef(g, c)),
+    /** Server time, so devices with wrong clocks still log in order. A long label or breakdown is cut to what the rules allow. */
+    logRoll: (g: string, r: Roll) =>
+      addDoc(rollsCol(g), { ...r, label: r.label.slice(0, 120), detail: r.detail.slice(0, 1000), createdAt: serverTimestamp() }),
+    subGame,
+    subCharacters,
+    subRolls,
   };
 }

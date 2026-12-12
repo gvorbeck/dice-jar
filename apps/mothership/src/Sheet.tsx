@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Button, Counter, Field, Tab, TabList, TabPanel, TabPanels, Tabs } from '@dice-jar/browser';
 import { check, damage, panicCheck, setHealth, setStress, setWounds, takeWound, takeStimpak, type Outcome } from '@/lib/actions';
-import type { RollDoc } from '@/lib/games';
+import type { RollDoc } from '@dice-jar/firebase';
 import { usePhone, useWide } from '@/lib/usePhone';
 import { MAX_PROSE, allSkills, type Character } from '@/model/character';
 import { armorPoints, atMaxWounds, classOf, damageReduction, isArmor, maxWounds, save, skillBonus, stat, weaponsIn } from '@/rules';

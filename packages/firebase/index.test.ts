@@ -16,6 +16,8 @@ const m = vi.hoisted(() => ({
   taken: false,
   batchUpdate: vi.fn(),
   batchCommit: vi.fn(async () => {}),
+  addDoc: vi.fn(async () => {}),
+  deleteDoc: vi.fn(async () => {}),
 }));
 vi.mock('firebase/app', () => ({ initializeApp: m.initializeApp }));
 vi.mock('firebase/app-check', () => ({ initializeAppCheck: m.initializeAppCheck, ReCaptchaEnterpriseProvider: class {} }));
@@ -38,7 +40,11 @@ vi.mock('firebase/firestore', () => ({
   setDoc: m.setDoc,
   updateDoc: m.updateDoc,
   getDoc: m.getDoc,
-  doc: () => ({ id: 'new' }),
+  doc: (_parent: unknown, path?: string) => ({ id: 'new', path }),
+  collection: (_db: unknown, path: string) => ({ path }),
+  addDoc: m.addDoc,
+  deleteDoc: m.deleteDoc,
+  serverTimestamp: () => 'NOW',
   query: (col: unknown) => col,
   orderBy: () => ({}),
   limit: () => ({}),
@@ -46,7 +52,18 @@ vi.mock('firebase/firestore', () => ({
     fn({ get: async () => ({ exists: () => m.taken, data: () => m.txData }), set: m.txSet, update: m.txUpdate, delete: m.txDelete }),
 }));
 import { REMOVED } from '@dice-jar/diff';
-import { createOnce, createSaver, saveGuarded, DamagedSheet, initFirestore, sheetStore, updatePairs, watchDoc, watchNewest } from './index';
+import {
+  createOnce,
+  createSaver,
+  saveGuarded,
+  DamagedSheet,
+  gameStore,
+  initFirestore,
+  sheetStore,
+  updatePairs,
+  watchDoc,
+  watchNewest,
+} from './index';
 
 const env = {
   VITE_FIREBASE_API_KEY: 'k',
@@ -404,5 +421,59 @@ describe('updatePairs', () => {
       ['live'],
     );
     expect(pairs).toEqual([{ segments: ['live', 'a', 'b'] }, 1, { segments: ['live', 'c'] }, 'DELETE']);
+  });
+});
+
+describe('gameStore', () => {
+  const games = gameStore({} as never, (id, d) => ({ id, name: d['name'] ?? '' }));
+  const listen = <T>(sub: (g: string, ok: (v: T) => void, bad: (e: Error) => void) => unknown) => {
+    const ok = vi.fn();
+    sub('g', ok, vi.fn());
+    return { ok, next: m.onSnapshot.mock.lastCall!.at(-2) as (s: unknown) => void, target: m.onSnapshot.mock.lastCall![0] };
+  };
+
+  it('keeps characters and rolls under their game', () => {
+    expect(games.characterRef('g', 'c')).toMatchObject({ path: 'games/g/characters/c' });
+    expect(games.charactersCol('g')).toEqual({ path: 'games/g/characters' });
+  });
+
+  it('creates a game once, with its schema version', async () => {
+    await games.createGame('g');
+    expect(m.txSet).toHaveBeenLastCalledWith(expect.objectContaining({ path: 'games/g' }), {
+      createdAt: expect.any(Number),
+      schemaVersion: 1,
+    });
+  });
+
+  it('deletes one character document', async () => {
+    await games.deleteCharacter('g', 'c');
+    expect(m.deleteDoc).toHaveBeenCalledWith(expect.objectContaining({ path: 'games/g/characters/c' }));
+  });
+
+  it('logs a roll at server time, cut to the lengths the rules allow', async () => {
+    await games.logRoll('g', { characterId: 'c', characterName: 'Wren', label: 'x'.repeat(500), detail: 'y'.repeat(2000), total: 1 });
+    expect(m.addDoc).toHaveBeenCalledWith(
+      { path: 'games/g/rolls' },
+      { characterId: 'c', characterName: 'Wren', label: 'x'.repeat(120), detail: 'y'.repeat(1000), total: 1, createdAt: 'NOW' },
+    );
+  });
+
+  it('says whether the game exists', () => {
+    const { ok, next } = listen(games.subGame);
+    next({ exists: () => true, data: () => ({}), metadata: { fromCache: false } });
+    expect(ok).toHaveBeenCalledWith(true);
+  });
+
+  it('lists the characters as cards, oldest first', () => {
+    const { ok, next, target } = listen(games.subCharacters);
+    expect(target).toEqual({ path: 'games/g/characters' });
+    next({ docs: [{ id: 'c1', data: () => ({ name: 'Wren' }) }] });
+    expect(ok).toHaveBeenCalledWith([{ id: 'c1', name: 'Wren' }]);
+  });
+
+  it('lists the newest rolls with their time in milliseconds', () => {
+    const { ok, next } = listen(games.subRolls);
+    next({ docs: [{ id: 'r1', data: () => ({ label: 'Save', createdAt: { toMillis: () => 5 } }) }] });
+    expect(ok).toHaveBeenCalledWith([{ id: 'r1', label: 'Save', createdAt: 5 }]);
   });
 });

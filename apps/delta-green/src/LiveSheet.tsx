@@ -29,7 +29,7 @@ import { DiceRoller } from './DiceRoller';
 import { MenuBar } from './ui/MenuBar';
 import { Footer } from './pages/Page';
 import { OutcomeText } from './ui/bits';
-import { gameUrl } from './lib/paths';
+import { gameUrl } from '@dice-jar/game-id';
 import type { HeldSan } from './lib/games';
 import * as play from './model/actions';
 

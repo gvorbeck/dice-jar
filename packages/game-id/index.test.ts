@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isOpenableId, MIN_GAME_ID, newGameId, randomInt, slugifyGameId } from './index';
+import { characterUrl, gameUrl, isGameId, isOpenableId, MAX_ID, MIN_GAME_ID, newGameId, randomInt, slugifyGameId } from './index';
 
 describe('newGameId', () => {
   it('is two lowercase words and six characters, safe as a URL segment', () => {
@@ -33,7 +33,7 @@ describe('slugifyGameId', () => {
     expect(slugifyGameId('!!!')).toBe('');
   });
   it('cuts to the length limit without leaving a trailing dash', () => {
-    expect(slugifyGameId('abc-def', 4)).toBe('abc');
+    expect(slugifyGameId(`${'a'.repeat(MAX_ID - 1)}-def`)).toBe('a'.repeat(MAX_ID - 1));
   });
 });
 
@@ -44,6 +44,23 @@ describe('isOpenableId', () => {
     expect(isOpenableId('Not A Slug')).toBe(false);
   });
   it('refuses an ID longer than the limit', () => {
-    expect(isOpenableId('abcde', 4)).toBe(false);
+    expect(isOpenableId('a'.repeat(MAX_ID + 1))).toBe(false);
+  });
+});
+
+describe('page URLs', () => {
+  it('puts a character page under its game', () => {
+    expect(gameUrl('karg-wemut-abc123')).toBe('/g/karg-wemut-abc123');
+    expect(characterUrl('karg-wemut-abc123', 'c1')).toBe('/g/karg-wemut-abc123/c/c1');
+  });
+});
+
+describe('isGameId', () => {
+  it('takes any ID an app could have made, older short ones included, up to MAX_ID', () => {
+    expect(isGameId('ab')).toBe(true);
+    expect(isGameId('a'.repeat(MAX_ID))).toBe(true);
+    expect(isGameId('a'.repeat(MAX_ID + 1))).toBe(false);
+    expect(isGameId('Bad/ID')).toBe(false);
+    expect(isGameId('')).toBe(false);
   });
 });

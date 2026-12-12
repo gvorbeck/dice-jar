@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ErrorNote, Hint, recentIds, useRun } from '@dice-jar/browser';
-import { isOpenableId, MIN_GAME_ID, slugifyGameId } from '@dice-jar/game-id';
+import { gameUrl, isOpenableId, MIN_GAME_ID, slugifyGameId } from '@dice-jar/game-id';
 import { makeGameId, RECENT_GAMES } from '@/lib/gameId';
-import { gameUrl, MAX_ID } from '@/lib/paths';
 import { SectionTitle } from '@/ui/bits';
 import lockup from '@/ui/lockup-light.svg';
 import { Page } from './Page';
@@ -12,12 +11,12 @@ export default function Home() {
   const nav = useNavigate();
   const [raw, setRaw] = useState('');
   const { busy, err, run } = useRun('Could not create a game. Check your connection and try again.');
-  const slug = slugifyGameId(raw, MAX_ID);
+  const slug = slugifyGameId(raw);
   const recent = recentIds(RECENT_GAMES);
 
   const open = (e: FormEvent) => {
     e.preventDefault();
-    if (isOpenableId(slug, MAX_ID)) nav(gameUrl(slug));
+    if (isOpenableId(slug)) nav(gameUrl(slug));
   };
   // Firestore loads on click, not with the landing page.
   const generate = () =>
@@ -62,7 +61,7 @@ export default function Home() {
               <span className="micro-label">Game ID</span>
               <input value={raw} onChange={(e) => setRaw(e.target.value)} autoCapitalize="none" autoComplete="off" spellCheck={false} />
             </label>
-            <button className="btn" disabled={!isOpenableId(slug, MAX_ID)}>
+            <button className="btn" disabled={!isOpenableId(slug)}>
               Open
             </button>
           </form>

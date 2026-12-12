@@ -16,6 +16,7 @@ import {
   SubList,
 } from '@dice-jar/browser';
 import {
+  agentUrl,
   createGame,
   deleteAgent,
   exportGame,
@@ -26,7 +27,7 @@ import {
   useRolls,
   type RollDoc,
 } from '@/lib/games';
-import { isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
+import { gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { forgetSavedAgent, hasSavedAgent, RECENT_GAMES } from '@/lib/gameId';
 import { ScrollRegion } from '@/ui/ScrollRegion';
 import { Win } from '@/ui/Win';
@@ -34,7 +35,6 @@ import { DiscordPanel } from '@/DiscordPanel';
 import GmScreen from '@/GmScreen';
 import { Notice, Page } from './Page';
 import { LineForm, OutcomeText, useJsonPicker } from '@/ui/bits';
-import { agentUrl, gameUrl, MAX_ID } from '@/lib/paths';
 
 // Lazy: the dialog brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
 const ConfirmDialog = lazy(() => import('@dice-jar/browser').then((m) => ({ default: m.ConfirmDialog })));
@@ -207,7 +207,7 @@ export default function Game() {
       </Page>
     );
   if (!exists.data) {
-    const valid = isOpenableId(gameId, MAX_ID);
+    const valid = isOpenableId(gameId);
     return (
       <Notice page={gameId} title="NO SUCH GAME">
         <p>

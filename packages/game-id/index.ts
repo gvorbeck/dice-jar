@@ -15,17 +15,26 @@ export const newGameId = (words: readonly string[]) => {
   return `${word()}-${word()}-${Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')}`;
 };
 
+/** The longest game ID; each app's firestore.rules allow no longer. */
+export const MAX_ID = 100;
+const GAME_ID = new RegExp(`^[a-z0-9-]{1,${MAX_ID}}$`);
+/** Server-side check (Functions): any ID an app could have made, older short ones included. */
+export const isGameId = (s: string) => GAME_ID.test(s);
+
+export const gameUrl = (g: string) => `/g/${g}`;
+export const characterUrl = (g: string, c: string) => `${gameUrl(g)}/c/${c}`;
+
 /** What an Open box accepts: lowercase letters, digits and single dashes, so an ID is always a safe URL segment. */
-export const slugifyGameId = (raw: string, max = 100) =>
+export const slugifyGameId = (raw: string) =>
   raw
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
-    .slice(0, max)
+    .slice(0, MAX_ID)
     .replace(/^-+|-+$/g, '');
 
 /** The shortest game ID an app creates or opens. */
 export const MIN_GAME_ID = 3;
 
-/** An ID an app would create or open: already in slug form (cut at `max`) and at least MIN_GAME_ID long. */
-export const isOpenableId = (id: string, max = 100) => id.length >= MIN_GAME_ID && slugifyGameId(id, max) === id;
+/** An ID an app would create or open: already in slug form (so at most MAX_ID long) and at least MIN_GAME_ID long. */
+export const isOpenableId = (id: string) => id.length >= MIN_GAME_ID && slugifyGameId(id) === id;

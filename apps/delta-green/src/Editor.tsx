@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { Link } from 'react-router-dom';
 import { importJson, nameOf, type Character } from './model/character';
 import { store, ErrorNote, Button, ConfirmDialog } from '@dice-jar/browser';
-import { gameUrl } from './lib/paths';
+import { gameUrl } from '@dice-jar/game-id';
 import { useJsonPicker } from './ui/bits';
 import { blocking, clamp, plural, type validate } from './rules';
 import { okWarn } from './rules/outcome';
