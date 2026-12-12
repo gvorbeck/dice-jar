@@ -173,6 +173,8 @@ describe('panic checks (p. 21)', () => {
     expect(panicCheck({ ...c, stress: 20, conditions: 'Blind.\nSPIRALING: panic at [-]' }, faces(20, 17))).toMatchObject({
       line: expect.stringMatching(/ALREADY ON THE SHEET\.$/) as string,
     });
+    expect(panicCheck({ ...c, stress: 20, conditions: 'spiraling - typed by hand' }, faces(20, 17)).set).toBeUndefined();
+    expect(panicCheck({ ...c, stress: 20, conditions: 'Spiralingly odd' }, faces(20, 17)).set).toBeDefined();
     expect(panicCheck({ ...c, stress: 20, conditions: 'Not spiraling: yet' }, faces(20, 17)).set).toEqual({
       conditions: 'Not spiraling: yet\nSpiraling: Panic Checks are at [-].',
     });
