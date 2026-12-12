@@ -761,10 +761,11 @@ select {
 .counter.counter--stress {
   display: grid;
   grid-template-columns: repeat(3, auto);
-  justify-content: start;
+  justify-content: center;
 }
 .counter.counter--stress .counter__label {
   grid-column: 1 / -1;
+  text-align: center;
   color: var(--ink-muted);
 }
 .counter.counter--stress .counter__value {
@@ -866,6 +867,7 @@ select {
   flex: 1;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 16px;
 }
 /* The monitor beside it is taller, so the dial takes the spare height and the Panic button stays at the foot. */
