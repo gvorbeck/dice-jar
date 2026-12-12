@@ -11,6 +11,7 @@ import {
   useRun,
   useSlow,
   SubList,
+  Button,
 } from '@dice-jar/browser';
 import { createGame, deleteCharacter, useCharacters, useGameExists, useRolls, type CharacterCard } from '@/lib/games';
 import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
@@ -76,9 +77,9 @@ export default function Game() {
           No crew has the ID <b>{gameId}</b>.
         </p>
         <div className="row">
-          <button className="btn" data-variant="primary" onClick={() => run(() => createGame(gameId))} disabled={busy || !valid}>
+          <Button variant="primary" onPress={() => run(() => createGame(gameId))} disabled={busy || !valid}>
             CREATE CREW {gameId}
-          </button>
+          </Button>
           <Link className="btn" to="/">
             BACK
           </Link>
@@ -95,9 +96,9 @@ export default function Game() {
         <h1 className="crew-head__title">CREW VITALS</h1>
         <div className="row">
           <CopyButton text={() => link} label="COPY CREW LINK" />
-          <button ref={newCharacter} className="btn" onClick={add} disabled={busy}>
+          <Button ref={newCharacter} onPress={add} disabled={busy}>
             NEW CHARACTER
-          </button>
+          </Button>
         </div>
       </div>
       <p className="dim">Anyone with this link can see the crew's characters and rolls. Send it to your table.</p>
@@ -131,10 +132,9 @@ export default function Game() {
                       <span className="crew-card__line" data-alert={dying || undefined}>
                         {!c.healthMax ? 'NOT FINISHED' : dying ? 'DEATH SAVE' : `HEALTH ${c.health} · STRESS ${c.stress}`}
                       </span>
-                      <button
-                        className="btn"
-                        data-variant="link"
-                        onClick={() =>
+                      <Button
+                        variant="link"
+                        onPress={() =>
                           run(async () => {
                             await import('@/ui');
                             setDoomed(c);
@@ -144,7 +144,7 @@ export default function Game() {
                         aria-label={`Delete ${c.name.trim() || 'unnamed character'}`}
                       >
                         DELETE
-                      </button>
+                      </Button>
                     </div>
                   </li>
                 );

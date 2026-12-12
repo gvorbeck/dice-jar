@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { DiceJarFooter, SkipLink, useFocusMain } from '@dice-jar/browser';
+import { DiceJarFooter, SkipLink, useFocusMain, Button } from '@dice-jar/browser';
 import { usePaused } from '@/lib/backdrop';
 import { useSiteTitle } from '@/lib/useSiteTitle';
 import { Backdrop } from '@/ui/Backdrop';
@@ -32,9 +32,7 @@ export const Page = ({
         </Link>
         <div className="topbar__status">
           {status}
-          <button className="btn" onClick={togglePaused}>
-            BACKGROUND: {paused ? 'PAUSED' : 'MOVING'}
-          </button>
+          <Button onPress={togglePaused}>BACKGROUND: {paused ? 'PAUSED' : 'MOVING'}</Button>
         </div>
       </header>
       <main id="main" tabIndex={-1}>

@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ErrorNote, Hint, recentIds, useRun } from '@dice-jar/browser';
+import { ErrorNote, Hint, recentIds, useRun, Button } from '@dice-jar/browser';
 import { gameUrl, isOpenableId, MIN_GAME_ID, slugifyGameId } from '@dice-jar/game-id';
 import { makeGameId, RECENT_GAMES } from '@/lib/gameId';
 import { Panel } from '@/ui/bits';
@@ -47,9 +47,9 @@ export default function Home() {
               autoComplete="off"
               spellCheck={false}
             />
-            <button className="btn" data-variant="primary" disabled={!isOpenableId(slug)}>
+            <Button type="submit" variant="primary" disabled={!isOpenableId(slug)}>
               OPEN CREW
-            </button>
+            </Button>
           </form>
           <Hint>
             {slug && slug !== raw ? `Opens ${slug}. ` : ''}Letters, numbers and dashes, {MIN_GAME_ID} or more. If no crew has the ID yet,
@@ -58,9 +58,9 @@ export default function Home() {
         </Panel>
         <Panel title="NEW CREW" titleId="start">
           <p>Start a crew and send the link to your table. Anyone with the link can see its characters and rolls.</p>
-          <button className="btn" data-variant="primary" onClick={generate} disabled={busy}>
+          <Button variant="primary" onPress={generate} disabled={busy}>
             {busy ? 'CREATING…' : 'CREATE CREW'}
-          </button>
+          </Button>
           <ErrorNote>{err}</ErrorNote>
         </Panel>
         {recent.length > 0 && (

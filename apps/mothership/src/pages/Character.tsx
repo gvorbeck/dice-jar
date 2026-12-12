@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useDebouncedSave, useLoad, useWriteStatus, Loading } from '@dice-jar/browser';
+import { useDebouncedSave, useLoad, useWriteStatus, Loading, Button } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { deleteCharacterIfBlank, loadCharacter, saveCharacter } from '@/lib/characters';
 import { logRoll, useRolls } from '@/lib/games';
@@ -104,9 +104,7 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
         <>
           <div className="sheet-head">
             <h1 className="sheet-head__name">{c.name.trim() || 'UNNAMED'}</h1>
-            <button className="btn" onClick={() => setMode('create')}>
-              EDIT CHARACTER
-            </button>
+            <Button onPress={() => setMode('create')}>EDIT CHARACTER</Button>
           </div>
           <Sheet
             c={c}
