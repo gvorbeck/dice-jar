@@ -26,6 +26,9 @@ describe('parseCommand', () => {
     expect(parseCommand('STRESS 9', c)).toEqual({ do: 'stress', n: 9, relative: false });
     expect(parseCommand('HP -3', c)).toEqual({ do: 'hp', n: -3, relative: true });
     expect(parseCommand('h 12', c)).toEqual({ do: 'hp', n: 12, relative: false });
+    expect(parseCommand('CREDITS -250', c)).toEqual({ do: 'credits', n: -250, relative: true });
+    expect(parseCommand('cr 15000', c)).toEqual({ do: 'credits', n: 15000, relative: false }); // credits run past 4 digits
+    expect(parseCommand('c', c)).toEqual({ do: 'clear' }); // C stays CLEAR
   });
   it('reads signed and plain numbers for MIN', () => {
     expect(parseCommand('MIN +1', c)).toEqual({ do: 'min', n: 1, relative: true });
@@ -115,6 +118,7 @@ describe('parseCommand', () => {
     expect(parseCommand('DAMAGE KNIFE', c)).toEqual({ error: 'DAMAGE WHICH? TRY DAMAGE RIFLE.' });
     expect(parseCommand('DAMAGE', { ...c, gear: [] })).toEqual({ error: 'NO WEAPON IN YOUR KIT.' });
     expect(parseCommand('STRESS', c)).toEqual({ error: 'STRESS NEEDS A NUMBER. TRY STRESS +1.' });
+    expect(parseCommand('CREDITS', c)).toEqual({ error: 'CREDITS NEEDS A NUMBER. TRY CREDITS -100.' });
     expect(parseCommand('STRESS up', c)).toEqual({ error: 'STRESS NEEDS A NUMBER. TRY STRESS +1.' });
     expect(parseCommand('HP x', c)).toEqual({ error: 'HP NEEDS A NUMBER. TRY HP -3.' });
     expect(parseCommand('WOUND 2', c)).toEqual({ error: 'WOUND NEEDS +1 OR -1.' });

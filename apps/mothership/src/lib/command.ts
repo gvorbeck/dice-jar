@@ -11,7 +11,7 @@ export type Command =
   | { do: 'roll'; key: Stat | Save; mode: RollMode }
   | { do: 'dice'; expr: string }
   | { do: 'panic' | 'rest'; mode: RollMode }
-  | { do: 'stress' | 'hp' | 'min'; n: number; relative: boolean }
+  | { do: 'stress' | 'hp' | 'min' | 'credits'; n: number; relative: boolean }
   | { do: 'wound'; n: 1 | -1 }
   | { do: 'damage'; weapon: Weapon; mode: RollMode }
   | { do: 'add' | 'drop' | 'heal'; what: string }
@@ -20,8 +20,24 @@ export type Command =
   | { do: 'help' }
   | { error: string };
 
-// In this order, so a shortened name picks the first match: H is HP, S is STRESS, M is MIN, ROLL S is STRENGTH.
-const NAMES = ['roll', 'panic', 'stress', 'min', 'hp', 'help', 'wound', 'damage', 'dmg', 'drop', 'add', 'injury', 'clear', 'rest'] as const;
+// In this order, so a shortened name picks the first match: H is HP, S is STRESS, M is MIN, C is CLEAR, ROLL S is STRENGTH.
+const NAMES = [
+  'roll',
+  'panic',
+  'stress',
+  'min',
+  'hp',
+  'help',
+  'wound',
+  'damage',
+  'dmg',
+  'drop',
+  'add',
+  'injury',
+  'clear',
+  'rest',
+  'credits',
+] as const;
 const KEYS = [...STATS, ...SAVES];
 // Looks like dice notation (digits, d, %, F, keep/drop, arithmetic), so ROLL LUCK stays an error about stats. The dice package judges the rest when it rolls.
 const DICE = /^(?=.*(?:\dd|d\d|d%|df))[\ddf%!()+\-*/×÷klh\s]+$/i;
@@ -38,8 +54,8 @@ const TYPE_OF: Record<(typeof TYPES)[number], InjuryType> = {
 };
 
 const pick = <T extends string>(list: readonly T[], word: string) => (word ? list.find((x) => x.startsWith(word)) : undefined);
-const number = (word: string | undefined) => {
-  const m = /^[+-]?\d{1,4}$/.exec(word ?? '');
+const number = (word: string | undefined, digits = 4) => {
+  const m = new RegExp(`^[+-]?\\d{1,${digits}}$`).exec(word ?? '');
   return m ? { n: Number(m[0]), relative: /^[+-]/.test(m[0]) } : null;
 };
 
@@ -98,6 +114,12 @@ export const parseCommand = (text: string, c: Character): Command | null => {
       const n = number(arg);
       if (n) return { do: name, ...n };
       return { error: `${name.toUpperCase()} NEEDS A NUMBER. TRY ${name.toUpperCase()} ${name === 'hp' ? '-3' : '+1'}.` };
+    }
+    case 'credits': {
+      // Credits run to millions (MAX_TOTAL), so they take more digits than Stress or Health.
+      const n = number(arg, 7);
+      if (n) return { do: name, ...n };
+      return { error: 'CREDITS NEEDS A NUMBER. TRY CREDITS -100.' };
     }
     case 'add':
     case 'drop': {

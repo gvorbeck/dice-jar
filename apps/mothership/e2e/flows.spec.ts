@@ -131,6 +131,17 @@ test('a failed Panic Check rolls the Panic table', async ({ page }) => {
   await expect(log(page)).toContainText(/PANIC CHECK \d+ VS STRESS 20\. PANIC\. \d\d [A-Z]/); // any d20 is at or under 20 Stress (PSG p. 21)
 });
 
+test('CREDITS spends and earns credits, and cannot spend more than the character has', async ({ page }) => {
+  await createCharacter(page);
+  await command(page, 'credits 1200');
+  await expect(page.locator('.credits__value')).toHaveText('001200');
+  await command(page, 'cr -200');
+  await expect(page.locator('.credits__value')).toHaveText('001000');
+  await command(page, 'credits -5000');
+  await expect(log(page)).toContainText('ONLY 1000CR. CREDITS UNCHANGED.');
+  await expect(page.locator('.credits__value')).toHaveText('001000');
+});
+
 test('ROLL takes dice notation as well as a stat', async ({ page }) => {
   await createCharacter(page);
   await command(page, 'roll 2d6+3');

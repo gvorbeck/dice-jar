@@ -43,6 +43,7 @@ const c: Character = {
   stress: 7,
   loadout: 3,
   stimpaks: 2,
+  credits: 500,
   gear: ['Standard Battle Dress (AP 3)', 'Pulse Rifle', 'Infrared Goggles'],
   injuries: [],
 };
@@ -324,6 +325,26 @@ describe('stimpaks (pp. 11, 33.3)', () => {
     expect(takeStimpak({ ...c, doses: 1 }, faces(10, 3, 7)).line).toBe(
       'STIMPAK. HEALTH +3. STRESS -1. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN. DOSE 2 IN 24 HRS. OVERDOSE ROLL 7. SAFE.',
     );
+  });
+});
+
+describe('credits', () => {
+  it('changes or sets the credits, and spending more than the character has changes nothing', () => {
+    expect(runCommand({ do: 'credits', n: -200, relative: true }, c)).toEqual({
+      line: 'CREDITS -200. 300CR.',
+      label: 'CREDITS',
+      total: 300,
+      set: { credits: 300 },
+      quiet: true,
+    });
+    expect(runCommand({ do: 'credits', n: 1500, relative: false }, c)?.line).toBe('CREDITS +1000. 1500CR.');
+    expect(runCommand({ do: 'credits', n: -600, relative: true }, c)).toEqual({
+      line: 'ONLY 500CR. CREDITS UNCHANGED.',
+      label: 'CREDITS',
+      total: 500,
+      error: true,
+    });
+    expect(runCommand({ do: 'credits', n: 9_999_999, relative: true }, c)?.set).toEqual({ credits: 9_999_999 }); // capped at the model's maximum
   });
 });
 

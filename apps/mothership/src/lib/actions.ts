@@ -26,7 +26,9 @@ export interface Outcome {
   line: string;
   label: string;
   total: number;
-  set?: Partial<Pick<Character, 'stress' | 'minStress' | 'conditions' | 'health' | 'wounds' | 'gear' | 'injuries' | 'stimpaks' | 'doses'>>;
+  set?: Partial<
+    Pick<Character, 'stress' | 'minStress' | 'conditions' | 'health' | 'wounds' | 'gear' | 'injuries' | 'stimpaks' | 'doses' | 'credits'>
+  >;
   /** A line for the sheet that typed it, kept off the crew log. */
   error?: true;
   /** A failed Panic Check shakes the heart monitor. */
@@ -320,6 +322,21 @@ export const takeStimpak = (c: Character, rng: Rng = Math.random): Outcome => {
   };
 };
 
+/** Credits are spent and earned in play; a character cannot spend credits it does not have. */
+const setCredits = (c: Character, to: number): Outcome => {
+  const held = Math.max(0, c.credits);
+  if (to < 0) return { line: `ONLY ${held}CR. CREDITS UNCHANGED.`, label: 'CREDITS', total: held, error: true };
+  const credits = Math.min(MAX_TOTAL, to);
+  const change = credits - held;
+  return {
+    line: `CREDITS ${change < 0 ? '-' : '+'}${Math.abs(change)}. ${credits}CR.`,
+    label: 'CREDITS',
+    total: credits,
+    set: { credits },
+    quiet: true,
+  };
+};
+
 /** The actions a command can name. CLEAR, HELP and errors stay with the terminal. */
 export const runCommand = (cmd: Extract<Command, { do: string }>, c: Character, rng: Rng = Math.random): Outcome | null => {
   switch (cmd.do) {
@@ -337,6 +354,8 @@ export const runCommand = (cmd: Extract<Command, { do: string }>, c: Character, 
       return setMinStress(c, cmd.relative ? c.minStress + cmd.n : cmd.n);
     case 'hp':
       return setHealth(c, cmd.relative ? c.health + cmd.n : cmd.n);
+    case 'credits':
+      return setCredits(c, cmd.relative ? Math.max(0, c.credits) + cmd.n : cmd.n);
     case 'wound':
       return setWounds(c, c.wounds + cmd.n);
     case 'injury':

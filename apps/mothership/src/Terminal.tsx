@@ -32,6 +32,7 @@ const COMMANDS: readonly [string, string][] = [
   ['STRESS +1 / -2 / 9', 'Raise, lower or set Stress.'],
   ['MIN +1 / -1 / 3', 'Raise, lower or set Minimum Stress. Panic results and Wounds change it. Stress never drops under it.'],
   ['HP -3 / +2 / 12', 'Change Health. Hitting zero gives a Wound and resets Health.'],
+  ['CREDITS -100 / +500 / 2000', 'Spend, earn or set credits. CR works too.'],
   ['WOUND +1 / -1', 'Add or remove a Wound.'],
   ['DAMAGE <WEAPON>', 'Roll the damage of a weapon in your kit. DAMAGE RIFLE, or DAMAGE RIFLE + for Advantage. DMG works too.'],
   [
