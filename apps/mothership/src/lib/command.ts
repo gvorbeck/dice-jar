@@ -64,8 +64,8 @@ export const parseCommand = (text: string, c: Character): Command | null => {
         // ROLL FEAR SAVE reads as ROLL FEAR. Any other word must be the edge, so nothing typed is dropped from a roll.
         const after = rest.slice(1).filter((w) => !/^(save|check)$/i.test(w));
         const last = after.at(-1);
-        // check() adds no Skill bonus, so a typed 10 or +10 gets its own error and not the edge one.
-        if (after.length === 1 && /^\+?\d+$/.test(last!)) return { error: 'ROLL TAKES NO SKILL BONUS. ADD IT TO THE TARGET BY HAND.' };
+        // check() adds no Skill bonus or penalty, so a typed number gets its own error and not the edge one.
+        if (after.length === 1 && /^[+-]?\d+$/.test(last!)) return { error: 'ROLL TAKES NO BONUS OR PENALTY. CHANGE THE TARGET BY HAND.' };
         if (after.length === 1 && edgeTypo(last!)) return EDGE_TYPO;
         if (after.length > 1 || (last && !edgeOf(last))) return { error: 'ROLL TAKES A STAT OR SAVE, THEN + OR -.' };
         return { do: 'roll', key, edge: edgeOf(last) };
