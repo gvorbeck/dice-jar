@@ -32,7 +32,7 @@ export interface UseGameResult {
   error: string | null;
   updateGameName: (name: string) => Promise<void>;
   updateCharacterName: (characterId: string, name: string) => Promise<void>;
-  updateCharacterData: (characterId: string, data: Partial<CharacterData>) => Promise<void>;
+  updateCharacterData: (characterId: string, data: Partial<CharacterData>, onlyMissing?: boolean) => Promise<void>;
   adjustCharacterStats: (characterId: string, deltas: Partial<Record<AdditiveStat, number>>, guard?: SheetGuard) => Promise<void>;
   updateContent: (field: keyof ContentLists, value: string) => Promise<void>;
   updateField: (field: keyof Pick<GameSession, 'threats' | 'iWonder'>, value: string) => Promise<void>;
@@ -227,10 +227,17 @@ export const useGame = (gameId: string): UseGameResult => {
   );
 
   const updateCharacterData = useCallback(
-    async (characterId: string, data: Partial<CharacterData>) => {
-      // Arcana lists id-merge, so they must merge into the server's copy, not a stale cached one.
-      const confirmed = !!(data.arcanaMinor || data.arcanaMajor || data.customArcana);
-      await reportSave(() => editCharacter(characterId, (c) => patchCharacterData(c, data), confirmed));
+    async (characterId: string, data: Partial<CharacterData>, onlyMissing = false) => {
+      // Arcana lists id-merge, so they must merge into the server's copy, not a stale cached one. So must defaults (`onlyMissing`),
+      // or a sheet opened from a copy that predates another device's save would reset what that save wrote.
+      // shortcut: a default is written online only, so a new sheet opened offline shows a save error and is filled when it reopens online, upgrade: queue it if that proves noisy.
+      const confirmed = onlyMissing || !!(data.arcanaMinor || data.arcanaMajor || data.customArcana);
+      const patch = (c: Character) =>
+        patchCharacterData(
+          c,
+          onlyMissing ? Object.fromEntries(Object.entries(data).filter(([key]) => !c.data?.[key as keyof CharacterData])) : data,
+        );
+      await reportSave(() => editCharacter(characterId, patch, confirmed));
     },
     [editCharacter, reportSave],
   );
