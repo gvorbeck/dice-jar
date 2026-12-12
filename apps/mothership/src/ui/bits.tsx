@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { isBad, logParts } from '@/lib/log';
 
 // Small shared pieces with no react-aria, so the landing and game pages can use them without the form-control chunk.
 
@@ -27,4 +28,19 @@ export const Panel = ({
     </div>
     <div className="panel__body">{children}</div>
   </section>
+);
+
+/** A roll log line, with its result words colored, or all of it in alert when it reports harm. */
+export const LogText = ({ text }: { text: string }) => (
+  <span className="log-text" data-alert={isBad(text) || undefined}>
+    {logParts(text).map((p, i) =>
+      p.tone ? (
+        <span key={i} className="log-text__word" data-tone={p.tone}>
+          {p.text}
+        </span>
+      ) : (
+        p.text
+      ),
+    )}
+  </span>
 );
