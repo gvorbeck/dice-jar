@@ -234,7 +234,8 @@ export const setWounds = (c: Character, to: number): Outcome => {
     : { line, label: 'WOUND', total: wounds, set: { wounds }, quiet: true };
 };
 
-/** p. 2: the weapon's damage dice. shortcut: it rolls and logs, and does not take armor or Health into account; upgrade when the sheet applies damage. */
+/** p. 2: the weapon's damage dice. */
+// shortcut: it rolls and logs, and does not take armor or Health into account; upgrade when the sheet applies damage.
 export const damage = (w: Weapon, rng: Rng = Math.random, edge: Edge = 0): Outcome => {
   const { kept: r, dropped } = withEdge(
     edge,
