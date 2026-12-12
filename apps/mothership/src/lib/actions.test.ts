@@ -222,7 +222,14 @@ describe('panic checks (p. 21)', () => {
 
 describe('stress, health and wounds (pp. 20, 28-29)', () => {
   it('sets Stress inside Minimum Stress and 20', () => {
-    expect(setStress(c, 25)).toEqual({ line: 'STRESS SET TO 20.', label: 'STRESS', total: 20, set: { stress: 20 }, quiet: true });
+    expect(setStress(c, 25)).toEqual({
+      line: 'STRESS SET TO 20. STRESS OVER 20: LOWER THE MOST RELEVANT STAT OR SAVE BY 5.',
+      label: 'STRESS',
+      total: 20,
+      set: { stress: 20 },
+      quiet: true,
+    });
+    expect(setStress(c, 20).line).toBe('STRESS SET TO 20.');
     expect(setStress(c, 0).set).toEqual({ stress: 2 });
   });
   it('sets Minimum Stress from 0 to 20 and lifts Stress with it', () => {

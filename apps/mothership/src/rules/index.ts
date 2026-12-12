@@ -41,7 +41,7 @@ export const maxWounds = (c: Character) => classOf(c)?.maxWounds ?? 2;
 export const atMaxWounds = (c: Character) => c.wounds >= maxWounds(c);
 
 /** p. 20: Stress runs from Minimum Stress up to 20. */
-// shortcut: the sheet drops Stress past 20, and the log of a roll tells the player what to lower (p. 20.1), upgrade when the sheet asks which Stat or Save.
+// shortcut: the sheet drops Stress past 20, and the log tells the player what to lower (p. 20.1), upgrade when the sheet asks which Stat or Save.
 export const clampStress = (c: Character, v: number) => Math.max(c.minStress, Math.min(20, v));
 
 /** p. 4: a new class clears what the old one chose (its Stat pick, bonus skills and loadout), and Wounds stay within its Maximum Wounds. */

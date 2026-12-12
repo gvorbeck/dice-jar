@@ -161,7 +161,8 @@ export const panicCheck = (c: Character, rng: Rng = Math.random, edge: Edge = 0)
 /** p. 20: Stress stays between Minimum Stress and 20. */
 export const setStress = (c: Character, to: number): Outcome => {
   const stress = clampStress(c, to);
-  return { line: `STRESS SET TO ${stress}.`, label: 'STRESS', total: stress, set: { stress }, quiet: true };
+  const over = to > 20 ? ` STRESS OVER 20: LOWER THE MOST RELEVANT STAT OR SAVE BY ${to - 20}.` : '';
+  return { line: `STRESS SET TO ${stress}.${over}`, label: 'STRESS', total: stress, set: { stress }, quiet: true };
 };
 
 /** pp. 19-20, 21, 29: Minimum Stress starts at 2, and Panic results and Wounds change it. Stress never sits under it. */
