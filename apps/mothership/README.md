@@ -1,6 +1,6 @@
 # Flatline
 
-Flatline is a character creator and crew tracker for Mothership 1st Edition, styled as a ship's terminal with a heart monitor. The app is `apps/mothership`, named for the game, the way knave is Glyph Quest. It has no domain or Firebase project yet.
+Flatline is a character creator and crew tracker for Mothership 1st Edition, styled as a ship's terminal with a heart monitor. The app is `apps/mothership`, named for the game, the way knave is Glyph Quest.
 
 It follows the Player's Survival Guide in order: stats and saves, class, skills, loadout, then a name. After that you keep playing from the sheet. A crew keeps everyone's characters and rolls in one place. There are no accounts.
 
@@ -16,7 +16,7 @@ Rules MCP server: `mothership-rules`. Every rule in `src/rules` cites its page.
 - On a phone, the sheet splits into tabs: SHEET, SKILLS, KIT and LOG.
 - The home page remembers the last five crews you opened in this browser.
 
-Left out for now: a light theme, a GM screen, backup and import, standalone sheets, a print stylesheet, and the Wound, Panic and Death tables (the log says which table to roll on and points at the book).
+Left out for now: a light theme, a GM screen, backup and import, standalone sheets, a print stylesheet, and the Panic and Death tables (the log says which table to roll on and points at the book).
 
 ## Routes
 

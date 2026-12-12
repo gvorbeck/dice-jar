@@ -189,9 +189,9 @@ describe('trinket and patch tables (pp. 8-9)', () => {
 
 describe('a class change (p. 4)', () => {
   it('clears the old class choices and keeps Wounds within the new maximum', () => {
-    const d = char({ className: 'marine', wounds: 3, skills: ['Firearms'], loadout: 2, stimpaks: 5 });
+    const d = char({ className: 'marine', wounds: 3, skills: ['Firearms'], loadout: 2, stimpaks: 5, gear: ['Rope'] });
     pickClass(d, 'scientist');
-    expect(d).toMatchObject({ className: 'scientist', wounds: 2, skills: [], loadout: -1, stimpaks: 0 });
+    expect(d).toMatchObject({ className: 'scientist', wounds: 2, skills: [], loadout: -1, stimpaks: 0, gear: [] });
   });
   it('picking the same class again keeps its choices', () => {
     const d = char({ className: 'marine', skills: ['Firearms'], loadout: 2 });

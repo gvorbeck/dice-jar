@@ -210,6 +210,8 @@ describe('the Wound table as a roll (p. 29)', () => {
   it('heals the first injury that matches', () => {
     const hurt = { ...c, injuries: ['Blunt: Broken rib.', 'Fire: Singed.'] };
     expect(healInjury(hurt, 'singed').set).toEqual({ injuries: ['Blunt: Broken rib.'] });
+    const scarred = { ...c, injuries: ['Fire: Awesome scar. +1 Minimum Stress.'] };
+    expect(healInjury(scarred, 'scar').line).toBe('HEALED FIRE: AWESOME SCAR. +1 MINIMUM STRESS. MINIMUM STRESS STAYS. USE MIN -1.');
     expect(healInjury(hurt, 'nope').set).toBeUndefined();
   });
 });

@@ -105,7 +105,13 @@ export const healInjury = (c: Character, what: string): Outcome => {
   const at = c.injuries.findIndex((i) => i.toLowerCase().includes(what.toLowerCase()));
   if (at < 0) return { line: `NO INJURY MATCHES ${what.toUpperCase()}.`, label: 'WOUND TABLE', total: c.injuries.length };
   const injuries = c.injuries.filter((_, i) => i !== at);
-  return { line: `HEALED ${c.injuries[at]!.toUpperCase()}`, label: 'WOUND TABLE', total: injuries.length, set: { injuries }, quiet: true };
+  return {
+    line: `HEALED ${c.injuries[at]!.toUpperCase()}${c.injuries[at]!.includes('+1 Minimum Stress') ? ' MINIMUM STRESS STAYS. USE MIN -1.' : ''}`,
+    label: 'WOUND TABLE',
+    total: injuries.length,
+    set: { injuries },
+    quiet: true,
+  };
 };
 
 /** p. 28.2: Health at zero gives a Wound. */

@@ -51,6 +51,7 @@ export const pickClass = (d: Character, id: Character['className']) => {
   d.skills = [];
   d.path = 0;
   d.loadout = -1;
+  d.gear = [];
   d.stimpaks = 0;
   d.wounds = Math.min(d.wounds, maxWounds(d));
 };
