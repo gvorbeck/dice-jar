@@ -179,7 +179,8 @@ select {
 }
 
 /* Buttons: clear, square, inverted on hover. */
-.btn {
+.btn,
+.steps__step {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -192,16 +193,16 @@ select {
   cursor: pointer;
   text-decoration: none;
 }
-.btn:is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
+:is(.btn, .steps__step):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--ground);
 }
 /* Inside an inverted button, dim and live text take the button's ink too. */
-.btn:is(:hover, [data-hovered]):not(:disabled, [data-disabled]) * {
+:is(.btn, .steps__step):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) * {
   color: inherit;
 }
-.btn:is(:disabled, [data-disabled]) {
+:is(.btn, .steps__step):is(:disabled, [data-disabled]) {
   cursor: default;
   opacity: 0.8;
   color: var(--ink-muted);
@@ -517,7 +518,7 @@ select {
 }
 
 /* Creator: the step bar, the step cards and the So far aside */
-.step-nav {
+.steps {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -525,27 +526,27 @@ select {
   padding: 0;
   list-style: none;
 }
-.step-nav li {
+.steps li {
   flex: 1 1 150px;
 }
-.step-nav__step {
+.steps__step {
   width: 100%;
   justify-content: flex-start;
 }
-.step-nav__step[aria-current='step'] {
+.steps__step[aria-current='step'] {
   border-color: var(--live);
 }
-.step-nav__number {
+.steps__number {
   font-family: var(--font-pixel);
   font-size: 12px;
 }
-.step-nav__mark {
+.steps__mark {
   width: 10px;
   height: 10px;
   margin-left: auto;
   border: var(--stroke) solid var(--rule);
 }
-.step-nav__mark[data-done] {
+.steps__mark[data-done] {
   background: var(--live);
   border-color: var(--live);
 }

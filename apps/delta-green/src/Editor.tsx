@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Link } from 'react-router-dom';
 import { importJson, nameOf, type Character } from './model/character';
-import { store, ErrorNote, Button, ConfirmDialog } from '@dice-jar/browser';
+import { store, ErrorNote, Button, ConfirmDialog, StepNav } from '@dice-jar/browser';
 import { gameUrl } from '@dice-jar/game-id';
 import { useJsonPicker } from './ui/bits';
 import { blocking, clamp, plural, type validate } from './rules';
@@ -124,23 +124,21 @@ export function Editor({ agentId, c, issues, setC, gameId, failed, onLive }: Edi
       </ConfirmDialog>
       <div className="shell">
         <Win title="CREATION STEPS">
-          <ol className="steps" role="list">
-            {STEPS.map((s, i) => {
-              const bad = s.id !== 'review' && blockers.some((x) => x.step === s.id);
+          <StepNav
+            steps={STEPS.map((s) => s.title)}
+            step={step}
+            onStep={setStep}
+            mark={(i) => {
+              const id = STEPS[i]?.id;
+              const bad = id !== 'review' && blockers.some((x) => x.step === id);
               return (
-                <li key={s.id}>
-                  <button aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)}>
-                    <span className="steps__number">{i + 1}.</span>
-                    <span>{s.title}</span>
-                    <span className="steps__flag" {...okWarn(!bad)}>
-                      {s.id === 'review' ? '' : bad ? '!' : '✓'}
-                      {s.id !== 'review' && <span className="sr-only">{bad ? ' has open items' : ' complete'}</span>}
-                    </span>
-                  </button>
-                </li>
+                <span className="steps__flag" {...okWarn(!bad)}>
+                  {id === 'review' ? '' : bad ? '!' : '✓'}
+                  {id !== 'review' && <span className="sr-only">{bad ? ' has open items' : ' complete'}</span>}
+                </span>
               );
-            })}
-          </ol>
+            }}
+          />
         </Win>
 
         <Win title={`STEP ${step + 1} // ${cur.title.toUpperCase()}`} right={`${step + 1}/${STEPS.length}`} headingRef={heading}>

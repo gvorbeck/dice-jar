@@ -293,7 +293,7 @@ label.field {
 .btn__label {
   display: contents;
 }
-:is(.btn, .counter__minus, .counter__plus) {
+:is(.btn, .counter__minus, .counter__plus, .steps__step) {
   font: 700 0.95rem var(--font-label);
   letter-spacing: 0.04em;
   color: inherit;
@@ -310,17 +310,17 @@ label.field {
   justify-content: center;
   box-shadow: 3px 3px 0 var(--ink);
 }
-:is(.btn, .counter__minus, .counter__plus)[aria-current='step'],
+:is(.btn, .counter__minus, .counter__plus, .steps__step)[aria-current='step'],
 .btn.btn--primary,
 .btn.confirm__yes {
   background: var(--ink);
   color: var(--on-ink);
   box-shadow: 3px 3px 0 var(--logo-orange);
 }
-:is(.btn, .counter__minus, .counter__plus):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
+:is(.btn, .counter__minus, .counter__plus, .steps__step):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
   box-shadow: 2px 2px 0 var(--ink);
 }
-:is(.btn, .counter__minus, .counter__plus):is(:hover, [data-hovered]):not(
+:is(.btn, .counter__minus, .counter__plus, .steps__step):is(:hover, [data-hovered]):not(
     :disabled,
     [data-disabled],
     .btn--primary,
@@ -329,26 +329,26 @@ label.field {
   ) {
   background: var(--rule); /* the filled buttons are already dark, so they keep their fill */
 }
-:is(.btn, .counter__minus, .counter__plus):is(:active, [data-pressed]):not(:disabled, [data-disabled]) {
+:is(.btn, .counter__minus, .counter__plus, .steps__step):is(:active, [data-pressed]):not(:disabled, [data-disabled]) {
   box-shadow: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.btn, .counter__minus, .counter__plus) {
+  :is(.btn, .counter__minus, .counter__plus, .steps__step) {
     transition: transform 0.08s;
   }
-  :is(.btn, .counter__minus, .counter__plus):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
+  :is(.btn, .counter__minus, .counter__plus, .steps__step):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
     transform: translate(1px, 1px);
   }
-  :is(.btn, .counter__minus, .counter__plus):is(:active, [data-pressed]):not(:disabled, [data-disabled]) {
+  :is(.btn, .counter__minus, .counter__plus, .steps__step):is(:active, [data-pressed]):not(:disabled, [data-disabled]) {
     transform: translate(3px, 3px);
   }
 }
-:is(.btn, .counter__minus, .counter__plus):is(:disabled, [data-disabled]) {
+:is(.btn, .counter__minus, .counter__plus, .steps__step):is(:disabled, [data-disabled]) {
   opacity: 0.45;
   cursor: not-allowed;
   box-shadow: none;
 }
-:is(.btn, .counter__minus, .counter__plus, input, textarea, select, a, .choice):is(:focus-visible, [data-focus-visible]) {
+:is(.btn, .counter__minus, .counter__plus, .steps__step, input, textarea, select, a, .choice):is(:focus-visible, [data-focus-visible]) {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
@@ -386,7 +386,7 @@ label.field {
   max-width: none;
   margin-block: 0.5rem 1.5rem;
 }
-.steps .btn {
+.steps__step {
   width: 100%;
   min-height: 2.75rem;
   justify-content: flex-start;

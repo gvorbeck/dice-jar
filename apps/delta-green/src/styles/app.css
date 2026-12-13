@@ -379,6 +379,9 @@ button.skillname__mark:hover {
   outline-color: var(--inv-fg);
   outline-offset: -3px;
 }
+.steps .steps__number::after {
+  content: '.';
+}
 .steps .steps__number {
   flex: none;
   min-width: 2ch;

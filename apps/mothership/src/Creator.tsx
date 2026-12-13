@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Field } from '@dice-jar/browser';
+import { Button, Field, StepNav } from '@dice-jar/browser';
 import { MAX_PROSE, allSkills, missing, type Character } from '@/model/character';
 import {
   armorPoints,
@@ -122,18 +122,14 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
   return (
     <>
       <h1>NEW CREW RECORD</h1>
-      <nav aria-label="Creation steps">
-        <ol className="step-nav">
-          {STEPS.map((s, i) => (
-            <li key={s}>
-              <Button className="step-nav__step" aria-current={i === step ? 'step' : undefined} onPress={() => setStep(i)}>
-                <span className="step-nav__number">{i + 1}</span> {s}
-                <span className="step-nav__mark" role="img" aria-label={done[i] ? 'done' : 'not done'} data-done={done[i] || undefined} />
-              </Button>
-            </li>
-          ))}
-        </ol>
-      </nav>
+      <StepNav
+        steps={STEPS}
+        step={step}
+        onStep={setStep}
+        mark={(i) => (
+          <span className="steps__mark" role="img" aria-label={done[i] ? 'done' : 'not done'} data-done={done[i] || undefined} />
+        )}
+      />
 
       <div className="creator">
         <div className="creator__main">
