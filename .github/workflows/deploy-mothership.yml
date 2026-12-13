@@ -1,5 +1,5 @@
 name: Deploy mothership
-# Ships to production (the flatline project, served at flatline.web.app). The release PR into main already passed the required `checks` job, so it isn't repeated here.
+# Ships to production (flatline-cac94, served at flatline-cac94.web.app). The release PR into main already passed the required `checks` job, so it isn't repeated here.
 on:
   push:
     branches: [main]
@@ -24,9 +24,9 @@ concurrency:
 jobs:
   deploy:
     uses: ./.github/workflows/deploy-firebase.yml
-    with: { app: mothership, project: flatline }
+    with: { app: mothership, project: flatline-cac94 }
     secrets:
-      SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FLATLINE }}
+      SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FLATLINE_CAC94 }}
       FIREBASE_API_KEY: ${{ secrets.MOTHERSHIP_FIREBASE_API_KEY }}
       FIREBASE_AUTH_DOMAIN: ${{ secrets.MOTHERSHIP_FIREBASE_AUTH_DOMAIN }}
       FIREBASE_PROJECT_ID: ${{ secrets.MOTHERSHIP_FIREBASE_PROJECT_ID }}
