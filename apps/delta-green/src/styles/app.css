@@ -345,6 +345,9 @@ button.skillname__mark:hover {
 .win > .win__body {
   padding: var(--gap);
 }
+.win > .win__body[hidden] {
+  display: none;
+}
 
 .steps {
   list-style: none;
