@@ -1,4 +1,4 @@
-import { addDoc, collection, doc, getDocs, onSnapshot, orderBy, query, serverTimestamp, type DocumentData } from 'firebase/firestore';
+import { collection, doc, getDocs, onSnapshot, orderBy, query, type DocumentData } from 'firebase/firestore';
 import { useSub, type Sub } from '@dice-jar/browser';
 import { gameStore, toRoll } from '@dice-jar/firebase';
 import { agentLabel } from '@/model/names';
@@ -54,9 +54,8 @@ const store = gameStore<AgentCard, Entry>({
 /** Rejects with Error('taken') when the ID is in use. */
 export const createGame = store.createGame;
 export const deleteAgent = store.deleteCharacter;
-/** The live sheet only logs d% tests; dice and damage entries come from the Discord bot. Server time, so devices with wrong clocks still log in order. */
-export const logRoll = (g: string, r: Omit<TestEntry, 'kind'> & { agentId: string }) =>
-  addDoc(rollsCol(g), { ...r, createdAt: serverTimestamp() });
+/** The live sheet only logs d% tests; dice and damage entries come from the Discord bot. */
+export const logRoll: (g: string, r: Omit<TestEntry, 'kind'> & { agentId: string }) => Promise<unknown> = store.logRoll;
 
 /**
  * The whole game as plain data, for a backup file: every Agent (sheet and live play) and the full roll log, oldest first.
