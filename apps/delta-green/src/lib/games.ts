@@ -26,13 +26,13 @@ import type { RollEntry, TestEntry } from '@/rules/outcome';
  *   games/{gameId}/rolls/{rollId}   { agentId, agentName, label, chance, penalty, roll, outcome, createdAt }   append-only
  * Anything new at game level (NPCs, session notes) becomes another sibling subcollection.
  */
-export const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 1;
 
-export const gameRef = (g: string) => doc(db, gamePath(g));
+const gameRef = (g: string) => doc(db, gamePath(g));
 export const agentsCol = (g: string) => collection(db, agentsPath(g));
 export const agentRef = (g: string, a: string) => doc(db, agentPath(g, a));
 export const deleteAgent = (g: string, a: string) => deleteDoc(agentRef(g, a));
-export const rollsCol = (g: string) => collection(db, rollsPath(g));
+const rollsCol = (g: string) => collection(db, rollsPath(g));
 
 /** Rejects with Error('taken') when the ID is in use. */
 export const createGame = (id: string) => createOnce(gameRef(id), { createdAt: Date.now(), schemaVersion: SCHEMA_VERSION });

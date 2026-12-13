@@ -13,9 +13,9 @@ import { characterPath, charactersPath, gamePath, rollsPath } from './paths';
  *   games/{gameId}/rolls/{id}             { characterId, characterName, label, detail, total, createdAt }   append-only
  * Anything new at game level becomes another sibling subcollection.
  */
-export const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 1;
 
-export const gameRef = (g: string) => doc(db, gamePath(g));
+const gameRef = (g: string) => doc(db, gamePath(g));
 export const charactersCol = (g: string) => collection(db, charactersPath(g));
 export const characterRef = (g: string, c: string) => doc(db, characterPath(g, c));
 export const deleteCharacter = (g: string, c: string) => deleteDoc(characterRef(g, c));
