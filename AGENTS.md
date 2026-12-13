@@ -1,6 +1,15 @@
-# Working in this repo
+# Repo rules
 
-A monorepo of tabletop RPG character apps. What's here and how it's laid out: [README.md](README.md). Each app's own README says what the app is and where things are in it. Read the code you're changing and its callers before editing. Speak in terse ASD-STE100 style. Use bullet points for steps, and for lists of things to check. Use the present tense. Avoid "we", "I", "you" and "they". Avoid "this" and "that" when it is not clear what they refer to. Avoid "fix", "add", "remove" and other verbs in headings; use nouns instead.
+A monorepo of tabletop RPG character apps. The layout is in [README.md](README.md). Each app's README says what the app is and where things are in it. Read the code you change and its callers before editing.
+
+## Style
+
+- Write in terse ASD-STE100 style.
+- Use bullet points for steps and for lists of things to check.
+- Use the present tense.
+- Avoid "we", "I" and "they".
+- Avoid "this" and "that" when it is not clear what they refer to.
+- Use nouns in headings. Avoid verbs such as "fix", "add" and "delete".
 
 ## Tools
 
@@ -10,124 +19,114 @@ CLIs:
 - `npm` and `node`: every script is in the root `package.json`. `npm run check` is the main gate.
 - `firebase` (the `firebase-tools` package, from `node_modules`): emulators and deploys. The app scripts `dev:local`, `test:rules` and `test:e2e` call it. Never deploy by hand. The deploy workflows do it.
 
+Commands:
+
+- `npm run dj`, `dg`, `st`, `bf`, `kn` and `mb` start the dev server of one app. Add `:local` (not for `dj`) to start it with the Firebase emulator.
+- `npm run test -w apps/<app> -- <file>` runs the unit tests of one app, or one test file.
+- `CHANGED_SINCE=origin/dev npm run check` runs the checks for the changed workspaces only. The `pre-push` hook does the same.
+
 MCP servers:
 
-- Rules servers, one per game: `basic-fantasy-rules`, `delta-green-rules`, `knave-rules`, `stonetop-rules`, `mork-borg-rules`. Use the server of the app's own game for any rules question. Their content is also accessible through the private repos on my account.
-- Firebase plugin: project, SDK config and security rules questions, and Firebase documentation search. It reads the live project, so use it for questions and use the `firebase` CLI for emulators.
+- Rules servers, one per game: `basic-fantasy-rules`, `delta-green-rules`, `knave-rules`, `stonetop-rules`, `mork-borg-rules`. Use the server of the app's own game for any rules question. Each server's content is in its own private repo on the gvorbeck GitHub account.
+- Firebase plugin: project, SDK config and security rules questions, and Firebase documentation search. It reads the live project. Use it for questions. Use the `firebase` CLI for emulators.
 
 ## Rules
 
-- Make the smallest change that fully works. Reuse what's in `packages/` and the app's own `src/lib`, `src/rules`, `src/model` before writing anything new. No abstractions, options, wrappers or "for later" code nobody asked for. Use ponytail skills where appropriate.
-- A PR may change more than one app, for example to move shared code into `packages/` and switch every app to it. A workflow still labels each PR with the name of every app it touches.
-- Apps look different and play different games, but they work the same way: one mechanism per job (loading live data, saving, dice, errors, routing, state), written so the code reads as one hand's. Before writing a mechanism, find how the other apps do it. If one already has it, use it; if the others differ from each other, say so and find the best way to forge a new standard across the apps. A new app-local wrapper around a shared package (for example a second dice helper beside `@dice-jar/dice`) is the same mechanism written twice: call the package directly.
-- An app never imports from another app. Code used by two apps moves to `packages/`, and the same PR switches every app that has its own copy over to it and deletes the copy; code used by one stays in that app.
+These rules override tool defaults, including defaults for commits, PRs and attribution.
+
+- Make the smallest change that fully works. Reuse what is in `packages/` and the app's own `src/lib`, `src/rules` and `src/model` before writing new code. No abstractions, options, wrappers or "for later" code that nobody asked for.
+- Name the change before the work starts: what it does, why, and the check that shows success. Repeat it in the first line of the PR text.
+- Before a task, check open PRs and recent merges for overlap. Before a large task, ask what the change must do and must not touch. A large task is a change in `packages/` or in more than one app.
+- An adjacent bug is the next change. The report names it.
+- A PR may change more than one app. Example: move shared code into `packages/` and switch every app to it. A workflow labels each PR with the name of every app it touches.
+- Apps share one architecture. Align the apps whenever possible. Only visual style and game rules differ.
+  - Use one mechanism per job: loading live data, saving, dice, errors, routing and state. Write each so the code reads as one hand's.
+  - Before writing a mechanism, find how the other apps do it. If one app has it, use it.
+  - If the apps differ from each other, say so. Then pick the best way and move every app to it.
+  - A new app-local wrapper around a shared package is the same mechanism written twice. Example: a second dice helper beside `@dice-jar/dice`. Call the package directly.
+- An app never imports from another app. Code that two apps use moves to `packages/`. The same PR switches every app with its own copy to the package and deletes the copy. Code that one app uses stays in that app.
 - A change in `packages/` must pass the checks of every app that uses it.
-- UI: React Aria Components, the shared UI components and the CSS tokens. No inline styles, no new hex colors, no other UI or CSS library. Add a token if one is missing. New class names are BEM, and a component two apps need is headless and goes in `packages/`: [docs/css-naming.md](docs/css-naming.md). Styles and tokens are never shared.
+- UI uses React Aria Components, the shared UI components and the CSS tokens.
+  - No inline styles, no new hex colors, no other UI or CSS library.
+  - Add a token if one is missing.
+  - New class names are BEM. A component that two apps need is headless and goes in `packages/`. See [docs/css-naming.md](docs/css-naming.md).
+  - Styles and tokens are never shared.
 - Ask before adding a dependency. The same dependency has the same version in every workspace.
-- Delete code your change leaves unused. `npm run knip` fails on unused files, exports and dependencies.
-- Name the change before it starts: what it does, why, and how success is known.
-- One hat at a time: a change is structure or behavior, never both.
-- No wandering: an adjacent bug is the next change. The report names it.
-- Delete code and docs that do not serve the goal.
+- Delete code and docs that do not serve the goal, including code that the change leaves unused. `npm run knip` fails on unused files, exports and dependencies.
 - Bug fix: fix the root cause in the shared code, not at each caller.
 - Props: required when every caller has the value. Exact props, no spread. Stable keys.
-- Before a task, check open PRs and recent merges for overlap. Before a large task, ask what the change must do and must not touch.
-- Game rules come from the book. Before writing or changing rules logic or rules data, look it up with that app's rules MCP server (`<game>-rules`; each app's README names its server) and cite the page in the test or comment. Never use another game's server for it. If the app's server isn't connected, stop and say so.
+- Game rules come from the book.
+  - Before writing or changing rules logic or rules data, look it up with the rules MCP server of the app's game (`<game>-rules`). Each app's README names its server.
+  - Cite the page in the test or comment.
+  - Never use the server of another game.
+  - If the server is not connected, stop. Report the server name and the error text.
 - A known limit gets a comment: `// shortcut: <the limit>, <when to upgrade>`.
 - Comments say why, in one line. No comments that repeat the code.
-- A coverage floor only goes up. A new app starts at or above delta-green's floor (lines 81, statements 79, branches 73, functions 84).
+- A coverage floor only goes up. A new app starts at or above the floor in `apps/delta-green/vite.config.ts`.
 - Never skip a hook (`--no-verify`), disable a lint rule inline, or lower a threshold to get a change through. Fix the cause or ask.
-- Licensing: the root `LICENSE` is MIT and covers everything except a directory with its own `LICENSE` or `NOTICE`. An app's game content follows the game's license, not MIT. Never commit book text or other licensed material to the root or `packages/`; ask the owner what an app's `NOTICE` must say.
-- An agent commits, pushes its own branch, and opens PRs without asking. Never push `dev` or `main`. Always ask before a merge.
-- Commits and PRs are always made as gvorbeck: author and committer are the user, with no agent name or trailer.
-- When applicable, PRs should include screen shots of the relevant changes.
-- Before a push, run `/code-review` and fix every finding. Repeat until `/code-review` finds nothing. Never push before that.
-- Cut a branch from `origin/dev` with `--no-track` (`git switch -c <name> --no-track origin/dev`). Without it Git makes the new branch track `dev`, and a plain push then lands its commits on `dev` with no PR. The `pre-push` hook refuses any branch other than `dev` pushing onto `dev`. After creating a branch, `git status -sb` must not show `...origin/dev`.
-- Never create a git worktree. The owner does one change at a time in a local checkout, and runs cloud sessions for parallel work. Do one change at a time on one branch in this checkout. If a second change is ready while the first is uncommitted, finish and report the first, and commit it before starting the second.
+- Licensing: the root `LICENSE` is MIT. It covers everything except a directory with its own `LICENSE` or `NOTICE`. An app's game content follows the license of the game, not MIT. Never commit book text or other licensed material to the root or `packages/`. Ask the owner what an app's `NOTICE` must say.
+- An agent commits, pushes its own branch and opens PRs without asking. Never push `dev` or `main`. Always ask before a merge.
+- Make commits and PRs as gvorbeck: author and committer are the user. No commit, PR text or comment names an AI tool. This includes footers, trailers and session links.
+- PRs include screenshots of the relevant changes when applicable.
+- Cut a branch from `origin/dev` with `--no-track`: `git switch -c <name> --no-track origin/dev`. Without it, Git makes the new branch track `dev`, and a plain push lands its commits on `dev` with no PR. The `pre-push` hook refuses any branch other than `dev` pushing onto `dev`. After the branch exists, `git status -sb` must not show `...origin/dev`.
+- Never create a git worktree. The owner does one change at a time in a local checkout and runs cloud sessions for parallel work. Do one change at a time on one branch in this checkout. If a second change is ready while the first is uncommitted, finish and report the first. Commit it before starting the second.
 
 ## Test-first loop
 
 Every production change follows this loop.
 
-- Write a test first. It fails for the expected reason. Read the failure message to confirm.
+- Write a test first. It fails for the expected reason. Read the failure message to check the reason.
 - Write the smallest code that passes.
 - Refactor only when the suite is green.
 - One change per commit. Structure and behavior go in separate commits.
 - Where the test goes:
-  - logic: `*.test.ts` next to the file;
-  - `firestore.rules`: the app's `test/firestore.rules.test.ts`;
-  - anything a player clicks through: the app's `e2e/`.
+  - Logic: `*.test.ts` next to the file.
+  - `firestore.rules`: the app's `test/firestore.rules.test.ts`.
+  - Anything a player clicks through: the app's `e2e/`.
 - No test is possible for docs and config. Name the check before the work starts, for example `prettier --check` or a script from the README. Run it after.
-- The loop does not replace "Done means". The tests of the loop feed `npm run check`, `test:rules` and `test:e2e`.
+- The loop does not replace "Completion checks". The tests of the loop feed `npm run check`, `test:rules` and `test:e2e`.
 
 ## Cloud sessions
 
-- A cloud session works on the branch the session names. If the session names none, cut one from `origin/dev` with `--no-track`.
+- A cloud session works on the branch the session names. If the session names none, it cuts one from `origin/dev` with `--no-track`.
 - A cloud session uses `gh api` (REST) for GitHub. GraphQL is refused.
 
 ## Reports
 
 - A check passes only when it ran in this session and exited 0. The report names the command.
 - Run finished UI work in a real browser before calling it done. Playwright is in cloud sessions.
-- A commit message and a PR text say what changed and why, in plain words. They follow the style rules at the top of this file.
-- No PR text, comment or commit names an AI tool. This includes footers, trailers and session links.
-- To answer a review comment: say what changed and name the commit, or say why nothing changed. Resolve a thread only after the fix is pushed.
+- A commit message and a PR text say what changed and why, in plain words. They follow the rules in "Style".
+- To answer a review comment, say what changed and name the commit. Or say why nothing changed. Resolve a thread only after you push the fix.
 
 ## READMEs
 
-Each app's README is written the same way, so a reader finds the same thing in the same place in every app.
-
-- Sections, in this order: the app's name with a short summary (what it is, which game, where it runs, accounts or none, and its `Rules MCP server:` line), `What's in it`, `Routes`, `Stack`, `Running locally`, `Where things are`, `Data`, any app-specific sections, `Deploying`, `Legal`. Leave out a section that doesn't apply. Never rename one.
-- A README says what is true and stays true. Work that is planned, one-time or has a date (a first release, a cleanup, a known gap, App Check enforcement) goes in "Planned work" below, and is deleted from there when done. A README never carries a to-do list.
-- An app-specific section is for something lasting that only that game or app has (delta-green's Discord bot). If two apps have it, it is not app-specific: it goes in every README, or in `docs/` if the steps are shared. Step-by-step runbooks for admin scripts go in the app's `MIGRATION.md`, like stonetop's.
-- Voice: plain words, present tense, short sentences, "you" for steps. Explain a technical term the first time it appears. No em dashes, no "not X, but Y", no badges, emoji, banners or sales words.
-- Facts only. Every route, field, script, secret name and project ID is checked against the code or the deploy workflow. List only scripts that are in the app's `package.json`. `Legal` says what the app's `LICENSE` or `NOTICE` says.
-- Say a thing once. Steps that several apps share (budget shut-off, App Check, Firebase project setup) live in `docs/`, and a README links to them. Never copy them into an app.
+- Each app's README follows one layout and one voice. The rules are in [docs/readme-style.md](docs/readme-style.md).
 - A change to an app's routes, scripts, secrets, data shape or deploy updates its README in the same PR.
-- The root README covers the repo, not an app. It follows the voice rules, not the section list.
 
 ## Branches and releases
 
-- `main` is production and deploys. Never work on it. Work happens on `dev`, or on a branch cut from `dev` for bigger changes. If you find yourself on `main`, switch before editing anything.
-- Fixing review comments on an open PR: work on that PR's head branch (`gh pr view <n> --json headRefName`), not a new one, so the fix lands in the PR. For a release PR that branch is `dev`. Update it first (`git pull --ff-only`), since a local `dev` can lag.
-- Changes reach `dev` by PR (or a direct push by the user), and reach `main` only by a PR from `dev` merged with a merge commit, never squash. Nothing is live until that release PR merges.
-- A field added or removed takes two releases: one that allows it in `firestore.rules`, a later one that uses it. Plan the change as two PRs through `dev` and `main`.
-- When you finish, tell the user what is ready to commit and on which branch. The workflow they follow is in [README.md](README.md) under "Working on a change".
+- `main` is production and deploys. Never work on it. Work happens on `dev`, or on a branch cut from `dev` for bigger changes. If the checkout is on `main`, switch branch before editing anything.
+- To fix review comments on an open PR, work on the head branch of the PR (`gh pr view <n> --json headRefName`). Do not cut a new branch, so the fix lands in the PR. For a release PR, the branch is `dev`. Update it first (`git pull --ff-only`), because a local `dev` can lag.
+- Changes reach `dev` by PR, or by a direct push by the user. Changes reach `main` only by a PR from `dev` merged with a merge commit, never squash. Nothing is live until the release PR merges.
+- Adding or deleting a field takes two releases. One release allows it in `firestore.rules`. A later release uses it. Plan the change as two PRs through `dev` and `main`.
+- When you finish, tell the user what is ready to commit and on which branch. The workflow of the user is in [README.md](README.md) under "Working on a change".
 
-## Done means
+## Completion checks
 
-- /code-review finds no issues.
-- `npm run check` passes at the root (format, lint, unused code, the `scripts/` tests, then types and unit tests with coverage in every workspace).
-- If you touched an app's `firestore.rules`, `src/lib`, `src/pages` or Functions, or anything in `packages/`, `npm run test:rules` and `npm run test:e2e` pass for every affected app (`npm run test:rules -w apps/<app>`). Both need Java 21 on `PATH`.
+- `/code-review` finds no issues. Run it before every push, and again after each fix. Never push before it finds nothing.
+- `npm run check` passes at the root. It runs format, lint, unused code, the `scripts/` tests, then types and unit tests with coverage in every workspace.
+- If the change touches an app's `firestore.rules`, `src/lib`, `src/pages` or Functions, or anything in `packages/`: `npm run test:rules` and `npm run test:e2e` pass for every affected app (`npm run test:rules -w apps/<app>`). Both need Java 21 on `PATH`.
 
-## Things that trip people up
+## Common errors
 
-- An app's `functions/` is deployed by Firebase on its own, so it keeps its own `package.json` and lockfile and is not an npm workspace. It imports shared code by relative path and esbuild bundles it in. It does not bundle `@dice-jar/*` packages (`--packages=external`), so nothing the Functions import from the app may import them; the Functions build fails if its output mentions one. See delta-green's `functions/package.json` and the Functions steps in its deploy workflow.
-- Saves are diffs against what the tab last read. Shared save code takes a document reference from the app and never builds a path. Never write a whole document, or you'll overwrite changes from another device.
-- Firestore rules deploy before the build, and open tabs keep running the old build. Adding or removing a field takes two releases.
-- E2E tests click a radio's or checkbox's `label.choice`; React Aria hides the input itself.
+- Firebase deploys the `functions/` directory of an app on its own. It keeps its own `package.json` and lockfile and is not an npm workspace.
+  - It imports shared code by relative path, and esbuild bundles that code in.
+  - It does not bundle `@dice-jar/*` packages (`--packages=external`). Nothing that the Functions import from the app may import them. The Functions build fails if its output mentions one.
+  - See delta-green's `functions/package.json` and the Functions steps in its deploy workflow.
+- Saves are diffs against what the tab last read. Shared save code takes a document reference from the app and never builds a path. Never write a whole document. It overwrites changes from another device.
+- Firestore rules deploy before the build, and open tabs keep running the old build. For this reason a field change takes two releases (see "Branches and releases").
+- E2E tests click the `label.choice` of a radio or checkbox. React Aria hides the input itself.
 
-## Bringing an app in
+## New apps
 
-Copy the app to `apps/<app>/` as it is, without `.git`, `node_modules`, `dist` or `.env`. Then, in this order (rehearsed with delta-green: every check passed afterwards):
-
-1. Delete the app's own `eslint.config.js`, `knip.jsonc`, `AGENTS.md`, `CLAUDE.md`, `.github/` and `package-lock.json`. The root versions replace them. Its deploy workflow is moved into the root `.github/workflows/` by hand, not copied.
-2. Run `npx prettier --write apps/<app>` once. It goes in the same commit as the copy, because the hooks refuse unformatted files.
-3. Remove `@eslint/js`, `eslint-plugin-jsx-a11y`, `eslint-plugin-react-hooks`, `globals` and `typescript-eslint` from the app's `package.json`. They live in the root, and knip fails on them otherwise. Then `npm install` at the root.
-4. Add the app, and its `functions/` if it has one, to `knip.jsonc`. The `functions/` entry must include `src/**/*.test.ts`, or knip reports its tests and the exports they use as unused.
-5. Install the Functions dependencies: `npm ci --prefix apps/<app>/functions`.
-
-An app is ready when all of these are true:
-
-- Its `check`, `test:rules` and `test:e2e` pass.
-- It has a workspace entry in `knip.jsonc` (and one for its `functions/`, if it has one).
-- It has a coverage floor, at or above delta-green's.
-- Its Dependabot entries exist (its `functions/` directory, if it has one).
-- Its Firebase project has every step in [docs/firebase-project.md](docs/firebase-project.md) done, and its column in the table at the end of that file is filled in. The deploy can't do those steps itself, and a missing one fails the first deploy after the rules are already live.
-- Nothing in it imports from another app.
-- Its README follows the rules in "READMEs" above.
-- It has an `apps/<app>/LICENSE` or `NOTICE` stating the terms its game content is under, and its `package.json` `license` field matches (`SEE LICENSE IN LICENSE` if the terms are custom).
-- Every page's footer is `<DiceJarFooter>` from `@dice-jar/browser`: it shows "Another app pulled from the Dice Jar", then the app's own legal text as its children. `scripts/apps.test.js` fails without it; the dice-jar landing page is the exception.
-- Every page has a `lang` attribute, a unique `<title>` and a description. Pages of link-only games (`/g/...`) are `noindex`, since a game is unlisted, not secret.
-- Its e2e tests run the automated accessibility check (axe) on every page. The first app in adds `@axe-core/playwright` (ask the owner first) and the helper moves to `packages/` when a second app needs it.
-- Perform an audit using the MCP server dedicated to the game's ruleset to make sure the game's rules are properly implemented.
+The import steps and the list of readiness checks are in [docs/bringing-in-an-app.md](docs/bringing-in-an-app.md). A PR that brings in an app completes every item in it.
