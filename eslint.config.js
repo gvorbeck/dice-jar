@@ -37,7 +37,7 @@ export default defineConfig(
         {
           patterns: [
             {
-              regex: '/packages/[^/]+$',
+              regex: '/packages/[^/]+/?$',
               message:
                 "Import the package's file (packages/<name>/index): the e2e tests hand a folder to Node, which cannot import it as an ES module.",
             },
