@@ -13,7 +13,7 @@ CLIs:
 
 MCP servers:
 
-- Rules servers, one per game: `basic-fantasy-rules`, `delta-green-rules`, `knave-rules`, `stonetop-rules`, `mork-borg-rules`. Use the server of the app's own game for any rules question. Their content is also accessible through the private repos on my account.
+- Rules servers, one per game: `basic-fantasy-rules`, `delta-green-rules`, `knave-rules`, `stonetop-rules`, `mork-borg-rules`, `mothership-rules`. Use the server of the app's own game for any rules question. Their content is also accessible through the private repos on my account.
 - Firebase plugin: project, SDK config and security rules questions, and Firebase documentation search. It reads the live project, so use it for questions and use the `firebase` CLI for emulators.
 
 ## Rules
