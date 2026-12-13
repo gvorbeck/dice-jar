@@ -1,4 +1,4 @@
-import type { DocumentData } from 'firebase/firestore';
+import { collection, doc, type DocumentData } from 'firebase/firestore';
 import { useSub } from '@dice-jar/browser';
 import { gameStore } from '@dice-jar/firebase';
 import { db } from './firebase';
@@ -25,8 +25,18 @@ const toCard = (id: string, d: DocumentData): CharacterCard => ({
   woundsMax: d['woundsMax'] ?? 2,
 });
 
-const store = gameStore(db, toCard);
-export const { characterRef, charactersCol, createGame, deleteCharacter, logRoll } = store;
+// The app owns its Firestore paths (rules in firestore.rules): games/{id}, with characters and rolls beneath it.
+export const charactersCol = (g: string) => collection(db, `games/${g}/characters`);
+export const characterRef = (g: string, c: string) => doc(db, `games/${g}/characters/${c}`);
+
+const store = gameStore({
+  game: (g) => doc(db, `games/${g}`),
+  characters: charactersCol,
+  character: characterRef,
+  rolls: (g) => collection(db, `games/${g}/rolls`),
+  toCard,
+});
+export const { createGame, deleteCharacter, logRoll } = store;
 
 /** data: whether the game exists. */
 export const useGameExists = (g: string) => useSub(g, store.subGame);

@@ -40,8 +40,7 @@ vi.mock('firebase/firestore', () => ({
   setDoc: m.setDoc,
   updateDoc: m.updateDoc,
   getDoc: m.getDoc,
-  doc: (_parent: unknown, path?: string) => ({ id: 'new', path }),
-  collection: (_db: unknown, path: string) => ({ path }),
+  doc: () => ({ id: 'new' }),
   addDoc: m.addDoc,
   deleteDoc: m.deleteDoc,
   serverTimestamp: () => 'NOW',
@@ -425,37 +424,41 @@ describe('updatePairs', () => {
 });
 
 describe('gameStore', () => {
-  const games = gameStore({} as never, (id, d) => ({ id, name: d['name'] ?? '' }));
+  type Roll = { label: string; detail?: string; total: number };
+  const games = gameStore<{ id: string; name: string }, Roll>({
+    game: (g) => ({ path: `app/${g}` }) as never,
+    characters: (g) => ({ path: `app/${g}/people` }) as never,
+    character: (g, c) => ({ path: `app/${g}/people/${c}` }) as never,
+    rolls: (g) => ({ path: `app/${g}/log` }) as never,
+    toCard: (id, d) => ({ id, name: d['name'] ?? '' }),
+  });
   const listen = <T>(sub: (g: string, ok: (v: T) => void, bad: (e: Error) => void) => unknown) => {
     const ok = vi.fn();
     sub('g', ok, vi.fn());
     return { ok, next: m.onSnapshot.mock.lastCall!.at(-2) as (s: unknown) => void, target: m.onSnapshot.mock.lastCall![0] };
   };
 
-  it('keeps characters and rolls under their game', () => {
-    expect(games.characterRef('g', 'c')).toMatchObject({ path: 'games/g/characters/c' });
-    expect(games.charactersCol('g')).toEqual({ path: 'games/g/characters' });
-  });
-
-  it('creates a game once, with its schema version', async () => {
+  it('creates a game once, at the path the app gives, with its schema version', async () => {
     await games.createGame('g');
-    expect(m.txSet).toHaveBeenLastCalledWith(expect.objectContaining({ path: 'games/g' }), {
-      createdAt: expect.any(Number),
-      schemaVersion: 1,
-    });
+    expect(m.txSet).toHaveBeenLastCalledWith({ path: 'app/g' }, { createdAt: expect.any(Number), schemaVersion: 1 });
   });
 
   it('deletes one character document', async () => {
     await games.deleteCharacter('g', 'c');
-    expect(m.deleteDoc).toHaveBeenCalledWith(expect.objectContaining({ path: 'games/g/characters/c' }));
+    expect(m.deleteDoc).toHaveBeenCalledWith({ path: 'app/g/people/c' });
   });
 
-  it('logs a roll at server time, cut to the lengths the rules allow', async () => {
-    await games.logRoll('g', { characterId: 'c', characterName: 'Wren', label: 'x'.repeat(500), detail: 'y'.repeat(2000), total: 1 });
-    expect(m.addDoc).toHaveBeenCalledWith(
-      { path: 'games/g/rolls' },
-      { characterId: 'c', characterName: 'Wren', label: 'x'.repeat(120), detail: 'y'.repeat(1000), total: 1, createdAt: 'NOW' },
+  it('logs a roll at server time, cut to the lengths every app allows', async () => {
+    await games.logRoll('g', { label: 'x'.repeat(500), detail: 'y'.repeat(2000), total: 1 });
+    expect(m.addDoc).toHaveBeenLastCalledWith(
+      { path: 'app/g/log' },
+      { label: 'x'.repeat(120), detail: 'y'.repeat(1000), total: 1, createdAt: 'NOW' },
     );
+  });
+
+  it('adds no detail to a roll that has none', async () => {
+    await games.logRoll('g', { label: 'Luck', total: 3 });
+    expect(m.addDoc).toHaveBeenLastCalledWith({ path: 'app/g/log' }, { label: 'Luck', total: 3, createdAt: 'NOW' });
   });
 
   it('says whether the game exists', () => {
@@ -466,14 +469,22 @@ describe('gameStore', () => {
 
   it('lists the characters as cards, oldest first', () => {
     const { ok, next, target } = listen(games.subCharacters);
-    expect(target).toEqual({ path: 'games/g/characters' });
+    expect(target).toEqual({ path: 'app/g/people' });
     next({ docs: [{ id: 'c1', data: () => ({ name: 'Wren' }) }] });
     expect(ok).toHaveBeenCalledWith([{ id: 'c1', name: 'Wren' }]);
   });
 
-  it('lists the newest rolls with their time in milliseconds', () => {
+  it('lists the newest rolls with their time in milliseconds, older numeric times included', () => {
     const { ok, next } = listen(games.subRolls);
-    next({ docs: [{ id: 'r1', data: () => ({ label: 'Save', createdAt: { toMillis: () => 5 } }) }] });
-    expect(ok).toHaveBeenCalledWith([{ id: 'r1', label: 'Save', createdAt: 5 }]);
+    next({
+      docs: [
+        { id: 'r1', data: () => ({ label: 'Save', createdAt: { toMillis: () => 5 } }) },
+        { id: 'r0', data: () => ({ label: 'Old', createdAt: 4 }) },
+      ],
+    });
+    expect(ok).toHaveBeenCalledWith([
+      { id: 'r1', label: 'Save', createdAt: 5 },
+      { id: 'r0', label: 'Old', createdAt: 4 },
+    ]);
   });
 });
