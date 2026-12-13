@@ -236,3 +236,13 @@ test('a phone shows one section of the sheet at a time', async ({ page }) => {
   await command(page, 'panic');
   await expect(log(page)).toContainText(/PANIC CHECK \d+ VS STRESS 2\./);
 });
+
+test('the Loadout list always has five rows, the most a loadout holds, so a roll never moves the page', async ({ page }) => {
+  let rows: number[] = [];
+  await startCharacter(page, async (p) => {
+    if (await p.getByRole('button', { name: 'ROLL LOADOUT' }).isVisible()) rows = [await p.locator('.loadout li').count()];
+  });
+  await page.getByRole('button', { name: '< BACK', exact: true }).click();
+  rows.push(await page.locator('.loadout li').count());
+  expect(rows).toEqual([5, 5]);
+});

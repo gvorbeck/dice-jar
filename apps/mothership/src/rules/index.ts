@@ -87,6 +87,8 @@ export const togglePick = (c: Character, name: string) => {
 export const skillsOfRank = (r: Rank) => SKILLS.filter((s) => s.rank === r);
 
 /** p. 7: the loadout rolled for the class, armor first. */
+/** Rows the Loadout list always shows: the longest loadout, so a roll never changes its height. */
+export const LOADOUT_ROWS = Math.max(...Object.values(LOADOUTS).flatMap((rows) => rows.map((r) => r.length)));
 export const loadoutItems = (c: Character): readonly string[] => (c.className && c.loadout >= 0 ? LOADOUTS[c.className][c.loadout]! : []);
 /** p. 29: a row of the Wound table, its severity, and the Minimum Stress an awesome scar adds. */
 export const injuryAt = (type: InjuryType, row: number) => ({

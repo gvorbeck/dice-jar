@@ -7,6 +7,7 @@ import {
   classSkills,
   isOpen,
   leftToPick,
+  LOADOUT_ROWS,
   loadoutItems,
   maxWounds,
   pickClass,
@@ -296,13 +297,17 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                   <span className="dim">D10 {c.loadout >= 0 ? c.loadout : ''}</span>
                   <span>ARMOR POINTS {items.length ? <Glow>{armorPoints(items)}</Glow> : '--'}</span>
                 </p>
-                {items.length > 0 && (
-                  <ul className="loadout">
-                    {items.map((it, i) => (
-                      <li key={i}>{it}</li>
-                    ))}
-                  </ul>
-                )}
+                <ul className="loadout">
+                  {Array.from({ length: LOADOUT_ROWS }, (_, i) =>
+                    i < items.length ? (
+                      <li key={i}>{items[i]}</li>
+                    ) : (
+                      <li key={i} className="loadout__empty" aria-hidden="true">
+                        {'\u00a0'}
+                      </li>
+                    ),
+                  )}
+                </ul>
                 <RollButton disabled={!k} onPress={rollLoadout}>
                   {!k ? 'SELECT A CLASS FIRST' : c.loadout >= 0 ? 'ROLL AGAIN' : 'ROLL LOADOUT'}
                 </RollButton>

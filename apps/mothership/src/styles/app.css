@@ -698,6 +698,9 @@ select {
 .loadout li + li {
   border-top: 2px dotted var(--rule);
 }
+.loadout__empty {
+  list-style: none;
+}
 .tables {
   display: flex;
   flex-direction: column;
