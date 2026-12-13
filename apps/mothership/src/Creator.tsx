@@ -297,7 +297,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                   <span className="dim">D10 {c.loadout >= 0 ? c.loadout : ''}</span>
                   <span>ARMOR POINTS {items.length ? <Glow>{armorPoints(items)}</Glow> : '--'}</span>
                 </p>
-                <ul className="loadout">
+                <ul className="loadout" aria-hidden={items.length === 0 || undefined}>
                   {Array.from({ length: LOADOUT_ROWS }, (_, i) =>
                     i < items.length ? (
                       <li key={i}>{items[i]}</li>
