@@ -303,6 +303,7 @@ interface GameStore<Card> {
 
 /**
  * A roll-log document as the app reads it, with its time in milliseconds.
+ * Firestore sorts every number before every Timestamp, so a log that mixes them still reads oldest first.
  * shortcut: delta-green's older rolls hold a number, newer ones a Timestamp; drop the number branch once no game holds one.
  */
 export const toRoll = <R>(id: string, d: DocumentData) =>
@@ -312,7 +313,13 @@ export const toRoll = <R>(id: string, d: DocumentData) =>
   };
 
 /** A game, its characters and its roll log, at the paths the app gives. */
-export function gameStore<Card, R extends DocumentData = Roll>({ game, characters, character, rolls, toCard }: GameStore<Card>) {
+export function gameStore<Card, R extends DocumentData & { label: string } = Roll>({
+  game,
+  characters,
+  character,
+  rolls,
+  toCard,
+}: GameStore<Card>) {
   const subGame = (g: string, ok: (v: boolean) => void, bad: (e: Error) => void) => watchDoc(game(g), (s) => ok(s.exists()), bad);
   const subCharacters = (g: string, ok: (v: Card[]) => void, bad: (e: Error) => void) =>
     onSnapshot(query(characters(g), orderBy('createdAt')), (s) => ok(s.docs.map((d) => toCard(d.id, d.data()))), bad);
@@ -327,7 +334,7 @@ export function gameStore<Card, R extends DocumentData = Roll>({ game, character
     logRoll: (g: string, r: R) =>
       addDoc(rolls(g), {
         ...r,
-        label: String(r['label']).slice(0, 120),
+        label: r.label.slice(0, 120),
         ...(typeof r['detail'] === 'string' && { detail: r['detail'].slice(0, 1000) }),
         createdAt: serverTimestamp(),
       }),
