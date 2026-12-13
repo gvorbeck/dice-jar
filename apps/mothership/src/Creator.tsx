@@ -175,6 +175,15 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
 
           {step === 1 && (
             <>
+              <Panel title="HEALTH AND STRESS" code="PSG PP. 4-5">
+                <p className="big-number" role="status">
+                  {c.healthMax ? <Glow>{`${c.healthMax} HEALTH`}</Glow> : 'NOT ROLLED'}
+                </p>
+                <RollButton onPress={() => up((d) => void (d.healthMax = d.health = rollHealth()))}>
+                  {c.healthMax ? 'ROLL AGAIN' : 'ROLL HEALTH'}
+                </RollButton>
+                <p className="dim">Health is 1d10+10. Max Wounds: {maxWounds(c)}. Stress and Minimum Stress start at 2.</p>
+              </Panel>
               <Panel title="2. CLASS" code="PSG P. 4" titleId="step">
                 <div className="choices">
                   {CLASSES.map((x) => (
@@ -208,15 +217,6 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                     </div>
                   </div>
                 )}
-              </Panel>
-              <Panel title="HEALTH AND STRESS" code="PSG PP. 4-5">
-                <p className="big-number" role="status">
-                  {c.healthMax ? <Glow>{`${c.healthMax} HEALTH`}</Glow> : 'NOT ROLLED'}
-                </p>
-                <RollButton onPress={() => up((d) => void (d.healthMax = d.health = rollHealth()))}>
-                  {c.healthMax ? 'ROLL AGAIN' : 'ROLL HEALTH'}
-                </RollButton>
-                <p className="dim">Health is 1d10+10. Max Wounds: {maxWounds(c)}. Stress and Minimum Stress start at 2.</p>
               </Panel>
             </>
           )}

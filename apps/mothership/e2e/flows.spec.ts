@@ -251,3 +251,13 @@ test('the Loadout list always has five rows, the most a loadout holds, so a roll
   rows.push(await page.locator('.loadout li').count());
   expect(rows).toEqual([5, 5]);
 });
+
+test('Health and Stress sit above the Class box, so picking a class does not move them', async ({ page }) => {
+  let order: string[] = [];
+  await startCharacter(page, async (p) => {
+    if (!(await p.getByRole('button', { name: 'ROLL HEALTH' }).isVisible())) return;
+    const top = async (text: string) => (await p.getByText(text, { exact: true }).boundingBox())!.y;
+    order = (await top('HEALTH AND STRESS')) < (await top('2. CLASS')) ? ['health', 'class'] : ['class', 'health'];
+  });
+  expect(order).toEqual(['health', 'class']);
+});
