@@ -22,7 +22,7 @@ CLIs:
 
 Commands:
 
-- `npm run dj`, `dg`, `st`, `bf`, `kn` and `mb` start the dev server of one app. Add `:local` (not for `dj`) to start it with the Firebase emulator.
+- `npm run dj`, `dg`, `st`, `bf`, `kn`, `mb` and `ms` start the dev server of one app. Add `:local` (not for `dj`) to start it with the Firebase emulator.
 - `npm run test -w apps/<app> -- <file>` runs the unit tests of one app, or one test file.
 - `CHANGED_SINCE=origin/dev npm run check` runs the checks for the changed workspaces only. The `pre-push` hook does the same.
 
