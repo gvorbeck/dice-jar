@@ -105,7 +105,7 @@ Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? no
 
 | Step                      | delta-green | stonetop   | bfrpg      | knave      | mork-borg | mothership |
 | ------------------------- | ----------- | ---------- | ---------- | ---------- | --------- | ---------- |
-| 2 Secrets                 | ✓           | ✓          | ✓          | ✓          | ✓         | ✗          |
+| 2 Secrets                 | ✓           | ✓          | ✓          | ✓          | ✓         | ✓          |
 | 3 Deploy account roles    | ✓           | ✓          | ✓          | ✓          | ✓         | ✗          |
 | 4 Functions grants, topic | ✓           | ✓          | ✓          | ✓          | ✓         | ✗          |
 | 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          | ✓         | ✗          |
