@@ -108,6 +108,6 @@ Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? no
 | 2 Secrets                 | ✓           | ✓          | ✓          | ✓          | ✓         | ✓          |
 | 3 Deploy account roles    | ✓           | ✓          | ✓          | ✓          | ✓         | ✓          |
 | 4 Functions grants, topic | ✓           | ✓          | ✓          | ✓          | ✓         | ✗          |
-| 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          | ✓         | ✗          |
+| 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          | ✓         | ✓          |
 | 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓          | ✓         | ✗          |
 | 6 App Check               | enforced    | monitoring | monitoring | monitoring | ✗         | ✗          |
