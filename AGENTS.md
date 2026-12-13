@@ -9,6 +9,7 @@ CLIs:
 - `gh`: GitHub issues, PRs and checks. Cloud sessions allow REST only (`gh api`), not GraphQL.
 - `npm` and `node`: every script is in the root `package.json`. `npm run check` is the main gate.
 - `firebase` (the `firebase-tools` package, from `node_modules`): emulators and deploys. The app scripts `dev:local`, `test:rules` and `test:e2e` call it. Never deploy by hand. The deploy workflows do it.
+- `gcloud` (the Google Cloud CLI): one-time Firebase project setup ([docs/firebase-project.md](docs/firebase-project.md)): service accounts, roles, keys and APIs. Cloud sessions have it but are not signed in to the owner's account, so the owner runs these steps.
 
 MCP servers:
 
