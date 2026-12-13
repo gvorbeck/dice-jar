@@ -180,7 +180,7 @@ const REQUIRED_STAT_KEYS: (keyof StatsState)[] = [
 
 interface StatsProps {
   data?: CharacterData | undefined;
-  onSave?: (data: Partial<CharacterData>) => Promise<void>;
+  onSave?: (data: Partial<CharacterData>, onlyMissing?: boolean) => Promise<void>;
   hpMax?: number;
   damage?: string;
   scoreInstruction?: string | undefined;
@@ -213,7 +213,7 @@ export const Stats = ({ data, onSave, hpMax, damage = 'd6', scoreInstruction = D
       // successful write — a failed init must be retried, or statHp/statXp
       // defaults silently never persist (masked by the display fallback).
       hasAutoInitialized.current = true;
-      Promise.resolve(onSaveRef.current?.(patch)).catch(() => {
+      Promise.resolve(onSaveRef.current?.(patch, true)).catch(() => {
         hasAutoInitialized.current = false;
       });
     }

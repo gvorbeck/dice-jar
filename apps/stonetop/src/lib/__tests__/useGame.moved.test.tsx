@@ -106,6 +106,15 @@ describe('saves', () => {
     expect(stored(`${V2}/characters`).map((c) => c.id)).toEqual(['a', 'c']);
   });
 
+  it('fills a default only where the server has none, so a value another device saved is never reset', async () => {
+    const { moved } = await renderBoth();
+    await save(moved, (api) => api.updateCharacterData('a', { statXp: '3' }));
+    // What the sheet writes when it opens from a copy that predates that save.
+    await save(moved, (api) => api.updateCharacterData('a', { statXp: '0', statHp: '5' }, true));
+    const data = (movedAsOneDocument()['characters'] as { data: Record<string, string> }[])[0]!.data;
+    expect(data).toMatchObject({ statXp: '3', statHp: '5' });
+  });
+
   it('merges a data patch: nested maps, arcana by id, and a deleted feature key', async () => {
     const { moved } = await renderBoth();
     await save(moved, (api) =>
