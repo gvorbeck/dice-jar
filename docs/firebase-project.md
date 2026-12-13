@@ -2,7 +2,7 @@
 
 Every app has its own Firebase project. These steps are done once per project, by the owner, in the Google Cloud and Firebase consoles. The deploy workflow can't do them: its service account is deliberately not allowed to change IAM, billing or APIs. Skip one and the first deploy fails partway, after the Firestore rules are already live.
 
-Do them in order before the app's first release. In every URL below, `PROJECT` is the project ID (e.g. `glyph-quest`) and `NUMBER` is the project number (shown in the Firebase console under ⚙ Project settings, and in the `NUMBER-compute@developer.gserviceaccount.com` account on the IAM page). `APP` is the secret prefix the app's deploy workflow uses (e.g. `KNAVE`).
+Do them in order before the app's first release. Most steps have a command-line form too. It needs the Google Cloud CLI (`gcloud`, installed with `brew install --cask gcloud-cli` on a Mac, or already in Google Cloud Shell), signed in with `gcloud auth login`, `gh` signed in with `gh auth login`, and `jq`. Cloud sessions are not signed in to the owner's accounts, so the owner runs these commands. In every URL below, `PROJECT` is the project ID (e.g. `glyph-quest`) and `NUMBER` is the project number (shown in the Firebase console under ⚙ Project settings, and in the `NUMBER-compute@developer.gserviceaccount.com` account on the IAM page). `APP` is the secret prefix the app's deploy workflow uses (e.g. `KNAVE`).
 
 ## 1. Plan and billing
 
@@ -13,8 +13,17 @@ The app's Firebase project is on the Blaze plan, linked to the **Firebase Paymen
 At https://github.com/gvorbeck/dice-jar/settings/secrets/actions, one per value the workflow reads (`grep -o 'secrets\.[A-Z_]*' .github/workflows/deploy-<app>.yml`):
 
 - `APP_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_STORAGE_BUCKET`, `_MESSAGING_SENDER_ID`, `_APP_ID`: the web app's config, from Firebase console → ⚙ Project settings → Your apps. An app moved in from an old repo has them in that repo's local `.env*` file; GitHub never shows a secret's value, so they can't be copied repo to repo. Set each without printing it: `grep '^NAME=' file | cut -d= -f2- | tr -d '"\n' | gh secret set APP_FIREBASE_X -R gvorbeck/dice-jar`.
-- `FIREBASE_SERVICE_ACCOUNT_<PROJECT>`: a JSON key for the deploy account (step 3). `gh secret set FIREBASE_SERVICE_ACCOUNT_<PROJECT> -R gvorbeck/dice-jar < ~/Downloads/key.json`, then delete the file.
+- `FIREBASE_SERVICE_ACCOUNT_<PROJECT>`: a JSON key for the deploy account (step 3). `<PROJECT>` is the project ID in capitals with `_` for `-` (`FLATLINE_CAC94`). Type it out in commands, because a shell reads `<` as a file to read from. `gh secret set FIREBASE_SERVICE_ACCOUNT_<PROJECT> -R gvorbeck/dice-jar < ~/Downloads/key.json`, then delete the file.
 - `APP_APPCHECK_SITE_KEY`: step 6. Optional for the first deploy: without it App Check is off.
+
+The six config values from the command line, for a project with one web app:
+
+```bash
+cfg=$(npx firebase-tools@15.34.1 apps:sdkconfig WEB --project PROJECT --json | jq '.result.sdkConfig')
+for pair in apiKey:API_KEY authDomain:AUTH_DOMAIN projectId:PROJECT_ID storageBucket:STORAGE_BUCKET messagingSenderId:MESSAGING_SENDER_ID appId:APP_ID; do
+  gh secret set "APP_FIREBASE_${pair#*:}" -R gvorbeck/dice-jar --body "$(jq -r ".${pair%%:*}" <<<"$cfg")"
+done
+```
 
 ## 3. The deploy service account
 
@@ -31,6 +40,18 @@ Use the `github-action-…@PROJECT.iam.gserviceaccount.com` account Firebase mad
 
 Then Service accounts → that account → Keys → Add key → JSON, and step 2.
 
+The same from the command line, with a new account named `github-deploy`. The last two roles are the viewers Hosting needs:
+
+```bash
+gcloud iam service-accounts create github-deploy --project PROJECT --display-name "GitHub deploy"
+for r in firebasehosting.admin firebaserules.admin cloudfunctions.admin iam.serviceAccountUser serviceusage.serviceUsageConsumer pubsub.editor serviceusage.apiKeysViewer run.viewer; do
+  gcloud projects add-iam-policy-binding PROJECT --member "serviceAccount:github-deploy@PROJECT.iam.gserviceaccount.com" --role "roles/$r" --condition=None
+done
+gcloud iam service-accounts keys create key.json --iam-account github-deploy@PROJECT.iam.gserviceaccount.com
+gh secret set FIREBASE_SERVICE_ACCOUNT_<PROJECT> -R gvorbeck/dice-jar < key.json
+rm key.json
+```
+
 ## 4. Functions: one-time grants and APIs (apps with `functions/`)
 
 A Pub/Sub-triggered Function (the budget kill switch) needs these the first time. Only an owner can grant them.
@@ -44,6 +65,17 @@ A Pub/Sub-triggered Function (the budget kill switch) needs these the first time
    npx firebase-tools@15.34.1 functions:artifacts:setpolicy --project PROJECT --location us-east1 --days 1 --force
    ```
    If it says there is no repository yet, run the deploy once (it builds the image, then stops on this) and run it again.
+
+Steps 1 and 2 from the command line:
+
+```bash
+gcloud services enable cloudfunctions.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com run.googleapis.com eventarc.googleapis.com pubsub.googleapis.com cloudbilling.googleapis.com --project PROJECT
+NUMBER=$(gcloud projects describe PROJECT --format='value(projectNumber)')
+gcloud projects add-iam-policy-binding PROJECT --member "serviceAccount:service-$NUMBER@gcp-sa-pubsub.iam.gserviceaccount.com" --role roles/iam.serviceAccountTokenCreator --condition=None
+for r in run.invoker eventarc.eventReceiver billing.projectManager; do
+  gcloud projects add-iam-policy-binding PROJECT --member "serviceAccount:$NUMBER-compute@developer.gserviceaccount.com" --role "roles/$r" --condition=None
+done
+```
 
 ## 5. Budget and kill switch
 
