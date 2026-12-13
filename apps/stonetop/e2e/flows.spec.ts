@@ -83,28 +83,20 @@ test("a player can carry two of a small item and track a whisky skin's uses, and
   await page.getByRole('group', { name: 'Whisky', exact: true }).getByRole('button', { name: 'Use 1' }).click();
 
   const other = await freshPage(browser);
-  await expect(async () => {
-    await other.goto(`/game/${id}/blessed`);
-    await other.getByRole('tab', { name: 'Inventory' }).click();
-    await expect(other.getByText('×2 Waterskin', { exact: true })).toBeVisible({ timeout: 1000 });
-    await expect(other.getByRole('group', { name: 'Whisky', exact: true }).getByRole('button', { name: 'Use 1' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-      {
-        timeout: 1000,
-      },
-    );
-  }).toPass();
+  await other.goto(`/game/${id}/blessed`);
+  await other.getByRole('tab', { name: 'Inventory' }).click();
+  await expect(other.getByText('×2 Waterskin', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(other.getByRole('group', { name: 'Whisky', exact: true }).getByRole('button', { name: 'Use 1' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+    { timeout: 15_000 },
+  );
 
   // a dropped item starts again at one when it is marked again
   await page.locator('label.checkbox-label', { hasText: 'Waterskin' }).click();
   await page.locator('label.checkbox-label', { hasText: 'Waterskin' }).click();
   await expect(page.getByText('×1 Waterskin', { exact: true })).toBeVisible();
-  await expect(async () => {
-    await other.reload();
-    await other.getByRole('tab', { name: 'Inventory' }).click();
-    await expect(other.getByText('×1 Waterskin', { exact: true })).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  await expect(other.getByText('×1 Waterskin', { exact: true })).toBeVisible({ timeout: 15_000 });
   await other.context().close();
 });
 
@@ -127,11 +119,7 @@ test('a removed sheet row can be brought back with Undo, and the server follows 
 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('textbox', { name: 'Small item 1', exact: true })).toHaveValue('Lucky coin');
-  await expect(async () => {
-    await other.goto(`/game/${id}/blessed`);
-    await other.getByRole('tab', { name: 'Inventory' }).click();
-    await expect(other.getByRole('textbox', { name: 'Small item 1', exact: true })).toHaveValue('Lucky coin', { timeout: 1000 });
-  }).toPass();
+  await expect(other.getByRole('textbox', { name: 'Small item 1', exact: true })).toHaveValue('Lucky coin', { timeout: 15_000 });
   await other.context().close();
 });
 
@@ -150,11 +138,9 @@ test('a removed NPC can be brought back with Undo, and another device sees it', 
   await expect(page.getByRole('button', { name: 'Remove Mara' })).toBeVisible();
 
   const other = await freshPage(browser); // its own cache: only what the server has
-  await expect(async () => {
-    await other.goto(`/game/${id}/steading`);
-    await other.getByRole('tab', { name: 'NPCs' }).click();
-    await expect(other.getByRole('button', { name: 'Remove Mara' })).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  await other.goto(`/game/${id}/steading`);
+  await other.getByRole('tab', { name: 'NPCs' }).click();
+  await expect(other.getByRole('button', { name: 'Remove Mara' })).toBeVisible({ timeout: 15_000 });
   await other.context().close();
 });
 
@@ -167,17 +153,12 @@ test('a removed starting fortification can be brought back with Undo, and anothe
   await page.getByRole('button', { name: 'Remove Village militia' }).click();
   await expect(militia(page)).toBeHidden();
   const other = await freshPage(browser); // its own cache: only what the server has
-  await expect(async () => {
-    await other.goto(`/game/${id}/steading`);
-    await expect(militia(other)).toBeHidden({ timeout: 1000 });
-  }).toPass();
+  await other.goto(`/game/${id}/steading`);
+  await expect(militia(other)).toBeHidden({ timeout: 15_000 });
 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(militia(page)).toBeVisible();
-  await expect(async () => {
-    await other.goto(`/game/${id}/steading`);
-    await expect(militia(other)).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  await expect(militia(other)).toBeVisible({ timeout: 15_000 });
   await other.context().close();
 });
 
@@ -227,11 +208,9 @@ test('Seasons Change notes are saved per season, and another device sees them', 
   await page.getByRole('textbox', { name: 'Spring notes' }).click(); // blur winter, so it saves now
 
   const other = await freshPage(browser); // its own cache: only what the server has
-  await expect(async () => {
-    await other.goto(`/game/${id}/steading`);
-    await expect(other.getByRole('textbox', { name: 'Spring notes' })).toHaveValue('Mill: 1 Surplus on a 7+', { timeout: 1000 });
-    await expect(other.getByRole('textbox', { name: 'Winter notes' })).toHaveValue('Smokehouse: consume 1 less', { timeout: 1000 });
-  }).toPass();
+  await other.goto(`/game/${id}/steading`);
+  await expect(other.getByRole('textbox', { name: 'Spring notes' })).toHaveValue('Mill: 1 Surplus on a 7+', { timeout: 15_000 });
+  await expect(other.getByRole('textbox', { name: 'Winter notes' })).toHaveValue('Smokehouse: consume 1 less', { timeout: 15_000 });
 
   // The other device writes a different season; neither device loses a season to the other's save.
   await other.getByRole('textbox', { name: 'Summer notes' }).fill('Orchard: pick 1 more gain');
