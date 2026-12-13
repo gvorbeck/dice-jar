@@ -25,7 +25,7 @@ import {
 } from './dg.js';
 import { bold, formatEntry, formatRoll, plain, type Roll } from './discord.js';
 import { ALIASES } from './commands.js';
-// The file, not the folder: the e2e tests load this source in Node, which does not import a folder as an ES module.
+// The file, not the folder: the e2e tests hand a folder with a package.json to Node, which cannot import it as an ES module.
 import { isGameId } from '../../../../packages/game-id/index';
 import { agentPath, agentsPath, gamePath, pendingSanPath, rollsPath, secretPath } from '../../src/lib/paths';
 

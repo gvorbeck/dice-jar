@@ -1,7 +1,7 @@
 import { logger } from 'firebase-functions';
 import { projectID } from 'firebase-functions/params';
 import { onMessagePublished } from 'firebase-functions/v2/pubsub';
-import { overBudget, type BudgetAlert } from '../../../../packages/budget';
+import { overBudget, type BudgetAlert } from '../../../../packages/budget/index';
 
 // Same handler as knave's and delta-green's: Functions can't bundle shared packages, so only the pure check (`overBudget`) is shared, and the SDK calls stay per app.
 /**
