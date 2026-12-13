@@ -7,9 +7,8 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
-import { overBudget, type BudgetAlert } from '../../../../packages/budget';
+import { overBudget, type BudgetAlert } from '../../../../packages/budget/index';
 import { handle, privately, type Interaction } from './bot.js';
-// The file, not the folder: the e2e tests load this source in Node, which does not import a folder as an ES module.
 import { isGameId } from '../../../../packages/game-id/index';
 import { gamePath, secretPath } from '../../src/lib/paths';
 import { formatEntry, isWebhookUrl, postWebhook, verifyDiscord, webhookName, type Roll } from './discord.js';
