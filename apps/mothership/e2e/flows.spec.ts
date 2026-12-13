@@ -28,11 +28,16 @@ test('a character goes from creation to the crew roll log', async ({ page }) => 
   await expect(page.getByText('UNKNOWN COMMAND')).toBeHidden(); // an error stays on the sheet that typed it
 });
 
-test('a crew card names its character inside the monitor, and a click anywhere on it opens the sheet', async ({ page }) => {
+test('a crew card keeps all its text inside the monitor, and a click anywhere on it opens the sheet', async ({ page }) => {
   const { gameUrl } = await createCharacter(page);
   await page.getByRole('link', { name: '< BACK TO CREW' }).click();
   const box = page.locator('.crew-card .monitor');
   await expect(box.getByRole('link', { name: 'Okafor' })).toBeVisible();
+  await expect(box.getByText('MARINE', { exact: true })).toBeVisible();
+  await expect(box.getByText(/^HEALTH \d+ · STRESS \d+$/)).toBeVisible();
+  await box.getByRole('button', { name: 'Delete Okafor' }).click(); // Delete sits above the link that covers the box
+  await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
   await box.click({ position: { x: 20, y: 70 } }); // on the trace, away from the name
   await expect(page).toHaveURL(new RegExp(`${gameUrl}/c/[^/]+$`));
 });

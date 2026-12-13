@@ -474,9 +474,17 @@ select {
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
-.crew-card__class {
-  align-self: flex-end;
+.crew-card .monitor__mid {
+  font-size: inherit;
   color: var(--ink-muted);
+}
+/* Above the link that covers the box, but only Delete takes clicks; the rest of the line still opens the sheet. */
+.crew-card__foot {
+  position: relative;
+  pointer-events: none;
+}
+.crew-card__foot .btn {
+  pointer-events: auto;
 }
 .crew-card__line[data-alert] {
   color: var(--alert);

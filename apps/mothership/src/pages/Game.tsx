@@ -116,7 +116,6 @@ export default function Game() {
                 const dying = c.healthMax > 0 && c.wounds >= c.woundsMax;
                 return (
                   <li key={c.id} className="crew-card">
-                    <span className="crew-card__class">{classById(c.className)?.name.toUpperCase() ?? 'NO CLASS'}</span>
                     <Monitor
                       stress={c.stress}
                       flat={dying}
@@ -126,26 +125,28 @@ export default function Game() {
                           {c.name.trim() || 'UNNAMED'}
                         </Link>
                       }
+                      mid={classById(c.className)?.name.toUpperCase() ?? 'NO CLASS'}
                       size="card"
-                    />
-                    <div className="crew-card__foot">
-                      <span className="crew-card__line" data-alert={dying || undefined}>
-                        {!c.healthMax ? 'NOT FINISHED' : dying ? 'DEATH SAVE' : `HEALTH ${c.health} · STRESS ${c.stress}`}
-                      </span>
-                      <Button
-                        variant="link"
-                        onPress={() =>
-                          run(async () => {
-                            await import('@/ui');
-                            setDoomed(c);
-                          })
-                        }
-                        disabled={busy}
-                        aria-label={`Delete ${c.name.trim() || 'unnamed character'}`}
-                      >
-                        DELETE
-                      </Button>
-                    </div>
+                    >
+                      <div className="crew-card__foot">
+                        <span className="crew-card__line" data-alert={dying || undefined}>
+                          {!c.healthMax ? 'NOT FINISHED' : dying ? 'DEATH SAVE' : `HEALTH ${c.health} · STRESS ${c.stress}`}
+                        </span>
+                        <Button
+                          variant="link"
+                          onPress={() =>
+                            run(async () => {
+                              await import('@/ui');
+                              setDoomed(c);
+                            })
+                          }
+                          disabled={busy}
+                          aria-label={`Delete ${c.name.trim() || 'unnamed character'}`}
+                        >
+                          DELETE
+                        </Button>
+                      </div>
+                    </Monitor>
                   </li>
                 );
               })}
