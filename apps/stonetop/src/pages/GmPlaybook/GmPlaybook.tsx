@@ -136,15 +136,15 @@ const GmPlaybookContent = ({ g, id, updateContent, updateField, logRoll, notesAc
                 <PlaybookSection title="Flow of Play" collapsible>
                   <FlowOfPlay />
                 </PlaybookSection>
-                <PlaybookSection title="Content" collapsible>
-                  <ContentSection content={g.content} onSave={updateContent} />
-                </PlaybookSection>
               </>
             }
             right={
               <>
                 <PlaybookSection title="I Wonder…" collapsible>
                   <IWonder value={g.iWonder ?? ''} onSave={saveIWonder} />
+                </PlaybookSection>
+                <PlaybookSection title="Content" collapsible>
+                  <ContentSection content={g.content} onSave={updateContent} />
                 </PlaybookSection>
               </>
             }

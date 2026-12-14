@@ -71,3 +71,12 @@ describe('GmPlaybook threats', () => {
       expect(screen.getByRole('heading', { name: type })).toBeInTheDocument();
   });
 });
+
+describe('GmPlaybook session tab', () => {
+  it('puts Content in the right column, under I Wonder…', () => {
+    renderPage('#session');
+    const column = (title: string) => screen.getByText(title).closest('.playbook-columns__col');
+    expect(column('Content')).toBe(column('I Wonder…'));
+    expect(column('Content')).not.toBe(column('Flow of Play'));
+  });
+});
