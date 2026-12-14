@@ -1,0 +1,4 @@
+/* Layout tokens every app inherits. :where() keeps the specificity at zero, so an app overrides a token with a plain :root rule in any import order. */
+:where(:root) {
+  --page-w: 1280px; /* the content column of every page, the home page included. px, not rem: Delta Green sets html to 14px, so rem would differ per app */
+}

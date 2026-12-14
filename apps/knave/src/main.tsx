@@ -5,6 +5,7 @@ import '@fontsource/unifrakturcook/latin-700.css';
 import '@fontsource/crimson-text/latin-400.css';
 import '@fontsource/crimson-text/latin-700.css';
 import '@fontsource/alegreya-sc/latin-700.css';
+import '@dice-jar/browser/layout.css';
 import './styles/tokens.css';
 import './styles/app.css';
 import './styles/ornament.css';

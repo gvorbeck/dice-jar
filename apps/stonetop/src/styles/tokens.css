@@ -161,7 +161,7 @@
   --bp-lg: 1024px; /* tablet landscape / small desktop */
   --bp-xl: 1280px; /* desktop */
 
-  --content-width: 1600px; /* max width for page content and header alignment */
+  --page-w: 1600px; /* wider than the shared 1280px on purpose: players asked for more room (issue #36) */
 
   /* Hero display size — for the Home wordmark only; outside the Major Third scale */
   --text-hero: clamp(3rem, 8vw, 5rem);

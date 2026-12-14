@@ -12,7 +12,7 @@
   overflow-x: clip; /* slabs and tilted titles bleed past the edge on purpose */
 }
 #root > :is(main, footer, .masthead) {
-  width: min(100% - 2 * var(--space-5), 72rem);
+  width: min(100% - 2 * var(--space-5), var(--page-w));
   margin-inline: auto;
 }
 main {
@@ -609,7 +609,7 @@ ul.roster {
 
 /* While a page's code loads: placed where the page's content will be, not in the corner */
 .boot {
-  width: min(100% - 2 * var(--space-5), 72rem);
+  width: min(100% - 2 * var(--space-5), var(--page-w));
   margin: var(--space-7) auto;
 }
 

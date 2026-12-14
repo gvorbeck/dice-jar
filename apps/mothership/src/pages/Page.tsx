@@ -7,22 +7,12 @@ import { Backdrop } from '@/ui/Backdrop';
 import { Icon } from '@/ui/Icon';
 
 /** Skip link, header bar, <main> and footer shared by every page. `status` is the dim text on the right of the header bar. */
-export const Page = ({
-  title,
-  status,
-  narrow,
-  children,
-}: {
-  title?: string | undefined;
-  status?: ReactNode;
-  narrow?: boolean;
-  children: ReactNode;
-}) => {
+export const Page = ({ title, status, children }: { title?: string | undefined; status?: ReactNode; children: ReactNode }) => {
   useSiteTitle(title);
   useFocusMain();
   const [paused, togglePaused] = usePaused();
   return (
-    <div className="page" data-narrow={narrow || undefined}>
+    <div className="page">
       <Backdrop kind="space" paused={paused} />
       <SkipLink className="skip" />
       <header className="topbar">

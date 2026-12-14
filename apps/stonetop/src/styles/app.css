@@ -2193,16 +2193,16 @@ a.page-nav-pill:hover {
 /*
  * .body — wrapper around the page identity section (breadcrumbs, title,
  * game ID, rule divider). Uses the same padding formula as .topBar so
- * the content aligns with the var(--content-width) page content column.
+ * the content aligns with the var(--page-w) page content column.
  */
 .page-header__body {
-  padding: 0 max(var(--spacing-6), calc((100% - var(--content-width)) / 2 + var(--spacing-6)));
+  padding: 0 max(var(--spacing-6), calc((100% - var(--page-w)) / 2 + var(--spacing-6)));
 }
 
 /*
  * .topBar — the thin site-wide nav strip at the very top.
  * Spans the full viewport width; its inner content is constrained
- * to var(--content-width) via the padding approach so it aligns with page content.
+ * to var(--page-w) via the padding approach so it aligns with page content.
  */
 .page-header__top-bar {
   display: flex;
@@ -2210,7 +2210,7 @@ a.page-nav-pill:hover {
   justify-content: space-between;
   border-bottom: 1px solid var(--border-subtle);
   margin-bottom: var(--spacing-6);
-  padding: var(--spacing-3) max(var(--spacing-6), calc((100% - var(--content-width)) / 2 + var(--spacing-6)));
+  padding: var(--spacing-3) max(var(--spacing-6), calc((100% - var(--page-w)) / 2 + var(--spacing-6)));
 }
 
 /*
@@ -2575,7 +2575,7 @@ a.page-nav-pill:hover {
   display: flex;
   flex-direction: column;
   padding: var(--spacing-8) var(--spacing-6);
-  max-width: var(--content-width);
+  max-width: var(--page-w);
   margin: 0 auto;
   width: 100%;
 }
