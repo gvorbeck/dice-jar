@@ -1,5 +1,5 @@
 import { netMode, roll, rollNotation, type RollMode } from '@dice-jar/dice';
-import { MAX_GEAR, MAX_INJURIES, MAX_PROSE, MAX_TOTAL, type Character } from '@/model/character';
+import { MAX_GEAR, MAX_INJURIES, MAX_LINE, MAX_PROSE, MAX_TOTAL, type Character } from '@/model/character';
 import {
   check as checkResult,
   clampStress,
@@ -281,6 +281,7 @@ export const addItem = (c: Character, what: string): Outcome => {
     return { line: `STIMPAKS ${stimpaks}.`, label: 'KIT', total: stimpaks, set: { stimpaks }, quiet: true };
   }
   if (c.gear.length >= MAX_GEAR) return { line: 'KIT FULL. DROP SOMETHING FIRST.', label: 'KIT', total: c.gear.length };
+  if (what.length > MAX_LINE) return { line: 'ITEM TOO LONG.', label: 'KIT', total: c.gear.length };
   const gear = [...c.gear, what];
   return { line: `ADDED ${what.toUpperCase()}.`, label: 'KIT', total: gear.length, set: { gear }, quiet: true };
 };

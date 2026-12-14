@@ -423,6 +423,12 @@ describe('adding and losing equipment', () => {
     const full = { ...c, gear: Array.from({ length: 30 }, (_, i) => `Item ${i}`) };
     expect(addItem(full, 'Rope')).toEqual({ line: 'KIT FULL. DROP SOMETHING FIRST.', label: 'KIT', total: 30 });
   });
+  it('refuses an item longer than a line, which the saved sheet would reject', () => {
+    const out = addItem(c, 'x'.repeat(101));
+    expect(out.set).toBeUndefined();
+    expect(out.line).toBe('ITEM TOO LONG.');
+    expect(addItem(c, 'x'.repeat(100)).set).toBeDefined();
+  });
   it('loses the first item that matches, in any case', () => {
     expect(dropItem(c, 'goggles').set).toEqual({ gear: ['Standard Battle Dress (AP 3)', 'Pulse Rifle'] });
     expect(dropItem(c, 'goggles').line).toBe('DROPPED INFRARED GOGGLES.');

@@ -11,7 +11,7 @@ interface CustomArcanaListProps {
   tab: CustomArcanum['tab'];
   arcana: CustomArcanum[];
   // Takes an updater so a quick second change builds on the first. A removal names its id for the merge.
-  save: (update: (current: CustomArcanum[]) => CustomArcanum[], removedId?: string) => void;
+  save: (update: (current: CustomArcanum[]) => CustomArcanum[], removedId?: string) => Promise<void>;
 }
 
 // Typing stays local and saves on blur, so a note does not write to Firestore on every key.
@@ -95,9 +95,11 @@ export const CustomArcanaList = ({ tab, arcana, save }: CustomArcanaListProps) =
 
   // Saved without the removed id, so the merge accepts the card again; it comes back last, not in its old place.
   const handleRemove = (removed: CustomArcanum) => {
-    save((current) => current.filter((c) => c.id !== removed.id), removed.id);
-    undoToast(`Removed ${removed.name}`, () =>
-      save((current) => (current.some((c) => c.id === removed.id) ? current : [...current, removed])),
+    const removal = save((current) => current.filter((c) => c.id !== removed.id), removed.id);
+    // Undo waits for the removal, so the two writes do not read the same stored list and lose the restored card.
+    undoToast(
+      `Removed ${removed.name}`,
+      () => void removal.then(() => save((current) => (current.some((c) => c.id === removed.id) ? current : [...current, removed]))),
     );
   };
 

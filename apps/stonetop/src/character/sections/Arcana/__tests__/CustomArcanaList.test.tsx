@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { toastModuleMock } from '@/test/toastMock';
+import { addToastSpy, toastModuleMock } from '@/test/toastMock';
 
 vi.mock('@dice-jar/browser/toast', () => toastModuleMock());
 
@@ -21,7 +21,7 @@ const SEEDED: CustomArcanum = {
 
 // The component saves through an updater, so apply it to the list the way useOptimisticField does.
 const setup = (arcana: CustomArcanum[], tab: 'minor' | 'major' = 'minor') => {
-  const save = vi.fn();
+  const save = vi.fn(() => Promise.resolve());
   const view = render(<CustomArcanaList tab={tab} arcana={arcana} save={save} />);
   const applied = () => save.mock.calls.at(-1)![0](arcana) as CustomArcanum[];
   return { save, applied, view };
@@ -55,6 +55,18 @@ describe('CustomArcanaList', () => {
     await user.click(screen.getByRole('button', { name: 'Remove Homebrew Idol' }));
     expect(applied()).toEqual([]);
     expect(save.mock.calls.at(-1)![1]).toBe('a1');
+  });
+
+  it('saves Undo only after the removal has settled, so the restored card is not lost', async () => {
+    const user = userEvent.setup();
+    let settle!: () => void;
+    const { save } = setup([SEEDED]);
+    save.mockImplementationOnce(() => new Promise<void>((resolve) => (settle = resolve)));
+    await user.click(screen.getByRole('button', { name: 'Remove Homebrew Idol' }));
+    addToastSpy.mock.calls.at(-1)![3].onPress();
+    expect(save).toHaveBeenCalledTimes(1);
+    settle();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
   });
 
   it('shows a note from another device in place of an unedited draft, and does not save it back', async () => {

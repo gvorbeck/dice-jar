@@ -112,6 +112,7 @@ describe('kit from the loadout (pp. 2, 7)', () => {
     const items = loadoutItems(marine);
     expect(armorPoints(items)).toBe(1);
     expect(weaponsIn(items)).toEqual([{ name: 'Combat Knife', dmg: '1d5', mode: 'adv', item: items[1] }]); // as Scalpel DMG [+] (p. 7)
+    expect(weaponsIn(['pulse rifle', 'PULSE RIFLE'])).toHaveLength(2);
     expect(stimpaksIn(items)).toBe(5);
     expect(stimpaksIn(['Stimpak', 'Rope'])).toBe(1);
   });

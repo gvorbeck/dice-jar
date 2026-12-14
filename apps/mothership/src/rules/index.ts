@@ -107,7 +107,7 @@ export const armorPoints = (items: readonly string[]) => Number(/\(AP (\d+)\)/.e
 export const damageReduction = (items: readonly string[]) => (/^advanced battle dress/i.test(items.find(isArmor) ?? '') ? 3 : 0);
 /** The weapons among the items, with their damage (p. 2). */
 export const weaponsIn = (items: readonly string[]) =>
-  items.flatMap((item) => WEAPONS.filter((w) => item.startsWith(w.name)).map((w) => ({ ...w, item })));
+  items.flatMap((item) => WEAPONS.filter((w) => item.toLowerCase().startsWith(w.name.toLowerCase())).map((w) => ({ ...w, item })));
 /** Stimpaks among the items: "Stimpak" or "Stimpak (x5)". */
 export const stimpaksIn = (items: readonly string[]) =>
   items.reduce((n, item) => n + (item.startsWith('Stimpak') ? Number(/\(x(\d+)\)/.exec(item)?.[1] ?? 1) : 0), 0);
