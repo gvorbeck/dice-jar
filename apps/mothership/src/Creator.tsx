@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Field, StepNav } from '@dice-jar/browser';
+import { Button, Check, Choice, Field, RadioGroup, StepNav } from '@dice-jar/browser';
 import { MAX_PROSE, allSkills, missing, type Character } from '@/model/character';
 import {
   armorPoints,
@@ -181,27 +181,36 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                 <p className="dim">Health is 1d10+10. Max Wounds: {maxWounds(c)}. Stress and Minimum Stress start at 2.</p>
               </Panel>
               <Panel title="2. CLASS" code="PSG P. 4" titleId="step">
-                <div className="choices">
+                <RadioGroup
+                  aria-label="Class"
+                  className="choices"
+                  value={c.className || null}
+                  onChange={(v) => up((d) => pickClass(d, v as Character['className']))}
+                >
                   {CLASSES.map((x) => (
-                    <Button key={x.id} className="choice" aria-pressed={c.className === x.id} onPress={() => up((d) => pickClass(d, x.id))}>
-                      <span className="choice__name">
-                        {c.className === x.id && '> '}
-                        {x.name.toUpperCase()}
+                    <Choice key={x.id} value={x.id}>
+                      <span className="choice__text">
+                        <span className="choice__name">{x.name.toUpperCase()}</span>
+                        <span className="dim">{x.adjust}</span>
                       </span>
-                      <span className="dim">{x.adjust}</span>
-                    </Button>
+                    </Choice>
                   ))}
-                </div>
+                </RadioGroup>
                 {k?.pick && (
                   <>
-                    <h3>{k.pick > 0 ? '+5 TO ONE STAT' : '-10 TO ONE STAT'}</h3>
-                    <div className="row">
+                    <h3 id="stat-pick">{k.pick > 0 ? '+5 TO ONE STAT' : '-10 TO ONE STAT'}</h3>
+                    <RadioGroup
+                      aria-labelledby="stat-pick"
+                      className="row"
+                      value={c.pick || null}
+                      onChange={(v) => up((d) => void (d.pick = v as Stat))}
+                    >
                       {STATS.map((s) => (
-                        <Button key={s} aria-pressed={c.pick === s} onPress={() => up((d) => void (d.pick = s as Stat))}>
+                        <Choice key={s} value={s}>
                           {s.toUpperCase()}
-                        </Button>
+                        </Choice>
                       ))}
-                    </div>
+                    </RadioGroup>
                   </>
                 )}
                 {k && (
@@ -227,23 +236,23 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                     : 'Pick a Master Skill with its Expert and Trained prerequisites.'}
               </p>
               {k && k.paths.length > 1 && (
-                <div className="row">
+                <RadioGroup
+                  aria-label="Skill path"
+                  className="row"
+                  value={String(c.path)}
+                  onChange={(v) =>
+                    up((d) => {
+                      d.path = Number(v);
+                      d.skills = [];
+                    })
+                  }
+                >
                   {k.paths.map((p, i) => (
-                    <Button
-                      key={p.label}
-                      aria-pressed={c.path === i}
-                      onPress={() =>
-                        up((d) => {
-                          if (d.path === i) return;
-                          d.path = i;
-                          d.skills = [];
-                        })
-                      }
-                    >
+                    <Choice key={p.label} value={String(i)}>
                       {p.label}
-                    </Button>
+                    </Choice>
                   ))}
-                </div>
+                </RadioGroup>
               )}
               {k && (
                 <p className="live" role="status">
@@ -263,19 +272,13 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                         const can = !!k && !fromClass && (has || (isOpen(s.name, owned) && left[r - 1]! > 0));
                         return (
                           <li key={s.name}>
-                            <Button
-                              className="skill-pick__skill"
-                              aria-pressed={has}
-                              disabled={!can}
-                              onPress={() => up((d) => void (d.skills = togglePick(d, s.name)))}
-                            >
-                              <span className="skill-pick__box" data-on={has || undefined} />
+                            <Check selected={has} disabled={!can} onChange={() => up((d) => void (d.skills = togglePick(d, s.name)))}>
                               <span className="skill-pick__name">
                                 {s.name}
                                 {s.from.length > 0 && <span className="dim"> from {s.from.join(', ')}</span>}
                               </span>
                               {has && <span className="skill-pick__tag">{fromClass ? 'CLASS' : 'PICKED'}</span>}
-                            </Button>
+                            </Check>
                           </li>
                         );
                       })}

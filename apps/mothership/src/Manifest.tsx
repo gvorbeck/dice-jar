@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Counter, Field, Select } from '@dice-jar/browser';
+import { Button, Check, Counter, Field, Select } from '@dice-jar/browser';
 import { hitShip, runShipCommand, setMegadamage, shipCheck, type ShipOutcome } from '@/lib/actions';
 import { parseShipCommand } from '@/lib/command';
 import { MAX_LINE, MAX_PROSE } from '@/model/character';
@@ -112,9 +112,9 @@ function ManifestPanel({ s, up }: Props) {
       <Counter label="Jump" value={s.jump} max={9} onChange={(v) => up((d) => void (d.jump = v))} />
       <Counter label="Class" value={s.shipClass} max={9} onChange={(v) => up((d) => void (d.shipClass = v))} />
       {/* p. 4: turning it off is illegal, or highly suspect, in most systems. */}
-      <Button aria-pressed={s.transponder} onPress={() => up((d) => void (d.transponder = !d.transponder))}>
-        TRANSPONDER {s.transponder ? 'ON' : 'OFF'}
-      </Button>
+      <Check selected={s.transponder} onChange={(v) => up((d) => void (d.transponder = v))}>
+        TRANSPONDER
+      </Check>
     </Panel>
   );
 }

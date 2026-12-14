@@ -1,7 +1,7 @@
 // Ships: added from the crew page, kept on a Ship Manifest page, rolled into the crew log (Shipbreaker's Toolkit).
 import { freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test, type Page } from '@playwright/test';
-import { command, counter, log } from './helpers';
+import { choose, command, counter, log } from './helpers';
 
 /** Makes a crew and adds a book Freighter (SBT p. 14); ends on its manifest. */
 async function addFreighter(page: Page) {
@@ -109,7 +109,8 @@ test('the sensor scope sits beside the ship name and follows the transponder and
   await addFreighter(page);
   const scope = page.locator('.sheet-head').getByRole('img', { name: /^Sensor scope/ });
   await expect(scope).toHaveAccessibleName('Sensor scope: sweeping, transponder pinging');
-  await page.getByRole('button', { name: 'TRANSPONDER ON' }).click();
+  await expect(page.getByRole('checkbox', { name: 'TRANSPONDER' })).toBeChecked();
+  await choose(page, 'TRANSPONDER');
   await expect(scope).toHaveAccessibleName('Sensor scope: sweeping, transponder silent');
   await command(page, 'mdmg 3');
   await expect(scope).toHaveAccessibleName('Sensor scope: stuttering, transponder silent');

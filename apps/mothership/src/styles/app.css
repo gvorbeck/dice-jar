@@ -257,9 +257,6 @@ select {
   flex: 1 1 0; /* the stripes run from the label out to the button's ends */
   min-width: 18px;
 }
-.btn[aria-pressed='true'] {
-  border-color: var(--live);
-}
 /* A link that looks like text: COMMANDS, CLOSE. */
 .btn[data-variant='link'] {
   border-color: transparent;
@@ -671,16 +668,56 @@ select {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 10px;
 }
+/* A Check or a radio Choice from @dice-jar/browser: a bordered line with a mark, live when selected. */
 .choice {
-  flex-direction: column;
-  align-items: flex-start;
-  padding-block: 10px;
-  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--target);
+  padding: 6px 12px;
+  border: var(--stroke) solid var(--rule);
+  cursor: pointer;
 }
-.choice .btn__label {
+.choice[data-hovered]:not([data-disabled]) {
+  border-color: var(--ink-muted);
+}
+.choice[data-selected] {
+  border-color: var(--live);
+}
+.choice[data-focus-visible] {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.choice[data-disabled] {
+  cursor: default;
+  color: var(--ink-muted);
+}
+.choice__mark {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border: var(--stroke) solid var(--rule);
+}
+.choice[data-selected] .choice__mark {
+  border-color: var(--live);
+  background: var(--live);
+}
+/* A radio's mark keeps a dark ring inside its border, so it reads apart from a checkbox. */
+.choice--radio[data-selected] .choice__mark {
+  box-shadow: inset 0 0 0 2px var(--ground);
+}
+.choice__text {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+/* In a card of more than one line, the mark sits beside the first. */
+.choices .choice {
+  align-items: flex-start;
+  padding-block: 10px;
+}
+.choices .choice__mark {
+  margin-top: 3px;
 }
 .choice__name {
   font-family: var(--font-pixel);
@@ -717,21 +754,6 @@ select {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.skill-pick__skill {
-  width: 100%;
-  justify-content: flex-start;
-  text-align: left;
-}
-.skill-pick__box {
-  width: 12px;
-  height: 12px;
-  flex: none;
-  border: var(--stroke) solid var(--rule);
-}
-.skill-pick__box[data-on] {
-  background: var(--live);
-  border-color: var(--live);
 }
 .skill-pick__name {
   display: flex;
