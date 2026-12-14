@@ -27,6 +27,8 @@ export interface Equipment {
   // Armor properties
   AC?: number | string;
   missileAC?: string;
+  /** AC bonus of a worn magic item, such as a Ring of Protection (Core Rules, p. 176). */
+  acBonus?: number;
   // Beast of burden properties
   lowCapacity?: number;
   capacity?: number;

@@ -45,6 +45,7 @@ interface EquipmentLike {
   name: string;
   wearing?: boolean;
   AC?: number | string;
+  acBonus?: number;
   category?: string;
 }
 
@@ -89,7 +90,10 @@ export function calculateArmorClass(character: Character | { equipment?: Equipme
     shieldBonus += parseShieldBonus(shield.AC ?? 0, shield.name ?? 'Unknown Shield');
   });
 
-  return baseAC + shieldBonus + dexterityBonus;
+  // Core Rules, p. 174: of items with the same effect, only the strongest works.
+  const itemBonus = Math.max(0, ...equipment.filter((item) => item.wearing).map((item) => item.acBonus ?? 0));
+
+  return baseAC + shieldBonus + itemBonus + dexterityBonus;
 }
 
 /** Light and heavy load in pounds: the race's figures, plus 10% for each point of Strength bonus and minus 20% for each of penalty (Core Rules, p. 42). */
