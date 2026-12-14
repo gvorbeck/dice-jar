@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -21,7 +22,7 @@ const SEEDED: CustomArcanum = {
 
 // The component saves through an updater, so apply it to the list the way useOptimisticField does.
 const setup = (arcana: CustomArcanum[], tab: 'minor' | 'major' = 'minor') => {
-  const save = vi.fn(() => Promise.resolve());
+  const save = vi.fn<ComponentProps<typeof CustomArcanaList>['save']>(() => Promise.resolve());
   const view = render(<CustomArcanaList tab={tab} arcana={arcana} save={save} />);
   const applied = () => save.mock.calls.at(-1)![0](arcana) as CustomArcanum[];
   return { save, applied, view };
