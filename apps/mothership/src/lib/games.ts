@@ -1,6 +1,6 @@
-import { collection, doc, type DocumentData } from 'firebase/firestore';
+import { collection, deleteDoc, doc, type DocumentData } from 'firebase/firestore';
 import { useSub } from '@dice-jar/browser';
-import { gameStore } from '@dice-jar/firebase';
+import { gameStore, watchAll } from '@dice-jar/firebase';
 import { db } from './firebase';
 
 // The summary fields a character document keeps beside its sheet, so the game page lists characters without reading sheets.
@@ -25,9 +25,29 @@ const toCard = (id: string, d: DocumentData): CharacterCard => ({
   woundsMax: d['woundsMax'] ?? 2,
 });
 
-// The app owns its Firestore paths (rules in firestore.rules): games/{id}, with characters and rolls beneath it.
+// The summary fields a ship document keeps beside its manifest, for the same reason.
+export interface ShipCard {
+  id: string;
+  name: string;
+  type: string;
+  jump: number;
+  shipClass: number;
+  megadamage: number;
+}
+const toShipCard = (id: string, d: DocumentData): ShipCard => ({
+  id,
+  name: d['name'] ?? '',
+  type: d['type'] ?? '',
+  jump: d['jump'] ?? 0,
+  shipClass: d['shipClass'] ?? 0,
+  megadamage: d['megadamage'] ?? 0,
+});
+
+// The app owns its Firestore paths (rules in firestore.rules): games/{id}, with characters, ships and rolls beneath it.
 export const charactersCol = (g: string) => collection(db, `games/${g}/characters`);
 export const characterRef = (g: string, c: string) => doc(db, `games/${g}/characters/${c}`);
+export const shipsCol = (g: string) => collection(db, `games/${g}/ships`);
+export const shipRef = (g: string, s: string) => doc(db, `games/${g}/ships/${s}`);
 
 const store = gameStore({
   game: (g) => doc(db, `games/${g}`),
@@ -42,3 +62,7 @@ export const { createGame, deleteCharacter, logRoll } = store;
 export const useGameExists = (g: string) => useSub(g, store.subGame);
 export const useCharacters = (g: string) => useSub(g, store.subCharacters);
 export const useRolls = (g: string) => useSub(g, store.subRolls);
+
+const subShips = (g: string, ok: (v: ShipCard[]) => void, bad: (e: Error) => void) => watchAll(shipsCol(g), toShipCard, ok, bad);
+export const useShips = (g: string) => useSub(g, subShips);
+export const deleteShip = (g: string, s: string) => deleteDoc(shipRef(g, s));
