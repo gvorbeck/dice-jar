@@ -32,7 +32,7 @@ export const isWeaponItem = (item: Equipment): boolean =>
 
 export const isShieldItem = (item: Equipment): boolean => item.category?.toLowerCase().includes('shield');
 
-export const isWearableItem = (item: Equipment): boolean => isArmorItem(item) || isShieldItem(item);
+export const isWearableItem = (item: Equipment): boolean => isArmorItem(item) || isShieldItem(item) || Boolean(item.acBonus);
 
 export const isWornArmor = (item: Equipment): item is Equipment & { AC: number } =>
   Boolean(item.wearing && typeof item.AC === 'number' && item.category && !item.category.toLowerCase().includes('shield'));
