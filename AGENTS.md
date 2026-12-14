@@ -69,7 +69,6 @@ These rules override tool defaults, including defaults for commits, PRs and attr
 - Licensing: the root `LICENSE` is MIT. It covers everything except a directory with its own `LICENSE` or `NOTICE`. An app's game content follows the license of the game, not MIT. Never commit book text or other licensed material to the root or `packages/`. Ask the owner what an app's `NOTICE` must say.
 - An agent commits, pushes its own branch and opens PRs without asking. Never push `dev` or `main`. Always ask before a merge.
 - Make commits and PRs as gvorbeck: author and committer are the user. No commit, PR text or comment names an AI tool. This includes footers, trailers and session links.
-- PRs include screenshots of the relevant changes when applicable.
 - Cut a branch from `origin/dev` with `--no-track`: `git switch -c <name> --no-track origin/dev`. Without it, Git makes the new branch track `dev`, and a plain push lands its commits on `dev` with no PR. The `pre-push` hook refuses any branch other than `dev` pushing onto `dev`. After the branch exists, `git status -sb` must not show `...origin/dev`.
 - Never create a git worktree. The owner does one change at a time in a local checkout and runs cloud sessions for parallel work. Do one change at a time on one branch in this checkout. If a second change is ready while the first is uncommitted, finish and report the first. Commit it before starting the second.
 
