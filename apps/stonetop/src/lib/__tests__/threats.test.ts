@@ -69,14 +69,14 @@ describe('editThreat', () => {
 
   it('writes the list of portents when one is ticked', async () => {
     const portents = [
-      { text: 'Sets up a shrine', done: false },
-      { text: 'Brings home a nailadd', done: false },
+      { id: 'p1', text: 'Sets up a shrine', done: false },
+      { id: 'p2', text: 'Brings home a nailadd', done: false },
     ];
     await editThreat('g1', 't1', (t) => ({ ...t, portents }), rejected);
     await editThreat('g1', 't1', (t) => ({ ...t, portents: t.portents!.map((p, i) => (i === 0 ? { ...p, done: true } : p)) }), rejected);
     expect(firestoreStore.get(path('t1'))?.['portents']).toEqual([
-      { text: 'Sets up a shrine', done: true },
-      { text: 'Brings home a nailadd', done: false },
+      { id: 'p1', text: 'Sets up a shrine', done: true },
+      { id: 'p2', text: 'Brings home a nailadd', done: false },
     ]);
   });
 

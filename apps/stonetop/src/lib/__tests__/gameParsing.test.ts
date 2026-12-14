@@ -48,7 +48,7 @@ describe('parseThreats', () => {
       ...threat,
       instinct: 'to befriend spiders',
       description: 'A girl.',
-      portents: [{ text: 'Sets up a shrine', done: true }],
+      portents: [{ id: 'p1', text: 'Sets up a shrine', done: true }],
       impendingDoom: 'It kills someone',
       stakes: 'How will the town react?',
       crossedOff: true,
@@ -66,8 +66,14 @@ describe('parseThreats', () => {
   });
 
   it('drops a portent it cannot read and keeps the rest', () => {
-    const portents = [{ text: 'ok', done: false }, { text: 7, done: false }, { text: 'no flag' }, 'x'];
-    expect(parseThreats([{ ...threat, portents }])?.[0]?.portents).toEqual([{ text: 'ok', done: false }]);
+    const portents = [
+      { id: 'p1', text: 'ok', done: false },
+      { id: 'p2', text: 7, done: false },
+      { id: 'p3', text: 'no flag' },
+      { text: 'no id', done: false },
+      'x',
+    ];
+    expect(parseThreats([{ ...threat, portents }])?.[0]?.portents).toEqual([{ id: 'p1', text: 'ok', done: false }]);
   });
 
   it('is undefined when there is no list', () => {

@@ -371,7 +371,11 @@ const THREAT_TRACKER_IDS = new Set<string>(THREAT_TRACKERS.map((t) => t.id));
 
 const parsePortents = (raw: unknown): Portent[] | undefined => {
   if (!Array.isArray(raw)) return undefined;
-  return raw.flatMap((p) => (isRecord(p) && isString(p['text']) && isBoolean(p['done']) ? [{ text: p['text'], done: p['done'] }] : []));
+  return raw.flatMap((p) =>
+    isRecord(p) && isString(p['id']) && isString(p['text']) && isBoolean(p['done'])
+      ? [{ id: p['id'], text: p['text'], done: p['done'] }]
+      : [],
+  );
 };
 
 // Validate persisted threats, dropping any malformed one rather than failing the whole game parse (as parseDiceRolls does).

@@ -7,6 +7,7 @@ export type ThreatTracker = 'homefront' | 'nearby' | 'distant';
 
 // A grim portent: a sign that the threat is moving toward its impending doom, ticked off when it comes to pass (Book 1, p. 290).
 export interface Portent {
+  id: string;
   text: string;
   done: boolean;
 }

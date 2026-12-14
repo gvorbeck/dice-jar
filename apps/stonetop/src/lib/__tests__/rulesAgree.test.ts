@@ -67,7 +67,7 @@ describe('what the app writes against firestore.rules', () => {
       tracker: 'homefront',
       instinct: 'to befriend spiders',
       description: 'A girl.',
-      portents: [{ text: 'Sets up a shrine', done: false }],
+      portents: [{ id: 'p1', text: 'Sets up a shrine', done: false }],
       impendingDoom: 'It kills someone',
       stakes: 'Can the link be broken?',
       crossedOff: true,
