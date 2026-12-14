@@ -92,11 +92,15 @@ games/{gameId}                      { createdAt, schemaVersion }                
 games/{gameId}/characters/{id}      { name, className, health, healthMax, stress,     create, update, delete
                                       wounds, woundsMax, character, createdAt,
                                       updatedAt }
+games/{gameId}/ships/{id}           { name, type, jump, shipClass, megadamage, ship,  create, update, delete
+                                      createdAt, updatedAt }
 games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,      create only
                                       total, createdAt }
 ```
 
 The first seven fields of a character are a copy of what the crew page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list crews or delete a crew or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was rolled, chosen or written is deleted, so the crew doesn't fill with empty cards. The delete checks the stored sheet is still blank, so one that another tab has filled in since is kept. Every write is checked against an allowed set of keys, string lengths and number ranges.
+
+A ship works the same way: its first five fields are a copy of what the crew page lists, and `ship` is the manifest from the Shipbreaker's Toolkit (`src/model/ship.ts`). The rules accept ships now. The app does not write them yet: the ship pages come in the next release, so the rules are live before any build writes a ship.
 
 If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/characters.test.ts` catches this: it records what the app writes and fails when a field isn't in the rules, or the sheet goes past its 30-key cap. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
 
