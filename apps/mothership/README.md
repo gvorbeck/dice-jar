@@ -1,6 +1,6 @@
 # Flatline
 
-Flatline is a character creator and crew tracker for Mothership 1st Edition, styled as a ship's terminal with a heart monitor. The app is `apps/mothership`, named for the game, the way knave is Glyph Quest.
+Flatline is a character creator and crew tracker for Mothership 1st Edition, styled as a ship's terminal with a heart monitor. It runs at [flatline.dicejar.games](https://flatline.dicejar.games/). The app is `apps/mothership`, named for the game, the way knave is Glyph Quest.
 
 It follows the Player's Survival Guide in order: stats and saves, class, skills, loadout, then a name. After that you keep playing from the sheet. A crew keeps everyone's characters and rolls in one place. There are no accounts.
 
@@ -102,7 +102,7 @@ If you add a field to a document you have to add it to that document's `hasOnly`
 
 ## Deploying
 
-Pushing to `main` runs [deploy-mothership.yml](../../.github/workflows/deploy-mothership.yml), which calls the shared [deploy-firebase.yml](../../.github/workflows/deploy-firebase.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` or a shared file it bundles changed), deploy Hosting to the `flatline-cac94` project. The site is at `flatline-cac94.web.app`. A custom domain is added in the Firebase console → Hosting.
+Pushing to `main` runs [deploy-mothership.yml](../../.github/workflows/deploy-mothership.yml), which calls the shared [deploy-firebase.yml](../../.github/workflows/deploy-firebase.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` or a shared file it bundles changed), deploy Hosting to the `flatline-cac94` project. The site is at [flatline.dicejar.games](https://flatline.dicejar.games/), a custom domain set in the Firebase console → Hosting.
 
 Rules go out before the new build, and tabs that are already open keep running the old build for a while. So the rules have to accept writes from both builds at once. Adding a field takes two releases (allow it, then use it), and removing one also takes two (stop writing it, then stop allowing it). After a deploy, an old tab may ask for a file that no longer exists. The app reloads once. If it fails again within a few seconds, it shows the error instead of reloading forever.
 
