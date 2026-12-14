@@ -1,6 +1,6 @@
 /** A live app has a url and a look (its card's `data-look`, dressing it as that app); one still coming has neither. */
 export type GameApp = { name: string; game: string; blurb: string } & (
-  { url: string; look: 'dg' | 'st' | 'cq' | 'gq' | 'cr' } | { url?: undefined; look?: undefined }
+  { url: string; look: 'dg' | 'st' | 'cq' | 'gq' | 'cr' | 'fl' } | { url?: undefined; look?: undefined }
 );
 
 /** Alphabetical by name, ignoring case. */
@@ -23,6 +23,8 @@ export const APPS: GameApp[] = [
     name: 'Flatline',
     game: 'Mothership',
     blurb: 'Build a Mothership character in book order, then track Stress, Wounds and every roll for the whole crew from a ship terminal.',
+    url: 'https://flatline.dicejar.games/',
+    look: 'fl',
   },
   {
     name: 'Glyph Quest',

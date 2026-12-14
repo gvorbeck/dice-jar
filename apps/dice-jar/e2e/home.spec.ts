@@ -9,6 +9,7 @@ test('the landing page links each live app and has no accessibility violations',
   await expect(page.getByRole('link', { name: 'Codex.Quest' })).toHaveAttribute('href', 'https://codex.quest/');
   await expect(page.getByRole('link', { name: 'Glyph Quest' })).toHaveAttribute('href', 'https://glyph.quest/');
   await expect(page.getByRole('link', { name: 'Corpseroll' })).toHaveAttribute('href', 'https://corpseroll.dicejar.games/');
+  await expect(page.getByRole('link', { name: 'Flatline' })).toHaveAttribute('href', 'https://flatline.dicejar.games/');
   await expectAccessible(page);
 });
 
@@ -108,6 +109,7 @@ test('clicking a card anywhere, its address label included, follows its link', a
   expect(hits).toStrictEqual([
     ['https://codex.quest/'],
     ['https://corpseroll.dicejar.games/'],
+    ['https://flatline.dicejar.games/'],
     ['https://glyph.quest/'],
     ['https://hearthfire.camp/'],
     ['https://yourcodena.me/'],
