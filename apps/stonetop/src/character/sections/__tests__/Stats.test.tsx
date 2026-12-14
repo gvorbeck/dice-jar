@@ -26,6 +26,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('Stats — defaults on first open', () => {
+  it('saves missing defaults as "only where missing", so a value saved elsewhere is never reset', () => {
+    const { onSave } = setup({} as CharacterData);
+    expect(onSave).toHaveBeenCalledWith({ statHp: '18', statXp: '0' }, true);
+  });
+});
+
 describe('Stats — XP save ownership (frozen-tab regression #xp-wipe)', () => {
   // Let queued microtasks (the debounced-save chain) settle.
   const settle = () =>

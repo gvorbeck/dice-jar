@@ -201,6 +201,22 @@ export interface ArcanaMajorEntry {
   carried?: boolean;
 }
 
+// A player-written arcanum (homebrew or later book content). It lives whole in `customArcana`,
+// marks included, and shows in the Minor or Major sub-tab named by `tab`.
+export type CustomArcanumPart =
+  | { id: string; kind: 'text'; label: string; value: string }
+  | { id: string; kind: 'list'; label: string; items: { id: string; text: string; checked: boolean }[] }
+  | { id: string; kind: 'track'; label: string; max: number; value: number };
+
+export interface CustomArcanum {
+  id: string;
+  tab: 'minor' | 'major';
+  name: string;
+  tags?: string;
+  description: string;
+  parts: CustomArcanumPart[];
+}
+
 export interface CharacterData {
   inventoryChecked?: Record<string, boolean>;
   inventoryUses?: Record<string, number>;
@@ -258,6 +274,7 @@ export interface CharacterData {
   playbookFeatures?: PlaybookFeatures;
   arcanaMinor?: ArcanaMinorEntry[];
   arcanaMajor?: ArcanaMajorEntry[];
+  customArcana?: CustomArcanum[];
   // Explicit deletion sentinel for updateCharacterData's playbookFeatures merge: keys
   // named here are deleted from the merged result even though the merge is additive.
   // Omitting a key from playbookFeatures is NOT deletion — the freshly-read doc's value
@@ -269,6 +286,8 @@ export interface CharacterData {
   // doc's entry for that id survives the merge and reappears.
   removedArcanaMinorIds?: string[];
   removedArcanaMajorIds?: string[];
+  // Same for customArcana: its merge is by arcanum id, then by part id.
+  removedCustomArcanaIds?: string[];
 }
 
 export interface PlaybookSectionProps {

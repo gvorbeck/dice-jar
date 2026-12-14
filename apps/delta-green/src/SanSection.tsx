@@ -1,10 +1,9 @@
-import { Hint, Button } from '@dice-jar/browser';
+import { Select, Counter, Hint, Button } from '@dice-jar/browser';
 import { useState } from 'react';
 import { activeBonds, type Outcome } from './rules';
 import { SAN_KINDS, SAN_KIND_LABEL, SAN_LOSS, loseSan, maxSanOf, setUnnatural, unnaturalOf, type Live, type SanKind } from './model/live';
 import type { Character } from './model/character';
 import * as play from './model/actions';
-import { Counter, Select } from './ui';
 
 /** Three boxes toward adapting to a kind of trauma (p. 74). */
 const Pips = ({ label, n }: { label: string; n: number }) => (
@@ -68,9 +67,20 @@ export function SanSection({ c, l, set, setL, act, say, test, onRollSan, undone 
   return (
     <>
       <h3>Sanity</h3>
-      <Counter label="SAN" warn={l.san <= l.bp} value={l.san} max={maxSanOf(c, l)} onChange={(v) => set('san', v)} onRoll={onRollSan} />
-      <Counter label="Breaking pt" value={l.bp} onChange={(v) => set('bp', v)} />
       <Counter
+        showMax
+        className="row"
+        label="SAN"
+        warn={l.san <= l.bp}
+        value={l.san}
+        max={maxSanOf(c, l)}
+        onChange={(v) => set('san', v)}
+        onRoll={onRollSan}
+      />
+      <Counter className="row" label="Breaking pt" value={l.bp} onChange={(v) => set('bp', v)} />
+      <Counter
+        showMax
+        className="row"
         label="Unnatural"
         note="Raises with exposure; maximum SAN is 99 minus it (p. 15)."
         value={unnaturalOf(c, l)}
@@ -79,13 +89,12 @@ export function SanSection({ c, l, set, setL, act, say, test, onRollSan, undone 
       />
       {l.san <= l.bp && <p className="warn">SAN at or below breaking point.</p>}
       <div className="row noprint">
-        <Select label="Trauma type" value={san.kind} onChange={(v) => setSan({ ...san, kind: v as SanKind })}>
-          {SAN_KINDS.map((k) => (
-            <option key={k} value={k}>
-              {SAN_KIND_LABEL[k]}
-            </option>
-          ))}
-        </Select>
+        <Select
+          label="Trauma type"
+          value={san.kind}
+          onChange={(kind) => setSan({ ...san, kind })}
+          options={SAN_KINDS.map((k) => ({ value: k, label: SAN_KIND_LABEL[k] }))}
+        />
         <input
           className="short-input"
           aria-label="SAN loss as success/failure, like 0/1D4"
@@ -117,13 +126,14 @@ export function SanSection({ c, l, set, setL, act, say, test, onRollSan, undone 
         )}
       </div>
       <div className="row noprint">
-        <Select visible label="Bond to strain" value={bond ?? ''} onChange={(v) => setBondPick(Number(v))} disabled={bond === undefined}>
-          {bonds.map((b) => (
-            <option key={b.i} value={b.i}>
-              {b.name}
-            </option>
-          ))}
-        </Select>
+        <Select
+          visible
+          label="Bond to strain"
+          value={bond === undefined ? '' : String(bond)}
+          onChange={(v) => setBondPick(Number(v))}
+          disabled={bond === undefined}
+          options={bonds.map((b) => ({ value: String(b.i), label: b.name }))}
+        />
         <Button onPress={repress} disabled={bond === undefined}>
           Repress insanity (1D4 WP)
         </Button>

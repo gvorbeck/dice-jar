@@ -8,6 +8,7 @@ Rules MCP server: `stonetop-rules`.
 
 - Shared games. You create a game and share its ID. Anyone with the link can join. It's unlisted, not secret, so don't put anything in there you'd mind losing.
 - Character sheets: one digital playbook for each playbook the app supports. The fields save as you type. Each player can arrange the order of a sheet's sections, and that order is kept in their own browser only.
+- Custom arcana. A player writes their own minor or major arcanum with a name, tags, a description, and any mix of text boxes, checkbox lists and checkbox tracks. It saves in the character's `data.customArcana`, marks included.
 - A GM playbook and a steading playbook for quick reference during play.
 - Live sync. Firestore keeps every player's view up to date without a page refresh.
 - A roll log for each game.

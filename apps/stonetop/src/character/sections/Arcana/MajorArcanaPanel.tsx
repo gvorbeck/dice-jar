@@ -105,6 +105,8 @@ interface MajorArcanaPanelProps {
   arcanaMajor: ArcanaMajorEntry[];
   arcanaMajorRef: MutableRefObject<ArcanaMajorEntry[]>;
   saveMajor: (next: ArcanaMajorEntry[], removedId?: string) => void;
+  // Custom arcana shown under this panel; any of them means the list is not empty.
+  customCount: number;
   // Writer for the absolute field patch a consequence action produces (debility flags). Armor/HP go
   // through adjustCharacterStats instead, since those are additive.
   saveCharacterData: (patch: Partial<CharacterData>) => Promise<void>;
@@ -116,6 +118,7 @@ export const MajorArcanaPanel = ({
   arcanaMajor,
   arcanaMajorRef,
   saveMajor,
+  customCount,
   saveCharacterData,
   adjustCharacterStats,
 }: MajorArcanaPanelProps) => {
@@ -320,7 +323,7 @@ export const MajorArcanaPanel = ({
           </Button>
         </div>
 
-        {arcanaMajor.length === 0 ? (
+        {arcanaMajor.length === 0 && customCount === 0 ? (
           <EmptyState className="arcana-panel-empty">
             <Text color="muted">No major arcana yet. Add one when your character is assigned their arcanum.</Text>
           </EmptyState>

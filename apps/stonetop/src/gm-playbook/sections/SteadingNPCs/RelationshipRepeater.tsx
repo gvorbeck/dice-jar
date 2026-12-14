@@ -1,15 +1,16 @@
 import { Button } from '@dice-jar/browser';
 import { useCallback, useId, useMemo } from 'react';
-import { Input, Dropdown } from '@/ui';
-import { Icon, type DropdownGroup } from '@/ui';
+import { Input } from '@/ui';
+import { Icon } from '@/ui';
 import type { NpcRelationship } from '@/model';
 import { generateId } from '@/lib/id';
 import { encodeTarget, decodeTarget, filterLinkedTargets } from './npcData';
 import type { RelTarget } from './npcData';
+import { Select, type SelectGroup } from '@dice-jar/browser';
 
 interface RelationshipRowProps {
   rel: NpcRelationship;
-  groups: DropdownGroup<RelTarget>[];
+  groups: SelectGroup<RelTarget>[];
   position: number;
   onTypeChange: (id: string, type: string) => void;
   onTargetChange: (id: string, targetId: string, targetKind: 'pc' | 'resident' | 'neighbor') => void;
@@ -34,14 +35,14 @@ const RelationshipRow = ({ rel, groups, position, onTypeChange, onTargetChange, 
   return (
     <div className="relationship-repeater-rel-row">
       <Input value={rel.type} placeholder='e.g. "mother", "rival"' aria-label={`Relationship ${position} type`} onChange={handleType} />
-      <Dropdown
+      <Select
         id={dropdownId}
         groups={groups}
         value={encodeTarget(rel)}
         onChange={handleTarget}
         placeholder="Link to character…"
         className="w-full"
-        aria-label={`Relationship ${position} linked character`}
+        label={`Relationship ${position} linked character`}
       />
       <Button
         type="button"
@@ -58,7 +59,7 @@ const RelationshipRow = ({ rel, groups, position, onTypeChange, onTargetChange, 
 
 interface RelationshipRepeaterProps {
   relationships: NpcRelationship[];
-  groups: DropdownGroup<RelTarget>[];
+  groups: SelectGroup<RelTarget>[];
   onChange: (relationships: NpcRelationship[]) => void;
 }
 

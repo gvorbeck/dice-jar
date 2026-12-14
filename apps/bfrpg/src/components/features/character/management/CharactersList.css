@@ -8,6 +8,16 @@
   .chars-sort {
     max-width: 12rem;
   }
+  .chars-sort .select__label {
+    font-size: var(--text-sm);
+    line-height: var(--text-sm-lh);
+  }
+  .chars-sort .select__input {
+    padding: calc(var(--space) * 2) calc(var(--space) * 10) calc(var(--space) * 2) calc(var(--space) * 3);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm-lh);
+    min-height: 36px;
+  }
   .chars-tools {
     display: flex;
     gap: calc(var(--space) * 2);

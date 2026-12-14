@@ -22,9 +22,9 @@ import {
   carried,
 } from '@/rules';
 import { CAREERS } from '@/rules/data/careers';
-import { Check, Counter, DetailFields, Select, type Up } from '@/ui';
+import { DetailFields, type Up } from '@/ui';
 import { TableTitle } from '@/ui/bits';
-import { Hint, Button } from '@dice-jar/browser';
+import { Select, Check, Counter, Hint, Button, StepNav } from '@dice-jar/browser';
 import { AbilityScores } from './AbilityScores';
 import { Inventory } from './Inventory';
 
@@ -91,17 +91,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
   return (
     <>
       <h1>Create a character</h1>
-      <nav aria-label="Creation steps">
-        <ol className="steps">
-          {STEPS.map((s, i) => (
-            <li key={s}>
-              <button className="btn" aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)}>
-                <span className="steps__number">{i + 1}</span> {s}
-              </button>
-            </li>
-          ))}
-        </ol>
-      </nav>
+      <StepNav steps={STEPS} step={step} onStep={setStep} />
 
       <div className="cols cols--creator">
         <div>
@@ -124,7 +114,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                   {ABILITIES.map((a) => (
                     <Counter
                       key={a}
-                      card
+                      className="counter--card"
                       label={`${a.toUpperCase()} ${ABILITY_NAMES[a]}`}
                       value={c.abilities[a]}
                       max={left > 0 ? MAX_SCORE : c.abilities[a]}
@@ -161,14 +151,11 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
                           value={name ?? ''}
                           disabled={i > c.careers.length}
                           onChange={(v) => setCareer(i, v)}
-                        >
-                          <option value="">— choose —</option>
-                          {CAREERS.map((x) => (
-                            <option key={x.name} disabled={x.name === c.careers[1 - i]}>
-                              {x.name}
-                            </option>
-                          ))}
-                        </Select>
+                          options={[
+                            { value: '', label: '— choose —' },
+                            ...CAREERS.map((x) => ({ value: x.name, label: x.name, disabled: x.name === c.careers[1 - i] })),
+                          ]}
+                        />
                         <Button
                           aria-label={`Roll career ${i + 1}`}
                           disabled={i > c.careers.length}

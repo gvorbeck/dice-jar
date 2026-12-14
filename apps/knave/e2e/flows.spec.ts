@@ -36,7 +36,7 @@ test('a creation counter is a card, and the home page is wide', async ({ page })
   await expect(page.getByRole('main')).toHaveAttribute('data-wide', 'true');
   await page.getByRole('button', { name: 'Generate game' }).click();
   await page.getByRole('button', { name: 'New character' }).click();
-  await expect(page.getByRole('group', { name: 'STR strength' })).toHaveAttribute('data-card', 'true');
+  await expect(page.getByRole('group', { name: 'STR strength' })).toHaveClass(/counter--card/);
 });
 
 test('a counter warns at 0 HP and when there are wounds', async ({ page }) => {

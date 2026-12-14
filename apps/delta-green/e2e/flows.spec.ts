@@ -411,3 +411,16 @@ test('a global message shows on the home page and stays dismissed after a reload
   await expect(page.getByRole('button', { name: 'Generate game' })).toBeVisible();
   await expect(page.getByText('Maintenance tonight')).toBeHidden();
 });
+
+test('an agent is deleted only after the dialog is confirmed', async ({ page }) => {
+  const { gameUrl } = await createAgent(page);
+  await page.goto(gameUrl);
+  const dialog = page.getByRole('alertdialog', { name: 'Delete this agent?' });
+  await page.getByRole('button', { name: /^Delete / }).click();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Delete / })).toHaveCount(1);
+  await page.getByRole('button', { name: /^Delete / }).click();
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Delete / })).toHaveCount(0);
+});

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { Button as AriaButton, Heading } from 'react-aria-components';
-import { Hint, Modal, Button, Field, NumField } from '@dice-jar/browser';
+import { Select, Check, Counter, Hint, Modal, Button, Field, NumField } from '@dice-jar/browser';
 import { roll } from '@dice-jar/dice';
-import type { RollDoc } from '@/lib/games';
+import type { RollDoc } from '@dice-jar/firebase';
 import { MAX_ITEMS, MAX_SILVER, className, type Character, MAX_LINE, MAX_PROSE } from '@/model/character';
 import {
   ABILITIES,
@@ -30,7 +30,7 @@ import {
 } from '@/rules';
 import { classById } from '@/rules/data/classes';
 import { ARMOR } from '@/rules/data/tables';
-import { Amount, Check, Counter, Select, type Up } from '@/ui';
+import { Amount, type Up } from '@/ui';
 import { Outcome, SectionTitle, Tag } from '@/ui/bits';
 import { Abilities, ClassNotes } from './Abilities';
 import { Inventory } from './Inventory';
@@ -181,9 +181,9 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
         </span>
         <div className="vitals__val">
           <Amount label="Damage" value={damage} max={999} onChange={setDamage} />
-          <button className="btn" data-variant="signal" data-size="sm" disabled={damage < 1 || dead}>
+          <Button type="submit" variant="signal" size="sm" disabled={damage < 1 || dead}>
             {dead ? 'Already dead' : 'Take damage'}
-          </button>
+          </Button>
           {armored && (
             <Check selected={soak} onChange={setSoak}>
               {[c.armorTier > 0 && `Armor −${ARMOR[c.armorTier]!.reduce}`, shield && 'shield −1'].filter(Boolean).join(', ')}
@@ -497,20 +497,16 @@ export function Sheet({
             <Silver c={c} up={up} />
             <div className="strip">
               <Select
+                visible
                 label="Armor"
-                value={c.armor}
+                value={String(c.armor)}
                 onChange={(v) =>
                   up((d) => {
                     d.armor = d.armorTier = Number(v);
                   })
                 }
-              >
-                {ARMOR.map((a, i) => (
-                  <option key={a.name} value={i}>
-                    {a.name}
-                  </option>
-                ))}
-              </Select>
+                options={ARMOR.map((a, i) => ({ value: String(i), label: a.name }))}
+              />
               {c.armor > 0 && (
                 <Counter
                   label="Armor tier"

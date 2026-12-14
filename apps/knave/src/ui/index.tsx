@@ -1,50 +1,7 @@
-import { Checkbox, Heading } from 'react-aria-components';
-import { useId, type ReactNode } from 'react';
 import { MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
-import { Modal, Button, Field } from '@dice-jar/browser';
+import { Field } from '@dice-jar/browser';
 
 export type Up = (fn: (draft: Character) => void) => void;
-
-/** A labelled number with − and + buttons. `note` is announced with the group. */
-export function Counter({
-  label,
-  note,
-  value,
-  min = 0,
-  max,
-  warn,
-  card,
-  onChange,
-}: {
-  label: string;
-  note?: string;
-  value: number;
-  min?: number;
-  max: number;
-  warn?: boolean;
-  /** A box with a big number and the buttons under it, for a score that is the point of its step. */
-  card?: boolean;
-  onChange: (v: number) => void;
-}) {
-  const noteId = useId();
-  return (
-    <div className="counter" data-card={card || undefined} role="group" aria-label={label} aria-describedby={note ? noteId : undefined}>
-      <strong>{label}</strong>
-      <Button className="counter__minus" aria-label={`Decrease ${label}`} disabled={value <= min} onPress={() => onChange(value - 1)}>
-        −
-      </Button>
-      <output data-warn={warn || undefined}>{value}</output>
-      <Button className="counter__plus" aria-label={`Increase ${label}`} disabled={value >= max} onPress={() => onChange(value + 1)}>
-        +
-      </Button>
-      {note && (
-        <span className="dim" id={noteId}>
-          {note}
-        </span>
-      )}
-    </div>
-  );
-}
 
 /** Name and description, as the creator's last step and the sheet both ask for them. */
 export const DetailFields = ({ c, up }: { c: Character; up: Up }) => (
@@ -52,75 +9,4 @@ export const DetailFields = ({ c, up }: { c: Character; up: Up }) => (
     <Field label="Name" max={MAX_LINE} value={c.name} onChange={(v) => up((d) => void (d.name = v))} />
     <Field label="Description" area max={MAX_PROSE} value={c.description} onChange={(v) => up((d) => void (d.description = v))} />
   </>
-);
-
-/** A checkbox that reads as a line of the sheet. */
-export const Check = ({
-  selected,
-  onChange,
-  disabled = false,
-  children,
-}: {
-  selected: boolean;
-  onChange: (v: boolean) => void;
-  disabled?: boolean;
-  children: ReactNode;
-}) => (
-  <Checkbox className="choice" isSelected={selected} onChange={onChange} isDisabled={disabled}>
-    <span className="choice__mark" />
-    {children}
-  </Checkbox>
-);
-
-/** A native select, labelled for screen readers. */
-export function Select({
-  label,
-  value,
-  onChange,
-  disabled,
-  children,
-}: {
-  label: string;
-  value: string | number;
-  onChange: (v: string) => void;
-  disabled?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <select aria-label={label} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-      {children}
-    </select>
-  );
-}
-
-/** In-page replacement for window.confirm(): focus is trapped, Escape and a click outside cancel. */
-export const ConfirmDialog = ({
-  title,
-  children,
-  confirm,
-  onConfirm,
-  onClose,
-}: {
-  title: string;
-  children: ReactNode;
-  confirm: string;
-  onConfirm: () => void;
-  onClose: () => void;
-}) => (
-  <Modal open onClose={onClose} role="alertdialog">
-    <Heading slot="title">{title}</Heading>
-    <p>{children}</p>
-    <div className="row">
-      <Button
-        className="btn--primary"
-        onPress={() => {
-          onClose();
-          onConfirm();
-        }}
-      >
-        {confirm}
-      </Button>
-      <Button onPress={onClose}>Cancel</Button>
-    </div>
-  </Modal>
 );

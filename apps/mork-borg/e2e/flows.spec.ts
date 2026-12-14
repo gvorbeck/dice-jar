@@ -168,10 +168,7 @@ test('the sheet rolls from abilities and weapons, and shows the result', async (
 test('damage goes through the HP in one go', async ({ page }) => {
   await createCharacter(page);
   const before = Number(await counter(page, 'HP').textContent());
-  await page
-    .locator('label.field--select', { hasText: /^Armor/ })
-    .locator('select')
-    .selectOption('0'); // no armor, so the damage is exact
+  await page.getByRole('combobox', { name: 'Armor' }).selectOption('0'); // no armor, so the damage is exact
   await page.getByRole('textbox', { name: 'Damage' }).fill('2');
   const soak = page.getByRole('checkbox', { name: /shield/ }); // a rolled shield still takes 1
   if (await soak.count()) await page.locator('label.choice', { hasText: /shield/ }).click();

@@ -73,6 +73,9 @@
     border-top: 1px solid var(--zinc-700);
     background: var(--zinc-900);
   }
+  .accordion__body[hidden] {
+    display: none;
+  }
   .accordion__body [role='list'] > :not(:last-child) {
     margin-bottom: calc(var(--space) * 2);
   }

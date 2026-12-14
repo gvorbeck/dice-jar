@@ -18,6 +18,7 @@ const renderPanel = (entries: ArcanaMajorEntry[]) => {
       arcanaMajor={entries}
       arcanaMajorRef={ref}
       saveMajor={saveMajor}
+      customCount={0}
       saveCharacterData={vi.fn()}
       adjustCharacterStats={vi.fn()}
     />,

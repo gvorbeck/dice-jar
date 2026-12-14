@@ -2,9 +2,9 @@ import { useState, useCallback, memo, useId } from 'react';
 import { useLatest } from '@dice-jar/browser';
 import { useFirestoreSync } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
-import { Checkbox, Heading, Input, Text, Tooltip, Icon } from '@/ui';
+import { Checkbox, Heading, Input, Text, Icon } from '@/ui';
 
-import { useToast, Modal, Button, EmptyState } from '@dice-jar/browser';
+import { useToast, Modal, Button, EmptyState, Tooltip } from '@dice-jar/browser';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { resolvePlaybookFeatures } from '@/lib/resolvePlaybookFeatures';
 import { generateId } from '@/lib/id';
@@ -195,7 +195,7 @@ const FollowerCard = memo(
               onBlur={onBlur}
             />
           </div>
-          <Tooltip text="Remove follower" side="left">
+          <Tooltip content="Remove follower" side="left">
             <Button
               size="md"
               variant="ghost"

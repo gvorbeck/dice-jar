@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { TabPanel, Tabs } from '@dice-jar/browser';
-import { changedById } from '@/lib/gameMutations';
+import { changedById, changedCustomArcana } from '@/lib/gameMutations';
 import { useOptimisticField } from '@/lib/useOptimisticField';
-import type { ArcanaMajorEntry, ArcanaMinorEntry, PlaybookSectionProps } from '@/model';
+import type { ArcanaMajorEntry, ArcanaMinorEntry, CustomArcanum, PlaybookSectionProps } from '@/model';
 import { Spinner } from '@/ui';
 import { ArcanaSubTabs, type ArcanaSubTab } from './ArcanaSubTabs';
+import { CustomArcanaList } from './CustomArcanaList';
 
 // The character tab lives in the first hash segment (e.g. "#arcana", from useHashTabs); the Arcana
 // sub-tab lives in a second "&"-delimited segment ("#arcana&major") so a refresh or shared link keeps
@@ -74,10 +75,24 @@ export const ArcanaTab = ({ data, onSave, adjustCharacterStats }: ArcanaTabProps
       onSave({ arcanaMajor: changedById(arcanaMajorRef.current, next), ...(removedId ? { removedArcanaMajorIds: [removedId] } : {}) }),
     'Failed to save.',
   );
+  const {
+    value: customArcana,
+    ref: customArcanaRef,
+    save: saveCustom,
+  } = useOptimisticField<CustomArcanum[], [removedId?: string]>(
+    data?.customArcana ?? [],
+    (next, removedId): Promise<void> =>
+      onSave({
+        customArcana: changedCustomArcana(customArcanaRef.current, next),
+        ...(removedId ? { removedCustomArcanaIds: [removedId] } : {}),
+      }),
+    'Failed to save custom arcanum.',
+  );
+  const customCount = (tab: CustomArcanum['tab']) => customArcana.filter((a) => a.tab === tab).length;
   return (
     <div className="arcana-tab">
       <Tabs value={subTab} onValueChange={handleValueChange}>
-        <ArcanaSubTabs minorCount={arcanaMinor.length} majorCount={arcanaMajor.length} />
+        <ArcanaSubTabs minorCount={arcanaMinor.length + customCount('minor')} majorCount={arcanaMajor.length + customCount('major')} />
 
         <Suspense
           fallback={
@@ -87,16 +102,24 @@ export const ArcanaTab = ({ data, onSave, adjustCharacterStats }: ArcanaTabProps
           }
         >
           <TabPanel value="minor">
-            <MinorArcanaPanel arcanaMinor={arcanaMinor} arcanaMinorRef={arcanaMinorRef} saveMinor={saveMinor} />
+            <MinorArcanaPanel
+              customCount={customCount('minor')}
+              arcanaMinor={arcanaMinor}
+              arcanaMinorRef={arcanaMinorRef}
+              saveMinor={saveMinor}
+            />
+            <CustomArcanaList tab="minor" arcana={customArcana} save={saveCustom} />
           </TabPanel>
           <TabPanel value="major">
             <MajorArcanaPanel
+              customCount={customCount('major')}
               arcanaMajor={arcanaMajor}
               arcanaMajorRef={arcanaMajorRef}
               saveMajor={saveMajor}
               saveCharacterData={onSave}
               adjustCharacterStats={adjustCharacterStats}
             />
+            <CustomArcanaList tab="major" arcana={customArcana} save={saveCustom} />
           </TabPanel>
         </Suspense>
       </Tabs>

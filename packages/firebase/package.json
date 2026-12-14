@@ -13,5 +13,8 @@
   },
   "dependencies": {
     "@dice-jar/diff": "*"
+  },
+  "peerDependencies": {
+    "firebase": "^13.4.0"
   }
 }

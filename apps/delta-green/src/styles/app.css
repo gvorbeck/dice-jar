@@ -19,6 +19,7 @@ h3,
 .steps,
 .choice,
 .lbl,
+.select__label,
 .field > label,
 th,
 td,
@@ -26,6 +27,8 @@ td,
 .stamp,
 .agents,
 .btn,
+.counter__minus,
+.counter__plus,
 .option,
 option,
 legend,
@@ -96,6 +99,7 @@ h3::after {
   content: '================================================================================================================';
 }
 .dim,
+.counter__note,
 .hint,
 .sub-list__empty,
 .loading,
@@ -116,6 +120,7 @@ h3::after {
 /* Bare buttons: no browser chrome, just a pointer; each rule below adds its own look. */
 .menubar button,
 .rollable,
+.counter__roll,
 button.skillname__mark,
 .win__toggle,
 .steps button {
@@ -192,7 +197,8 @@ button.skillname__mark,
   min-width: 0;
   overflow-wrap: anywhere;
 } /* own line, so a long note never stretches the stepper */
-.counter strong {
+.counter__label {
+  font-weight: bold; /* was a <strong> */
   flex: none;
   width: 13ch;
   overflow-wrap: anywhere;
@@ -270,17 +276,20 @@ html {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 } /* critical successes and fumbles stand out beyond color */
-.rollable {
+.rollable,
+.counter__roll {
   display: inline-block;
   padding: 0.2rem 0.25rem;
   margin: -0.2rem -0.25rem;
   border-bottom: var(--border-thin) solid transparent;
 }
-.rollable:hover {
+.rollable:hover,
+.counter__roll:hover {
   border-bottom-style: dotted;
   border-bottom-color: currentColor;
 } /* dotted underline marks the one thing under the pointer; row rules in the live sheet are solid */
 .rollable:focus-visible,
+.counter__roll:focus-visible,
 button.skillname__mark:focus-visible,
 .log:focus-visible {
   outline: 2px solid var(--fg);
@@ -336,6 +345,9 @@ button.skillname__mark:hover {
 .win > .win__body {
   padding: var(--gap);
 }
+.win > .win__body[hidden] {
+  display: none;
+}
 
 .steps {
   list-style: none;
@@ -367,6 +379,9 @@ button.skillname__mark:hover {
   outline-color: var(--inv-fg);
   outline-offset: -3px;
 }
+.steps .steps__number::after {
+  content: '.';
+}
 .steps .steps__number {
   flex: none;
   min-width: 2ch;
@@ -390,9 +405,28 @@ button.skillname__mark:hover {
   gap: 0.125rem;
 }
 .field > label,
-.lbl {
+.lbl,
+.select__label {
   font-size: 0.8rem;
   color: var(--dim);
+}
+/* The Select wrappers add no box: the select is the row item, as a bare select was. */
+.select,
+.select__control {
+  display: contents;
+}
+/* A visible Select: the text, then the select, on one line like the row it sits in. */
+.select:has(> .select__label) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.select:has(> .select__label) select {
+  align-self: stretch;
+}
+.select:has(> .select__label):not(:has(.auto-width)) {
+  flex: 1 1 auto; /* fills the row, as the bare select did */
+  min-width: 0;
 }
 input,
 textarea,
@@ -421,6 +455,8 @@ textarea[data-focused] {
 }
 
 .btn,
+.counter__minus,
+.counter__plus,
 button[data-rac].btn {
   font: inherit;
   text-transform: uppercase;
@@ -431,27 +467,35 @@ button[data-rac].btn {
   border-radius: 0;
   padding: 0.125rem 0.75rem;
 }
-/* One hover and focus look for every .btn: react-aria buttons, plain <button>s (forms, Game page) and links. */
-.btn:is(:hover, [data-hovered], :focus-visible, [data-focus-visible]):not(:disabled, [data-disabled]) {
+/* One hover and focus look for every .btn: buttons and links. */
+:is(.btn, .counter__minus, .counter__plus):is(:hover, [data-hovered], :focus-visible, [data-focus-visible]):not(
+    :disabled,
+    [data-disabled]
+  ) {
   background: var(--inv-bg);
   color: var(--inv-fg);
   outline: none;
 }
 /* Primary: the one filled button a screen leads with. Danger: deletes. */
 .btn.btn--primary,
-button[data-rac].btn.btn--primary {
+button[data-rac].btn.btn--primary,
+.btn.confirm__yes,
+button[data-rac].btn.confirm__yes {
   background: var(--inv-bg);
   color: var(--inv-fg);
 }
-.btn.btn--primary:is(:hover, [data-hovered], :focus-visible, [data-focus-visible]):not(:disabled, [data-disabled]) {
+.btn.btn--primary:is(:hover, [data-hovered], :focus-visible, [data-focus-visible]):not(:disabled, [data-disabled]),
+.btn.confirm__yes:is(:hover, [data-hovered], :focus-visible, [data-focus-visible]):not(:disabled, [data-disabled]) {
   background: var(--accent);
   border-color: var(--accent);
 }
-.btn.btn--primary:is(:focus-visible, [data-focus-visible]) {
+.btn.btn--primary:is(:focus-visible, [data-focus-visible]),
+.btn.confirm__yes:is(:focus-visible, [data-focus-visible]) {
   outline: 2px solid var(--fg);
   outline-offset: 2px;
 } /* already filled, so focus needs a ring */
-.btn.btn--danger {
+.btn.btn--danger,
+button[data-rac].btn.btn--danger {
   color: var(--warn);
   border-color: var(--warn);
 }
@@ -459,8 +503,8 @@ button[data-rac].btn.btn--primary {
   background: var(--warn);
   color: var(--panel);
 }
-.btn[data-disabled],
-button.btn:disabled {
+:is(.btn, .counter__minus, .counter__plus)[data-disabled],
+button:is(.btn, .counter__minus, .counter__plus):disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
@@ -481,7 +525,8 @@ button.btn:disabled {
   cursor: pointer;
   outline: none;
 }
-.row {
+.row,
+.confirm__actions {
   display: flex;
   gap: 0.75rem;
   flex-wrap: wrap;
@@ -712,7 +757,7 @@ th.num {
   h3 {
     margin-top: 0.75rem;
   }
-  .btn {
+  :is(.btn, .counter__minus, .counter__plus, button[data-rac].btn) {
     padding: 0.4rem 0.9rem;
   }
   :root {
@@ -823,7 +868,7 @@ th.num {
   display: grid;
   grid-template-columns: auto auto auto 1fr;
 }
-.live-bonds .counter :is(strong, .counter__note) {
+.live-bonds .counter :is(.counter__label, .counter__note) {
   grid-column: 1 / -1;
   width: auto;
 }
@@ -871,7 +916,8 @@ th.num {
   padding-bottom: 0.4rem;
 }
 /* One height for every control in a row, however it wraps (same as the roll button above). */
-.live .win .row > :is(input, select, .btn) {
+.live .win .row > :is(input, select, .btn, .select, .counter__minus, .counter__plus),
+.live .win .row > .select select {
   align-self: stretch;
   min-height: var(--control-h);
 }
@@ -1128,7 +1174,8 @@ a.btn {
 .modal__dialog p {
   margin: 0.75rem 0;
 }
-.modal__dialog .row {
+.modal__dialog .row,
+.modal__dialog .confirm__actions {
   margin-top: 1rem;
 }
 
@@ -1167,7 +1214,7 @@ a.btn {
 .row.row--nowrap {
   flex-wrap: nowrap;
 }
-.row.row--nowrap > select {
+.row.row--nowrap > .select select {
   flex: 1;
   min-width: 0;
   width: auto;

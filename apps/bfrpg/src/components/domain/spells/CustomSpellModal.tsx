@@ -3,7 +3,8 @@ import { Button, Field } from '@dice-jar/browser';
 import { useCallback, useState } from 'react';
 import { Modal } from '@/components/modals';
 import { CheckboxGroup, FieldError, Label } from 'react-aria-components';
-import { Checkbox, Select } from '@/components/ui/core/primitives';
+import { Select } from '@dice-jar/browser';
+import { Checkbox } from '@/components/ui/core/primitives';
 import { Typography } from '@/components/ui/core/display';
 import type { Spell } from '@/types';
 import './CustomSpellModal.css';
@@ -169,10 +170,11 @@ export default function CustomSpellModal({ isOpen, onClose, onSpellAdd }: Custom
 
           {/* Spell Level */}
           <Select
+            visible
             label="Spell Level"
             options={SPELL_LEVELS}
             value={formData.spellLevel.toString()}
-            onValueChange={(value) => setFormData((prev) => ({ ...prev, spellLevel: parseInt(value) }))}
+            onChange={(value) => setFormData((prev) => ({ ...prev, spellLevel: parseInt(value) }))}
             required
           />
 

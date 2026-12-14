@@ -1,7 +1,6 @@
-import { Button as AriaButton, Checkbox, Heading, Radio, RadioGroup } from 'react-aria-components';
-import { useId, type ReactNode } from 'react';
+import { Button as AriaButton, Radio, RadioGroup } from 'react-aria-components';
 import { type Character } from '@/model/character';
-import { Modal, Button, Field } from '@dice-jar/browser';
+import { Field } from '@dice-jar/browser';
 
 // The design system's components (Button, TextField, ClassTile...) rebuilt on react-aria, styled by the classes in corpseroll.css.
 
@@ -32,59 +31,6 @@ export const Amount = ({ label, value, onChange, max }: { label: string; value: 
   />
 );
 
-/** A labelled number with − and + buttons. `note` is announced with the group. */
-export function Counter({
-  label,
-  note,
-  value,
-  min = 0,
-  max,
-  onChange,
-}: {
-  label: string;
-  note?: string;
-  value: number;
-  min?: number;
-  max: number;
-  onChange: (v: number) => void;
-}) {
-  const noteId = useId();
-  return (
-    <div className="counter" role="group" aria-label={label} aria-describedby={note ? noteId : undefined}>
-      <span className="micro-label">{label}</span>
-      <AriaButton className="step" aria-label={`Decrease ${label}`} isDisabled={value <= min} onPress={() => onChange(value - 1)}>
-        −
-      </AriaButton>
-      <output>{value}</output>
-      <AriaButton className="step" aria-label={`Increase ${label}`} isDisabled={value >= max} onPress={() => onChange(value + 1)}>
-        +
-      </AriaButton>
-      {note && (
-        <span className="counter__note" id={noteId}>
-          {note}
-        </span>
-      )}
-    </div>
-  );
-}
-
-export const Check = ({
-  selected,
-  onChange,
-  disabled = false,
-  children,
-}: {
-  selected: boolean;
-  onChange: (v: boolean) => void;
-  disabled?: boolean;
-  children: ReactNode;
-}) => (
-  <Checkbox className="choice" isSelected={selected} onChange={onChange} isDisabled={disabled}>
-    <span className="choice__mark" />
-    {children}
-  </Checkbox>
-);
-
 /** The class picker: one tile per choice, a radio group underneath (ClassTile). */
 export const Tiles = ({
   label,
@@ -109,60 +55,4 @@ export const Tiles = ({
       </Radio>
     ))}
   </RadioGroup>
-);
-
-/** A native select, labelled. */
-export const Select = ({
-  label,
-  value,
-  onChange,
-  children,
-}: {
-  label: string;
-  value: string | number;
-  onChange: (v: string) => void;
-  children: ReactNode;
-}) => (
-  <label className="field field--select">
-    <span className="micro-label">{label}</span>
-    <select value={value} onChange={(e) => onChange(e.target.value)}>
-      {children}
-    </select>
-  </label>
-);
-
-/** In-page replacement for window.confirm(): focus is trapped, Escape and a click outside cancel. */
-export const ConfirmDialog = ({
-  title,
-  children,
-  confirm,
-  onConfirm,
-  onClose,
-}: {
-  title: string;
-  children: ReactNode;
-  confirm: string;
-  onConfirm: () => void;
-  onClose: () => void;
-}) => (
-  <Modal open onClose={onClose} role="alertdialog">
-    <Heading slot="title" className="modal__title">
-      {title}
-    </Heading>
-    <p>{children}</p>
-    <div className="row">
-      <Button
-        variant="gore"
-        onPress={() => {
-          onClose();
-          onConfirm();
-        }}
-      >
-        {confirm}
-      </Button>
-      <Button variant="ghost" onPress={onClose}>
-        Cancel
-      </Button>
-    </div>
-  </Modal>
 );

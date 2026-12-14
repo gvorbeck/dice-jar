@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { saveDiff, remember, auth, snapshots } = vi.hoisted(() => ({
-  saveDiff: vi.fn(() => Promise.resolve()),
-  remember: vi.fn(),
+const { saveDoc, read, auth, snapshots } = vi.hoisted(() => ({
+  saveDoc: vi.fn(() => Promise.resolve()),
+  read: vi.fn(),
   auth: { currentUser: null as { uid: string } | null },
   snapshots: [] as ((snap: unknown) => void)[],
 }));
-vi.mock('./diffSave', () => ({ saveDiff, remember, forget: vi.fn() }));
+vi.mock('@dice-jar/firebase', async (actual) => ({ ...(await actual<object>()), createSaver: () => ({ saveDoc, read }) }));
 vi.mock('@/lib/firebase', () => ({ db: {}, auth }));
 vi.mock('firebase/firestore', () => ({
   collection: (_p: unknown, ...segs: string[]) => ({ path: segs.join('/') }),
@@ -36,18 +36,18 @@ describe('migrating an old character on open', () => {
   it('is skipped for anyone but the owner', () => {
     auth.currentUser = { uid: 'bob' };
     open();
-    expect(saveDiff).not.toHaveBeenCalled();
+    expect(saveDoc).not.toHaveBeenCalled();
   });
 
   it('saves only the changed fields, diffed against what is stored', () => {
     auth.currentUser = { uid: 'alice' };
     open();
-    expect(remember).toHaveBeenCalledWith('characters/alice/c1', legacy);
-    expect(saveDiff).toHaveBeenCalledWith({ id: 'c1' }, 'characters/alice/c1', expect.objectContaining({ name: 'Brother Marcus' }));
+    expect(read).toHaveBeenCalledWith('characters/alice/c1', legacy);
+    expect(saveDoc).toHaveBeenCalledWith({ id: 'c1' }, 'characters/alice/c1', expect.objectContaining({ name: 'Brother Marcus' }));
   });
 });
 
-const saved = () => (saveDiff.mock.calls.at(-1) as unknown as [unknown, string, Record<string, unknown>])[2];
+const saved = () => (saveDoc.mock.calls.at(-1) as unknown as [unknown, string, Record<string, unknown>])[2];
 
 describe('saveCharacter', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -84,14 +84,14 @@ describe('watchUserCharacters', () => {
     auth.currentUser = { uid: 'alice' };
     const items = list([{ id: 'c1', data: () => ({ ...current, name: 'Brom', xp: 40 }), ref: { id: 'c1' } }]);
     expect(items).toEqual([expect.objectContaining({ id: 'c1', name: 'Brom', race: 'human', class: 'fighter', level: 1, xp: 40 })]);
-    expect(saveDiff).not.toHaveBeenCalled();
+    expect(saveDoc).not.toHaveBeenCalled();
   });
 
   it('names a nameless character, and migrates an old one it lists, for its owner', () => {
     auth.currentUser = { uid: 'alice' };
     const items = list([{ id: 'c2', data: () => ({ hp: { points: 5 } }), ref: { id: 'c2' } }]);
     expect(items[0].name).toBe('Unnamed Character');
-    expect(saveDiff).toHaveBeenCalledTimes(1);
+    expect(saveDoc).toHaveBeenCalledTimes(1);
   });
 });
 

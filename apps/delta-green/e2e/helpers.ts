@@ -3,6 +3,7 @@ import { freshPage as newPage, serveAlerts } from '@dice-jar/e2e-helpers';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
 // firebase-admin is installed under functions/; load it from there so the Discord bot and these helpers share one app.
+// shortcut: not adminDb from @dice-jar/admin like the other apps; that is the root copy, and the three discord.spec.ts tests fail with it. Switch when the bot no longer needs its own copy.
 const admin = createRequire(new URL('../functions/package.json', import.meta.url));
 const { getApps, initializeApp } = admin('firebase-admin/app');
 const { getFirestore } = admin('firebase-admin/firestore');

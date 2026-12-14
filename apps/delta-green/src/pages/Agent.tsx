@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Loading, useDebouncedSave, useLoad, useWriteStatus } from '@dice-jar/browser';
-import { gameUrl } from '@/lib/paths';
+import { gameUrl } from '@dice-jar/game-id';
 import { Link, useParams } from 'react-router-dom';
 import { Editor } from '@/Editor';
 import { LiveSheet, type RemoteLive } from '@/LiveSheet';

@@ -54,6 +54,7 @@ export const rememberId = (key: string, id: string) => {
 export { ErrorBoundary } from './ErrorBoundary';
 export { DiceJarFooter } from './DiceJarFooter';
 export { GlobalAlerts, parseAlerts, type Alert } from './GlobalAlerts';
+export { ConfirmDialog } from './ConfirmDialog';
 export { Modal } from './Modal';
 export { EmptyState, ErrorNote, Hint, Loading, SubList } from './states';
 export { Button, type ButtonProps } from './Button';
@@ -79,5 +80,11 @@ export {
   type ToastItem,
   type ToastVariant,
 } from './toast';
+export { Check } from './Check';
+export { StepNav } from './StepNav';
+export { Counter } from './Counter';
+export { Select, type SelectGroup, type SelectOption } from './Select';
+export { ToastEntry } from './ToastEntry';
+export { Tooltip, type TooltipProps } from './Tooltip';
 export { useUndoToast } from './useUndoToast';
 export { useUndoableRemove } from './useUndoableRemove';

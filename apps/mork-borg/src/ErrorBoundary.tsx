@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ErrorBoundary as Boundary } from '@dice-jar/browser';
+import { ErrorBoundary as Boundary, Button } from '@dice-jar/browser';
 import type { ReactNode } from 'react';
 import { Notice } from './pages/Page';
 
@@ -12,9 +12,9 @@ export const ErrorBoundary = ({ children }: { children: ReactNode }) => (
           This page hit an error. Your saved work is not affected.
         </p>
         <div className="row">
-          <button className="btn" data-variant="ghost" onClick={() => location.reload()}>
+          <Button variant="ghost" onPress={() => location.reload()}>
             Reload
-          </button>
+          </Button>
           <Link className="btn" data-variant="ghost" to="/">
             Home
           </Link>

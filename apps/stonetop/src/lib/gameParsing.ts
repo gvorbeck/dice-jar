@@ -1,4 +1,4 @@
-import { PLAYBOOKS, STAT_ABBRS } from '@/lib/constants';
+import { CUSTOM_TRACK_MAX, PLAYBOOKS, STAT_ABBRS } from '@/lib/constants';
 import { restoredLevel } from '@/lib/gameShape';
 import {
   filterByType,
@@ -16,6 +16,8 @@ import type {
   Character,
   CharacterData,
   ContentLists,
+  CustomArcanum,
+  CustomArcanumPart,
   GameSession,
   GmImprovement,
   LoggedRoll,
@@ -56,6 +58,40 @@ const isCharacter = (v: unknown): v is Omit<Character, 'level'> & { level?: unkn
 // the entry itself is a record an id-merge (mergeById) can key on.
 const isCustomMove = (v: unknown): v is { id: string; name: string; text: string } =>
   isRecord(v) && isString(v['id']) && isString(v['name']) && isString(v['text']);
+
+// A bad part is dropped, not the whole arcanum, so one stray value cannot delete the card on the next write-back.
+// A track's size and marks are clamped, not dropped, so a bad number cannot render thousands of dots or lose the part.
+const parseCustomPart = (v: unknown): CustomArcanumPart | undefined => {
+  if (!isRecord(v) || !isString(v['id']) || !isString(v['label'])) return undefined;
+  const { id, label } = v;
+  if (v['kind'] === 'text') return isString(v['value']) ? { id, kind: 'text', label, value: v['value'] } : undefined;
+  if (v['kind'] === 'track') {
+    if (!isNumber(v['max']) || !isNumber(v['value'])) return undefined;
+    const max = Math.min(CUSTOM_TRACK_MAX, Math.max(1, Math.round(v['max'])));
+    return { id, kind: 'track', label, max, value: Math.min(max, Math.max(0, Math.round(v['value']))) };
+  }
+  if (v['kind'] === 'list' && Array.isArray(v['items'])) {
+    const items = v['items'].filter(
+      (i): i is { id: string; text: string; checked: boolean } =>
+        isRecord(i) && isString(i['id']) && isString(i['text']) && isBoolean(i['checked']),
+    );
+    return { id, kind: 'list', label, items };
+  }
+  return undefined;
+};
+
+const parseCustomArcanum = (v: unknown): CustomArcanum | undefined => {
+  if (!isRecord(v) || !isString(v['id']) || !isString(v['name']) || !Array.isArray(v['parts'])) return undefined;
+  if (v['tab'] !== 'minor' && v['tab'] !== 'major') return undefined;
+  return {
+    id: v['id'],
+    tab: v['tab'],
+    name: v['name'],
+    ...(isString(v['tags']) && { tags: v['tags'] }),
+    description: isString(v['description']) ? v['description'] : '',
+    parts: v['parts'].map(parseCustomPart).filter((p): p is CustomArcanumPart => p !== undefined),
+  };
+};
 
 const isArcanaEntry = (v: unknown): v is (ArcanaMinorEntry | ArcanaMajorEntry) & Record<string, unknown> =>
   isRecord(v) && isString(v['id']);
@@ -141,11 +177,15 @@ export const parseCharacterData = (v: unknown): CharacterData | undefined => {
     inserts: filterByType(r['inserts'], isString),
     customMoves: filterByType(r['customMoves'], isCustomMove),
     playbookFeatures: parsePlaybookFeatures(r['playbookFeatures']),
+    customArcana: Array.isArray(r['customArcana'])
+      ? r['customArcana'].map(parseCustomArcanum).filter((a): a is CustomArcanum => a !== undefined)
+      : undefined,
     arcanaMinor: filterByType(r['arcanaMinor'], isArcanaEntry) as ArcanaMinorEntry[] | undefined,
     arcanaMajor: filterByType(r['arcanaMajor'], isArcanaEntry) as ArcanaMajorEntry[] | undefined,
     deleteFeatureKeys: filterByType(r['deleteFeatureKeys'], isString) as (keyof PlaybookFeatures)[] | undefined,
     removedArcanaMinorIds: filterByType(r['removedArcanaMinorIds'], isString),
     removedArcanaMajorIds: filterByType(r['removedArcanaMajorIds'], isString),
+    removedCustomArcanaIds: filterByType(r['removedCustomArcanaIds'], isString),
   });
 };
 

@@ -18,6 +18,11 @@ vi.mock('firebase/firestore', () => {
     }
   }
   const key = (f: unknown) => (f instanceof FieldPath ? f.segments.join('.') : String(f));
+  const pairsOf = (args: unknown[]) => {
+    const p: Pairs = {};
+    for (let i = 0; i < args.length; i += 2) p[key(args[i])] = args[i + 1];
+    return p;
+  };
   return {
     FieldPath,
     arrayUnion: (...v: unknown[]) => ({ union: v }),
@@ -40,13 +45,15 @@ vi.mock('firebase/firestore', () => {
           writes.tx.push(v);
         },
       }),
+    updateDoc: async (_ref: unknown, ...args: unknown[]) => {
+      await commit();
+      writes.updates.push([pairsOf(args)]);
+    },
     writeBatch: () => {
       const batch: Pairs[] = [];
       return {
         update: (_ref: unknown, ...args: unknown[]) => {
-          const p: Pairs = {};
-          for (let i = 0; i < args.length; i += 2) p[key(args[i])] = args[i + 1];
-          batch.push(p);
+          batch.push(pairsOf(args));
         },
         commit: async () => {
           await commit();
@@ -91,6 +98,11 @@ describe('writes stay inside firestore.rules', () => {
     for (const p of [...writes.set, ...writes.updates.flat()])
       expect(allowed('agents/{agentId}')).toEqual(expect.arrayContaining(fieldsOf(p)));
     expect(allowed('rolls/{rollId}')).toEqual(expect.arrayContaining(fieldsOf(writes.add[0]!)));
+  });
+
+  it('cuts a roll label to the 120 characters the rules allow', async () => {
+    await logRoll('g', { agentId: 'a', agentName: 'Drew', label: 'x'.repeat(500), chance: 45, penalty: 0, roll: 12, outcome: 'success' });
+    expect(writes.add[0]).toMatchObject({ label: 'x'.repeat(120) });
   });
 
   it('a sheet stays under the rules caps of 30 keys in character and live', () => {

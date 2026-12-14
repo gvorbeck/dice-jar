@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import type { DropdownGroup } from '@/ui';
 import { filterLinkedTargets } from '../npcData';
 import type { RelTarget } from '../npcData';
+import { type SelectGroup } from '@dice-jar/browser';
 
-const groups: DropdownGroup<RelTarget>[] = [
+const groups: SelectGroup<RelTarget>[] = [
   {
     label: 'Player Characters',
     options: [

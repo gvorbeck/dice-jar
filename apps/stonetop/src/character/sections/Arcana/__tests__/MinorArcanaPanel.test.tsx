@@ -21,7 +21,7 @@ const renderPanel = (entries: ArcanaMinorEntry[]) => {
   const saveMinor = vi.fn();
   const ref = createRef() as MutableRefObject<ArcanaMinorEntry[]>;
   ref.current = entries;
-  renderWithProviders(<MinorArcanaPanel arcanaMinor={entries} arcanaMinorRef={ref} saveMinor={saveMinor} />);
+  renderWithProviders(<MinorArcanaPanel arcanaMinor={entries} arcanaMinorRef={ref} saveMinor={saveMinor} customCount={0} />);
   return { saveMinor, ref };
 };
 
@@ -119,5 +119,21 @@ describe('MinorArcanaPanel remove', () => {
     saveMinor.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(saveMinor).not.toHaveBeenCalled();
+  });
+});
+
+describe('MinorArcanaPanel empty state', () => {
+  const empty = (customCount: number) => {
+    const ref = createRef() as MutableRefObject<ArcanaMinorEntry[]>;
+    ref.current = [];
+    renderWithProviders(<MinorArcanaPanel arcanaMinor={[]} arcanaMinorRef={ref} saveMinor={vi.fn()} customCount={customCount} />);
+  };
+  it('says there are none when there are no book or custom arcana', () => {
+    empty(0);
+    expect(screen.getByText(/No minor arcana yet/)).toBeInTheDocument();
+  });
+  it('hides that message when a custom arcanum is shown under the panel', () => {
+    empty(1);
+    expect(screen.queryByText(/No minor arcana yet/)).not.toBeInTheDocument();
   });
 });

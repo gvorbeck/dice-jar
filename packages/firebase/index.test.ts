@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({
   initializeApp: vi.fn(() => 'app'),
@@ -10,7 +10,14 @@ const m = vi.hoisted(() => ({
   updateDoc: vi.fn(async () => {}),
   getDoc: vi.fn(),
   txSet: vi.fn(),
+  txUpdate: vi.fn(),
+  txDelete: vi.fn(),
+  txData: undefined as unknown,
   taken: false,
+  batchUpdate: vi.fn(),
+  batchCommit: vi.fn(async () => {}),
+  addDoc: vi.fn(async () => {}),
+  deleteDoc: vi.fn(async () => {}),
 }));
 vi.mock('firebase/app', () => ({ initializeApp: m.initializeApp }));
 vi.mock('firebase/app-check', () => ({ initializeAppCheck: m.initializeAppCheck, ReCaptchaEnterpriseProvider: class {} }));
@@ -22,6 +29,9 @@ vi.mock('firebase/firestore', () => ({
     }
   },
   deleteField: () => 'DELETE',
+  arrayUnion: (...v: unknown[]) => ({ union: v }),
+  arrayRemove: (...v: unknown[]) => ({ remove: v }),
+  writeBatch: () => ({ update: m.batchUpdate, commit: m.batchCommit }),
   initializeFirestore: m.initializeFirestore,
   connectFirestoreEmulator: m.connectFirestoreEmulator,
   persistentLocalCache: () => ({}),
@@ -31,14 +41,28 @@ vi.mock('firebase/firestore', () => ({
   updateDoc: m.updateDoc,
   getDoc: m.getDoc,
   doc: () => ({ id: 'new' }),
+  addDoc: m.addDoc,
+  deleteDoc: m.deleteDoc,
+  serverTimestamp: () => 'NOW',
   query: (col: unknown) => col,
   orderBy: () => ({}),
   limit: () => ({}),
   runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<void>) =>
-    fn({ get: async () => ({ exists: () => m.taken }), set: m.txSet }),
+    fn({ get: async () => ({ exists: () => m.taken, data: () => m.txData }), set: m.txSet, update: m.txUpdate, delete: m.txDelete }),
 }));
 import { REMOVED } from '@dice-jar/diff';
-import { createOnce, DamagedSheet, initFirestore, sheetStore, updatePairs, watchDoc, watchNewest } from './index';
+import {
+  createOnce,
+  createSaver,
+  saveGuarded,
+  DamagedSheet,
+  gameStore,
+  initFirestore,
+  sheetStore,
+  updatePairs,
+  watchDoc,
+  watchNewest,
+} from './index';
 
 const env = {
   VITE_FIREBASE_API_KEY: 'k',
@@ -58,6 +82,34 @@ describe('createOnce', () => {
     m.taken = true;
     await expect(createOnce(ref, { a: 1 })).rejects.toThrow('taken');
     m.taken = false;
+  });
+});
+
+describe('saveGuarded', () => {
+  const field = (...segments: string[]) => ({ segments });
+  const stored = { a: 1, b: 2, order: 3 };
+  beforeEach(() => {
+    m.taken = true;
+    m.txData = stored;
+    m.txUpdate.mockClear();
+  });
+  afterEach(() => {
+    m.taken = false;
+  });
+
+  it('writes the leaves that differ from what the transaction read', async () => {
+    await saveGuarded(ref, (snap) => [snap.data(), { ...stored, b: 5 }]);
+    expect(m.txUpdate).toHaveBeenCalledWith(ref, field('b'), 5);
+  });
+
+  it('writes nothing when nothing differs, and nothing when the edit refuses', async () => {
+    await saveGuarded(ref, (snap) => [snap.data(), snap.data()]);
+    await expect(
+      saveGuarded(ref, () => {
+        throw new Error('not found');
+      }),
+    ).rejects.toThrow('not found');
+    expect(m.txUpdate).not.toHaveBeenCalled();
   });
 });
 
@@ -105,6 +157,148 @@ it('watchNewest reads each document, estimating times the server has not set yet
   expect(data).toHaveBeenCalledWith({ serverTimestamps: 'estimate' });
 });
 
+describe('createSaver', () => {
+  const field = (...segments: string[]) => ({ segments });
+  const sheet = { name: 'Wren', hp: 4, bag: ['rope'] };
+
+  it('sends only the leaves that changed since the last read, under the prefix, with the extra fields', async () => {
+    const saver = createSaver();
+    saver.read('c', sheet);
+    await saver.save(ref, 'c', { ...sheet, hp: 3 }, { prefix: ['character'], extra: { updatedAt: 7 } });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('character', 'hp'), 3, 'updatedAt', 7);
+  });
+
+  it('sends the whole value when this tab never read it', async () => {
+    await createSaver().save(ref, 'c', sheet, { prefix: ['character'] });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('character'), sheet);
+  });
+
+  it('sends an array in an extra field as one value', async () => {
+    const saver = createSaver();
+    saver.read('c', sheet);
+    await saver.save(ref, 'c', sheet, { extra: { tags: ['a', 'b'] } });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, 'tags', ['a', 'b']);
+  });
+
+  it('rejects a document this tab never read when there is no prefix to write it under', async () => {
+    await expect(createSaver().save(ref, 'c', sheet)).rejects.toThrow('read the document first, or save under a prefix');
+  });
+
+  it('sends additions and removals of a set as array unions and removals, removals in a second update of one batch', async () => {
+    const saver = createSaver();
+    saver.read('c', { hp: 4, checked: ['a', 'b'] });
+    m.batchUpdate.mockClear();
+    await saver.save(ref, 'c', { hp: 3, checked: ['b', 'c'] }, { sets: ['checked'], extra: { updatedAt: 7 } });
+    expect(m.batchUpdate.mock.calls).toEqual([
+      [ref, field('checked'), { remove: ['a'] }],
+      [ref, field('hp'), 3, field('checked'), { union: ['c'] }, 'updatedAt', 7],
+    ]);
+    expect(m.batchCommit).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a lone removal when there is nothing else to write', async () => {
+    const saver = createSaver();
+    saver.read('c', { checked: ['a', 'b'] });
+    m.batchUpdate.mockClear();
+    await saver.save(ref, 'c', { checked: ['b'] }, { sets: ['checked'] });
+    expect(m.batchUpdate.mock.calls).toEqual([[ref, field('checked'), { remove: ['a'] }]]);
+  });
+
+  it('sets the stamp field only on a save that changes something, and never deletes it when the value lacks it', async () => {
+    const saver = createSaver();
+    saver.read('c', { a: 1, updatedAt: 5 });
+    m.updateDoc.mockClear();
+    await saver.save(ref, 'c', { a: 1, updatedAt: 5 }, { stamp: 'updatedAt' });
+    await saver.save(ref, 'c', { a: 1 }, { stamp: 'updatedAt' });
+    expect(m.updateDoc).not.toHaveBeenCalled();
+    await saver.save(ref, 'c', { a: 2 }, { stamp: 'updatedAt' });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('a'), 2, 'updatedAt', expect.any(Number));
+  });
+
+  it('gives the changed leaves to onChange, and not when nothing changed', async () => {
+    const saver = createSaver();
+    const onChange = vi.fn();
+    saver.read('c', sheet);
+    await saver.save(ref, 'c', sheet, { extra: { updatedAt: 1 }, onChange });
+    expect(onChange).not.toHaveBeenCalled();
+    await saver.save(ref, 'c', { ...sheet, hp: 3 }, { onChange });
+    expect(onChange).toHaveBeenCalledWith([[['hp'], 3]]);
+  });
+
+  it('writes nothing when no leaf changed and there is nothing extra', async () => {
+    const saver = createSaver();
+    saver.read('c', sheet);
+    m.updateDoc.mockClear();
+    await saver.save(ref, 'c', sheet);
+    expect(m.updateDoc).not.toHaveBeenCalled();
+  });
+
+  it('counts a write still waiting for the server as sent, so offline edits queue one after the other', () => {
+    const saver = createSaver();
+    saver.read('c', sheet);
+    m.updateDoc.mockReturnValueOnce(new Promise(() => {})); // offline: never acknowledged
+    void saver.save(ref, 'c', { ...sheet, hp: 3 });
+    void saver.save(ref, 'c', { ...sheet, hp: 3, name: 'Fern' });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('name'), 'Fern');
+  });
+
+  it('rejects when the server rejects the write, and sends those leaves again with the next save', async () => {
+    const saver = createSaver();
+    saver.read('c', sheet);
+    m.updateDoc.mockRejectedValueOnce(new Error('denied'));
+    await expect(saver.save(ref, 'c', { ...sheet, hp: 3 })).rejects.toThrow('denied');
+    await saver.save(ref, 'c', { ...sheet, hp: 3 });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('hp'), 3);
+  });
+});
+
+describe('saveDoc', () => {
+  const field = (...segments: string[]) => ({ segments });
+
+  it('writes a document this tab never read whole, stamped', async () => {
+    m.getDoc.mockClear();
+    await createSaver().saveDoc(ref, 'new', { a: 1 });
+    expect(m.setDoc).toHaveBeenLastCalledWith(ref, { a: 1, updatedAt: expect.any(Number) });
+    expect(m.getDoc).not.toHaveBeenCalled();
+  });
+
+  it('sends only what changed once the document was read', async () => {
+    const saver = createSaver();
+    saver.read('c', { a: 1, b: 1 });
+    await saver.saveDoc(ref, 'c', { a: 1, b: 2 });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('b'), 2, 'updatedAt', expect.any(Number));
+  });
+
+  it('reads a document that may exist first, and sends only what changed', async () => {
+    m.getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ a: 1, b: 2 }) });
+    m.setDoc.mockClear();
+    await createSaver().saveDoc(ref, 'named', { a: 1, b: 3 }, true);
+    expect(m.setDoc).not.toHaveBeenCalled();
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('b'), 3, 'updatedAt', expect.any(Number));
+  });
+
+  it('writes a named document whole when it does not exist yet', async () => {
+    m.getDoc.mockResolvedValueOnce({ exists: () => false });
+    await createSaver().saveDoc(ref, 'named-new', { a: 1 }, true);
+    expect(m.setDoc).toHaveBeenLastCalledWith(ref, { a: 1, updatedAt: expect.any(Number) });
+  });
+
+  it('sends both changes again when two overlapping saves are refused', async () => {
+    const saver = createSaver();
+    saver.read('c', { a: 1, b: 1 });
+    const refusals: ((e: Error) => void)[] = [];
+    m.updateDoc.mockImplementation(() => new Promise((_ok, bad) => void refusals.push(bad)));
+    const first = saver.saveDoc(ref, 'c', { a: 2, b: 1 });
+    const second = saver.saveDoc(ref, 'c', { a: 2, b: 2 });
+    await Promise.resolve();
+    refusals.forEach((refuse) => refuse(new Error('denied')));
+    await Promise.allSettled([first, second]);
+    m.updateDoc.mockReset().mockImplementation(async () => {});
+    await saver.saveDoc(ref, 'c', { a: 2, b: 2 });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, field('a'), 2, field('b'), 2, 'updatedAt', expect.any(Number));
+  });
+});
+
 describe('sheetStore', () => {
   type Sheet = { name: string; hp: number };
   const store = sheetStore<Sheet>({
@@ -145,6 +339,33 @@ describe('sheetStore', () => {
     expect(await store.load('g', 'none')).toBeNull();
     m.getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({}) });
     await expect(store.load('g', 'bad')).rejects.toBeInstanceOf(DamagedSheet);
+  });
+
+  describe('deleteIfBlank', () => {
+    const blank = (s: Sheet) => !s.name;
+    beforeEach(() => {
+      m.txDelete.mockClear();
+      m.taken = true;
+    });
+    afterEach(() => {
+      m.taken = false;
+      m.txData = undefined;
+    });
+
+    it('deletes a stored sheet that is still blank', async () => {
+      m.txData = { character: { name: '', hp: 0 } };
+      await store.deleteIfBlank('g', 'c', blank);
+      expect(m.txDelete).toHaveBeenCalledWith(ref);
+    });
+    it('leaves a sheet another tab filled in, one that cannot be read, and one that is gone', async () => {
+      m.txData = { character: { name: 'Wren', hp: 0 } };
+      await store.deleteIfBlank('g', 'c', blank);
+      m.txData = {};
+      await store.deleteIfBlank('g', 'c', blank);
+      m.taken = false;
+      await store.deleteIfBlank('g', 'c', blank);
+      expect(m.txDelete).not.toHaveBeenCalled();
+    });
   });
 });
 
@@ -199,5 +420,71 @@ describe('updatePairs', () => {
       ['live'],
     );
     expect(pairs).toEqual([{ segments: ['live', 'a', 'b'] }, 1, { segments: ['live', 'c'] }, 'DELETE']);
+  });
+});
+
+describe('gameStore', () => {
+  type Roll = { label: string; detail?: string; total: number };
+  const games = gameStore<{ id: string; name: string }, Roll>({
+    game: (g) => ({ path: `app/${g}` }) as never,
+    characters: (g) => ({ path: `app/${g}/people` }) as never,
+    character: (g, c) => ({ path: `app/${g}/people/${c}` }) as never,
+    rolls: (g) => ({ path: `app/${g}/log` }) as never,
+    toCard: (id, d) => ({ id, name: d['name'] ?? '' }),
+  });
+  const listen = <T>(sub: (g: string, ok: (v: T) => void, bad: (e: Error) => void) => unknown) => {
+    const ok = vi.fn();
+    sub('g', ok, vi.fn());
+    return { ok, next: m.onSnapshot.mock.lastCall!.at(-2) as (s: unknown) => void, target: m.onSnapshot.mock.lastCall![0] };
+  };
+
+  it('creates a game once, at the path the app gives, with its schema version', async () => {
+    await games.createGame('g');
+    expect(m.txSet).toHaveBeenLastCalledWith({ path: 'app/g' }, { createdAt: expect.any(Number), schemaVersion: 1 });
+  });
+
+  it('deletes one character document', async () => {
+    await games.deleteCharacter('g', 'c');
+    expect(m.deleteDoc).toHaveBeenCalledWith({ path: 'app/g/people/c' });
+  });
+
+  it('logs a roll at server time, cut to the lengths every app allows', async () => {
+    await games.logRoll('g', { label: 'x'.repeat(500), detail: 'y'.repeat(2000), total: 1 });
+    expect(m.addDoc).toHaveBeenLastCalledWith(
+      { path: 'app/g/log' },
+      { label: 'x'.repeat(120), detail: 'y'.repeat(1000), total: 1, createdAt: 'NOW' },
+    );
+  });
+
+  it('adds no detail to a roll that has none', async () => {
+    await games.logRoll('g', { label: 'Luck', total: 3 });
+    expect(m.addDoc).toHaveBeenLastCalledWith({ path: 'app/g/log' }, { label: 'Luck', total: 3, createdAt: 'NOW' });
+  });
+
+  it('says whether the game exists', () => {
+    const { ok, next } = listen(games.subGame);
+    next({ exists: () => true, data: () => ({}), metadata: { fromCache: false } });
+    expect(ok).toHaveBeenCalledWith(true);
+  });
+
+  it('lists the characters as cards, oldest first', () => {
+    const { ok, next, target } = listen(games.subCharacters);
+    expect(target).toEqual({ path: 'app/g/people' });
+    next({ docs: [{ id: 'c1', data: () => ({ name: 'Wren' }) }] });
+    expect(ok).toHaveBeenCalledWith([{ id: 'c1', name: 'Wren' }]);
+  });
+
+  it('lists the newest rolls with their time in milliseconds, older numeric times included', () => {
+    const { ok, next } = listen(games.subRolls);
+    next({
+      docs: [
+        { id: 'r1', data: () => ({ label: 'Save', createdAt: { toMillis: () => 5 } }) },
+        { id: 'r0', data: () => ({ label: 'Old', createdAt: 4 }) },
+      ],
+    });
+    expect(ok).toHaveBeenCalledWith([
+      { id: 'r1', label: 'Save', createdAt: 5 },
+      { id: 'r0', label: 'Old', createdAt: 4 },
+    ]);
   });
 });

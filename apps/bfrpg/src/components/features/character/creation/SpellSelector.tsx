@@ -1,4 +1,4 @@
-import { Select } from '@/components/ui/core/primitives';
+import { Select } from '@dice-jar/browser';
 import { Card, Typography, Badge } from '@/components/ui/core/display';
 import { Icon } from '@/components/ui';
 import { MarkdownText } from '@/components/ui/composite';
@@ -93,14 +93,15 @@ function SpellSelectorComponent({
         ) : (
           <>
             <Select
+              visible
               label="Choose your starting spell"
               value={selectedSpell}
-              onValueChange={onSpellChange}
+              onChange={onSpellChange}
               options={spellOptions}
               placeholder="Choose a spell"
               required
               aria-describedby={selectedSpell ? `${detailsId}-details ${detailsId}-spell-help` : `${detailsId}-spell-help`}
-              helperText="This spell will be available to cast once per day at 1st level"
+              hint="This spell will be available to cast once per day at 1st level"
             />
 
             {/* Hidden helper text for screen readers */}

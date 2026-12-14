@@ -229,3 +229,12 @@ export const withModifier = (notation: string, delta: number): string => {
   if (next === 0) return base;
   return `${base}${next > 0 ? '+' : '-'}${Math.abs(next)}`;
 };
+
+// Advantage and disadvantage, in the shape the apps store. Each game rolls its own way; only the mode is shared.
+export type RollMode = 'normal' | 'adv' | 'dis';
+
+// Any source of advantage and any of disadvantage cancel out, and neither stacks (Stonetop Book 1 pp. 40, 74-75, 230; Mothership PSG p. 19.1).
+export const netMode = (...modes: RollMode[]): RollMode => {
+  const adv = modes.includes('adv');
+  return adv === modes.includes('dis') ? 'normal' : adv ? 'adv' : 'dis';
+};

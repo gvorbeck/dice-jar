@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Modal from '@/components/modals/base/Modal';
-import { Select, Icon } from '@/components/ui';
+import { Select } from '@dice-jar/browser';
+import { Icon } from '@/components/ui';
 import { Callout } from '@/components/ui/core/feedback';
 import { getCharacterById } from '@/services';
 import { generateCharacterSheetText, sanitizeFilename, formatDate } from '@/utils/characterExport';
@@ -80,11 +81,11 @@ export default function ExportCharacterModal({ isOpen, onClose, characters, user
 
         {/* Format Selection */}
         <Select
+          visible
           label="Export Format"
           options={formatOptions}
           value={exportFormat}
-          onValueChange={(value) => setExportFormat(value as ExportFormat)}
-          size="md"
+          onChange={(value) => setExportFormat(value as ExportFormat)}
           disabled={exporting}
         />
 

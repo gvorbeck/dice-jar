@@ -2,7 +2,7 @@ import { Button } from '@dice-jar/browser';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Modal } from '@/components/modals/base';
 import { Typography } from '@/components/ui/core/display';
-import { Select } from '@/components/ui/core/primitives';
+import { Select } from '@dice-jar/browser';
 import { Callout, LoadingState } from '@/components/ui/core/feedback';
 import { Icon } from '@/components/ui/core/display';
 import SpellDetails from '@/components/domain/spells/SpellDetails';
@@ -188,9 +188,10 @@ export default function MUAddSpellModal({ isOpen, onClose, character, onSpellAdd
               return (
                 <div key={level} className="learn-level">
                   <Select
+                    visible
                     label={`Level ${level} Spells`}
                     value={selectedSpells[level] || ''}
-                    onValueChange={(value) => handleSpellSelection(level, value)}
+                    onChange={(value) => handleSpellSelection(level, value)}
                     placeholder="Select a spell to learn..."
                     options={[
                       { value: '', label: 'Select a spell...' },

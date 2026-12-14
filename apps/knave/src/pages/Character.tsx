@@ -4,7 +4,7 @@ import { useDebouncedSave, useLoad, useWriteStatus, Loading } from '@dice-jar/br
 import { DamagedSheet } from '@dice-jar/firebase';
 import { loadCharacter, saveCharacter } from '@/lib/characters';
 import { logRoll } from '@/lib/games';
-import { gameUrl } from '@/lib/paths';
+import { gameUrl } from '@dice-jar/game-id';
 import { isCreated, type Character as Sheet_ } from '@/model/character';
 import { Creator } from '@/Creator';
 import { Sheet } from '@/Sheet';

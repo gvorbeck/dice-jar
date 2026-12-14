@@ -1,3 +1,4 @@
+import type { RollMode } from '@dice-jar/dice';
 import type { Character } from './character';
 import type { RollStat } from './content';
 
@@ -106,7 +107,7 @@ export interface LoggedRoll {
   dropped?: number | null;
   mod: number;
   total: number;
-  mode: 'normal' | 'adv' | 'dis';
+  mode: RollMode;
   burned?: boolean; // the player spent 2 XP to Burn Brightly: `mod` and `total` already include the +1
   band: string | null; // the outcome band label the total landed in, e.g. '7-9'
   // Set on free-form rolls from the dice roller drawer (any dice notation) instead of a move roll:

@@ -2,7 +2,7 @@
 
 Tabletop RPG character apps, one per game, sharing their tooling and, once a second app needs it, their code. Package scope: `@dice-jar/*`.
 
-delta-green, stonetop, bfrpg, knave and mork-borg are in so far (stonetop is the app behind hearthfire.camp, bfrpg the one behind codex.quest, knave the one behind glyph.quest, called Glyph Quest, and mork-borg the one called Corpseroll). `apps/dice-jar` is the landing page at dicejar.games, listing the apps. The plan and the conventions every app follows are in [docs/brief.md](docs/brief.md). The rules for changing anything, including how an app's README is written, are in [AGENTS.md](AGENTS.md). Setting up an app's Firebase project is in [docs/firebase-project.md](docs/firebase-project.md), and what to do when a site is shut off for going over budget is in [docs/budget-shutoff.md](docs/budget-shutoff.md).
+delta-green, stonetop, bfrpg, knave, mork-borg and mothership are in so far (stonetop is the app behind hearthfire.camp, bfrpg the one behind codex.quest, knave the one behind glyph.quest, called Glyph Quest, mork-borg the one called Corpseroll, and mothership the one called Flatline). `apps/dice-jar` is the landing page at dicejar.games, listing the apps. The plan and the conventions every app follows are in [docs/brief.md](docs/brief.md). The rules for changing anything, including how an app's README is written, are in [AGENTS.md](AGENTS.md). Setting up an app's Firebase project is in [docs/firebase-project.md](docs/firebase-project.md), and what to do when a site is shut off for going over budget is in [docs/budget-shutoff.md](docs/budget-shutoff.md).
 
 | App         | Game              | Rules MCP server      | Access    |
 | ----------- | ----------------- | --------------------- | --------- |
@@ -12,8 +12,9 @@ delta-green, stonetop, bfrpg, knave and mork-borg are in so far (stonetop is the
 | bfrpg       | Basic Fantasy RPG | `basic-fantasy-rules` | accounts  |
 | knave       | Knave             | `knave-rules`         | link-only |
 | mork-borg   | Mörk Borg         | `mork-borg-rules`     | link-only |
+| mothership  | Mothership        | `mothership-rules`    | link-only |
 
-Rules servers are named `<game>-rules`; bfrpg's is `basic-fantasy-rules`, named for the game as its books call it. `delta-green-rules`, `stonetop-rules`, `basic-fantasy-rules`, `knave-rules` and `mork-borg-rules` are connected.
+Rules servers are named `<game>-rules`; bfrpg's is `basic-fantasy-rules`, named for the game as its books call it. `delta-green-rules`, `stonetop-rules`, `basic-fantasy-rules`, `knave-rules`, `mork-borg-rules` and `mothership-rules` are connected.
 
 ## Licensing
 
@@ -52,7 +53,7 @@ npm ci
 npm run check
 ```
 
-`npm ci` also installs the git hooks. One app's script: `npm run dev -w apps/<app>`. To start an app's dev server: `npm run dj` (the landing page), `npm run dg` (delta-green), `npm run st` (stonetop), `npm run bf` (bfrpg), `npm run kn` (knave) or `npm run mb` (mork-borg).
+`npm ci` also installs the git hooks. One app's script: `npm run dev -w apps/<app>`. To start an app's dev server: `npm run dj` (the landing page), `npm run dg` (delta-green), `npm run st` (stonetop), `npm run bf` (bfrpg), `npm run kn` (knave), `npm run mb` (mork-borg) or `npm run ms` (mothership).
 
 Add `:local` to any of those but `dj` (`npm run mb:local`) to run the app against a local Firestore emulator (and Auth for bfrpg) instead of its real Firebase project: no `.env` needed, nothing reaches production, and the data is gone when you stop it. It needs Java 21, and only one app at a time can run this way, since they share port 8080. The emulator UI is at http://127.0.0.1:4000. The fake config is the app's `.env.emulator`, the same one its browser tests use.
 
@@ -71,7 +72,7 @@ Every workspace uses the same script names: `dev`, `build`, `test`, `lint`, `typ
 
 1. **Start from `dev`.** `git switch dev && git pull`. For anything bigger than a small fix, cut a branch: `git switch -c <name>` from `dev`. Starting from `origin/dev` instead? Add `--no-track`, or the branch will push straight to `dev`.
 2. **Work.** Run `npm run check` as you go, plus `npm run test:rules` and `npm run test:e2e` when [AGENTS.md](AGENTS.md) says to.
-3. **Commit and push the branch.** The hooks check formatting and lint on commit, and run `npm run check` on push, limited to the workspaces changed since `origin/dev` (all of them when anything outside `apps/` changed). They can't be skipped, and they refuse `main`.
+3. **Commit and push the branch.** The hooks check formatting and lint on commit, and run `npm run check` on push, limited to the workspaces changed since `origin/dev` and the apps that use them (all of them when a file outside `apps/` and `packages/` changed). They can't be skipped, and they refuse `main`.
 4. **PR into `dev`.** It's the default base. The `checks` job runs; merge when it's green. Dependabot's PRs go through the same step. Nothing is live yet.
 5. **Release.** Open a PR with base `main` and compare `dev`. Merge it with **Create a merge commit**, not squash, or `main` and `dev` drift apart and the next release shows the same changes again. The merge deploys: rules first, then Functions, then Hosting.
 
@@ -85,7 +86,7 @@ Adding or removing a Firestore field takes two releases, because open tabs keep 
 
 ## CI
 
-[`.github/workflows/checks.yml`](.github/workflows/checks.yml) runs on every PR to `dev` or `main` and every push to `dev` and `main`. A `repo` job runs format, lint, knip, the `scripts/` tests and the packages' types and tests. One job per app, side by side, runs that app's `typecheck`, `test:coverage`, `build`, `test:rules` and `test:e2e`. A PR gets jobs only for the apps it changes (every app if it changes anything outside `apps/`); a push checks every app. The rulesets require the final `checks` job, which passes only if the others did. Work goes to `dev`; `main` deploys. Each app brings its own deploy workflow. Before an app's first deploy, its Firebase project needs the one-time owner steps in [docs/firebase-project.md](docs/firebase-project.md).
+[`.github/workflows/checks.yml`](.github/workflows/checks.yml) runs on every PR to `dev` or `main` and every push to `dev` and `main`. A `repo` job runs format, lint, knip, the `scripts/` tests and the packages' types and tests. One job per app, side by side, runs that app's `typecheck`, `test:coverage`, `build`, `test:rules` and `test:e2e`. A PR gets jobs only for the apps it changes and the apps that use a package it changes (every app if it changes a file outside `apps/` and `packages/`, such as the lockfile or a workflow); a push checks every app. The rulesets require the final `checks` job, which passes only if the others did. Work goes to `dev`; `main` deploys. Each app brings its own deploy workflow. Before an app's first deploy, its Firebase project needs the one-time owner steps in [docs/firebase-project.md](docs/firebase-project.md).
 
 [`label-pr.yml`](.github/workflows/label-pr.yml) labels each PR with the name of every app it touches, so PRs can be filtered by app.
 

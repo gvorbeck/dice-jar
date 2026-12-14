@@ -9,7 +9,7 @@ vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
 vi.mock('firebase/firestore', () => firestoreMockModule());
 vi.mock('@dice-jar/browser/toast', () => toastModuleMock());
 
-import { onSnapshot } from 'firebase/firestore';
+import { onSnapshot, runTransaction } from 'firebase/firestore';
 
 import { createElement, type ReactNode } from 'react';
 import { SaveStatusContext } from '@/ui/SaveStatus/SaveStatusContext';
@@ -574,6 +574,28 @@ describe('useGame mutations', () => {
     const steading = firestoreStore.getGame(GAME_PATH)!['steading'] as Record<string, unknown>;
     expect(steading['removedFixedItems']).toEqual(['Farming (beans, potatoes, oats, barley)']);
     expect(steading).not.toHaveProperty('restoredFixedItems');
+  });
+
+  it('updateSteading runs an Undo after the removal it undoes, even when the removal is slow to reach the server', async () => {
+    firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [], steading: {} });
+    const { result } = renderGame();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    const run = vi.mocked(runTransaction).getMockImplementation()!;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    vi.mocked(runTransaction).mockImplementationOnce(async (...args) => {
+      await gate; // the removal's transaction starts late
+      return run(...args);
+    });
+    await act(async () => {
+      const removal = result.current.updateSteading({ removedFixedItems: ['Village militia'] });
+      const undo = result.current.updateSteading({ removedFixedItems: [], restoredFixedItems: ['Village militia'] });
+      release();
+      await Promise.all([removal, undo]);
+    });
+    const steading = firestoreStore.getGame(GAME_PATH)!['steading'] as { removedFixedItems?: string[] };
+    expect(steading.removedFixedItems).toEqual([]);
   });
 
   it('updateSteading still unions a removal sent without the restored marker', async () => {

@@ -5,7 +5,8 @@ import { useModal } from '@/hooks';
 import { useEquipmentManager } from '@/hooks';
 import { SectionWrapper } from '@/components/ui/core/layout';
 import { Card, Badge, Typography } from '@/components/ui/core/display';
-import { Switch, Select, NumberInput } from '@/components/ui/core/primitives';
+import { Select } from '@dice-jar/browser';
+import { Switch, NumberInput } from '@/components/ui/core/primitives';
 import { Modal } from '@/components/modals';
 import { Accordion } from '@/components/ui/core/layout';
 import EquipmentSelector from '@/components/domain/equipment/EquipmentSelector';
@@ -368,9 +369,10 @@ export default function Equipment({
                   />
                 </Field>
                 <Select
+                  visible
                   label="Currency"
                   value={editForm.costCurrency}
-                  onValueChange={(value) => updateEditForm('costCurrency', value as 'gp' | 'sp' | 'cp')}
+                  onChange={(value) => updateEditForm('costCurrency', value as 'gp' | 'sp' | 'cp')}
                   options={[
                     { value: 'gp', label: 'gp' },
                     { value: 'sp', label: 'sp' },

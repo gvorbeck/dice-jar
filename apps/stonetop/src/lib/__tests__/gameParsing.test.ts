@@ -138,3 +138,33 @@ describe('a field missing from the stored document', () => {
     expect('data' in character!).toBe(false);
   });
 });
+
+describe('parseCharacters — custom arcana', () => {
+  const arcanum = {
+    id: 'a1',
+    tab: 'minor',
+    name: 'Idol',
+    description: '',
+    parts: [
+      { id: 'p1', kind: 'text', label: 'Notes', value: '' },
+      { id: 'p2', kind: 'track', label: 'Favor', max: 3, value: 1 },
+      { id: 'p3', kind: 'list', label: 'Rites', items: [{ id: 'i1', text: 'Pray', checked: true }] },
+    ],
+  };
+  const read = (customArcana: unknown) =>
+    parseCharacters({ characters: [{ id: 'c1', name: 'A', playbook: 'ranger', level: 1, data: { customArcana } }] })[0]?.data?.customArcana;
+
+  it('keeps a custom arcanum with all three part types', () => {
+    expect(read([arcanum])).toEqual([arcanum]);
+  });
+  it('drops a malformed part but keeps the arcanum', () => {
+    expect(read([{ ...arcanum, parts: [...arcanum.parts, { id: 'p4', kind: 'track', label: 'Bad' }] }])).toEqual([arcanum]);
+  });
+  it('clamps a track’s size and marks instead of dropping the part', () => {
+    const [a] = read([{ ...arcanum, parts: [{ id: 'p', kind: 'track', label: 'Big', max: 100000, value: 99999 }] }])!;
+    expect(a?.parts).toEqual([{ id: 'p', kind: 'track', label: 'Big', max: 12, value: 12 }]);
+  });
+  it('drops an arcanum with no valid tab or a bad shape', () => {
+    expect(read([{ ...arcanum, tab: 'other' }, 'x', { id: 'a2' }])).toEqual([]);
+  });
+});

@@ -30,6 +30,23 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
+    files: ['apps/*/functions/src/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '/packages/[^/]+/?$',
+              message:
+                "Import the package's file (packages/<name>/index): the e2e tests hand a folder to Node, which cannot import it as an ES module.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: code,
     plugins: { 'react-hooks': reactHooks },
     languageOptions: { globals: globals.browser },

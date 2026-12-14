@@ -1,9 +1,8 @@
-import { Button, Tab, TabList, TabPanel, Tabs } from '@dice-jar/browser';
+import { Button, Tab, Tooltip, TabList, TabPanel, Tabs } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
 import { useContext, type ReactNode } from 'react';
 import { TabListStateContext } from 'react-aria-components';
 import { Icon } from '../Icon/Icon';
-import { Tooltip } from '../Tooltip/Tooltip';
 
 interface PageTab {
   id: string;
@@ -28,7 +27,7 @@ const AddButton = ({ onAdd }: { onAdd: () => void }) => {
   if (!useContext(TabListStateContext)) return null;
   return (
     <span className="page-tabs__add-wrapper">
-      <Tooltip text="Add an Insert" side="bottom">
+      <Tooltip content="Add an Insert" side="bottom">
         <Button
           variant="ghost"
           size="sm"

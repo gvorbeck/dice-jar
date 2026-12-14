@@ -1,13 +1,11 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ErrorNote, Hint, recentIds, useRun } from '@dice-jar/browser';
-import { isOpenableId, MIN_GAME_ID, newGameId, slugifyGameId } from '@dice-jar/game-id';
+import { ErrorNote, Hint, recentIds, useRun, Button } from '@dice-jar/browser';
+import { gameUrl, isOpenableId, MIN_GAME_ID, newGameId, slugifyGameId } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
 import { CODENAMES } from '@/rules/data/random';
 import { Win } from '@/ui/Win';
 import { Page } from './Page';
-
-import { gameUrl, MAX_ID } from '@/lib/paths';
 
 const Hero = () => (
   <header className="hero">
@@ -45,12 +43,12 @@ export default function Home() {
   const [raw, setRaw] = useState('');
   const { busy, err, run } = useRun('Could not create a game. Check your connection and try again.');
   const inputId = useId();
-  const slug = slugifyGameId(raw, MAX_ID);
+  const slug = slugifyGameId(raw);
   const recent = recentIds(RECENT_GAMES);
 
   const open = (e: FormEvent) => {
     e.preventDefault();
-    if (isOpenableId(slug, MAX_ID)) nav(gameUrl(slug));
+    if (isOpenableId(slug)) nav(gameUrl(slug));
   };
   // Firestore loads on click, not with the landing page.
   const generate = () =>
@@ -76,9 +74,9 @@ export default function Home() {
             autoComplete="off"
             spellCheck={false}
           />
-          <button className="btn btn--primary" disabled={!isOpenableId(slug, MAX_ID)}>
+          <Button type="submit" className="btn--primary" disabled={!isOpenableId(slug)}>
             Open
-          </button>
+          </Button>
         </form>
         <Hint>
           {slug && slug !== raw ? `Opens ${slug}. ` : ''}Letters, numbers and dashes, at least {MIN_GAME_ID}. An ID nobody has used yet
@@ -104,9 +102,9 @@ export default function Home() {
           link.
         </p>
         <div className="row">
-          <button className="btn btn--primary" onClick={generate} disabled={busy}>
+          <Button className="btn--primary" onPress={generate} disabled={busy}>
             {busy ? 'Creating…' : 'Generate game'}
-          </button>
+          </Button>
         </div>
         <ErrorNote>{err}</ErrorNote>
       </Win>

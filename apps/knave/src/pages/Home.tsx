@@ -1,9 +1,8 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ErrorNote, Hint, recentIds, useRun } from '@dice-jar/browser';
-import { isOpenableId, MIN_GAME_ID, slugifyGameId } from '@dice-jar/game-id';
+import { ErrorNote, Hint, recentIds, useRun, Button } from '@dice-jar/browser';
+import { gameUrl, isOpenableId, MIN_GAME_ID, slugifyGameId } from '@dice-jar/game-id';
 import { makeGameId, RECENT_GAMES } from '@/lib/gameId';
-import { gameUrl, MAX_ID } from '@/lib/paths';
 import { TableTitle } from '@/ui/bits';
 import dryBones from '@/ui/dry-bones.jpg';
 import { Page } from './Page';
@@ -13,12 +12,12 @@ export default function Home() {
   const [raw, setRaw] = useState('');
   const { busy, err, run } = useRun('Could not create a game. Check your connection and try again.');
   const inputId = useId();
-  const slug = slugifyGameId(raw, MAX_ID);
+  const slug = slugifyGameId(raw);
   const recent = recentIds(RECENT_GAMES);
 
   const open = (e: FormEvent) => {
     e.preventDefault();
-    if (isOpenableId(slug, MAX_ID)) nav(gameUrl(slug));
+    if (isOpenableId(slug)) nav(gameUrl(slug));
   };
   // Firestore loads on click, not with the landing page.
   const generate = () =>
@@ -51,9 +50,9 @@ export default function Home() {
               Get a fresh game ID to share with your table. Anyone with the ID can see the game's characters and rolls, so it works like an
               unlisted link.
             </p>
-            <button className="btn btn--primary" onClick={generate} disabled={busy}>
+            <Button className="btn--primary" onPress={generate} disabled={busy}>
               {busy ? 'Creating…' : 'Generate game'}
-            </button>
+            </Button>
             <ErrorNote>{err}</ErrorNote>
           </section>
 
@@ -71,9 +70,9 @@ export default function Home() {
                 autoComplete="off"
                 spellCheck={false}
               />
-              <button className="btn btn--primary" disabled={!isOpenableId(slug, MAX_ID)}>
+              <Button type="submit" className="btn--primary" disabled={!isOpenableId(slug)}>
                 Open
-              </button>
+              </Button>
             </form>
             <Hint>
               {slug && slug !== raw ? `Opens ${slug}. ` : ''}Type any ID you like (letters, numbers and dashes, {MIN_GAME_ID} or more). If

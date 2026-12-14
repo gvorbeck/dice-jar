@@ -1,22 +1,10 @@
-import {
-  Checkbox,
-  ComboBox,
-  ComboBoxStateContext,
-  Heading,
-  Input,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Radio,
-  RadioGroup,
-} from 'react-aria-components';
+import { ComboBox, ComboBoxStateContext, Input, Label, ListBox, ListBoxItem, Popover, Radio, RadioGroup } from 'react-aria-components';
 import { useContext, useId, type ReactNode } from 'react';
 export { Win } from './Win';
 import { type Character } from '@/model/character';
 import { SKILL_FAMILIES, TYPED_SKILLS, TYPE_SUGGESTIONS, familyOf, makeKey, typeOf } from '@/rules/data/skills';
-import { clamp, filterSkills, skillsOf } from '@/rules';
-import { Modal, Button } from '@dice-jar/browser';
+import { filterSkills, skillsOf } from '@/rules';
+import { Button } from '@dice-jar/browser';
 
 export type Up = (fn: (draft: Character) => void) => void;
 export interface StepProps {
@@ -40,163 +28,11 @@ export const RollButton = ({ label, onRoll }: { label: string; onRoll: () => voi
   </Button>
 );
 
-/** A labelled number with − and + buttons; `onRoll` makes the label a button that rolls it, `warn` turns the number red. */
-export function Counter({
-  label,
-  note,
-  value,
-  max,
-  step = 1,
-  warn,
-  onChange,
-  onRoll,
-}: {
-  label: string;
-  note?: string;
-  value: number;
-  max?: number;
-  step?: number;
-  warn?: boolean;
-  onChange: (v: number) => void;
-  onRoll?: () => void;
-}) {
-  const set = (v: number) => onChange(clamp(v, 0, max ?? Infinity));
-  const noteId = useId();
-  return (
-    // describedby: the note is announced with the group, since CSS may show it before the controls it follows in the DOM
-    <div
-      className="row counter"
-      data-noted={note ? true : undefined}
-      role="group"
-      aria-label={label}
-      aria-describedby={note ? noteId : undefined}
-    >
-      <strong>
-        {onRoll ? (
-          <button className="rollable" onClick={onRoll}>
-            {label}
-          </button>
-        ) : (
-          label
-        )}
-      </strong>
-      <Button aria-label={`Decrease ${label}`} onPress={() => set(value - step)}>
-        −
-      </Button>
-      <output data-warn={warn || undefined}>
-        {value}
-        {max !== undefined && ` / ${max}`}
-      </output>
-      <Button aria-label={`Increase ${label}`} onPress={() => set(value + step)}>
-        +
-      </Button>
-      {note && (
-        <span className="dim counter__note" id={noteId}>
-          {note}
-        </span>
-      )}
-    </div>
-  );
-}
-
-/** In-page replacement for window.confirm(): focus is trapped, Escape and a click outside cancel. */
-export const ConfirmDialog = ({
-  open,
-  title,
-  children,
-  confirm,
-  onConfirm,
-  onClose,
-}: {
-  open: boolean;
-  title: string;
-  children: ReactNode;
-  confirm: string;
-  onConfirm: () => void;
-  onClose: () => void;
-}) => (
-  <Modal open={open} onClose={onClose} role="alertdialog">
-    <Heading slot="title">{title}</Heading>
-    <p>{children}</p>
-    <div className="row">
-      <Button
-        className="btn--primary"
-        onPress={() => {
-          onClose();
-          onConfirm();
-        }}
-      >
-        {confirm}
-      </Button>
-      <Button onPress={onClose}>Cancel</Button>
-    </div>
-  </Modal>
-);
-
-/** A native select, labelled for screen readers; `visible` also shows the label beside it (clicking it focuses the select). */
-export function Select({
-  label,
-  visible,
-  value,
-  onChange,
-  className,
-  disabled,
-  children,
-}: {
-  label: string;
-  visible?: boolean;
-  value: string | number;
-  onChange: (v: string) => void;
-  className?: string;
-  disabled?: boolean;
-  children: ReactNode;
-}) {
-  const id = useId();
-  return (
-    <>
-      {visible && (
-        <label className="lbl" htmlFor={id}>
-          {label}
-        </label>
-      )}
-      <select
-        id={visible ? id : undefined}
-        aria-label={visible ? undefined : label}
-        className={className}
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {children}
-      </select>
-    </>
-  );
-}
-
 export const Choice = ({ value, children, disabled = false }: { value: string; children: ReactNode; disabled?: boolean }) => (
   <Radio className="choice choice--radio" value={value} isDisabled={disabled}>
     <span className="choice__mark" />
     {children}
   </Radio>
-);
-
-export const Pick = ({
-  id,
-  selected,
-  onChange,
-  children,
-  disabled = false,
-}: {
-  id: string;
-  selected: boolean;
-  onChange: (v: boolean) => void;
-  children: ReactNode;
-  disabled?: boolean;
-}) => (
-  <Checkbox className="choice" id={id} isSelected={selected} onChange={onChange} isDisabled={disabled}>
-    <span className="choice__mark" />
-    {children}
-  </Checkbox>
 );
 
 export { RadioGroup, Label };

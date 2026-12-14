@@ -1,7 +1,7 @@
 import { Button } from '@dice-jar/browser';
 import { useId, useEffect, useRef } from 'react';
 import { Card, Typography, Badge } from '@/components/ui/core/display';
-import { Select } from '@/components/ui/core/primitives';
+import { Select } from '@dice-jar/browser';
 import { Modal } from '@/components/modals';
 import { Icon } from '@/components/ui';
 import type { Cantrip } from '@/types';
@@ -76,9 +76,10 @@ export default function CantripModal({
         </Typography>
 
         <Select
+          visible
           label={`Available ${spellTypeInfo.capitalized}`}
           value={selectedCantripName}
-          onValueChange={onSelectionChange}
+          onChange={onSelectionChange}
           options={cantripOptions}
           placeholder={`Choose a ${spellTypeInfo.singular}`}
           aria-describedby={descriptionId}

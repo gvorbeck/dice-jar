@@ -1,6 +1,6 @@
 import '@/utils'; // first: validation/rules and utils import each other, and this order is the one that loads
 import { describe, it, expect } from 'vitest';
-import { createMockCharacter } from '@/test/helpers';
+import { createMockCharacter, createMockEquipment } from '@/test/helpers';
 import { getBaseAttackBonus, getSavingThrows } from './combatCalculations';
 
 // Attack Bonus Table, Core Rules p. 53: [first level of each band, bonus].
@@ -84,6 +84,34 @@ describe('getSavingThrows (Core Rules p. 61)', () => {
   it('never needs less than 1', () => {
     const saves = getSavingThrows(createMockCharacter({ class: 'fighter', race: 'dwarf', level: 20 }));
     expect(Math.min(...Object.values(saves))).toBeGreaterThanOrEqual(1);
+  });
+
+  // Core Rules, p. 176: the Protection bonus of a worn item also applies to saving throw rolls, so it lowers every target number.
+  describe('with a worn item that has an AC bonus', () => {
+    const item = (name: string, acBonus: number, wearing = true) => createMockEquipment({ name, acBonus, wearing, category: 'other' });
+    const saves = (equipment: ReturnType<typeof createMockEquipment>[], race = 'human', level = 1) =>
+      Object.values(getSavingThrows(createMockCharacter({ class: 'fighter', race, level, equipment })));
+
+    it('lowers all five targets by the bonus', () => {
+      expect(saves([item('Ring of Protection +2', 2)])).toEqual([10, 11, 12, 13, 15]);
+    });
+
+    it('ignores an item that is not worn', () => {
+      expect(saves([item('Ring of Protection +2', 2, false)])).toEqual([12, 13, 14, 15, 17]);
+    });
+
+    it('adds to the racial bonus', () => {
+      expect(saves([item('Ring of Protection +2', 2)], 'dwarf')).toEqual([6, 7, 8, 10, 11]);
+    });
+
+    // Core Rules, p. 174: with two items of the same effect, only the more powerful one works.
+    it('counts only the strongest of several items', () => {
+      expect(saves([item('Cloak of Protection +1', 1), item('Ring of Protection +3', 3)])).toEqual([9, 10, 11, 12, 14]);
+    });
+
+    it('never needs less than 1', () => {
+      expect(Math.min(...saves([item('Ring of Protection +3', 3)], 'dwarf', 20))).toBeGreaterThanOrEqual(1);
+    });
   });
 });
 

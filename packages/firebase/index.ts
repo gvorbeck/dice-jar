@@ -2,7 +2,11 @@ import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import {
   FieldPath,
+  addDoc,
+  arrayRemove,
+  arrayUnion,
   connectFirestoreEmulator,
+  deleteDoc,
   deleteField,
   doc,
   getDoc,
@@ -14,14 +18,16 @@ import {
   persistentMultipleTabManager,
   query,
   runTransaction,
+  serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
   type CollectionReference,
   type DocumentData,
   type DocumentReference,
   type DocumentSnapshot,
 } from 'firebase/firestore';
-import { REMOVED, diffPaths, trackSaves, type Change } from '@dice-jar/diff';
+import { REMOVED, at, diffPaths, setDelta, trackSaves, type Change } from '@dice-jar/diff';
 
 // Config field -> the Vite env var it reads (see the app's .env.example). Fail loud at startup rather than as opaque Firestore errors.
 const envVars = {
@@ -69,6 +75,102 @@ export const updatePairs = (changes: Change[], prefix: string[] = []) =>
     unknown,
     ...unknown[],
   ];
+
+interface SaveOptions {
+  /** Where the value sits in the document, for example `['character']`; empty when the value is the document. */
+  prefix?: string[];
+  /** Fields sent in the same write beside the changed leaves, for example a summary and `updatedAt`. */
+  extra?: Record<string, unknown>;
+  /** Gets the changed leaves, before the write is sent. Not called when nothing changed. */
+  onChange?: (leaves: Change[]) => void;
+  /** Dot paths (below the prefix) of arrays that other writers also add to: sent as additions and removals, not replaced. */
+  sets?: string[];
+  /**
+   * A top-level field set to the time of the save, only when a leaf other than it changed: a save with nothing new writes
+   * nothing, and a value that lacks the field does not delete it.
+   */
+  stamp?: string;
+}
+
+/**
+ * What this tab last read or wrote of each document, and the save that sends only what changed since, so two devices editing
+ * different fields of one document do not overwrite each other. `read` records what the server holds; `save` takes the
+ * document reference from the app, so shared code never builds a path.
+ * A write counts as sent as soon as it is queued (offline it is not acknowledged until the server is back). The promise
+ * rejects when the server rejects the write, and the next save sends those leaves again.
+ * shortcut: a value this tab never read goes whole, as the field at `prefix`, so it needs a document that exists and a prefix;
+ * a whole document that may not exist yet goes through saveDoc.
+ */
+export function createSaver() {
+  const saves = trackSaves();
+  const save = (
+    ref: DocumentReference,
+    key: string,
+    next: unknown,
+    { prefix = [], extra = {}, onChange, sets, stamp }: SaveOptions = {},
+  ) => {
+    const before = saves.base(key);
+    const leaves = diffPaths(before, next).filter(([path]) => !stamp || path[0] !== stamp);
+    // A whole value with no prefix is the whole document, which updateDoc cannot write (and FieldPath() needs a name).
+    if (!prefix.length && leaves.some(([path]) => !path.length))
+      return Promise.reject(new Error('read the document first, or save under a prefix'));
+    if (stamp && !leaves.length) return Promise.resolve();
+    if (leaves.length) onChange?.(leaves);
+    const isSet = ([path, v]: Change) => v !== REMOVED && !!sets?.includes(path.join('.'));
+    const main: unknown[] = [],
+      removals: unknown[] = [];
+    const plain = leaves.filter((l) => !isSet(l));
+    if (plain.length) main.push(...updatePairs(plain, prefix));
+    for (const [path, v] of leaves.filter(isSet)) {
+      const field = new FieldPath(...prefix, ...path);
+      const { add, remove } = setDelta(at(before, path), v);
+      if (add.length) main.push(field, arrayUnion(...add));
+      if (remove.length) removals.push(field, arrayRemove(...remove));
+    }
+    const stamped = stamp ? { [stamp]: Date.now() } : {};
+    const pairs = [...main, ...Object.entries({ ...extra, ...stamped }).flat()];
+    if (!pairs.length && !removals.length) return Promise.resolve();
+    const sent = stamp ? { ...(next as object), ...stamped } : next;
+    if (!sets) return saves.send(key, sent, () => updateDoc(ref, ...(pairs as [string, unknown, ...unknown[]])));
+    // A union and a removal cannot touch one field in one update, so removals go in a second update of the same batch.
+    const batch = writeBatch(ref.firestore);
+    if (removals.length) batch.update(ref, ...(removals as [string, unknown, ...unknown[]]));
+    if (pairs.length) batch.update(ref, ...(pairs as [string, unknown, ...unknown[]]));
+    return saves.send(key, sent, () => batch.commit());
+  };
+  return {
+    read: saves.read,
+    /** What this tab last read or wrote under `key`; undefined when it has read nothing. */
+    base: saves.base,
+    save,
+    /**
+     * Saves a whole document, stamped with `updatedAt`: only the changed fields once this tab has read it, otherwise all of it.
+     * `existing` is for a caller that names a document that may exist already: it is read first so its fields can be diffed, never overwritten whole.
+     * shortcut: a new document goes whole, so two devices creating the same id at once overwrite each other; new ids are fresh, so that does not happen today.
+     */
+    saveDoc: async (ref: DocumentReference, key: string, next: DocumentData, existing = false) => {
+      if (saves.base(key) === undefined && existing) {
+        const snapshot = await getDoc(ref);
+        if (snapshot.exists()) saves.read(key, snapshot.data());
+      }
+      if (saves.base(key) !== undefined) return save(ref, key, next, { stamp: 'updatedAt' });
+      const created = { ...next, updatedAt: Date.now() };
+      return saves.send(key, created, () => setDoc(ref, created));
+    },
+  };
+}
+
+/**
+ * Reads `ref` inside a transaction, lets `edit` say what it held (`before`) and what it should hold (`after`), and writes only the
+ * leaves that differ. The server reruns it on fresh data if another device wrote meanwhile, so a check in `edit` is never made against a
+ * stale copy. `edit` throws to refuse. Online only: resolves once the server accepts the write, and rejects if it refuses.
+ */
+export const saveGuarded = (ref: DocumentReference, edit: (snap: DocumentSnapshot) => [before: unknown, after: unknown]) =>
+  runTransaction(ref.firestore, async (tx) => {
+    const [before, after] = edit(await tx.get(ref));
+    const leaves = diffPaths(before, after);
+    if (leaves.length) tx.update(ref, ...updatePairs(leaves));
+  });
 
 /** Creates the document at `ref`; rejects with Error('taken') when there is one already. */
 export const createOnce = (ref: DocumentReference, data: DocumentData) =>
@@ -129,7 +231,7 @@ interface SheetStore<T> {
  * changes into the open sheet (see mergeRemote in @dice-jar/diff) when a table plays one character from two devices.
  */
 export function sheetStore<T>({ collection, ref, parse, summary }: SheetStore<T>) {
-  const saves = trackSaves();
+  const saver = createSaver();
   const slot = (g: string, id: string) => `${g}/${id}`;
   return {
     // shortcut: the write is not awaited (the promise only settles once the server acknowledges it, which never happens offline). The character
@@ -141,14 +243,8 @@ export function sheetStore<T>({ collection, ref, parse, summary }: SheetStore<T>
       return created.id;
     },
     /** Sends only the leaves this tab changed. */
-    save: (g: string, id: string, sheet: T) => {
-      const leaves = diffPaths(saves.base(slot(g, id)), sheet);
-      const pairs = [
-        ...(leaves.length ? updatePairs(leaves, ['character']) : []),
-        ...Object.entries({ ...summary(sheet), updatedAt: Date.now() }).flat(),
-      ] as [string, unknown, ...unknown[]];
-      return saves.send(slot(g, id), sheet, () => updateDoc(ref(g, id), ...pairs));
-    },
+    save: (g: string, id: string, sheet: T) =>
+      saver.save(ref(g, id), slot(g, id), sheet, { prefix: ['character'], extra: { ...summary(sheet), updatedAt: Date.now() } }),
     /** One read, not a subscription: the open page is the source of truth while editing, so a snapshot echo can't clobber typing. */
     load: async (g: string, id: string): Promise<T | null> => {
       const snap = await getDoc(ref(g, id));
@@ -159,8 +255,91 @@ export function sheetStore<T>({ collection, ref, parse, summary }: SheetStore<T>
       } catch {
         throw new DamagedSheet();
       }
-      saves.read(slot(g, id), sheet);
+      saver.read(slot(g, id), sheet);
       return sheet;
     },
+    /**
+     * Deletes the sheet only if what is stored still passes `blank`: a tab that opened it blank may be leaving after another tab filled it in.
+     * A sheet that can't be read is left alone.
+     * shortcut: a transaction needs the server, so a blank sheet left while offline stays as a stray card; sweep strays from the game page if they pile up.
+     */
+    deleteIfBlank: (g: string, id: string, blank: (sheet: T) => boolean) =>
+      runTransaction(ref(g, id).firestore, async (tx) => {
+        const r = ref(g, id);
+        const snap = await tx.get(r);
+        if (!snap.exists()) return;
+        try {
+          if (!blank(parse(snap.data()['character']))) return;
+        } catch {
+          return;
+        }
+        tx.delete(r);
+      }),
+  };
+}
+
+/** The roll every character sheet logs for the whole table to see. */
+export interface Roll {
+  characterId: string;
+  characterName: string;
+  label: string;
+  /** The log line, so the table sees how the total came about. */ detail: string;
+  total: number;
+}
+export type RollDoc = Roll & { id: string; createdAt: number };
+
+/** Bump it when the game document's shape changes; the rules only check that it is a number. */
+const SCHEMA_VERSION = 1;
+
+interface GameStore<Card> {
+  /** The game document, its characters, one of them, and its roll log. The app owns every path. */
+  game: (gameId: string) => DocumentReference;
+  characters: (gameId: string) => CollectionReference;
+  character: (gameId: string, id: string) => DocumentReference;
+  rolls: (gameId: string) => CollectionReference;
+  /** The summary fields the game page lists, read from a character document. */
+  toCard: (id: string, d: DocumentData) => Card;
+}
+
+/**
+ * A roll-log document as the app reads it, with its time in milliseconds.
+ * Firestore sorts every number before every Timestamp, so a log that mixes them still reads oldest first.
+ * shortcut: delta-green's older rolls hold a number, newer ones a Timestamp; drop the number branch once no game holds one.
+ */
+export const toRoll = <R>(id: string, d: DocumentData) =>
+  ({ ...d, id, createdAt: typeof d['createdAt'] === 'number' ? d['createdAt'] : d['createdAt'].toMillis() }) as R & {
+    id: string;
+    createdAt: number;
+  };
+
+/** A game, its characters and its roll log, at the paths the app gives. */
+export function gameStore<Card, R extends DocumentData & { label: string } = Roll>({
+  game,
+  characters,
+  character,
+  rolls,
+  toCard,
+}: GameStore<Card>) {
+  const subGame = (g: string, ok: (v: boolean) => void, bad: (e: Error) => void) => watchDoc(game(g), (s) => ok(s.exists()), bad);
+  const subCharacters = (g: string, ok: (v: Card[]) => void, bad: (e: Error) => void) =>
+    onSnapshot(query(characters(g), orderBy('createdAt')), (s) => ok(s.docs.map((d) => toCard(d.id, d.data()))), bad);
+  const subRolls = (g: string, ok: (v: (R & { id: string; createdAt: number })[]) => void, bad: (e: Error) => void) =>
+    watchNewest(rolls(g), toRoll<R>, ok, bad);
+
+  return {
+    /** Rejects with Error('taken') when the ID is in use. */
+    createGame: (id: string) => createOnce(game(id), { createdAt: Date.now(), schemaVersion: SCHEMA_VERSION }),
+    deleteCharacter: (g: string, c: string) => deleteDoc(character(g, c)),
+    /** Server time, so devices with wrong clocks still log in order. Every app's rules cap a label at 120 characters and a breakdown at 1000. */
+    logRoll: (g: string, r: R) =>
+      addDoc(rolls(g), {
+        ...r,
+        label: r.label.slice(0, 120),
+        ...(typeof r['detail'] === 'string' && { detail: r['detail'].slice(0, 1000) }),
+        createdAt: serverTimestamp(),
+      }),
+    subGame,
+    subCharacters,
+    subRolls,
   };
 }
