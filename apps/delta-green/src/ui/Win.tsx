@@ -1,7 +1,7 @@
-import { useId, useState, type ReactNode, type Ref } from 'react';
+import { useId, type ReactNode, type Ref } from 'react';
+import { Button as AriaButton, Disclosure, DisclosurePanel } from 'react-aria-components';
 import { cn } from '@dice-jar/cn';
 
-// Apart from ui/index.tsx so pages that need no form controls don't pull in react-aria-components.
 interface WinProps {
   title: string;
   className?: string;
@@ -16,24 +16,34 @@ interface WinProps {
 export const Win = ({ title, right, children, headingRef, className, collapsible, sub }: WinProps) => {
   const id = useId();
   const H = sub ? 'h3' : 'h2';
-  const [open, setOpen] = useState(!collapsible);
+  const header = (label: ReactNode) => (
+    <header>
+      <H id={id} tabIndex={headingRef ? -1 : undefined} ref={headingRef}>
+        {label}
+      </H>
+      <span>{right}</span>
+    </header>
+  );
+  if (!collapsible)
+    return (
+      <section className={cn('win', className)} aria-labelledby={id}>
+        {header(title)}
+        <div className="win__body">{children}</div>
+      </section>
+    );
   return (
-    <section className={cn('win', className)} aria-labelledby={id}>
-      <header>
-        <H id={id} tabIndex={headingRef ? -1 : undefined} ref={headingRef}>
-          {collapsible ? (
-            <button className="win__toggle" aria-expanded={open} aria-controls={`${id}-b`} onClick={() => setOpen((o) => !o)}>
-              {open ? '▾' : '▸'} {title}
-            </button>
-          ) : (
-            title
+    // Disclosure drops aria-labelledby, so the section takes it here.
+    <Disclosure className={cn('win', className)} render={(props) => <section {...props} aria-labelledby={id} />}>
+      {({ isExpanded }) => (
+        <>
+          {header(
+            <AriaButton slot="trigger" className="win__toggle">
+              {isExpanded ? '▾' : '▸'} {title}
+            </AriaButton>,
           )}
-        </H>
-        <span>{right}</span>
-      </header>
-      <div className="win__body" id={`${id}-b`} hidden={!open}>
-        {children}
-      </div>
-    </section>
+          <DisclosurePanel className="win__body">{children}</DisclosurePanel>
+        </>
+      )}
+    </Disclosure>
   );
 };

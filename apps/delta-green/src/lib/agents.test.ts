@@ -100,6 +100,11 @@ describe('writes stay inside firestore.rules', () => {
     expect(allowed('rolls/{rollId}')).toEqual(expect.arrayContaining(fieldsOf(writes.add[0]!)));
   });
 
+  it('cuts a roll label to the 120 characters the rules allow', async () => {
+    await logRoll('g', { agentId: 'a', agentName: 'Drew', label: 'x'.repeat(500), chance: 45, penalty: 0, roll: 12, outcome: 'success' });
+    expect(writes.add[0]).toMatchObject({ label: 'x'.repeat(120) });
+  });
+
   it('a sheet stays under the rules caps of 30 keys in character and live', () => {
     const c = newCharacter();
     expect(Object.keys(c).length).toBeLessThanOrEqual(30);

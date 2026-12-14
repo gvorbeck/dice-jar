@@ -1,0 +1,54 @@
+/* Flatline: a ship's biomonitor terminal. Green phosphor on near black, one live colour and one danger colour. */
+/* Primitives: the raw colours. Only the roles below use them. */
+:root {
+  --night: #161a16;
+  --hull: rgb(29 34 29 / 0.9);
+  --moss: #4d604a;
+  --pale: #e2ecdf;
+  --sage: #a7b7a4;
+  --mint: #98ffb0;
+  --coral: #ff897c;
+  --slate: #333d33;
+  --hull-lit: rgb(61 72 61 / 0.92);
+  --lichen: #74896f;
+  --frost: #f4faf1;
+  --fog: #cfdccb;
+  --mint-lit: #a8ffbd;
+  --coral-lit: #ffb0a6;
+  --void: #000;
+}
+/* Roles: what the app's CSS uses. Dark is the default theme. */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ground: var(--night); /* the page, and the fill of inputs and screens */
+  --panel: var(--hull);
+  --rule: var(--moss); /* borders, grid dots, empty cells */
+  --ink: var(--pale);
+  --ink-muted: var(--sage);
+  --live: var(--mint); /* live data only */
+  --alert: var(--coral); /* danger only */
+}
+[data-theme='light'] {
+  --ground: var(--slate);
+  --panel: var(--hull-lit);
+  --rule: var(--lichen);
+  --ink: var(--frost);
+  --ink-muted: var(--fog);
+  --live: var(--mint-lit);
+  --alert: var(--coral-lit);
+}
+:root {
+  --scanline: color-mix(in srgb, var(--void) 18%, transparent);
+  --scrim: color-mix(in srgb, var(--void) 75%, transparent);
+  --focus: var(--live);
+  --font-pixel: 'Press Start 2P', ui-monospace, monospace; /* names, headings, the Stress number, roll buttons */
+  --font-term: 'VT323', ui-monospace, monospace; /* everything else */
+  --stroke: 2px;
+  --bracket: 4px;
+  --gap: 20px;
+  --pad: 24px;
+  --page-w: 1232px;
+  --page-w-narrow: 880px;
+  --target: 44px; /* the smallest touch target */
+}

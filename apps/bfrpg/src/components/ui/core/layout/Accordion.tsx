@@ -1,6 +1,7 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { EmptyState, Field } from '@dice-jar/browser';
 import React, { useState, useId, useMemo, useCallback } from 'react';
+import { Button as AriaButton, Disclosure, DisclosurePanel } from 'react-aria-components';
 
 import { Card, Typography } from '@/components/ui/core/display';
 import { useDebounce } from '@/hooks';
@@ -28,42 +29,24 @@ interface AccordionSectionProps {
   children: React.ReactNode;
   isExpanded: boolean;
   onToggle: () => void;
-  sectionId: string;
   itemCount: number;
   showCount?: boolean; // Optional prop to show/hide item count
 }
 
-const AccordionSection: React.FC<AccordionSectionProps> = ({
-  title,
-  children,
-  isExpanded,
-  onToggle,
-  sectionId,
-  itemCount,
-  showCount = true,
-}) => {
-  const contentId = `${sectionId}-content`;
-
-  return (
-    <div className="accordion__section">
-      <button type="button" aria-expanded={isExpanded} aria-controls={contentId} onClick={onToggle} className="accordion__head">
-        <span className="accordion__title">
-          <span>{title.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())}</span>
-          {showCount && <span className="accordion__count">({itemCount})</span>}
-        </span>
-        <span aria-hidden="true" className="accordion__arrow">
-          ▶
-        </span>
-      </button>
-
-      {isExpanded && (
-        <div id={contentId} className="accordion__body" role="region" aria-labelledby={sectionId}>
-          {children}
-        </div>
-      )}
-    </div>
-  );
-};
+const AccordionSection: React.FC<AccordionSectionProps> = ({ title, children, isExpanded, onToggle, itemCount, showCount = true }) => (
+  <Disclosure className="accordion__section" isExpanded={isExpanded} onExpandedChange={onToggle}>
+    <AriaButton slot="trigger" className="accordion__head">
+      <span className="accordion__title">
+        <span>{title.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())}</span>
+        {showCount && <span className="accordion__count">({itemCount})</span>}
+      </span>
+      <span aria-hidden="true" className="accordion__arrow">
+        ▶
+      </span>
+    </AriaButton>
+    <DisclosurePanel className="accordion__body">{isExpanded && children}</DisclosurePanel>
+  </Disclosure>
+);
 
 function Accordion<T extends AccordionItem>({
   items,
@@ -185,7 +168,6 @@ function Accordion<T extends AccordionItem>({
               title={category}
               isExpanded={expandedSections.has(category)}
               onToggle={() => handleSectionToggle(category)}
-              sectionId={`${accordionId}-section-${category}`}
               itemCount={categoryItems.length}
               showCount={showCounts}
             >

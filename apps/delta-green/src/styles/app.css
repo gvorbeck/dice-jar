@@ -345,6 +345,9 @@ button.skillname__mark:hover {
 .win > .win__body {
   padding: var(--gap);
 }
+.win > .win__body[hidden] {
+  display: none;
+}
 
 .steps {
   list-style: none;
@@ -375,6 +378,9 @@ button.skillname__mark:hover {
 .steps button[aria-current='step'][data-focus-visible] {
   outline-color: var(--inv-fg);
   outline-offset: -3px;
+}
+.steps .steps__number::after {
+  content: '.';
 }
 .steps .steps__number {
   flex: none;
@@ -461,7 +467,7 @@ button[data-rac].btn {
   border-radius: 0;
   padding: 0.125rem 0.75rem;
 }
-/* One hover and focus look for every .btn: react-aria buttons, plain <button>s (forms, Game page) and links. */
+/* One hover and focus look for every .btn: buttons and links. */
 :is(.btn, .counter__minus, .counter__plus):is(:hover, [data-hovered], :focus-visible, [data-focus-visible]):not(
     :disabled,
     [data-disabled]
@@ -488,7 +494,8 @@ button[data-rac].btn.confirm__yes {
   outline: 2px solid var(--fg);
   outline-offset: 2px;
 } /* already filled, so focus needs a ring */
-.btn.btn--danger {
+.btn.btn--danger,
+button[data-rac].btn.btn--danger {
   color: var(--warn);
   border-color: var(--warn);
 }
@@ -750,7 +757,7 @@ th.num {
   h3 {
     margin-top: 0.75rem;
   }
-  :is(.btn, .counter__minus, .counter__plus) {
+  :is(.btn, .counter__minus, .counter__plus, button[data-rac].btn) {
     padding: 0.4rem 0.9rem;
   }
   :root {

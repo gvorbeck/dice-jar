@@ -120,9 +120,9 @@ export function Inventory({
       >
         <Field max={MAX_LINE} label="New item" value={name} onChange={setName} />
         <Field max={MAX_LINE} label="Note" value={note} onChange={setNote} />
-        <button className="btn" data-variant="ghost" data-size="sm" disabled={!name.trim() || full}>
+        <Button type="submit" variant="ghost" size="sm" disabled={!name.trim() || full}>
           {full ? 'No more room' : name.trim() ? 'Add item' : 'Name an item'}
-        </button>
+        </Button>
       </form>
     </div>
   );

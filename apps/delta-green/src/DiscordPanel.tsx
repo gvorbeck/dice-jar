@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Win } from './ui/Win';
 import { LineForm } from './ui/bits';
-import { ErrorNote, Hint, useLoad, useRun } from '@dice-jar/browser';
+import { ErrorNote, Hint, useLoad, useRun, Button } from '@dice-jar/browser';
 import { discordError, discordWebhook, type DiscordStatus } from './lib/discord';
 
 /**
@@ -37,9 +37,9 @@ export function DiscordPanel({ gameId }: { gameId: string }) {
             <span>
               Rolls post to Discord as <b>{status.name || 'your webhook'}</b>.
             </span>
-            <button className="btn" onClick={() => save('')} disabled={busy}>
+            <Button onPress={() => save('')} disabled={busy}>
               Disconnect
-            </button>
+            </Button>
           </div>
         ) : (
           <p className="dim">Post this game's rolls to a Discord channel.</p>
@@ -53,9 +53,9 @@ export function DiscordPanel({ gameId }: { gameId: string }) {
       )}
       {status && (
         <LineForm url label={connected ? 'New webhook URL' : 'Webhook URL'} value={url} onChange={setUrl} onSubmit={submit} disabled={busy}>
-          <button className="btn" disabled={busy || !url.trim()}>
+          <Button type="submit" disabled={busy || !url.trim()}>
             {busy ? 'Checking…' : 'Connect'}
-          </button>
+          </Button>
         </LineForm>
       )}
       <Hint>

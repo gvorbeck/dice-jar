@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type Ref } from 'react';
 import { Button as AriaButton, Heading } from 'react-aria-components';
 import { Select, Check, Counter, Hint, Modal, Button, Field, NumField } from '@dice-jar/browser';
 import { roll } from '@dice-jar/dice';
-import type { RollDoc } from '@/lib/games';
+import type { RollDoc } from '@dice-jar/firebase';
 import { MAX_ITEMS, MAX_SILVER, className, type Character, MAX_LINE, MAX_PROSE } from '@/model/character';
 import {
   ABILITIES,
@@ -181,9 +181,9 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
         </span>
         <div className="vitals__val">
           <Amount label="Damage" value={damage} max={999} onChange={setDamage} />
-          <button className="btn" data-variant="signal" data-size="sm" disabled={damage < 1 || dead}>
+          <Button type="submit" variant="signal" size="sm" disabled={damage < 1 || dead}>
             {dead ? 'Already dead' : 'Take damage'}
-          </button>
+          </Button>
           {armored && (
             <Check selected={soak} onChange={setSoak}>
               {[c.armorTier > 0 && `Armor −${ARMOR[c.armorTier]!.reduce}`, shield && 'shield −1'].filter(Boolean).join(', ')}

@@ -18,16 +18,17 @@ CLIs:
 - `gh`: GitHub issues, PRs and checks. Cloud sessions allow REST only (`gh api`), not GraphQL.
 - `npm` and `node`: every script is in the root `package.json`. `npm run check` is the main gate.
 - `firebase` (the `firebase-tools` package, from `node_modules`): emulators and deploys. The app scripts `dev:local`, `test:rules` and `test:e2e` call it. Never deploy by hand. The deploy workflows do it.
+- `gcloud` (the Google Cloud CLI): one-time Firebase project setup ([docs/firebase-project.md](docs/firebase-project.md)): service accounts, roles, keys and APIs. Cloud sessions have it but are not signed in to the owner's account, so the owner runs these steps.
 
 Commands:
 
-- `npm run dj`, `dg`, `st`, `bf`, `kn` and `mb` start the dev server of one app. Add `:local` (not for `dj`) to start it with the Firebase emulator.
+- `npm run dj`, `dg`, `st`, `bf`, `kn`, `mb` and `ms` start the dev server of one app. Add `:local` (not for `dj`) to start it with the Firebase emulator.
 - `npm run test -w apps/<app> -- <file>` runs the unit tests of one app, or one test file.
 - `CHANGED_SINCE=origin/dev npm run check` runs the checks for the changed workspaces only. The `pre-push` hook does the same.
 
 MCP servers:
 
-- Rules servers, one per game: `basic-fantasy-rules`, `delta-green-rules`, `knave-rules`, `stonetop-rules`, `mork-borg-rules`. Use the server of the app's own game for any rules question. Each server's content is in its own private repo on the gvorbeck GitHub account.
+- Rules servers, one per game: `basic-fantasy-rules`, `delta-green-rules`, `knave-rules`, `stonetop-rules`, `mork-borg-rules`, `mothership-rules`. Use the server of the app's own game for any rules question. Each server's content is in its own private repo on the gvorbeck GitHub account.
 - Firebase plugin: project, SDK config and security rules questions, and Firebase documentation search. It reads the live project. Use it for questions. Use the `firebase` CLI for emulators.
 
 ## Rules

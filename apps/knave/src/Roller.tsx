@@ -102,7 +102,7 @@ export function Roller({ c, onRoll }: { c: Character; onRoll: (label: string, de
           Dice
           <input value={dice} onChange={(e) => setDice(e.target.value)} autoComplete="off" spellCheck={false} />
         </label>
-        <button className="btn">Roll dice</button>
+        <Button type="submit">Roll dice</Button>
       </form>
       <ErrorNote>{bad}</ErrorNote>
       <p role="status">{said}</p>

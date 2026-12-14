@@ -11,10 +11,13 @@ const m = vi.hoisted(() => ({
   getDoc: vi.fn(),
   txSet: vi.fn(),
   txUpdate: vi.fn(),
+  txDelete: vi.fn(),
   txData: undefined as unknown,
   taken: false,
   batchUpdate: vi.fn(),
   batchCommit: vi.fn(async () => {}),
+  addDoc: vi.fn(async () => {}),
+  deleteDoc: vi.fn(async () => {}),
 }));
 vi.mock('firebase/app', () => ({ initializeApp: m.initializeApp }));
 vi.mock('firebase/app-check', () => ({ initializeAppCheck: m.initializeAppCheck, ReCaptchaEnterpriseProvider: class {} }));
@@ -38,14 +41,28 @@ vi.mock('firebase/firestore', () => ({
   updateDoc: m.updateDoc,
   getDoc: m.getDoc,
   doc: () => ({ id: 'new' }),
+  addDoc: m.addDoc,
+  deleteDoc: m.deleteDoc,
+  serverTimestamp: () => 'NOW',
   query: (col: unknown) => col,
   orderBy: () => ({}),
   limit: () => ({}),
   runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<void>) =>
-    fn({ get: async () => ({ exists: () => m.taken, data: () => m.txData }), set: m.txSet, update: m.txUpdate }),
+    fn({ get: async () => ({ exists: () => m.taken, data: () => m.txData }), set: m.txSet, update: m.txUpdate, delete: m.txDelete }),
 }));
 import { REMOVED } from '@dice-jar/diff';
-import { createOnce, createSaver, saveGuarded, DamagedSheet, initFirestore, sheetStore, updatePairs, watchDoc, watchNewest } from './index';
+import {
+  createOnce,
+  createSaver,
+  saveGuarded,
+  DamagedSheet,
+  gameStore,
+  initFirestore,
+  sheetStore,
+  updatePairs,
+  watchDoc,
+  watchNewest,
+} from './index';
 
 const env = {
   VITE_FIREBASE_API_KEY: 'k',
@@ -323,6 +340,33 @@ describe('sheetStore', () => {
     m.getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({}) });
     await expect(store.load('g', 'bad')).rejects.toBeInstanceOf(DamagedSheet);
   });
+
+  describe('deleteIfBlank', () => {
+    const blank = (s: Sheet) => !s.name;
+    beforeEach(() => {
+      m.txDelete.mockClear();
+      m.taken = true;
+    });
+    afterEach(() => {
+      m.taken = false;
+      m.txData = undefined;
+    });
+
+    it('deletes a stored sheet that is still blank', async () => {
+      m.txData = { character: { name: '', hp: 0 } };
+      await store.deleteIfBlank('g', 'c', blank);
+      expect(m.txDelete).toHaveBeenCalledWith(ref);
+    });
+    it('leaves a sheet another tab filled in, one that cannot be read, and one that is gone', async () => {
+      m.txData = { character: { name: 'Wren', hp: 0 } };
+      await store.deleteIfBlank('g', 'c', blank);
+      m.txData = {};
+      await store.deleteIfBlank('g', 'c', blank);
+      m.taken = false;
+      await store.deleteIfBlank('g', 'c', blank);
+      expect(m.txDelete).not.toHaveBeenCalled();
+    });
+  });
 });
 
 describe('initFirestore', () => {
@@ -376,5 +420,71 @@ describe('updatePairs', () => {
       ['live'],
     );
     expect(pairs).toEqual([{ segments: ['live', 'a', 'b'] }, 1, { segments: ['live', 'c'] }, 'DELETE']);
+  });
+});
+
+describe('gameStore', () => {
+  type Roll = { label: string; detail?: string; total: number };
+  const games = gameStore<{ id: string; name: string }, Roll>({
+    game: (g) => ({ path: `app/${g}` }) as never,
+    characters: (g) => ({ path: `app/${g}/people` }) as never,
+    character: (g, c) => ({ path: `app/${g}/people/${c}` }) as never,
+    rolls: (g) => ({ path: `app/${g}/log` }) as never,
+    toCard: (id, d) => ({ id, name: d['name'] ?? '' }),
+  });
+  const listen = <T>(sub: (g: string, ok: (v: T) => void, bad: (e: Error) => void) => unknown) => {
+    const ok = vi.fn();
+    sub('g', ok, vi.fn());
+    return { ok, next: m.onSnapshot.mock.lastCall!.at(-2) as (s: unknown) => void, target: m.onSnapshot.mock.lastCall![0] };
+  };
+
+  it('creates a game once, at the path the app gives, with its schema version', async () => {
+    await games.createGame('g');
+    expect(m.txSet).toHaveBeenLastCalledWith({ path: 'app/g' }, { createdAt: expect.any(Number), schemaVersion: 1 });
+  });
+
+  it('deletes one character document', async () => {
+    await games.deleteCharacter('g', 'c');
+    expect(m.deleteDoc).toHaveBeenCalledWith({ path: 'app/g/people/c' });
+  });
+
+  it('logs a roll at server time, cut to the lengths every app allows', async () => {
+    await games.logRoll('g', { label: 'x'.repeat(500), detail: 'y'.repeat(2000), total: 1 });
+    expect(m.addDoc).toHaveBeenLastCalledWith(
+      { path: 'app/g/log' },
+      { label: 'x'.repeat(120), detail: 'y'.repeat(1000), total: 1, createdAt: 'NOW' },
+    );
+  });
+
+  it('adds no detail to a roll that has none', async () => {
+    await games.logRoll('g', { label: 'Luck', total: 3 });
+    expect(m.addDoc).toHaveBeenLastCalledWith({ path: 'app/g/log' }, { label: 'Luck', total: 3, createdAt: 'NOW' });
+  });
+
+  it('says whether the game exists', () => {
+    const { ok, next } = listen(games.subGame);
+    next({ exists: () => true, data: () => ({}), metadata: { fromCache: false } });
+    expect(ok).toHaveBeenCalledWith(true);
+  });
+
+  it('lists the characters as cards, oldest first', () => {
+    const { ok, next, target } = listen(games.subCharacters);
+    expect(target).toEqual({ path: 'app/g/people' });
+    next({ docs: [{ id: 'c1', data: () => ({ name: 'Wren' }) }] });
+    expect(ok).toHaveBeenCalledWith([{ id: 'c1', name: 'Wren' }]);
+  });
+
+  it('lists the newest rolls with their time in milliseconds, older numeric times included', () => {
+    const { ok, next } = listen(games.subRolls);
+    next({
+      docs: [
+        { id: 'r1', data: () => ({ label: 'Save', createdAt: { toMillis: () => 5 } }) },
+        { id: 'r0', data: () => ({ label: 'Old', createdAt: 4 }) },
+      ],
+    });
+    expect(ok).toHaveBeenCalledWith([
+      { id: 'r1', label: 'Save', createdAt: 5 },
+      { id: 'r0', label: 'Old', createdAt: 4 },
+    ]);
   });
 });

@@ -18,7 +18,7 @@ interface NpcSectionProps {
   title: string;
   description: string;
   npcs: SteadingNPC[];
-  onUpdate: (transform: (current: SteadingNPC[]) => SteadingNPC[], removedId?: string) => void;
+  onUpdate: (transform: (current: SteadingNPC[]) => SteadingNPC[], removedId?: string, restoredId?: string) => void;
   onToggleDead: (id: string) => void;
   relationshipGroups: SelectGroup<RelTarget>[];
   resolveTarget: (rel: NpcRelationship) => string;
@@ -67,7 +67,10 @@ const NpcSection = ({ title, description, npcs, onUpdate, onToggleDead, relation
       const removed = npcs.find((n) => n.id === id);
       onUpdate((current) => current.filter((n) => n.id !== id), id);
       // Saved without the removed id, so the merge accepts the NPC again; the list is sorted by name, so its place needs no care.
-      if (removed) undoToast(`Removed ${removed.name}`, () => onUpdate((current) => [...current, removed]));
+      if (removed)
+        undoToast(`Removed ${removed.name}`, () =>
+          onUpdate((current) => [...current.filter((n) => n.id !== removed.id), removed], undefined, removed.id),
+        );
     },
     [npcs, onUpdate, undoToast],
   );
@@ -140,9 +143,13 @@ export const SteadingNPCs = ({ section, npcs = [], onSave, game, filterTargetId 
     value: localNpcs,
     ref: localNpcsRef,
     save: saveNpcs,
-  } = useOptimisticField<SteadingNPC[], [removedId?: string]>(npcs, (next, removedId): Promise<void> =>
+  } = useOptimisticField<SteadingNPC[], [removedId?: string, restoredId?: string]>(npcs, (next, removedId, restoredId): Promise<void> =>
     onSave({
-      [section]: changedById(localNpcsRef.current, next),
+      // A restored NPC is always sent: a late snapshot can show it here while the server has it removed.
+      [section]: changedById(
+        localNpcsRef.current.filter((n) => n.id !== restoredId),
+        next,
+      ),
       ...(removedId ? { [REMOVED_IDS_FIELD[section]]: [removedId] } : {}),
     }),
   );

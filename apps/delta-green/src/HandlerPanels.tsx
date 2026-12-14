@@ -5,7 +5,7 @@ import { adaptNote, bondScoreOf, capsOf, conditionsOf, effStat, sheetOf, topSkil
 import { activeBonds } from './rules';
 import { bpNote, hpNote, pad2 } from './rules/outcome';
 import type { AgentCard, HeldSan } from './lib/games';
-import { agentUrl } from './lib/paths';
+import { agentUrl } from './lib/urls';
 
 /** A row with a red note under it when `note` is set; the whole row turns red with it. */
 const noted = (key: string, left: ReactNode, right: string, note: string): Row => ({

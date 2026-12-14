@@ -81,6 +81,7 @@ export {
   type ToastVariant,
 } from './toast';
 export { Check } from './Check';
+export { StepNav } from './StepNav';
 export { Counter } from './Counter';
 export { Select, type SelectGroup, type SelectOption } from './Select';
 export { ToastEntry } from './ToastEntry';

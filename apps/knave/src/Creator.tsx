@@ -24,7 +24,7 @@ import {
 import { CAREERS } from '@/rules/data/careers';
 import { DetailFields, type Up } from '@/ui';
 import { TableTitle } from '@/ui/bits';
-import { Select, Check, Counter, Hint, Button } from '@dice-jar/browser';
+import { Select, Check, Counter, Hint, Button, StepNav } from '@dice-jar/browser';
 import { AbilityScores } from './AbilityScores';
 import { Inventory } from './Inventory';
 
@@ -91,17 +91,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
   return (
     <>
       <h1>Create a character</h1>
-      <nav aria-label="Creation steps">
-        <ol className="steps">
-          {STEPS.map((s, i) => (
-            <li key={s}>
-              <button className="btn" aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)}>
-                <span className="steps__number">{i + 1}</span> {s}
-              </button>
-            </li>
-          ))}
-        </ol>
-      </nav>
+      <StepNav steps={STEPS} step={step} onStep={setStep} />
 
       <div className="cols cols--creator">
         <div>

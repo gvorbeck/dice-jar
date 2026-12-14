@@ -2,9 +2,11 @@ import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import {
   FieldPath,
+  addDoc,
   arrayRemove,
   arrayUnion,
   connectFirestoreEmulator,
+  deleteDoc,
   deleteField,
   doc,
   getDoc,
@@ -16,6 +18,7 @@ import {
   persistentMultipleTabManager,
   query,
   runTransaction,
+  serverTimestamp,
   setDoc,
   updateDoc,
   writeBatch,
@@ -255,5 +258,88 @@ export function sheetStore<T>({ collection, ref, parse, summary }: SheetStore<T>
       saver.read(slot(g, id), sheet);
       return sheet;
     },
+    /**
+     * Deletes the sheet only if what is stored still passes `blank`: a tab that opened it blank may be leaving after another tab filled it in.
+     * A sheet that can't be read is left alone.
+     * shortcut: a transaction needs the server, so a blank sheet left while offline stays as a stray card; sweep strays from the game page if they pile up.
+     */
+    deleteIfBlank: (g: string, id: string, blank: (sheet: T) => boolean) =>
+      runTransaction(ref(g, id).firestore, async (tx) => {
+        const r = ref(g, id);
+        const snap = await tx.get(r);
+        if (!snap.exists()) return;
+        try {
+          if (!blank(parse(snap.data()['character']))) return;
+        } catch {
+          return;
+        }
+        tx.delete(r);
+      }),
+  };
+}
+
+/** The roll every character sheet logs for the whole table to see. */
+export interface Roll {
+  characterId: string;
+  characterName: string;
+  label: string;
+  /** The log line, so the table sees how the total came about. */ detail: string;
+  total: number;
+}
+export type RollDoc = Roll & { id: string; createdAt: number };
+
+/** Bump it when the game document's shape changes; the rules only check that it is a number. */
+const SCHEMA_VERSION = 1;
+
+interface GameStore<Card> {
+  /** The game document, its characters, one of them, and its roll log. The app owns every path. */
+  game: (gameId: string) => DocumentReference;
+  characters: (gameId: string) => CollectionReference;
+  character: (gameId: string, id: string) => DocumentReference;
+  rolls: (gameId: string) => CollectionReference;
+  /** The summary fields the game page lists, read from a character document. */
+  toCard: (id: string, d: DocumentData) => Card;
+}
+
+/**
+ * A roll-log document as the app reads it, with its time in milliseconds.
+ * Firestore sorts every number before every Timestamp, so a log that mixes them still reads oldest first.
+ * shortcut: delta-green's older rolls hold a number, newer ones a Timestamp; drop the number branch once no game holds one.
+ */
+export const toRoll = <R>(id: string, d: DocumentData) =>
+  ({ ...d, id, createdAt: typeof d['createdAt'] === 'number' ? d['createdAt'] : d['createdAt'].toMillis() }) as R & {
+    id: string;
+    createdAt: number;
+  };
+
+/** A game, its characters and its roll log, at the paths the app gives. */
+export function gameStore<Card, R extends DocumentData & { label: string } = Roll>({
+  game,
+  characters,
+  character,
+  rolls,
+  toCard,
+}: GameStore<Card>) {
+  const subGame = (g: string, ok: (v: boolean) => void, bad: (e: Error) => void) => watchDoc(game(g), (s) => ok(s.exists()), bad);
+  const subCharacters = (g: string, ok: (v: Card[]) => void, bad: (e: Error) => void) =>
+    onSnapshot(query(characters(g), orderBy('createdAt')), (s) => ok(s.docs.map((d) => toCard(d.id, d.data()))), bad);
+  const subRolls = (g: string, ok: (v: (R & { id: string; createdAt: number })[]) => void, bad: (e: Error) => void) =>
+    watchNewest(rolls(g), toRoll<R>, ok, bad);
+
+  return {
+    /** Rejects with Error('taken') when the ID is in use. */
+    createGame: (id: string) => createOnce(game(id), { createdAt: Date.now(), schemaVersion: SCHEMA_VERSION }),
+    deleteCharacter: (g: string, c: string) => deleteDoc(character(g, c)),
+    /** Server time, so devices with wrong clocks still log in order. Every app's rules cap a label at 120 characters and a breakdown at 1000. */
+    logRoll: (g: string, r: R) =>
+      addDoc(rolls(g), {
+        ...r,
+        label: r.label.slice(0, 120),
+        ...(typeof r['detail'] === 'string' && { detail: r['detail'].slice(0, 1000) }),
+        createdAt: serverTimestamp(),
+      }),
+    subGame,
+    subCharacters,
+    subRolls,
   };
 }

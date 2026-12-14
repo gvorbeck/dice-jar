@@ -799,7 +799,7 @@ a {
   transition: opacity 0.2s ease;
 }
 
-.collapse[data-open]::before {
+.collapse[data-expanded]::before {
   opacity: 1;
 }
 
@@ -834,7 +834,7 @@ a {
   background-color: var(--surface-raised);
 }
 
-.collapse[data-open] .collapse__trigger {
+.collapse[data-expanded] .collapse__trigger {
   color: var(--text-accent);
 }
 
@@ -853,7 +853,7 @@ a {
     color 0.15s ease;
 }
 
-.collapse[data-open] .collapse__trigger .collapse__chevron {
+.collapse[data-expanded] .collapse__trigger .collapse__chevron {
   transform: rotate(180deg);
   color: var(--text-accent);
 }

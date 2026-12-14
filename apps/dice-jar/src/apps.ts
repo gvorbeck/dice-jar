@@ -20,6 +20,11 @@ export const APPS: GameApp[] = [
     look: 'cr',
   },
   {
+    name: 'Flatline',
+    game: 'Mothership',
+    blurb: 'Build a Mothership character in book order, then track Stress, Wounds and every roll for the whole crew from a ship terminal.',
+  },
+  {
     name: 'Glyph Quest',
     game: 'Knave',
     blurb: 'Make a Knave character in book order, then keep your party and every roll together in a shared game.',

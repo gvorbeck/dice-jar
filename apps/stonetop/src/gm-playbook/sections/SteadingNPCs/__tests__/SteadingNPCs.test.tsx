@@ -92,6 +92,31 @@ describe('SteadingNPCs mutations', () => {
     expect(patch.removedResidentIds).toBeUndefined();
   });
 
+  // The add's snapshot can arrive while the removal is saving; it is held back, then shows the NPC again.
+  it('Undo after a late snapshot shows the NPC once and still saves it back', async () => {
+    addToastSpy.mockClear();
+    const { rerender } = renderSection([]);
+    await userEvent.click(screen.getByRole('button', { name: /add npc/i }));
+    await userEvent.type(screen.getByRole('textbox', { name: /^name/i }), 'Alda');
+    await userEvent.click(screen.getByRole('button', { name: /save npc/i }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    const alda = residentsFrom(onSave)[0]!;
+
+    let finishRemoval = () => {};
+    onSave.mockImplementationOnce(() => new Promise<void>((resolve) => (finishRemoval = resolve)));
+    await userEvent.click(screen.getByRole('button', { name: /remove Alda/i }));
+    rerender(<SteadingNPCs section="residents" npcs={[alda]} onSave={onSave} game={game} />);
+    await act(async () => finishRemoval());
+    await waitFor(() => expect(screen.getByRole('button', { name: /remove Alda/i })).toBeInTheDocument());
+
+    await act(async () => {
+      addToastSpy.mock.lastCall![3].onPress();
+    });
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(3));
+    expect(onSave.mock.calls.at(-1)![0]!.residents).toEqual([alda]);
+    expect(screen.getAllByRole('button', { name: /remove Alda/i })).toHaveLength(1);
+  });
+
   it('toggles an NPC dead, writing the dead flag without dropping the NPC', async () => {
     renderSection([npc('a', { name: 'Alda' })]);
 

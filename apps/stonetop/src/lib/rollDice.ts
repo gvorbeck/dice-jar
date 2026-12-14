@@ -1,7 +1,6 @@
+import type { RollMode } from '@dice-jar/dice';
 import type { CharacterData, RollBand, RollStat } from '@/model';
 import { STATS } from './constants';
-
-export type RollMode = 'normal' | 'adv' | 'dis';
 
 export interface RollResult {
   dice: number[]; // every die rolled, in roll order (2 normal, 3 adv/dis)
@@ -10,14 +9,6 @@ export interface RollResult {
   total: number; // kept dice + mod
   mode: RollMode;
 }
-
-// Advantage and disadvantage are binary and cancel each other (Book 1, pp. 40, 74-75, 230). `chosen` is what the player
-// has from moves, gear and the GM; a marked debility on the rolled stat is a source of disadvantage on top of that.
-export const effectiveMode = (chosen: RollMode, debilityDisadvantage: boolean): RollMode => {
-  const adv = chosen === 'adv';
-  const dis = chosen === 'dis' || debilityDisadvantage;
-  return adv === dis ? 'normal' : adv ? 'adv' : 'dis';
-};
 
 const d6 = (): number => Math.floor(Math.random() * 6) + 1;
 

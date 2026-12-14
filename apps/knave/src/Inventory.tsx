@@ -84,9 +84,9 @@ export function Inventory({
         <Check selected={armor} onChange={setArmor}>
           Armor piece
         </Check>
-        <button className="btn" disabled={!name.trim() || full}>
+        <Button type="submit" disabled={!name.trim() || full}>
           Add item
-        </button>
+        </Button>
       </form>
     </section>
   );

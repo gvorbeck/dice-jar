@@ -24,3 +24,4 @@ Don't leave billing off for long. Google may eventually delete resources in a pr
 | bfrpg       | `codex-quest`      | Open [codex.quest](https://codex.quest/), sign in and open a character.                                                                                         |
 | knave       | `glyph-quest`      | Open [glyph.quest](https://glyph.quest/), open a game and make a roll.                                                                                          |
 | mork-borg   | `corpseroll-4a4e4` | Open [corpseroll.dicejar.games](https://corpseroll.dicejar.games/), open a game and make a roll.                                                                |
+| mothership  | `flatline-cac94`   | Open [flatline-cac94.web.app](https://flatline-cac94.web.app/), open a crew and make a roll.                                                                    |

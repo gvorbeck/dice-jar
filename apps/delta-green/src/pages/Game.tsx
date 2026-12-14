@@ -14,6 +14,7 @@ import {
   useRun,
   useSlow,
   SubList,
+  Button,
 } from '@dice-jar/browser';
 import {
   createGame,
@@ -26,7 +27,8 @@ import {
   useRolls,
   type RollDoc,
 } from '@/lib/games';
-import { isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
+import { gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
+import { agentUrl } from '@/lib/urls';
 import { forgetSavedAgent, hasSavedAgent, RECENT_GAMES } from '@/lib/gameId';
 import { ScrollRegion } from '@/ui/ScrollRegion';
 import { Win } from '@/ui/Win';
@@ -34,7 +36,6 @@ import { DiscordPanel } from '@/DiscordPanel';
 import GmScreen from '@/GmScreen';
 import { Notice, Page } from './Page';
 import { LineForm, OutcomeText, useJsonPicker } from '@/ui/bits';
-import { agentUrl, gameUrl, MAX_ID } from '@/lib/paths';
 
 // Lazy: the dialog brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
 const ConfirmDialog = lazy(() => import('@dice-jar/browser').then((m) => ({ default: m.ConfirmDialog })));
@@ -207,16 +208,16 @@ export default function Game() {
       </Page>
     );
   if (!exists.data) {
-    const valid = isOpenableId(gameId, MAX_ID);
+    const valid = isOpenableId(gameId);
     return (
       <Notice page={gameId} title="NO SUCH GAME">
         <p>
           No game has the ID <b>{gameId}</b>.
         </p>
         <div className="row">
-          <button className="btn" onClick={() => run(() => createGame(gameId))} disabled={busy || !valid}>
+          <Button onPress={() => run(() => createGame(gameId))} disabled={busy || !valid}>
             Create game {gameId}
-          </button>
+          </Button>
           <Link className="btn" to="/">
             Back
           </Link>
@@ -257,9 +258,9 @@ export default function Game() {
                       <span className="dim">Creation incomplete</span>
                     )}
                   </div>
-                  <button
-                    className="btn btn--danger"
-                    onClick={() =>
+                  <Button
+                    className="btn--danger"
+                    onPress={() =>
                       run(async () => {
                         await import('@/ui');
                         setDoomed(a);
@@ -269,25 +270,24 @@ export default function Game() {
                     aria-label={`Delete ${a.label}`}
                   >
                     Delete
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
         </SubList>
         <div className="row">
-          <button ref={newAgent} className="btn btn--primary" onClick={() => addAgent(false)} disabled={busy}>
+          <Button ref={newAgent} className="btn--primary" onPress={() => addAgent(false)} disabled={busy}>
             New agent
-          </button>
+          </Button>
           {hasSavedAgent() && (
-            <button className="btn" onClick={() => addAgent(true)} disabled={busy}>
+            <Button onPress={() => addAgent(true)} disabled={busy}>
               Add the agent saved in this browser
-            </button>
+            </Button>
           )}
           {!!cards?.length && (
-            <button
-              className="btn"
-              onClick={() =>
+            <Button
+              onPress={() =>
                 run(async () => {
                   await import('@/ui');
                   setNotice('');
@@ -297,7 +297,7 @@ export default function Game() {
               disabled={busy}
             >
               End session: advance all checked skills
-            </button>
+            </Button>
           )}
         </div>
         <p role="status">{notice}</p>
@@ -386,18 +386,18 @@ export default function Game() {
       <DiscordPanel gameId={gameId} />
       <Win title="BACKUP AND IMPORT" collapsible>
         <div className="row">
-          <button className="btn" onClick={backup} disabled={box.busy}>
+          <Button onPress={backup} disabled={box.busy}>
             Download game backup
-          </button>
-          <button className="btn" onClick={picker.open} disabled={box.busy}>
+          </Button>
+          <Button onPress={picker.open} disabled={box.busy}>
             Add agents from a file
-          </button>
+          </Button>
           {picker.input}
         </div>
         <LineForm url label="Sheet link" value={sheet} onChange={setSheet} onSubmit={addSheet}>
-          <button className="btn" disabled={box.busy || !sheet.trim()}>
+          <Button type="submit" disabled={box.busy || !sheet.trim()}>
             Add sheet
-          </button>
+          </Button>
         </LineForm>
         <Hint>
           A file is a backup of this or another game, or one Agent exported from the Review step. Backups keep every Agent; the roll log is
