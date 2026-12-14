@@ -9,19 +9,19 @@ Rules MCP server: `stonetop-rules`.
 - Shared games. You create a game and share its ID. Anyone with the link can join. It's unlisted, not secret, so don't put anything in there you'd mind losing.
 - Character sheets: one digital playbook for each playbook the app supports. The fields save as you type. Each player can arrange the order of a sheet's sections, and that order is kept in their own browser only.
 - Custom arcana. A player writes their own minor or major arcanum with a name, tags, a description, and any mix of text boxes, checkbox lists and checkbox tracks. It saves in the character's `data.customArcana`, marks included.
-- A GM playbook and a steading playbook for quick reference during play.
+- A GM playbook and a steading playbook for quick reference during play. The GM playbook has a Threats tab: write up each threat with its type, tracker, instinct, grim portents, impending doom and stakes, tick portents as they happen, move a threat between trackers, and cross it off when it ends.
 - Live sync. Firestore keeps every player's view up to date without a page refresh.
 - A roll log for each game.
 
 ## Routes
 
-| Path                  |                           |
-| --------------------- | ------------------------- |
-| `/`                   | Create or join a game     |
-| `/game/:id`           | The party and session hub |
-| `/game/:id/gm`        | The GM playbook           |
-| `/game/:id/steading`  | The steading playbook     |
-| `/game/:id/:playbook` | One character's sheet     |
+| Path                  |                                                                         |
+| --------------------- | ----------------------------------------------------------------------- |
+| `/`                   | Create or join a game                                                   |
+| `/game/:id`           | The party and session hub                                               |
+| `/game/:id/gm`        | The GM playbook (tabs: Reference, Session, Threats, World, Move Search) |
+| `/game/:id/steading`  | The steading playbook                                                   |
+| `/game/:id/:playbook` | One character's sheet                                                   |
 
 Anything else shows a not-found page.
 

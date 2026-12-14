@@ -39,7 +39,12 @@ const checkMoved = async () => {
       mismatches.push(`${id}: not moved`);
       continue;
     }
-    const back = assembleGame(game, stored(await ref.collection('characters').get()), stored(await ref.collection('rolls').get()));
+    const back = assembleGame(
+      game,
+      stored(await ref.collection('characters').get()),
+      stored(await ref.collection('rolls').get()),
+      stored(await ref.collection('threats').get()),
+    );
     if (!sameGame(back, backup[id]!)) mismatches.push(`${id}: moved game differs from the backup`);
   }
 };
@@ -60,7 +65,8 @@ for (const id of ids) {
     mismatches.push(`${id}: put back differs from the backup`);
   const left =
     (await db.collection('games').doc(id).collection('characters').get()).size +
-    (await db.collection('games').doc(id).collection('rolls').get()).size;
+    (await db.collection('games').doc(id).collection('rolls').get()).size +
+    (await db.collection('games').doc(id).collection('threats').get()).size;
   if (left) mismatches.push(`${id}: ${left} documents left in subcollections`);
 }
 console.log(mismatches.length ? 'After putting back: problems found.' : 'After putting back: every game equals the backup again.');

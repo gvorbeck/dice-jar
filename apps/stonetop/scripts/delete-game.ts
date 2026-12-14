@@ -48,7 +48,7 @@ const deleteGame = async () => {
     process.exit(0);
   }
 
-  // Also removes a moved game's characters and rolls subcollections.
+  // Also removes a moved game's characters, rolls and threats subcollections.
   await db.recursiveDelete(ref);
   console.log(`Deleted game ${gameId}.`);
 };

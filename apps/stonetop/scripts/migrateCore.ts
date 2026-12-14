@@ -44,10 +44,14 @@ export const migrateGame = async (
     const { split } = result;
     if (!sameGame(joinGame(split), data))
       return { id, status: 'refused', problems: ['splitting and joining does not give back the stored document'] };
-    if (split.characters.length + split.rolls.length + 1 > MAX_WRITES)
+    if (split.characters.length + split.rolls.length + split.threats.length + 1 > MAX_WRITES)
       return { id, status: 'refused', problems: ['too many documents for one transaction'] };
-    const [oldCharacters, oldRolls] = [await tx.get(ref.collection('characters').limit(1)), await tx.get(ref.collection('rolls').limit(1))];
-    if (!oldCharacters.empty || !oldRolls.empty) return { id, status: 'refused', problems: ['subcollection documents already exist'] };
+    const old = [
+      await tx.get(ref.collection('characters').limit(1)),
+      await tx.get(ref.collection('rolls').limit(1)),
+      await tx.get(ref.collection('threats').limit(1)),
+    ];
+    if (old.some((snap) => !snap.empty)) return { id, status: 'refused', problems: ['subcollection documents already exist'] };
 
     const counts = { characters: split.characters.length, rolls: split.rolls.length };
     if (options.dryRun) return { id, status: 'would move', ...counts };
@@ -55,6 +59,7 @@ export const migrateGame = async (
     tx.set(ref, split.game);
     split.characters.forEach((c) => tx.set(ref.collection('characters').doc(c.id), c.data));
     split.rolls.forEach((r) => tx.set(ref.collection('rolls').doc(r.id), r.data));
+    split.threats.forEach((t) => tx.set(ref.collection('threats').doc(t.id), t.data));
     return { id, status: 'moved', ...counts };
   });
 
@@ -62,10 +67,20 @@ export const migrateGame = async (
   // that did move, never a failure, so it still counts toward a limit and is never reported as not done.
   if (outcome.status === 'moved' && written) {
     try {
-      const [game, characters, rolls] = await Promise.all([ref.get(), ref.collection('characters').get(), ref.collection('rolls').get()]);
+      const [game, characters, rolls, threats] = await Promise.all([
+        ref.get(),
+        ref.collection('characters').get(),
+        ref.collection('rolls').get(),
+        ref.collection('threats').get(),
+      ]);
       const back = game.data() as Raw | undefined;
       if (back?.['schemaVersion'] !== 2) return { ...outcome, unverified: 'the game is not marked as moved when read back' };
-      const changedAfter = changedAfterMove(written, { game: back, characters: stored(characters), rolls: stored(rolls) });
+      const changedAfter = changedAfterMove(written, {
+        game: back,
+        characters: stored(characters),
+        rolls: stored(rolls),
+        threats: stored(threats),
+      });
       if (changedAfter.length) return { ...outcome, changedAfter };
     } catch (e) {
       return { ...outcome, unverified: `could not read it back: ${e instanceof Error ? e.message : String(e)}` };
@@ -75,7 +90,7 @@ export const migrateGame = async (
 };
 
 /** What differs between the documents a move wrote and what is stored now: a player's save in between, not a failed move. */
-export const changedAfterMove = (wrote: SplitGame, now: { game: Raw; characters: Stored[]; rolls: Stored[] }): string[] => {
+export const changedAfterMove = (wrote: SplitGame, now: SplitGame): string[] => {
   const changes = sameGame(now.game, wrote.game) ? [] : ['game document'];
   const compare = (kind: string, written: Stored[], live: Stored[]) => {
     const liveById = new Map(live.map((d) => [d.id, d.data]));
@@ -89,6 +104,7 @@ export const changedAfterMove = (wrote: SplitGame, now: { game: Raw; characters:
   };
   compare('characters', wrote.characters, now.characters);
   compare('rolls', wrote.rolls, now.rolls);
+  compare('threats', wrote.threats, now.threats);
   return changes;
 };
 
@@ -100,12 +116,17 @@ export const unmigrateGame = async (db: Firestore, id: string): Promise<Outcome>
     if (!snap.exists) return { id, status: 'missing' };
     const data = snap.data() as Raw;
     if (data['schemaVersion'] !== 2) return { id, status: 'not moved' };
-    const [characters, rolls] = [await tx.get(ref.collection('characters')), await tx.get(ref.collection('rolls'))];
-    if (characters.size + rolls.size + 1 > MAX_WRITES)
+    const [characters, rolls, threats] = [
+      await tx.get(ref.collection('characters')),
+      await tx.get(ref.collection('rolls')),
+      await tx.get(ref.collection('threats')),
+    ];
+    if (characters.size + rolls.size + threats.size + 1 > MAX_WRITES)
       return { id, status: 'refused', problems: ['too many documents for one transaction'] };
-    tx.set(ref, assembleGame(data, stored(characters), stored(rolls)));
+    tx.set(ref, assembleGame(data, stored(characters), stored(rolls), stored(threats)));
     characters.docs.forEach((d) => tx.delete(d.ref));
     rolls.docs.forEach((d) => tx.delete(d.ref));
+    threats.docs.forEach((d) => tx.delete(d.ref));
     return { id, status: 'put back', characters: characters.size, rolls: rolls.size };
   });
 };

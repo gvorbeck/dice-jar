@@ -9,6 +9,7 @@ export interface GameAudit {
   problems: string[];
   characters: number;
   rolls: number;
+  threats: number;
   /** JSON size of the whole stored game, a lower bound on what Firestore counts against its 1 MiB limit. */
   bytes: number;
 }
@@ -35,7 +36,7 @@ export const auditGames = (games: Record<string, unknown>): GameAudit[] =>
   Object.entries(games).map(([id, raw]) => {
     const bytes = new TextEncoder().encode(JSON.stringify(raw)).length;
     const result = splitGame(raw as Record<string, unknown>);
-    if (!result.ok) return { id, problems: result.problems, characters: 0, rolls: 0, bytes };
+    if (!result.ok) return { id, problems: result.problems, characters: 0, rolls: 0, threats: 0, bytes };
     const { split } = result;
     const same = sameGame(joinGame(split), raw as Record<string, unknown>);
     return {
@@ -43,6 +44,7 @@ export const auditGames = (games: Record<string, unknown>): GameAudit[] =>
       problems: same ? [] : ['splitting and joining does not give back the stored document'],
       characters: split.characters.length,
       rolls: split.rolls.length,
+      threats: split.threats.length,
       bytes,
     };
   });
