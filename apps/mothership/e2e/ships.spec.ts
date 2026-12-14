@@ -118,3 +118,15 @@ test('the sensor scope sits beside the ship name and follows the transponder and
   await expect(scope).toHaveAccessibleName('Sensor scope: stopped, transponder silent');
   await expect(page.locator('.scope')).toContainText('ABANDON SHIP!');
 });
+
+test('a ship card on the crew page has the panel frame, corner brackets included, like a crew card', async ({ page }) => {
+  await addFreighter(page);
+  await page.getByRole('link', { name: '< BACK TO CREW' }).click();
+  const card = page.getByRole('listitem').filter({ hasText: 'FREIGHTER' });
+  const corners = await card.evaluate((li) =>
+    [li, li.querySelector('.panel__body')!].flatMap((e) =>
+      ['::before', '::after'].map((p) => getComputedStyle(e, p).borderTopWidth + getComputedStyle(e, p).borderBottomWidth),
+    ),
+  );
+  expect(corners).toEqual(['4px0px', '4px0px', '0px4px', '0px4px']);
+});

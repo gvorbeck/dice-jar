@@ -206,24 +206,26 @@ export default function Game() {
           {(list) => (
             <ul className="crew">
               {list.map((x) => (
-                <li key={x.id} className="ship-card">
-                  <Link className="ship-card__name" to={shipUrl(gameId, x.id)}>
-                    {x.name.trim() || 'UNNAMED'}
-                  </Link>
-                  <span>
-                    {x.type.trim().toUpperCase() || 'NO TYPE'} · {designation(x)}
-                  </span>
-                  <span className="ship-card__foot">
-                    <span data-alert={x.megadamage > 0 || undefined}>MDMG {String(x.megadamage).padStart(2, '0')}</span>
-                    <Button
-                      variant="link"
-                      onPress={() => confirmDelete({ kind: 'ship', card: x })}
-                      disabled={busy}
-                      aria-label={`Delete ${x.name.trim() || 'unnamed ship'}`}
-                    >
-                      DELETE
-                    </Button>
-                  </span>
+                <li key={x.id} className="panel ship-card">
+                  <div className="panel__body ship-card__body">
+                    <Link className="ship-card__name" to={shipUrl(gameId, x.id)}>
+                      {x.name.trim() || 'UNNAMED'}
+                    </Link>
+                    <span>
+                      {x.type.trim().toUpperCase() || 'NO TYPE'} · {designation(x)}
+                    </span>
+                    <span className="ship-card__foot">
+                      <span data-alert={x.megadamage > 0 || undefined}>MDMG {String(x.megadamage).padStart(2, '0')}</span>
+                      <Button
+                        variant="link"
+                        onPress={() => confirmDelete({ kind: 'ship', card: x })}
+                        disabled={busy}
+                        aria-label={`Delete ${x.name.trim() || 'unnamed ship'}`}
+                      >
+                        DELETE
+                      </Button>
+                    </span>
+                  </div>
                 </li>
               ))}
             </ul>
