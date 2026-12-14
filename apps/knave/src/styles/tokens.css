@@ -22,8 +22,7 @@
   --logo-orange: #ec5726;
   --logo-yellow: #f9a81a;
   --gap: 1rem;
-  --page-w: 46rem;
-  --page-w-wide: 64rem;
+  --page-w-read: 46rem; /* the reading width of text pages; wide pages use the shared --page-w */
   --lift: 4px 4px 0 var(--ink); /* the logo's hard drop shadow, on boxes and buttons */
   --border-thin: 1px;
   --border: 2px;

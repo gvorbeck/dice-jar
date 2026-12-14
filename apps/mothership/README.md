@@ -1,6 +1,6 @@
 # Flatline
 
-Flatline is a character creator and crew tracker for Mothership 1st Edition, styled as a ship's terminal with a heart monitor. The app is `apps/mothership`, named for the game, the way knave is Glyph Quest.
+Flatline is a character creator and crew tracker for Mothership 1st Edition, styled as a ship's terminal with a heart monitor. It runs at [flatline.dicejar.games](https://flatline.dicejar.games/). The app is `apps/mothership`, named for the game, the way knave is Glyph Quest.
 
 It follows the Player's Survival Guide in order: stats and saves, class, skills, loadout, then a name. After that you keep playing from the sheet. A crew keeps everyone's characters and rolls in one place. There are no accounts.
 
@@ -92,17 +92,21 @@ games/{gameId}                      { createdAt, schemaVersion }                
 games/{gameId}/characters/{id}      { name, className, health, healthMax, stress,     create, update, delete
                                       wounds, woundsMax, character, createdAt,
                                       updatedAt }
+games/{gameId}/ships/{id}           { name, type, jump, shipClass, megadamage, ship,  create, update, delete
+                                      createdAt, updatedAt }
 games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,      create only
                                       total, createdAt }
 ```
 
 The first seven fields of a character are a copy of what the crew page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list crews or delete a crew or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was rolled, chosen or written is deleted, so the crew doesn't fill with empty cards. The delete checks the stored sheet is still blank, so one that another tab has filled in since is kept. Every write is checked against an allowed set of keys, string lengths and number ranges.
 
+A ship works the same way: its first five fields are a copy of what the crew page lists, and `ship` is the manifest from the Shipbreaker's Toolkit (`src/model/ship.ts`). The rules accept ships now. The app does not write them yet: the ship pages come in the next release, so the rules are live before any build writes a ship.
+
 If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/characters.test.ts` catches this: it records what the app writes and fails when a field isn't in the rules, or the sheet goes past its 30-key cap. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
 
 ## Deploying
 
-Pushing to `main` runs [deploy-mothership.yml](../../.github/workflows/deploy-mothership.yml), which calls the shared [deploy-firebase.yml](../../.github/workflows/deploy-firebase.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` or a shared file it bundles changed), deploy Hosting to the `flatline-cac94` project. The site is at `flatline-cac94.web.app`. A custom domain is added in the Firebase console → Hosting.
+Pushing to `main` runs [deploy-mothership.yml](../../.github/workflows/deploy-mothership.yml), which calls the shared [deploy-firebase.yml](../../.github/workflows/deploy-firebase.yml): build, deploy Firestore rules, deploy Functions (only when `functions/` or a shared file it bundles changed), deploy Hosting to the `flatline-cac94` project. The site is at [flatline.dicejar.games](https://flatline.dicejar.games/), a custom domain set in the Firebase console → Hosting.
 
 Rules go out before the new build, and tabs that are already open keep running the old build for a while. So the rules have to accept writes from both builds at once. Adding a field takes two releases (allow it, then use it), and removing one also takes two (stop writing it, then stop allowing it). After a deploy, an old tab may ask for a file that no longer exists. The app reloads once. If it fails again within a few seconds, it shows the error instead of reloading forever.
 

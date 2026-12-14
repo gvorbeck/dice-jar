@@ -562,6 +562,71 @@ section {
   box-shadow: 8px 8px 0 var(--cr-wound);
 }
 
+/* Flatline: a biomonitor screen with scan lines, corner brackets, an inverse title tab and a heartbeat under the text. */
+.card[data-look='fl'] {
+  border: 2px solid var(--fl-moss);
+  border-bottom: 0; /* torn off */
+  border-radius: 0;
+  background: repeating-linear-gradient(0deg, var(--fl-scanline) 0 1px, transparent 1px 3px), var(--fl-night);
+  color: var(--fl-pale);
+  font: 400 1.25rem/1.2 var(--fl-font-term);
+}
+.card[data-look='fl']::before {
+  content: '';
+  inset: 0.375rem 0.375rem auto;
+  width: auto;
+  height: 0.875rem;
+  background:
+    linear-gradient(var(--fl-pale) 0 0) top left / 0.875rem 4px no-repeat,
+    linear-gradient(var(--fl-pale) 0 0) top left / 4px 100% no-repeat,
+    linear-gradient(var(--fl-pale) 0 0) top right / 0.875rem 4px no-repeat,
+    linear-gradient(var(--fl-pale) 0 0) top right / 4px 100% no-repeat;
+  clip-path: none;
+  mask: none;
+}
+.card[data-look='fl']::after {
+  content: '';
+  inset: auto 0 calc(var(--tear) + 4rem); /* between the text and the address label */
+  width: auto;
+  height: 2rem;
+  opacity: 0.5;
+  background: var(--fl-mint);
+  mask: var(--fl-trace) left center / 160px 32px repeat-x;
+}
+.card[data-look='fl'] .eyebrow {
+  align-self: flex-start;
+  margin-bottom: 1rem;
+  padding: 0.2rem 1.5rem 0.1rem 0.75rem;
+  background: var(--fl-pale);
+  color: var(--fl-night);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.875rem) 100%, 0 100%);
+  font: 400 1.25rem/1.2 var(--fl-font-term);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.card[data-look='fl'] h3 {
+  font: 400 clamp(0.9rem, 7cqi, 1.25rem) / 1.4 var(--fl-font-pixel);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--fl-mint) 45%, transparent);
+}
+.card[data-look='fl'] h3 + p {
+  margin-bottom: 3rem; /* room for the heartbeat */
+}
+.card[data-look='fl'] p.card-meta {
+  align-self: flex-start;
+  padding: 0.1rem 0.5rem;
+  border: 2px solid var(--fl-mint);
+  background: var(--fl-night);
+  color: var(--fl-mint);
+  font: 400 1.25rem/1.2 var(--fl-font-term);
+}
+.card[data-look='fl'] p.card-meta::before {
+  content: '> ';
+}
+.card[data-look='fl']:hover {
+  background-color: var(--fl-night);
+  border-color: var(--fl-mint);
+}
+
 .about p {
   max-width: 60ch;
   margin: 0;

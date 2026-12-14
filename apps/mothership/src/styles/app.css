@@ -35,9 +35,6 @@ body::after {
   flex-direction: column;
   gap: var(--gap);
 }
-.page[data-narrow] {
-  max-width: var(--page-w-narrow);
-}
 main {
   flex: 1;
   display: flex;

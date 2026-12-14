@@ -16,6 +16,8 @@ import '@fontsource/grenze-gotisch/latin-900.css';
 import '@fontsource/big-shoulders-display/latin-900';
 import '@fontsource/courier-prime/latin-400.css';
 import '@fontsource/rubik-wet-paint/latin-400.css';
+import '@fontsource/press-start-2p/latin-400.css';
+import '@fontsource/vt323/latin-400.css';
 import './styles/tokens.css';
 import './styles/app.css';
 import { App } from './App';
