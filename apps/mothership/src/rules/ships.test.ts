@@ -141,6 +141,13 @@ describe('install and uninstall', () => {
     install(s, 'Bar with a view');
     expect(s).toMatchObject({ systems: 20, upgrades: ['Bar with a view'] });
   });
+  it('a removed Expanded Fuel Bay takes the fuel it held with it', () => {
+    const s = ship({ fuel: 12, fuelMax: 12 });
+    install(s, 'Expanded Fuel Bay');
+    s.fuel = 24;
+    uninstall(s, 0);
+    expect(s).toMatchObject({ fuel: 12, fuelMax: 12 });
+  });
   it('never take a stat past its range', () => {
     const s = ship({ systems: 95 });
     install(s, 'Enhanced A.I.');

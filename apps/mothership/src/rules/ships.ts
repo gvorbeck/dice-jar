@@ -51,6 +51,7 @@ const apply = (s: Ship, name: string, sign: 1 | -1) => {
   s.upgradesMax = clamp(s.upgradesMax + sign * (e.upgradesMax ?? 0), 99);
   s.hardpointsMax = clamp(s.hardpointsMax + sign * (e.hardpointsMax ?? 0), 99);
   s.fuelMax = clamp(s.fuelMax + sign * (e.fuelMax ?? 0), 999);
+  s.fuel = Math.min(s.fuel, s.fuelMax);
   s.shipClass = clamp(s.shipClass + sign * (e.shipClass ?? 0), 9);
   if (e.hull && sign > 0 && s.hullMax < e.hull) s.hull = s.hullMax = e.hull;
   if (e.mdmgStep) s.mdmgBase = STEPS[clamp(STEPS.indexOf(s.mdmgBase) + sign, 2)]!;

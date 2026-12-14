@@ -244,16 +244,28 @@ function UpgradesPanel({ s, up }: Props) {
 
 function SuppliesPanel({ s, up }: Props) {
   type Key = 'fuel' | 'fuelMax' | 'warpCores' | 'crew' | 'crewMax' | 'cryopods' | 'escapePods' | 'oxygen';
-  const count = (label: string, key: Key, max: number, showMax = false) => (
-    <Counter label={label} value={s[key]} max={max} showMax={showMax} onChange={(v) => up((d) => void (d[key] = v))} />
+  // A maximum that goes down takes the current value down with it, as Maximum Hull does.
+  const count = (label: string, key: Key, max: number, showMax = false, current?: 'fuel' | 'crew') => (
+    <Counter
+      label={label}
+      value={s[key]}
+      max={max}
+      showMax={showMax}
+      onChange={(v) =>
+        up((d) => {
+          d[key] = v;
+          if (current) d[current] = Math.min(d[current], v);
+        })
+      }
+    />
   );
   return (
     <Panel title="SUPPLIES">
       {count('Fuel', 'fuel', s.fuelMax, true)}
-      {count('Maximum Fuel', 'fuelMax', 999)}
+      {count('Maximum Fuel', 'fuelMax', 999, false, 'fuel')}
       {count('Warp Cores', 'warpCores', 99)}
       {count('Crew', 'crew', s.crewMax, true)}
-      {count('Crew Capacity', 'crewMax', 9999)}
+      {count('Crew Capacity', 'crewMax', 9999, false, 'crew')}
       {count('Cryopods', 'cryopods', 9999)}
       {count('Escape Pods', 'escapePods', 999)}
       {s.oxygen < 0 ? (
