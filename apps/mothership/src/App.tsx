@@ -7,6 +7,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 const Home = lazy(() => import('./pages/Home'));
 const Game = lazy(() => import('./pages/Game'));
 const Character = lazy(() => import('./pages/Character'));
+const Ship = lazy(() => import('./pages/Ship'));
 
 export const App = () => {
   const { pathname } = useLocation();
@@ -19,6 +20,7 @@ export const App = () => {
             <Route path="/" element={<Home />} />
             <Route path="/g/:gameId" element={<Game />} />
             <Route path="/g/:gameId/c/:characterId" element={<Character />} />
+            <Route path="/g/:gameId/s/:shipId" element={<Ship />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

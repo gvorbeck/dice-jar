@@ -487,6 +487,37 @@ select {
 .crew-card__line[data-alert] {
   color: var(--alert);
 }
+.ships {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ship-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  border: var(--stroke) solid var(--rule);
+  background: var(--ground);
+}
+.ship-card__name {
+  color: var(--ink);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1.8;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.ship-card__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.ship-card [data-alert] {
+  color: var(--alert);
+}
 .log {
   margin: 0;
   padding: 0;
@@ -1276,6 +1307,62 @@ select {
 .commands__list dd {
   flex: 1 1 200px;
   margin: 0;
+}
+/* Ship page */
+.manifest {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+.manifest .panel__body {
+  gap: 12px;
+}
+.score--ship .btn__label {
+  grid-template-columns: 1fr auto;
+}
+.effects {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fitted {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fitted__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.fitted__item .btn {
+  flex: none;
+}
+.fitted__about {
+  display: block;
+}
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lines__add {
+  align-items: flex-end;
+  flex-wrap: nowrap;
+}
+.lines__add .field,
+.manifest .row .select {
+  flex: 1;
+  min-width: 0;
 }
 .last-roll {
   position: sticky;

@@ -1,6 +1,7 @@
 import { collection, deleteDoc, doc, type DocumentData } from 'firebase/firestore';
 import { useSub } from '@dice-jar/browser';
 import { gameStore, watchAll } from '@dice-jar/firebase';
+import { gameUrl } from '@dice-jar/game-id';
 import { db } from './firebase';
 
 // The summary fields a character document keeps beside its sheet, so the game page lists characters without reading sheets.
@@ -65,4 +66,6 @@ export const useRolls = (g: string) => useSub(g, store.subRolls);
 
 const subShips = (g: string, ok: (v: ShipCard[]) => void, bad: (e: Error) => void) => watchAll(shipsCol(g), toShipCard, ok, bad);
 export const useShips = (g: string) => useSub(g, subShips);
+/** A ship's manifest page, beside characterUrl. */
+export const shipUrl = (g: string, s: string) => `${gameUrl(g)}/s/${s}`;
 export const deleteShip = (g: string, s: string) => deleteDoc(shipRef(g, s));

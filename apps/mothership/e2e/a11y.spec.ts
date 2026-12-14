@@ -43,3 +43,18 @@ test('the skip link moves focus to the page', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'CREATE CREW' })).toBeVisible();
   await expectSkipLink(page);
 });
+
+test('the ship manifest and the crew page with a ship have no accessibility violations', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'CREATE CREW' }).click();
+  await page.getByRole('combobox', { name: 'Ship to add' }).selectOption({ label: 'Corvette (Gauss FAC-Grendel)' });
+  await page.getByRole('button', { name: 'ADD SHIP' }).click();
+  await expect(page.getByRole('textbox', { name: 'Ship Identifier' })).toBeVisible();
+  await page.getByRole('button', { name: 'ROLL STARTING REPAIRS' }).click();
+  await page.getByRole('button', { name: 'Increase Incoming MDMG' }).click();
+  await page.getByRole('button', { name: 'TAKE HIT' }).click();
+  await expectAccessible(page);
+  await page.getByRole('link', { name: '< BACK TO CREW' }).click();
+  await expect(page.getByRole('heading', { name: 'SHIPS' })).toBeVisible();
+  await expectAccessible(page);
+});
