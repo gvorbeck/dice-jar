@@ -1,6 +1,6 @@
 import { roll } from '@dice-jar/dice';
-import { newShip, type Ship } from '@/model/ship';
-import { MAINTENANCE, MEGADAMAGE, SHIP_WEAPONS, UPGRADES, type BookShip } from './data/ships';
+import type { Ship } from '@/model/ship';
+import { MAINTENANCE, MEGADAMAGE, SHIP_WEAPONS, UPGRADES } from './data/ships';
 
 // Every rule here cites its page in the Mothership Shipbreaker's Toolkit (SBT).
 
@@ -15,7 +15,7 @@ export const battle = (s: Ship) =>
 
 const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V'];
 /** p. 6: Jump and Class together, as J1C-II. */
-export const designation = (s: Ship) => `J${s.jump}C-${ROMAN[s.shipClass] ?? s.shipClass}`;
+export const designation = (s: Pick<Ship, 'jump' | 'shipClass'>) => `J${s.jump}C-${ROMAN[s.shipClass] ?? s.shipClass}`;
 
 /**
  * The Megadamage a hit deals: nothing until an offensive weapon is installed (p. 14), and nothing with a Laser Defense System alone
@@ -78,30 +78,3 @@ export const maintenanceIssue = (r: number) => ({
 /** p. 38: a newly acquired ship starts with 1d5+1 Repairs from the Maintenance Issues table. */
 export const rollStartingRepairs = (rng: Rng = Math.random) =>
   Array.from({ length: roll('1d5+1', rng).total }, () => maintenanceIssue(roll('1d100', rng).total - 1));
-
-/** A manifest from a book stat block, its fuel full. */
-export const fromBook = (b: BookShip): Ship => ({
-  ...newShip(),
-  make: b.make,
-  model: b.model,
-  type: b.type,
-  jump: b.jump,
-  shipClass: b.shipClass,
-  thrusters: b.thrusters,
-  battleBase: b.battleBase,
-  systems: b.systems,
-  hull: b.hull,
-  hullMax: b.hull,
-  fuel: b.fuelMax,
-  fuelMax: b.fuelMax,
-  crewMax: b.crewMax,
-  cryopods: b.cryopods,
-  escapePods: b.escapePods,
-  hardpointsMax: b.hardpointsMax,
-  weapons: [...b.weapons],
-  mdmgBase: b.mdmgBase,
-  upgradesMax: b.upgradesMax,
-  upgrades: [...b.upgrades],
-  fighters: b.fighters,
-  craft: [...b.craft],
-});

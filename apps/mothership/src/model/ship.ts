@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import type { BookShip } from '@/rules/data/ships';
 import { MAX_LINE, MAX_PROSE } from './character';
 
 /** A count the rules in firestore.rules also enforce. */
-const MAX_LIST = 30;
+export const MAX_LIST = 30;
 
 const whole = (max: number) => z.number().int().min(0).max(max);
 const lines = z.array(z.string().max(MAX_LINE)).max(MAX_LIST);
@@ -90,6 +91,33 @@ export const newShip = (): Ship => ({
   repairsMinor: [],
   repairsMajor: [],
   notes: '',
+});
+
+/** A manifest from a book stat block (Shipbreaker's Toolkit pp. 10-26), its fuel full. */
+export const fromBook = (b: BookShip): Ship => ({
+  ...newShip(),
+  make: b.make,
+  model: b.model,
+  type: b.type,
+  jump: b.jump,
+  shipClass: b.shipClass,
+  thrusters: b.thrusters,
+  battleBase: b.battleBase,
+  systems: b.systems,
+  hull: b.hull,
+  hullMax: b.hull,
+  fuel: b.fuelMax,
+  fuelMax: b.fuelMax,
+  crewMax: b.crewMax,
+  cryopods: b.cryopods,
+  escapePods: b.escapePods,
+  hardpointsMax: b.hardpointsMax,
+  weapons: [...b.weapons],
+  mdmgBase: b.mdmgBase,
+  upgradesMax: b.upgradesMax,
+  upgrades: [...b.upgrades],
+  fighters: b.fighters,
+  craft: [...b.craft],
 });
 
 /** Stored data is never trusted: throws when it isn't a manifest this version understands. */

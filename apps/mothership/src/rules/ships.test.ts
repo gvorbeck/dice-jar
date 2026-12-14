@@ -1,11 +1,10 @@
 // Every expectation cites the Mothership Shipbreaker's Toolkit (SBT) page it comes from.
 import { describe, expect, it } from 'vitest';
-import { newShip, type Ship } from '@/model/ship';
+import { fromBook, newShip, type Ship } from '@/model/ship';
 import { BOOK_SHIPS, MAINTENANCE, MEGADAMAGE, SHIP_WEAPONS, UPGRADES } from './data/ships';
 import {
   battle,
   designation,
-  fromBook,
   install,
   megadamageEffects,
   mdmgDealt,
@@ -162,39 +161,5 @@ describe('starting repairs', () => {
   it('rolls 1d5+1 issues for a newly acquired ship (p. 38)', () => {
     expect(rollStartingRepairs(low)).toEqual([maintenanceIssue(0), maintenanceIssue(0)]);
     expect(rollStartingRepairs(high)).toHaveLength(6);
-  });
-});
-
-describe('fromBook', () => {
-  it('fills a manifest from a stat block, full of fuel', () => {
-    expect(book('Corvette')).toMatchObject({
-      make: 'Gauss',
-      model: 'FAC-Grendel',
-      type: 'Corvette',
-      jump: 1,
-      shipClass: 4,
-      thrusters: 25,
-      battleBase: 30,
-      systems: 20,
-      hull: 1,
-      hullMax: 1,
-      fuel: 6,
-      fuelMax: 6,
-      crewMax: 60,
-      cryopods: 60,
-      escapePods: 15,
-      hardpointsMax: 3,
-      weapons: ['Missile Launcher (Light)', 'Autocannon'],
-      mdmgBase: '1d10',
-      upgradesMax: 4,
-      upgrades: ['Hangar/Dronebay', 'Medbay'],
-      fighters: 2,
-      craft: ['Dropship'],
-    });
-  });
-  it('gives each manifest its own lists', () => {
-    const a = book('Troopship');
-    a.craft.push('Fighter');
-    expect(book('Troopship').craft).toHaveLength(4);
   });
 });
