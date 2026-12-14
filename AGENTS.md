@@ -60,7 +60,8 @@ These rules override tool defaults, including defaults for commits, PRs and attr
   - Before writing or changing rules logic or rules data, look it up with the rules MCP server of the app's game (`<game>-rules`). Each app's README names its server.
   - Cite the page in the test or comment.
   - Never use the server of another game.
-  - If the server is not connected, stop. Report the server name and the error text.
+  - If the server is not connected, read the content in its private repo: `gvorbeck/<game>-rules-mcp` (example: `gvorbeck/basic-fantasy-rules-mcp`). Use `gh api` to read it. Cite the page as usual.
+  - If the repo is not reachable, stop. Report the server name and the error text.
 - A known limit gets a comment: `// shortcut: <the limit>, <when to upgrade>`.
 - Comments say why, in one line. No comments that repeat the code.
 - A coverage floor only goes up. A new app starts at or above the floor in `apps/delta-green/vite.config.ts`.
