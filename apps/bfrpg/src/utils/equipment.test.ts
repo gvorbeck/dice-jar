@@ -31,6 +31,11 @@ describe('what an item is', () => {
     expect([isWearableItem(armor), isWearableItem(shield), isWearableItem(sword)]).toEqual([true, true, false]);
   });
 
+  it('counts an item with an AC bonus as wearable', () => {
+    const ring = createMockEquipment({ name: 'Ring of Protection +2', category: 'other', acBonus: 2 });
+    expect(isWearableItem(ring)).toBe(true);
+  });
+
   it('counts a bow as a weapon though it has no damage, and ammunition as not', () => {
     expect(isWeaponItem(bow)).toBe(true);
     expect(isWeaponItem(sword)).toBe(true);

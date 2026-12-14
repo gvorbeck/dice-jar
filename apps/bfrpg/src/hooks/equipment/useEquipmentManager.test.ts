@@ -78,6 +78,15 @@ describe('useEquipmentManager inventory', () => {
     expect(last()[0].wearing).toBe(false);
   });
 
+  it('wears an item with an AC bonus with the armor and shield on', () => {
+    const chain = createMockEquipment({ name: 'Chain Mail', category: 'armor', AC: 15, wearing: true });
+    const shield = createMockEquipment({ name: 'Shield', category: 'shields', AC: '+1', wearing: true });
+    const ring = createMockEquipment({ name: 'Ring of Protection +2', category: 'other', acBonus: 2 });
+    const { result, last } = setup([chain, shield, ring]);
+    act(() => result.current.toggleWearing(2));
+    expect(last().map((i: { wearing?: boolean }) => !!i.wearing)).toEqual([true, true, true]);
+  });
+
   it('does not wear what is not wearable', () => {
     const { result, onEquipmentChange } = setup();
     act(() => result.current.toggleWearing(0));
