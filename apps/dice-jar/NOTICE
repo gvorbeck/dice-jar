@@ -6,8 +6,8 @@ at the root of this repository. The one exception is the Departure Mono font
 in src/styles/fonts, which is © 2022–2024 Helena Zhang and released under the
 SIL Open Font License 1.1, whose text is in OFL.txt beside it.
 
-This directory holds no game content. Delta Green, Stonetop, Basic Fantasy RPG
-and Knave are named on this page only to say which game each app is for. Those
-names and the games behind them belong to their owners, and the MIT license does
-not extend to them. The app built for each game states that game's terms in its
-own directory.
+This directory holds no game content. Delta Green, Stonetop, Basic Fantasy RPG,
+Knave and Mothership are named on this page only to say which game each app is
+for. Those names and the games behind them belong to their owners, and the MIT
+license does not extend to them. The app built for each game states that game's
+terms in its own directory.
