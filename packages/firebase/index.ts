@@ -212,25 +212,35 @@ export const watchNewest = <T>(
     bad,
   );
 
+/** Live view of every document, oldest first (by `createdAt`). */
+export const watchAll = <T>(
+  col: CollectionReference,
+  read: (id: string, data: DocumentData) => T,
+  ok: (list: T[]) => void,
+  bad: (e: Error) => void,
+) => onSnapshot(query(col, orderBy('createdAt')), (snap) => ok(snap.docs.map((d) => read(d.id, d.data()))), bad);
+
 /** The stored sheet doesn't match the shape the app reads, so reloading won't help. */
 export class DamagedSheet extends Error {}
 
 interface SheetStore<T> {
-  /** A game's characters, and one of them. The app owns every path. */
+  /** A game's sheets of one kind (its characters, say), and one of them. The app owns every path. */
   collection: (gameId: string) => CollectionReference;
   ref: (gameId: string, id: string) => DocumentReference;
   /** Throws for data that is not a sheet. */
   parse: (raw: unknown) => T;
   /** Fields copied beside the sheet for the game page's list, so it never has to parse a whole sheet. */
   summary: (sheet: T) => DocumentData;
+  /** The key the sheet is stored under, beside its summary. */
+  field: string;
 }
 
 /**
- * Creates, loads and saves the sheets a game keeps as `{ ...summary, character, createdAt, updatedAt }`, one document each.
+ * Creates, loads and saves the sheets a game keeps as `{ ...summary, [field]: sheet, createdAt, updatedAt }`, one document each.
  * shortcut: an open sheet doesn't show what another device saved until it is reloaded; add a snapshot listener that merges remote
  * changes into the open sheet (see mergeRemote in @dice-jar/diff) when a table plays one character from two devices.
  */
-export function sheetStore<T>({ collection, ref, parse, summary }: SheetStore<T>) {
+export function sheetStore<T>({ collection, ref, parse, summary, field }: SheetStore<T>) {
   const saver = createSaver();
   const slot = (g: string, id: string) => `${g}/${id}`;
   return {
@@ -239,19 +249,19 @@ export function sheetStore<T>({ collection, ref, parse, summary }: SheetStore<T>
     create: (g: string, sheet: T) => {
       const created = doc(collection(g));
       const now = Date.now();
-      setDoc(created, { ...summary(sheet), character: sheet, createdAt: now, updatedAt: now }).catch(console.error);
+      setDoc(created, { ...summary(sheet), [field]: sheet, createdAt: now, updatedAt: now }).catch(console.error);
       return created.id;
     },
     /** Sends only the leaves this tab changed. */
     save: (g: string, id: string, sheet: T) =>
-      saver.save(ref(g, id), slot(g, id), sheet, { prefix: ['character'], extra: { ...summary(sheet), updatedAt: Date.now() } }),
+      saver.save(ref(g, id), slot(g, id), sheet, { prefix: [field], extra: { ...summary(sheet), updatedAt: Date.now() } }),
     /** One read, not a subscription: the open page is the source of truth while editing, so a snapshot echo can't clobber typing. */
     load: async (g: string, id: string): Promise<T | null> => {
       const snap = await getDoc(ref(g, id));
       if (!snap.exists()) return null;
       let sheet: T;
       try {
-        sheet = parse(snap.data()['character']);
+        sheet = parse(snap.data()[field]);
       } catch {
         throw new DamagedSheet();
       }
@@ -269,7 +279,7 @@ export function sheetStore<T>({ collection, ref, parse, summary }: SheetStore<T>
         const snap = await tx.get(r);
         if (!snap.exists()) return;
         try {
-          if (!blank(parse(snap.data()['character']))) return;
+          if (!blank(parse(snap.data()[field]))) return;
         } catch {
           return;
         }
@@ -321,8 +331,7 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
   toCard,
 }: GameStore<Card>) {
   const subGame = (g: string, ok: (v: boolean) => void, bad: (e: Error) => void) => watchDoc(game(g), (s) => ok(s.exists()), bad);
-  const subCharacters = (g: string, ok: (v: Card[]) => void, bad: (e: Error) => void) =>
-    onSnapshot(query(characters(g), orderBy('createdAt')), (s) => ok(s.docs.map((d) => toCard(d.id, d.data()))), bad);
+  const subCharacters = (g: string, ok: (v: Card[]) => void, bad: (e: Error) => void) => watchAll(characters(g), toCard, ok, bad);
   const subRolls = (g: string, ok: (v: (R & { id: string; createdAt: number })[]) => void, bad: (e: Error) => void) =>
     watchNewest(rolls(g), toRoll<R>, ok, bad);
 
