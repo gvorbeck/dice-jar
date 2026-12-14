@@ -3414,6 +3414,158 @@ a.page-nav-pill:hover {
   margin-bottom: var(--spacing-1);
 }
 
+/* ── gm-playbook/sections/ThreatManager ── */
+.threat-manager__intro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+}
+
+.threat-manager__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.threat-manager__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.threat-modal__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-4);
+}
+
+.threat-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-2);
+}
+
+.threat-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.threat-card[data-crossed-off] {
+  opacity: 0.65;
+}
+
+.threat-card[data-crossed-off] .threat-card__name {
+  text-decoration: line-through;
+  text-decoration-color: var(--text-secondary);
+}
+
+.threat-card__summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: var(--spacing-1) var(--spacing-3);
+  width: 100%;
+  padding: var(--spacing-2) var(--spacing-3);
+  background: transparent;
+  border: 0;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.threat-card__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-1) var(--spacing-2);
+}
+
+.threat-card__name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.threat-card__type {
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.threat-card__line {
+  grid-column: 1;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.threat-card__next {
+  color: var(--text-primary);
+}
+
+.threat-card__chevron {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--text-secondary);
+  transition: transform 0.2s ease;
+}
+
+.threat-card__summary[aria-expanded='true'] .threat-card__chevron {
+  transform: rotate(180deg);
+}
+
+.threat-card__body[hidden] {
+  display: none;
+}
+
+.threat-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.threat-card__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--spacing-3);
+}
+
+.threat-card__portents {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.threat-card__portent {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.threat-card__portent[data-done] .field input {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+
+.threat-card__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+}
+
 /* ── Expeditions: weather tables grid ───────────────────── */
 /* ── gm-playbook/Playbook ── */
 /* ── Inline muted label ─────────────────────────────── */

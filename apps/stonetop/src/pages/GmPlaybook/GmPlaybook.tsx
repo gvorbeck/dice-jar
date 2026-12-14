@@ -15,7 +15,8 @@ import {
   Principles,
   DamageAndDebilities,
   ContentSection,
-  Threats,
+  ThreatGuide,
+  ThreatManager,
   IWonder,
   Expeditions,
   Sites,
@@ -30,7 +31,10 @@ import {
 } from '@/gm-playbook/sections';
 import { GameGuard } from '@/ui/GameGuard/GameGuard';
 import { DEFAULT_GAME_NAME } from '@/lib/constants';
-import type { ContentLists, GameSession, LoggedRoll } from '@/model';
+import type { ContentLists, GameSession, LoggedRoll, Threat } from '@/model';
+
+// One empty list for every render, so a game with no threats does not rebuild the tabs.
+const NO_THREATS: Threat[] = [];
 
 const ReferenceTabContent = () => (
   <PlaybookColumns
@@ -41,6 +45,9 @@ const ReferenceTabContent = () => (
         </PlaybookSection>
         <PlaybookSection title="GM Moves" collapsible>
           <GmMoves />
+        </PlaybookSection>
+        <PlaybookSection title="Threats" collapsible>
+          <ThreatGuide />
         </PlaybookSection>
       </>
     }
@@ -101,9 +108,12 @@ interface GmPlaybookContentProps {
   updateField: (field: keyof Pick<GameSession, 'threats' | 'iWonder'>, value: string) => Promise<void>;
   logRoll: (roll: LoggedRoll) => Promise<void>;
   notesActions: NotesActions;
+  threatActions: Pick<ReturnType<typeof useGame>, 'addThreat' | 'updateThreat' | 'removeThreat'>;
 }
 
-const GmPlaybookContent = ({ g, id, updateContent, updateField, logRoll, notesActions }: GmPlaybookContentProps) => {
+const GmPlaybookContent = ({ g, id, updateContent, updateField, logRoll, notesActions, threatActions }: GmPlaybookContentProps) => {
+  const { addThreat, updateThreat, removeThreat } = threatActions;
+  const threats = g.threatList ?? NO_THREATS;
   const headerRef = useRef<HTMLDivElement>(null);
   const gameName = g.name || DEFAULT_GAME_NAME;
   useTitle(`GM Playbook — ${gameName} — Hearthfire`);
@@ -136,13 +146,15 @@ const GmPlaybookContent = ({ g, id, updateContent, updateField, logRoll, notesAc
                 <PlaybookSection title="I Wonder…" collapsible>
                   <IWonder value={g.iWonder ?? ''} onSave={saveIWonder} />
                 </PlaybookSection>
-                <PlaybookSection title="Threats" collapsible>
-                  <Threats />
-                </PlaybookSection>
               </>
             }
           />
         ),
+      },
+      {
+        id: 'threats',
+        label: 'Threats',
+        content: <ThreatManager threats={threats} onAdd={addThreat} onUpdate={updateThreat} onRemove={removeThreat} />,
       },
       {
         id: 'world',
@@ -155,7 +167,7 @@ const GmPlaybookContent = ({ g, id, updateContent, updateField, logRoll, notesAc
         content: <MoveSearch />,
       },
     ],
-    [g.content, g.iWonder, updateContent, saveIWonder],
+    [g.content, g.iWonder, updateContent, saveIWonder, threats, addThreat, updateThreat, removeThreat],
   );
 
   const { activeIndex, handleActiveChange } = useHashTabs(tabs);
@@ -185,8 +197,22 @@ const GmPlaybookContent = ({ g, id, updateContent, updateField, logRoll, notesAc
 
 export const GmPlaybook = () => {
   const { id = '' } = useParams<{ id: string }>();
-  const { game, loading, error, updateContent, updateField, logRoll, updateNotes, claimNotesLock, refreshNotesLock, releaseNotesLock } =
-    useGame(id);
+  const {
+    game,
+    loading,
+    error,
+    updateContent,
+    updateField,
+    logRoll,
+    updateNotes,
+    claimNotesLock,
+    refreshNotesLock,
+    releaseNotesLock,
+    addThreat,
+    updateThreat,
+    removeThreat,
+  } = useGame(id);
+  const threatActions = useMemo(() => ({ addThreat, updateThreat, removeThreat }), [addThreat, updateThreat, removeThreat]);
   const notesActions = useNotesActions({ updateNotes, claimNotesLock, refreshNotesLock, releaseNotesLock });
 
   return (
@@ -199,6 +225,7 @@ export const GmPlaybook = () => {
           updateField={updateField}
           logRoll={logRoll}
           notesActions={notesActions}
+          threatActions={threatActions}
         />
       )}
     </GameGuard>

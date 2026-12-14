@@ -1,7 +1,8 @@
 import { memo } from 'react';
 import { Heading, Text, List } from '@/ui';
+import { THREAT_TYPES } from '@/rules/threats';
 
-export const Threats = memo(() => (
+export const ThreatGuide = memo(() => (
   <div>
     <Text size="xs">Threats are the lingering problems that cause trouble for the PCs, the steading, the region, or even the world.</Text>
     <div className="gm-playbook-subsection playbook-shared-subsection">
@@ -62,177 +63,14 @@ export const Threats = memo(() => (
         Threat moves
       </Heading>
       <div className="mt-2 playbook-shared-grid2">
-        <div>
-          <Heading as="h4" size="sm" className="gm-playbook-threat-type">
-            Affliction
-          </Heading>
-          <List
-            variant="bullet"
-            items={[
-              'Worsen or quicken',
-              'Spread to others/suck others in',
-              'Mutate, take on a new form/aspect',
-              'Eat away at something/someone',
-              'Strip someone of honor/dignity',
-              'Drive someone to desperation',
-              'Justify selfishness, neglect',
-              'Drive a wedge between people',
-              'Cause delusion, stubbornness, foolishness',
-              'Sow panic or despair',
-              'Trigger shortages, hoarding',
-              'Prompt violence, hatred, blame',
-            ]}
-          />
-        </div>
-        <div>
-          <Heading as="h4" size="sm" className="gm-playbook-threat-type">
-            Beast
-          </Heading>
-          <List
-            variant="bullet"
-            items={[
-              "Show up where it's not wanted",
-              'Stalk or pursue prey',
-              'Protect its home or family',
-              'Make a show of strength, aggression',
-              'Build or expand a nest/den/lair',
-              'Modify its environment',
-              'Flee or panic or rage',
-              'Consume something (or someone)',
-              'Grow or diminish, in size or numbers',
-            ]}
-          />
-        </div>
-        <div>
-          <Heading as="h4" size="sm" className="gm-playbook-threat-type">
-            Institution
-          </Heading>
-          <List
-            variant="bullet"
-            items={[
-              'Sway public opinion',
-              'Put someone in their place',
-              'Change a rule, law, or custom',
-              'Acquire leverage, resources, influence',
-              'Denounce something or someone',
-              'Support a course of action',
-              'Recruit new members or minions',
-              'Squabble amongst themselves',
-              'Change leadership',
-              'Negotiate a deal or treaty',
-              'Send someone else to do their dirty work',
-            ]}
-          />
-        </div>
-        <div>
-          <Heading as="h4" size="sm" className="gm-playbook-threat-type">
-            MacGuffin
-          </Heading>
-          <List
-            variant="bullet"
-            items={[
-              'Reveal a secret',
-              'Draw attention to itself',
-              'Point to something else',
-              'Generate envy/fear/discord',
-              'Weigh heavily, become a burden',
-              'Be the target of theft',
-              'Go missing',
-              'Perform its function, heedlessly',
-              'Fail at the worst possible moment',
-              'Leave its mark on someone or thing',
-              'Become something greater, or lesser',
-            ]}
-          />
-        </div>
-        <div>
-          <Heading as="h4" size="sm" className="gm-playbook-threat-type">
-            Magical entity
-          </Heading>
-          <List
-            variant="bullet"
-            items={[
-              'Spy on someone, unseen/from afar',
-              'Sense powerful longings/emotions',
-              'Appear in glimpses, dreams, visions',
-              'Offer service, secrets, power',
-              'Demand an oath or sacrifice',
-              'Lay a curse',
-              'Twist a bargain to its favor',
-              'Send forth minions to do its bidding',
-              'Shape its environs, per its nature',
-              'Pursue alien goals',
-              'Foster rivalries with similar powers',
-              'Grow or diminish in strength',
-            ]}
-          />
-        </div>
-        <div>
-          <Heading as="h4" size="sm" className="gm-playbook-threat-type">
-            Rabble
-          </Heading>
-          <List
-            variant="bullet"
-            items={[
-              'Grow or gather in numbers',
-              'Claim territory or resources',
-              "Fall under a (new) leader's sway",
-              'Undergo internal turmoil',
-              'Make a show of strength/numbers',
-              'Declare an enemy or an alliance',
-              'Turn on one of their own',
-              'Overwhelm a position or weaker group',
-              'Despoil, loot, pillage, burn',
-              'Refuse to be controlled/contained',
-              'Disperse, scatter, flee',
-            ]}
-          />
-        </div>
-        <div>
-          <Heading as="h4" size="sm" className="gm-playbook-threat-type">
-            Villain
-          </Heading>
-          <List
-            variant="bullet"
-            items={[
-              'Grasp power, gain followers or allies',
-              "Find someone's weakness",
-              'Make an offer, with strings attached',
-              'Demand concessions, obedience, or respect',
-              'Make threats, veiled or not',
-              'Attack cautiously, holding reserves',
-              'Attack ruthlessly, with little warning',
-              'Reveal preparations made in advance',
-              'Sacrifice another to advance a goal',
-              'Betray an ally or a trust',
-              'Take a prisoner',
-              'Do the unthinkable',
-            ]}
-          />
-        </div>
-        <div>
-          <Heading as="h4" size="sm" className="gm-playbook-threat-type">
-            Wildcard
-          </Heading>
-          <List
-            variant="bullet"
-            items={[
-              'Aggressively pursue their instinct',
-              'Show their worth, or lack thereof',
-              'Display the contents of their heart',
-              'Provide advice/aid, wanted or not',
-              'Reveal a secret, or keep one closely',
-              'Draw attention to themselves/others',
-              'Appear unannounced',
-              'Act strangely (for them)',
-              'Bear witness',
-              'Tell stories (true or not)',
-              'Make/keep/break/demand a promise',
-              'Force an issue or a confrontation',
-              'Stand resolute and refuse to budge',
-            ]}
-          />
-        </div>
+        {THREAT_TYPES.map((type) => (
+          <div key={type.id}>
+            <Heading as="h4" size="sm" className="gm-playbook-threat-type">
+              {type.label}
+            </Heading>
+            <List variant="bullet" items={type.moves} />
+          </div>
+        ))}
       </div>
     </div>
   </div>
