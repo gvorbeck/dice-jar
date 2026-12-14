@@ -102,7 +102,7 @@ The first seven fields of a character are a copy of what the crew page lists, so
 
 A ship works the same way: its first five fields are a copy of what the crew page lists, and `ship` is the manifest from the Shipbreaker's Toolkit (`src/model/ship.ts`). The rules accept ships now. The app does not write them yet: the ship pages come in the next release, so the rules are live before any build writes a ship.
 
-If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/characters.test.ts` catches this: it records what the app writes and fails when a field isn't in the rules, or the sheet goes past its 30-key cap. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
+If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/store.test.ts` catches this: it records what the app writes and fails when a field isn't in the rules, or the sheet goes past its 30-key cap. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
 
 ## Deploying
 

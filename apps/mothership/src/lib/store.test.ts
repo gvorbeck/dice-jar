@@ -1,4 +1,4 @@
-// What the browser writes, checked against firestore.rules, and how saves are diffed. Firestore itself is faked.
+// What the browser writes for games, characters and rolls, checked against firestore.rules, and how saves are diffed. Firestore itself is faked.
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { newCharacter, type Character } from '@/model/character';
