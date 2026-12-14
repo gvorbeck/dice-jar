@@ -571,6 +571,15 @@ describe('ship commands (SBT pp. 6, 35)', () => {
     expect(runShipCommand({ do: 'hull', n: 5, relative: true }, ship)?.set).toEqual({ hull: 2 });
     expect(runShipCommand({ do: 'crew', n: -1, relative: true }, ship)?.line).toBe('CREW 3 OF 12.');
   });
+  it('rolls the O2 left when a set Megadamage reaches 06, as a hit does, and logs that roll', () => {
+    expect(runShipCommand({ do: 'mdmg', n: 6, relative: false }, ship, faces(10, 7))).toEqual({
+      line: 'MEGADAMAGE SET TO 06: LIFE SUPPORT SYSTEMS OFFLINE. LIFE SUPPORT OFFLINE: O2 7 X 12 CREW = 84.',
+      label: 'MDMG',
+      total: 6,
+      set: { megadamage: 6, oxygen: 84 },
+    });
+    expect(runShipCommand({ do: 'mdmg', n: 7, relative: false }, { ...ship, oxygen: 50 })?.set).toEqual({ megadamage: 7 });
+  });
   it('spends 1 more fuel with an Emergency fuel leak (p. 35)', () => {
     expect(runShipCommand({ do: 'fuel', n: -1, relative: true }, ship)?.line).toBe('FUEL 5 OF 12.');
     expect(runShipCommand({ do: 'fuel', n: -1, relative: true }, { ...ship, megadamage: 1 })).toMatchObject({

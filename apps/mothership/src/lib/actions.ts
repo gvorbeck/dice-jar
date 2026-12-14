@@ -122,16 +122,23 @@ export const shipCheck = (s: Ship, key: ShipStat, rng: Rng = Math.random, mode: 
  * Shipbreaker's Toolkit p. 35: a hit of `hit` MDMG against the Hull, and the effect of the new Megadamage total. At 06 life support goes
  * offline, and the O2 left is rolled once: 1d10 x the maximum crew capacity.
  */
-export const hitShip = (s: Ship, hit: number, rng: Rng = Math.random) => {
+/** p. 35: at 06 life support goes offline, and the O2 left is rolled once: 1d10 x the maximum crew capacity. */
+const lifeSupport = (s: Ship, megadamage: number, rng: Rng) => {
+  if (megadamage < 6 || s.oxygen >= 0) return null;
+  const r = roll('1d10', rng).total;
+  return { oxygen: r * s.crewMax, note: `LIFE SUPPORT OFFLINE: O2 ${r} X ${s.crewMax} CREW = ${r * s.crewMax}.` };
+};
+
+export const hitShip = (s: Ship, hit: number, rng: Rng = Math.random): ShipOutcome => {
   const after = takeMegadamage(s, hit);
-  const set: Partial<Pick<Ship, 'hull' | 'megadamage' | 'oxygen'>> = after;
+  const set: ShipOutcome['set'] = after;
   const hull = !s.hull ? '' : after.hull === s.hull ? ' HULL HOLDS.' : ' HULL BREAKS.';
   let line = `HIT FOR ${hit} MDMG.${hull}`;
   if (after.megadamage > s.megadamage) line += ` MEGADAMAGE ${two(after.megadamage)}: ${MEGADAMAGE[after.megadamage]!.name.toUpperCase()}`;
-  if (after.megadamage >= 6 && s.oxygen < 0) {
-    const r = roll('1d10', rng).total;
-    set.oxygen = r * s.crewMax;
-    line += `. LIFE SUPPORT OFFLINE: O2 ${r} X ${s.crewMax} CREW = ${set.oxygen}.`;
+  const o2 = lifeSupport(s, after.megadamage, rng);
+  if (o2) {
+    set.oxygen = o2.oxygen;
+    line += `. ${o2.note}`;
   }
   return { line, label: 'MDMG', total: hit, set };
 };
@@ -436,6 +443,16 @@ export interface ShipOutcome {
 
 const within = (v: number, max: number) => Math.max(0, Math.min(max, v));
 
+/** p. 35: Megadamage set to a new total, with its effect. A plain change, unless it rolls the O2 left. */
+export const setMegadamage = (s: Ship, to: number, rng: Rng = Math.random): ShipOutcome => {
+  const megadamage = within(to, 9);
+  const name = MEGADAMAGE[megadamage]!.name.toUpperCase();
+  const line = `MEGADAMAGE SET TO ${two(megadamage)}: ${name.endsWith('!') ? name : `${name}.`}`;
+  const o2 = lifeSupport(s, megadamage, rng);
+  if (o2) return { line: `${line} ${o2.note}`, label: 'MDMG', total: megadamage, set: { megadamage, oxygen: o2.oxygen } };
+  return { line, label: 'MDMG', total: megadamage, set: { megadamage }, quiet: true };
+};
+
 /** Shipbreaker's Toolkit: a typed ship command, run with the same rules as the manifest's buttons. */
 export const runShipCommand = (cmd: Extract<ShipCommand, { do: string }>, s: Ship, rng: Rng = Math.random): ShipOutcome | null => {
   const to = (n: number, relative: boolean, now: number) => (relative ? now + n : n);
@@ -446,11 +463,8 @@ export const runShipCommand = (cmd: Extract<ShipCommand, { do: string }>, s: Shi
       return rollDice(cmd.expr, rng);
     case 'hit':
       return hitShip(s, cmd.n, rng);
-    case 'mdmg': {
-      const megadamage = within(to(cmd.n, cmd.relative, s.megadamage), 9);
-      const line = `MEGADAMAGE SET TO ${two(megadamage)}: ${MEGADAMAGE[megadamage]!.name.toUpperCase()}`;
-      return { line: line.endsWith('!') ? line : `${line}.`, label: 'MDMG', total: megadamage, set: { megadamage }, quiet: true };
-    }
+    case 'mdmg':
+      return setMegadamage(s, to(cmd.n, cmd.relative, s.megadamage), rng);
     case 'hull': {
       const hull = within(to(cmd.n, cmd.relative, s.hull), s.hullMax);
       return { line: `HULL ${hull} OF ${s.hullMax}.`, label: 'HULL', total: hull, set: { hull }, quiet: true };

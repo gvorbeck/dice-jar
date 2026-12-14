@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Counter, Field, Select } from '@dice-jar/browser';
-import { hitShip, runShipCommand, shipCheck, type ShipOutcome } from '@/lib/actions';
+import { hitShip, runShipCommand, setMegadamage, shipCheck, type ShipOutcome } from '@/lib/actions';
 import { parseShipCommand } from '@/lib/command';
 import { MAX_LINE, MAX_PROSE } from '@/model/character';
 import { MAX_LIST, type Ship } from '@/model/ship';
@@ -153,13 +153,7 @@ function DamagePanel({ s, up, act }: Props & { act: Act }) {
   const take = () => act(hitShip(s, hit));
   return (
     <Panel title="MEGADAMAGE" code={`MDMG ${two(s.megadamage)}`}>
-      <Counter
-        label="Megadamage"
-        value={s.megadamage}
-        max={9}
-        warn={s.megadamage > 0}
-        onChange={(v) => up((d) => void (d.megadamage = v))}
-      />
+      <Counter label="Megadamage" value={s.megadamage} max={9} warn={s.megadamage > 0} onChange={(v) => act(setMegadamage(s, v))} />
       <Counter label="Hull" value={s.hull} max={s.hullMax} showMax onChange={(v) => up((d) => void (d.hull = v))} />
       <Counter
         label="Maximum Hull"
