@@ -16,6 +16,8 @@ import {
 import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
 import { INJURY_NAMES, type InjuryType } from '@/rules/data/injuries';
 import { PANIC } from '@/rules/data/panic';
+import type { Ship } from '@/model/ship';
+import { battle, mdmgDealt, navigationOffline, weaponsOffline } from '@/rules/ships';
 import type { Command, Weapon } from './command';
 
 // What a button press or a command does to the sheet: the log line, the roll to keep in the crew log, and the fields to change.
@@ -88,6 +90,31 @@ export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, mo
   const { r, success, critical, head } = rollUnder(label, isStat(key) ? stat(c, key) : save(c, key), rng, mode, checkRank);
   if (success) return { line: `${head}SUCCESS.`, label, total: r };
   return failed(c, head, critical, label, r);
+};
+
+/**
+ * Shipbreaker's Toolkit p. 6: a ship's Stat Check on 1d100, as a character's. A failure gives everyone aboard 1 Stress, and a Critical
+ * Failure a Panic Check. In a Battle Check (p. 35) a failure costs the ship 1 MDMG (2 on a Critical), and a success deals its Megadamage,
+ * doubled on a Critical. No weapons or Weapons offline fail it at once; Navigation offline allows no Thrusters Check.
+ */
+// shortcut: Stress, Panic Checks and the ship's own MDMG stay in the log for the crew to apply, upgrade when one roll can change other sheets.
+export const shipCheck = (s: Ship, key: 'thrusters' | 'battle' | 'systems', rng: Rng = Math.random, mode: RollMode = 'normal'): Outcome => {
+  const label = key.toUpperCase();
+  if (key === 'thrusters' && navigationOffline(s)) return { line: 'NAVIGATION OFFLINE: NO THRUSTERS CHECK.', label, total: 0, error: true };
+  const aboard = (critical: boolean) => `EVERYONE ABOARD GAINS 1 STRESS${critical ? ' AND MAKES A PANIC CHECK' : ''}.`;
+  const hurt = (critical: boolean) => (key === 'battle' ? ` THIS SHIP TAKES ${critical ? 2 : 1} MDMG.` : '');
+  if (key === 'battle' && (!s.weapons.length || weaponsOffline(s))) {
+    const why = s.weapons.length ? 'WEAPONS OFFLINE' : 'NO WEAPONS';
+    return { line: `BATTLE: ${why}. AUTOMATIC FAILURE. ${aboard(false)}${hurt(false)}`, label, total: 0 };
+  }
+  const target = key === 'battle' ? battle(s) : s[key];
+  const { r, success, critical, head } = rollUnder(label, target, rng, mode, checkRank);
+  if (!success) return { line: `${head}FAILURE. ${aboard(critical)}${hurt(critical)}`, label, total: r };
+  if (key !== 'battle') return { line: `${head}SUCCESS.`, label, total: r };
+  const dice = mdmgDealt(s);
+  if (!dice) return { line: `${head}SUCCESS. DEALS NO MDMG.`, label, total: r };
+  const dealt = roll(dice, rng).total * (critical ? 2 : 1);
+  return { line: `${head}SUCCESS. DEALS ${dealt} MDMG (${dice.toUpperCase()}${critical ? ' X2' : ''}).`, label, total: r };
 };
 
 /** p. 20.2: a Rest Save on the worst Save. A success lowers Stress by the ones digit rolled; a failure adds 1. */

@@ -18,7 +18,9 @@ import {
   setWounds,
   takeWound,
   takeStimpak,
+  shipCheck,
 } from './actions';
+import { newShip, type Ship } from '@/model/ship';
 
 /** An rng that gives these die faces in turn for dice of `sides`. */
 const faces = (sides: number, ...f: number[]) => {
@@ -464,5 +466,55 @@ describe('the Wound table as a roll (p. 29)', () => {
     const scarred = { ...c, injuries: ['Fire: Awesome scar. +1 Minimum Stress.'] };
     expect(healInjury(scarred, 'scar').line).toBe('HEALED FIRE: AWESOME SCAR. +1 MINIMUM STRESS. MINIMUM STRESS STAYS. USE MIN -1.');
     expect(healInjury(hurt, 'nope').set).toBeUndefined();
+  });
+});
+
+// Ship checks follow the Shipbreaker's Toolkit (SBT) page their rule comes from.
+describe('ship checks (SBT pp. 6, 35)', () => {
+  const ship: Ship = { ...newShip(), thrusters: 25, battleBase: 20, systems: 20, weapons: ['Laser Cannon'], mdmgBase: '1d5' };
+  it('succeeds under the Stat, and Battle counts the weapons (p. 29)', () => {
+    expect(shipCheck(ship, 'systems', faces(100, 6))).toEqual({ line: 'SYSTEMS 05 VS 20. SUCCESS.', label: 'SYSTEMS', total: 5 });
+  });
+  it('a failure gives everyone aboard 1 Stress, a Critical Failure a Panic Check too (p. 6)', () => {
+    expect(shipCheck(ship, 'thrusters', faces(100, 72)).line).toBe('THRUSTERS 71 VS 25. FAILURE. EVERYONE ABOARD GAINS 1 STRESS.');
+    expect(shipCheck(ship, 'thrusters', faces(100, 56)).line).toBe(
+      'THRUSTERS 55 VS 25. CRITICAL FAILURE. EVERYONE ABOARD GAINS 1 STRESS AND MAKES A PANIC CHECK.',
+    );
+  });
+  it('takes Advantage like a character (p. 7)', () => {
+    expect(shipCheck(ship, 'systems', faces(100, 72, 6), 'adv').line).toBe('SYSTEMS [+] 05 VS 20, 71 DROPPED. SUCCESS.');
+  });
+  it('a Battle success rolls the Megadamage dealt, and a Critical Success doubles it (p. 35)', () => {
+    expect(shipCheck(ship, 'battle', dice([100, 6], [5, 3])).line).toBe('BATTLE 05 VS 21. SUCCESS. DEALS 3 MDMG (1D5).');
+    expect(shipCheck(ship, 'battle', dice([100, 12], [5, 3])).line).toBe('BATTLE 11 VS 21. CRITICAL SUCCESS. DEALS 6 MDMG (1D5 X2).');
+  });
+  it('a Battle failure costs the ship 1 MDMG, a Critical Failure 2 (p. 35)', () => {
+    expect(shipCheck(ship, 'battle', faces(100, 72)).line).toBe(
+      'BATTLE 71 VS 21. FAILURE. EVERYONE ABOARD GAINS 1 STRESS. THIS SHIP TAKES 1 MDMG.',
+    );
+    expect(shipCheck(ship, 'battle', faces(100, 56)).line).toBe(
+      'BATTLE 55 VS 21. CRITICAL FAILURE. EVERYONE ABOARD GAINS 1 STRESS AND MAKES A PANIC CHECK. THIS SHIP TAKES 2 MDMG.',
+    );
+  });
+  it('a Battle success with a Laser Defense System alone deals no MDMG (p. 29)', () => {
+    expect(shipCheck({ ...ship, weapons: ['Laser Defense System'] }, 'battle', faces(100, 6)).line).toBe(
+      'BATTLE 05 VS 21. SUCCESS. DEALS NO MDMG.',
+    );
+  });
+  it('Battle fails at once with no weapons or with Weapons offline (pp. 35)', () => {
+    expect(shipCheck({ ...ship, weapons: [] }, 'battle', faces(100, 6)).line).toBe(
+      'BATTLE: NO WEAPONS. AUTOMATIC FAILURE. EVERYONE ABOARD GAINS 1 STRESS. THIS SHIP TAKES 1 MDMG.',
+    );
+    expect(shipCheck({ ...ship, megadamage: 2 }, 'battle', faces(100, 6)).line).toBe(
+      'BATTLE: WEAPONS OFFLINE. AUTOMATIC FAILURE. EVERYONE ABOARD GAINS 1 STRESS. THIS SHIP TAKES 1 MDMG.',
+    );
+  });
+  it('refuses a Thrusters Check with Navigation offline (p. 35)', () => {
+    expect(shipCheck({ ...ship, megadamage: 3 }, 'thrusters', faces(100, 6))).toEqual({
+      line: 'NAVIGATION OFFLINE: NO THRUSTERS CHECK.',
+      label: 'THRUSTERS',
+      total: 0,
+      error: true,
+    });
   });
 });
