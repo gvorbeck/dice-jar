@@ -1,8 +1,6 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { Button, Modal } from '@dice-jar/browser';
-import { runCommand, type Outcome } from '@/lib/actions';
-import { parseCommand } from '@/lib/command';
-import type { Character } from '@/model/character';
+import type { RollDoc } from '@dice-jar/firebase';
 import { LogText, Panel } from '@/ui/bits';
 
 export interface Line {
@@ -15,7 +13,70 @@ export interface Line {
   alert?: boolean;
 }
 
-const COMMANDS: readonly [string, string][] = [
+/** What a roll or a command reports: the log line, and the label and total kept in the crew log. An error stays on the page that made it. */
+export interface Said {
+  line: string;
+  label: string;
+  total: number;
+  error?: true;
+}
+/** A typed line, run: an outcome, CLEAR or HELP for the terminal itself, or null for an empty line. */
+export type Typed<O extends Said> = O | Said | 'clear' | 'help' | null;
+
+/** A parsed command line, run with `run`. A parse error becomes an error line. */
+export const execute = <C extends { do: string }, O extends Said>(
+  cmd: C | { error: string } | null,
+  run: (cmd: C) => O | null,
+): Typed<O> => {
+  if (!cmd) return null;
+  if ('error' in cmd) return { line: cmd.error, label: 'ERROR', total: 0, error: true };
+  if (cmd.do === 'clear' || cmd.do === 'help') return cmd.do;
+  return run(cmd);
+};
+
+const KEEP = 8; // log lines on screen, as in the design
+
+/**
+ * The terminal's log: the crew's rolls, with the lines of another character or ship marked by name, and lines only this page sees
+ * (an error, or a note like LOG CLEARED). CLEAR hides what came before.
+ */
+export function useLog(rolls: readonly RollDoc[] | undefined, ownId: string, seed: string) {
+  const [local, setLocal] = useState<Line[]>(() => [{ id: 'seed', at: Date.now(), text: seed }]);
+  const [clearedAt, setClearedAt] = useState(0);
+  const seq = useRef(0); // ids for local lines: the list is capped, so its length can't tell them apart
+  const say = (text: string, alert: boolean) => {
+    const id = `local-${seq.current++}`;
+    setLocal((l) => [...l, { id, at: Date.now(), text, ...(alert && { alert }) }].slice(-KEEP));
+  };
+  const lines: Line[] = [
+    ...(rolls ?? []).map((r) => ({
+      id: r.id,
+      at: r.createdAt,
+      text: r.detail,
+      ...(r.characterId !== ownId && { who: r.characterName.trim() || 'UNNAMED' }),
+    })),
+    ...local,
+  ]
+    .filter((l) => l.at >= clearedAt)
+    .sort((a, b) => a.at - b.at)
+    .slice(-KEEP);
+  const clear = () => {
+    setClearedAt(Date.now());
+    say('LOG CLEARED.', false);
+  };
+  return { lines, say, clear };
+}
+
+/** The bar that keeps the newest log line in view at the foot of the screen. */
+export const LastRoll = ({ line }: { line: Line | undefined }) => (
+  <div className="last-roll" role="status">
+    <span className="last-roll__label">LAST ROLL</span>
+    <span className="last-roll__line">{line && <LogText text={line.text} who={line.who} alert={line.alert} />}</span>
+  </div>
+);
+
+/** The character sheet's commands, as the Commands dialog lists them. */
+export const COMMANDS: readonly [string, string][] = [
   [
     'ROLL <STAT OR SAVE>',
     'Roll under a stat or save. ROLL FEAR, ROLL COMBAT. A failure adds 1 Stress. End with + for Advantage or - for Disadvantage: ROLL FEAR +.',
@@ -46,18 +107,18 @@ const COMMANDS: readonly [string, string][] = [
   ['CLEAR / HELP', 'Wipe the log, or open this list.'],
 ];
 
-/** The roll log, the command prompt and the Commands dialog. Commands run through the same actions as the sheet's buttons. */
-export function Terminal({
-  c,
+/** The roll log, the command prompt and the Commands dialog. Commands run through the same actions as the page's buttons. */
+export function Terminal<O extends Said>({
+  commands,
+  exec,
   lines,
   run,
-  say,
   clear,
 }: {
-  c: Character;
+  commands: readonly [string, string][];
+  exec: (text: string) => Typed<O>;
   lines: readonly Line[];
-  run: (o: Outcome, typed: boolean) => void;
-  say: (text: string, alert: boolean) => void;
+  run: (o: O | Said, typed: boolean) => void;
   clear: () => void;
 }) {
   const [text, setText] = useState('');
@@ -67,14 +128,11 @@ export function Terminal({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const cmd = parseCommand(text, c);
+    const r = exec(text);
     setText('');
-    if (!cmd) return;
-    if ('error' in cmd) return say(cmd.error, true);
-    if (cmd.do === 'clear') return clear();
-    if (cmd.do === 'help') return setHelp(true);
-    const o = runCommand(cmd, c);
-    if (o) run(o, true);
+    if (r === 'clear') return clear();
+    if (r === 'help') return setHelp(true);
+    if (r) run(r, true);
   };
 
   return (
@@ -128,7 +186,7 @@ export function Terminal({
             Names can be shortened: ROLL STR works.
           </p>
           <dl className="commands__list">
-            {COMMANDS.map(([cmd, what]) => (
+            {commands.map(([cmd, what]) => (
               <div key={cmd}>
                 <dt>{cmd}</dt>
                 <dd>{what}</dd>
