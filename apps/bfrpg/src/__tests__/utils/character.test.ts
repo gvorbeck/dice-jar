@@ -117,6 +117,13 @@ describe('Character Utilities', () => {
       expect(calculateArmorClass(character)).toBe(GAME_MECHANICS.DEFAULT_UNARMORED_AC);
     });
 
+    it('subtracts a negative AC bonus of a worn custom item', () => {
+      const character = {
+        equipment: [{ name: 'Cursed Ring -1', acBonus: -1, wearing: true, category: 'other' } as Equipment],
+      };
+      expect(calculateArmorClass(character)).toBe(GAME_MECHANICS.DEFAULT_UNARMORED_AC - 1);
+    });
+
     // Core Rules, p. 174: with two items of the same effect, only the more powerful one works.
     it('counts only the highest AC bonus of several worn custom items', () => {
       const character = {
