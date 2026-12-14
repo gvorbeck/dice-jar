@@ -1,3 +1,4 @@
+import { clamp } from '@dice-jar/clamp';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { dots, useScreen } from './screen';
 import { carrier, carrierSpeed, JOLT, nextBeat, signal, vitals, type Beat } from '@/lib/vitals';
@@ -86,7 +87,7 @@ export const Monitor = ({
     ctx.fillStyle = css.getPropertyValue(hot ? '--alert' : '--live');
     const base = Math.round(H * (android ? 0.5 : 0.64)); // the heartbeat rests low and spikes up; the wave swings evenly about the middle
     const amp = H * 0.52;
-    const at = (col: number) => Math.max(0, Math.min(H - 1, Math.round(base - s.buf[col]! * amp)));
+    const at = (col: number) => clamp(Math.round(base - s.buf[col]! * amp), 0, H - 1);
     let last: number | null = null;
     for (let col = 0; col < W; col++) {
       const age = (s.head - 1 - col + W) % W;
@@ -102,7 +103,7 @@ export const Monitor = ({
     }
     ctx.globalAlpha = 1;
     const hx = (s.head - 1 + W) % W;
-    ctx.fillRect(hx - 1, Math.max(0, Math.min(H - 3, at(hx) - 1)), 3, 3);
+    ctx.fillRect(hx - 1, clamp(at(hx) - 1, 0, H - 3), 3, 3);
   });
 
   useEffect(redraw, [stress, flat, android, redraw]); // a still trace follows Stress

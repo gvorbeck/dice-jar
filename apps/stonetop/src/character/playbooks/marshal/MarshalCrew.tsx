@@ -1,3 +1,4 @@
+import { clamp } from '@dice-jar/clamp';
 import { useState, useCallback, memo } from 'react';
 import { useLatest } from '@dice-jar/browser';
 import { useFirestoreSync } from '@dice-jar/browser';
@@ -313,7 +314,7 @@ export const MarshalCrew = ({ data, prosperity, onSave }: MarshalCrewProps) => {
       }
       const n = parseInt(raw, 10);
       if (!isNaN(n)) {
-        const val = String(Math.max(0, Math.min(n, crewHpMax)));
+        const val = String(clamp(n, 0, crewHpMax));
         setHp(val);
         saveDebounced({ crewHp: val });
       }

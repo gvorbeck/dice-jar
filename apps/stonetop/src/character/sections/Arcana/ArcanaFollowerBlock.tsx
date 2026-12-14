@@ -1,3 +1,4 @@
+import { clamp } from '@dice-jar/clamp';
 import { useCallback, useEffect, useRef, useState, memo } from 'react';
 import { CheckboxGroup, List, Text } from '@/ui';
 import { parseInlineMarkdown } from '@/lib/parseMarkdown';
@@ -222,7 +223,7 @@ const HpInput = memo(({ index, followerName, isMultiHp, value, max, onFollowerHp
   const commit = useCallback(
     (raw: string) => {
       const n = parseInt(raw, 10);
-      const next = Number.isNaN(n) ? 0 : Math.min(max, Math.max(0, n));
+      const next = Number.isNaN(n) ? 0 : clamp(n, 0, max);
       setDraft(String(next));
       if (next === lastSaved.current) return;
       lastSaved.current = next;
@@ -278,7 +279,7 @@ const AspectDie = memo(({ rowId, label, value, min, max, disabled, onChange }: A
       let next = raw;
       if (raw !== '') {
         const n = Math.round(Number(raw));
-        next = Number.isNaN(n) ? '' : String(Math.min(max, Math.max(min, n)));
+        next = Number.isNaN(n) ? '' : String(clamp(n, min, max));
       }
       setDraft(next);
       if (next === lastSaved.current) return;

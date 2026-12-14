@@ -17,6 +17,7 @@ import {
 
 // ---- Small shared helpers
 export const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
+// shortcut: a copy of @dice-jar/clamp, because the Functions bundle this file and may not import a @dice-jar package; upgrade when the Functions bundle packages.
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /** Whether `text` contains what was typed, ignoring case and surrounding spaces; empty matches everything. */
 export const matches = (text: string, typed: string) => text.toLowerCase().includes(typed.trim().toLowerCase());

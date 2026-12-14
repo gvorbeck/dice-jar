@@ -1,3 +1,4 @@
+import { clamp } from '@dice-jar/clamp';
 import { roll } from '@dice-jar/dice';
 import type { Ship } from '@/model/ship';
 import { MAINTENANCE, MEGADAMAGE, SHIP_WEAPONS, UPGRADES } from './data/ships';
@@ -40,21 +41,20 @@ export const weaponsOffline = (s: Ship) => s.megadamage >= 2;
 export const navigationOffline = (s: Ship) => s.megadamage >= 3;
 
 const STEPS: Ship['mdmgBase'][] = ['1', '1d5', '1d10'];
-const clamp = (v: number, max: number) => Math.max(0, Math.min(max, v));
 
 // shortcut: removing an upgrade that raised Maximum Hull leaves the Hull as it is, upgrade when a removal asks what the Hull was before.
 const apply = (s: Ship, name: string, sign: 1 | -1) => {
   const e = upgradeByName(name)?.effect;
   if (!e) return;
-  s.thrusters = clamp(s.thrusters + sign * (e.thrusters ?? 0), 99);
-  s.systems = clamp(s.systems + sign * (e.systems ?? 0), 99);
-  s.upgradesMax = clamp(s.upgradesMax + sign * (e.upgradesMax ?? 0), 99);
-  s.hardpointsMax = clamp(s.hardpointsMax + sign * (e.hardpointsMax ?? 0), 99);
-  s.fuelMax = clamp(s.fuelMax + sign * (e.fuelMax ?? 0), 999);
+  s.thrusters = clamp(s.thrusters + sign * (e.thrusters ?? 0), 0, 99);
+  s.systems = clamp(s.systems + sign * (e.systems ?? 0), 0, 99);
+  s.upgradesMax = clamp(s.upgradesMax + sign * (e.upgradesMax ?? 0), 0, 99);
+  s.hardpointsMax = clamp(s.hardpointsMax + sign * (e.hardpointsMax ?? 0), 0, 99);
+  s.fuelMax = clamp(s.fuelMax + sign * (e.fuelMax ?? 0), 0, 999);
   s.fuel = Math.min(s.fuel, s.fuelMax);
-  s.shipClass = clamp(s.shipClass + sign * (e.shipClass ?? 0), 9);
+  s.shipClass = clamp(s.shipClass + sign * (e.shipClass ?? 0), 0, 9);
   if (e.hull && sign > 0 && s.hullMax < e.hull) s.hull = s.hullMax = e.hull;
-  if (e.mdmgStep) s.mdmgBase = STEPS[clamp(STEPS.indexOf(s.mdmgBase) + sign, 2)]!;
+  if (e.mdmgStep) s.mdmgBase = STEPS[clamp(STEPS.indexOf(s.mdmgBase) + sign, 0, 2)]!;
 };
 
 /**

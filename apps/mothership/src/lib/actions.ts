@@ -1,3 +1,4 @@
+import { clamp } from '@dice-jar/clamp';
 import { netMode, roll, rollNotation, type RollMode } from '@dice-jar/dice';
 import { MAX_GEAR, MAX_INJURIES, MAX_LINE, MAX_PROSE, MAX_TOTAL, type Character } from '@/model/character';
 import {
@@ -148,7 +149,7 @@ export const rest = (c: Character, rng: Rng = Math.random, mode: RollMode = 'nor
   const worst = SAVES.reduce((a, b) => (save(c, b) < save(c, a) ? b : a));
   const label = 'REST SAVE';
   // The book says only to keep the better result (p. 19.1); this reading ranks a success by the Stress it removes, then a Critical, and a failure as a check.
-  const relief = (t: Roll) => Math.max(0, Math.min(t.r % 10, c.stress - c.minStress));
+  const relief = (t: Roll) => clamp(t.r % 10, 0, c.stress - c.minStress);
   const rank = (t: Roll) => (t.success ? 100 + 10 * relief(t) + (t.critical ? 1 : 0) : checkRank(t));
   const { r, success, critical, head } = rollUnder(`${label} (${worst.toUpperCase()})`, save(c, worst), rng, mode, rank);
   if (!success) return failed(c, head, critical, label, r);
@@ -225,7 +226,7 @@ export const setStress = (c: Character, to: number): Outcome => {
 
 /** pp. 19-20, 21, 29: Minimum Stress starts at 2, and Panic results and Wounds change it. Stress never sits under it. */
 export const setMinStress = (c: Character, to: number): Outcome => {
-  const minStress = Math.max(0, Math.min(20, to));
+  const minStress = clamp(to, 0, 20);
   return {
     line: `MINIMUM STRESS SET TO ${minStress}.`,
     label: 'MINIMUM STRESS',
@@ -297,7 +298,7 @@ export const takeWound = (c: Character): Outcome => {
 
 export const setWounds = (c: Character, to: number): Outcome => {
   const max = maxWounds(c);
-  const wounds = Math.max(0, Math.min(max, to));
+  const wounds = clamp(to, 0, max);
   const line = `WOUNDS SET TO ${wounds} OF ${max}.${deathOr(wounds >= max, '')}`;
   return wounds >= max
     ? { line, label: 'WOUND', total: wounds, set: { wounds } }
@@ -362,7 +363,7 @@ export const takeStimpak = (c: Character, rng: Rng = Math.random): Outcome => {
       ? ''
       : ` DOSE ${s.doses} IN 24 HRS. OVERDOSE ROLL ${s.overdose}${s.deathSave ? ` UNDER ${s.doses}. WARDEN MAKES A DEATH SAVE.` : '. SAFE.'}`;
   // A stimpak heals up to the maximum and never lowers Health that sits above a lowered maximum.
-  const health = Math.max(c.health, Math.min(c.healthMax, c.health + s.heal));
+  const health = clamp(c.health + s.heal, c.health, c.healthMax);
   const { stress, note } = stressTo(c, c.stress - 1);
   return {
     line: `STIMPAK. HEALTH +${health - c.health}. ${note} ADVANTAGE ON ALL ROLLS FOR 1D10 MIN.${dose}`,
@@ -441,11 +442,9 @@ export interface ShipOutcome {
   quiet?: true;
 }
 
-const within = (v: number, max: number) => Math.max(0, Math.min(max, v));
-
 /** p. 35: Megadamage set to a new total, with its effect. A plain change, unless it rolls the O2 left. */
 export const setMegadamage = (s: Ship, to: number, rng: Rng = Math.random): ShipOutcome => {
-  const megadamage = within(to, 9);
+  const megadamage = clamp(to, 0, 9);
   const name = MEGADAMAGE[megadamage]!.name.toUpperCase();
   const line = `MEGADAMAGE SET TO ${two(megadamage)}: ${name.endsWith('!') ? name : `${name}.`}`;
   const o2 = lifeSupport(s, megadamage, rng);
@@ -466,23 +465,23 @@ export const runShipCommand = (cmd: Extract<ShipCommand, { do: string }>, s: Shi
     case 'mdmg':
       return setMegadamage(s, to(cmd.n, cmd.relative, s.megadamage), rng);
     case 'hull': {
-      const hull = within(to(cmd.n, cmd.relative, s.hull), s.hullMax);
+      const hull = clamp(to(cmd.n, cmd.relative, s.hull), 0, s.hullMax);
       return { line: `HULL ${hull} OF ${s.hullMax}.`, label: 'HULL', total: hull, set: { hull }, quiet: true };
     }
     case 'fuel': {
       // p. 35: with an Emergency fuel leak, every time fuel is spent, 1 more is spent.
       const leak = cmd.relative && cmd.n < 0 && s.megadamage >= 1;
-      const fuel = within(to(cmd.n - (leak ? 1 : 0), cmd.relative, s.fuel), s.fuelMax);
+      const fuel = clamp(to(cmd.n - (leak ? 1 : 0), cmd.relative, s.fuel), 0, s.fuelMax);
       const note = leak ? ' EMERGENCY FUEL LEAK: 1 MORE SPENT.' : '';
       return { line: `FUEL ${fuel} OF ${s.fuelMax}.${note}`, label: 'FUEL', total: fuel, set: { fuel }, quiet: true };
     }
     case 'crew': {
-      const crew = within(to(cmd.n, cmd.relative, s.crew), s.crewMax);
+      const crew = clamp(to(cmd.n, cmd.relative, s.crew), 0, s.crewMax);
       return { line: `CREW ${crew} OF ${s.crewMax}.`, label: 'CREW', total: crew, set: { crew }, quiet: true };
     }
     case 'o2': {
       if (s.oxygen < 0) return { line: 'LIFE SUPPORT IS ONLINE: NO O2 TO TRACK.', label: 'O2', total: 0, error: true };
-      const oxygen = within(to(cmd.n, cmd.relative, s.oxygen), 99_999);
+      const oxygen = clamp(to(cmd.n, cmd.relative, s.oxygen), 0, 99_999);
       return { line: `O2 ${oxygen}.`, label: 'O2', total: oxygen, set: { oxygen }, quiet: true };
     }
     case 'add': {
