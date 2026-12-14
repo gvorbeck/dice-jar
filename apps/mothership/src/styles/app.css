@@ -1328,10 +1328,19 @@ select {
   margin: 0;
 }
 /* Ship page */
+/* The panels in masonry, then the terminal across the whole page. */
+.ship {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
 /* Masonry: panels fill columns top to bottom, so a short panel never leaves a gap under it. */
 .manifest {
   columns: 340px;
   column-gap: var(--gap);
+}
+.manifest > .panel:last-child {
+  margin-bottom: 0;
 }
 .manifest > .panel {
   /* inline-flex keeps a panel whole in its column, corner brackets included. */

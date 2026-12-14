@@ -20,6 +20,7 @@ import {
   takeStimpak,
   shipCheck,
   hitShip,
+  runShipCommand,
 } from './actions';
 import { newShip, type Ship } from '@/model/ship';
 
@@ -544,5 +545,50 @@ describe('a hit on the ship (SBT p. 35)', () => {
       set: { hull: 0, megadamage: 7, oxygen: 84 },
     });
     expect(hitShip({ ...hurt, megadamage: 6, oxygen: 50 }, 1).set).toEqual({ hull: 0, megadamage: 7 });
+  });
+});
+
+describe('ship commands (SBT pp. 6, 35)', () => {
+  const ship: Ship = { ...newShip(), systems: 20, hull: 1, hullMax: 2, fuel: 6, fuelMax: 12, crew: 4, crewMax: 12, cargo: ['Ore'] };
+  it('rolls a ship check with an edge, and dice', () => {
+    expect(runShipCommand({ do: 'roll', key: 'systems', mode: 'adv' }, ship, faces(100, 72, 6))?.line).toBe(
+      'SYSTEMS [+] 05 VS 20, 71 DROPPED. SUCCESS.',
+    );
+    expect(runShipCommand({ do: 'dice', expr: '1d10' }, ship, faces(10, 4))?.line).toBe('ROLL 1D10: 4.');
+  });
+  it('takes a hit', () => {
+    expect(runShipCommand({ do: 'hit', n: 3 }, ship)?.set).toEqual({ hull: 0, megadamage: 2 });
+  });
+  it('sets Megadamage with its effect, and Hull, crew and O2 within their ranges', () => {
+    expect(runShipCommand({ do: 'mdmg', n: 3, relative: false }, ship)).toEqual({
+      line: 'MEGADAMAGE SET TO 03: NAVIGATION OFFLINE.',
+      label: 'MDMG',
+      total: 3,
+      set: { megadamage: 3 },
+      quiet: true,
+    });
+    expect(runShipCommand({ do: 'mdmg', n: -1, relative: true }, ship)?.line).toBe('MEGADAMAGE SET TO 00: ALL SYSTEMS NORMAL.');
+    expect(runShipCommand({ do: 'hull', n: 5, relative: true }, ship)?.set).toEqual({ hull: 2 });
+    expect(runShipCommand({ do: 'crew', n: -1, relative: true }, ship)?.line).toBe('CREW 3 OF 12.');
+  });
+  it('spends 1 more fuel with an Emergency fuel leak (p. 35)', () => {
+    expect(runShipCommand({ do: 'fuel', n: -1, relative: true }, ship)?.line).toBe('FUEL 5 OF 12.');
+    expect(runShipCommand({ do: 'fuel', n: -1, relative: true }, { ...ship, megadamage: 1 })).toMatchObject({
+      line: 'FUEL 4 OF 12. EMERGENCY FUEL LEAK: 1 MORE SPENT.',
+      set: { fuel: 4 },
+    });
+    expect(runShipCommand({ do: 'fuel', n: 20, relative: false }, ship)?.set).toEqual({ fuel: 12 });
+  });
+  it('tracks O2 only once life support is offline', () => {
+    expect(runShipCommand({ do: 'o2', n: -5, relative: true }, ship)).toMatchObject({
+      error: true,
+      line: 'LIFE SUPPORT IS ONLINE: NO O2 TO TRACK.',
+    });
+    expect(runShipCommand({ do: 'o2', n: -5, relative: true }, { ...ship, oxygen: 40 })?.set).toEqual({ oxygen: 35 });
+  });
+  it('adds and drops cargo', () => {
+    expect(runShipCommand({ do: 'add', what: 'Crates' }, ship)?.set).toEqual({ cargo: ['Ore', 'Crates'] });
+    expect(runShipCommand({ do: 'drop', what: 'ore' }, ship)).toMatchObject({ line: 'DROPPED ORE FROM CARGO.', set: { cargo: [] } });
+    expect(runShipCommand({ do: 'drop', what: 'gold' }, ship)?.line).toBe('NOTHING IN THE CARGO MATCHES GOLD.');
   });
 });

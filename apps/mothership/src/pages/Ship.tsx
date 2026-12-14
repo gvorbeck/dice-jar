@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useLoad, useSheetEdits, Loading } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { gameUrl } from '@dice-jar/game-id';
-import { logRoll } from '@/lib/games';
+import { logRoll, useRolls } from '@/lib/games';
 import { loadShip, saveShip } from '@/lib/ships';
 import type { Ship as Manifest_ } from '@/model/ship';
 import { Manifest } from '@/Manifest';
@@ -40,6 +40,7 @@ export default function Ship() {
 /** One ship, loaded once and edited like a character sheet. */
 function Body({ gameId, id, init }: { gameId: string; id: string; init: Manifest_ }) {
   // A roll is never retried, so its warning stays until a later roll is logged.
+  const rolls = useRolls(gameId).data;
   const { value: s, up, saved, failed, track } = useSheetEdits(init, (v: Manifest_) => saveShip(gameId, id, v), 'ship');
   return (
     <Page
@@ -56,6 +57,8 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Manifest
       <Manifest
         s={s}
         up={up}
+        shipId={id}
+        rolls={rolls}
         onRoll={(label, detail, total) => track('roll', logRoll(gameId, { characterId: id, characterName: s.name, label, detail, total }))}
       />
     </Page>

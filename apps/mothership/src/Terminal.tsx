@@ -183,7 +183,7 @@ export function Terminal<O extends Said>({
           </div>
           <p>
             Click the prompt at the bottom of the terminal, type a command and press Enter. Results appear in the log and the last-roll bar.
-            Names can be shortened: ROLL STR works.
+            Names can be shortened to their first letters.
           </p>
           <dl className="commands__list">
             {commands.map(([cmd, what]) => (

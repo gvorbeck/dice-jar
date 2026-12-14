@@ -66,6 +66,31 @@ const modeOf = (word: string | undefined): RollMode =>
 const edgeTypo = (word: string) => /^[[\]+\-\d]+$/.test(word) && modeOf(word) === 'normal';
 const EDGE_TYPO = { error: 'END WITH + OR - FOR ADVANTAGE OR DISADVANTAGE.' };
 
+/** ROLL <key> with an edge, or ROLL <dice>. `kind` is a word that may follow the key and means nothing, like the SAVE of ROLL FEAR SAVE. */
+const rollOf = <K extends string>(rest: string[], keys: readonly K[], example: string, kind?: (key: K) => string) => {
+  const key = pick(keys, rest[0]?.toLowerCase() ?? '');
+  if (key) {
+    // Any other word must be the edge, so nothing typed is dropped from a roll.
+    const after = rest.slice(1).filter((w) => w.toLowerCase() !== kind?.(key));
+    const last = after.at(-1);
+    // A check adds no Skill bonus or penalty, so a typed number gets its own error and not the edge one.
+    if (after.length === 1 && /^[+-]?\d+$/.test(last!))
+      return { error: 'ROLL TAKES NO BONUS OR PENALTY. ROLL 1D100-1 AND COMPARE IT WITH THE TARGET PLUS THE BONUS.' };
+    if (after.length === 1 && edgeTypo(last!)) return EDGE_TYPO;
+    if (after.length > 1 || (last && modeOf(last) === 'normal')) return { error: 'ROLL TAKES A STAT OR SAVE, THEN + OR -.' };
+    return { do: 'roll' as const, key, mode: modeOf(last) };
+  }
+  const mode = modeOf(rest.at(-1));
+  // Keep the highest die for Advantage, the lowest for Disadvantage.
+  if (mode !== 'normal' && DICE.test(rest.slice(0, -1).join(' ')))
+    return {
+      error: `ADVANTAGE IS FOR CHECKS, PANIC, REST AND DAMAGE. FOR DICE, KEEP THE ${mode === 'adv' ? 'HIGHEST DIE: ROLL 2D20KH1' : 'LOWEST DIE: ROLL 2D20KL1'} FOR A D20.`,
+    };
+  const expr = rest.join(' ');
+  if (!DICE.test(expr)) return { error: `ROLL WHAT? TRY ROLL ${example} OR ROLL 1D20.` };
+  return { do: 'dice' as const, expr };
+};
+
 /** null for an empty line. */
 export const parseCommand = (text: string, c: Character): Command | null => {
   const [first = '', ...rest] = text.trim().split(/\s+/);
@@ -74,30 +99,9 @@ export const parseCommand = (text: string, c: Character): Command | null => {
   if (!word) return null;
   const name = pick(NAMES, word);
   switch (name) {
-    case 'roll': {
-      const key = pick(KEYS, arg ?? '');
-      if (key) {
-        // ROLL FEAR SAVE and ROLL STRENGTH CHECK read as ROLL FEAR and ROLL STRENGTH. Any other word must be the edge, so nothing typed is dropped from a roll.
-        const kind = (STATS as readonly string[]).includes(key) ? 'check' : 'save';
-        const after = rest.slice(1).filter((w) => w.toLowerCase() !== kind);
-        const last = after.at(-1);
-        // check() adds no Skill bonus or penalty, so a typed number gets its own error and not the edge one.
-        if (after.length === 1 && /^[+-]?\d+$/.test(last!))
-          return { error: 'ROLL TAKES NO BONUS OR PENALTY. ROLL 1D100-1 AND COMPARE IT WITH THE TARGET PLUS THE BONUS.' };
-        if (after.length === 1 && edgeTypo(last!)) return EDGE_TYPO;
-        if (after.length > 1 || (last && modeOf(last) === 'normal')) return { error: 'ROLL TAKES A STAT OR SAVE, THEN + OR -.' };
-        return { do: 'roll', key, mode: modeOf(last) };
-      }
-      const mode = modeOf(rest.at(-1));
-      // Keep the highest die for Advantage, the lowest for Disadvantage.
-      if (mode !== 'normal' && DICE.test(rest.slice(0, -1).join(' ')))
-        return {
-          error: `ADVANTAGE IS FOR CHECKS, PANIC, REST AND DAMAGE. FOR DICE, KEEP THE ${mode === 'adv' ? 'HIGHEST DIE: ROLL 2D20KH1' : 'LOWEST DIE: ROLL 2D20KL1'} FOR A D20.`,
-        };
-      const expr = rest.join(' ');
-      if (!DICE.test(expr)) return { error: 'ROLL WHAT? TRY ROLL STRENGTH OR ROLL 1D20.' };
-      return { do: 'dice', expr };
-    }
+    case 'roll':
+      // ROLL FEAR SAVE and ROLL STRENGTH CHECK read as ROLL FEAR and ROLL STRENGTH.
+      return rollOf(rest, KEYS, 'STRENGTH', (key) => ((STATS as readonly string[]).includes(key) ? 'check' : 'save'));
     case 'panic':
     case 'rest': {
       const mode = modeOf(arg);
@@ -156,6 +160,59 @@ export const parseCommand = (text: string, c: Character): Command | null => {
       if (!weapon) return { error: `DAMAGE WHICH? TRY DAMAGE ${kit[0]!.name.split(' ').at(-1)!.toUpperCase()}.` };
       return { do: 'damage', weapon, mode };
     }
+    default:
+      return { error: `UNKNOWN COMMAND: ${word.toUpperCase()}. TYPE HELP.` };
+  }
+};
+
+export type ShipStat = 'thrusters' | 'battle' | 'systems';
+export type ShipCommand =
+  | { do: 'roll'; key: ShipStat; mode: RollMode }
+  | { do: 'dice'; expr: string }
+  | { do: 'hit'; n: number }
+  | { do: 'mdmg' | 'hull' | 'fuel' | 'crew' | 'o2'; n: number; relative: boolean }
+  | { do: 'add' | 'drop'; what: string }
+  | { do: 'clear' }
+  | { do: 'help' }
+  | { error: string };
+
+// In this order, so a shortened name picks the first match: H is HIT, C is CREW, ROLL S is SYSTEMS.
+const SHIP_NAMES = ['roll', 'hit', 'hull', 'help', 'mdmg', 'fuel', 'crew', 'o2', 'add', 'drop', 'clear'] as const;
+const SHIP_STATS: readonly ShipStat[] = ['thrusters', 'battle', 'systems'];
+const EXAMPLE = { mdmg: '+1', hull: '-1', fuel: '-1', crew: '+1', o2: '-10' } as const;
+
+/** The ship terminal's command line (Shipbreaker's Toolkit). null for an empty line. */
+export const parseShipCommand = (text: string): ShipCommand | null => {
+  const [first = '', ...rest] = text.trim().split(/\s+/);
+  const word = first.toLowerCase();
+  const arg = rest[0]?.toLowerCase();
+  if (!word) return null;
+  const name = pick(SHIP_NAMES, word);
+  switch (name) {
+    case 'roll':
+      return rollOf(rest, SHIP_STATS, 'SYSTEMS');
+    case 'hit': {
+      const n = number(arg, 2);
+      return n && !n.relative && n.n > 0 ? { do: 'hit', n: n.n } : { error: 'HIT NEEDS THE MDMG TAKEN. TRY HIT 3.' };
+    }
+    case 'mdmg':
+    case 'hull':
+    case 'fuel':
+    case 'crew':
+    case 'o2': {
+      const n = number(arg, 5);
+      if (n) return { do: name, ...n };
+      return { error: `${name.toUpperCase()} NEEDS A NUMBER. TRY ${name.toUpperCase()} ${EXAMPLE[name]}.` };
+    }
+    case 'add':
+    case 'drop': {
+      const what = rest.join(' ');
+      if (what) return { do: name, what };
+      return { error: name === 'add' ? 'ADD WHAT? TRY ADD 40 CRATES OF ORE.' : 'DROP WHAT? TRY DROP ORE.' };
+    }
+    case 'clear':
+    case 'help':
+      return { do: name };
     default:
       return { error: `UNKNOWN COMMAND: ${word.toUpperCase()}. TYPE HELP.` };
   }

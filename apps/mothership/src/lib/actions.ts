@@ -16,10 +16,10 @@ import {
 import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
 import { INJURY_NAMES, type InjuryType } from '@/rules/data/injuries';
 import { PANIC } from '@/rules/data/panic';
-import type { Ship } from '@/model/ship';
+import { MAX_LIST, type Ship } from '@/model/ship';
 import { MEGADAMAGE } from '@/rules/data/ships';
 import { battle, mdmgDealt, navigationOffline, takeMegadamage, weaponsOffline } from '@/rules/ships';
-import type { Command, Weapon } from './command';
+import type { Command, ShipCommand, ShipStat, Weapon } from './command';
 
 // What a button press or a command does to the sheet: the log line, the roll to keep in the crew log, and the fields to change.
 // The buttons and the command line both call these, so a roll gives one result whichever way it is made.
@@ -99,7 +99,7 @@ export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, mo
  * doubled on a Critical. No weapons or Weapons offline fail it at once; Navigation offline allows no Thrusters Check.
  */
 // shortcut: Stress, Panic Checks and the ship's own MDMG stay in the log for the crew to apply, upgrade when one roll can change other sheets.
-export const shipCheck = (s: Ship, key: 'thrusters' | 'battle' | 'systems', rng: Rng = Math.random, mode: RollMode = 'normal'): Outcome => {
+export const shipCheck = (s: Ship, key: ShipStat, rng: Rng = Math.random, mode: RollMode = 'normal'): ShipOutcome => {
   const label = key.toUpperCase();
   if (key === 'thrusters' && navigationOffline(s)) return { line: 'NAVIGATION OFFLINE: NO THRUSTERS CHECK.', label, total: 0, error: true };
   const aboard = (critical: boolean) => `EVERYONE ABOARD GAINS 1 STRESS${critical ? ' AND MAKES A PANIC CHECK' : ''}.`;
@@ -153,7 +153,8 @@ const WORKING_MAX = 60;
 const short = (t: string) => (t.length > WORKING_MAX ? `${t.slice(0, WORKING_MAX)}...` : t);
 
 /** The terminal's free roller: any dice notation, for rolls the sheet has no button for. The crew log is shared and permanent, so a long working stays out of it. */
-export const rollDice = (expr: string, rng: Rng = Math.random): Outcome => {
+/** Any dice, from either terminal. */
+export const rollDice = (expr: string, rng: Rng = Math.random): Pick<Outcome, 'line' | 'label' | 'total' | 'error'> => {
   const r = rollNotation(expr, rng);
   if (!r.ok) return { line: `${r.error.toUpperCase()} TRY ROLL 1D20.`, label: 'DICE', total: 0, error: true };
   const { notation, total, breakdown } = r.outcome;
@@ -418,6 +419,76 @@ export const runCommand = (cmd: Extract<Command, { do: string }>, c: Character, 
       return dropItem(c, cmd.what);
     case 'damage':
       return damage(cmd.weapon, rng, cmd.mode);
+    default:
+      return null;
+  }
+};
+
+/** What a ship command reports, and the manifest fields it changes. */
+export interface ShipOutcome {
+  line: string;
+  label: string;
+  total: number;
+  set?: Partial<Pick<Ship, 'hull' | 'megadamage' | 'oxygen' | 'fuel' | 'crew' | 'cargo'>>;
+  error?: true;
+  quiet?: true;
+}
+
+const within = (v: number, max: number) => Math.max(0, Math.min(max, v));
+
+/** Shipbreaker's Toolkit: a typed ship command, run with the same rules as the manifest's buttons. */
+export const runShipCommand = (cmd: Extract<ShipCommand, { do: string }>, s: Ship, rng: Rng = Math.random): ShipOutcome | null => {
+  const to = (n: number, relative: boolean, now: number) => (relative ? now + n : n);
+  switch (cmd.do) {
+    case 'roll':
+      return shipCheck(s, cmd.key, rng, cmd.mode);
+    case 'dice':
+      return rollDice(cmd.expr, rng);
+    case 'hit':
+      return hitShip(s, cmd.n, rng);
+    case 'mdmg': {
+      const megadamage = within(to(cmd.n, cmd.relative, s.megadamage), 9);
+      const line = `MEGADAMAGE SET TO ${two(megadamage)}: ${MEGADAMAGE[megadamage]!.name.toUpperCase()}`;
+      return { line: line.endsWith('!') ? line : `${line}.`, label: 'MDMG', total: megadamage, set: { megadamage }, quiet: true };
+    }
+    case 'hull': {
+      const hull = within(to(cmd.n, cmd.relative, s.hull), s.hullMax);
+      return { line: `HULL ${hull} OF ${s.hullMax}.`, label: 'HULL', total: hull, set: { hull }, quiet: true };
+    }
+    case 'fuel': {
+      // p. 35: with an Emergency fuel leak, every time fuel is spent, 1 more is spent.
+      const leak = cmd.relative && cmd.n < 0 && s.megadamage >= 1;
+      const fuel = within(to(cmd.n - (leak ? 1 : 0), cmd.relative, s.fuel), s.fuelMax);
+      const note = leak ? ' EMERGENCY FUEL LEAK: 1 MORE SPENT.' : '';
+      return { line: `FUEL ${fuel} OF ${s.fuelMax}.${note}`, label: 'FUEL', total: fuel, set: { fuel }, quiet: true };
+    }
+    case 'crew': {
+      const crew = within(to(cmd.n, cmd.relative, s.crew), s.crewMax);
+      return { line: `CREW ${crew} OF ${s.crewMax}.`, label: 'CREW', total: crew, set: { crew }, quiet: true };
+    }
+    case 'o2': {
+      if (s.oxygen < 0) return { line: 'LIFE SUPPORT IS ONLINE: NO O2 TO TRACK.', label: 'O2', total: 0, error: true };
+      const oxygen = within(to(cmd.n, cmd.relative, s.oxygen), 99_999);
+      return { line: `O2 ${oxygen}.`, label: 'O2', total: oxygen, set: { oxygen }, quiet: true };
+    }
+    case 'add': {
+      if (s.cargo.length >= MAX_LIST) return { line: 'CARGO FULL. DROP SOMETHING FIRST.', label: 'CARGO', total: s.cargo.length };
+      if (cmd.what.length > MAX_LINE) return { line: 'CARGO LINE TOO LONG.', label: 'CARGO', total: s.cargo.length };
+      const cargo = [...s.cargo, cmd.what];
+      return { line: `ADDED ${cmd.what.toUpperCase()} TO CARGO.`, label: 'CARGO', total: cargo.length, set: { cargo }, quiet: true };
+    }
+    case 'drop': {
+      const at = s.cargo.findIndex((c) => c.toLowerCase().includes(cmd.what.toLowerCase()));
+      if (at < 0) return { line: `NOTHING IN THE CARGO MATCHES ${cmd.what.toUpperCase()}.`, label: 'CARGO', total: s.cargo.length };
+      const cargo = s.cargo.filter((_, i) => i !== at);
+      return {
+        line: `DROPPED ${s.cargo[at]!.toUpperCase()} FROM CARGO.`,
+        label: 'CARGO',
+        total: cargo.length,
+        set: { cargo },
+        quiet: true,
+      };
+    }
     default:
       return null;
   }

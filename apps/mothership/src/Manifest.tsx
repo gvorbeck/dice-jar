@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Counter, Field, Select } from '@dice-jar/browser';
-import { hitShip, shipCheck } from '@/lib/actions';
+import { hitShip, runShipCommand, shipCheck, type ShipOutcome } from '@/lib/actions';
+import { parseShipCommand } from '@/lib/command';
 import { MAX_LINE, MAX_PROSE } from '@/model/character';
 import { MAX_LIST, type Ship } from '@/model/ship';
 import { SHIP_WEAPONS, UPGRADES } from '@/rules/data/ships';
@@ -16,35 +17,60 @@ import {
   weaponsOffline,
 } from '@/rules/ships';
 import { RollButton, type Up } from '@/ui';
-import { LogText, Panel } from '@/ui/bits';
+import type { RollDoc } from '@dice-jar/firebase';
+import { Panel } from '@/ui/bits';
+import { execute, LastRoll, Terminal, useLog } from './Terminal';
 
 // The Ship Manifest (Shipbreaker's Toolkit pp. 4-5, 42), as panels like the character sheet's. Every page cite is that book's.
 
 type Roll = (label: string, detail: string, total: number) => void;
-type Said = { line: string; label: string; total: number; error?: true };
+type Act = (o: ShipOutcome, typed?: boolean) => void;
 type Props = { s: Ship; up: Up<Ship> };
+
+const COMMANDS: readonly [string, string][] = [
+  [
+    'ROLL <STAT>',
+    'Roll under Thrusters, Battle or Systems. A failure gives everyone aboard 1 Stress. End with + for Advantage or - for Disadvantage: ROLL BATTLE +.',
+  ],
+  ['ROLL <DICE>', 'Roll any dice. ROLL 1D10, ROLL 2D6+3. The result goes in the log.'],
+  ['HIT 3', 'Take a hit of 3 MDMG against the Hull, then the Megadamage table.'],
+  ['MDMG +1 / -1 / 3', 'Raise, lower or set Megadamage.'],
+  ['HULL -1 / +1 / 2', 'Change the Hull, up to its maximum.'],
+  ['FUEL -1 / +6 / 12', 'Spend, add or set fuel. With an Emergency fuel leak, each spend costs 1 more.'],
+  ['CREW +1 / -2 / 8', 'Change the crew aboard, up to the crew capacity.'],
+  ['O2 -10 / 300', 'Change the oxygen left once life support is offline.'],
+  ['ADD <CARGO> / DROP <CARGO>', 'Add a line to the cargo, or remove the first one that matches.'],
+  ['CLEAR / HELP', 'Wipe the log, or open this list.'],
+];
 
 const two = (n: number) => String(n).padStart(2, '0');
 /** Keys that stay with an entry when another is removed: its text and which repeat of that text it is. */
 const keyed = (items: readonly string[]) => items.map((x, i) => ({ x, i, key: `${x}#${items.slice(0, i).filter((y) => y === x).length}` }));
 
-export function Manifest({ s, up, onRoll }: Props & { onRoll: Roll }) {
-  const [last, setLast] = useState<Said>();
-  // A roll goes to the crew log; an error stays on this page.
-  const say = (o: Said) => {
-    setLast(o);
-    if (!o.error) onRoll(o.label, o.line, o.total);
+export function Manifest({
+  s,
+  up,
+  shipId,
+  rolls,
+  onRoll,
+}: Props & { shipId: string; rolls: readonly RollDoc[] | undefined; onRoll: Roll }) {
+  const { lines, say, clear } = useLog(rolls, shipId, 'LINK ESTABLISHED. SHIP SYSTEMS ONLINE.');
+  // A roll, a hit and anything typed go to the crew log; a plain change stays on the manifest, and an error on this page.
+  const act: Act = (o, typed = false) => {
+    if (o.error) return say(o.line, true);
+    if (o.set) up((d) => void Object.assign(d, o.set));
+    if (typed || !o.quiet) onRoll(o.label, o.line, o.total);
   };
   return (
-    <>
+    <div className="ship">
       <div className="manifest">
         <ManifestPanel s={s} up={up} />
-        <StatsPanel s={s} up={up} say={say} />
-        <DamagePanel s={s} up={up} say={say} />
+        <StatsPanel s={s} up={up} act={act} />
+        <DamagePanel s={s} up={up} act={act} />
         <WeaponsPanel s={s} up={up} />
         <UpgradesPanel s={s} up={up} />
         <SuppliesPanel s={s} up={up} />
-        <RepairsPanel s={s} up={up} say={say} />
+        <RepairsPanel s={s} up={up} act={act} />
         <Panel title="CARGO">
           <Lines label="Small craft" items={s.craft} change={(fn) => up((d) => fn(d.craft))} />
           <Lines label="Cargo" items={s.cargo} change={(fn) => up((d) => fn(d.cargo))} />
@@ -60,11 +86,15 @@ export function Manifest({ s, up, onRoll }: Props & { onRoll: Roll }) {
           />
         </Panel>
       </div>
-      <div className="last-roll" role="status">
-        <span className="last-roll__label">LAST ROLL</span>
-        <span className="last-roll__line">{last && <LogText text={last.line} alert={last.error} />}</span>
-      </div>
-    </>
+      <Terminal
+        commands={COMMANDS}
+        exec={(text) => execute(parseShipCommand(text), (cmd) => runShipCommand(cmd, s))}
+        lines={lines}
+        run={act}
+        clear={clear}
+      />
+      <LastRoll line={lines.at(-1)} />
+    </div>
   );
 }
 
@@ -89,7 +119,7 @@ function ManifestPanel({ s, up }: Props) {
   );
 }
 
-function StatsPanel({ s, up, say }: Props & { say: (o: Said) => void }) {
+function StatsPanel({ s, up, act }: Props & { act: Act }) {
   const stats = [
     ['thrusters', s.thrusters],
     ['battle', battle(s)],
@@ -101,7 +131,7 @@ function StatsPanel({ s, up, say }: Props & { say: (o: Said) => void }) {
       <ul className="scores">
         {stats.map(([key, target]) => (
           <li key={key}>
-            <Button className="score score--ship" onPress={() => say(shipCheck(s, key))}>
+            <Button className="score score--ship" onPress={() => act(shipCheck(s, key))}>
               <span className="score__name">{key.toUpperCase()}</span>
               <span className="score__target">{target}</span>
             </Button>
@@ -117,14 +147,10 @@ function StatsPanel({ s, up, say }: Props & { say: (o: Said) => void }) {
   );
 }
 
-function DamagePanel({ s, up, say }: Props & { say: (o: Said) => void }) {
+function DamagePanel({ s, up, act }: Props & { act: Act }) {
   const [hit, setHit] = useState(1);
   const effects = megadamageEffects(s);
-  const take = () => {
-    const o = hitShip(s, hit);
-    up((d) => void Object.assign(d, o.set));
-    say(o);
-  };
+  const take = () => act(hitShip(s, hit));
   return (
     <Panel title="MEGADAMAGE" code={`MDMG ${two(s.megadamage)}`}>
       <Counter
@@ -282,13 +308,13 @@ function SuppliesPanel({ s, up }: Props) {
   );
 }
 
-function RepairsPanel({ s, up, say }: Props & { say: (o: Said) => void }) {
+function RepairsPanel({ s, up, act }: Props & { act: Act }) {
   const roll = () => {
     const issues = rollStartingRepairs();
     up((d) => {
       for (const r of issues) (r.major ? d.repairsMajor : d.repairsMinor).push(r.text);
     });
-    say({ line: `STARTING REPAIRS: ${issues.length} MAINTENANCE ISSUES.`, label: 'REPAIRS', total: issues.length });
+    act({ line: `STARTING REPAIRS: ${issues.length} MAINTENANCE ISSUES.`, label: 'REPAIRS', total: issues.length });
   };
   return (
     <Panel title="REPAIRS">

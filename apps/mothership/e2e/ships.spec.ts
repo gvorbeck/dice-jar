@@ -1,7 +1,7 @@
 // Ships: added from the crew page, kept on a Ship Manifest page, rolled into the crew log (Shipbreaker's Toolkit).
 import { freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test, type Page } from '@playwright/test';
-import { counter } from './helpers';
+import { command, counter, log } from './helpers';
 
 /** Makes a crew and adds a book Freighter (SBT p. 14); ends on its manifest. */
 async function addFreighter(page: Page) {
@@ -81,4 +81,26 @@ test('starting repairs roll 1d5+1 issues once', async ({ page }) => {
   expect(await issues.count()).toBeGreaterThanOrEqual(2);
   expect(await issues.count()).toBeLessThanOrEqual(6);
   await expect(page.getByRole('button', { name: 'ROLL STARTING REPAIRS' })).toBeDisabled();
+});
+
+test('the ship terminal runs ship commands, and sits across the whole page under the panels', async ({ page }) => {
+  await addFreighter(page);
+  await command(page, 'fuel -1');
+  await expect(counter(page, 'Fuel')).toHaveText('11 / 12');
+  await command(page, 'hit 2');
+  await expect(counter(page, 'Megadamage')).toHaveText('2');
+  await expect(log(page)).toContainText('HIT FOR 2 MDMG. MEGADAMAGE 02: WEAPONS OFFLINE');
+  await command(page, 'fuel -1');
+  await expect(lastRoll(page)).toContainText('FUEL 9 OF 12. EMERGENCY FUEL LEAK: 1 MORE SPENT.');
+  await command(page, 'roll sys +');
+  await expect(lastRoll(page)).toContainText(/SYSTEMS \[\+\] \d\d VS 20, \d\d DROPPED\./);
+  await command(page, 'add 40 crates of ore');
+  await expect(page.getByRole('list', { name: 'Cargo' })).toContainText('40 crates of ore');
+  await command(page, 'o2 -5');
+  await expect(log(page)).toContainText('LIFE SUPPORT IS ONLINE: NO O2 TO TRACK.');
+
+  const terminal = await page.locator('.terminal').boundingBox();
+  const panels = await page.locator('.manifest').boundingBox();
+  expect(terminal!.width).toBeCloseTo(panels!.width, 0);
+  expect(terminal!.y).toBeGreaterThan(panels!.y + panels!.height);
 });
