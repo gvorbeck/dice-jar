@@ -90,8 +90,9 @@ export function calculateArmorClass(character: Character | { equipment?: Equipme
     shieldBonus += parseShieldBonus(shield.AC ?? 0, shield.name ?? 'Unknown Shield');
   });
 
-  // Core Rules, p. 174: of items with the same effect, only the strongest works.
-  const itemBonus = Math.max(0, ...equipment.filter((item) => item.wearing).map((item) => item.acBonus ?? 0));
+  // Core Rules, p. 174: of items with the same effect, only the strongest works. A penalty counts apart from a bonus.
+  const itemBonuses = equipment.filter((item) => item.wearing).map((item) => item.acBonus ?? 0);
+  const itemBonus = Math.max(0, ...itemBonuses) + Math.min(0, ...itemBonuses);
 
   return baseAC + shieldBonus + itemBonus + dexterityBonus;
 }
