@@ -20,7 +20,7 @@ import { CHARACTER_CLASSES } from '../constants/index.ts';
 import { SCHEMA_VERSION } from '../services/documentSchemas.ts';
 // Note: Using direct imports here to avoid circular dependency with barrel file
 import { GAME_MECHANICS } from './mechanics.ts';
-import { CAPACITY_ROUNDING_FACTOR, cleanEquipmentArray, isWornArmor, isWornShield } from './equipment.ts';
+import { CAPACITY_ROUNDING_FACTOR, cleanEquipmentArray, getProtectionBonus, isWornArmor, isWornShield } from './equipment.ts';
 import { calculateCoinWeight, calculateTotalCoinCount } from './currency.ts';
 
 // ============================================================================
@@ -45,6 +45,7 @@ interface EquipmentLike {
   name: string;
   wearing?: boolean;
   AC?: number | string;
+  acBonus?: number;
   category?: string;
 }
 
@@ -89,7 +90,7 @@ export function calculateArmorClass(character: Character | { equipment?: Equipme
     shieldBonus += parseShieldBonus(shield.AC ?? 0, shield.name ?? 'Unknown Shield');
   });
 
-  return baseAC + shieldBonus + dexterityBonus;
+  return baseAC + shieldBonus + getProtectionBonus(equipment) + dexterityBonus;
 }
 
 /** Light and heavy load in pounds: the race's figures, plus 10% for each point of Strength bonus and minus 20% for each of penalty (Core Rules, p. 42). */

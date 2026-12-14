@@ -5,6 +5,7 @@
 
 import type { Character } from '@/types';
 import { getClassById, getRaceById } from '@/utils/character';
+import { getProtectionBonus } from '@/utils/equipment';
 import { CHARACTER_CLASSES } from '@/constants';
 
 /**
@@ -224,8 +225,9 @@ export function getSavingThrows(character: Character): {
   const baseSaves = getBaseSavingThrows(character.level, character.class);
   const racialBonuses = getRacialSavingThrowBonuses(character.race);
 
-  // Apply racial bonuses (bonuses reduce the target number, minimum of 1)
-  const finalSaves = baseSaves.map((base, i) => Math.max(1, base - (racialBonuses[i] || 0)));
+  // Apply racial bonuses and the Protection bonus of worn items (bonuses reduce the target number, minimum of 1)
+  const itemBonus = getProtectionBonus(character.equipment ?? []);
+  const finalSaves = baseSaves.map((base, i) => Math.max(1, base - (racialBonuses[i] || 0) - itemBonus));
 
   return {
     deathRay: finalSaves[0] ?? 12,

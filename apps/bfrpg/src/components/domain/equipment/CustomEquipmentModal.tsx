@@ -96,6 +96,10 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
       newEquipment.description = formData.description;
     }
 
+    if (formData.acBonus) {
+      newEquipment.acBonus = formData.acBonus;
+    }
+
     // Weapon properties - only add if they have values
     if (formData.size) {
       newEquipment.size = formData.size;
@@ -253,6 +257,15 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
               placeholder="0"
               minValue={0}
               step={0.1}
+            />
+          </Field>
+
+          {/* AC bonus */}
+          <Field label="AC Bonus (Optional)">
+            <NumberInput
+              value={formData.acBonus || 0}
+              onChange={(value) => handleFieldChangeTyped('acBonus', value || 0)}
+              placeholder="0"
             />
           </Field>
         </div>

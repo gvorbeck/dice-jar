@@ -90,6 +90,50 @@ describe('Character Utilities', () => {
       };
       expect(calculateArmorClass(character)).toBe(GAME_MECHANICS.DEFAULT_UNARMORED_AC);
     });
+
+    // Core Rules, p. 176: a worn item with the Protection power adds its +1 to +3 to Armor Class.
+    it('adds the AC bonus of a worn custom item', () => {
+      const character = {
+        equipment: [{ name: 'Ring of Protection +2', acBonus: 2, wearing: true, category: 'other' } as Equipment],
+      };
+      expect(calculateArmorClass(character)).toBe(GAME_MECHANICS.DEFAULT_UNARMORED_AC + 2);
+    });
+
+    it('adds the AC bonus on top of armor and shield', () => {
+      const character = {
+        equipment: [
+          { name: 'Chain Mail', AC: 15, wearing: true, category: 'armor' } as Equipment,
+          { name: 'Shield', AC: '+1', wearing: true, category: 'shield' } as Equipment,
+          { name: 'Ring of Protection +2', acBonus: 2, wearing: true, category: 'other' } as Equipment,
+        ],
+      };
+      expect(calculateArmorClass(character)).toBe(18);
+    });
+
+    it('ignores the AC bonus of a custom item that is not worn', () => {
+      const character = {
+        equipment: [{ name: 'Ring of Protection +2', acBonus: 2, wearing: false, category: 'other' } as Equipment],
+      };
+      expect(calculateArmorClass(character)).toBe(GAME_MECHANICS.DEFAULT_UNARMORED_AC);
+    });
+
+    it('subtracts a negative AC bonus of a worn custom item', () => {
+      const character = {
+        equipment: [{ name: 'Cursed Ring -1', acBonus: -1, wearing: true, category: 'other' } as Equipment],
+      };
+      expect(calculateArmorClass(character)).toBe(GAME_MECHANICS.DEFAULT_UNARMORED_AC - 1);
+    });
+
+    // Core Rules, p. 174: with two items of the same effect, only the more powerful one works.
+    it('counts only the highest AC bonus of several worn custom items', () => {
+      const character = {
+        equipment: [
+          { name: 'Cloak of Protection +1', acBonus: 1, wearing: true, category: 'other' } as Equipment,
+          { name: 'Ring of Protection +3', acBonus: 3, wearing: true, category: 'other' } as Equipment,
+        ],
+      };
+      expect(calculateArmorClass(character)).toBe(GAME_MECHANICS.DEFAULT_UNARMORED_AC + 3);
+    });
   });
 
   describe('Movement Rate Calculations', () => {

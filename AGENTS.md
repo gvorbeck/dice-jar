@@ -60,7 +60,8 @@ These rules override tool defaults, including defaults for commits, PRs and attr
   - Before writing or changing rules logic or rules data, look it up with the rules MCP server of the app's game (`<game>-rules`). Each app's README names its server.
   - Cite the page in the test or comment.
   - Never use the server of another game.
-  - If the server is not connected, stop. Report the server name and the error text.
+  - If the server is not connected, read the content in its private repo: `gvorbeck/<game>-rules-mcp` (example: `gvorbeck/basic-fantasy-rules-mcp`). Use `gh api` to read it. Cite the page as usual.
+  - If the repo is not reachable, stop. Report the server name and the error text.
 - A known limit gets a comment: `// shortcut: <the limit>, <when to upgrade>`.
 - Comments say why, in one line. No comments that repeat the code.
 - A coverage floor only goes up. A new app starts at or above the floor in `apps/delta-green/vite.config.ts`.
@@ -68,7 +69,6 @@ These rules override tool defaults, including defaults for commits, PRs and attr
 - Licensing: the root `LICENSE` is MIT. It covers everything except a directory with its own `LICENSE` or `NOTICE`. An app's game content follows the license of the game, not MIT. Never commit book text or other licensed material to the root or `packages/`. Ask the owner what an app's `NOTICE` must say.
 - An agent commits, pushes its own branch and opens PRs without asking. Never push `dev` or `main`. Always ask before a merge.
 - Make commits and PRs as gvorbeck: author and committer are the user. No commit, PR text or comment names an AI tool. This includes footers, trailers and session links.
-- PRs include screenshots of the relevant changes when applicable.
 - Cut a branch from `origin/dev` with `--no-track`: `git switch -c <name> --no-track origin/dev`. Without it, Git makes the new branch track `dev`, and a plain push lands its commits on `dev` with no PR. The `pre-push` hook refuses any branch other than `dev` pushing onto `dev`. After the branch exists, `git status -sb` must not show `...origin/dev`.
 - Never create a git worktree. The owner does one change at a time in a local checkout and runs cloud sessions for parallel work. Do one change at a time on one branch in this checkout. If a second change is ready while the first is uncommitted, finish and report the first. Commit it before starting the second.
 

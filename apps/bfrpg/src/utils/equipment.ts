@@ -32,13 +32,19 @@ export const isWeaponItem = (item: Equipment): boolean =>
 
 export const isShieldItem = (item: Equipment): boolean => item.category?.toLowerCase().includes('shield');
 
-export const isWearableItem = (item: Equipment): boolean => isArmorItem(item) || isShieldItem(item);
+export const isWearableItem = (item: Equipment): boolean => isArmorItem(item) || isShieldItem(item) || Boolean(item.acBonus);
 
 export const isWornArmor = (item: Equipment): item is Equipment & { AC: number } =>
   Boolean(item.wearing && typeof item.AC === 'number' && item.category && !item.category.toLowerCase().includes('shield'));
 
 export const isWornShield = (item: Equipment): item is Equipment & { AC: string } =>
   Boolean(item.wearing && typeof item.AC === 'string' && item.category?.toLowerCase().includes('shield'));
+
+/** Core Rules, p. 174: of worn items with the same effect only the strongest works. A penalty counts apart from a bonus. */
+export const getProtectionBonus = (equipment: readonly Equipment[]): number => {
+  const bonuses = equipment.filter((item) => item.wearing).map((item) => item.acBonus ?? 0);
+  return Math.max(0, ...bonuses) + Math.min(0, ...bonuses);
+};
 
 // ============================================================================
 // EQUIPMENT UTILITY FUNCTIONS

@@ -6,6 +6,8 @@ import { InfoTooltip } from '@/components/ui/core/feedback';
 import { TextHeader } from '@/components/ui/composite/TextHeader';
 import type { Character } from '@/types';
 import { getSavingThrows } from '@/utils/combatCalculations';
+import { getProtectionBonus } from '@/utils/equipment';
+import { formatModifier } from '@/utils';
 import './SavingThrows.css';
 
 // Saving throw help text for tooltips
@@ -78,13 +80,18 @@ export default function SavingThrows({ character, className = '', size = 'md' }:
     },
   ];
 
+  // Same pattern as the attack bonus help: a line that appears only when something changes the numbers.
+  const itemBonus = getProtectionBonus(character.equipment ?? []);
+  const rules =
+    itemBonus !== 0 ? [...SAVING_THROW_HELP.rules, `• Worn equipment: ${formatModifier(itemBonus)} to saves`] : SAVING_THROW_HELP.rules;
+
   const tooltipContent = (
     <div className="rules-tip">
       <TextHeader variant="h6" size="sm" underlined={false}>
         {SAVING_THROW_HELP.title}
       </TextHeader>
       <div className="rules-tip__list">
-        {SAVING_THROW_HELP.rules.map((rule, index) => (
+        {rules.map((rule, index) => (
           <div key={index}>{rule}</div>
         ))}
       </div>
