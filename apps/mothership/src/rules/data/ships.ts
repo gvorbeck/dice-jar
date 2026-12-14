@@ -3,7 +3,7 @@
 // shortcut: costs, sizes, deckplans and notes stay in the book, upgrade when the manifest tracks money.
 
 /** What an upgrade changes on the manifest when it is installed (p. 28). `hull` raises Maximum Hull to that value. */
-export interface UpgradeEffect {
+interface UpgradeEffect {
   thrusters?: number;
   systems?: number;
   upgradesMax?: number;
