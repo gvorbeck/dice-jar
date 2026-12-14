@@ -3,6 +3,15 @@ import { isBad, logParts } from '@/lib/log';
 
 // Small shared pieces with no react-aria, so the landing and game pages can use them without the form-control chunk.
 
+/** Each LED starts its blink at a random point and runs a little faster or slower, so the panels on a page never blink in step. */
+const desync = (led: HTMLSpanElement | null) => {
+  // getAnimations is missing where nothing animates (jsdom), and the list is empty when reduced motion turns the blink off.
+  for (const a of led?.getAnimations?.() ?? []) {
+    a.playbackRate = 0.7 + Math.random() * 0.6;
+    a.currentTime = Math.random() * 1600;
+  }
+};
+
 /** The panel recipe from the design: brackets, an inverse title tab, a hatch stripe, a code label and a blinking LED. */
 export const Panel = ({
   title,
@@ -24,7 +33,7 @@ export const Panel = ({
       </h2>
       <span aria-hidden="true" className="panel__hatch hatch" />
       {code && <span className="panel__code">{code}</span>}
-      <span aria-hidden="true" className="panel__led" />
+      <span aria-hidden="true" className="panel__led" ref={desync} />
     </div>
     <div className="panel__body">{children}</div>
   </section>

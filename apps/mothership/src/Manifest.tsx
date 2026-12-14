@@ -15,7 +15,7 @@ import {
   upgradeByName,
   weaponsOffline,
 } from '@/rules/ships';
-import type { Up } from '@/ui';
+import { RollButton, type Up } from '@/ui';
 import { LogText, Panel } from '@/ui/bits';
 
 // The Ship Manifest (Shipbreaker's Toolkit pp. 4-5, 42), as panels like the character sheet's. Every page cite is that book's.
@@ -146,11 +146,11 @@ function DamagePanel({ s, up, say }: Props & { say: (o: Said) => void }) {
           })
         }
       />
-      <div className="row">
+      <div className="hit">
         <Counter label="Incoming MDMG" value={hit} min={1} max={9} onChange={setHit} />
-        <Button variant="panic" onPress={take}>
+        <RollButton variant="panic" onPress={take}>
           TAKE HIT
-        </Button>
+        </RollButton>
       </div>
       {effects.length ? (
         <ol className="effects" aria-label="Megadamage effects">
