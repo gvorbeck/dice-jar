@@ -48,7 +48,5 @@
   --bracket: 4px;
   --gap: 20px;
   --pad: 24px;
-  --page-w: 1232px;
-  --page-w-narrow: 880px;
   --target: 44px; /* the smallest touch target */
 }

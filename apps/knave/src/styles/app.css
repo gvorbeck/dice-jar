@@ -16,11 +16,11 @@ body {
 }
 /* Every page shares one left edge with the masthead; wide pages and the footer fill the column, others stop at a reading width. */
 #root > :is(main, footer) {
-  width: min(100% - 2rem, var(--page-w));
-  margin-left: max(1rem, calc((100% - var(--page-w-wide)) / 2));
+  width: min(100% - 2rem, var(--page-w-read));
+  margin-left: max(1rem, calc((100% - var(--page-w)) / 2));
 }
 #root > :is(main[data-wide], footer) {
-  width: min(100% - 2rem, var(--page-w-wide));
+  width: min(100% - 2rem, var(--page-w));
 }
 main :is(p, ul, ol) {
   max-width: 44rem;
@@ -101,7 +101,7 @@ code {
 
 /* Masthead and logo */
 .masthead {
-  padding: 0.75rem max(1rem, calc((100% - var(--page-w-wide)) / 2));
+  padding: 0.75rem max(1rem, calc((100% - var(--page-w)) / 2));
   border-bottom: 5px solid;
   border-image: linear-gradient(90deg, var(--logo-red), var(--logo-orange), var(--logo-yellow)) 1;
 }
