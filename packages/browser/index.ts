@@ -65,6 +65,7 @@ export { SkipLink, useFocusMain } from './focus';
 export { useTitle } from './useTitle';
 export { useSub, useLoad, type Sub } from './useSub';
 export { useWriteStatus } from './useWriteStatus';
+export { useSheetEdits } from './useSheetEdits';
 export { useFocusAfterRemoval, useSlow, rollTime } from './gamePage';
 export { useRun } from './useRun';
 export { useDebouncedSave, SAVE_ERROR_MESSAGE, INVALID_WRITE_MESSAGE } from './useDebouncedSave';

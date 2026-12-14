@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useDebouncedSave, useLoad, useWriteStatus, Loading } from '@dice-jar/browser';
+import { useLoad, useSheetEdits, Loading } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { loadCharacter, saveCharacter } from '@/lib/characters';
 import { logRoll } from '@/lib/games';
@@ -8,7 +8,6 @@ import { gameUrl } from '@dice-jar/game-id';
 import { isCreated, type Character as Sheet_ } from '@/model/character';
 import { Creator } from '@/Creator';
 import { Sheet } from '@/Sheet';
-import type { Up } from '@/ui';
 import { Notice, Page } from './Page';
 
 export default function Character() {
@@ -42,24 +41,9 @@ export default function Character() {
 
 /** One character, loaded once. Local state is the source of truth while the page is open; changes are written back as they settle. */
 function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }) {
-  const [c, setC] = useState(init);
+  // A roll is never retried, so its warning stays until a later roll is logged.
+  const { value: c, up, failed, track } = useSheetEdits(init, (v: Sheet_) => saveCharacter(gameId, id, v), 'character');
   const [mode, setMode] = useState<'create' | 'sheet'>(isCreated(init) ? 'sheet' : 'create');
-  const { failed, track } = useWriteStatus('character'); // a roll is never retried, so its warning stays until a later roll is logged
-  const up: Up = (fn) =>
-    setC((prev) => {
-      const d = structuredClone(prev);
-      fn(d);
-      return d;
-    });
-
-  // Each change is written once it has been still for a moment, and at once when the page hides or closes. What was loaded isn't written back.
-  // A save resolves once queued, because offline the server's answer can take any time and waiting for it would hold every later edit in memory.
-  // shortcut: a write the server refuses is reported but not retried by the hook; the next edit resends it through the diff.
-  const { onChange: save } = useDebouncedSave((v: Sheet_) => {
-    void track('save', saveCharacter(gameId, id, v));
-    return Promise.resolve();
-  }, 600);
-  useEffect(() => void (c !== init && save(c)), [c, init, save]);
 
   return (
     <Page title={c.name.trim() || 'Unnamed'} wide>

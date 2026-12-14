@@ -1,0 +1,36 @@
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSheetEdits } from './useSheetEdits';
+
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => void vi.useRealTimers());
+
+const setup = (write: (v: { n: number }) => Promise<void>) => renderHook(() => useSheetEdits({ n: 1 }, write, 'ship')).result;
+
+describe('useSheetEdits', () => {
+  it('edits a copy and writes it once it has been still for 600 ms, but never writes back what was loaded', async () => {
+    const write = vi.fn(() => Promise.resolve());
+    const r = setup(write);
+    const loaded = r.current.value;
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1000)));
+    expect(write).not.toHaveBeenCalled();
+    act(() => r.current.up((d) => void (d.n = 2)));
+    expect(loaded).toEqual({ n: 1 });
+    expect(r.current.value).toEqual({ n: 2 });
+    expect(r.current.saved).toBe('saving');
+    await act(async () => void (await vi.advanceTimersByTimeAsync(599)));
+    expect(write).not.toHaveBeenCalled();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1)));
+    expect(write).toHaveBeenCalledWith({ n: 2 });
+    expect(r.current.saved).toBe('saved');
+  });
+
+  it('reports a failed write and clears the saved mark', async () => {
+    const r = setup(() => Promise.reject(new Error('offline')));
+    act(() => r.current.up((d) => void (d.n = 2)));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(600)));
+    expect(r.current.failed).toBe('Not saved: check your connection and reload.');
+    expect(r.current.saved).toBe('');
+  });
+});
