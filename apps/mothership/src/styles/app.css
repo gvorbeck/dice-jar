@@ -1492,6 +1492,29 @@ select {
   height: 120px;
 }
 
+/* Sensor scope: the heart monitor's frame around a round screen. */
+.scope {
+  width: 240px;
+}
+.scope__screen {
+  aspect-ratio: 1;
+}
+.scope__status {
+  text-align: center;
+  color: var(--ink-muted);
+}
+.scope__status[data-alert] {
+  color: var(--alert);
+}
+.scope__status[data-blink] {
+  animation: blink 1s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scope__status[data-blink] {
+    animation: none;
+  }
+}
+
 /* The moving backdrop sits behind the page and never takes a click. */
 .backdrop {
   position: fixed;

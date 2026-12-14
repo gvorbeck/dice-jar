@@ -76,14 +76,14 @@ src/
   rules/    the books' rules as functions (index.ts for characters, ships.ts for ships), and their tables (data/)
   model/    the Zod schemas of a character and a ship
   lib/      Firestore, crew IDs, terminal commands, sheet actions, the backdrop and vitals
-  ui/       the heart monitor, the backdrop, icons, form pieces and small shared parts
+  ui/       the heart monitor, the sensor scope, the backdrop, icons, form pieces and small shared parts
   styles/   tokens and app CSS
   Creator.tsx  Sheet.tsx  Terminal.tsx  Dial.tsx  Manifest.tsx
 firestore.rules
 functions/  the budget kill switch
 ```
 
-The look is a ship's terminal: green on black, pixel headings, bracketed panels and a scrolling star field you can pause. The heart monitor beats faster with Stress and goes flat at a Death Save. An Android shows a wave read in Hz instead, which runs faster and rougher with Stress. Colours and fonts are tokens in `styles/tokens.css`. Animations stop when the system asks for reduced motion.
+The look is a ship's terminal: green on black, pixel headings, bracketed panels and a scrolling star field you can pause. The heart monitor beats faster with Stress and goes flat at a Death Save. An Android shows a wave read in Hz instead, which runs faster and rougher with Stress. A ship has a sensor scope beside its name: the sweep pings while the transponder is on, gathers static with each point of Megadamage, stutters at Navigation offline, stops on emergency power at Dead in the water, and calls ABANDON SHIP! at 09. It shows no contacts, because the manifest keeps none. Colours and fonts are tokens in `styles/tokens.css`. Animations stop when the system asks for reduced motion.
 
 ## Data
 

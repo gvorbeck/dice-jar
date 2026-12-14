@@ -104,3 +104,17 @@ test('the ship terminal runs ship commands, and sits across the whole page under
   expect(terminal!.width).toBeCloseTo(panels!.width, 0);
   expect(terminal!.y).toBeGreaterThan(panels!.y + panels!.height);
 });
+
+test('the sensor scope sits beside the ship name and follows the transponder and Megadamage', async ({ page }) => {
+  await addFreighter(page);
+  const scope = page.locator('.sheet-head').getByRole('img', { name: /^Sensor scope/ });
+  await expect(scope).toHaveAccessibleName('Sensor scope: sweeping, transponder pinging');
+  await page.getByRole('button', { name: 'TRANSPONDER ON' }).click();
+  await expect(scope).toHaveAccessibleName('Sensor scope: sweeping, transponder silent');
+  await command(page, 'mdmg 3');
+  await expect(scope).toHaveAccessibleName('Sensor scope: stuttering, transponder silent');
+  await expect(page.locator('.scope')).toContainText('NAVIGATION OFFLINE');
+  await command(page, 'mdmg 9');
+  await expect(scope).toHaveAccessibleName('Sensor scope: stopped, transponder silent');
+  await expect(page.locator('.scope')).toContainText('ABANDON SHIP!');
+});

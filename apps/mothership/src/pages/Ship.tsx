@@ -6,6 +6,7 @@ import { logRoll, useRolls } from '@/lib/games';
 import { loadShip, saveShip } from '@/lib/ships';
 import type { Ship as Manifest_ } from '@/model/ship';
 import { Manifest } from '@/Manifest';
+import { Scope } from '@/ui/Scope';
 import { Notice, Page } from './Page';
 
 export default function Ship() {
@@ -53,7 +54,10 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Manifest
       <p className="warn" role="alert">
         {failed}
       </p>
-      <h1 className="sheet-head__name">{s.name.trim() || 'UNNAMED'}</h1>
+      <div className="sheet-head">
+        <h1 className="sheet-head__name">{s.name.trim() || 'UNNAMED'}</h1>
+        <Scope s={s} />
+      </div>
       <Manifest
         s={s}
         up={up}
