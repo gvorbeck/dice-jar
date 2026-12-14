@@ -29,11 +29,11 @@
     "duplicate-game": "GOOGLE_APPLICATION_CREDENTIALS=./service-account.json node scripts/duplicate-game.ts"
   },
   "dependencies": {
-    "@fontsource/im-fell-english": "^5.3.0",
-    "@fontsource/inter": "^5.3.0",
-    "@tiptap/pm": "^3.35.1",
-    "@tiptap/react": "^3.35.1",
-    "@tiptap/starter-kit": "^3.35.1",
+    "@fontsource/im-fell-english": "^5.3.1",
+    "@fontsource/inter": "^5.3.1",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/react": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
     "firebase": "^13.4.0",
     "react": "^19.3.1",
     "react-aria-components": "^1.23.0",
