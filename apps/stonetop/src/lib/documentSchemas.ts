@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { restoredLevel } from '@/lib/gameShape';
 import { ROLL_TEXT_MAX_LENGTH } from '@/lib/constants';
+import { THREAT_TRACKERS, THREAT_TYPES } from '@/rules/threats';
 
 // What a game, a character and a roll may hold when a backup is restored: the bounds and field lists of firestore.rules, written once.
 // rulesAgree.test.ts reads them from the rules and fails when they differ. What the reader needs (a roll's mode, dice, mod and total) is
@@ -49,13 +50,28 @@ export const rollSchema = z.strictObject({
   total: z.unknown().optional(),
 });
 
-// The game as a backup holds it: one document, with the characters and rolls inside. The rules take the same fields, minus `diceRolls`
-// (a restore moves the rolls to their own documents) and plus `schemaVersion` and `restoreToken`, which a restore sets itself.
+export const threatSchema = z.strictObject({
+  id: z.string().min(1),
+  name: z.string().max(LIMITS.name),
+  type: z.enum(THREAT_TYPES.map((t) => t.id) as [string, ...string[]]),
+  tracker: z.enum(THREAT_TRACKERS.map((t) => t.id) as [string, ...string[]]),
+  instinct: text(200),
+  description: text(4000),
+  impendingDoom: text(500),
+  stakes: text(2000),
+  // shortcut: the items are checked for count only, as in the rules (they cannot loop over a list), upgrade: with the rules.
+  portents: z.array(z.unknown()).max(10).optional(),
+  crossedOff: z.boolean().optional(),
+});
+
+// The game as a backup holds it: one document, with the characters, rolls and threats inside. The rules take the same fields, minus `diceRolls`
+// and `threatList` (a restore moves the rolls and the threats to their own documents) and plus `schemaVersion` and `restoreToken`, which a restore sets itself.
 export const gameSchema = z.strictObject({
   name: z.string(),
   createdAt: z.number(),
   characters: z.array(z.unknown()).max(MAX_CHARACTERS),
   diceRolls: z.array(z.unknown()).optional(),
+  threatList: z.array(z.unknown()).optional(),
   content: z.unknown().optional(),
   threats: z.unknown().optional(),
   iWonder: z.unknown().optional(),
@@ -82,22 +98,31 @@ const PROBLEMS: Record<string, string> = {
   dropped: 'has a number that is not a number',
   burned: 'has a burned that is not true or false',
   dice: `needs dice that are a list of up to ${LIMITS.dice}`,
+  type: 'needs one of the threat types of the book',
+  tracker: 'needs a tracker: homefront, nearby or distant',
+  instinct: 'has text that is too long',
+  description: 'has text that is too long',
+  impendingDoom: 'has text that is too long',
+  stakes: 'has text that is too long',
+  portents: 'needs portents that are a list of up to 10',
+  crossedOff: 'has a crossed-off flag that is not true or false',
 };
 
-/** The first thing wrong with a character or roll, in words for the import message: "has more than..." and the like. */
-const problemWith = (schema: typeof characterSchema | typeof rollSchema, piece: unknown): string | undefined => {
+/** The first thing wrong with a character, roll or threat, in words for the import message: "has more than..." and the like. */
+const problemWith = (schema: typeof characterSchema | typeof rollSchema | typeof threatSchema, piece: unknown): string | undefined => {
   const found = schema.safeParse(piece);
   if (found.success) return undefined;
   const issue = found.error.issues[0]!;
   if (issue.code === 'unrecognized_keys') return `has fields this version of Hearthfire cannot store (${issue.keys.join(', ')})`;
-  return PROBLEMS[String(issue.path[0])] ?? 'is not a character or roll this version of Hearthfire can restore';
+  return PROBLEMS[String(issue.path[0])] ?? 'is not a character, roll or threat this version of Hearthfire can restore';
 };
 
-/** The first character or roll in a backup that could not be restored, as "character 2 needs…", or undefined when all can. */
+/** The first character, roll or threat in a backup that could not be restored, as "character 2 needs…", or undefined when all can. */
 export const piecesProblem = (game: Record<string, unknown>): string | undefined => {
   const lists = [
     ['character', game['characters'], characterSchema],
     ['roll', game['diceRolls'], rollSchema],
+    ['threat', game['threatList'], threatSchema],
   ] as const;
   for (const [what, list, schema] of lists) {
     if (!Array.isArray(list)) continue;

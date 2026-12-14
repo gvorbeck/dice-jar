@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseCharacters, parseDiceRolls, parseSteading } from '../gameParsing';
+import { parseCharacters, parseDiceRolls, parseSteading, parseThreats } from '../gameParsing';
 
 const base = {
   id: 'r1',
@@ -33,6 +33,46 @@ describe('parseDiceRolls', () => {
     const [roll] = parseDiceRolls([base]) ?? [];
     expect(roll).not.toHaveProperty('notation');
     expect(roll).not.toHaveProperty('breakdown');
+  });
+});
+
+describe('parseThreats', () => {
+  const threat = { id: 't1', name: 'Nia', type: 'wildcard', tracker: 'homefront' };
+
+  it('reads a threat with only the fields it needs', () => {
+    expect(parseThreats([threat])).toEqual([threat]);
+  });
+
+  it('keeps every optional field', () => {
+    const full = {
+      ...threat,
+      instinct: 'to befriend spiders',
+      description: 'A girl.',
+      portents: [{ text: 'Sets up a shrine', done: true }],
+      impendingDoom: 'It kills someone',
+      stakes: 'How will the town react?',
+      crossedOff: true,
+    };
+    expect(parseThreats([full])).toEqual([full]);
+  });
+
+  it('leaves crossedOff off unless it is true', () => {
+    expect(parseThreats([{ ...threat, crossedOff: false }])?.[0]).not.toHaveProperty('crossedOff');
+  });
+
+  it('drops a threat it cannot read and keeps the rest', () => {
+    const bad = [{ id: 't2' }, { ...threat, id: 't3', type: 'dragon' }, { ...threat, id: 't4', tracker: 'faraway' }, 'x', null];
+    expect(parseThreats([...bad, threat])).toEqual([threat]);
+  });
+
+  it('drops a portent it cannot read and keeps the rest', () => {
+    const portents = [{ text: 'ok', done: false }, { text: 7, done: false }, { text: 'no flag' }, 'x'];
+    expect(parseThreats([{ ...threat, portents }])?.[0]?.portents).toEqual([{ text: 'ok', done: false }]);
+  });
+
+  it('is undefined when there is no list', () => {
+    expect(parseThreats(undefined)).toBeUndefined();
+    expect(parseThreats('x')).toBeUndefined();
   });
 });
 

@@ -20,15 +20,19 @@ export const backupGames = async (
   for (let i = 0; i < refs.length; i += READ_AT_ONCE) {
     await Promise.all(
       refs.slice(i, i + READ_AT_ONCE).map(async (ref) => {
-        // One read-only transaction, so the game and its characters and rolls come from the same moment, whatever players or a restore do meanwhile.
+        // One read-only transaction, so the game and its characters, rolls and threats come from the same moment, whatever players or a restore do meanwhile.
         const copy = await db.runTransaction(
           async (tx) => {
             const snap = await tx.get(ref);
             if (!snap.exists) return undefined;
             const game = snap.data() as Raw;
             if (game['schemaVersion'] !== 2) return game;
-            const [characters, rolls] = [await tx.get(ref.collection('characters')), await tx.get(ref.collection('rolls'))];
-            return assembleGame(game, stored(characters), stored(rolls));
+            const [characters, rolls, threats] = [
+              await tx.get(ref.collection('characters')),
+              await tx.get(ref.collection('rolls')),
+              await tx.get(ref.collection('threats')),
+            ];
+            return assembleGame(game, stored(characters), stored(rolls), stored(threats));
           },
           { readOnly: true },
         );

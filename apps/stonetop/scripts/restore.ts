@@ -54,7 +54,7 @@ const restore = async () => {
   const moved = movedIds(safety as Record<string, Record<string, unknown>>);
   if (moved.length) {
     throw new Error(
-      `Moved to subcollections, so restoring would orphan their characters and rolls (put them back first with unmigrate-game.ts): ${moved.join(', ')}`,
+      `Moved to subcollections, so restoring would orphan their characters, rolls and threats (put them back first with unmigrate-game.ts): ${moved.join(', ')}`,
     );
   }
   if (WRITE) {

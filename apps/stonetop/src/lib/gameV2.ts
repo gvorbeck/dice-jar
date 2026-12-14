@@ -14,12 +14,12 @@ import { createSaver, saveGuarded } from '@dice-jar/firebase';
 import { db } from '@/lib/firebase';
 import { GAMES_COLLECTION } from '@/lib/constants';
 import { assembleGame, restoredLevel, splitGame, type Stored } from '@/lib/gameShape';
-import { parseCharacters, ROLL_LOG_CAP } from '@/lib/gameParsing';
+import { parseCharacters, parseThreats, ROLL_LOG_CAP } from '@/lib/gameParsing';
 import { stripUndefined, UserFacingError } from '@/lib/gameMutations';
 import { generateId } from '@/lib/id';
 import { ROLL_TEXT_MAX_LENGTH } from '@/lib/constants';
 import { isPlainObject } from '@/lib/typeGuards';
-import type { Character, LoggedRoll } from '@/model';
+import type { Character, LoggedRoll, Threat } from '@/model';
 
 // Reads and writes for a game moved to subcollections (schemaVersion 2; see MIGRATION.md).
 
@@ -29,8 +29,10 @@ export const isMoved = (game: Raw | undefined) => game?.['schemaVersion'] === 2;
 
 const charactersCol = (gameId: string) => collection(db, GAMES_COLLECTION, gameId, 'characters');
 const rollsCol = (gameId: string) => collection(db, GAMES_COLLECTION, gameId, 'rolls');
+const threatsCol = (gameId: string) => collection(db, GAMES_COLLECTION, gameId, 'threats');
 const characterRef = (gameId: string, id: string) => doc(db, GAMES_COLLECTION, gameId, 'characters', id);
 const rollRef = (gameId: string, id: string) => doc(db, GAMES_COLLECTION, gameId, 'rolls', id);
+const threatRef = (gameId: string, id: string) => doc(db, GAMES_COLLECTION, gameId, 'threats', id);
 
 // A batch holds at most 500 writes; stay well under it.
 const MAX_BATCH = 450;
@@ -46,13 +48,14 @@ const isNotFound = (error: unknown) => (error as { code?: string } | null)?.code
 
 const nextOrder = (items: Stored[]) => Math.max(-1, ...items.map((i) => Number(i.data['order']) || 0)) + 1;
 
-const readOnce = async (gameId: string): Promise<{ game: Raw; characters: Stored[]; rolls: Stored[] } | undefined> => {
-  const [game, characters, rolls] = await Promise.all([
+const readOnce = async (gameId: string): Promise<{ game: Raw; characters: Stored[]; rolls: Stored[]; threats: Stored[] } | undefined> => {
+  const [game, characters, rolls, threats] = await Promise.all([
     getDoc(doc(db, GAMES_COLLECTION, gameId)),
     storedDocs(charactersCol(gameId)),
     storedDocs(rollsCol(gameId)),
+    storedDocs(threatsCol(gameId)),
   ]);
-  return game.exists() ? { game: game.data() as Raw, characters, rolls } : undefined;
+  return game.exists() ? { game: game.data() as Raw, characters, rolls, threats } : undefined;
 };
 
 /** The game as the one-document shape, for exports. Reads until two passes agree, so a restore running meanwhile cannot give a mix of old and new. */
@@ -60,7 +63,7 @@ export const readMovedGame = async (gameId: string): Promise<Raw> => {
   for (let attempt = 0; attempt < 3; attempt++) {
     const [first, second] = [await readOnce(gameId), await readOnce(gameId)];
     if (!first || !second) throw new Error('Game not found — it may have been deleted.');
-    if (JSON.stringify(first) === JSON.stringify(second)) return assembleGame(first.game, first.characters, first.rolls);
+    if (JSON.stringify(first) === JSON.stringify(second)) return assembleGame(first.game, first.characters, first.rolls, first.threats);
   }
   throw new Error('The game kept changing while it was being read. Try again in a moment.');
 };
@@ -169,12 +172,56 @@ export const logRoll = async (gameId: string, logged: LoggedRoll, onRejected: (e
   setDoc(rollRef(gameId, roll.id), stripUndefined({ ...roll, order })).then(trim, onRejected);
 };
 
+// The fields of a threat document this build knows. `order` and anything else on the document are not the threat's to change.
+const THREAT_FIELDS = ['id', 'name', 'type', 'tracker', 'instinct', 'description', 'portents', 'impendingDoom', 'stakes', 'crossedOff'];
+
+/**
+ * Adds a threat unless that id is already there, so a double tap cannot add it twice. It goes after the threats already there.
+ * Like `addCharacter`, it resolves once the write is queued, so it works offline, and `onRejected` hears of a refusal.
+ */
+export const addThreat = async (gameId: string, threat: Threat, onRejected: (error: unknown) => void): Promise<void> => {
+  const current = await cachedDocs(threatsCol(gameId));
+  if (current.some((t) => t.id === threat.id)) return;
+  setDoc(threatRef(gameId, threat.id), stripUndefined({ ...threat, order: nextOrder(current) })).catch(onRejected);
+};
+
+/**
+ * Changes one threat and writes only the fields that changed, so two devices editing different fields never overwrite each other
+ * (a list of portents goes whole, so two devices ticking different portents in the same instant keep only one tick).
+ * Queues offline, like `editCharacter`; `onRejected` hears of a write the server later refuses.
+ */
+export const editThreat = async (
+  gameId: string,
+  threatId: string,
+  transform: (t: Threat) => Threat,
+  onRejected: (error: unknown) => void,
+): Promise<void> => {
+  const ref = threatRef(gameId, threatId);
+  const snap = await getDocFromCache(ref).catch(() => getDoc(ref));
+  // Fail loud: a missing document means the threat was removed mid-session, and "Saved" would be a lie.
+  if (!snap.exists()) throw new Error('Threat not found — it may have been removed.');
+  const raw = snap.data() as Raw;
+  const [before] = parseThreats([{ ...raw, id: threatId }]) ?? [];
+  if (!before) throw new Error("This threat's data couldn't be read.");
+  const after = stripUndefined({ ...transform(before) });
+  const known = (from: Record<string, unknown>) =>
+    Object.fromEntries(THREAT_FIELDS.filter((field) => field in from).map((field) => [field, from[field]]));
+  saver.read(ref.path, known(raw));
+  saver.save(ref, ref.path, known(after)).catch(onRejected);
+};
+
+export const removeThreat = (gameId: string, threatId: string): Promise<void> => deleteDoc(threatRef(gameId, threatId));
+
 /** Replaces a moved game with the contents of a backup, in one batch: nothing is left of the old characters and rolls, and no half-restored game is ever visible. */
 export const replaceGame = async (gameId: string, backup: Raw): Promise<void> => {
   const gameRef = doc(db, GAMES_COLLECTION, gameId);
   // Read before the party: a restore that lands after this makes the transaction below refuse, so two restores never mix.
   const before = (await getDoc(gameRef)).data()?.['restoreToken'];
-  const [characters, rolls] = await Promise.all([storedDocs(charactersCol(gameId)), storedDocs(rollsCol(gameId))]);
+  const [characters, rolls, threats] = await Promise.all([
+    storedDocs(charactersCol(gameId)),
+    storedDocs(rollsCol(gameId)),
+    storedDocs(threatsCol(gameId)),
+  ]);
   // A backup from before characters had a level has none: give it the level the reader would, which the rules require.
   const repaired = Array.isArray(backup['characters'])
     ? backup['characters'].map((c) => (isPlainObject(c) ? { ...c, level: restoredLevel(c['level']) ?? c['level'] } : c))
@@ -182,7 +229,7 @@ export const replaceGame = async (gameId: string, backup: Raw): Promise<void> =>
   const result = splitGame({ ...backup, characters: repaired });
   if (!result.ok) throw new UserFacingError(`That backup can't be restored: ${result.problems.join('; ')}`);
   const { split } = result;
-  if (characters.length + rolls.length + split.characters.length + split.rolls.length > MAX_BATCH) {
+  if (characters.length + rolls.length + threats.length + split.characters.length + split.rolls.length + split.threats.length > MAX_BATCH) {
     throw new UserFacingError('That backup is too large to restore in one step.');
   }
   // Marks this restore as the latest, so the clean-up below never deletes what a later restore wrote.
@@ -194,19 +241,28 @@ export const replaceGame = async (gameId: string, backup: Raw): Promise<void> =>
     tx.set(gameRef, { ...split.game, restoreToken: token });
     characters.forEach((c) => tx.delete(characterRef(gameId, c.id)));
     rolls.forEach((r) => tx.delete(rollRef(gameId, r.id)));
+    threats.forEach((t) => tx.delete(threatRef(gameId, t.id)));
     split.characters.forEach((c) => tx.set(characterRef(gameId, c.id), c.data));
     split.rolls.forEach((r) => tx.set(rollRef(gameId, r.id), r.data));
+    split.threats.forEach((t) => tx.set(threatRef(gameId, t.id), t.data));
   });
 
   // shortcut: a stray added after this read survives; upgrade with a write guard on the party if restores run during play.
   const kept = new Set([
     ...split.characters.map((c) => characterRef(gameId, c.id).path),
     ...split.rolls.map((r) => rollRef(gameId, r.id).path),
+    ...split.threats.map((t) => threatRef(gameId, t.id).path),
   ]);
-  const [nowCharacters, nowRolls] = await Promise.all([storedDocs(charactersCol(gameId)), storedDocs(rollsCol(gameId))]);
-  const strays = [...nowCharacters.map((c) => characterRef(gameId, c.id)), ...nowRolls.map((r) => rollRef(gameId, r.id))].filter(
-    (ref) => !kept.has(ref.path),
-  );
+  const [nowCharacters, nowRolls, nowThreats] = await Promise.all([
+    storedDocs(charactersCol(gameId)),
+    storedDocs(rollsCol(gameId)),
+    storedDocs(threatsCol(gameId)),
+  ]);
+  const strays = [
+    ...nowCharacters.map((c) => characterRef(gameId, c.id)),
+    ...nowRolls.map((r) => rollRef(gameId, r.id)),
+    ...nowThreats.map((t) => threatRef(gameId, t.id)),
+  ].filter((ref) => !kept.has(ref.path));
   await Promise.all(
     strays.map((ref) =>
       runTransaction(db, async (tx) => {

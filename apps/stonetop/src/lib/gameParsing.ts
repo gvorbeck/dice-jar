@@ -1,5 +1,6 @@
 import { CUSTOM_TRACK_MAX, PLAYBOOKS, STAT_ABBRS } from '@/lib/constants';
 import { restoredLevel } from '@/lib/gameShape';
+import { THREAT_TRACKERS, THREAT_TYPES } from '@/rules/threats';
 import {
   filterByType,
   filterNestedRecordByType,
@@ -24,9 +25,13 @@ import type {
   NotesLock,
   NpcRelationship,
   PlaybookFeatures,
+  Portent,
   RollStat,
   SteadingData,
   SteadingNPC,
+  Threat,
+  ThreatTracker,
+  ThreatType,
 } from '@/model';
 
 // A field missing from the stored document is left out, not set to undefined: Firestore rejects undefined values,
@@ -361,6 +366,39 @@ export const parseDiceRolls = (raw: unknown): LoggedRoll[] | undefined => {
   return rolls;
 };
 
+const THREAT_TYPE_IDS = new Set<string>(THREAT_TYPES.map((t) => t.id));
+const THREAT_TRACKER_IDS = new Set<string>(THREAT_TRACKERS.map((t) => t.id));
+
+const parsePortents = (raw: unknown): Portent[] | undefined => {
+  if (!Array.isArray(raw)) return undefined;
+  return raw.flatMap((p) => (isRecord(p) && isString(p['text']) && isBoolean(p['done']) ? [{ text: p['text'], done: p['done'] }] : []));
+};
+
+// Validate persisted threats, dropping any malformed one rather than failing the whole game parse (as parseDiceRolls does).
+export const parseThreats = (raw: unknown): Threat[] | undefined => {
+  if (!Array.isArray(raw)) return undefined;
+  const threats: Threat[] = [];
+  for (const t of raw) {
+    if (!isRecord(t) || !isString(t['id']) || !isString(t['name'])) continue;
+    if (!isString(t['type']) || !THREAT_TYPE_IDS.has(t['type'])) continue;
+    if (!isString(t['tracker']) || !THREAT_TRACKER_IDS.has(t['tracker'])) continue;
+    const portents = parsePortents(t['portents']);
+    threats.push({
+      id: t['id'],
+      name: t['name'],
+      type: t['type'] as ThreatType,
+      tracker: t['tracker'] as ThreatTracker,
+      ...(isString(t['instinct']) ? { instinct: t['instinct'] } : {}),
+      ...(isString(t['description']) ? { description: t['description'] } : {}),
+      ...(portents ? { portents } : {}),
+      ...(isString(t['impendingDoom']) ? { impendingDoom: t['impendingDoom'] } : {}),
+      ...(isString(t['stakes']) ? { stakes: t['stakes'] } : {}),
+      ...(t['crossedOff'] === true ? { crossedOff: true } : {}),
+    });
+  }
+  return threats;
+};
+
 export const parseGameSession = (raw: Record<string, unknown>, id: string): GameSession => {
   return defined<GameSession>({
     id,
@@ -374,6 +412,7 @@ export const parseGameSession = (raw: Record<string, unknown>, id: string): Game
     iWonder: isString(raw['iWonder']) ? raw['iWonder'] : undefined,
     steading: parseSteading(raw['steading']),
     diceRolls: parseDiceRolls(raw['diceRolls']),
+    threatList: parseThreats(raw['threatList']),
     notes: filterRecordByType(raw['notes'], isString),
     // A released lock is written as null, so it drops out here along with any malformed entry.
     notesLocks: filterRecordByType(raw['notesLocks'], (v): v is NotesLock => isRecord(v) && isString(v['clientId']) && isNumber(v['at'])),

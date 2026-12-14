@@ -19,7 +19,7 @@ export const gamesFromBackup = (parsed: Record<string, unknown>): Record<string,
   return { [gameId]: game };
 };
 
-/** A game moved to subcollections (MIGRATION.md): overwriting its document would leave its characters and rolls behind. */
+/** A game moved to subcollections (MIGRATION.md): overwriting its document would leave its characters, rolls and threats behind. */
 export const isMoved = (doc: Record<string, unknown> | undefined) => doc?.['schemaVersion'] === 2;
 
 /** The ids a previous, interrupted run already restored. An unreadable checkpoint counts as none: restoring twice is harmless, skipping a game is not. */

@@ -22,7 +22,7 @@ vi.mock('@/lib/gameParsing', async (importOriginal) => {
 
 import { EXPORT_FORMAT, EXPORT_VERSION } from '../gameBackupFormat';
 import { splitGame } from '../gameShape';
-import { characterSchema, gameSchema, rollSchema } from '../documentSchemas';
+import { characterSchema, gameSchema, rollSchema, threatSchema } from '../documentSchemas';
 import { buildEnvelope, exportFilename, exportGame, readImportFile, readRawGame } from '../gameBackup';
 
 const EXPORTED_AT = new Date('2026-08-17T14:30:00.000Z');
@@ -33,6 +33,14 @@ const character = (id: string, name: string) => ({
   playbook: 'blessed',
   level: 3,
   data: { str: 1 },
+});
+
+const threat = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  name: `Threat ${id}`,
+  type: 'beast',
+  tracker: 'nearby',
+  ...over,
 });
 
 const roll = (id: string) => ({
@@ -281,6 +289,11 @@ describe('readImportFile — rejections', () => {
     expect(check.ok).toBe(true);
   });
 
+  it('accepts a backup whose threats together are over one document but each fits', async () => {
+    const threatList = Array.from({ length: 300 }, (_, i) => threat(`t${i}`, { description: 'x'.repeat(4000) }));
+    expect((await readImportFile(JSON.stringify(envelopeFor(gameDoc({ threatList }))))).ok).toBe(true);
+  });
+
   it('reads a backup with a very long list of rolls without running out of arguments', async () => {
     const rolls = Array.from({ length: 200_000 }, (_, i) => ({ id: `r${i}` }));
     await expect(readImportFile(JSON.stringify(envelopeFor(gameDoc({ diceRolls: rolls }))))).resolves.toBeDefined();
@@ -316,9 +329,16 @@ describe('readImportFile — success', () => {
     expect(check.summary).toEqual({
       characters: 2,
       rolls: 3,
+      threats: 0,
       hasSteading: true,
       bytes: new TextEncoder().encode(JSON.stringify(game)).length,
     });
+  });
+
+  it('counts the threats of the backup', async () => {
+    const threatList = [threat('t1'), threat('t2')];
+    const check = await readImportFile(JSON.stringify(envelopeFor(gameDoc({ threatList }))));
+    expect(check.ok && check.summary.threats).toBe(2);
   });
 
   it('reports zero counts and no steading for a bare game', async () => {
@@ -328,6 +348,7 @@ describe('readImportFile — success', () => {
     if (!check.ok) return;
     expect(check.summary.characters).toBe(0);
     expect(check.summary.rolls).toBe(0);
+    expect(check.summary.threats).toBe(0);
     expect(check.summary.hasSteading).toBe(false);
   });
 
@@ -378,6 +399,21 @@ describe('readImportFile — success', () => {
       { characters: [{ id: 'c1', name: 'x'.repeat(201), playbook: 'blessed', level: 1 }] },
       'name of up to 200',
     ],
+    ['a threat of a type the book does not have', { threatList: [threat('t1', { type: 'dragon' })] }, 'needs one of the threat types'],
+    ['a threat on a tracker the book does not have', { threatList: [threat('t1', { tracker: 'faraway' })] }, 'needs a tracker'],
+    ['a threat with a field the rules do not list', { threatList: [threat('t1', { surprise: 1 })] }, 'threat 1'],
+    ['a threat name over 200 characters', { threatList: [threat('t1', { name: 'x'.repeat(201) })] }, 'name of up to 200'],
+    [
+      'a threat description over 4000 characters',
+      { threatList: [threat('t1', { description: 'x'.repeat(4001) })] },
+      'text that is too long',
+    ],
+    [
+      'a threat with more than 10 portents',
+      { threatList: [threat('t1', { portents: Array.from({ length: 11 }, () => ({ text: 'x', done: false })) })] },
+      'portents that are a list of up to 10',
+    ],
+    ['a threat crossed off with something other than true or false', { threatList: [threat('t1', { crossedOff: 'yes' })] }, 'crossed-off'],
     ['a roll with a field the rules do not list', { diceRolls: [{ id: 'r1', characterId: 'c1', createdAt: 1, surprise: 1 }] }, 'roll 1'],
     [
       'a roll with more than 50 dice',
@@ -440,11 +476,24 @@ describe('readImportFile — success', () => {
     expect(Object.keys(character).sort()).toEqual(Object.keys(characterSchema.shape).sort());
   });
 
+  it('accepts a threat with every field the rules allow', async () => {
+    const full = threat('t1', {
+      instinct: 'to befriend spiders',
+      description: 'A girl.',
+      portents: [{ text: 'Sets up a shrine', done: true }],
+      impendingDoom: 'It kills someone',
+      stakes: 'Can the link be broken?',
+      crossedOff: false,
+    });
+    expect((await readImportFile(JSON.stringify(envelopeFor(gameDoc({ threatList: [full] }))))).ok).toBe(true);
+    expect(Object.keys(full).sort()).toEqual(Object.keys(threatSchema.shape).sort());
+  });
+
   it('allows exactly the fields firestore.rules allows, besides the two a restore sets itself', () => {
     const rules = readFileSync(join(import.meta.dirname, '../../../firestore.rules'), 'utf8');
     const list = /function knownFields\(\) \{\s*return \[([^\]]*)\]/.exec(rules)![1]!;
     const fields = [...list.matchAll(/'([^']+)'/g)].map((m) => m[1]!).filter((f) => f !== 'schemaVersion' && f !== 'restoreToken');
-    expect(Object.keys(gameSchema.shape).sort()).toEqual([...fields, 'diceRolls'].sort());
+    expect(Object.keys(gameSchema.shape).sort()).toEqual([...fields, 'diceRolls', 'threatList'].sort());
   });
 
   it('defaults missing envelope metadata to empty strings rather than failing', async () => {
