@@ -51,7 +51,9 @@ These rules override tool defaults, including defaults for commits, PRs and attr
   - No inline styles, no new hex colors, no other UI or CSS library.
   - Add a token if one is missing.
   - New class names are BEM. A component that two apps need is headless and goes in `packages/`. See [docs/css-naming.md](docs/css-naming.md).
-  - Styles and tokens are never shared.
+  - Styles and look tokens (colors, fonts, radii, shadows) are never shared.
+  - Layout tokens are shared. `packages/browser/layout.css` sets them. Every game app imports it in `main.tsx` and inherits them. The Dice Jar landing page keeps its own layout.
+  - An app may override a layout token in its own `:root`. The line carries a comment that says why. `scripts/layout.test.js` checks both rules.
 - Ask before adding a dependency. The same dependency has the same version in every workspace.
 - Delete code and docs that do not serve the goal, including code that the change leaves unused. `npm run knip` fails on unused files, exports and dependencies.
 - Bug fix: fix the root cause in the shared code, not at each caller.
