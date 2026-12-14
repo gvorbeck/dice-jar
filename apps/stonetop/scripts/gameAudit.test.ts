@@ -15,6 +15,17 @@ describe('auditGames', () => {
     expect(a!.bytes).toBeGreaterThan(50);
   });
 
+  it('counts threats and passes a game that holds them', () => {
+    const threatList = [{ id: 't1', name: 'Blight', type: 'affliction', tracker: 'homefront' }];
+    const [a] = auditGames({ g1: { ...ok, threatList } });
+    expect(a).toMatchObject({ problems: [], threats: 1 });
+  });
+
+  it('refuses a game with a threat that has no usable id', () => {
+    const [a] = auditGames({ g1: { ...ok, threatList: [{ name: 'no id' }] } });
+    expect(a!.problems).toEqual(['threatList[0] has no usable id']);
+  });
+
   it('refuses a game with a bad character id and says why', () => {
     const [a] = auditGames({ g2: { ...ok, characters: [{ name: 'no id' }] } });
     expect(a!.problems).toEqual(['characters[0] has no usable id']);
