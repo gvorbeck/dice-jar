@@ -94,10 +94,13 @@ Firestore, no auth. Knowing a game's ID is the only thing that gets you into it.
 games/{gameId}                    name, createdAt, schemaVersion: 2, content, threats, iWonder, steading, notes, notesLocks, restoreToken
                                   characters: []   (kept empty)
 games/{gameId}/characters/{id}    id, name, playbook, level, data, order
+games/{gameId}/threats/{id}       id, name, type, tracker, order, and optionally instinct, description, portents, impendingDoom, stakes, crossedOff
 games/{gameId}/rolls/{id}         id, characterId, characterName, moveName, stat, dice, mod, total, mode, band, createdAt, order, and optionally resource, dropped, burned, notation, breakdown
 ```
 
-Browsers cannot list games or delete a game. They can create, change and delete that game's characters and rolls (deleting is how a character is removed), and the rules do not cap the party size.
+Browsers cannot list games or delete a game. They can create, change and delete that game's characters, rolls and threats (deleting is how a character is removed), and the rules do not cap the party size.
+
+A threat is one document in the GM playbook's threat manager. The rules accept threats now. The app does not write them yet: the Threats tab comes in the next release, so the rules are live before any build writes a threat. `type` is one of the eight threat types of the book and `tracker` is `homefront`, `nearby` or `distant`. The game's older `threats` text field is unused and stays allowed until a later release stops allowing it.
 
 The game's `steading` holds a free-text note for each season: `springNotes`, `summerNotes`, `autumnNotes` and `winterNotes`, all optional. Each note saves to its own field, so editing one season never overwrites another.
 
