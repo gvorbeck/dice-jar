@@ -120,6 +120,16 @@ Every production change follows this loop.
 - `npm run check` passes at the root. It runs format, lint, unused code, the `scripts/` tests, then types and unit tests with coverage in every workspace.
 - If the change touches an app's `firestore.rules`, `src/lib`, `src/pages` or Functions, or anything in `packages/`: `npm run test:rules` and `npm run test:e2e` pass for every affected app (`npm run test:rules -w apps/<app>`). Both need Java 21 on `PATH`.
 
+## Planned work
+
+- Stonetop threat manager (issue 39), release 2 of 2.
+  - Release 1 is live when the release PR that carries it has deployed. The rules accept `games/{id}/threats/{id}`.
+  - Release 2 adds the Threats tab and writes the documents. It does not merge into `dev` until the release 1 deploy has finished.
+  - Release 2 also adds threats to the backup, the restore, the audit and the delete-game script, and checks `threatKeys` in `rulesAgree.test.ts`.
+- Stonetop: the game document field `threats` (a text string) is unused. No build writes it. A later release stops allowing it in `firestore.rules`.
+
+Delete an entry when its work is done.
+
 ## Common errors
 
 - Firebase deploys the `functions/` directory of an app on its own. It keeps its own `package.json` and lockfile and is not an npm workspace.

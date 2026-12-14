@@ -17,6 +17,7 @@ games/{id}                    name, createdAt, schemaVersion: 2, content, threat
                               characters: []   (kept empty; v1 builds' rules and parsers require the list)
 games/{id}/characters/{cid}   the character exactly as it was in the array, plus `order` (its index)
 games/{id}/rolls/{rid}        the roll exactly as it was in `diceRolls`, plus `order`
+games/{id}/threats/{tid}       a threat of the GM playbook (added later, not part of the move: see README.md)
 ```
 
 The steading, notes and locks stay in the game document: they are small and already written with dotted paths.

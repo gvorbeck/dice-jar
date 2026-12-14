@@ -91,7 +91,12 @@ describe('what the app writes against firestore.rules', () => {
 
   // The size limits are written twice (rules and import check): every one the rules state must be the one the import check enforces.
   it('refuses, in the import check, exactly what the rules cap: one past each limit, and nothing at the limit (playbook and stat are limited to the values the reader knows, so their caps are not probed)', async () => {
-    const caps = [...rules.matchAll(/shortOrAbsent\(data, '(\w+)', (\d+)\)/g)].map((m) => [m[1]!, Number(m[2])] as const);
+    const from = rules.indexOf('function isValidRoll');
+    const to = rules.indexOf('match /characters');
+    if (from < 0 || to <= from)
+      throw new Error('firestore.rules must have "function isValidRoll" before "match /characters": keep that order, or update this test');
+    const rollRule = rules.slice(from, to);
+    const caps = [...rollRule.matchAll(/shortOrAbsent\(data, '(\w+)', (\d+)\)/g)].map((m) => [m[1]!, Number(m[2])] as const);
     expect(caps.length).toBeGreaterThan(5);
     const restore = async (game: Record<string, unknown>) =>
       (await readImportFile(JSON.stringify({ format: 'hearthfire-game-export', version: 1, game }))).ok;

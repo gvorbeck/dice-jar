@@ -102,6 +102,32 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(rollKeys());
         allow delete: if isV2Game();
       }
+
+      // A threat of the GM playbook (Book 1, pp. 277-290). `type` and `tracker` are the book's fixed lists, so adding one takes a release that allows it first.
+      function threatKeys() {
+        return ['id', 'name', 'type', 'tracker', 'instinct', 'description', 'portents', 'impendingDoom', 'stakes', 'crossedOff', 'order'];
+      }
+
+      // shortcut: the items of `portents` are checked for count only, not shape, upgrade: check each item's text and done flag if a bad write shows up.
+      function isValidThreat(data, tid) {
+        return data.id == tid
+          && data.name is string && data.name.size() <= 200
+          && data.type in ['affliction', 'beast', 'institution', 'macguffin', 'magical-entity', 'rabble', 'villain', 'wildcard']
+          && data.tracker in ['homefront', 'nearby', 'distant']
+          && data.order is number
+          && shortOrAbsent(data, 'instinct', 200) && shortOrAbsent(data, 'description', 4000)
+          && shortOrAbsent(data, 'impendingDoom', 500) && shortOrAbsent(data, 'stakes', 2000)
+          && (!('portents' in data) || (data.portents is list && data.portents.size() <= 10))
+          && (!('crossedOff' in data) || data.crossedOff is bool);
+      }
+
+      match /threats/{tid} {
+        allow get, list: if true;
+        allow create: if isV2Game() && isValidThreat(request.resource.data, tid) && request.resource.data.keys().hasOnly(threatKeys());
+        allow update: if isV2Game() && isValidThreat(request.resource.data, tid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(threatKeys());
+        allow delete: if isV2Game();
+      }
     }
 
     // Everything outside /games is denied by default (no matching rule).
