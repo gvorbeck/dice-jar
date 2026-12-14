@@ -70,6 +70,30 @@ describe('saving a threat', () => {
     expect(firestoreStore.get(`${G}/threats/t2`)).not.toHaveProperty('instinct');
   });
 
+  // A blur saves the text of one portent and, a few milliseconds later, a click adds the next: the second must start from what the first wrote.
+  it('keeps both of two edits to the same list that start together', async () => {
+    const { result } = await open();
+    await act(async () => {
+      await Promise.all([
+        result.current.updateThreat('t1', (t) => ({ ...t, portents: [{ id: 'a', text: 'Crops fail', done: false }] })),
+        result.current.updateThreat('t1', (t) => ({ ...t, portents: [...(t.portents ?? []), { id: 'b', text: '', done: false }] })),
+      ]);
+    });
+    expect(firestoreStore.get(`${G}/threats/t1`)?.['portents']).toEqual([
+      { id: 'a', text: 'Crops fail', done: false },
+      { id: 'b', text: '', done: false },
+    ]);
+  });
+
+  it('keeps going after an edit of a removed threat failed', async () => {
+    const { result } = await open();
+    await act(async () => {
+      await expect(result.current.updateThreat('gone', (t) => t)).rejects.toThrow('Threat not found');
+      await result.current.updateThreat('t1', (t) => ({ ...t, instinct: 'to hunt' }));
+    });
+    expect(firestoreStore.get(`${G}/threats/t1`)).toMatchObject({ instinct: 'to hunt' });
+  });
+
   it('removes a threat', async () => {
     const { result } = await open();
     await act(async () => {

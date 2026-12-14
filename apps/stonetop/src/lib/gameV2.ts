@@ -185,29 +185,41 @@ export const addThreat = async (gameId: string, threat: Threat, onRejected: (err
   setDoc(threatRef(gameId, threat.id), stripUndefined({ ...threat, order: nextOrder(current) })).catch(onRejected);
 };
 
+// The edit of each threat that is running or waiting, by path.
+const threatEdits = new Map<string, Promise<unknown>>();
+
 /**
  * Changes one threat and writes only the fields that changed, so two devices editing different fields never overwrite each other
  * (a list of portents goes whole, so two devices ticking different portents in the same instant keep only one tick).
  * Queues offline, like `editCharacter`; `onRejected` hears of a write the server later refuses.
  */
-export const editThreat = async (
+export const editThreat = (
   gameId: string,
   threatId: string,
   transform: (t: Threat) => Threat,
   onRejected: (error: unknown) => void,
 ): Promise<void> => {
   const ref = threatRef(gameId, threatId);
-  const snap = await getDocFromCache(ref).catch(() => getDoc(ref));
-  // Fail loud: a missing document means the threat was removed mid-session, and "Saved" would be a lie.
-  if (!snap.exists()) throw new Error('Threat not found — it may have been removed.');
-  const raw = snap.data() as Raw;
-  const [before] = parseThreats([{ ...raw, id: threatId }]) ?? [];
-  if (!before) throw new Error("This threat's data couldn't be read.");
-  const after = stripUndefined({ ...transform(before) });
-  const known = (from: Record<string, unknown>) =>
-    Object.fromEntries(THREAT_FIELDS.filter((field) => field in from).map((field) => [field, from[field]]));
-  saver.read(ref.path, known(raw));
-  saver.save(ref, ref.path, known(after)).catch(onRejected);
+  const edit = async () => {
+    const snap = await getDocFromCache(ref).catch(() => getDoc(ref));
+    // Fail loud: a missing document means the threat was removed mid-session, and "Saved" would be a lie.
+    if (!snap.exists()) throw new Error('Threat not found — it may have been removed.');
+    const raw = snap.data() as Raw;
+    const [before] = parseThreats([{ ...raw, id: threatId }]) ?? [];
+    if (!before) throw new Error("This threat's data couldn't be read.");
+    const after = stripUndefined({ ...transform(before) });
+    const known = (from: Record<string, unknown>) =>
+      Object.fromEntries(THREAT_FIELDS.filter((field) => field in from).map((field) => [field, from[field]]));
+    saver.read(ref.path, known(raw));
+    saver.save(ref, ref.path, known(after)).catch(onRejected);
+  };
+  // One edit at a time per threat: each reads the copy the one before it wrote. A blur that saves one portent's text and a click that adds the next
+  // portent a few milliseconds later would otherwise both start from the old list, and the second write would drop the first.
+  const run = (threatEdits.get(ref.path) ?? Promise.resolve()).then(edit);
+  const settled = run.catch(() => undefined);
+  threatEdits.set(ref.path, settled);
+  void settled.then(() => threatEdits.get(ref.path) === settled && threatEdits.delete(ref.path));
+  return run;
 };
 
 export const removeThreat = (gameId: string, threatId: string): Promise<void> => deleteDoc(threatRef(gameId, threatId));
