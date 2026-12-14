@@ -29,11 +29,20 @@ describe('isBad', () => {
       'WOUNDS SET TO 3 OF 3. WARDEN MAKES A DEATH SAVE.',
       'STIMPAK. HEALTH +4. STRESS -1. ADVANTAGE ON ALL ROLLS FOR 1D10 MIN. DOSE 3 IN 24 HRS. OVERDOSE ROLL 2 UNDER 3. WARDEN MAKES A DEATH SAVE.',
       'STRESS SET TO 15.',
+      'HIT FOR 3 MDMG. HULL BREAKS. MEGADAMAGE 01: EMERGENCY FUEL LEAK',
+      'HIT FOR 2 MDMG. HULL BREAKS.',
     ])
       expect(isBad(line), line).toBe(true);
   });
   it('is false for plain lines and lines with a result word', () => {
-    for (const line of ['STRESS SET TO 9.', 'HEALTH SET TO 12.', 'WOUNDS SET TO 1 OF 3.', 'LOG CLEARED.', 'FEAR SAVE 71 VS 45. FAILURE.'])
+    for (const line of [
+      'STRESS SET TO 9.',
+      'HEALTH SET TO 12.',
+      'WOUNDS SET TO 1 OF 3.',
+      'LOG CLEARED.',
+      'HIT FOR 1 MDMG. HULL HOLDS.',
+      'FEAR SAVE 71 VS 45. FAILURE.',
+    ])
       expect(isBad(line), line).toBe(false);
   });
 });

@@ -17,7 +17,8 @@ import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
 import { INJURY_NAMES, type InjuryType } from '@/rules/data/injuries';
 import { PANIC } from '@/rules/data/panic';
 import type { Ship } from '@/model/ship';
-import { battle, mdmgDealt, navigationOffline, weaponsOffline } from '@/rules/ships';
+import { MEGADAMAGE } from '@/rules/data/ships';
+import { battle, mdmgDealt, navigationOffline, takeMegadamage, weaponsOffline } from '@/rules/ships';
 import type { Command, Weapon } from './command';
 
 // What a button press or a command does to the sheet: the log line, the roll to keep in the crew log, and the fields to change.
@@ -115,6 +116,24 @@ export const shipCheck = (s: Ship, key: 'thrusters' | 'battle' | 'systems', rng:
   if (!dice) return { line: `${head}SUCCESS. DEALS NO MDMG.`, label, total: r };
   const dealt = roll(dice, rng).total * (critical ? 2 : 1);
   return { line: `${head}SUCCESS. DEALS ${dealt} MDMG (${dice.toUpperCase()}${critical ? ' X2' : ''}).`, label, total: r };
+};
+
+/**
+ * Shipbreaker's Toolkit p. 35: a hit of `hit` MDMG against the Hull, and the effect of the new Megadamage total. At 06 life support goes
+ * offline, and the O2 left is rolled once: 1d10 x the maximum crew capacity.
+ */
+export const hitShip = (s: Ship, hit: number, rng: Rng = Math.random) => {
+  const after = takeMegadamage(s, hit);
+  const set: Partial<Pick<Ship, 'hull' | 'megadamage' | 'oxygen'>> = after;
+  const hull = !s.hull ? '' : after.hull === s.hull ? ' HULL HOLDS.' : ' HULL BREAKS.';
+  let line = `HIT FOR ${hit} MDMG.${hull}`;
+  if (after.megadamage > s.megadamage) line += ` MEGADAMAGE ${two(after.megadamage)}: ${MEGADAMAGE[after.megadamage]!.name.toUpperCase()}`;
+  if (after.megadamage >= 6 && s.oxygen < 0) {
+    const r = roll('1d10', rng).total;
+    set.oxygen = r * s.crewMax;
+    line += `. LIFE SUPPORT OFFLINE: O2 ${r} X ${s.crewMax} CREW = ${set.oxygen}.`;
+  }
+  return { line, label: 'MDMG', total: hit, set };
 };
 
 /** p. 20.2: a Rest Save on the worst Save. A success lowers Stress by the ones digit rolled; a failure adds 1. */

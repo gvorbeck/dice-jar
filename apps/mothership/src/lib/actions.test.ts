@@ -19,6 +19,7 @@ import {
   takeWound,
   takeStimpak,
   shipCheck,
+  hitShip,
 } from './actions';
 import { newShip, type Ship } from '@/model/ship';
 
@@ -516,5 +517,32 @@ describe('ship checks (SBT pp. 6, 35)', () => {
       total: 0,
       error: true,
     });
+  });
+});
+
+describe('a hit on the ship (SBT p. 35)', () => {
+  const ship: Ship = { ...newShip(), hull: 2, hullMax: 2, crewMax: 12 };
+  it('Hull ignores a smaller hit', () => {
+    expect(hitShip(ship, 1)).toEqual({ line: 'HIT FOR 1 MDMG. HULL HOLDS.', label: 'MDMG', total: 1, set: { hull: 2, megadamage: 0 } });
+  });
+  it('a hit at least as large breaks the Hull, and the rest is Megadamage with its effect', () => {
+    expect(hitShip(ship, 2).line).toBe('HIT FOR 2 MDMG. HULL BREAKS.');
+    expect(hitShip(ship, 3)).toEqual({
+      line: 'HIT FOR 3 MDMG. HULL BREAKS. MEGADAMAGE 01: EMERGENCY FUEL LEAK',
+      label: 'MDMG',
+      total: 3,
+      set: { hull: 0, megadamage: 1 },
+    });
+    expect(hitShip({ ...ship, hull: 0, megadamage: 8, oxygen: 20 }, 4).line).toBe('HIT FOR 4 MDMG. MEGADAMAGE 09: ABANDON SHIP!');
+  });
+  it('rolls the O2 left, 1d10 x crew capacity, once life support goes offline at 06', () => {
+    const hurt = { ...ship, hull: 0, megadamage: 4 };
+    expect(hitShip(hurt, 3, faces(10, 7))).toEqual({
+      line: 'HIT FOR 3 MDMG. MEGADAMAGE 07: RADIATION LEAK. LIFE SUPPORT OFFLINE: O2 7 X 12 CREW = 84.',
+      label: 'MDMG',
+      total: 3,
+      set: { hull: 0, megadamage: 7, oxygen: 84 },
+    });
+    expect(hitShip({ ...hurt, megadamage: 6, oxygen: 50 }, 1).set).toEqual({ hull: 0, megadamage: 7 });
   });
 });
