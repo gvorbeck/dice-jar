@@ -5,6 +5,7 @@ import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestE
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { newCharacter, summary, type Character } from '../src/model/character';
+import { newShip, summary as shipSummary, type Ship } from '../src/model/ship';
 
 let env: RulesTestEnvironment;
 const db = () => env.unauthenticatedContext().firestore();
@@ -13,6 +14,20 @@ const G = 'games/g1';
 const character = (over: Partial<Character> = {}) => {
   const c = { ...newCharacter(), name: 'Okafor', className: 'marine' as const, health: 14, healthMax: 18, ...over };
   return { ...summary(c), character: c, createdAt: 1, updatedAt: 1 };
+};
+const ship = (over: Partial<Ship> = {}) => {
+  const s = {
+    ...newShip(),
+    name: 'USCSS Falstaff',
+    type: 'Freighter',
+    jump: 1,
+    shipClass: 2,
+    thrusters: 25,
+    battleBase: 20,
+    systems: 20,
+    ...over,
+  };
+  return { ...shipSummary(s), ship: s, createdAt: 1, updatedAt: 1 };
 };
 const roll = (over: Record<string, unknown> = {}) => ({
   characterId: 'c1',
@@ -35,6 +50,7 @@ beforeEach(async () => {
     const d = ctx.firestore();
     await setDoc(doc(d, G), { createdAt: 1, schemaVersion: 1 });
     await setDoc(doc(d, `${G}/characters/c1`), character());
+    await setDoc(doc(d, `${G}/ships/s1`), ship());
     await setDoc(doc(d, `${G}/rolls/r1`), roll());
   });
 });
@@ -114,6 +130,59 @@ describe('characters', () => {
     await assertFails(setDoc(ref(), { ...character(), character: { ...newCharacter(), ...stuffed } }));
     await assertFails(updateDoc(ref('c1'), { 'character.skills': Array(21).fill('Zoology') }));
     await assertFails(updateDoc(ref('c1'), { 'character.stats': { strength: 30, speed: 30, intellect: 30, combat: 30, luck: 3 } }));
+  });
+});
+
+describe('ships', () => {
+  const ref = (id = 's2') => doc(db(), `${G}/ships/${id}`);
+  it('a new ship from the app is accepted', async () => {
+    await assertSucceeds(setDoc(ref(), ship()));
+    await assertSucceeds(setDoc(ref('s3'), { ...shipSummary(newShip()), ship: newShip(), createdAt: 1, updatedAt: 1 }));
+  });
+  it('can be read, listed within a game, and deleted', async () => {
+    await assertSucceeds(getDoc(ref('s1')));
+    await assertSucceeds(getDocs(collection(db(), `${G}/ships`)));
+    await assertSucceeds(deleteDoc(ref('s1')));
+  });
+  it('an update like the manifest autosave is accepted', async () => {
+    await assertSucceeds(updateDoc(ref('s1'), { 'ship.megadamage': 3, megadamage: 3, updatedAt: 2 }));
+    await assertSucceeds(updateDoc(ref('s1'), { 'ship.weapons': ['Autocannon', 'Autocannon'], 'ship.mdmgBase': '1d10', updatedAt: 3 }));
+  });
+  it('rejects unknown fields and wrong types', async () => {
+    await assertFails(setDoc(ref(), { ...ship(), isAdmin: true }));
+    await assertFails(setDoc(ref(), { ...ship(), name: 5 }));
+    const { createdAt: _, ...noCreatedAt } = ship();
+    await assertFails(setDoc(ref(), noCreatedAt));
+    await assertFails(setDoc(ref(), { ...ship(), ship: 'x' }));
+    await assertFails(updateDoc(ref('s1'), { 'ship.transponder': 'on' }));
+    await assertFails(updateDoc(ref('s1'), { 'ship.mdmgBase': '2d10' }));
+    await assertFails(updateDoc(ref('s1'), { 'ship.luck': 1 }));
+  });
+  it('rejects oversized strings and lists', async () => {
+    await assertFails(setDoc(ref(), ship({ name: 'x'.repeat(101) })));
+    await assertFails(updateDoc(ref('s1'), { 'ship.notes': 'x'.repeat(4001) }));
+    for (const list of ['weapons', 'upgrades', 'craft', 'cargo', 'repairsMinor', 'repairsMajor'])
+      await assertFails(updateDoc(ref('s1'), { [`ship.${list}`]: Array(31).fill('x') }));
+  });
+  it('accepts strings and lists at the limit', async () => {
+    await assertSucceeds(setDoc(ref(), ship({ name: 'x'.repeat(100), notes: 'x'.repeat(4000), cargo: Array(30).fill('x') })));
+  });
+  it('rejects out-of-range numbers', async () => {
+    await assertFails(updateDoc(ref('s1'), { 'ship.megadamage': 10 }));
+    await assertFails(updateDoc(ref('s1'), { megadamage: 10 }));
+    await assertFails(updateDoc(ref('s1'), { 'ship.hull': 10 }));
+    await assertFails(updateDoc(ref('s1'), { 'ship.thrusters': 100 }));
+    await assertFails(updateDoc(ref('s1'), { 'ship.systems': 1.5 }));
+    await assertFails(updateDoc(ref('s1'), { 'ship.fuel': -1 }));
+    await assertFails(updateDoc(ref('s1'), { 'ship.oxygen': -2 }));
+    await assertFails(updateDoc(ref('s1'), { 'ship.crewMax': 10_000 }));
+    await assertFails(updateDoc(ref('s1'), { shipClass: 10 }));
+  });
+  it('accepts numbers at the edges', async () => {
+    await assertSucceeds(
+      setDoc(ref(), ship({ megadamage: 9, hull: 9, oxygen: 99_999, crewMax: 9999, cryopods: 9999, fuelMax: 999, jump: 9, shipClass: 9 })),
+    );
+    await assertSucceeds(setDoc(ref('s3'), ship({ oxygen: -1 })));
   });
 });
 

@@ -3,7 +3,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // No auth: a game is gated by its hard-to-guess ID. Anyone with the ID can
-    // read and write that game and delete its characters, but cannot list games or
+    // read and write that game and delete its characters and ships, but cannot list games or
     // delete anything else (cleanup goes through admin scripts). Writes are shape-checked: only the
     // fields below, with bounded strings and numbers, so a document can't be stuffed with
     // arbitrary keys and the roll log can't hold impossible totals. Rules can't count children or
@@ -50,6 +50,49 @@ service cloud.firestore {
         && c.highScore is int && c.highScore >= 0 && c.highScore <= 999;
     }
 
+    // A ship's manifest (src/model/ship.ts). shortcut: lists are checked for their length only, as for skills above.
+    function validShip(s) {
+      return s is map
+        && s.keys().hasOnly(['version', 'name', 'captain', 'make', 'model', 'type', 'jump', 'shipClass', 'transponder',
+          'thrusters', 'battleBase', 'systems', 'fuel', 'fuelMax', 'warpCores', 'crew', 'crewMax', 'cryopods', 'escapePods',
+          'oxygen', 'megadamage', 'hull', 'hullMax', 'mdmgBase', 'hardpointsMax', 'weapons', 'upgradesMax', 'upgrades',
+          'fighters', 'craft', 'cargo', 'repairsMinor', 'repairsMajor', 'notes'])
+        && s.version == 1
+        && s.name is string && s.name.size() <= 100
+        && s.captain is string && s.captain.size() <= 100
+        && s.make is string && s.make.size() <= 100
+        && s.model is string && s.model.size() <= 100
+        && s.type is string && s.type.size() <= 100
+        && s.jump is int && s.jump >= 0 && s.jump <= 9
+        && s.shipClass is int && s.shipClass >= 0 && s.shipClass <= 9
+        && s.transponder is bool
+        && s.thrusters is int && s.thrusters >= 0 && s.thrusters <= 99
+        && s.battleBase is int && s.battleBase >= 0 && s.battleBase <= 99
+        && s.systems is int && s.systems >= 0 && s.systems <= 99
+        && s.fuel is int && s.fuel >= 0 && s.fuel <= 999
+        && s.fuelMax is int && s.fuelMax >= 0 && s.fuelMax <= 999
+        && s.warpCores is int && s.warpCores >= 0 && s.warpCores <= 99
+        && s.crew is int && s.crew >= 0 && s.crew <= 9999
+        && s.crewMax is int && s.crewMax >= 0 && s.crewMax <= 9999
+        && s.cryopods is int && s.cryopods >= 0 && s.cryopods <= 9999
+        && s.escapePods is int && s.escapePods >= 0 && s.escapePods <= 999
+        && s.oxygen is int && s.oxygen >= -1 && s.oxygen <= 99999
+        && s.megadamage is int && s.megadamage >= 0 && s.megadamage <= 9
+        && s.hull is int && s.hull >= 0 && s.hull <= 9
+        && s.hullMax is int && s.hullMax >= 0 && s.hullMax <= 9
+        && s.mdmgBase in ['1', '1d5', '1d10']
+        && s.hardpointsMax is int && s.hardpointsMax >= 0 && s.hardpointsMax <= 99
+        && s.weapons is list && s.weapons.size() <= 30
+        && s.upgradesMax is int && s.upgradesMax >= 0 && s.upgradesMax <= 99
+        && s.upgrades is list && s.upgrades.size() <= 30
+        && s.fighters is int && s.fighters >= 0 && s.fighters <= 99
+        && s.craft is list && s.craft.size() <= 30
+        && s.cargo is list && s.cargo.size() <= 30
+        && s.repairsMinor is list && s.repairsMinor.size() <= 30
+        && s.repairsMajor is list && s.repairsMajor.size() <= 30
+        && s.notes is string && s.notes.size() <= 4000;
+    }
+
     match /games/{gameId} {
       allow get: if true;
       allow list: if false;
@@ -72,6 +115,21 @@ service cloud.firestore {
           && request.resource.data.createdAt is number
           && request.resource.data.updatedAt is number;
         // Anyone with the ID can already overwrite a character, so deleting adds no new power.
+        allow delete: if true;
+      }
+
+      match /ships/{shipId} {
+        allow read: if true;
+        allow create, update: if request.resource.data.keys().hasOnly(['name', 'type', 'jump', 'shipClass', 'megadamage', 'ship', 'createdAt', 'updatedAt'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 100
+          && request.resource.data.type is string && request.resource.data.type.size() <= 100
+          && request.resource.data.jump is int && request.resource.data.jump >= 0 && request.resource.data.jump <= 9
+          && request.resource.data.shipClass is int && request.resource.data.shipClass >= 0 && request.resource.data.shipClass <= 9
+          && request.resource.data.megadamage is int && request.resource.data.megadamage >= 0 && request.resource.data.megadamage <= 9
+          && validShip(request.resource.data.ship)
+          && request.resource.data.createdAt is number
+          && request.resource.data.updatedAt is number;
+        // As for characters: anyone with the ID can already overwrite a ship.
         allow delete: if true;
       }
 
