@@ -10,7 +10,7 @@
     "apps/delta-green": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
     "apps/stonetop": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "scripts/*.ts", "vitest.rules.config.ts"] },
     "apps/bfrpg": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "scripts/*.ts", "src/data/sample*.ts", "vitest.rules.config.ts"] },
-    "apps/knave": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
+    "apps/knave": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "scripts/*.ts", "vitest.rules.config.ts"] },
     "apps/knave/functions": { "entry": ["src/**/*.test.ts"] },
     "apps/mork-borg": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
     "apps/mork-borg/functions": { "entry": ["src/**/*.test.ts"] },
