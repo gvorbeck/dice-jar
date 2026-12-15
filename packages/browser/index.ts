@@ -62,7 +62,7 @@ export { Field, NumField } from './Field';
 export { Tabs, TabList, Tab, TabPanels, TabPanel } from './Tabs';
 export { CopyButton, copyLabel, copyNote, useCopy, type CopyState } from './copy';
 export { SkipLink, useFocusMain } from './focus';
-export { useTitle } from './useTitle';
+export { useSiteTitle, type Site } from './useSiteTitle';
 export { useSub, useLoad, type Sub } from './useSub';
 export { useWriteStatus } from './useWriteStatus';
 export { useSheetEdits } from './useSheetEdits';

@@ -1,6 +1,7 @@
 import { useEffect, useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { store, useTitle } from '@dice-jar/browser';
+import { store, useSiteTitle } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 import Stepper from '@/components/ui/composite/Stepper';
 import { Breadcrumb } from '@/components/ui/composite';
 import { PageWrapper } from '@/components/ui/core/layout';
@@ -44,7 +45,7 @@ const readDraft = () => readStored(STORAGE_KEYS.CHARACTER_DRAFT, newDraft());
 function CharGen() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  useTitle('New character | Codex.Quest');
+  useSiteTitle(SITE, 'New character');
 
   const [draft, setDraft] = useState(readDraft);
   useEffect(() => void store.set(STORAGE_KEYS.CHARACTER_DRAFT, JSON.stringify(draft)), [draft]);

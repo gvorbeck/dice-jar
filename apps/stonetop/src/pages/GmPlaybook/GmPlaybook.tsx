@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { useHashTabs } from '@/lib/useHashTabs';
 import { useParams } from 'react-router-dom';
-import { useTitle } from '@dice-jar/browser';
+import { useSiteTitle } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 import { useGame } from '@/lib/useGame';
 import { useNotesActions } from '@/lib/useNotesActions';
 import { SharedNotes, type NotesActions } from '@/playbook/SharedNotes/SharedNotes';
@@ -106,7 +107,7 @@ interface GmPlaybookContentProps {
 const GmPlaybookContent = ({ g, id, updateContent, updateField, logRoll, notesActions }: GmPlaybookContentProps) => {
   const headerRef = useRef<HTMLDivElement>(null);
   const gameName = g.name || DEFAULT_GAME_NAME;
-  useTitle(`GM Playbook — ${gameName} — Hearthfire`);
+  useSiteTitle(SITE, `GM Playbook — ${gameName}`);
   const saveIWonder = useCallback((value: string) => updateField('iWonder', value), [updateField]);
 
   const tabs = useMemo(

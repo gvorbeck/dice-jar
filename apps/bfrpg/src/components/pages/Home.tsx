@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
-import { useTitle, Tabs, TabList, Tab, TabPanels, TabPanel } from '@dice-jar/browser';
+import { useSiteTitle, Tabs, TabList, Tab, TabPanels, TabPanel } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 import { Card, Image } from '@/components/ui';
 import { FABGroup } from '@/components/ui/core/primitives/FloatingActionButton';
 import { Icon, HeroSection, FeatureCard } from '@/components/ui/composite';
@@ -16,7 +17,7 @@ function Home() {
   const { user, loading: authLoading } = useAuth();
   const { data: characters = [], isLoading: charactersLoading } = useEnhancedCharacters();
   const navigate = useNavigate();
-  useTitle('Codex.Quest | Basic Fantasy RPG character generator');
+  useSiteTitle(SITE);
 
   const hasCharacters = characters.length > 0;
   const showWelcomeContent = !authLoading && (!user || (!hasCharacters && !charactersLoading));

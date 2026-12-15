@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Select, CopyButton, ErrorNote, Hint, useFocusMain, Button, ConfirmDialog, Counter } from '@dice-jar/browser';
-import { useSiteTitle } from '@/lib/useSiteTitle';
+import { Select, CopyButton, ErrorNote, Hint, useFocusMain, Button, ConfirmDialog, Counter, useSiteTitle } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 import { STATS, STAT_NAMES, type Stat } from './rules/data/creation';
 import { activeBonds, featureOf, isSuccess, liveOutcome, motivationsOf, professionOf, rollD100, testOutcome, type Outcome } from './rules';
 import { lowHp, pad2, testText, wpNote } from './rules/outcome';
@@ -117,7 +117,7 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
     }
   }, [l]);
   const name = nameOf(c);
-  useSiteTitle(`Live: ${name}`);
+  useSiteTitle(SITE, `Live: ${name}`);
   useFocusMain();
   const [leaving, setLeaving] = useState(false);
   const [rolls, setRolls] = useState<Roll[]>([]);

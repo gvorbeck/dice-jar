@@ -1,7 +1,7 @@
 import { useState, useCallback, useId } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useTitle, Button, Field } from '@dice-jar/browser';
-import { SITE_TITLE } from '@/lib/siteTitle';
+import { useSiteTitle, Button, Field } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
 import { createGame, createGameWithId } from '@/lib/game';
 import { useGameIdCheck } from '@/lib/useGameIdCheck';
@@ -87,7 +87,7 @@ export const Home = () => {
 
   const isJoinDisabled = joinStatus !== 'found';
 
-  useTitle(SITE_TITLE);
+  useSiteTitle(SITE);
 
   return (
     <PageLayout simple>

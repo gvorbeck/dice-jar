@@ -1,5 +1,6 @@
 import { Route, Routes as RouterRoutes, useLocation } from 'react-router-dom';
-import { ErrorBoundary, useFocusMain, useTitle } from '@dice-jar/browser';
+import { ErrorBoundary, useFocusMain, useSiteTitle } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 import { Suspense, lazy, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { TextHeader } from '@/components/ui/composite';
@@ -21,7 +22,7 @@ interface GuardProps {
 }
 
 function NotFound() {
-  useTitle('Page not found | Codex.Quest');
+  useSiteTitle(SITE, 'Page not found');
   return (
     <section className="not-found">
       <TextHeader variant="h2" size="lg">
