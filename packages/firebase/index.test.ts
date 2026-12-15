@@ -58,6 +58,7 @@ import {
   DamagedSheet,
   gameStore,
   initFirestore,
+  newGame,
   sheetStore,
   updatePairs,
   watchDoc,
@@ -420,6 +421,12 @@ describe('updatePairs', () => {
       ['live'],
     );
     expect(pairs).toEqual([{ segments: ['live', 'a', 'b'] }, 1, { segments: ['live', 'c'] }, 'DELETE']);
+  });
+});
+
+describe('newGame', () => {
+  it('makes the fields of a new game: the time now and the schema version', () => {
+    expect(newGame()).toEqual({ createdAt: expect.any(Number), schemaVersion: 1 });
   });
 });
 
