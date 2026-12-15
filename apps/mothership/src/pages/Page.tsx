@@ -6,6 +6,9 @@ import { SITE } from '@/lib/site';
 import { Backdrop } from '@/ui/Backdrop';
 import { Icon } from '@/ui/Icon';
 
+/** The header bar's status on a crew's pages: the crew, then what its saves are doing, if anything. */
+export const crewStatus = (gameId: string, said = '') => `CREW ${gameId}${said && ` · ${said.toUpperCase()}`}`;
+
 /** Skip link, header bar, <main> and footer shared by every page. `status` is the dim text on the right of the header bar. */
 export const Page = ({ title, status, children }: { title?: string | undefined; status?: ReactNode; children: ReactNode }) => {
   useSiteTitle(SITE, title);

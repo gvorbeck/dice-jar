@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useDeleteIfLeftBlank, useLoad, useSheetEdits, Loading, Button } from '@dice-jar/browser';
+import { saveText, useDeleteIfLeftBlank, useLoad, useSheetEdits, Loading, Button } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { deleteCharacterIfBlank, loadCharacter, saveCharacter } from '@/lib/characters';
 import { logRoll, useRolls } from '@/lib/games';
@@ -8,7 +8,7 @@ import { gameUrl } from '@dice-jar/game-id';
 import { isBlank, isCreated, type Character as Sheet_ } from '@/model/character';
 import { Creator } from '@/Creator';
 import { Sheet } from '@/Sheet';
-import { Notice, Page } from './Page';
+import { crewStatus, Notice, Page } from './Page';
 
 export default function Character() {
   const { gameId = '', characterId = '' } = useParams();
@@ -48,12 +48,9 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
 
   useDeleteIfLeftBlank(c, isBlank, () => deleteCharacterIfBlank(gameId, id));
 
-  const draft = isCreated(c) ? 'SAVED' : 'DRAFT SAVED'; // a finished character in EDIT CHARACTER saves to the live sheet
+  const said = saved === 'saved' && !isCreated(c) ? 'Draft saved' : saveText(saved); // a finished character in EDIT CHARACTER saves to the live sheet
   return (
-    <Page
-      title={c.name.trim() || 'Unnamed'}
-      status={`CREW ${gameId}${saved === 'saved' ? ` · ${draft}` : saved === 'saving' ? ' · SAVING…' : ''}`}
-    >
+    <Page title={c.name.trim() || 'Unnamed'} status={crewStatus(gameId, said)}>
       <Link className="back" to={gameUrl(gameId)}>
         &lt; BACK TO CREW
       </Link>

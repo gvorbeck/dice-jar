@@ -33,7 +33,7 @@ import { BOOK_SHIPS } from '@/rules/data/ships';
 import { designation } from '@/rules/ships';
 import { LogText, Panel } from '@/ui/bits';
 import { Monitor } from '@/ui/Monitor';
-import { Notice, Page } from './Page';
+import { crewStatus, Notice, Page } from './Page';
 
 // Lazy: the dialog brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
 const ConfirmDialog = lazy(() => import('@dice-jar/browser').then((m) => ({ default: m.ConfirmDialog })));
@@ -131,7 +131,7 @@ export default function Game() {
   }
 
   return (
-    <Page title={gameId} status={`CREW ${gameId}`}>
+    <Page title={gameId} status={crewStatus(gameId)}>
       <div className="crew-head">
         <h1 className="crew-head__title">CREW VITALS</h1>
         <div className="row">

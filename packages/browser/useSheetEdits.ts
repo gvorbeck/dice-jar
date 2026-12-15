@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useDebouncedSave } from './useDebouncedSave';
 import { useWriteStatus } from './useWriteStatus';
+import type { SaveState } from './saveText';
 
 /**
  * A sheet loaded once and edited in local state, the source of truth while the page is open. `up` changes a copy. Each change is written
@@ -10,7 +11,7 @@ import { useWriteStatus } from './useWriteStatus';
 export function useSheetEdits<T>(init: T, write: (v: T) => Promise<unknown>, thing: string) {
   const [value, setValue] = useState(init);
   const { failed, track } = useWriteStatus(thing);
-  const [saved, setSaved] = useState<'' | 'saving' | 'saved'>('');
+  const [saved, setSaved] = useState<SaveState>('');
   const up = (fn: (draft: T) => void) => {
     setSaved('saving');
     setValue((prev) => {

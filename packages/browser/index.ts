@@ -63,6 +63,7 @@ export { Tabs, TabList, Tab, TabPanels, TabPanel } from './Tabs';
 export { CopyButton, copyLabel, copyNote, useCopy, type CopyState } from './copy';
 export { SkipLink, useFocusMain } from './focus';
 export { useSiteTitle, type Site } from './useSiteTitle';
+export { saveText, type SaveState } from './saveText';
 export { useSub, useLoad, type Sub } from './useSub';
 export { useWriteStatus } from './useWriteStatus';
 export { useSheetEdits } from './useSheetEdits';
