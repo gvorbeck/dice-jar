@@ -24,8 +24,9 @@ export const ThreatText = ({ field, label, value, max, onField, area, hint }: Th
       onChange={text.onChange}
       onBlur={text.onBlur}
       max={max}
-      {...(area && { area, rows: 3 })}
-      {...(hint && { hint })}
+      area={area}
+      rows={area ? 3 : undefined}
+      hint={hint}
     />
   );
 };
