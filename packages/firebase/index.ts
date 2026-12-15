@@ -180,6 +180,23 @@ export const createOnce = (ref: DocumentReference, data: DocumentData) =>
   });
 
 /**
+ * Deletes the document at `ref` only if what is stored still passes `blank`: a tab that opened it blank may be leaving after another tab
+ * filled it in. A document that is gone, or that `blank` can't read (it throws), is left alone.
+ * shortcut: a transaction needs the server, so a blank sheet left while offline stays as a stray card; sweep strays from the game page if they pile up.
+ */
+export const deleteIfBlank = (ref: DocumentReference, blank: (data: DocumentData) => boolean) =>
+  runTransaction(ref.firestore, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    try {
+      if (!blank(snap.data())) return;
+    } catch {
+      return;
+    }
+    tx.delete(ref);
+  });
+
+/**
  * Live view of one document. Offline, one this browser never opened is "missing" only because the cache is empty, so that is not
  * reported until the server confirms it. A snapshot that only says the server caught up is not reported either.
  */
@@ -268,23 +285,8 @@ export function sheetStore<T>({ collection, ref, parse, summary, field }: SheetS
       saver.read(slot(g, id), sheet);
       return sheet;
     },
-    /**
-     * Deletes the sheet only if what is stored still passes `blank`: a tab that opened it blank may be leaving after another tab filled it in.
-     * A sheet that can't be read is left alone.
-     * shortcut: a transaction needs the server, so a blank sheet left while offline stays as a stray card; sweep strays from the game page if they pile up.
-     */
-    deleteIfBlank: (g: string, id: string, blank: (sheet: T) => boolean) =>
-      runTransaction(ref(g, id).firestore, async (tx) => {
-        const r = ref(g, id);
-        const snap = await tx.get(r);
-        if (!snap.exists()) return;
-        try {
-          if (!blank(parse(snap.data()[field]))) return;
-        } catch {
-          return;
-        }
-        tx.delete(r);
-      }),
+    /** Deletes the sheet only if what is stored still passes `blank` (see deleteIfBlank). */
+    deleteIfBlank: (g: string, id: string, blank: (sheet: T) => boolean) => deleteIfBlank(ref(g, id), (d) => blank(parse(d[field]))),
   };
 }
 
