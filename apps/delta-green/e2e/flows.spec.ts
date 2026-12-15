@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { expectAccessible, expectSkipLink, serveAlerts } from '@dice-jar/e2e-helpers';
-import { agentDoc, createAgent, freshPage, hp, savedHp, startAgent } from './helpers';
+import { agentDoc, createAgent, freshPage, hp, savedHp, serverHp, startAgent } from './helpers';
 import { newCharacter } from '../src/model/character';
 import { encodeSheet, freshLive } from '../src/model/live';
 
@@ -31,11 +31,11 @@ test('a new agent goes through creation and shows on the game page', async ({ pa
 
 test('live sheet changes are saved to the server', async ({ page, browser }) => {
   const { gameId, agentId, agentUrl } = await createAgent(page);
-  await savedHp(gameId, agentId, 13);
+  await savedHp(page, gameId, agentId, 13);
   await page.getByRole('button', { name: 'Decrease HP' }).click();
   await page.getByRole('button', { name: 'Decrease HP' }).click();
   await expect(hp(page)).toHaveText('11 / 13');
-  await savedHp(gameId, agentId, 11);
+  await savedHp(page, gameId, agentId, 11);
 
   const other = await freshPage(browser);
   await other.goto(agentUrl);
@@ -44,7 +44,7 @@ test('live sheet changes are saved to the server', async ({ page, browser }) => 
 
 test('edits made offline, one after another, survive closing the tab and reach the server later', async ({ page }) => {
   const { gameId, agentId, agentUrl } = await createAgent(page);
-  await savedHp(gameId, agentId, 13);
+  await savedHp(page, gameId, agentId, 13);
   await page.context().setOffline(true);
   await page.getByRole('button', { name: 'Decrease HP' }).click();
   await expect(hp(page)).toHaveText('12 / 13');
@@ -58,17 +58,17 @@ test('edits made offline, one after another, survive closing the tab and reach t
   await context.setOffline(false);
   const back = await context.newPage();
   await back.goto(agentUrl);
-  await savedHp(gameId, agentId, 11);
+  await serverHp(gameId, agentId, 11); // `back` only reads; the closed tab's queue sends the writes
 });
 
 test("a change saved elsewhere is not replayed over the player's own fix when the sheet is reopened", async ({ page }) => {
   const { gameId, agentId } = await createAgent(page);
-  await savedHp(gameId, agentId, 13);
+  await savedHp(page, gameId, agentId, 13);
   await (await agentDoc(gameId, agentId)).ref.update({ 'live.hp': 10 }); // Discord damage
   await expect(hp(page)).toHaveText('10 / 13');
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Increase HP' }).click(); // healed back to 13
   await expect(hp(page)).toHaveText('13 / 13');
-  await savedHp(gameId, agentId, 13);
+  await savedHp(page, gameId, agentId, 13);
 
   await page.getByRole('button', { name: 'Edit agent' }).click();
   await page.getByRole('button', { name: 'Live Sheet' }).click();
@@ -92,7 +92,7 @@ test('a roll on the live sheet appears in the game roll log', async ({ page, bro
 
 test('an open sheet picks up changes saved from another device', async ({ page, browser }) => {
   const { gameId, agentId, agentUrl } = await createAgent(page);
-  await savedHp(gameId, agentId, 13);
+  await savedHp(page, gameId, agentId, 13);
   const other = await freshPage(browser);
   await other.goto(agentUrl);
   await expect(hp(other)).toHaveText('13 / 13');
@@ -103,7 +103,7 @@ test('an open sheet picks up changes saved from another device', async ({ page, 
 
 test('the game page advances every checked skill at the end of a session', async ({ page }) => {
   const { gameId, agentId, gameUrl } = await createAgent(page);
-  await savedHp(gameId, agentId, 13);
+  await savedHp(page, gameId, agentId, 13);
   await (await agentDoc(gameId, agentId)).ref.update({ 'live.checked': ['Medicine', 'Unnatural'] }); // as if failed from Discord
 
   await page.goto(gameUrl);
@@ -118,7 +118,7 @@ test('the game page advances every checked skill at the end of a session', async
 
 test('initiative and conditions show DEX as played: permanent injury and temporary loss', async ({ page }) => {
   const { gameId, agentId, gameUrl } = await createAgent(page);
-  await savedHp(gameId, agentId, 13);
+  await savedHp(page, gameId, agentId, 13);
   const doc = await agentDoc(gameId, agentId);
   const dex: number = doc.get('character.stats.DEX');
   await doc.ref.update({ 'live.statMod': { DEX: -2 }, 'live.statLoss': { DEX: 1 }, 'live.exhausted': true }); // as if hurt from Discord
@@ -157,7 +157,7 @@ test('the live sheet rolls plain dice', async ({ page }) => {
 
 test('the Sanity box shows how far an agent is toward adapting', async ({ page }) => {
   const { gameId, agentId, gameUrl } = await createAgent(page);
-  await savedHp(gameId, agentId, 13);
+  await savedHp(page, gameId, agentId, 13);
   await (await agentDoc(gameId, agentId)).ref.update({ 'live.adapt.v': 2 });
   await page.goto(gameUrl);
   const sanity = page.getByRole('region', { name: 'SANITY' }).getByRole('listitem').filter({ hasText: 'LAMP' });
@@ -166,7 +166,7 @@ test('the Sanity box shows how far an agent is toward adapting', async ({ page }
 
 test('the Handler boxes flag a downed agent and list bonds and disorders', async ({ page }) => {
   const { gameId, agentId, gameUrl } = await createAgent(page);
-  await savedHp(gameId, agentId, 13);
+  await savedHp(page, gameId, agentId, 13);
   await (await agentDoc(gameId, agentId)).ref.update({ 'live.hp': 2, 'live.disorders': ['Insomnia'] }); // as if from Discord
 
   await page.goto(gameUrl);
