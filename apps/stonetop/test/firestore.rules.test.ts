@@ -44,6 +44,7 @@ describe('creating', () => {
     ['characters already in the list', { characters: [{ id: 'c1', name: 'x', playbook: 'blessed' }] }],
     ['a diceRolls list', { diceRolls: [] }],
     ['a key the app does not write', { steadingg: { name: 'Stonetop' } }],
+    ['the old threats text, which no build writes', { threats: '' }],
   ])('rejects %s', async (_label, over) => {
     await assertFails(setDoc(doc(db(), 'games/new'), game(over)));
   });
@@ -51,7 +52,7 @@ describe('creating', () => {
     await assertSucceeds(
       setDoc(
         doc(db(), 'games/new'),
-        game({ content: {}, threats: '', iWonder: '', steading: { size: 'village' }, notes: {}, notesLocks: {}, restoreToken: 'x' }),
+        game({ content: {}, iWonder: '', steading: { size: 'village' }, notes: {}, notesLocks: {}, restoreToken: 'x' }),
       ),
     );
   });
@@ -79,6 +80,10 @@ describe('updating', () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'games/kept'), game({ preserved: 'x' })));
     await assertSucceeds(updateDoc(doc(db(), 'games/kept'), { name: 'Renamed' }));
     await assertFails(updateDoc(doc(db(), 'games/kept'), { preserved: 'y' }));
+  });
+  it('keeps saving an old game that still holds the threats text', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'games/old-threats'), game({ threats: 'The Hag' })));
+    await assertSucceeds(updateDoc(doc(db(), 'games/old-threats'), { name: 'Renamed' }));
   });
   it('rejects writing a whole game over it in the old shape', async () => {
     const { schemaVersion: _version, ...old } = game({ name: 'Overwritten' });
@@ -215,5 +220,109 @@ describe('characters and rolls subcollections', () => {
   it('keeps every other subcollection denied', async () => {
     await assertFails(setDoc(doc(db(), `${G}/secrets/x`), { a: 1 }));
     await assertFails(getDoc(doc(db(), `${G}/secrets/x`)));
+  });
+});
+
+describe('threats subcollection', () => {
+  const threat = (over: Record<string, unknown> = {}) => ({
+    id: 't1',
+    name: 'Nia',
+    type: 'wildcard',
+    tracker: 'homefront',
+    order: 0,
+    ...over,
+  });
+  beforeEach(() => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `${G}/threats/t1`), threat())));
+
+  it('can be read and listed by anyone with the game ID', async () => {
+    await assertSucceeds(getDoc(doc(db(), `${G}/threats/t1`)));
+    await assertSucceeds(getDocs(collection(db(), `${G}/threats`)));
+  });
+  it('can be created, changed and deleted on a version 2 game', async () => {
+    await assertSucceeds(setDoc(doc(db(), `${G}/threats/t2`), threat({ id: 't2', order: 1 })));
+    await assertSucceeds(updateDoc(doc(db(), `${G}/threats/t1`), { tracker: 'nearby', crossedOff: true }));
+    await assertSucceeds(deleteDoc(doc(db(), `${G}/threats/t2`)));
+  });
+  it('accepts every field the app writes, with the types and trackers of the book (Book 1, pp. 277, 280, 282)', async () => {
+    const types = ['affliction', 'beast', 'institution', 'macguffin', 'magical-entity', 'rabble', 'villain', 'wildcard'];
+    for (const [i, type] of types.entries()) {
+      await assertSucceeds(setDoc(doc(db(), `${G}/threats/type${i}`), threat({ id: `type${i}`, type })));
+    }
+    for (const tracker of ['homefront', 'nearby', 'distant']) {
+      await assertSucceeds(setDoc(doc(db(), `${G}/threats/in-${tracker}`), threat({ id: `in-${tracker}`, tracker })));
+    }
+    await assertSucceeds(
+      setDoc(
+        doc(db(), `${G}/threats/full`),
+        threat({
+          id: 'full',
+          instinct: 'to befriend spiders',
+          description: 'Young girl, spider-touched after her ordeal.',
+          portents: [{ text: 'Sets up a spider shrine', done: true }],
+          impendingDoom: 'It kills someone',
+          stakes: 'How will the town react to her?',
+          crossedOff: false,
+        }),
+      ),
+    );
+  });
+  it.each([
+    ['an id that is not the document id', { id: 'other' }],
+    ['no name', { name: undefined }],
+    ['a name that is not a string', { name: 7 }],
+    ['a name over 200 characters', { name: 'x'.repeat(201) }],
+    ['no type', { type: undefined }],
+    ['a type that is not in the book', { type: 'dragon' }],
+    ['no tracker', { tracker: undefined }],
+    ['a tracker that is not in the book', { tracker: 'faraway' }],
+    ['no order', { order: undefined }],
+    ['an order that is not a number', { order: '0' }],
+    ['an instinct over 200 characters', { instinct: 'x'.repeat(201) }],
+    ['a description over 4000 characters', { description: 'x'.repeat(4001) }],
+    ['an impending doom over 500 characters', { impendingDoom: 'x'.repeat(501) }],
+    ['stakes over 2000 characters', { stakes: 'x'.repeat(2001) }],
+    ['portents that are not a list', { portents: 'x' }],
+    ['more than 10 portents', { portents: Array.from({ length: 11 }, () => ({ text: 'x', done: false })) }],
+    ['a crossedOff that is not true or false', { crossedOff: 'yes' }],
+    ['a key the app does not write', { surprise: 1 }],
+  ])('rejects a threat with %s', async (_label, over) => {
+    const data = Object.fromEntries(Object.entries(threat({ id: 't9', ...over })).filter(([, v]) => v !== undefined));
+    await assertFails(setDoc(doc(db(), `${G}/threats/t9`), data));
+  });
+  it.each([
+    ['a tracker that is not in the book', { tracker: 'faraway' }],
+    ['a type that is not in the book', { type: 'dragon' }],
+    ['a name over 200 characters', { name: 'x'.repeat(201) }],
+    ['more than 10 portents', { portents: Array.from({ length: 11 }, () => ({ text: 'x', done: false })) }],
+  ])('rejects a change to a stored threat that gives it %s', async (_label, change) => {
+    await assertFails(updateDoc(doc(db(), `${G}/threats/t1`), change));
+  });
+  it('accepts the longest text of each field', async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(db(), `${G}/threats/long`),
+        threat({
+          id: 'long',
+          name: 'x'.repeat(200),
+          instinct: 'x'.repeat(200),
+          description: 'x'.repeat(4000),
+          impendingDoom: 'x'.repeat(500),
+          stakes: 'x'.repeat(2000),
+          portents: Array.from({ length: 10 }, () => ({ text: 'x', done: false })),
+        }),
+      ),
+    );
+  });
+  it('keeps saving a threat that carries a field the app does not write, as long as the save does not touch it', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `${G}/threats/kept`), threat({ id: 'kept', preserved: 'x' })));
+    await assertSucceeds(updateDoc(doc(db(), `${G}/threats/kept`), { tracker: 'distant' }));
+    await assertFails(updateDoc(doc(db(), `${G}/threats/kept`), { preserved: 'y' }));
+  });
+  it('is not writable on a game still in the old shape, or on a game that does not exist', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'games/old'), { name: 'Old', createdAt: 1, characters: [] }));
+    await assertFails(setDoc(doc(db(), 'games/old/threats/t1'), threat()));
+    await assertFails(setDoc(doc(db(), 'games/ghost/threats/t1'), threat()));
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'games/old/threats/t1'), threat()));
+    await assertFails(deleteDoc(doc(db(), 'games/old/threats/t1')));
   });
 });

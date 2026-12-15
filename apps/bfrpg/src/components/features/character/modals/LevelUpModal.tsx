@@ -89,7 +89,7 @@ export default function LevelUpModal({ isOpen, onClose, character, classes, onLe
         hp: {
           ...character.hp,
           max: character.hp.max + hpGainResult.total,
-          current: character.hp.max + hpGainResult.total, // Heal to new max
+          current: character.hp.current + hpGainResult.total, // No level-up heal in the book (Core Rules p. 4, p. 59)
         },
       };
 

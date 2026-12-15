@@ -344,3 +344,43 @@ test('a move search with no match says so', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Search moves by name' }).fill('zzzzqq');
   await expect(page.locator('.empty-state', { hasText: 'No moves match "zzzzqq".' })).toBeVisible();
 });
+
+test('on a phone the GM tab strip scrolls to the last tab, which then opens and shows whole', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/gm`);
+  const list = page.getByRole('tablist', { name: 'GM Playbook sections' });
+  expect(await list.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true); // not all five fit
+
+  await list.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+  const tab = page.getByRole('tab', { name: 'Move Search' });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  const [strip, box] = await Promise.all([list.boundingBox(), tab.boundingBox()]);
+  expect(box!.x).toBeGreaterThanOrEqual(strip!.x);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(strip!.x + strip!.width + 1);
+});
+
+test('on a phone the Dice tab is a small icon button that still has its name', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/gm`);
+  const tab = page.getByRole('button', { name: 'Dice', exact: true });
+  await expect(tab).toBeVisible();
+  expect((await tab.boundingBox())!.width).toBeLessThanOrEqual(48);
+});
+
+test('on a phone a link to the last GM tab scrolls the strip to show it whole', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/gm#move-search`);
+  const list = page.getByRole('tablist', { name: 'GM Playbook sections' });
+  const tab = page.getByRole('tab', { name: 'Move Search' });
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect
+    .poll(async () => {
+      const [strip, box] = await Promise.all([list.boundingBox(), tab.boundingBox()]);
+      return box!.x >= strip!.x && box!.x + box!.width <= strip!.x + strip!.width + 1;
+    })
+    .toBe(true);
+});

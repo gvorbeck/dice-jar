@@ -2,6 +2,30 @@ import type { RollMode } from '@dice-jar/dice';
 import type { Character } from './character';
 import type { RollStat } from './content';
 
+export type ThreatType = 'affliction' | 'beast' | 'institution' | 'macguffin' | 'magical-entity' | 'rabble' | 'villain' | 'wildcard';
+export type ThreatTracker = 'homefront' | 'nearby' | 'distant';
+
+// A grim portent: a sign that the threat is moving toward its impending doom, ticked off when it comes to pass (Book 1, p. 290).
+export interface Portent {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+// A threat of the GM playbook (Book 1, pp. 277-290). One document in `games/{id}/threats/{id}`.
+export interface Threat {
+  id: string;
+  name: string;
+  type: ThreatType;
+  tracker: ThreatTracker;
+  instinct?: string;
+  description?: string;
+  portents?: Portent[];
+  impendingDoom?: string;
+  stakes?: string;
+  crossedOff?: boolean;
+}
+
 export interface ContentLists {
   excluded: string;
   veiled: string;
@@ -132,7 +156,8 @@ export interface GameSession {
   createdAt: number;
   characters: Character[];
   content?: ContentLists;
-  threats?: string;
+  // The GM's threats, in the order the GM keeps them: one document each (see Threat).
+  threatList?: Threat[];
   iWonder?: string;
   steading?: SteadingData;
   // Shared roll log, newest-last, capped to the most recent rolls. Id-merged like the steading arrays;

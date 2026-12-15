@@ -20,6 +20,7 @@ const envelope = (overrides: Partial<GameExportEnvelope> = {}): GameExportEnvelo
 const summary = (overrides: Partial<ImportSummary> = {}): ImportSummary => ({
   characters: 2,
   rolls: 3,
+  threats: 0,
   hasSteading: true,
   bytes: 1024,
   ...overrides,
@@ -49,6 +50,16 @@ describe('ImportGameModal', () => {
   it('singularizes the counts so a one-character backup does not read as broken', () => {
     renderModal({ summary: summary({ characters: 1, rolls: 1 }) });
     expect(screen.getByText('1 character, steading data, 1 logged roll')).toBeInTheDocument();
+  });
+
+  it('names the threats of the backup, and singularizes one', () => {
+    renderModal({ summary: summary({ characters: 1, rolls: 0, hasSteading: false, threats: 3 }) });
+    expect(screen.getByText('1 character, 3 threats')).toBeInTheDocument();
+  });
+
+  it('says "1 threat" for one threat', () => {
+    renderModal({ summary: summary({ characters: 1, rolls: 0, hasSteading: false, threats: 1 }) });
+    expect(screen.getByText('1 character, 1 threat')).toBeInTheDocument();
   });
 
   it('omits steading and rolls from the summary when the backup has neither', () => {

@@ -40,6 +40,15 @@ beforeEach(() => {
   firestoreStore.set(PATH, stored());
 });
 
+describe('editCharacter edits that start together', () => {
+  it('each builds on the copy the one before it wrote, so a list keeps both changes', async () => {
+    firestoreStore.set(PATH, stored({ data: { statStr: '+1', backgroundChoices: ['rope'] } }));
+    const add = (item: string) => edit((c) => patchCharacterData(c, { backgroundChoices: [...(c.data?.backgroundChoices ?? []), item] }));
+    await Promise.all([add('lamp'), add('knife')]);
+    expect(firestoreStore.get(PATH)).toMatchObject({ data: { backgroundChoices: ['rope', 'lamp', 'knife'] } });
+  });
+});
+
 describe('editCharacter writes only what changed', () => {
   it('sends the one field that changed, not the character', async () => {
     await edit((c) => patchCharacterData(c, { statStr: '+2' }));

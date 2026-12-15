@@ -13,12 +13,13 @@ const MAX_PAYLOAD_BYTES = 1_000_000;
 
 const jsonBytes = (v: unknown) => new TextEncoder().encode(JSON.stringify(v)).length;
 const largestPiece = (game: Record<string, unknown>) => {
-  const { characters, diceRolls, ...rest } = game;
+  const { characters, diceRolls, threatList, ...rest } = game;
   // A loop, not Math.max(...list): a backup with a huge roll list would overflow the argument limit.
-  return [...(Array.isArray(characters) ? characters : []), ...(Array.isArray(diceRolls) ? diceRolls : [])].reduce(
-    (most: number, piece) => Math.max(most, jsonBytes(piece)),
-    jsonBytes(rest),
-  );
+  return [
+    ...(Array.isArray(characters) ? characters : []),
+    ...(Array.isArray(diceRolls) ? diceRolls : []),
+    ...(Array.isArray(threatList) ? threatList : []),
+  ].reduce((most: number, piece) => Math.max(most, jsonBytes(piece)), jsonBytes(rest));
 };
 
 export interface GameExportEnvelope {
@@ -37,6 +38,7 @@ export interface GameExportEnvelope {
 export interface ImportSummary {
   characters: number;
   rolls: number;
+  threats: number;
   hasSteading: boolean;
   bytes: number;
 }
@@ -118,7 +120,8 @@ export const readImportFile = async (text: string): Promise<ImportCheck> => {
     return { ok: false, error: 'That backup has no game data in it.' };
   }
 
-  const game = raw['game'];
+  // A backup from an earlier build can hold a `threats` text that no build ever wrote or read. The rules no longer allow it, so a restore leaves it out.
+  const { threats: _oldText, ...game } = raw['game'];
 
   if (hasNestedArray(game)) {
     return {
@@ -148,7 +151,7 @@ export const readImportFile = async (text: string): Promise<ImportCheck> => {
     };
   }
 
-  // Only the largest piece can be judged here: each character and roll is a document of its own.
+  // Only the largest piece can be judged here: each character, roll and threat is a document of its own.
   const bytes = jsonBytes(game);
   if (largestPiece(game) > MAX_PAYLOAD_BYTES) {
     return {
@@ -172,6 +175,7 @@ export const readImportFile = async (text: string): Promise<ImportCheck> => {
     summary = {
       characters: parsed.characters.length,
       rolls: parsed.diceRolls?.length ?? 0,
+      threats: parsed.threatList?.length ?? 0,
       hasSteading: isPlainObject(game['steading']),
       bytes,
     };

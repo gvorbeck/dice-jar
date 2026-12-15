@@ -120,6 +120,12 @@ Every production change follows this loop.
 - `npm run check` passes at the root. It runs format, lint, unused code, the `scripts/` tests, then types and unit tests with coverage in every workspace.
 - If the change touches an app's `firestore.rules`, `src/lib`, `src/pages` or Functions, or anything in `packages/`: `npm run test:rules` and `npm run test:e2e` pass for every affected app (`npm run test:rules -w apps/<app>`). Both need Java 21 on `PATH`.
 
+## Planned work
+
+- None.
+
+Delete an entry when its work is done.
+
 ## Common errors
 
 - Firebase deploys the `functions/` directory of an app on its own. It keeps its own `package.json` and lockfile and is not an npm workspace.

@@ -24,7 +24,7 @@ import {
 import { applyStatDeltas, type SheetGuard } from '@/lib/statDeltas';
 import * as v2 from '@/lib/gameV2';
 import { assembleGame, type Stored } from '@/lib/gameShape';
-import type { AdditiveStat, Character, CharacterData, ContentLists, GameSession, LoggedRoll, SteadingData } from '@/model';
+import type { AdditiveStat, Character, CharacterData, ContentLists, GameSession, LoggedRoll, SteadingData, Threat } from '@/model';
 
 export interface UseGameResult {
   game: GameSession | null;
@@ -35,12 +35,15 @@ export interface UseGameResult {
   updateCharacterData: (characterId: string, data: Partial<CharacterData>, onlyMissing?: boolean) => Promise<void>;
   adjustCharacterStats: (characterId: string, deltas: Partial<Record<AdditiveStat, number>>, guard?: SheetGuard) => Promise<void>;
   updateContent: (field: keyof ContentLists, value: string) => Promise<void>;
-  updateField: (field: keyof Pick<GameSession, 'threats' | 'iWonder'>, value: string) => Promise<void>;
+  updateIWonder: (value: string) => Promise<void>;
   updateSteading: (patch: Partial<SteadingData>) => Promise<void>;
   addCharacter: (character: Character) => Promise<void>;
   removeCharacter: (characterId: string) => Promise<void>;
   reorderCharacters: (characters: Character[]) => Promise<void>;
   logRoll: (roll: LoggedRoll) => Promise<void>;
+  addThreat: (threat: Threat) => Promise<void>;
+  updateThreat: (threatId: string, transform: (t: Threat) => Threat) => Promise<void>;
+  removeThreat: (threatId: string) => Promise<void>;
   updateNotes: (key: string, html: string) => Promise<void>;
   claimNotesLock: (key: string) => Promise<boolean>;
   refreshNotesLock: (key: string) => Promise<void>;
@@ -93,14 +96,17 @@ const subCharacters: Sub<Stored[]> = (id, ok, bad) =>
   id ? onSnapshot(collection(db, GAMES_COLLECTION, id, 'characters'), (snap) => ok(stored(snap)), bad) : nothing();
 const subRolls: Sub<Stored[]> = (id, ok, bad) =>
   id ? onSnapshot(collection(db, GAMES_COLLECTION, id, 'rolls'), (snap) => ok(stored(snap)), bad) : nothing();
+const subThreats: Sub<Stored[]> = (id, ok, bad) =>
+  id ? onSnapshot(collection(db, GAMES_COLLECTION, id, 'threats'), (snap) => ok(stored(snap)), bad) : nothing();
 
 export const useGame = (gameId: string): UseGameResult => {
   const { data: docRaw, error: gameError } = useSub(gameId, subGame);
-  // A game keeps its characters and rolls in their own documents (MIGRATION.md).
+  // A game keeps its characters, rolls and threats in their own documents (MIGRATION.md).
   const moved = v2.isMoved(docRaw ?? undefined);
   const { data: characterDocs, error: characterError } = useSub(moved ? gameId : '', subCharacters);
   const { data: rollDocs, error: rollError } = useSub(moved ? gameId : '', subRolls);
-  const failure = gameError ?? characterError ?? rollError;
+  const { data: threatDocs, error: threatError } = useSub(moved ? gameId : '', subThreats);
+  const failure = gameError ?? characterError ?? rollError ?? threatError;
   const loadError = failure ? friendlyFirestoreError(failure as FirestoreError) : null;
 
   const gameRef = useMemo(() => doc(db, GAMES_COLLECTION, gameId), [gameId]);
@@ -138,20 +144,20 @@ export const useGame = (gameId: string): UseGameResult => {
   );
 
   const { game, loading, parseFailed } = useMemo(() => {
-    const waiting = docRaw === undefined || (moved && (characterDocs === undefined || rollDocs === undefined));
+    const waiting = docRaw === undefined || (moved && (characterDocs === undefined || rollDocs === undefined || threatDocs === undefined));
     if (waiting || !docRaw) return { game: null, loading: waiting && !loadError, parseFailed: false };
     // Every game was moved to subcollections (MIGRATION.md); a document still in the old shape is not read, so its characters are never shown as missing.
     if (!moved) return { game: null, loading: false, parseFailed: true };
     try {
       return {
-        game: parseGameSession(assembleGame(docRaw, characterDocs ?? [], rollDocs ?? []), gameId),
+        game: parseGameSession(assembleGame(docRaw, characterDocs ?? [], rollDocs ?? [], threatDocs ?? []), gameId),
         loading: false,
         parseFailed: false,
       };
     } catch {
       return { game: null, loading: false, parseFailed: true };
     }
-  }, [docRaw, characterDocs, rollDocs, moved, gameId, loadError]);
+  }, [docRaw, characterDocs, rollDocs, threatDocs, moved, gameId, loadError]);
   // A parse failure means the stored document is malformed: say so in words a player can use.
   const error = loadError ?? (parseFailed ? "This game's data couldn't be read. Please try again or contact your GM." : null);
 
@@ -177,10 +183,7 @@ export const useGame = (gameId: string): UseGameResult => {
     [queueGameWrite],
   );
 
-  const updateField = useCallback(
-    (field: keyof Pick<GameSession, 'threats' | 'iWonder'>, value: string) => queueGameWrite({ [field]: value }),
-    [queueGameWrite],
-  );
+  const updateIWonder = useCallback((value: string) => queueGameWrite({ iWonder: value }), [queueGameWrite]);
 
   // Changes one character on this tab's local copy, writing only the fields that changed. The save is reported done once it is queued
   // (shortcut: "Saved" then means queued on this device, so offline it is not on the server yet, upgrade: show a separate offline state);
@@ -202,6 +205,31 @@ export const useGame = (gameId: string): UseGameResult => {
       });
     },
     [gameId, reportSave, refused, partyLoadedRef],
+  );
+
+  const threatsLoadedRef = useLatest(threatDocs !== undefined);
+
+  const addThreat = useCallback(
+    async (threat: Threat) => {
+      await reportSave(async () => {
+        // Whether the id is taken is read from this tab's copy of the threats, and an empty copy that has not loaded yet would say it is free.
+        if (!threatsLoadedRef.current) throw new UserFacingError('This game is still loading. Try again in a moment.');
+        await v2.addThreat(gameId, threat, refused);
+      });
+    },
+    [gameId, reportSave, refused, threatsLoadedRef],
+  );
+
+  const updateThreat = useCallback(
+    (threatId: string, transform: (t: Threat) => Threat) => reportSave(() => v2.editThreat(gameId, threatId, transform, refused)),
+    [gameId, reportSave, refused],
+  );
+
+  const removeThreat = useCallback(
+    async (threatId: string) => {
+      await reportSave(() => v2.removeThreat(gameId, threatId));
+    },
+    [gameId, reportSave],
   );
 
   const removeCharacter = useCallback(
@@ -420,12 +448,15 @@ export const useGame = (gameId: string): UseGameResult => {
     updateCharacterData,
     adjustCharacterStats,
     updateContent,
-    updateField,
+    updateIWonder,
     updateSteading,
     addCharacter,
     removeCharacter,
     reorderCharacters,
     logRoll,
+    addThreat,
+    updateThreat,
+    removeThreat,
     updateNotes,
     claimNotesLock,
     refreshNotesLock,

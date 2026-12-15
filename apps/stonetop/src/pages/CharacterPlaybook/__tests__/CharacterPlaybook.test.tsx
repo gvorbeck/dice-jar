@@ -24,7 +24,7 @@ vi.mock('@/lib/useGame', () => ({
     adjustCharacterStats: vi.fn(),
     updateGameName: vi.fn(),
     updateContent: vi.fn(),
-    updateField: vi.fn(),
+    updateIWonder: vi.fn(),
     updateSteading: vi.fn(),
     addCharacter: vi.fn(),
     removeCharacter: vi.fn(),

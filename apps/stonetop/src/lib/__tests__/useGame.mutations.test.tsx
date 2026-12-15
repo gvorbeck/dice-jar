@@ -681,7 +681,7 @@ describe('useGame mutations', () => {
     await act(async () => {
       await result.current.updateGameName('Renamed');
       await result.current.updateContent('excluded', 'spiders');
-      await result.current.updateField('iWonder', 'why?');
+      await result.current.updateIWonder('why?');
     });
     expect(updateDoc).toHaveBeenCalledTimes(3);
   });

@@ -46,6 +46,7 @@ export const ImportGameModal = ({ open, gameId, currentName, envelope, summary, 
     `${summary.characters} character${summary.characters === 1 ? '' : 's'}`,
     summary.hasSteading ? 'steading data' : null,
     summary.rolls > 0 ? `${summary.rolls} logged roll${summary.rolls === 1 ? '' : 's'}` : null,
+    summary.threats > 0 ? `${summary.threats} threat${summary.threats === 1 ? '' : 's'}` : null,
   ]
     .filter(Boolean)
     .join(', ');
