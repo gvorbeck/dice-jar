@@ -156,7 +156,6 @@ export interface GameSession {
   createdAt: number;
   characters: Character[];
   content?: ContentLists;
-  threats?: string;
   // The GM's threats, in the order the GM keeps them: one document each (see Threat).
   threatList?: Threat[];
   iWonder?: string;

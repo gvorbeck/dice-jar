@@ -120,7 +120,8 @@ export const readImportFile = async (text: string): Promise<ImportCheck> => {
     return { ok: false, error: 'That backup has no game data in it.' };
   }
 
-  const game = raw['game'];
+  // A backup from an earlier build can hold a `threats` text that no build ever wrote or read. The rules no longer allow it, so a restore leaves it out.
+  const { threats: _oldText, ...game } = raw['game'];
 
   if (hasNestedArray(game)) {
     return {
