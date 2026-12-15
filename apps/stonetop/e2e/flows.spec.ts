@@ -357,3 +357,12 @@ test('on a phone the GM tab strip scrolls, and the last tab opens and shows whol
   expect(tab!.x).toBeGreaterThanOrEqual(strip!.x);
   expect(tab!.x + tab!.width).toBeLessThanOrEqual(strip!.x + strip!.width + 1);
 });
+
+test('on a phone the Dice tab is a small icon button that still has its name', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/gm`);
+  const tab = page.getByRole('button', { name: 'Dice', exact: true });
+  await expect(tab).toBeVisible();
+  expect((await tab.boundingBox())!.width).toBeLessThanOrEqual(48);
+});

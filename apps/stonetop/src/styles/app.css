@@ -2416,6 +2416,22 @@ a.page-nav-pill:hover {
   visibility: visible;
 }
 
+/* On a phone the tab is only the icon, half as wide, so it covers less of the page at the right edge. The label stays for screen readers. */
+@media (max-width: 480px) {
+  .dice-roller {
+    --dice-tab-width: 44px;
+  }
+
+  .dice-roller__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .dice-roller {
     transition: transform 0.25s ease;
