@@ -1,6 +1,6 @@
 import { freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
-import { command, counter, log, createCharacter, finishCharacter, startCharacter } from './helpers';
+import { choose, command, counter, log, createCharacter, finishCharacter, startCharacter } from './helpers';
 
 test('a character goes from creation to the crew roll log', async ({ page }) => {
   const { gameUrl } = await createCharacter(page);
@@ -52,7 +52,7 @@ test('Finish character shows only once creation is complete', async ({ page }) =
 test('a new class clears the class picks but keeps the rolls', async ({ page }) => {
   await startCharacter(page);
   await page.getByRole('button', { name: /^2 CLASS/ }).click();
-  await page.getByRole('button', { name: /^TEAMSTER/ }).click();
+  await choose(page, /^TEAMSTER/);
   await page.getByRole('button', { name: /^5 IDENTITY/ }).click();
   for (const line of ['Choose your bonus Skills.', 'Roll your Loadout.', 'Enter a name.'])
     await expect(page.getByText(line, { exact: true })).toBeVisible();
@@ -65,7 +65,7 @@ test("an Android's monitor reads a signal in Hz, not a pulse", async ({ page }) 
   await expect(page.getByRole('img', { name: /^Heart monitor: \d+ beats per minute/ })).toBeVisible(); // the Marine startCharacter makes
   await page.getByRole('link', { name: 'UNNAMED' }).click();
   await page.getByRole('button', { name: /^2 CLASS/ }).click();
-  await page.getByRole('button', { name: /^ANDROID/ }).click();
+  await choose(page, /^ANDROID/);
   await page.getByRole('link', { name: '< BACK TO CREW' }).click();
   await expect(page.getByRole('img', { name: /^Signal monitor: \d+ hertz/ })).toBeVisible();
   await expect(page.locator('.crew-card .monitor__reading')).toContainText('HZ');
@@ -260,4 +260,17 @@ test('Health and Stress sit above the Class box, so picking a class does not mov
     order = (await top('HEALTH AND STRESS')) < (await top('2. CLASS')) ? ['health', 'class'] : ['class', 'health'];
   });
   expect(order).toEqual(['health', 'class']);
+});
+
+test('the creator asks one-of-a-list picks as radios and skills as checkboxes', async ({ page }) => {
+  await startCharacter(page);
+  await page.getByRole('button', { name: /^2 CLASS/ }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Class' }).getByRole('radio', { name: /^MARINE/ })).toBeChecked();
+  await choose(page, /^ANDROID/);
+  await expect(page.getByRole('radio', { name: /^ANDROID/ })).toBeChecked();
+  await choose(page, /^INTELLECT/);
+  await expect(page.getByRole('radiogroup', { name: '-10 TO ONE STAT' }).getByRole('radio', { name: 'INTELLECT' })).toBeChecked();
+  await page.getByRole('button', { name: /^3 SKILLS/ }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Skill path' }).getByRole('radio')).toHaveCount(2);
+  await expect(page.getByRole('checkbox', { name: /^Linguistics/ })).toBeVisible();
 });

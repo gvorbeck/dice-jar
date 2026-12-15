@@ -1,3 +1,4 @@
+import { clamp } from '@dice-jar/clamp';
 import { useCallback, useId, useState } from 'react';
 import { Modal, Button, Field, NumField } from '@dice-jar/browser';
 import { CUSTOM_TRACK_MAX } from '@/lib/constants';
@@ -73,7 +74,7 @@ export const CustomArcanaForm = ({ open, tab, onClose, onCreate }: CustomArcanaF
         if (p.kind === 'text') return { id: p.id, kind: 'text', label, value: '' };
         // Enter can submit before the number box clamps its value on blur.
         if (p.kind === 'track')
-          return { id: p.id, kind: 'track', label, max: Math.min(CUSTOM_TRACK_MAX, Math.max(1, Math.round(p.max) || 1)), value: 0 };
+          return { id: p.id, kind: 'track', label, max: clamp(Math.round(p.max) || 1, 1, CUSTOM_TRACK_MAX), value: 0 };
         const items = itemLines(p.itemsText).map((text) => ({ id: generateId(), text, checked: false }));
         return { id: p.id, kind: 'list', label, items };
       }),

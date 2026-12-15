@@ -12,8 +12,16 @@ if (!getApps().length) initializeApp({ projectId: 'demo-delta-green' }); // FIRE
 /** The agent document as the server has it, read past every browser cache. */
 export const agentDoc = (gameId: string, agentId: string) => getFirestore().doc(`games/${gameId}/agents/${agentId}`).get();
 /** Waits until the server has `hp` for the agent: real players don't act within the second before a sheet saves. */
-export const savedHp = (gameId: string, agentId: string, hp: number) =>
+export const serverHp = (gameId: string, agentId: string, hp: number) =>
   expect.poll(async () => (await agentDoc(gameId, agentId)).get('live.hp')).toBe(hp);
+/**
+ * serverHp, and `page` has the server's answer. Until then the write waits in the browser's queue, and a reload sends it again
+ * over a change made elsewhere in the meantime.
+ */
+export async function savedHp(page: Page, gameId: string, agentId: string, hp: number) {
+  await serverHp(gameId, agentId, hp);
+  await expect(page.getByText(/· Saved/)).toBeVisible();
+}
 
 // The Discord panel calls a real Cloud Function URL; keep tests offline apart from the local emulator.
 const offline = (context: BrowserContext) => context.route('**/*.cloudfunctions.net/**', (r) => r.abort());

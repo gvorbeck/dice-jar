@@ -86,6 +86,26 @@ select {
   color: inherit;
   border-radius: 0;
 }
+/* The chevron sits as far in from the right as the text does from the left. */
+.select__control {
+  position: relative;
+}
+.select__input {
+  appearance: none;
+  padding-right: 34px;
+}
+.select__control::after {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 8px;
+  height: 8px;
+  border-right: var(--stroke) solid var(--ink);
+  border-bottom: var(--stroke) solid var(--ink);
+  transform: translateY(-75%) rotate(45deg);
+  pointer-events: none;
+  content: '';
+}
 input,
 textarea,
 select {
@@ -237,9 +257,6 @@ select {
   flex: 1 1 0; /* the stripes run from the label out to the button's ends */
   min-width: 18px;
 }
-.btn[aria-pressed='true'] {
-  border-color: var(--live);
-}
 /* A link that looks like text: COMMANDS, CLOSE. */
 .btn[data-variant='link'] {
   border-color: transparent;
@@ -321,8 +338,7 @@ select {
   height: 8px;
   margin-right: 10px;
   background: var(--live);
-  animation: blink var(--blink, 1.6s) steps(1) infinite;
-  animation-delay: var(--blink-delay, 0s);
+  animation: blink 1.6s steps(1) infinite;
 }
 .panel__body {
   display: flex;
@@ -487,6 +503,31 @@ select {
 .crew-card__line[data-alert] {
   color: var(--alert);
 }
+.ships {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ship-card__body {
+  gap: 8px;
+}
+.ship-card__name {
+  color: var(--ink);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1.8;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.ship-card__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.ship-card [data-alert] {
+  color: var(--alert);
+}
 .log {
   margin: 0;
   padding: 0;
@@ -627,16 +668,56 @@ select {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 10px;
 }
+/* A Check or a radio Choice from @dice-jar/browser: a bordered line with a mark, live when selected. */
 .choice {
-  flex-direction: column;
-  align-items: flex-start;
-  padding-block: 10px;
-  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--target);
+  padding: 6px 12px;
+  border: var(--stroke) solid var(--rule);
+  cursor: pointer;
 }
-.choice .btn__label {
+.choice[data-hovered]:not([data-disabled]) {
+  border-color: var(--ink-muted);
+}
+.choice[data-selected] {
+  border-color: var(--live);
+}
+.choice[data-focus-visible] {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.choice[data-disabled] {
+  cursor: default;
+  color: var(--ink-muted);
+}
+.choice__mark {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border: var(--stroke) solid var(--rule);
+}
+.choice[data-selected] .choice__mark {
+  border-color: var(--live);
+  background: var(--live);
+}
+/* A radio's mark keeps a dark ring inside its border, so it reads apart from a checkbox. */
+.choice--radio[data-selected] .choice__mark {
+  box-shadow: inset 0 0 0 2px var(--ground);
+}
+.choice__text {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+/* In a card of more than one line, the mark sits beside the first. */
+.choices .choice {
+  align-items: flex-start;
+  padding-block: 10px;
+}
+.choices .choice__mark {
+  margin-top: 3px;
 }
 .choice__name {
   font-family: var(--font-pixel);
@@ -673,21 +754,6 @@ select {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.skill-pick__skill {
-  width: 100%;
-  justify-content: flex-start;
-  text-align: left;
-}
-.skill-pick__box {
-  width: 12px;
-  height: 12px;
-  flex: none;
-  border: var(--stroke) solid var(--rule);
-}
-.skill-pick__box[data-on] {
-  background: var(--live);
-  border-color: var(--live);
 }
 .skill-pick__name {
   display: flex;
@@ -1277,6 +1343,92 @@ select {
   flex: 1 1 200px;
   margin: 0;
 }
+/* Ship page */
+/* The panels in masonry, then the terminal across the whole page. */
+.ship {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+/* Masonry: panels fill columns top to bottom, so a short panel never leaves a gap under it. */
+.manifest {
+  columns: 340px;
+  column-gap: var(--gap);
+}
+.manifest > .panel:last-child {
+  margin-bottom: 0;
+}
+.manifest > .panel {
+  /* inline-flex keeps a panel whole in its column, corner brackets included. */
+  display: inline-flex;
+  width: 100%;
+  break-inside: avoid;
+  margin-bottom: var(--gap);
+}
+/* Room for "999 / 999", so every counter's buttons line up down the panel. */
+.manifest .counter__value {
+  min-width: 7ch;
+}
+.hit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border: var(--stroke) solid var(--rule);
+  background: var(--ground);
+}
+.hit .btn {
+  width: 100%;
+}
+.manifest .panel__body {
+  gap: 12px;
+}
+.score--ship .btn__label {
+  grid-template-columns: 1fr auto;
+}
+.effects {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fitted {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fitted__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.fitted__item .btn {
+  flex: none;
+}
+.fitted__about {
+  display: block;
+}
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lines__add {
+  align-items: flex-end;
+  flex-wrap: nowrap;
+}
+.lines__add .field,
+.manifest .row .select {
+  flex: 1;
+  min-width: 0;
+}
 .last-roll {
   position: sticky;
   bottom: 12px;
@@ -1354,6 +1506,71 @@ select {
 }
 .monitor[data-size='home'] .monitor__screen {
   height: 120px;
+}
+
+/* Sensor scope: the heart monitor's frame around a round screen. */
+.scope {
+  width: 240px;
+}
+.scope__screen {
+  aspect-ratio: 1;
+}
+.scope__status {
+  text-align: center;
+  color: var(--ink-muted);
+}
+.scope__status[data-alert] {
+  color: var(--alert);
+}
+.scope__status[data-blink] {
+  animation: blink 1s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scope__status[data-blink] {
+    animation: none;
+  }
+}
+
+/* Toasts: an Undo after a removal. At the top, since the LAST ROLL bar holds the foot of the page. */
+.toast-region {
+  position: fixed;
+  top: var(--gap);
+  right: var(--gap);
+  z-index: 20; /* above the dialog overlay */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(420px, calc(100vw - 2 * var(--gap)));
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 8px 8px 14px;
+  background: var(--ground);
+  border: var(--stroke) solid var(--live);
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toast-in 0.18s ease-out;
+  }
+  .toast[data-exiting] {
+    animation: toast-out 0.2s ease-in forwards;
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+  }
 }
 
 /* The moving backdrop sits behind the page and never takes a click. */

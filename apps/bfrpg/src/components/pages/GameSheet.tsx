@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom';
-import { useTitle } from '@dice-jar/browser';
+import { useSiteTitle } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 import { useMemo, useCallback, useState, Suspense } from 'react';
 import { Breadcrumb } from '@/components/ui/composite';
 import { PageWrapper } from '@/components/ui/core/layout';
@@ -34,7 +35,7 @@ export default function GameSheet() {
 
   const game = gameData?.game;
   const isGameMaster = gameData?.isOwner || false;
-  useTitle(game?.name ? `${game.name} | Codex.Quest` : 'Game | Codex.Quest');
+  useSiteTitle(SITE, game?.name || 'Game');
 
   // Use enhanced game mutations
   const { saveGame, isSaving } = useGameMutations();

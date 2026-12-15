@@ -3,7 +3,7 @@ import { characterFrom, newCharacter, parseCharacter, type Character } from '@/m
 import { advanceSkills, parseLive, type Live } from '@/model/live';
 import { professionOf } from '@/rules';
 import { diffPaths } from '@dice-jar/diff';
-import { DamagedSheet, createSaver } from '@dice-jar/firebase';
+import { DamagedSheet, createSaver, deleteIfBlank } from '@dice-jar/firebase';
 import { agentRef, agentsCol } from './games';
 
 // Kept apart from games.ts so the game page only loads the sheet model (and its rules) when an agent is created or opened.
@@ -23,6 +23,13 @@ export const createAgent = (g: string, c: Character = newCharacter(), live: Live
   setDoc(ref, { ...summary(c), character: c, live, createdAt: now, updatedAt: now }).catch(console.error);
   return ref.id;
 };
+
+/** Nothing chosen or written yet: a new, untouched sheet with no live sheet. An agent left like this is deleted, so the game keeps no card nobody made. */
+export const isBlankAgent = (c: Character, live: Live | null) => live == null && !diffPaths(newCharacter(), c).length;
+
+/** Deletes the agent only if the stored one is still blank (see deleteIfBlank). */
+export const deleteAgentIfBlank = (g: string, a: string) =>
+  deleteIfBlank(agentRef(g, a), (d) => isBlankAgent(parseCharacter(d['character']), d['live']));
 
 /** A game backup (exportGame), an exported Agent or a Green Agent file → the Agents to add. Throws for anything else, or a backup with no Agents. */
 export function readImport(raw: unknown): { c: Character; live: Live | null }[] {

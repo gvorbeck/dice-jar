@@ -1,5 +1,6 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
-import { useRun, useTitle, Button, Field } from '@dice-jar/browser';
+import { useRun, useSiteTitle, Button, Field } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 import { useState, useCallback } from 'react';
 import { PageWrapper } from '@/components/ui/core/layout';
 import { Card, Typography } from '@/components/ui';
@@ -26,7 +27,7 @@ const emptyGame: DraftGame = {
 };
 
 function GameGen() {
-  useTitle('New game | Codex.Quest');
+  useSiteTitle(SITE, 'New game');
   const { user } = useAuth();
   const { navigateToEntity, navigateHome } = useGameNavigation();
   const [game, setGame] = useState<DraftGame>(emptyGame);

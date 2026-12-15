@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { DiceJarFooter, useFocusMain } from '@dice-jar/browser';
-import { useSiteTitle } from '@/lib/useSiteTitle';
+import { DiceJarFooter, useFocusMain, useSiteTitle } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 import { Legal } from '@/ui/Legal';
 import { MenuBar } from '@/ui/MenuBar';
 import { Win } from '@/ui/Win';
@@ -36,7 +36,7 @@ export const Footer = ({ children }: { children?: ReactNode }) => (
 
 /** Menu bar, <main> and status bar shared by every page except the live sheet. */
 export const Page = ({ title, heading, subtitle, actions, status, wide, children }: PageProps) => {
-  useSiteTitle(title);
+  useSiteTitle(SITE, title);
   useFocusMain();
   return (
     <>

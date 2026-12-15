@@ -1,3 +1,4 @@
+import { clamp } from '@dice-jar/clamp';
 import { Button } from '@dice-jar/browser';
 import type { ReactNode } from 'react';
 import { useStepAnnouncements } from '@/hooks';
@@ -36,7 +37,7 @@ function Stepper({
   validationMessage,
 }: StepperProps) {
   // Ensure currentStep is within bounds
-  const safeCurrentStep = Math.max(0, Math.min(step, stepItems.length - 1));
+  const safeCurrentStep = clamp(step, 0, stepItems.length - 1);
   const currentStepItem = stepItems[safeCurrentStep];
 
   // Announce step changes to screen readers

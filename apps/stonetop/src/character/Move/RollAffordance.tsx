@@ -1,3 +1,4 @@
+import { clamp } from '@dice-jar/clamp';
 import { Button } from '@dice-jar/browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, Icon } from '@/ui';
@@ -205,7 +206,7 @@ export const RollAffordance = ({
     report(next, activeStat, activeResource);
   }, [result, burn, report, activeStat, activeResource]);
 
-  const handleAdjust = useCallback((delta: number) => setAdjust((a) => Math.min(ADJUST_MAX, Math.max(ADJUST_MIN, a + delta))), []);
+  const handleAdjust = useCallback((delta: number) => setAdjust((a) => clamp(a + delta, ADJUST_MIN, ADJUST_MAX)), []);
 
   const hitBand = result && !tumbling ? bandFor(result.total, bands) : null;
   const label = rollLabel(activeStat, activeResource);

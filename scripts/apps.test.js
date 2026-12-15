@@ -49,6 +49,14 @@ for (const app of allApps)
     );
   });
 
+// useSiteTitle shows SITE.home on the home page, so a tab doesn't change its title once the page loads.
+for (const app of gameApps)
+  test(`${app.name}'s home title in src/lib/site.ts is the <title> in index.html`, () => {
+    const home = readFileSync(join(apps, app.name, 'src/lib/site.ts'), 'utf8').match(/home: '([^']+)'/)?.[1];
+    assert.ok(home, `${app.name}: src/lib/site.ts must set SITE.home in single quotes`);
+    assert.ok(head(app.name).includes(`<title>${home}</title>`), `${app.name}/index.html: the <title> must be "${home}"`);
+  });
+
 for (const app of allApps)
   test(`${app.name} describes itself to search engines and AI crawlers`, () => {
     assert.match(head(app.name), /<script type="application\/ld\+json">/, `${app.name}/index.html: add JSON-LD`);

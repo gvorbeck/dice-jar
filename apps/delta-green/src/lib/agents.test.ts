@@ -8,6 +8,7 @@ type Pairs = Record<string, unknown>;
 const writes: { set: Pairs[]; add: Pairs[]; tx: Pairs[]; updates: Pairs[][] } = { set: [], add: [], tx: [], updates: [] };
 let commit = async () => {};
 const docs = new Map<string, Pairs>(); // what getDoc reads, by path
+const deleted: string[] = [];
 
 vi.mock('./firebase', () => ({ db: {} }));
 vi.mock('firebase/firestore', () => {
@@ -40,7 +41,8 @@ vi.mock('firebase/firestore', () => {
     },
     runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<void>) =>
       fn({
-        get: async () => ({ exists: () => false }),
+        get: async (ref: { path: string }) => ({ ref, exists: () => docs.has(ref.path), data: () => docs.get(ref.path) }),
+        delete: (ref: { path: string }) => void deleted.push(ref.path),
         set: (_ref: unknown, v: Pairs) => {
           writes.tx.push(v);
         },
@@ -64,7 +66,7 @@ vi.mock('firebase/firestore', () => {
   };
 });
 
-const { advanceAll, createAgent, loadAgent, readImport, saveCharacter, saveLive } = await import('./agents');
+const { advanceAll, createAgent, deleteAgentIfBlank, loadAgent, readImport, saveCharacter, saveLive } = await import('./agents');
 const { createGame, logRoll } = await import('./games');
 
 /** The hasOnly list of the first match block whose path starts with `path`. */
@@ -259,6 +261,25 @@ describe('advanceAll ends the session for every agent (p. 28)', () => {
     const { gains, failed } = await advanceAll('g', ['c1', 'c2']);
     expect(failed).toEqual(['c1']);
     expect(Object.keys(gains)).toEqual(['c2']);
+  });
+});
+
+describe('deleteAgentIfBlank', () => {
+  it('deletes a stored agent that is still a new, untouched sheet', async () => {
+    deleted.length = 0;
+    docs.set('games/g/agents/n1', { character: newCharacter(), live: null });
+    await deleteAgentIfBlank('g', 'n1');
+    expect(deleted).toEqual(['games/g/agents/n1']);
+  });
+  it('leaves an agent with any change, one with a live sheet, one that is gone, and one it cannot read', async () => {
+    deleted.length = 0;
+    const c = newCharacter();
+    docs.set('games/g/agents/n2', { character: { ...c, details: { ...c.details, name: 'Cole' } }, live: null });
+    docs.set('games/g/agents/n3', { character: { ...c, stats: { ...c.stats, STR: 11 } }, live: null });
+    docs.set('games/g/agents/n4', { character: c, live: freshLive(c) });
+    docs.set('games/g/agents/n5', { character: 'not a sheet', live: null });
+    for (const id of ['n2', 'n3', 'n4', 'n5', 'none']) await deleteAgentIfBlank('g', id);
+    expect(deleted).toEqual([]);
   });
 });
 

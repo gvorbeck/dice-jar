@@ -1,3 +1,5 @@
+import { clamp } from '@dice-jar/clamp';
+import { pad } from '@dice-jar/pad';
 import { netMode, roll, rollNotation, type RollMode } from '@dice-jar/dice';
 import { MAX_GEAR, MAX_INJURIES, MAX_LINE, MAX_PROSE, MAX_TOTAL, type Character } from '@/model/character';
 import {
@@ -16,7 +18,10 @@ import {
 import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
 import { INJURY_NAMES, type InjuryType } from '@/rules/data/injuries';
 import { PANIC } from '@/rules/data/panic';
-import type { Command, Weapon } from './command';
+import { MAX_LIST, type Ship } from '@/model/ship';
+import { MEGADAMAGE } from '@/rules/data/ships';
+import { battle, mdmgDealt, navigationOffline, takeMegadamage, weaponsOffline } from '@/rules/ships';
+import type { Command, ShipCommand, ShipStat, Weapon } from './command';
 
 // What a button press or a command does to the sheet: the log line, the roll to keep in the crew log, and the fields to change.
 // The buttons and the command line both call these, so a roll gives one result whichever way it is made.
@@ -38,7 +43,6 @@ export interface Outcome {
 }
 
 const isStat = (k: Stat | Save): k is Stat => (STATS as readonly string[]).includes(k);
-const two = (n: number) => String(n).padStart(2, '0');
 const MARK = { adv: ' [+]', dis: ' [-]', normal: '' } as const;
 /** p. 19.1: with Advantage, roll twice and keep the better result; with Disadvantage, the worse. `rank` is higher for a better result. */
 const withMode = <T>(mode: RollMode, once: () => T, rank: (t: T) => number) => {
@@ -64,7 +68,7 @@ const rollUnder = (label: string, target: number, rng: Rng, mode: RollMode, rank
   const { r, critical } = kept;
   return {
     ...kept,
-    head: `${label}${MARK[mode]} ${two(r)} VS ${target}${dropped ? `, ${two(dropped.r)} DROPPED` : ''}. ${critical ? 'CRITICAL ' : ''}`,
+    head: `${label}${MARK[mode]} ${pad(r, 2)} VS ${target}${dropped ? `, ${pad(dropped.r, 2)} DROPPED` : ''}. ${critical ? 'CRITICAL ' : ''}`,
   };
 };
 
@@ -90,12 +94,63 @@ export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, mo
   return failed(c, head, critical, label, r);
 };
 
+/**
+ * Shipbreaker's Toolkit p. 6: a ship's Stat Check on 1d100, as a character's. A failure gives everyone aboard 1 Stress, and a Critical
+ * Failure a Panic Check. In a Battle Check (p. 35) a failure costs the ship 1 MDMG (2 on a Critical), and a success deals its Megadamage,
+ * doubled on a Critical. No weapons or Weapons offline fail it at once; Navigation offline allows no Thrusters Check.
+ */
+// shortcut: Stress, Panic Checks and the ship's own MDMG stay in the log for the crew to apply, upgrade when one roll can change other sheets.
+export const shipCheck = (s: Ship, key: ShipStat, rng: Rng = Math.random, mode: RollMode = 'normal'): ShipOutcome => {
+  const label = key.toUpperCase();
+  if (key === 'thrusters' && navigationOffline(s)) return { line: 'NAVIGATION OFFLINE: NO THRUSTERS CHECK.', label, total: 0, error: true };
+  const aboard = (critical: boolean) => `EVERYONE ABOARD GAINS 1 STRESS${critical ? ' AND MAKES A PANIC CHECK' : ''}.`;
+  const hurt = (critical: boolean) => (key === 'battle' ? ` THIS SHIP TAKES ${critical ? 2 : 1} MDMG.` : '');
+  if (key === 'battle' && (!s.weapons.length || weaponsOffline(s))) {
+    const why = s.weapons.length ? 'WEAPONS OFFLINE' : 'NO WEAPONS';
+    return { line: `BATTLE: ${why}. AUTOMATIC FAILURE. ${aboard(false)}${hurt(false)}`, label, total: 0 };
+  }
+  const target = key === 'battle' ? battle(s) : s[key];
+  const { r, success, critical, head } = rollUnder(label, target, rng, mode, checkRank);
+  if (!success) return { line: `${head}FAILURE. ${aboard(critical)}${hurt(critical)}`, label, total: r };
+  if (key !== 'battle') return { line: `${head}SUCCESS.`, label, total: r };
+  const dice = mdmgDealt(s);
+  if (!dice) return { line: `${head}SUCCESS. DEALS NO MDMG.`, label, total: r };
+  const dealt = roll(dice, rng).total * (critical ? 2 : 1);
+  return { line: `${head}SUCCESS. DEALS ${dealt} MDMG (${dice.toUpperCase()}${critical ? ' X2' : ''}).`, label, total: r };
+};
+
+/**
+ * Shipbreaker's Toolkit p. 35: a hit of `hit` MDMG against the Hull, and the effect of the new Megadamage total. At 06 life support goes
+ * offline, and the O2 left is rolled once: 1d10 x the maximum crew capacity.
+ */
+/** p. 35: at 06 life support goes offline, and the O2 left is rolled once: 1d10 x the maximum crew capacity. */
+const lifeSupport = (s: Ship, megadamage: number, rng: Rng) => {
+  if (megadamage < 6 || s.oxygen >= 0) return null;
+  const r = roll('1d10', rng).total;
+  return { oxygen: r * s.crewMax, note: `LIFE SUPPORT OFFLINE: O2 ${r} X ${s.crewMax} CREW = ${r * s.crewMax}.` };
+};
+
+export const hitShip = (s: Ship, hit: number, rng: Rng = Math.random): ShipOutcome => {
+  const after = takeMegadamage(s, hit);
+  const set: ShipOutcome['set'] = after;
+  const hull = !s.hull ? '' : after.hull === s.hull ? ' HULL HOLDS.' : ' HULL BREAKS.';
+  let line = `HIT FOR ${hit} MDMG.${hull}`;
+  if (after.megadamage > s.megadamage)
+    line += ` MEGADAMAGE ${pad(after.megadamage, 2)}: ${MEGADAMAGE[after.megadamage]!.name.toUpperCase()}`;
+  const o2 = lifeSupport(s, after.megadamage, rng);
+  if (o2) {
+    set.oxygen = o2.oxygen;
+    line += `. ${o2.note}`;
+  }
+  return { line, label: 'MDMG', total: hit, set };
+};
+
 /** p. 20.2: a Rest Save on the worst Save. A success lowers Stress by the ones digit rolled; a failure adds 1. */
 export const rest = (c: Character, rng: Rng = Math.random, mode: RollMode = 'normal'): Outcome => {
   const worst = SAVES.reduce((a, b) => (save(c, b) < save(c, a) ? b : a));
   const label = 'REST SAVE';
   // The book says only to keep the better result (p. 19.1); this reading ranks a success by the Stress it removes, then a Critical, and a failure as a check.
-  const relief = (t: Roll) => Math.max(0, Math.min(t.r % 10, c.stress - c.minStress));
+  const relief = (t: Roll) => clamp(t.r % 10, 0, c.stress - c.minStress);
   const rank = (t: Roll) => (t.success ? 100 + 10 * relief(t) + (t.critical ? 1 : 0) : checkRank(t));
   const { r, success, critical, head } = rollUnder(`${label} (${worst.toUpperCase()})`, save(c, worst), rng, mode, rank);
   if (!success) return failed(c, head, critical, label, r);
@@ -107,7 +162,8 @@ const WORKING_MAX = 60;
 const short = (t: string) => (t.length > WORKING_MAX ? `${t.slice(0, WORKING_MAX)}...` : t);
 
 /** The terminal's free roller: any dice notation, for rolls the sheet has no button for. The crew log is shared and permanent, so a long working stays out of it. */
-export const rollDice = (expr: string, rng: Rng = Math.random): Outcome => {
+/** Any dice, from either terminal. */
+export const rollDice = (expr: string, rng: Rng = Math.random): Pick<Outcome, 'line' | 'label' | 'total' | 'error'> => {
   const r = rollNotation(expr, rng);
   if (!r.ok) return { line: `${r.error.toUpperCase()} TRY ROLL 1D20.`, label: 'DICE', total: 0, error: true };
   const { notation, total, breakdown } = r.outcome;
@@ -146,7 +202,7 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
     has ? 'ALREADY ON THE SHEET.' : !fits && 'CONDITIONS FULL. ADD IT BY HAND.',
   ].filter(Boolean);
   return {
-    text: [`${two(r)} ${row.name.toUpperCase()}. ${row.text.toUpperCase()}`, ...notes].join(' '),
+    text: [`${pad(r, 2)} ${row.name.toUpperCase()}. ${row.text.toUpperCase()}`, ...notes].join(' '),
     set: Object.keys(set).length ? set : undefined,
   };
 };
@@ -171,7 +227,7 @@ export const setStress = (c: Character, to: number): Outcome => {
 
 /** pp. 19-20, 21, 29: Minimum Stress starts at 2, and Panic results and Wounds change it. Stress never sits under it. */
 export const setMinStress = (c: Character, to: number): Outcome => {
-  const minStress = Math.max(0, Math.min(20, to));
+  const minStress = clamp(to, 0, 20);
   return {
     line: `MINIMUM STRESS SET TO ${minStress}.`,
     label: 'MINIMUM STRESS',
@@ -187,7 +243,7 @@ const sentence = (t: string) => t[0]!.toUpperCase() + t.slice(1);
 export const rollInjury = (c: Character, type: InjuryType, rng: Rng = Math.random): Outcome => {
   const r = rollD10Row(rng);
   const hit = injuryAt(type, r);
-  const line = `${INJURY_NAMES[type]} ${two(r)}: ${hit.text.toUpperCase()} ${hit.severity}.`;
+  const line = `${INJURY_NAMES[type]} ${pad(r, 2)}: ${hit.text.toUpperCase()} ${hit.severity}.`;
   if (c.injuries.length >= MAX_INJURIES)
     return { line: `${line} INJURY LIST FULL. HEAL ONE TO KEEP THIS.`, label: 'WOUND TABLE', total: r };
   const minStress = Math.min(20, c.minStress + hit.minStress);
@@ -243,7 +299,7 @@ export const takeWound = (c: Character): Outcome => {
 
 export const setWounds = (c: Character, to: number): Outcome => {
   const max = maxWounds(c);
-  const wounds = Math.max(0, Math.min(max, to));
+  const wounds = clamp(to, 0, max);
   const line = `WOUNDS SET TO ${wounds} OF ${max}.${deathOr(wounds >= max, '')}`;
   return wounds >= max
     ? { line, label: 'WOUND', total: wounds, set: { wounds } }
@@ -308,7 +364,7 @@ export const takeStimpak = (c: Character, rng: Rng = Math.random): Outcome => {
       ? ''
       : ` DOSE ${s.doses} IN 24 HRS. OVERDOSE ROLL ${s.overdose}${s.deathSave ? ` UNDER ${s.doses}. WARDEN MAKES A DEATH SAVE.` : '. SAFE.'}`;
   // A stimpak heals up to the maximum and never lowers Health that sits above a lowered maximum.
-  const health = Math.max(c.health, Math.min(c.healthMax, c.health + s.heal));
+  const health = clamp(c.health + s.heal, c.health, c.healthMax);
   const { stress, note } = stressTo(c, c.stress - 1);
   return {
     line: `STIMPAK. HEALTH +${health - c.health}. ${note} ADVANTAGE ON ALL ROLLS FOR 1D10 MIN.${dose}`,
@@ -372,6 +428,81 @@ export const runCommand = (cmd: Extract<Command, { do: string }>, c: Character, 
       return dropItem(c, cmd.what);
     case 'damage':
       return damage(cmd.weapon, rng, cmd.mode);
+    default:
+      return null;
+  }
+};
+
+/** What a ship command reports, and the manifest fields it changes. */
+export interface ShipOutcome {
+  line: string;
+  label: string;
+  total: number;
+  set?: Partial<Pick<Ship, 'hull' | 'megadamage' | 'oxygen' | 'fuel' | 'crew' | 'cargo'>>;
+  error?: true;
+  quiet?: true;
+}
+
+/** p. 35: Megadamage set to a new total, with its effect. A plain change, unless it rolls the O2 left. */
+export const setMegadamage = (s: Ship, to: number, rng: Rng = Math.random): ShipOutcome => {
+  const megadamage = clamp(to, 0, 9);
+  const name = MEGADAMAGE[megadamage]!.name.toUpperCase();
+  const line = `MEGADAMAGE SET TO ${pad(megadamage, 2)}: ${name.endsWith('!') ? name : `${name}.`}`;
+  const o2 = lifeSupport(s, megadamage, rng);
+  if (o2) return { line: `${line} ${o2.note}`, label: 'MDMG', total: megadamage, set: { megadamage, oxygen: o2.oxygen } };
+  return { line, label: 'MDMG', total: megadamage, set: { megadamage }, quiet: true };
+};
+
+/** Shipbreaker's Toolkit: a typed ship command, run with the same rules as the manifest's buttons. */
+export const runShipCommand = (cmd: Extract<ShipCommand, { do: string }>, s: Ship, rng: Rng = Math.random): ShipOutcome | null => {
+  const to = (n: number, relative: boolean, now: number) => (relative ? now + n : n);
+  switch (cmd.do) {
+    case 'roll':
+      return shipCheck(s, cmd.key, rng, cmd.mode);
+    case 'dice':
+      return rollDice(cmd.expr, rng);
+    case 'hit':
+      return hitShip(s, cmd.n, rng);
+    case 'mdmg':
+      return setMegadamage(s, to(cmd.n, cmd.relative, s.megadamage), rng);
+    case 'hull': {
+      const hull = clamp(to(cmd.n, cmd.relative, s.hull), 0, s.hullMax);
+      return { line: `HULL ${hull} OF ${s.hullMax}.`, label: 'HULL', total: hull, set: { hull }, quiet: true };
+    }
+    case 'fuel': {
+      // p. 35: with an Emergency fuel leak, every time fuel is spent, 1 more is spent.
+      const leak = cmd.relative && cmd.n < 0 && s.megadamage >= 1;
+      const fuel = clamp(to(cmd.n - (leak ? 1 : 0), cmd.relative, s.fuel), 0, s.fuelMax);
+      const note = leak ? ' EMERGENCY FUEL LEAK: 1 MORE SPENT.' : '';
+      return { line: `FUEL ${fuel} OF ${s.fuelMax}.${note}`, label: 'FUEL', total: fuel, set: { fuel }, quiet: true };
+    }
+    case 'crew': {
+      const crew = clamp(to(cmd.n, cmd.relative, s.crew), 0, s.crewMax);
+      return { line: `CREW ${crew} OF ${s.crewMax}.`, label: 'CREW', total: crew, set: { crew }, quiet: true };
+    }
+    case 'o2': {
+      if (s.oxygen < 0) return { line: 'LIFE SUPPORT IS ONLINE: NO O2 TO TRACK.', label: 'O2', total: 0, error: true };
+      const oxygen = clamp(to(cmd.n, cmd.relative, s.oxygen), 0, 99_999);
+      return { line: `O2 ${oxygen}.`, label: 'O2', total: oxygen, set: { oxygen }, quiet: true };
+    }
+    case 'add': {
+      if (s.cargo.length >= MAX_LIST) return { line: 'CARGO FULL. DROP SOMETHING FIRST.', label: 'CARGO', total: s.cargo.length };
+      if (cmd.what.length > MAX_LINE) return { line: 'CARGO LINE TOO LONG.', label: 'CARGO', total: s.cargo.length };
+      const cargo = [...s.cargo, cmd.what];
+      return { line: `ADDED ${cmd.what.toUpperCase()} TO CARGO.`, label: 'CARGO', total: cargo.length, set: { cargo }, quiet: true };
+    }
+    case 'drop': {
+      const at = s.cargo.findIndex((c) => c.toLowerCase().includes(cmd.what.toLowerCase()));
+      if (at < 0) return { line: `NOTHING IN THE CARGO MATCHES ${cmd.what.toUpperCase()}.`, label: 'CARGO', total: s.cargo.length };
+      const cargo = s.cargo.filter((_, i) => i !== at);
+      return {
+        line: `DROPPED ${s.cargo[at]!.toUpperCase()} FROM CARGO.`,
+        label: 'CARGO',
+        total: cargo.length,
+        set: { cargo },
+        quiet: true,
+      };
+    }
     default:
       return null;
   }

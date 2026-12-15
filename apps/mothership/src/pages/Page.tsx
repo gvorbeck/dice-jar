@@ -1,14 +1,17 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { DiceJarFooter, SkipLink, useFocusMain, Button } from '@dice-jar/browser';
+import { DiceJarFooter, SkipLink, useFocusMain, Button, useSiteTitle } from '@dice-jar/browser';
 import { usePaused } from '@/lib/backdrop';
-import { useSiteTitle } from '@/lib/useSiteTitle';
+import { SITE } from '@/lib/site';
 import { Backdrop } from '@/ui/Backdrop';
 import { Icon } from '@/ui/Icon';
 
+/** The header bar's status on a crew's pages: the crew, then what its saves are doing, if anything. */
+export const crewStatus = (gameId: string, said = '') => `CREW ${gameId}${said && ` · ${said.toUpperCase()}`}`;
+
 /** Skip link, header bar, <main> and footer shared by every page. `status` is the dim text on the right of the header bar. */
 export const Page = ({ title, status, children }: { title?: string | undefined; status?: ReactNode; children: ReactNode }) => {
-  useSiteTitle(title);
+  useSiteTitle(SITE, title);
   useFocusMain();
   const [paused, togglePaused] = usePaused();
   return (

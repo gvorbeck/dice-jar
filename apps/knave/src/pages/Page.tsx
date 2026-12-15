@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { DiceJarFooter, SkipLink, useFocusMain } from '@dice-jar/browser';
-import { useSiteTitle } from '@/lib/useSiteTitle';
+import { DiceJarFooter, SkipLink, useFocusMain, useSiteTitle } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 
 /** Skip link, header, <main> and footer shared by every page. */
 export const Page = ({ title, wide, children }: { title?: string | undefined; wide?: boolean; children: ReactNode }) => {
-  useSiteTitle(title);
+  useSiteTitle(SITE, title);
   useFocusMain();
   return (
     <>

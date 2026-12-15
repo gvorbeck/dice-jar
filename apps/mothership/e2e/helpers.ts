@@ -4,6 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
 test.beforeEach(({ context }) => serveAlerts(context));
 
 const next = (page: Page) => page.getByRole('button', { name: 'NEXT >', exact: true }).click();
+/** Ticks a Check or a radio Choice: React Aria hides the input, so the click goes to its label. */
+export const choose = (page: Page, text: string | RegExp) => page.locator('label.choice', { hasText: text }).first().click();
 export const counter = (page: Page, name: string) => page.getByRole('group', { name, exact: true }).locator('output');
 
 /** Makes a crew and a new Marine, and goes through every creation step but the last; ends on Identity, unnamed. `atStep` runs on each step's page. */
@@ -19,12 +21,12 @@ export async function startCharacter(page: Page, atStep?: (page: Page) => Promis
   await next(page);
 
   await atStep?.(page);
-  await page.getByRole('button', { name: /^MARINE/ }).click();
+  await choose(page, /^MARINE/);
   await page.getByRole('button', { name: 'ROLL HEALTH' }).click();
   await next(page);
 
   await atStep?.(page);
-  await page.getByRole('button', { name: /^Firearms/ }).click();
+  await choose(page, /^Firearms/);
   await next(page);
 
   await atStep?.(page);

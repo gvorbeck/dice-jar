@@ -1,10 +1,10 @@
-import { Field } from '@dice-jar/browser';
+import { Field, Choice, RadioGroup } from '@dice-jar/browser';
 import { UNNATURAL_DISORDERS, VETERANS } from '@/rules/data/creation';
 import { veteranOf, professionOf } from '@/rules';
 import * as R from '@/rules/data/random';
 import { randomInt } from '@dice-jar/game-id';
 import { pick } from '@/rules/data/random';
-import { Choice, Rule, RadioGroup, Label, RollButton, SkillPicker, TypeInput, type StepProps } from '@/ui';
+import { Rule, Label, RollButton, SkillPicker, TypeInput, type StepProps } from '@/ui';
 import { DETAIL_FIELDS, type DetailKey, MAX_LINE } from '@/model/character';
 
 /** `list` padded with '' to `len`, with item `i` set to `v`. */

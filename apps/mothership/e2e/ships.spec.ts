@@ -1,0 +1,160 @@
+// Ships: added from the crew page, kept on a Ship Manifest page, rolled into the crew log (Shipbreaker's Toolkit).
+import { freshPage } from '@dice-jar/e2e-helpers';
+import { expect, test, type Page } from '@playwright/test';
+import { choose, command, counter, log } from './helpers';
+
+/** Makes a crew and adds a book Freighter (SBT p. 14); ends on its manifest. */
+async function addFreighter(page: Page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'CREATE CREW' }).click();
+  await expect(page.getByRole('heading', { name: 'CREW VITALS' })).toBeVisible();
+  const gameUrl = new URL(page.url()).pathname;
+  await page.getByRole('combobox', { name: 'Ship to add' }).selectOption({ label: 'Freighter (Valecore T9LC Platypus)' });
+  await page.getByRole('button', { name: 'ADD SHIP' }).click();
+  await page.waitForURL(/\/g\/[^/]+\/s\/[^/]+$/);
+  return { gameUrl, shipUrl: new URL(page.url()).pathname };
+}
+
+const lastRoll = (page: Page) => page.getByRole('status').filter({ hasText: /^LAST ROLL/ });
+
+test('a book ship starts from its stat block, and its name and checks reach the server and the crew page', async ({ page, browser }) => {
+  const { gameUrl, shipUrl } = await addFreighter(page);
+  await expect(page.getByText('J1C-II').first()).toBeVisible();
+  await expect(counter(page, 'Thrusters')).toHaveText('25');
+  await expect(counter(page, 'Fuel')).toHaveText('12 / 12');
+
+  await page.getByRole('textbox', { name: 'Ship Identifier' }).fill('Falstaff');
+  await expect(page.getByRole('heading', { name: 'Falstaff' })).toBeVisible();
+  await page.getByRole('button', { name: /^SYSTEMS/ }).click();
+  await expect(lastRoll(page)).toContainText(/SYSTEMS \d\d VS 20\./);
+
+  const other = await freshPage(browser); // its own cache: only what the server has
+  await expect(async () => {
+    await other.goto(shipUrl);
+    await expect(other.getByRole('textbox', { name: 'Ship Identifier' })).toHaveValue('Falstaff', { timeout: 1000 });
+  }).toPass();
+  await other.context().close();
+
+  await page.getByRole('link', { name: '< BACK TO CREW' }).click();
+  await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
+  const card = page.getByRole('listitem').filter({ hasText: 'FREIGHTER' });
+  await expect(card).toContainText('J1C-II');
+  await expect(card.getByRole('link', { name: 'Falstaff' })).toHaveAttribute('href', shipUrl);
+  await expect(page.locator('.log').getByRole('link', { name: 'Falstaff' })).toHaveAttribute('href', shipUrl);
+
+  await card.getByRole('button', { name: 'Delete Falstaff' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(card).toHaveCount(0);
+});
+
+test('an upgrade changes the manifest when installed and back when removed, and a weapon adds to Battle', async ({ page }) => {
+  await addFreighter(page);
+  await page.getByRole('combobox', { name: 'Upgrade to install' }).selectOption('Dedicated Reactor');
+  await page.getByRole('button', { name: 'INSTALL' }).click();
+  await expect(counter(page, 'Systems')).toHaveText('30');
+  await page.getByRole('button', { name: 'Remove Dedicated Reactor' }).click();
+  await expect(counter(page, 'Systems')).toHaveText('20');
+
+  await expect(page.getByRole('button', { name: /^BATTLE/ })).toContainText('20');
+  await page.getByRole('combobox', { name: 'Weapon to mount' }).selectOption('Laser Cannon');
+  await page.getByRole('button', { name: 'MOUNT' }).click();
+  await expect(page.getByRole('button', { name: /^BATTLE/ })).toContainText('21');
+  await expect(page.getByRole('button', { name: 'MOUNT' })).toBeDisabled(); // the Freighter has 1 Hardpoint
+});
+
+test('a hit adds Megadamage and lists its effects, and Weapons offline fails Battle at once', async ({ page }) => {
+  await addFreighter(page);
+  await page.getByRole('button', { name: 'Increase Incoming MDMG' }).click();
+  await page.getByRole('button', { name: 'TAKE HIT' }).click();
+  await expect(counter(page, 'Megadamage')).toHaveText('2');
+  await expect(lastRoll(page)).toContainText('HIT FOR 2 MDMG. MEGADAMAGE 02: WEAPONS OFFLINE');
+  await expect(page.getByRole('list', { name: 'Megadamage effects' })).toContainText('WEAPONS OFFLINE');
+  await page.getByRole('button', { name: /^BATTLE/ }).click();
+  await expect(lastRoll(page)).toContainText('BATTLE: NO WEAPONS. AUTOMATIC FAILURE.');
+});
+
+test('starting repairs roll 1d5+1 issues once', async ({ page }) => {
+  await addFreighter(page);
+  await page.getByRole('button', { name: 'ROLL STARTING REPAIRS' }).click();
+  const issues = page.getByRole('list', { name: /repairs$/ }).getByRole('listitem');
+  await expect(issues.first()).toBeVisible();
+  expect(await issues.count()).toBeGreaterThanOrEqual(2);
+  expect(await issues.count()).toBeLessThanOrEqual(6);
+  await expect(page.getByRole('button', { name: 'ROLL STARTING REPAIRS' })).toBeDisabled();
+});
+
+test('the ship terminal runs ship commands, and sits across the whole page under the panels', async ({ page }) => {
+  await addFreighter(page);
+  await command(page, 'fuel -1');
+  await expect(counter(page, 'Fuel')).toHaveText('11 / 12');
+  await command(page, 'hit 2');
+  await expect(counter(page, 'Megadamage')).toHaveText('2');
+  await expect(log(page)).toContainText('HIT FOR 2 MDMG. MEGADAMAGE 02: WEAPONS OFFLINE');
+  await command(page, 'fuel -1');
+  await expect(lastRoll(page)).toContainText('FUEL 9 OF 12. EMERGENCY FUEL LEAK: 1 MORE SPENT.');
+  await command(page, 'roll sys +');
+  await expect(lastRoll(page)).toContainText(/SYSTEMS \[\+\] \d\d VS 20, \d\d DROPPED\./);
+  await command(page, 'add 40 crates of ore');
+  await expect(page.getByRole('list', { name: 'Cargo' })).toContainText('40 crates of ore');
+  await command(page, 'o2 -5');
+  await expect(log(page)).toContainText('LIFE SUPPORT IS ONLINE: NO O2 TO TRACK.');
+
+  const terminal = await page.locator('.terminal').boundingBox();
+  const panels = await page.locator('.manifest').boundingBox();
+  expect(terminal!.width).toBeCloseTo(panels!.width, 0);
+  expect(terminal!.y).toBeGreaterThan(panels!.y + panels!.height);
+});
+
+test('the sensor scope sits beside the ship name and follows the transponder and Megadamage', async ({ page }) => {
+  await addFreighter(page);
+  const scope = page.locator('.sheet-head').getByRole('img', { name: /^Sensor scope/ });
+  await expect(scope).toHaveAccessibleName('Sensor scope: sweeping, transponder pinging');
+  await expect(page.getByRole('checkbox', { name: 'TRANSPONDER' })).toBeChecked();
+  await choose(page, 'TRANSPONDER');
+  await expect(scope).toHaveAccessibleName('Sensor scope: sweeping, transponder silent');
+  await command(page, 'mdmg 3');
+  await expect(scope).toHaveAccessibleName('Sensor scope: stuttering, transponder silent');
+  await expect(page.locator('.scope')).toContainText('NAVIGATION OFFLINE');
+  await command(page, 'mdmg 9');
+  await expect(scope).toHaveAccessibleName('Sensor scope: stopped, transponder silent');
+  await expect(page.locator('.scope')).toContainText('ABANDON SHIP!');
+});
+
+test('a ship card on the crew page has the panel frame, corner brackets included, like a crew card', async ({ page }) => {
+  await addFreighter(page);
+  await page.getByRole('link', { name: '< BACK TO CREW' }).click();
+  const card = page.getByRole('listitem').filter({ hasText: 'FREIGHTER' });
+  const corners = await card.evaluate((li) =>
+    [li, li.querySelector('.panel__body')!].flatMap((e) =>
+      ['::before', '::after'].map((p) => getComputedStyle(e, p).borderTopWidth + getComputedStyle(e, p).borderBottomWidth),
+    ),
+  );
+  expect(corners).toEqual(['4px0px', '4px0px', '0px4px', '0px4px']);
+});
+
+test('Undo brings back a removed cargo line, weapon or upgrade, in its place and with its effect', async ({ page }) => {
+  await addFreighter(page);
+  const cargo = page.getByRole('textbox', { name: 'Cargo' });
+  for (const line of ['ore', 'ice', 'tea']) {
+    await cargo.fill(line);
+    await page.getByRole('button', { name: 'Add to Cargo' }).click();
+  }
+  await page.getByRole('button', { name: 'Remove ice' }).click();
+  await expect(page.getByRole('list', { name: 'Cargo' }).getByRole('listitem')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('list', { name: 'Cargo' }).getByRole('listitem')).toHaveText([/^ore/, /^ice/, /^tea/]);
+
+  await page.getByRole('combobox', { name: 'Upgrade to install' }).selectOption('Dedicated Reactor');
+  await page.getByRole('button', { name: 'INSTALL' }).click();
+  await page.getByRole('button', { name: 'Remove Dedicated Reactor' }).click();
+  await expect(counter(page, 'Systems')).toHaveText('20');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(counter(page, 'Systems')).toHaveText('30');
+  await expect(page.getByRole('list', { name: 'Installed upgrades' })).toContainText('Dedicated Reactor');
+
+  await page.getByRole('combobox', { name: 'Weapon to mount' }).selectOption('Laser Cannon');
+  await page.getByRole('button', { name: 'MOUNT' }).click();
+  await page.getByRole('button', { name: 'Remove Laser Cannon' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('list', { name: 'Mounted weapons' })).toContainText('Laser Cannon');
+});

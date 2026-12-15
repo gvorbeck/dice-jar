@@ -1,3 +1,4 @@
+import { clamp } from '@dice-jar/clamp';
 import { getPlaybook } from '@/lib/constants';
 import type { GameSession, SteadingNPC } from '@/model';
 
@@ -243,8 +244,8 @@ const simulate = (rawNodes: RawNode[], edges: GraphEdge[], width: number, height
       p.vy *= DAMPING;
       p.x += p.vx;
       p.y += p.vy;
-      p.x = Math.max(MARGIN, Math.min(width - LABEL_MARGIN, p.x));
-      p.y = Math.max(MARGIN, Math.min(height - MARGIN, p.y));
+      p.x = clamp(p.x, MARGIN, width - LABEL_MARGIN);
+      p.y = clamp(p.y, MARGIN, height - MARGIN);
     }
   }
 

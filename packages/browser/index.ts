@@ -62,15 +62,19 @@ export { Field, NumField } from './Field';
 export { Tabs, TabList, Tab, TabPanels, TabPanel } from './Tabs';
 export { CopyButton, copyLabel, copyNote, useCopy, type CopyState } from './copy';
 export { SkipLink, useFocusMain } from './focus';
-export { useTitle } from './useTitle';
+export { useSiteTitle, type Site } from './useSiteTitle';
+export { saveText, type SaveState } from './saveText';
 export { useSub, useLoad, type Sub } from './useSub';
 export { useWriteStatus } from './useWriteStatus';
+export { useSheetEdits } from './useSheetEdits';
+export { useSaveState } from './useSaveState';
 export { useFocusAfterRemoval, useSlow, rollTime } from './gamePage';
 export { useRun } from './useRun';
 export { useDebouncedSave, SAVE_ERROR_MESSAGE, INVALID_WRITE_MESSAGE } from './useDebouncedSave';
 export { useDebouncedTextField } from './useDebouncedTextField';
 export { useFirestoreSync } from './useFirestoreSync';
 export { useLatest } from './useLatest';
+export { useDeleteIfLeftBlank } from './useDeleteIfLeftBlank';
 export {
   ToastProvider,
   useToast,
@@ -81,6 +85,7 @@ export {
   type ToastVariant,
 } from './toast';
 export { Check } from './Check';
+export { Choice, RadioGroup } from './Choice';
 export { StepNav } from './StepNav';
 export { Counter } from './Counter';
 export { Select, type SelectGroup, type SelectOption } from './Select';
