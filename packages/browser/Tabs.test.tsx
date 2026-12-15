@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from './Tabs';
@@ -63,5 +63,31 @@ describe('Tabs', () => {
     expect(screen.getByText('panel b')).toBeTruthy();
     await userEvent.click(screen.getByRole('tab', { name: 'A' }));
     expect(screen.getByText('panel b').closest('[hidden]')).not.toBeNull();
+  });
+});
+
+describe('Tabs scrolling to the selected tab', () => {
+  // jsdom has no layout: the list is 100 wide, and the selected tab sits at 150-250, right of it.
+  const place = () =>
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const [left, right] =
+        this.getAttribute('role') === 'tablist' ? [0, 100] : this.getAttribute('aria-selected') === 'true' ? [150, 250] : [0, 50];
+      return { left, right, top: 0, bottom: 0, width: right - left, height: 0, x: left, y: 0, toJSON: () => ({}) };
+    });
+
+  it('scrolls a tab that a link selects into view', async () => {
+    const rect = place();
+    const { rerender } = render(<Sample value="a" />);
+    expect(screen.getByRole('tablist').scrollLeft).toBe(0);
+    rerender(<Sample value="b" />);
+    await waitFor(() => expect(screen.getByRole('tablist').scrollLeft).toBe(150));
+    rect.mockRestore();
+  });
+
+  it('scrolls a tab that is selected from the start', async () => {
+    const rect = place();
+    render(<Sample value="b" />);
+    await waitFor(() => expect(screen.getByRole('tablist').scrollLeft).toBe(150));
+    rect.mockRestore();
   });
 });
