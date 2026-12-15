@@ -122,10 +122,6 @@ Every production change follows this loop.
 
 ## Planned work
 
-- Stonetop threat manager (issue 39), release 2 of 2.
-  - Release 1 is live when the release PR that carries it has deployed. The rules accept `games/{id}/threats/{id}`.
-  - Release 2 adds the Threats tab and writes the documents. It does not merge into `dev` until the release 1 deploy has finished.
-  - Release 2 also adds threats to the backup, the restore, the audit and the delete-game script, and checks `threatKeys` in `rulesAgree.test.ts`.
 - Stonetop: the game document field `threats` (a text string) is unused. No build writes it. A later release stops allowing it in `firestore.rules`.
 
 Delete an entry when its work is done.

@@ -29,6 +29,14 @@ test('every page has no accessibility violations', async ({ page }) => {
   await expectAccessible(page);
   await expectDiceJarCredit(page);
 
+  await page.goto(`/game/${id}/gm#threats`);
+  await page.getByRole('button', { name: 'Add threat' }).click();
+  await page.getByRole('dialog').getByRole('textbox', { name: /^Name/ }).fill('The Blight');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save threat' }).click();
+  await page.getByRole('button', { name: /The Blight/ }).click();
+  await page.getByRole('button', { name: 'Add portent' }).click();
+  await expectAccessible(page); // a threat open, with a portent
+
   await page.goto(`/game/${id}/steading`);
   await expectAccessible(page);
   await expectDiceJarCredit(page);

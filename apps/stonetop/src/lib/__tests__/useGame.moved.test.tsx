@@ -63,7 +63,8 @@ const seed = () => {
 
 const stored = (path: string) => firestoreStore.list(path).map(({ id, data }) => ({ id, data }));
 // The game put back into one document, to assert on.
-const movedAsOneDocument = () => assembleGame(firestoreStore.get(V2)!, stored(`${V2}/characters`), stored(`${V2}/rolls`));
+const movedAsOneDocument = () =>
+  assembleGame(firestoreStore.get(V2)!, stored(`${V2}/characters`), stored(`${V2}/rolls`), stored(`${V2}/threats`));
 
 const renderBoth = async () => {
   const moved = renderHook(() => useGame('new'));
@@ -339,8 +340,8 @@ describe('two restores at once, cleaning up', () => {
     const real = vi.mocked(getDocs).getMockImplementation()!;
     let reads = 0;
     vi.mocked(getDocs).mockImplementation(async (ref) => {
-      // Restore A has committed; before it sweeps, restore B commits a different backup.
-      if (++reads === 3) {
+      // Restore A has committed (it read the characters, rolls and threats first); before it sweeps, restore B commits a different backup.
+      if (++reads === 4) {
         firestoreStore.setQuietly(V2, { ...firestoreStore.get(V2)!, name: 'From B', restoreToken: 'B' });
         firestoreStore.delete(`${V2}/characters/z`);
         firestoreStore.setQuietly(`${V2}/characters/b1`, { id: 'b1', name: 'B', playbook: 'heavy', order: 0 });

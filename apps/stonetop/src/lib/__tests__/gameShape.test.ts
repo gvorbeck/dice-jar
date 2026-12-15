@@ -30,6 +30,14 @@ const roll = (id: string, createdAt: number) => ({
   band: '7-9',
   createdAt,
 });
+const threat = (id: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  name: `Threat ${id}`,
+  type: 'wildcard',
+  tracker: 'homefront',
+  portents: [{ text: 'It grows', done: false }],
+  ...extra,
+});
 const v1 = (over: Record<string, unknown> = {}) => ({
   name: 'The Long Winter',
   createdAt: 1_700_000_000_000,
@@ -103,6 +111,23 @@ describe('splitGame / joinGame', () => {
     expect(joinGame(split(v1({ diceRolls: [] })))).toEqual(none);
   });
 
+  it('moves the threats of the backup into documents of their own, in order, and gives them back', () => {
+    const raw = v1({ threatList: [threat('t-b'), threat('t-a', { crossedOff: true })] });
+    const s = split(raw);
+    expect(s.threats.map((t) => [t.id, t.data['order']])).toEqual([
+      ['t-b', 0],
+      ['t-a', 1],
+    ]);
+    expect('threatList' in s.game).toBe(false);
+    expect(joinGame({ ...s, threats: [...s.threats].reverse() })).toEqual(raw);
+  });
+
+  it('reads a game without threats and one with an empty list the same way', () => {
+    const none = v1();
+    expect(joinGame(split(v1({ threatList: [] })))).toEqual(none);
+    expect(split(none).threats).toEqual([]);
+  });
+
   it('survives characters stored in a different order than their ids sort', () => {
     const raw = v1({ characters: [character('z'), character('a'), character('m')] });
     expect(joinGame(split(raw))).toEqual(raw);
@@ -128,6 +153,9 @@ describe('splitGame refuses what it cannot carry over exactly', () => {
     ['characters that are not a list', v1({ characters: 'nope' }), 'characters is not an array'],
     ['a roll without an id', v1({ diceRolls: [{ createdAt: 1 }] }), 'diceRolls[0] has no usable id'],
     ['rolls that are not a list', v1({ diceRolls: {} }), 'diceRolls is not an array'],
+    ['a threat without an id', v1({ threatList: [{ name: 'x' }] }), 'threatList[0] has no usable id'],
+    ['a repeated threat id', v1({ threatList: [threat('a'), threat('a')] }), 'threatList[1] repeats the id a'],
+    ['threats that are not a list', v1({ threatList: {} }), 'threatList is not an array'],
     ['a document already marked v2', v1({ schemaVersion: 2 }), 'already has a schemaVersion'],
   ])('%s', (_name, raw, expected) => {
     expect(problems(raw).join('; ')).toContain(expected);
@@ -146,14 +174,21 @@ describe('assembleGame', () => {
   it('lists rolls by when they were made and leaves out the restore marker', () => {
     const s = split(v1());
     const rolls = s.rolls.map((r) => (r.id === 'r-a' ? { ...r, data: { ...r.data, createdAt: 99 } } : r));
-    const out = assembleGame({ ...s.game, restoreToken: 'abc' }, s.characters, rolls);
+    const out = assembleGame({ ...s.game, restoreToken: 'abc' }, s.characters, rolls, s.threats);
     expect((out['diceRolls'] as { id: string }[]).map((r) => r.id)).toEqual(['r-b', 'r-c', 'r-a']);
     expect(out).not.toHaveProperty('restoreToken');
     expect(out).not.toHaveProperty('schemaVersion');
   });
 
+  it('lists the threats in the order the GM keeps them', () => {
+    const s = split(v1({ threatList: [threat('t-1'), threat('t-2'), threat('t-3')] }));
+    const moved = s.threats.map((t) => (t.id === 't-1' ? { ...t, data: { ...t.data, order: 9 } } : t));
+    const out = assembleGame(s.game, s.characters, s.rolls, moved);
+    expect((out['threatList'] as { id: string }[]).map((t) => t.id)).toEqual(['t-2', 't-3', 't-1']);
+  });
+
   it('gives back the original game when nothing has changed', () => {
     const raw = v1();
-    expect(assembleGame(split(raw).game, split(raw).characters, split(raw).rolls)).toEqual(raw);
+    expect(assembleGame(split(raw).game, split(raw).characters, split(raw).rolls, split(raw).threats)).toEqual(raw);
   });
 });

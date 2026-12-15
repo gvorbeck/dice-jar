@@ -24,7 +24,7 @@ const kb = (n: number) => `${(n / 1024).toFixed(1)} KiB`;
 const largest = [...audits].sort((a, b) => b.bytes - a.bytes)[0];
 console.log(
   `\n${audits.length} games: ${audits.length - refused.length} can be moved, ${refused.length} refused.` +
-    `\nCharacters ${audits.reduce((n, a) => n + a.characters, 0)}, rolls ${audits.reduce((n, a) => n + a.rolls, 0)}.` +
+    `\nCharacters ${audits.reduce((n, a) => n + a.characters, 0)}, rolls ${audits.reduce((n, a) => n + a.rolls, 0)}, threats ${audits.reduce((n, a) => n + a.threats, 0)}.` +
     (largest ? `\nLargest game: ${largest.id}, ${kb(largest.bytes)} of 1024 KiB.` : ''),
 );
 process.exit(refused.length ? 1 : 0);
