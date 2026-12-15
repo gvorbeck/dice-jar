@@ -44,6 +44,12 @@ To try the app with no Firebase project, run it against the local emulator. It n
 npm run kn:local
 ```
 
+To start the emulator with one game marked as premium, run the script below. It writes the game `supporter-demo` with `supporterUntil` (the date premium ends) one year ahead, then opens it:
+
+```bash
+npm run kn:local-sub
+```
+
 To use the real Firebase project, copy `.env.example` to `.env` and put the project's values in it:
 
 ```bash
@@ -77,6 +83,7 @@ src/
   ui/       form controls (react-aria) and small shared pieces
   styles/   tokens and app CSS
   Creator.tsx  Sheet.tsx  Inventory.tsx  Roller.tsx
+scripts/    local-sub.ts (seeds a premium game in the emulator)
 firestore.rules
 functions/  the budget kill switch
 ```
@@ -88,12 +95,15 @@ The look follows the book: one-ink pages, blackletter headings, small-caps label
 Firestore, no auth. Knowing a game's ID is the only thing that gets you into it.
 
 ```
-games/{gameId}                      { createdAt, schemaVersion }                      never changes
+games/{gameId}                      { createdAt, schemaVersion }                      never changes from a browser
+                                    supporterUntil (optional)                         Admin SDK only
 games/{gameId}/characters/{id}      { name, careers, level, hp, hpMax,                create, update, delete
                                       character, createdAt, updatedAt }
 games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,      create only
                                       total, createdAt }
 ```
+
+`supporterUntil` is the time premium ends, in milliseconds since 1970 (as `Date.now()` gives it). Only the Admin SDK (server access to Firebase that skips the rules) writes it. For a local game that has it, see `kn:local-sub` under "Running locally".
 
 The first five fields of a character are a copy of what the game page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list games or delete a game or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was placed, rolled, chosen or written is deleted, so the game doesn't fill with empty cards. The delete checks the stored sheet is still blank, so one that another tab has filled in since is kept. Other cleanup has to be done by hand with admin access. Every write is checked against an allowed set of keys, string lengths and number ranges, so a roll can't come in as 10,000,000 or an ability score as 11.
 

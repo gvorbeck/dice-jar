@@ -303,6 +303,9 @@ export type RollDoc = Roll & { id: string; createdAt: number };
 /** Bump it when the game document's shape changes; the rules only check that it is a number. */
 const SCHEMA_VERSION = 1;
 
+/** The fields of a new game document, for `createGame` and for admin seeds, so the two never differ. */
+export const newGame = () => ({ createdAt: Date.now(), schemaVersion: SCHEMA_VERSION });
+
 interface GameStore<Card> {
   /** The game document, its characters, one of them, and its roll log. The app owns every path. */
   game: (gameId: string) => DocumentReference;
@@ -339,7 +342,7 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
 
   return {
     /** Rejects with Error('taken') when the ID is in use. */
-    createGame: (id: string) => createOnce(game(id), { createdAt: Date.now(), schemaVersion: SCHEMA_VERSION }),
+    createGame: (id: string) => createOnce(game(id), newGame()),
     deleteCharacter: (g: string, c: string) => deleteDoc(character(g, c)),
     /** Server time, so devices with wrong clocks still log in order. Every app's rules cap a label at 120 characters and a breakdown at 1000. */
     logRoll: (g: string, r: R) =>

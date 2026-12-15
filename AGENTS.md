@@ -122,7 +122,7 @@ Every production change follows this loop.
 
 ## Planned work
 
-- None.
+- Premium features, in steps: the plan is in issue #135. knave's `kn:local-sub` seeds `supporterUntil`, but no app reads the field until the premium section is in.
 
 Delete an entry when its work is done.
 
