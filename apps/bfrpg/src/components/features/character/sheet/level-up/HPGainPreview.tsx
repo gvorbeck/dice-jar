@@ -162,10 +162,6 @@ export default function HPGainPreview({
             )}
           </div>
         </Card>
-
-        <Typography variant="bodySmall" color="muted">
-          Note: This will also heal your character to full HP.
-        </Typography>
       </div>
     </Card>
   );
