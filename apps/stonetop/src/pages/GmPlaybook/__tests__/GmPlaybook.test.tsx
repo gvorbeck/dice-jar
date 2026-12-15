@@ -23,7 +23,7 @@ vi.mock('@/lib/useGame', () => ({
     loading: false,
     error: null,
     updateContent: vi.fn(),
-    updateField: vi.fn(),
+    updateIWonder: vi.fn(),
     logRoll: vi.fn(),
     updateNotes: vi.fn(),
     claimNotesLock: vi.fn(),

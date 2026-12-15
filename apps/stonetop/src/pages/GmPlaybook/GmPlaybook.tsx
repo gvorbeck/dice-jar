@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useHashTabs } from '@/lib/useHashTabs';
 import { useParams } from 'react-router-dom';
 import { useTitle } from '@dice-jar/browser';
@@ -105,19 +105,18 @@ interface GmPlaybookContentProps {
   g: GameSession;
   id: string;
   updateContent: (field: keyof ContentLists, value: string) => Promise<void>;
-  updateField: (field: 'iWonder', value: string) => Promise<void>;
+  updateIWonder: (value: string) => Promise<void>;
   logRoll: (roll: LoggedRoll) => Promise<void>;
   notesActions: NotesActions;
   threatActions: Pick<ReturnType<typeof useGame>, 'addThreat' | 'updateThreat' | 'removeThreat'>;
 }
 
-const GmPlaybookContent = ({ g, id, updateContent, updateField, logRoll, notesActions, threatActions }: GmPlaybookContentProps) => {
+const GmPlaybookContent = ({ g, id, updateContent, updateIWonder, logRoll, notesActions, threatActions }: GmPlaybookContentProps) => {
   const { addThreat, updateThreat, removeThreat } = threatActions;
   const threats = g.threatList ?? NO_THREATS;
   const headerRef = useRef<HTMLDivElement>(null);
   const gameName = g.name || DEFAULT_GAME_NAME;
   useTitle(`GM Playbook — ${gameName} — Hearthfire`);
-  const saveIWonder = useCallback((value: string) => updateField('iWonder', value), [updateField]);
 
   const tabs = useMemo(
     () => [
@@ -141,7 +140,7 @@ const GmPlaybookContent = ({ g, id, updateContent, updateField, logRoll, notesAc
             right={
               <>
                 <PlaybookSection title="I Wonder…" collapsible>
-                  <IWonder value={g.iWonder ?? ''} onSave={saveIWonder} />
+                  <IWonder value={g.iWonder ?? ''} onSave={updateIWonder} />
                 </PlaybookSection>
                 <PlaybookSection title="Content" collapsible>
                   <ContentSection content={g.content} onSave={updateContent} />
@@ -167,7 +166,7 @@ const GmPlaybookContent = ({ g, id, updateContent, updateField, logRoll, notesAc
         content: <MoveSearch />,
       },
     ],
-    [g.content, g.iWonder, updateContent, saveIWonder, threats, addThreat, updateThreat, removeThreat],
+    [g.content, g.iWonder, updateContent, updateIWonder, threats, addThreat, updateThreat, removeThreat],
   );
 
   const { activeIndex, handleActiveChange } = useHashTabs(tabs);
@@ -202,7 +201,7 @@ export const GmPlaybook = () => {
     loading,
     error,
     updateContent,
-    updateField,
+    updateIWonder,
     logRoll,
     updateNotes,
     claimNotesLock,
@@ -222,7 +221,7 @@ export const GmPlaybook = () => {
           g={g}
           id={id}
           updateContent={updateContent}
-          updateField={updateField}
+          updateIWonder={updateIWonder}
           logRoll={logRoll}
           notesActions={notesActions}
           threatActions={threatActions}

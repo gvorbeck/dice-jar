@@ -13,7 +13,7 @@ One `games/{id}` document holds the whole campaign: every character, the steadin
 ## Target shape
 
 ```
-games/{id}                    name, createdAt, schemaVersion: 2, content, threats, iWonder, steading, notes, notesLocks
+games/{id}                    name, createdAt, schemaVersion: 2, content, iWonder, steading, notes, notesLocks
                               characters: []   (kept empty; v1 builds' rules and parsers require the list)
 games/{id}/characters/{cid}   the character exactly as it was in the array, plus `order` (its index)
 games/{id}/rolls/{rid}        the roll exactly as it was in `diceRolls`, plus `order`
