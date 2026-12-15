@@ -122,7 +122,7 @@ Every production change follows this loop.
 
 ## Planned work
 
-- Stonetop: the game document field `threats` (a text string) is unused. No build writes it. A later release stops allowing it in `firestore.rules`.
+- None.
 
 Delete an entry when its work is done.
 

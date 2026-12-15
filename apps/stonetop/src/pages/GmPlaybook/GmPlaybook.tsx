@@ -105,7 +105,7 @@ interface GmPlaybookContentProps {
   g: GameSession;
   id: string;
   updateContent: (field: keyof ContentLists, value: string) => Promise<void>;
-  updateField: (field: keyof Pick<GameSession, 'threats' | 'iWonder'>, value: string) => Promise<void>;
+  updateField: (field: 'iWonder', value: string) => Promise<void>;
   logRoll: (roll: LoggedRoll) => Promise<void>;
   notesActions: NotesActions;
   threatActions: Pick<ReturnType<typeof useGame>, 'addThreat' | 'updateThreat' | 'removeThreat'>;

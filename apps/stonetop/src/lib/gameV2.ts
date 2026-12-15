@@ -71,6 +71,19 @@ export const readMovedGame = async (gameId: string): Promise<Raw> => {
 // Each edit reads the stored document first, so the saver's own memory of it is never stale.
 const saver = createSaver();
 
+// The edit of each document that is running or waiting, by path.
+const pendingEdits = new Map<string, Promise<unknown>>();
+
+// One edit at a time per document: each reads the copy the one before it wrote. Two edits that start together (a blur that saves one list item
+// and a click that adds the next a few milliseconds later) would otherwise both start from the old list, and the second write would drop the first.
+const inTurn = <T>(path: string, edit: () => Promise<T>): Promise<T> => {
+  const run = (pendingEdits.get(path) ?? Promise.resolve()).then(edit);
+  const settled = run.catch(() => undefined);
+  pendingEdits.set(path, settled);
+  void settled.then(() => pendingEdits.get(path) === settled && pendingEdits.delete(path));
+  return run;
+};
+
 // The fields of a character document this build knows. `order` and anything else on the document are not the character's to change.
 const CHARACTER_FIELDS = ['id', 'name', 'playbook', 'level', 'data'];
 
@@ -107,9 +120,11 @@ export const editCharacter = async (
   };
   // Read, guard and write in one transaction.
   if (confirmed) return saveGuarded(ref, edit);
-  const [before, after] = edit(await getDocFromCache(ref).catch(() => getDoc(ref))); // not cached: ask the server
-  saver.read(ref.path, before);
-  saver.save(ref, ref.path, after).catch(onRejected);
+  return inTurn(ref.path, async () => {
+    const [before, after] = edit(await getDocFromCache(ref).catch(() => getDoc(ref))); // not cached: ask the server
+    saver.read(ref.path, before);
+    saver.save(ref, ref.path, after).catch(onRejected);
+  });
 };
 
 /**
@@ -185,9 +200,6 @@ export const addThreat = async (gameId: string, threat: Threat, onRejected: (err
   setDoc(threatRef(gameId, threat.id), stripUndefined({ ...threat, order: nextOrder(current) })).catch(onRejected);
 };
 
-// The edit of each threat that is running or waiting, by path.
-const threatEdits = new Map<string, Promise<unknown>>();
-
 /**
  * Changes one threat and writes only the fields that changed, so two devices editing different fields never overwrite each other
  * (a list of portents goes whole, so two devices ticking different portents in the same instant keep only one tick).
@@ -213,13 +225,7 @@ export const editThreat = (
     saver.read(ref.path, known(raw));
     saver.save(ref, ref.path, known(after)).catch(onRejected);
   };
-  // One edit at a time per threat: each reads the copy the one before it wrote. A blur that saves one portent's text and a click that adds the next
-  // portent a few milliseconds later would otherwise both start from the old list, and the second write would drop the first.
-  const run = (threatEdits.get(ref.path) ?? Promise.resolve()).then(edit);
-  const settled = run.catch(() => undefined);
-  threatEdits.set(ref.path, settled);
-  void settled.then(() => threatEdits.get(ref.path) === settled && threatEdits.delete(ref.path));
-  return run;
+  return inTurn(ref.path, edit);
 };
 
 export const removeThreat = (gameId: string, threatId: string): Promise<void> => deleteDoc(threatRef(gameId, threatId));

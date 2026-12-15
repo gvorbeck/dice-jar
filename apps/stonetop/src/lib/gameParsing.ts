@@ -412,7 +412,6 @@ export const parseGameSession = (raw: Record<string, unknown>, id: string): Game
     createdAt: isNumber(raw['createdAt']) ? raw['createdAt'] : 0,
     characters: parseCharacters(raw),
     content: parseContent(raw['content']),
-    threats: isString(raw['threats']) ? raw['threats'] : undefined,
     iWonder: isString(raw['iWonder']) ? raw['iWonder'] : undefined,
     steading: parseSteading(raw['steading']),
     diceRolls: parseDiceRolls(raw['diceRolls']),

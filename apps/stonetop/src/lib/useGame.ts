@@ -35,7 +35,7 @@ export interface UseGameResult {
   updateCharacterData: (characterId: string, data: Partial<CharacterData>, onlyMissing?: boolean) => Promise<void>;
   adjustCharacterStats: (characterId: string, deltas: Partial<Record<AdditiveStat, number>>, guard?: SheetGuard) => Promise<void>;
   updateContent: (field: keyof ContentLists, value: string) => Promise<void>;
-  updateField: (field: keyof Pick<GameSession, 'threats' | 'iWonder'>, value: string) => Promise<void>;
+  updateField: (field: 'iWonder', value: string) => Promise<void>;
   updateSteading: (patch: Partial<SteadingData>) => Promise<void>;
   addCharacter: (character: Character) => Promise<void>;
   removeCharacter: (characterId: string) => Promise<void>;
@@ -183,10 +183,7 @@ export const useGame = (gameId: string): UseGameResult => {
     [queueGameWrite],
   );
 
-  const updateField = useCallback(
-    (field: keyof Pick<GameSession, 'threats' | 'iWonder'>, value: string) => queueGameWrite({ [field]: value }),
-    [queueGameWrite],
-  );
+  const updateField = useCallback((field: 'iWonder', value: string) => queueGameWrite({ [field]: value }), [queueGameWrite]);
 
   // Changes one character on this tab's local copy, writing only the fields that changed. The save is reported done once it is queued
   // (shortcut: "Saved" then means queued on this device, so offline it is not on the server yet, upgrade: show a separate offline state);

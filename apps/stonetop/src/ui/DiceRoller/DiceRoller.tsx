@@ -139,7 +139,7 @@ export const DiceRoller = ({ rollerId, rollerName, onRoll }: DiceRollerProps) =>
         aria-controls={panelId}
       >
         <Icon name="dice" size="small" />
-        Dice
+        <span className="dice-roller__label">Dice</span>
       </button>
 
       <section id={panelId} className="dice-roller__panel" aria-label="Dice roller">

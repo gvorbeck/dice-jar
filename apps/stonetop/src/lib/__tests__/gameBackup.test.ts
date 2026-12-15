@@ -120,7 +120,7 @@ describe('exportFilename', () => {
 
 describe('readRawGame', () => {
   it('returns the document verbatim, including fields the parser would drop', async () => {
-    const raw = gameDoc({ someFutureField: { nested: true }, threats: 'Ogres' });
+    const raw = gameDoc({ someFutureField: { nested: true }, iWonder: 'Ogres' });
     firestoreStore.setGame('games/long-winter', raw);
 
     await expect(readRawGame('long-winter')).resolves.toEqual(raw);
@@ -277,7 +277,7 @@ describe('readImportFile — rejections', () => {
   });
 
   it('rejects a payload over the Firestore document ceiling', async () => {
-    const check = await readImportFile(JSON.stringify(envelopeFor(gameDoc({ threats: 'x'.repeat(1_000_001) }))));
+    const check = await readImportFile(JSON.stringify(envelopeFor(gameDoc({ iWonder: 'x'.repeat(1_000_001) }))));
     expect(check).toEqual({ ok: false, error: expect.stringContaining('KB limit for a single game') });
   });
 
@@ -362,7 +362,7 @@ describe('readImportFile — success', () => {
   });
 
   it('carries the raw game through untouched', async () => {
-    const game = gameDoc({ steading: { size: 'village' }, threats: 'Ogres' });
+    const game = gameDoc({ steading: { size: 'village' }, iWonder: 'Ogres' });
     const check = await readImportFile(JSON.stringify(envelopeFor(game)));
 
     expect(check.ok).toBe(true);
@@ -487,6 +487,12 @@ describe('readImportFile — success', () => {
     });
     expect((await readImportFile(JSON.stringify(envelopeFor(gameDoc({ threatList: [full] }))))).ok).toBe(true);
     expect(Object.keys(full).sort()).toEqual(Object.keys(threatSchema.shape).sort());
+  });
+
+  it('leaves out the old `threats` text of a backup from an earlier build, which the rules no longer allow', async () => {
+    const check = await readImportFile(JSON.stringify(envelopeFor(gameDoc({ threats: 'The Hag, the Brine' }))));
+    expect(check.ok).toBe(true);
+    if (check.ok) expect(check.envelope.game).not.toHaveProperty('threats');
   });
 
   it('allows exactly the fields firestore.rules allows, besides the two a restore sets itself', () => {
