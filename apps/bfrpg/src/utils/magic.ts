@@ -3,6 +3,7 @@
  * Contains spell management, cantrip handling, and encounter generation
  */
 
+import { clamp } from '@dice-jar/clamp';
 import type { Character, Cantrip, Spell } from '../types/index.ts';
 import type { GameCombatant } from '../types/index.ts';
 import type { SpellTypeInfo } from '../types/index.ts';
@@ -65,7 +66,7 @@ export function calculateSpellSuccessRate(
   const spellPenalty = spellLevel * SPELL_CONSTANTS.SPELL_LEVEL_PENALTY;
   const totalRate = baseRate - spellPenalty + bonusModifier;
 
-  return Math.max(SPELL_CONSTANTS.MIN_SUCCESS_RATE, Math.min(SPELL_CONSTANTS.MAX_SUCCESS_RATE, totalRate));
+  return clamp(totalRate, SPELL_CONSTANTS.MIN_SUCCESS_RATE, SPELL_CONSTANTS.MAX_SUCCESS_RATE);
 }
 
 export function calculateSpellCost(spellLevel: number, baseCostPerLevel: number = 50, costReductionPercent: number = 0): number {

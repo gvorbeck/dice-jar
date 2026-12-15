@@ -1,5 +1,5 @@
-import { ComboBox, ComboBoxStateContext, Input, Label, ListBox, ListBoxItem, Popover, Radio, RadioGroup } from 'react-aria-components';
-import { useContext, useId, type ReactNode } from 'react';
+import { ComboBox, ComboBoxStateContext, Input, Label, ListBox, ListBoxItem, Popover } from 'react-aria-components';
+import { useContext, useId } from 'react';
 export { Win } from './Win';
 import { type Character } from '@/model/character';
 import { SKILL_FAMILIES, TYPED_SKILLS, TYPE_SUGGESTIONS, familyOf, makeKey, typeOf } from '@/rules/data/skills';
@@ -28,14 +28,7 @@ export const RollButton = ({ label, onRoll }: { label: string; onRoll: () => voi
   </Button>
 );
 
-export const Choice = ({ value, children, disabled = false }: { value: string; children: ReactNode; disabled?: boolean }) => (
-  <Radio className="choice choice--radio" value={value} isDisabled={disabled}>
-    <span className="choice__mark" />
-    {children}
-  </Radio>
-);
-
-export { RadioGroup, Label };
+export { Label };
 
 /** Opens the list on click; keyboard focus alone (tabbing past) stays quiet. */
 const ClickInput = () => {

@@ -18,7 +18,11 @@ import {
   setWounds,
   takeWound,
   takeStimpak,
+  shipCheck,
+  hitShip,
+  runShipCommand,
 } from './actions';
+import { newShip, type Ship } from '@/model/ship';
 
 /** An rng that gives these die faces in turn for dice of `sides`. */
 const faces = (sides: number, ...f: number[]) => {
@@ -464,5 +468,136 @@ describe('the Wound table as a roll (p. 29)', () => {
     const scarred = { ...c, injuries: ['Fire: Awesome scar. +1 Minimum Stress.'] };
     expect(healInjury(scarred, 'scar').line).toBe('HEALED FIRE: AWESOME SCAR. +1 MINIMUM STRESS. MINIMUM STRESS STAYS. USE MIN -1.');
     expect(healInjury(hurt, 'nope').set).toBeUndefined();
+  });
+});
+
+// Ship checks follow the Shipbreaker's Toolkit (SBT) page their rule comes from.
+describe('ship checks (SBT pp. 6, 35)', () => {
+  const ship: Ship = { ...newShip(), thrusters: 25, battleBase: 20, systems: 20, weapons: ['Laser Cannon'], mdmgBase: '1d5' };
+  it('succeeds under the Stat, and Battle counts the weapons (p. 29)', () => {
+    expect(shipCheck(ship, 'systems', faces(100, 6))).toEqual({ line: 'SYSTEMS 05 VS 20. SUCCESS.', label: 'SYSTEMS', total: 5 });
+  });
+  it('a failure gives everyone aboard 1 Stress, a Critical Failure a Panic Check too (p. 6)', () => {
+    expect(shipCheck(ship, 'thrusters', faces(100, 72)).line).toBe('THRUSTERS 71 VS 25. FAILURE. EVERYONE ABOARD GAINS 1 STRESS.');
+    expect(shipCheck(ship, 'thrusters', faces(100, 56)).line).toBe(
+      'THRUSTERS 55 VS 25. CRITICAL FAILURE. EVERYONE ABOARD GAINS 1 STRESS AND MAKES A PANIC CHECK.',
+    );
+  });
+  it('takes Advantage like a character (p. 7)', () => {
+    expect(shipCheck(ship, 'systems', faces(100, 72, 6), 'adv').line).toBe('SYSTEMS [+] 05 VS 20, 71 DROPPED. SUCCESS.');
+  });
+  it('a Battle success rolls the Megadamage dealt, and a Critical Success doubles it (p. 35)', () => {
+    expect(shipCheck(ship, 'battle', dice([100, 6], [5, 3])).line).toBe('BATTLE 05 VS 21. SUCCESS. DEALS 3 MDMG (1D5).');
+    expect(shipCheck(ship, 'battle', dice([100, 12], [5, 3])).line).toBe('BATTLE 11 VS 21. CRITICAL SUCCESS. DEALS 6 MDMG (1D5 X2).');
+  });
+  it('a Battle failure costs the ship 1 MDMG, a Critical Failure 2 (p. 35)', () => {
+    expect(shipCheck(ship, 'battle', faces(100, 72)).line).toBe(
+      'BATTLE 71 VS 21. FAILURE. EVERYONE ABOARD GAINS 1 STRESS. THIS SHIP TAKES 1 MDMG.',
+    );
+    expect(shipCheck(ship, 'battle', faces(100, 56)).line).toBe(
+      'BATTLE 55 VS 21. CRITICAL FAILURE. EVERYONE ABOARD GAINS 1 STRESS AND MAKES A PANIC CHECK. THIS SHIP TAKES 2 MDMG.',
+    );
+  });
+  it('a Battle success with a Laser Defense System alone deals no MDMG (p. 29)', () => {
+    expect(shipCheck({ ...ship, weapons: ['Laser Defense System'] }, 'battle', faces(100, 6)).line).toBe(
+      'BATTLE 05 VS 21. SUCCESS. DEALS NO MDMG.',
+    );
+  });
+  it('Battle fails at once with no weapons or with Weapons offline (pp. 35)', () => {
+    expect(shipCheck({ ...ship, weapons: [] }, 'battle', faces(100, 6)).line).toBe(
+      'BATTLE: NO WEAPONS. AUTOMATIC FAILURE. EVERYONE ABOARD GAINS 1 STRESS. THIS SHIP TAKES 1 MDMG.',
+    );
+    expect(shipCheck({ ...ship, megadamage: 2 }, 'battle', faces(100, 6)).line).toBe(
+      'BATTLE: WEAPONS OFFLINE. AUTOMATIC FAILURE. EVERYONE ABOARD GAINS 1 STRESS. THIS SHIP TAKES 1 MDMG.',
+    );
+  });
+  it('refuses a Thrusters Check with Navigation offline (p. 35)', () => {
+    expect(shipCheck({ ...ship, megadamage: 3 }, 'thrusters', faces(100, 6))).toEqual({
+      line: 'NAVIGATION OFFLINE: NO THRUSTERS CHECK.',
+      label: 'THRUSTERS',
+      total: 0,
+      error: true,
+    });
+  });
+});
+
+describe('a hit on the ship (SBT p. 35)', () => {
+  const ship: Ship = { ...newShip(), hull: 2, hullMax: 2, crewMax: 12 };
+  it('Hull ignores a smaller hit', () => {
+    expect(hitShip(ship, 1)).toEqual({ line: 'HIT FOR 1 MDMG. HULL HOLDS.', label: 'MDMG', total: 1, set: { hull: 2, megadamage: 0 } });
+  });
+  it('a hit at least as large breaks the Hull, and the rest is Megadamage with its effect', () => {
+    expect(hitShip(ship, 2).line).toBe('HIT FOR 2 MDMG. HULL BREAKS.');
+    expect(hitShip(ship, 3)).toEqual({
+      line: 'HIT FOR 3 MDMG. HULL BREAKS. MEGADAMAGE 01: EMERGENCY FUEL LEAK',
+      label: 'MDMG',
+      total: 3,
+      set: { hull: 0, megadamage: 1 },
+    });
+    expect(hitShip({ ...ship, hull: 0, megadamage: 8, oxygen: 20 }, 4).line).toBe('HIT FOR 4 MDMG. MEGADAMAGE 09: ABANDON SHIP!');
+  });
+  it('rolls the O2 left, 1d10 x crew capacity, once life support goes offline at 06', () => {
+    const hurt = { ...ship, hull: 0, megadamage: 4 };
+    expect(hitShip(hurt, 3, faces(10, 7))).toEqual({
+      line: 'HIT FOR 3 MDMG. MEGADAMAGE 07: RADIATION LEAK. LIFE SUPPORT OFFLINE: O2 7 X 12 CREW = 84.',
+      label: 'MDMG',
+      total: 3,
+      set: { hull: 0, megadamage: 7, oxygen: 84 },
+    });
+    expect(hitShip({ ...hurt, megadamage: 6, oxygen: 50 }, 1).set).toEqual({ hull: 0, megadamage: 7 });
+  });
+});
+
+describe('ship commands (SBT pp. 6, 35)', () => {
+  const ship: Ship = { ...newShip(), systems: 20, hull: 1, hullMax: 2, fuel: 6, fuelMax: 12, crew: 4, crewMax: 12, cargo: ['Ore'] };
+  it('rolls a ship check with an edge, and dice', () => {
+    expect(runShipCommand({ do: 'roll', key: 'systems', mode: 'adv' }, ship, faces(100, 72, 6))?.line).toBe(
+      'SYSTEMS [+] 05 VS 20, 71 DROPPED. SUCCESS.',
+    );
+    expect(runShipCommand({ do: 'dice', expr: '1d10' }, ship, faces(10, 4))?.line).toBe('ROLL 1D10: 4.');
+  });
+  it('takes a hit', () => {
+    expect(runShipCommand({ do: 'hit', n: 3 }, ship)?.set).toEqual({ hull: 0, megadamage: 2 });
+  });
+  it('sets Megadamage with its effect, and Hull, crew and O2 within their ranges', () => {
+    expect(runShipCommand({ do: 'mdmg', n: 3, relative: false }, ship)).toEqual({
+      line: 'MEGADAMAGE SET TO 03: NAVIGATION OFFLINE.',
+      label: 'MDMG',
+      total: 3,
+      set: { megadamage: 3 },
+      quiet: true,
+    });
+    expect(runShipCommand({ do: 'mdmg', n: -1, relative: true }, ship)?.line).toBe('MEGADAMAGE SET TO 00: ALL SYSTEMS NORMAL.');
+    expect(runShipCommand({ do: 'hull', n: 5, relative: true }, ship)?.set).toEqual({ hull: 2 });
+    expect(runShipCommand({ do: 'crew', n: -1, relative: true }, ship)?.line).toBe('CREW 3 OF 12.');
+  });
+  it('rolls the O2 left when a set Megadamage reaches 06, as a hit does, and logs that roll', () => {
+    expect(runShipCommand({ do: 'mdmg', n: 6, relative: false }, ship, faces(10, 7))).toEqual({
+      line: 'MEGADAMAGE SET TO 06: LIFE SUPPORT SYSTEMS OFFLINE. LIFE SUPPORT OFFLINE: O2 7 X 12 CREW = 84.',
+      label: 'MDMG',
+      total: 6,
+      set: { megadamage: 6, oxygen: 84 },
+    });
+    expect(runShipCommand({ do: 'mdmg', n: 7, relative: false }, { ...ship, oxygen: 50 })?.set).toEqual({ megadamage: 7 });
+  });
+  it('spends 1 more fuel with an Emergency fuel leak (p. 35)', () => {
+    expect(runShipCommand({ do: 'fuel', n: -1, relative: true }, ship)?.line).toBe('FUEL 5 OF 12.');
+    expect(runShipCommand({ do: 'fuel', n: -1, relative: true }, { ...ship, megadamage: 1 })).toMatchObject({
+      line: 'FUEL 4 OF 12. EMERGENCY FUEL LEAK: 1 MORE SPENT.',
+      set: { fuel: 4 },
+    });
+    expect(runShipCommand({ do: 'fuel', n: 20, relative: false }, ship)?.set).toEqual({ fuel: 12 });
+  });
+  it('tracks O2 only once life support is offline', () => {
+    expect(runShipCommand({ do: 'o2', n: -5, relative: true }, ship)).toMatchObject({
+      error: true,
+      line: 'LIFE SUPPORT IS ONLINE: NO O2 TO TRACK.',
+    });
+    expect(runShipCommand({ do: 'o2', n: -5, relative: true }, { ...ship, oxygen: 40 })?.set).toEqual({ oxygen: 35 });
+  });
+  it('adds and drops cargo', () => {
+    expect(runShipCommand({ do: 'add', what: 'Crates' }, ship)?.set).toEqual({ cargo: ['Ore', 'Crates'] });
+    expect(runShipCommand({ do: 'drop', what: 'ore' }, ship)).toMatchObject({ line: 'DROPPED ORE FROM CARGO.', set: { cargo: [] } });
+    expect(runShipCommand({ do: 'drop', what: 'gold' }, ship)?.line).toBe('NOTHING IN THE CARGO MATCHES GOLD.');
   });
 });

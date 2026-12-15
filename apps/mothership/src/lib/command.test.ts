@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter, type Character } from '@/model/character';
 import { loadoutItems } from '@/rules';
-import { parseCommand } from './command';
+import { parseCommand, parseShipCommand } from './command';
 
 // A Marine with loadout row 3: Standard Battle Dress, a Pulse Rifle and Infrared Goggles (PSG p. 7).
 const marine: Character = { ...newCharacter(), className: 'marine', loadout: 3 };
@@ -123,5 +123,40 @@ describe('parseCommand', () => {
     expect(parseCommand('HP x', c)).toEqual({ error: 'HP NEEDS A NUMBER. TRY HP -3.' });
     expect(parseCommand('WOUND 2', c)).toEqual({ error: 'WOUND NEEDS +1 OR -1.' });
     expect(parseCommand('xyzzy now', c)).toEqual({ error: 'UNKNOWN COMMAND: XYZZY. TYPE HELP.' });
+  });
+});
+
+describe('parseShipCommand', () => {
+  it('rolls a ship stat with an edge, or dice', () => {
+    expect(parseShipCommand('roll sys')).toEqual({ do: 'roll', key: 'systems', mode: 'normal' });
+    expect(parseShipCommand('ROLL BATTLE +')).toEqual({ do: 'roll', key: 'battle', mode: 'adv' });
+    expect(parseShipCommand('roll thrusters -')).toEqual({ do: 'roll', key: 'thrusters', mode: 'dis' });
+    expect(parseShipCommand('roll 1d10')).toEqual({ do: 'dice', expr: '1d10' });
+    expect(parseShipCommand('roll luck')).toEqual({ error: 'ROLL WHAT? TRY ROLL SYSTEMS OR ROLL 1D20.' });
+    expect(parseShipCommand('roll battle +1')).toEqual({
+      error: 'ROLL TAKES NO BONUS OR PENALTY. ROLL 1D100-1 AND COMPARE IT WITH THE TARGET PLUS THE BONUS.',
+    });
+  });
+  it('takes a hit of MDMG', () => {
+    expect(parseShipCommand('hit 3')).toEqual({ do: 'hit', n: 3 });
+    expect(parseShipCommand('hit')).toEqual({ error: 'HIT NEEDS THE MDMG TAKEN. TRY HIT 3.' });
+    expect(parseShipCommand('hit -2')).toEqual({ error: 'HIT NEEDS THE MDMG TAKEN. TRY HIT 3.' });
+  });
+  it('changes or sets Megadamage, Hull, fuel, crew and O2', () => {
+    expect(parseShipCommand('mdmg +1')).toEqual({ do: 'mdmg', n: 1, relative: true });
+    expect(parseShipCommand('hull 2')).toEqual({ do: 'hull', n: 2, relative: false });
+    expect(parseShipCommand('fuel -1')).toEqual({ do: 'fuel', n: -1, relative: true });
+    expect(parseShipCommand('crew +4')).toEqual({ do: 'crew', n: 4, relative: true });
+    expect(parseShipCommand('o2 -10')).toEqual({ do: 'o2', n: -10, relative: true });
+    expect(parseShipCommand('fuel')).toEqual({ error: 'FUEL NEEDS A NUMBER. TRY FUEL -1.' });
+  });
+  it('adds and drops cargo, clears and helps', () => {
+    expect(parseShipCommand('add 40 crates of ore')).toEqual({ do: 'add', what: '40 crates of ore' });
+    expect(parseShipCommand('drop ore')).toEqual({ do: 'drop', what: 'ore' });
+    expect(parseShipCommand('add')).toEqual({ error: 'ADD WHAT? TRY ADD 40 CRATES OF ORE.' });
+    expect(parseShipCommand('clear')).toEqual({ do: 'clear' });
+    expect(parseShipCommand('help')).toEqual({ do: 'help' });
+    expect(parseShipCommand('panic')).toEqual({ error: 'UNKNOWN COMMAND: PANIC. TYPE HELP.' });
+    expect(parseShipCommand('  ')).toBeNull();
   });
 });

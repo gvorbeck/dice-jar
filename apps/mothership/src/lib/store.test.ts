@@ -1,7 +1,8 @@
-// What the browser writes, checked against firestore.rules, and how saves are diffed. Firestore itself is faked.
+// What the browser writes for games, characters, ships and rolls, checked against firestore.rules, and how saves are diffed. Firestore itself is faked.
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { newCharacter, type Character } from '@/model/character';
+import { newShip } from '@/model/ship';
 
 type Pairs = Record<string, unknown>;
 const writes: { set: Pairs[]; add: Pairs[]; tx: Pairs[]; updates: Pairs[] } = { set: [], add: [], tx: [], updates: [] };
@@ -53,7 +54,8 @@ vi.mock('firebase/firestore', () => {
 
 const { DamagedSheet } = await import('@dice-jar/firebase');
 const { createCharacter, deleteCharacterIfBlank, loadCharacter, saveCharacter } = await import('./characters');
-const { createGame, deleteCharacter, logRoll } = await import('./games');
+const { createGame, deleteCharacter, deleteShip, logRoll } = await import('./games');
+const { createShip, loadShip, saveShip } = await import('./ships');
 
 /** The hasOnly list of the first match block whose path starts with `path`. */
 const RULES = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
@@ -93,6 +95,17 @@ describe('writes stay inside firestore.rules', () => {
     for (const p of [...writes.set, ...writes.updates])
       expect(allowed('characters/{characterId}')).toEqual(expect.arrayContaining(fieldsOf(p)));
     expect(allowed('rolls/{rollId}')).toEqual(expect.arrayContaining(fieldsOf(writes.add[0]!)));
+  });
+
+  it('ship documents only use fields their hasOnly list allows', async () => {
+    createShip('g', newShip());
+    await saveShip('g', 'rules', { ...newShip(), name: 'Falstaff', megadamage: 2 });
+    for (const p of [...writes.set, ...writes.updates]) expect(allowed('ships/{shipId}')).toEqual(expect.arrayContaining(fieldsOf(p)));
+    expect(writes.set[0]).toMatchObject({ ship: newShip(), name: '' });
+  });
+
+  it('every field of a manifest is checked by validShip', () => {
+    for (const k of Object.keys(newShip())) expect(RULES).toContain(`s.${k} `);
   });
 
   it('every field of a sheet is checked by validCharacter, and a sheet stays under its 30 keys', () => {
@@ -166,5 +179,24 @@ describe('deleteCharacterIfBlank', () => {
     docs.set('games/g/characters/b3', { character: { version: 1 } });
     for (const id of ['b2', 'b3', 'none']) await deleteCharacterIfBlank('g', id);
     expect(deleted).toEqual([]);
+  });
+});
+
+describe('ships', () => {
+  it('save only the changed leaves of a loaded manifest, and its list fields beside it', async () => {
+    docs.set('games/g/ships/s1', { ship: newShip() });
+    const s = (await loadShip('g', 's1'))!;
+    await saveShip('g', 's1', { ...s, megadamage: 3 });
+    expect(writes.updates[0]).toMatchObject({ 'ship.megadamage': 3, megadamage: 3, updatedAt: expect.any(Number) });
+    expect(Object.keys(writes.updates[0]!).filter((k) => k.startsWith('ship.'))).toEqual(['ship.megadamage']);
+  });
+  it('load as null when gone, and DamagedSheet when not a manifest', async () => {
+    expect(await loadShip('g', 'none')).toBeNull();
+    docs.set('games/g/ships/bad', { ship: { version: 1 } });
+    await expect(loadShip('g', 'bad')).rejects.toBeInstanceOf(DamagedSheet);
+  });
+  it('delete that ship document and nothing else', async () => {
+    await deleteShip('g', 's9');
+    expect(deleted).toEqual(['games/g/ships/s9']);
   });
 });

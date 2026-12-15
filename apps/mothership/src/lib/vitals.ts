@@ -1,10 +1,12 @@
 // The heart monitor's numbers, apart from the canvas that draws them. A look only: no rule, save or stored field depends on it.
 
+import { clamp } from '@dice-jar/clamp';
+
 type Rng = () => number;
 
 /** Stress mapped to the monitor: e is 0 at the lowest Stress (2) and 1 at the highest (20). An Android reads a signal in Hz, not a pulse. */
 export const vitals = (stress: number, flat: boolean, android = false) => {
-  const e = Math.max(0, Math.min(1, (stress - 2) / 18));
+  const e = clamp((stress - 2) / 18, 0, 1);
   const rate = flat ? null : Math.round(android ? 310 + e * 590 : 62 + e * 118);
   const reading = android
     ? `Signal monitor: ${rate === null ? 'no signal' : `${rate} hertz`}`

@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom';
-import { useTitle } from '@dice-jar/browser';
+import { useSiteTitle } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 import { useMemo, useCallback } from 'react';
 import { allClasses } from '@/data';
 import { Breadcrumb, HorizontalRule } from '@/components/ui/composite';
@@ -39,7 +40,7 @@ export default function CharacterSheet() {
   const character = characterQuery.data?.character;
   const isOwner = characterQuery.data?.isOwner || false;
   const loading = characterQuery.isLoading;
-  useTitle(character?.name ? `${character.name} | Codex.Quest` : 'Character | Codex.Quest');
+  useSiteTitle(SITE, character?.name || 'Character');
   const error = characterQuery.error;
 
   // Use the dice roller hook

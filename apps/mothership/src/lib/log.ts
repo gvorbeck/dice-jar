@@ -1,7 +1,7 @@
 // How a roll log line is colored. The crew page reads lines back from Firestore, so the tone comes from the text alone.
 
 const RESULT = /(SUCCESS|YOU HOLD IT TOGETHER|FAILURE|FAILED|PANIC\.)/;
-const HARM = /HEALTH AT ZERO|WOUND TAKEN|DEATH SAVE|OVERDOSE ROLL \d+ UNDER|STRESS SET TO (1[5-9]|20)\./;
+const HARM = /HEALTH AT ZERO|WOUND TAKEN|DEATH SAVE|OVERDOSE ROLL \d+ UNDER|STRESS SET TO (1[5-9]|20)\.|HULL BREAKS|MEGADAMAGE \d/;
 
 export type Tone = 'live' | 'alert';
 

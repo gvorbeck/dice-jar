@@ -191,3 +191,52 @@ test('removed gear can be brought back with Undo', async ({ page }) => {
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(row).toBeVisible();
 });
+
+test('a character left before anything is placed or rolled leaves no card behind', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
+  await page.getByRole('link', { name: /Back to game/ }).click();
+  await expect(page.getByText('No characters yet.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page.getByRole('button', { name: 'Increase STR strength' }).click();
+  await page.getByRole('link', { name: /Back to game/ }).click();
+  await expect(page.getByRole('link', { name: 'Unnamed' })).toBeVisible(); // a point placed, so it stays
+});
+
+test('leaving a character that looks blank in this tab keeps what another tab saved', async ({ page, browser }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
+  const characterUrl = page.url();
+  const gameUrl = characterUrl.replace(/\/c\/[^/]+$/, '');
+
+  const stale = await freshPage(browser); // opens the character while it is still blank, and keeps that copy
+  await stale.goto(characterUrl);
+  await expect(stale.getByRole('button', { name: 'Roll hit points' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Increase STR strength' }).click();
+  await page.getByRole('link', { name: /Back to game/ }).click();
+  const server = await freshPage(browser); // its own cache: only what the server has
+  await expect(async () => {
+    await server.goto(gameUrl);
+    await expect(server.getByRole('link', { name: 'Unnamed' })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+
+  await stale.getByRole('link', { name: /Back to game/ }).click();
+  await stale.waitForTimeout(1500); // a wrong delete lands a moment after leaving
+  await expect(stale.getByRole('link', { name: 'Unnamed' })).toBeVisible();
+  await stale.context().close();
+  await server.context().close();
+});
+
+test('the sheet says when a change is still being saved', async ({ page }) => {
+  await createCharacter(page);
+  await expect(page.getByText('· Saving…')).toHaveCount(0); // nothing changed yet
+  await page.getByRole('button', { name: 'Decrease HP' }).click();
+  await expect(page.getByText('· Saving…')).toBeVisible();
+  await expect(page.getByText('· Saved')).toBeVisible();
+});

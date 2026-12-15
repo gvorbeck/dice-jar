@@ -60,6 +60,7 @@ import {
   initFirestore,
   newGame,
   sheetStore,
+  watchAll,
   updatePairs,
   watchDoc,
   watchNewest,
@@ -310,29 +311,22 @@ describe('sheetStore', () => {
       return raw as Sheet;
     },
     summary: (s) => ({ name: s.name }),
+    field: 'sheet',
   });
 
-  it('creates a sheet with its summary beside it, and gives its ID at once', () => {
+  it('creates a sheet under the key the app gives, with its summary beside it, and gives its ID at once', () => {
     expect(store.create('g', { name: 'Wren', hp: 1 })).toBe('new');
     expect(m.setDoc).toHaveBeenCalledWith(
       { id: 'new' },
-      { name: 'Wren', character: { name: 'Wren', hp: 1 }, createdAt: expect.any(Number), updatedAt: expect.any(Number) },
+      { name: 'Wren', sheet: { name: 'Wren', hp: 1 }, createdAt: expect.any(Number), updatedAt: expect.any(Number) },
     );
   });
 
   it('loads a sheet, then saves only what changed', async () => {
-    m.getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ character: { name: 'Wren', hp: 4 } }) });
+    m.getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ sheet: { name: 'Wren', hp: 4 } }) });
     expect(await store.load('g', 'c')).toEqual({ name: 'Wren', hp: 4 });
     await store.save('g', 'c', { name: 'Wren', hp: 3 });
-    expect(m.updateDoc).toHaveBeenLastCalledWith(
-      ref,
-      { segments: ['character', 'hp'] },
-      3,
-      'name',
-      'Wren',
-      'updatedAt',
-      expect.any(Number),
-    );
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, { segments: ['sheet', 'hp'] }, 3, 'name', 'Wren', 'updatedAt', expect.any(Number));
   });
 
   it('is null for a sheet that is not there, and DamagedSheet for one that cannot be read', async () => {
@@ -354,12 +348,12 @@ describe('sheetStore', () => {
     });
 
     it('deletes a stored sheet that is still blank', async () => {
-      m.txData = { character: { name: '', hp: 0 } };
+      m.txData = { sheet: { name: '', hp: 0 } };
       await store.deleteIfBlank('g', 'c', blank);
       expect(m.txDelete).toHaveBeenCalledWith(ref);
     });
     it('leaves a sheet another tab filled in, one that cannot be read, and one that is gone', async () => {
-      m.txData = { character: { name: 'Wren', hp: 0 } };
+      m.txData = { sheet: { name: 'Wren', hp: 0 } };
       await store.deleteIfBlank('g', 'c', blank);
       m.txData = {};
       await store.deleteIfBlank('g', 'c', blank);
@@ -427,6 +421,16 @@ describe('updatePairs', () => {
 describe('newGame', () => {
   it('makes the fields of a new game: the time now and the schema version', () => {
     expect(newGame()).toEqual({ createdAt: expect.any(Number), schemaVersion: 1 });
+  });
+});
+
+describe('watchAll', () => {
+  it('lists every document, oldest first, read the way the app gives', () => {
+    const ok = vi.fn();
+    watchAll({ path: 'app/g/ships' } as never, (id, d) => ({ id, name: d['name'] }), ok, vi.fn());
+    expect(m.onSnapshot.mock.lastCall![0]).toEqual({ path: 'app/g/ships' });
+    (m.onSnapshot.mock.lastCall!.at(-2) as (s: unknown) => void)({ docs: [{ id: 's1', data: () => ({ name: 'Falstaff' }) }] });
+    expect(ok).toHaveBeenCalledWith([{ id: 's1', name: 'Falstaff' }]);
   });
 });
 

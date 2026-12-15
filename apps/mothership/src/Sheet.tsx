@@ -1,6 +1,19 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { pad } from '@dice-jar/pad';
 import { Button, Counter, Field, Tab, TabList, TabPanel, TabPanels, Tabs } from '@dice-jar/browser';
-import { check, damage, panicCheck, setHealth, setStress, setWounds, takeWound, takeStimpak, type Outcome } from '@/lib/actions';
+import {
+  check,
+  damage,
+  panicCheck,
+  runCommand,
+  setHealth,
+  setStress,
+  setWounds,
+  takeWound,
+  takeStimpak,
+  type Outcome,
+} from '@/lib/actions';
+import { parseCommand } from '@/lib/command';
 import type { RollDoc } from '@dice-jar/firebase';
 import { usePhone, useWide } from '@/lib/usePhone';
 import { MAX_PROSE, allSkills, type Character } from '@/model/character';
@@ -10,13 +23,12 @@ import { PATCHES } from '@/rules/data/patches';
 import { skillByName } from '@/rules/data/skills';
 import { TRINKETS } from '@/rules/data/trinkets';
 import { RollButton, type Up } from '@/ui';
-import { LogText, Panel } from '@/ui/bits';
+import { Panel } from '@/ui/bits';
 import { Icon } from '@/ui/Icon';
 import { Monitor } from '@/ui/Monitor';
 import { Dial } from './Dial';
-import { Terminal, type Line } from './Terminal';
+import { COMMANDS, execute, LastRoll, Terminal, useLog } from './Terminal';
 
-const KEEP = 8; // log lines on screen, as in the design
 const LOW_HEALTH = 5; // the figure and the Health bar turn to alert at or below this: a look, not a rule
 
 type Act = (o: Outcome, typed?: boolean) => void;
@@ -37,17 +49,10 @@ export function Sheet({
 }) {
   const phone = usePhone();
   const [jolt, setJolt] = useState(0);
-  const [local, setLocal] = useState<Line[]>(() => [{ id: 'seed', at: Date.now(), text: 'LINK ESTABLISHED. BIOMONITOR ONLINE.' }]);
-  const [clearedAt, setClearedAt] = useState(0);
+  const { lines, say, clear } = useLog(rolls, characterId, 'LINK ESTABLISHED. BIOMONITOR ONLINE.');
   const k = classOf(c);
   const dying = atMaxWounds(c);
 
-  const seq = useRef(0); // ids for local lines: the list is capped, so its length can't tell them apart
-  // A line only this sheet sees: an error, or a note like LOG CLEARED.
-  const say = (text: string, alert: boolean) => {
-    const id = `local-${seq.current++}`;
-    setLocal((l) => [...l, { id, at: Date.now(), text, ...(alert && { alert }) }].slice(-KEEP));
-  };
   // A plain button change shows on the sheet itself; a roll, a Wound and anything typed go to the crew log.
   const act: Act = (o, typed = false) => {
     if (o.error) return say(o.line, true);
@@ -55,31 +60,21 @@ export function Sheet({
     if (o.jolt) setJolt((j) => j + 1);
     if (typed || !o.quiet) onRoll(o.label, o.line, o.total);
   };
-  const lines: Line[] = [
-    ...(rolls ?? []).map((r) => ({
-      id: r.id,
-      at: r.createdAt,
-      text: r.detail,
-      ...(r.characterId !== characterId && { who: r.characterName.trim() || 'UNNAMED' }),
-    })),
-    ...local,
-  ]
-    .filter((l) => l.at >= clearedAt)
-    .sort((a, b) => a.at - b.at)
-    .slice(-KEEP);
-  const clear = () => {
-    setClearedAt(Date.now());
-    say('LOG CLEARED.', false);
-  };
-
   const mid = [k?.name.toUpperCase(), c.pronouns.trim().toUpperCase(), !phone && `HIGH SCORE ${c.highScore}`].filter(Boolean).join(' · ');
   const monitor = (
     <Monitor stress={c.stress} flat={dying} android={c.className === 'android'} jolt={jolt} mid={mid} size={phone ? 'phone' : 'sheet'}>
       <TraumaResponse c={c} />
     </Monitor>
   );
-  const terminal = <Terminal c={c} lines={lines} run={act} say={say} clear={clear} />;
-  const last = lines.at(-1);
+  const terminal = (
+    <Terminal
+      commands={COMMANDS}
+      exec={(text) => execute(parseCommand(text, c), (cmd) => runCommand(cmd, c))}
+      lines={lines}
+      run={act}
+      clear={clear}
+    />
+  );
 
   return (
     <>
@@ -126,10 +121,7 @@ export function Sheet({
           </div>
         </div>
       )}
-      <div className="last-roll" role="status">
-        <span className="last-roll__label">LAST ROLL</span>
-        <span className="last-roll__line">{last && <LogText text={last.text} who={last.who} alert={last.alert} />}</span>
-      </div>
+      <LastRoll line={lines.at(-1)} />
     </>
   );
 }
@@ -301,7 +293,7 @@ function KitPanel({ c, act, phone }: { c: Character; act: Act; phone: boolean })
   const armor = items.find(isArmor);
   const dr = damageReduction(items);
   const used = new Set([armor, ...weapons.map((w) => w.item)]);
-  const credits = String(Math.max(0, c.credits)).padStart(6, '0');
+  const credits = pad(Math.max(0, c.credits), 6);
   const zeros = /^0*/.exec(credits)![0].slice(0, 5);
   return (
     <Panel title="KIT" code={`${items.length + (c.stimpaks > 0 ? 1 : 0)} ITEMS`}>

@@ -1,3 +1,4 @@
+import { clamp } from '@dice-jar/clamp';
 import { roll } from '@dice-jar/dice';
 import { classById, type AbilityKey } from './data/classes';
 import { SALT, type PastTable } from './data/salt';
@@ -34,7 +35,7 @@ export const rollAbilities = (id: string, best: readonly Ability[] = []): Scores
   for (const a of ABILITIES) {
     const dice = !cls && best.includes(a) ? '4d6dl1' : '3d6';
     const n = abilityFor(d(dice) + (cls?.dice?.[a] ?? 0)) + (cls?.shift?.[a] ?? 0);
-    out[a] = Math.max(MIN_ABILITY, Math.min(MAX_ABILITY, n));
+    out[a] = clamp(n, MIN_ABILITY, MAX_ABILITY);
   }
   return out;
 };

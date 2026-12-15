@@ -1,3 +1,4 @@
+import { clamp } from '@dice-jar/clamp';
 import { roll } from '@dice-jar/dice';
 import type { Character } from '@/model/character';
 import { classById, SAVES, STATS, type Save, type Stat } from './data/classes';
@@ -42,7 +43,7 @@ export const atMaxWounds = (c: Character) => c.wounds >= maxWounds(c);
 
 /** p. 20: Stress runs from Minimum Stress up to 20. */
 // shortcut: the sheet drops Stress past 20, and the log tells the player what to lower (p. 20.1), upgrade when the sheet asks which Stat or Save.
-export const clampStress = (c: Character, v: number) => Math.max(c.minStress, Math.min(20, v));
+export const clampStress = (c: Character, v: number) => clamp(v, c.minStress, 20);
 
 /** p. 4: a new class clears what the old one chose (its Stat pick, bonus skills and loadout), and Wounds stay within its Maximum Wounds. */
 export const pickClass = (d: Character, id: Character['className']) => {
@@ -125,7 +126,7 @@ export const panics = (stress: number, r: number) => r <= stress;
 
 /** p. 28.2: at zero Health, gain a Wound and reset Health to its Maximum less the carryover Damage. At Maximum Wounds, make a Death Save. */
 export const takeHealth = (c: Character, to: number) => {
-  if (to > 0 || atMaxWounds(c)) return { health: Math.max(0, Math.min(c.healthMax, to)), wounds: c.wounds, wounded: false };
+  if (to > 0 || atMaxWounds(c)) return { health: clamp(to, 0, c.healthMax), wounds: c.wounds, wounded: false };
   const max = maxWounds(c);
   let [health, wounds] = [to, c.wounds];
   // Each reset that still leaves Health at zero or less is another Wound.
