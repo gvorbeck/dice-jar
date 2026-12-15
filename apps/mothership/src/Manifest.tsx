@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Check, Counter, Field, Select } from '@dice-jar/browser';
+import { Button, Check, Counter, Field, Select, useUndoableRemove, useUndoToast } from '@dice-jar/browser';
 import { hitShip, runShipCommand, setMegadamage, shipCheck, type ShipOutcome } from '@/lib/actions';
 import { parseShipCommand } from '@/lib/command';
 import { MAX_LINE, MAX_PROSE } from '@/model/character';
@@ -44,6 +44,13 @@ const COMMANDS: readonly [string, string][] = [
 ];
 
 const two = (n: number) => String(n).padStart(2, '0');
+type ListKey = 'weapons' | 'craft' | 'cargo' | 'repairsMinor' | 'repairsMajor';
+/** Changes one of the manifest's lists, as an add or an Undo does, but never past the length the saved manifest allows. */
+const listOf = (up: Up<Ship>, key: ListKey) => (change: (list: string[]) => string[]) =>
+  up((d) => {
+    const next = change(d[key]);
+    if (next.length <= MAX_LIST) d[key] = next;
+  });
 /** Keys that stay with an entry when another is removed: its text and which repeat of that text it is. */
 const keyed = (items: readonly string[]) => items.map((x, i) => ({ x, i, key: `${x}#${items.slice(0, i).filter((y) => y === x).length}` }));
 
@@ -72,8 +79,8 @@ export function Manifest({
         <SuppliesPanel s={s} up={up} />
         <RepairsPanel s={s} up={up} act={act} />
         <Panel title="CARGO">
-          <Lines label="Small craft" items={s.craft} change={(fn) => up((d) => fn(d.craft))} />
-          <Lines label="Cargo" items={s.cargo} change={(fn) => up((d) => fn(d.cargo))} />
+          <Lines label="Small craft" items={s.craft} update={listOf(up, 'craft')} />
+          <Lines label="Cargo" items={s.cargo} update={listOf(up, 'cargo')} />
         </Panel>
         <Panel title="NOTES">
           <Field
@@ -207,6 +214,7 @@ function DamagePanel({ s, up, act }: Props & { act: Act }) {
 
 function WeaponsPanel({ s, up }: Props) {
   const [pick, setPick] = useState(SHIP_WEAPONS[0]!.name);
+  const removeWithUndo = useUndoableRemove();
   const full = s.weapons.length >= Math.min(s.hardpointsMax, MAX_LIST);
   return (
     <Panel title="WEAPONS" code={`${s.weapons.length}/${s.hardpointsMax} HARDPOINTS`}>
@@ -218,7 +226,7 @@ function WeaponsPanel({ s, up }: Props) {
           const b = SHIP_WEAPONS.find((x) => x.name === w);
           return b && `+${b.bonus} Battle. ${b.text}`;
         }}
-        remove={(i) => up((d) => void d.weapons.splice(i, 1))}
+        remove={(i) => removeWithUndo({ label: s.weapons[i]!, index: i, item: s.weapons[i]!, update: listOf(up, 'weapons') })}
       />
       <div className="row">
         <Select
@@ -238,18 +246,24 @@ function WeaponsPanel({ s, up }: Props) {
 
 function UpgradesPanel({ s, up }: Props) {
   const [pick, setPick] = useState(UPGRADES[0]!.name);
+  const undoToast = useUndoToast();
+  // Not useUndoableRemove: an upgrade changes the manifest, so it comes off with uninstall and goes back with install.
+  const remove = (i: number) => {
+    const name = s.upgrades[i]!;
+    up((d) => uninstall(d, i));
+    undoToast(`Removed ${name}`, () =>
+      up((d) => {
+        if (d.upgrades.length < MAX_LIST) install(d, name, Math.min(i, d.upgrades.length));
+      }),
+    );
+  };
   const group = (major: boolean) => ({
     label: major ? 'Major' : 'Minor',
     options: UPGRADES.filter((u) => u.major === major).map((u) => ({ value: u.name, label: u.name })),
   });
   return (
     <Panel title="UPGRADES" code={`${s.upgrades.length}/${s.upgradesMax}`}>
-      <Fitted
-        label="Installed upgrades"
-        items={s.upgrades}
-        about={(u) => upgradeByName(u)?.text}
-        remove={(i) => up((d) => uninstall(d, i))}
-      />
+      <Fitted label="Installed upgrades" items={s.upgrades} about={(u) => upgradeByName(u)?.text} remove={remove} />
       <div className="row">
         <Select label="Upgrade to install" value={pick} groups={[group(false), group(true)]} onChange={setPick} />
         <Button disabled={s.upgrades.length >= Math.min(s.upgradesMax, MAX_LIST)} onPress={() => up((d) => install(d, pick))}>
@@ -312,8 +326,8 @@ function RepairsPanel({ s, up, act }: Props & { act: Act }) {
   };
   return (
     <Panel title="REPAIRS">
-      <Lines label="Minor repairs" items={s.repairsMinor} change={(fn) => up((d) => fn(d.repairsMinor))} />
-      <Lines label="Major repairs" items={s.repairsMajor} change={(fn) => up((d) => fn(d.repairsMajor))} />
+      <Lines label="Minor repairs" items={s.repairsMinor} update={listOf(up, 'repairsMinor')} />
+      <Lines label="Major repairs" items={s.repairsMajor} update={listOf(up, 'repairsMajor')} />
       <Button disabled={s.repairsMinor.length + s.repairsMajor.length > 0} onPress={roll}>
         ROLL STARTING REPAIRS
       </Button>
@@ -353,10 +367,19 @@ function Fitted({
 }
 
 /** A list of free lines, such as cargo, with a box to add one. */
-function Lines({ label, items, change }: { label: string; items: readonly string[]; change: (fn: (list: string[]) => void) => void }) {
+function Lines({
+  label,
+  items,
+  update,
+}: {
+  label: string;
+  items: readonly string[];
+  update: (change: (list: string[]) => string[]) => void;
+}) {
   const [text, setText] = useState('');
+  const removeWithUndo = useUndoableRemove();
   const add = () => {
-    change((l) => void l.push(text.trim()));
+    update((l) => [...l, text.trim()]);
     setText('');
   };
   return (
@@ -367,7 +390,7 @@ function Lines({ label, items, change }: { label: string; items: readonly string
           ADD
         </Button>
       </div>
-      <Fitted label={label} items={items} remove={(i) => change((l) => void l.splice(i, 1))} />
+      <Fitted label={label} items={items} remove={(i) => removeWithUndo({ label: items[i]!, index: i, item: items[i]!, update })} />
     </div>
   );
 }

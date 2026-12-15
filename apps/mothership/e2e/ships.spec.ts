@@ -131,3 +131,30 @@ test('a ship card on the crew page has the panel frame, corner brackets included
   );
   expect(corners).toEqual(['4px0px', '4px0px', '0px4px', '0px4px']);
 });
+
+test('Undo brings back a removed cargo line, weapon or upgrade, in its place and with its effect', async ({ page }) => {
+  await addFreighter(page);
+  const cargo = page.getByRole('textbox', { name: 'Cargo' });
+  for (const line of ['ore', 'ice', 'tea']) {
+    await cargo.fill(line);
+    await page.getByRole('button', { name: 'Add to Cargo' }).click();
+  }
+  await page.getByRole('button', { name: 'Remove ice' }).click();
+  await expect(page.getByRole('list', { name: 'Cargo' }).getByRole('listitem')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('list', { name: 'Cargo' }).getByRole('listitem')).toHaveText([/^ore/, /^ice/, /^tea/]);
+
+  await page.getByRole('combobox', { name: 'Upgrade to install' }).selectOption('Dedicated Reactor');
+  await page.getByRole('button', { name: 'INSTALL' }).click();
+  await page.getByRole('button', { name: 'Remove Dedicated Reactor' }).click();
+  await expect(counter(page, 'Systems')).toHaveText('20');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(counter(page, 'Systems')).toHaveText('30');
+  await expect(page.getByRole('list', { name: 'Installed upgrades' })).toContainText('Dedicated Reactor');
+
+  await page.getByRole('combobox', { name: 'Weapon to mount' }).selectOption('Laser Cannon');
+  await page.getByRole('button', { name: 'MOUNT' }).click();
+  await page.getByRole('button', { name: 'Remove Laser Cannon' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('list', { name: 'Mounted weapons' })).toContainText('Laser Cannon');
+});

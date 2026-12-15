@@ -61,8 +61,8 @@ const apply = (s: Ship, name: string, sign: 1 | -1) => {
  * p. 28: an upgrade's effect goes on the manifest once, when it is installed. The book's stat blocks already include the upgrades
  * they list, so effects are never added up from the list. A name the book doesn't have is kept with no effect.
  */
-export const install = (s: Ship, name: string) => {
-  s.upgrades.push(name);
+export const install = (s: Ship, name: string, at = s.upgrades.length) => {
+  s.upgrades.splice(at, 0, name);
   apply(s, name, 1);
 };
 export const uninstall = (s: Ship, i: number) => {

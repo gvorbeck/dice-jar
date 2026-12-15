@@ -136,6 +136,15 @@ describe('install and uninstall', () => {
     uninstall(s, s.upgrades.indexOf('Increased MDMG Output'));
     expect(s.mdmgBase).toBe('1d5');
   });
+  it('can put an upgrade back where it was, as an Undo does', () => {
+    const s = ship({ systems: 20 });
+    install(s, 'Hardpoint');
+    install(s, 'Dedicated Reactor');
+    install(s, 'Expanded Frame');
+    uninstall(s, 1);
+    install(s, 'Dedicated Reactor', 1);
+    expect(s).toMatchObject({ systems: 30, upgrades: ['Hardpoint', 'Dedicated Reactor', 'Expanded Frame'] });
+  });
   it('keep a name the book does not have, with no effect', () => {
     const s = ship({ systems: 20 });
     install(s, 'Bar with a view');
