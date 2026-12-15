@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useDebouncedSave } from './useDebouncedSave';
+import { useSaveState } from './useSaveState';
 import { useWriteStatus } from './useWriteStatus';
-import type { SaveState } from './saveText';
 
 /**
  * A sheet loaded once and edited in local state, the source of truth while the page is open. `up` changes a copy. Each change is written
@@ -11,9 +11,8 @@ import type { SaveState } from './saveText';
 export function useSheetEdits<T>(init: T, write: (v: T) => Promise<unknown>, thing: string) {
   const [value, setValue] = useState(init);
   const { failed, track } = useWriteStatus(thing);
-  const [saved, setSaved] = useState<SaveState>('');
+  const { saved: written, sent } = useSaveState(track);
   const up = (fn: (draft: T) => void) => {
-    setSaved('saving');
     setValue((prev) => {
       const d = structuredClone(prev);
       fn(d);
@@ -22,10 +21,10 @@ export function useSheetEdits<T>(init: T, write: (v: T) => Promise<unknown>, thi
   };
   // A save resolves once queued, because offline the server's answer can take any time and waiting for it would hold every later edit in memory.
   // shortcut: a write the server refuses is reported but not retried by the hook; the next edit resends it through the diff.
-  const { onChange: save } = useDebouncedSave((v: T) => {
-    void track('save', write(v)).then((ok) => setSaved(ok ? 'saved' : ''));
+  const { onChange: save, isPending } = useDebouncedSave((v: T) => {
+    sent('save', write(v));
     return Promise.resolve();
   }, 600);
   useEffect(() => void (value !== init && save(value)), [value, init, save]);
-  return { value, up, saved, failed, track };
+  return { value, up, saved: isPending ? 'saving' : written, failed, track };
 }

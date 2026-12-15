@@ -67,6 +67,7 @@ export { saveText, type SaveState } from './saveText';
 export { useSub, useLoad, type Sub } from './useSub';
 export { useWriteStatus } from './useWriteStatus';
 export { useSheetEdits } from './useSheetEdits';
+export { useSaveState } from './useSaveState';
 export { useFocusAfterRemoval, useSlow, rollTime } from './gamePage';
 export { useRun } from './useRun';
 export { useDebouncedSave, SAVE_ERROR_MESSAGE, INVALID_WRITE_MESSAGE } from './useDebouncedSave';

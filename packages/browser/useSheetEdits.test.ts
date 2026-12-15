@@ -26,6 +26,20 @@ describe('useSheetEdits', () => {
     expect(r.current.saved).toBe('saved');
   });
 
+  it('says saving while a newer write waits for its answer', async () => {
+    const answers: (() => void)[] = [];
+    const r = setup(() => new Promise<void>((res) => answers.push(res)));
+    act(() => r.current.up((d) => void (d.n = 2)));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(600)));
+    act(() => r.current.up((d) => void (d.n = 3)));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(600)));
+    expect(answers).toHaveLength(2);
+    await act(async () => answers[0]!());
+    expect(r.current.saved).toBe('saving');
+    await act(async () => answers[1]!());
+    expect(r.current.saved).toBe('saved');
+  });
+
   it('reports a failed write and clears the saved mark', async () => {
     const r = setup(() => Promise.reject(new Error('offline')));
     act(() => r.current.up((d) => void (d.n = 2)));

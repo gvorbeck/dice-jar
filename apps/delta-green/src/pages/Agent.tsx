@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Loading, useDebouncedSave, useDeleteIfLeftBlank, useLoad, useWriteStatus, type SaveState } from '@dice-jar/browser';
+import { Loading, useDebouncedSave, useDeleteIfLeftBlank, useLoad, useSaveState, useWriteStatus, type SaveState } from '@dice-jar/browser';
 import { gameUrl } from '@dice-jar/game-id';
 import { Link, useParams } from 'react-router-dom';
 import { Editor } from '@/Editor';
@@ -77,11 +77,10 @@ function AgentBody({ gameId, agentId, init }: { gameId: string; agentId: string;
   // The hook runs saves one after another and waits for each to resolve. Offline the server's answer can take any time, so waiting for it would
   // hold every later edit in memory, where closing the tab loses it. Like stonetop's editCharacter, a save resolves once queued; the answer is reported when it comes.
   // shortcut: a write the server refuses is reported but not retried by the hook (it counts as saved once queued); the next edit resends it through the diff.
-  // `written` follows the writes as useSheetEdits does; a change still waiting for its save also counts as saving.
-  const [written, setWritten] = useState<SaveState>('');
+  // As in useSheetEdits, a change still waiting for its save also counts as saving.
+  const { saved: written, sent } = useSaveState(track);
   const queued = (kind: string, write: Promise<unknown>) => {
-    setWritten('saving');
-    void track(kind, write).then((ok) => setWritten(ok ? 'saved' : ''));
+    sent(kind, write);
     return Promise.resolve();
   };
   const { onChange: saveC, isPending: cPending } = useDebouncedSave((v: Character) => queued('c', saveCharacter(gameId, agentId, v)), 600);
