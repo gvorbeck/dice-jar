@@ -344,3 +344,16 @@ test('a move search with no match says so', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Search moves by name' }).fill('zzzzqq');
   await expect(page.locator('.empty-state', { hasText: 'No moves match "zzzzqq".' })).toBeVisible();
 });
+
+test('on a phone the GM tab strip scrolls, and the last tab opens and shows whole', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/gm`);
+  const list = page.getByRole('tablist', { name: 'GM Playbook sections' });
+  expect(await list.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true); // not all five fit
+  await page.getByRole('tab', { name: 'Move Search' }).click();
+  await expect(page.getByRole('tab', { name: 'Move Search' })).toHaveAttribute('aria-selected', 'true');
+  const [strip, tab] = await Promise.all([list.boundingBox(), page.getByRole('tab', { name: 'Move Search' }).boundingBox()]);
+  expect(tab!.x).toBeGreaterThanOrEqual(strip!.x);
+  expect(tab!.x + tab!.width).toBeLessThanOrEqual(strip!.x + strip!.width + 1);
+});
