@@ -26,6 +26,10 @@ describe('auditGames', () => {
     expect(a!.problems).toEqual(['threatList[0] has no usable id']);
   });
 
+  it('allows an empty threat list, which comes back absent', () => {
+    expect(auditGames({ g4: { ...ok, threatList: [] } })[0]!.problems).toEqual([]);
+  });
+
   it('refuses a game with a bad character id and says why', () => {
     const [a] = auditGames({ g2: { ...ok, characters: [{ name: 'no id' }] } });
     expect(a!.problems).toEqual(['characters[0] has no usable id']);

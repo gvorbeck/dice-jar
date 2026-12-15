@@ -108,6 +108,18 @@ describe('ThreatManager add', () => {
     expect(onAdd).toHaveBeenCalledWith({ id: expect.any(String), name: 'Blight', type: 'affliction', tracker: 'homefront' });
   });
 
+  it('opens a blank form the second time', async () => {
+    renderManager([]);
+    await userEvent.click(screen.getByRole('button', { name: /add threat/i }));
+    await userEvent.type(screen.getByRole('textbox', { name: /^name/i }), 'Blight');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /type/i }), 'affliction');
+    await userEvent.click(screen.getByRole('button', { name: /save threat/i }));
+
+    await userEvent.click(screen.getByRole('button', { name: /add threat/i }));
+    expect(screen.getByRole('textbox', { name: /^name/i })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: /type/i })).toHaveValue('villain');
+  });
+
   it('does not save a threat with a blank name', async () => {
     renderManager([]);
     await userEvent.click(screen.getByRole('button', { name: /add threat/i }));
