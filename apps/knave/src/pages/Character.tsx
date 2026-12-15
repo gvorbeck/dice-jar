@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useLoad, useSheetEdits, Loading } from '@dice-jar/browser';
+import { useDeleteIfLeftBlank, useLoad, useSheetEdits, Loading } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
-import { loadCharacter, saveCharacter } from '@/lib/characters';
+import { deleteCharacterIfBlank, loadCharacter, saveCharacter } from '@/lib/characters';
 import { logRoll } from '@/lib/games';
 import { gameUrl } from '@dice-jar/game-id';
-import { isCreated, type Character as Sheet_ } from '@/model/character';
+import { isBlank, isCreated, type Character as Sheet_ } from '@/model/character';
 import { Creator } from '@/Creator';
 import { Sheet } from '@/Sheet';
 import { Notice, Page } from './Page';
@@ -44,6 +44,7 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
   // A roll is never retried, so its warning stays until a later roll is logged.
   const { value: c, up, failed, track } = useSheetEdits(init, (v: Sheet_) => saveCharacter(gameId, id, v), 'character');
   const [mode, setMode] = useState<'create' | 'sheet'>(isCreated(init) ? 'sheet' : 'create');
+  useDeleteIfLeftBlank(c, isBlank, () => deleteCharacterIfBlank(gameId, id));
 
   return (
     <Page title={c.name.trim() || 'Unnamed'} wide>
