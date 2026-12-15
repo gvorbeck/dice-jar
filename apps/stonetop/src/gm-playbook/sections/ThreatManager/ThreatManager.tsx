@@ -99,7 +99,7 @@ export const ThreatManager = ({ threats, onAdd, onUpdate, onRemove }: ThreatMana
         </Collapse>
       )}
 
-      <ThreatModal open={addOpen} onClose={closeAdd} onSave={handleAdd} />
+      {addOpen && <ThreatModal onClose={closeAdd} onSave={handleAdd} />}
     </div>
   );
 };

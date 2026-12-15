@@ -6,7 +6,6 @@ import { THREAT_TRACKERS, THREAT_TYPES } from '@/rules/threats';
 import type { Threat, ThreatTracker, ThreatType } from '@/model';
 
 interface ThreatModalProps {
-  open: boolean;
   onClose: () => void;
   onSave: (threat: Threat) => void;
 }
@@ -14,7 +13,8 @@ interface ThreatModalProps {
 export const TYPE_OPTIONS = THREAT_TYPES.map((t) => ({ value: t.id, label: t.label }));
 export const TRACKER_OPTIONS = THREAT_TRACKERS.map((t) => ({ value: t.id, label: t.label }));
 
-export const ThreatModal = ({ open, onClose, onSave }: ThreatModalProps) => {
+// Mounted only while open, so each opening starts with a blank form.
+export const ThreatModal = ({ onClose, onSave }: ThreatModalProps) => {
   const headingId = useId();
   const [name, setName] = useState('');
   const [type, setType] = useState<ThreatType>('villain');
@@ -30,10 +30,8 @@ export const ThreatModal = ({ open, onClose, onSave }: ThreatModalProps) => {
     [name, type, tracker, onSave, onClose],
   );
 
-  if (!open) return null;
-
   return (
-    <Modal open={open} onClose={onClose} aria-labelledby={headingId}>
+    <Modal open onClose={onClose} aria-labelledby={headingId}>
       <Heading as="h2" size="sm" id={headingId}>
         Add threat
       </Heading>
