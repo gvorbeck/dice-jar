@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useLoad, useSheetEdits, Loading, Button } from '@dice-jar/browser';
+import { useDeleteIfLeftBlank, useLoad, useSheetEdits, Loading, Button } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { deleteCharacterIfBlank, loadCharacter, saveCharacter } from '@/lib/characters';
 import { logRoll, useRolls } from '@/lib/games';
@@ -46,19 +46,7 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
   const [mode, setMode] = useState<'create' | 'sheet'>(isCreated(init) ? 'sheet' : 'create');
   const rolls = useRolls(gameId).data;
 
-  // A character left before anything was rolled or written is deleted, so the crew doesn't keep a card nobody made.
-  // The delete waits a tick so StrictMode's dev-only unmount and remount cancels it, and it checks the stored sheet is still blank (another tab may have filled it in).
-  // shortcut: only leaving within the app counts; a closed tab still leaves the card (pagehide would also fire on reload, deleting it from under
-  // the reloaded page). Sweep old blank characters from the crew page if strays pile up.
-  const latest = useRef(c);
-  const pending = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => void (latest.current = c), [c]);
-  useEffect(() => {
-    clearTimeout(pending.current);
-    return () => {
-      pending.current = setTimeout(() => void (isBlank(latest.current) && deleteCharacterIfBlank(gameId, id).catch(console.error)));
-    };
-  }, [gameId, id]);
+  useDeleteIfLeftBlank(c, isBlank, () => deleteCharacterIfBlank(gameId, id));
 
   const draft = isCreated(c) ? 'SAVED' : 'DRAFT SAVED'; // a finished character in EDIT CHARACTER saves to the live sheet
   return (
