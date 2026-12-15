@@ -34,4 +34,14 @@ describe('GmMoves', () => {
     expect(screen.getByText(/He stabs you in the thigh/)).toBeTruthy();
     expect(screen.getByText('Stonetop, p. 184')).toBeTruthy();
   });
+
+  // Stonetop (Book 1), pp. 317-321 (exploration moves) and pp. 502-507 (homefront moves).
+  it('shows excerpts for the exploration and homefront moves', async () => {
+    render(<GmMoves />);
+    await userEvent.click(screen.getByRole('button', { name: 'Bar the way' }));
+    expect(screen.getByText(/They encounter an obstacle, or hit a dead end/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Play them against each other' }));
+    expect(screen.getByText(/Set up a triangle between two PCs and an NPC/)).toBeTruthy();
+    expect(screen.getByText('Stonetop, p. 507')).toBeTruthy();
+  });
 });
