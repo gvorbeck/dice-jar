@@ -357,3 +357,18 @@ test('on a phone the GM tab strip scrolls, and the last tab opens and shows whol
   expect(tab!.x).toBeGreaterThanOrEqual(strip!.x);
   expect(tab!.x + tab!.width).toBeLessThanOrEqual(strip!.x + strip!.width + 1);
 });
+
+test('on a phone a link to the last GM tab scrolls the strip to show it whole', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/gm#move-search`);
+  const list = page.getByRole('tablist', { name: 'GM Playbook sections' });
+  const tab = page.getByRole('tab', { name: 'Move Search' });
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect
+    .poll(async () => {
+      const [strip, box] = await Promise.all([list.boundingBox(), tab.boundingBox()]);
+      return box!.x >= strip!.x && box!.x + box!.width <= strip!.x + strip!.width + 1;
+    })
+    .toBe(true);
+});
