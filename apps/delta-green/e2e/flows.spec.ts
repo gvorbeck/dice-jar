@@ -424,3 +424,47 @@ test('an agent is deleted only after the dialog is confirmed', async ({ page }) 
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByRole('button', { name: /^Delete / })).toHaveCount(0);
 });
+
+test('an agent left before anything is chosen or written leaves no card behind', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New agent' }).click();
+  await page.waitForURL(/\/g\/[^/]+\/a\/[^/]+$/);
+  await page.getByRole('link', { name: /^< Game/ }).click();
+  await expect(page.getByText('No agents yet.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'New agent' }).click();
+  await page.locator('label.choice', { hasText: 'Assignable set' }).first().click();
+  await page.getByRole('button', { name: /Well-rounded/ }).click();
+  await page.getByRole('link', { name: /^< Game/ }).click();
+  await expect(page.locator('ul.agents .redact')).toHaveText('Unnamed agent'); // stats chosen, so it stays
+});
+
+test('leaving an agent that looks blank in this tab keeps what another tab saved', async ({ page, browser }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New agent' }).click();
+  await page.waitForURL(/\/g\/[^/]+\/a\/[^/]+$/);
+  const agentUrl = page.url();
+  const gameUrl = agentUrl.replace(/\/a\/[^/]+$/, '');
+
+  const stale = await freshPage(browser); // opens the agent while it is still blank, and keeps that copy
+  await stale.goto(agentUrl);
+  await expect(stale.getByRole('button', { name: /Well-rounded/ })).toBeHidden();
+  await expect(stale.locator('label.choice', { hasText: 'Assignable set' })).toBeVisible();
+
+  await page.locator('label.choice', { hasText: 'Assignable set' }).first().click();
+  await page.getByRole('button', { name: /Well-rounded/ }).click();
+  await page.getByRole('link', { name: /^< Game/ }).click();
+  const server = await freshPage(browser); // its own cache: only what the server has
+  await expect(async () => {
+    await server.goto(gameUrl);
+    await expect(server.locator('ul.agents .redact')).toHaveText('Unnamed agent', { timeout: 1000 });
+  }).toPass();
+
+  await stale.getByRole('link', { name: /^< Game/ }).click();
+  await stale.waitForTimeout(1500); // a wrong delete lands a moment after leaving
+  await expect(stale.locator('ul.agents .redact')).toHaveText('Unnamed agent');
+  await stale.context().close();
+  await server.context().close();
+});

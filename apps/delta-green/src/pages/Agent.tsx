@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Loading, useDebouncedSave, useLoad, useWriteStatus } from '@dice-jar/browser';
+import { Loading, useDebouncedSave, useDeleteIfLeftBlank, useLoad, useWriteStatus } from '@dice-jar/browser';
 import { gameUrl } from '@dice-jar/game-id';
 import { Link, useParams } from 'react-router-dom';
 import { Editor } from '@/Editor';
 import { LiveSheet, type RemoteLive } from '@/LiveSheet';
-import { LIVE_SETS, loadAgent, saveCharacter, saveLive, watchLive } from '@/lib/agents';
+import { LIVE_SETS, deleteAgentIfBlank, isBlankAgent, loadAgent, saveCharacter, saveLive, watchLive } from '@/lib/agents';
 import { mergeRemote } from '@dice-jar/diff';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { logRoll, useHeldSan } from '@/lib/games';
@@ -101,6 +101,11 @@ function AgentBody({ gameId, agentId, init }: { gameId: string; agentId: string;
   );
   useEffect(() => void (c !== init.c && saveC(c)), [c, init.c, saveC]);
   useEffect(() => void (live !== init.live && saveL(live)), [live, init.live, saveL]);
+  useDeleteIfLeftBlank(
+    c,
+    (v) => isBlankAgent(v, live),
+    () => deleteAgentIfBlank(gameId, agentId),
+  );
 
   if (mode === 'live' && live) {
     // `init` is read once when the sheet mounts; later changes flow back through onChange.
