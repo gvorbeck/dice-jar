@@ -3,7 +3,7 @@ import { MAX_XP, type Character, MAX_PROSE } from '@/model/character';
 import { ABILITIES, LEVELS, armorClass, levelFor, raiseScores, rerolledHp, rollPicks, slotCount, slotsUsed, type Ability } from '@/rules';
 import { DetailFields, type Up } from '@/ui';
 import { TableTitle } from '@/ui/bits';
-import { Check, Counter, Hint, Button, Field, NumField } from '@dice-jar/browser';
+import { Check, Counter, Hint, Button, Field, NumField, saveText, type SaveState } from '@dice-jar/browser';
 import { AbilityScores } from './AbilityScores';
 import { Inventory } from './Inventory';
 import { Roller } from './Roller';
@@ -50,11 +50,13 @@ function LevelUp({ c, up }: { c: Character; up: Up }) {
 export function Sheet({
   c,
   up,
+  saved,
   failed,
   onRoll,
 }: {
   c: Character;
   up: Up;
+  saved: SaveState;
   failed: string;
   onRoll: (label: string, detail: string, total: number) => void;
 }) {
@@ -66,6 +68,7 @@ export function Sheet({
       <h1>{c.name.trim() || 'Unnamed'}</h1>
       <p>
         Level {c.level} {LEVELS[c.level - 1]?.title} · {c.careers.join(', ')}
+        <span className="dim">{saveText(saved) && ` · ${saveText(saved)}`}</span>
       </p>
       {c.description && <p>{c.description}</p>}
       <p className="warn" role="alert">

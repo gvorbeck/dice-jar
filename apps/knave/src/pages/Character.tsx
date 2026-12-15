@@ -42,7 +42,7 @@ export default function Character() {
 /** One character, loaded once. Local state is the source of truth while the page is open; changes are written back as they settle. */
 function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }) {
   // A roll is never retried, so its warning stays until a later roll is logged.
-  const { value: c, up, failed, track } = useSheetEdits(init, (v: Sheet_) => saveCharacter(gameId, id, v), 'character');
+  const { value: c, up, saved, failed, track } = useSheetEdits(init, (v: Sheet_) => saveCharacter(gameId, id, v), 'character');
   const [mode, setMode] = useState<'create' | 'sheet'>(isCreated(init) ? 'sheet' : 'create');
   useDeleteIfLeftBlank(c, isBlank, () => deleteCharacterIfBlank(gameId, id));
 
@@ -64,6 +64,7 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
         <Sheet
           c={c}
           up={up}
+          saved={saved}
           failed={failed}
           onRoll={(label, detail, total) =>
             track('roll', logRoll(gameId, { characterId: id, characterName: c.name, label, detail, total }))

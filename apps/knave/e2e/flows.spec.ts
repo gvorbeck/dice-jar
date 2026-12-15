@@ -232,3 +232,11 @@ test('leaving a character that looks blank in this tab keeps what another tab sa
   await stale.context().close();
   await server.context().close();
 });
+
+test('the sheet says when a change is still being saved', async ({ page }) => {
+  await createCharacter(page);
+  await expect(page.getByText('· Saving…')).toHaveCount(0); // nothing changed yet
+  await page.getByRole('button', { name: 'Decrease HP' }).click();
+  await expect(page.getByText('· Saving…')).toBeVisible();
+  await expect(page.getByText('· Saved')).toBeVisible();
+});
