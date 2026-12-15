@@ -26,6 +26,7 @@ import {
   type CharacterCard,
   type ShipCard,
 } from '@/lib/games';
+import { pad } from '@dice-jar/pad';
 import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
 import { classById } from '@/rules/data/classes';
@@ -215,7 +216,7 @@ export default function Game() {
                       {x.type.trim().toUpperCase() || 'NO TYPE'} · {designation(x)}
                     </span>
                     <span className="ship-card__foot">
-                      <span data-alert={x.megadamage > 0 || undefined}>MDMG {String(x.megadamage).padStart(2, '0')}</span>
+                      <span data-alert={x.megadamage > 0 || undefined}>MDMG {pad(x.megadamage, 2)}</span>
                       <Button
                         variant="link"
                         onPress={() => confirmDelete({ kind: 'ship', card: x })}

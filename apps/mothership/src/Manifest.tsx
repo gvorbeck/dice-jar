@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { pad } from '@dice-jar/pad';
 import { Button, Check, Counter, Field, Select, useUndoableRemove, useUndoToast } from '@dice-jar/browser';
 import { hitShip, runShipCommand, setMegadamage, shipCheck, type ShipOutcome } from '@/lib/actions';
 import { parseShipCommand } from '@/lib/command';
@@ -43,7 +44,6 @@ const COMMANDS: readonly [string, string][] = [
   ['CLEAR / HELP', 'Wipe the log, or open this list.'],
 ];
 
-const two = (n: number) => String(n).padStart(2, '0');
 type ListKey = 'weapons' | 'craft' | 'cargo' | 'repairsMinor' | 'repairsMajor';
 /** Changes one of the manifest's lists, as an add or an Undo does, but never past the length the saved manifest allows. */
 const listOf = (up: Up<Ship>, key: ListKey) => (change: (list: string[]) => string[]) =>
@@ -159,7 +159,7 @@ function DamagePanel({ s, up, act }: Props & { act: Act }) {
   const effects = megadamageEffects(s);
   const take = () => act(hitShip(s, hit));
   return (
-    <Panel title="MEGADAMAGE" code={`MDMG ${two(s.megadamage)}`}>
+    <Panel title="MEGADAMAGE" code={`MDMG ${pad(s.megadamage, 2)}`}>
       <Counter label="Megadamage" value={s.megadamage} max={9} warn={s.megadamage > 0} onChange={(v) => act(setMegadamage(s, v))} />
       <Counter label="Hull" value={s.hull} max={s.hullMax} showMax onChange={(v) => up((d) => void (d.hull = v))} />
       <Counter
@@ -184,7 +184,7 @@ function DamagePanel({ s, up, act }: Props & { act: Act }) {
           {effects.map((e, i) => (
             <li key={e.name} className="effects__item">
               <span className="warn">
-                {two(i + 1)} {e.name.toUpperCase()}.
+                {pad(i + 1, 2)} {e.name.toUpperCase()}.
               </span>{' '}
               {e.text}
             </li>

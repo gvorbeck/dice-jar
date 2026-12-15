@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { pad } from '@dice-jar/pad';
 import { Button, Counter, Field, Tab, TabList, TabPanel, TabPanels, Tabs } from '@dice-jar/browser';
 import {
   check,
@@ -292,7 +293,7 @@ function KitPanel({ c, act, phone }: { c: Character; act: Act; phone: boolean })
   const armor = items.find(isArmor);
   const dr = damageReduction(items);
   const used = new Set([armor, ...weapons.map((w) => w.item)]);
-  const credits = String(Math.max(0, c.credits)).padStart(6, '0');
+  const credits = pad(Math.max(0, c.credits), 6);
   const zeros = /^0*/.exec(credits)![0].slice(0, 5);
   return (
     <Panel title="KIT" code={`${items.length + (c.stimpaks > 0 ? 1 : 0)} ITEMS`}>

@@ -1,4 +1,5 @@
 import { clamp } from '@dice-jar/clamp';
+import { pad } from '@dice-jar/pad';
 import { netMode, roll, rollNotation, type RollMode } from '@dice-jar/dice';
 import { MAX_GEAR, MAX_INJURIES, MAX_LINE, MAX_PROSE, MAX_TOTAL, type Character } from '@/model/character';
 import {
@@ -42,7 +43,6 @@ export interface Outcome {
 }
 
 const isStat = (k: Stat | Save): k is Stat => (STATS as readonly string[]).includes(k);
-const two = (n: number) => String(n).padStart(2, '0');
 const MARK = { adv: ' [+]', dis: ' [-]', normal: '' } as const;
 /** p. 19.1: with Advantage, roll twice and keep the better result; with Disadvantage, the worse. `rank` is higher for a better result. */
 const withMode = <T>(mode: RollMode, once: () => T, rank: (t: T) => number) => {
@@ -68,7 +68,7 @@ const rollUnder = (label: string, target: number, rng: Rng, mode: RollMode, rank
   const { r, critical } = kept;
   return {
     ...kept,
-    head: `${label}${MARK[mode]} ${two(r)} VS ${target}${dropped ? `, ${two(dropped.r)} DROPPED` : ''}. ${critical ? 'CRITICAL ' : ''}`,
+    head: `${label}${MARK[mode]} ${pad(r, 2)} VS ${target}${dropped ? `, ${pad(dropped.r, 2)} DROPPED` : ''}. ${critical ? 'CRITICAL ' : ''}`,
   };
 };
 
@@ -135,7 +135,8 @@ export const hitShip = (s: Ship, hit: number, rng: Rng = Math.random): ShipOutco
   const set: ShipOutcome['set'] = after;
   const hull = !s.hull ? '' : after.hull === s.hull ? ' HULL HOLDS.' : ' HULL BREAKS.';
   let line = `HIT FOR ${hit} MDMG.${hull}`;
-  if (after.megadamage > s.megadamage) line += ` MEGADAMAGE ${two(after.megadamage)}: ${MEGADAMAGE[after.megadamage]!.name.toUpperCase()}`;
+  if (after.megadamage > s.megadamage)
+    line += ` MEGADAMAGE ${pad(after.megadamage, 2)}: ${MEGADAMAGE[after.megadamage]!.name.toUpperCase()}`;
   const o2 = lifeSupport(s, after.megadamage, rng);
   if (o2) {
     set.oxygen = o2.oxygen;
@@ -201,7 +202,7 @@ const panicRow = (c: Character, r: number, rng: Rng) => {
     has ? 'ALREADY ON THE SHEET.' : !fits && 'CONDITIONS FULL. ADD IT BY HAND.',
   ].filter(Boolean);
   return {
-    text: [`${two(r)} ${row.name.toUpperCase()}. ${row.text.toUpperCase()}`, ...notes].join(' '),
+    text: [`${pad(r, 2)} ${row.name.toUpperCase()}. ${row.text.toUpperCase()}`, ...notes].join(' '),
     set: Object.keys(set).length ? set : undefined,
   };
 };
@@ -242,7 +243,7 @@ const sentence = (t: string) => t[0]!.toUpperCase() + t.slice(1);
 export const rollInjury = (c: Character, type: InjuryType, rng: Rng = Math.random): Outcome => {
   const r = rollD10Row(rng);
   const hit = injuryAt(type, r);
-  const line = `${INJURY_NAMES[type]} ${two(r)}: ${hit.text.toUpperCase()} ${hit.severity}.`;
+  const line = `${INJURY_NAMES[type]} ${pad(r, 2)}: ${hit.text.toUpperCase()} ${hit.severity}.`;
   if (c.injuries.length >= MAX_INJURIES)
     return { line: `${line} INJURY LIST FULL. HEAL ONE TO KEEP THIS.`, label: 'WOUND TABLE', total: r };
   const minStress = Math.min(20, c.minStress + hit.minStress);
@@ -446,7 +447,7 @@ export interface ShipOutcome {
 export const setMegadamage = (s: Ship, to: number, rng: Rng = Math.random): ShipOutcome => {
   const megadamage = clamp(to, 0, 9);
   const name = MEGADAMAGE[megadamage]!.name.toUpperCase();
-  const line = `MEGADAMAGE SET TO ${two(megadamage)}: ${name.endsWith('!') ? name : `${name}.`}`;
+  const line = `MEGADAMAGE SET TO ${pad(megadamage, 2)}: ${name.endsWith('!') ? name : `${name}.`}`;
   const o2 = lifeSupport(s, megadamage, rng);
   if (o2) return { line: `${line} ${o2.note}`, label: 'MDMG', total: megadamage, set: { megadamage, oxygen: o2.oxygen } };
   return { line, label: 'MDMG', total: megadamage, set: { megadamage }, quiet: true };

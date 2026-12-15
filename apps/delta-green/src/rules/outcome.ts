@@ -10,6 +10,7 @@ export const outcomeAttrs = (o: string) => ({
 /** "Firearms 45% (−20)": a test as the roll log, the live sheet and Discord show it. */
 export const testText = (label: string, chance: number, pen: number) => `${label} ${chance}%${pen ? ` (−${pen})` : ''}`;
 /** At least two digits ("07", "100"): d% results as printed, and Handler box numbers lining up in monospace. */
+// shortcut: a copy of @dice-jar/pad, because the Functions bundle this file and may not import a @dice-jar package; upgrade when the Functions bundle packages.
 export const pad2 = (n: number) => String(n).padStart(2, '0');
 
 // ---- Roll-log entries. Tests have no `kind`; the Discord bot also logs plain dice and HP lost.
