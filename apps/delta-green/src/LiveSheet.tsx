@@ -1,6 +1,18 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Select, CopyButton, ErrorNote, Hint, useFocusMain, Button, ConfirmDialog, Counter, useSiteTitle } from '@dice-jar/browser';
+import {
+  Select,
+  CopyButton,
+  ErrorNote,
+  Hint,
+  useFocusMain,
+  Button,
+  ConfirmDialog,
+  Counter,
+  useSiteTitle,
+  saveText,
+  type SaveState,
+} from '@dice-jar/browser';
 import { SITE } from '@/lib/site';
 import { STATS, STAT_NAMES, type Stat } from './rules/data/creation';
 import { activeBonds, featureOf, isSuccess, liveOutcome, motivationsOf, professionOf, rollD100, testOutcome, type Outcome } from './rules';
@@ -57,6 +69,7 @@ export interface RemoteLive {
 /** Present when the sheet belongs to an agent in a game: saves go to Firestore and rolls to the game's log instead of the URL. */
 export interface GameLink {
   gameId: string;
+  saved: SaveState;
   /** Why the last save failed, or '' when saved. */
   failed: string;
   /** A SAN loss the Discord bot is holding for this Agent's player. */
@@ -297,7 +310,7 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
                 ) : game.failed ? (
                   <ErrorNote inline>{game.failed}</ErrorNote>
                 ) : (
-                  `Saved to game ${game.gameId}. Your rolls appear in its log.`
+                  `Game ${game.gameId}${saveText(game.saved) && ` · ${saveText(game.saved)}`}. Your rolls appear in its log.`
                 )}
               </small>
             </p>

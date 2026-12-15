@@ -468,3 +468,17 @@ test('leaving an agent that looks blank in this tab keeps what another tab saved
   await stale.context().close();
   await server.context().close();
 });
+
+test('the editor and the live sheet say when a change is still being saved', async ({ page }) => {
+  await startAgent(page);
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Ada Rourke');
+  await expect(page.getByText(/· Saving…/)).toBeVisible();
+  await expect(page.getByText(/· Saved/)).toBeVisible();
+
+  await page.getByRole('textbox', { name: 'Codename (optional)' }).fill('LAMP');
+  await page.getByRole('button', { name: 'Next >' }).click();
+  await page.getByRole('button', { name: 'Live Sheet' }).click();
+  await page.getByRole('button', { name: 'Decrease HP' }).click();
+  await expect(page.getByText(/· Saving…/)).toBeVisible();
+  await expect(page.getByText(/· Saved/)).toBeVisible();
+});
