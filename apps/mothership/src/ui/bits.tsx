@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from 'react';
+import { cn } from '@dice-jar/cn';
 import { isBad, logParts } from '@/lib/log';
 
 // Small shared pieces with no react-aria, so the landing and game pages can use them without the form-control chunk.
@@ -26,7 +27,7 @@ export const Panel = ({
   className?: string;
   children: ReactNode;
 }) => (
-  <section className={className ? `panel ${className}` : 'panel'} aria-labelledby={titleId}>
+  <section className={cn('panel', className)} aria-labelledby={titleId}>
     <div className="panel__head">
       <h2 className="panel__title" id={titleId}>
         {title}

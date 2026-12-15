@@ -30,6 +30,7 @@
   "devDependencies": {
     "@dice-jar/browser": "*",
     "@dice-jar/clamp": "*",
+    "@dice-jar/cn": "*",
     "@dice-jar/dice": "*",
     "@dice-jar/e2e-helpers": "*",
     "@dice-jar/firebase": "*",
