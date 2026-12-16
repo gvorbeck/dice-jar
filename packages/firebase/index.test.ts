@@ -472,10 +472,14 @@ describe('gameStore', () => {
     expect(m.addDoc).toHaveBeenLastCalledWith({ path: 'app/g/log' }, { label: 'Luck', total: 3, createdAt: 'NOW' });
   });
 
-  it('says whether the game exists', () => {
+  it('gives the game with its premium date, or null when the game does not exist', () => {
     const { ok, next } = listen(games.subGame);
-    next({ exists: () => true, data: () => ({}), metadata: { fromCache: false } });
-    expect(ok).toHaveBeenCalledWith(true);
+    next({ exists: () => true, data: () => ({ createdAt: 1 }), metadata: { fromCache: false } });
+    expect(ok).toHaveBeenLastCalledWith({ supporterUntil: null });
+    next({ exists: () => true, data: () => ({ createdAt: 1, supporterUntil: 5 }), metadata: { fromCache: false } });
+    expect(ok).toHaveBeenLastCalledWith({ supporterUntil: 5 });
+    next({ exists: () => false, data: () => undefined, metadata: { fromCache: false } });
+    expect(ok).toHaveBeenLastCalledWith(null);
   });
 
   it('lists the characters as cards, oldest first', () => {

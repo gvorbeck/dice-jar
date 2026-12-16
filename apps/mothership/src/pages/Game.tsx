@@ -20,7 +20,7 @@ import {
   deleteShip,
   shipUrl,
   useCharacters,
-  useGameExists,
+  useGame,
   useRolls,
   useShips,
   type CharacterCard,
@@ -50,7 +50,7 @@ const SHIP_OPTIONS = [
 export default function Game() {
   const { gameId = '' } = useParams();
   const nav = useNavigate();
-  const exists = useGameExists(gameId);
+  const game = useGame(gameId);
   const characters = useCharacters(gameId);
   const rolls = useRolls(gameId);
   const slow = useSlow(gameId);
@@ -70,8 +70,8 @@ export default function Game() {
         : undefined;
   const link = location.origin + gameUrl(gameId); // no query or hash the visitor arrived with
   useEffect(() => {
-    if (exists.data) rememberId(RECENT_GAMES, gameId);
-  }, [exists.data, gameId]);
+    if (game.data) rememberId(RECENT_GAMES, gameId);
+  }, [game.data, gameId]);
 
   // Not awaited: the write only settles once the server acknowledges it, which never happens offline. The list updates from the local cache.
   const remove = (d: NonNullable<typeof doomed>) => {
@@ -97,20 +97,20 @@ export default function Game() {
       nav(shipUrl(gameId, createShip(gameId, book ? fromBook(book) : newShip())));
     });
 
-  if (exists.error)
+  if (game.error)
     return (
       <Notice page={gameId} title="NO SIGNAL">
         <p className="warn">Could not load crew {gameId}. Check your connection and reload.</p>
       </Notice>
     );
-  if (exists.data === undefined)
+  if (game.data === undefined)
     return (
       <Page title={gameId}>
         <Loading what="crew" />
         <ErrorNote>{slow && 'Still trying to reach the crew. Check your connection.'}</ErrorNote>
       </Page>
     );
-  if (!exists.data) {
+  if (!game.data) {
     const valid = isOpenableId(gameId);
     return (
       <Notice page={gameId} title="NO SUCH CREW">

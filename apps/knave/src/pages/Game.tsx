@@ -13,7 +13,9 @@ import {
   SubList,
   Button,
 } from '@dice-jar/browser';
-import { createGame, deleteCharacter, useCharacters, useGameExists, useRolls, type CharacterCard } from '@/lib/games';
+import { SupporterSection } from '@dice-jar/supporter';
+import { app } from '@/lib/firebase';
+import { createGame, deleteCharacter, useCharacters, useGame, useRolls, type CharacterCard } from '@/lib/games';
 import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
 import { TableTitle } from '@/ui/bits';
@@ -27,7 +29,7 @@ const FAILED = 'Something went wrong. Check your connection and try again.';
 export default function Game() {
   const { gameId = '' } = useParams();
   const nav = useNavigate();
-  const exists = useGameExists(gameId);
+  const game = useGame(gameId);
   const characters = useCharacters(gameId);
   const rolls = useRolls(gameId);
   const slow = useSlow(gameId);
@@ -38,8 +40,8 @@ export default function Game() {
   const has = (id: string) => !characters.data || characters.data.some((c) => c.id === id);
   const link = location.origin + gameUrl(gameId); // no query or hash the visitor arrived with
   useEffect(() => {
-    if (exists.data) rememberId(RECENT_GAMES, gameId);
-  }, [exists.data, gameId]);
+    if (game.data) rememberId(RECENT_GAMES, gameId);
+  }, [game.data, gameId]);
 
   // Not awaited: the write only settles once the server acknowledges it, which never happens offline. The list updates from the local cache.
   const remove = (c: CharacterCard) => {
@@ -54,20 +56,20 @@ export default function Game() {
       nav(characterUrl(gameId, createCharacter(gameId)));
     });
 
-  if (exists.error)
+  if (game.error)
     return (
       <Notice page={gameId} title="Cannot reach game">
         <p className="warn">Could not load game {gameId}. Check your connection and reload.</p>
       </Notice>
     );
-  if (exists.data === undefined)
+  if (game.data === undefined)
     return (
       <Page title={gameId}>
         <Loading what="game" />
         <ErrorNote>{slow && 'Still trying to reach the game. Check your connection.'}</ErrorNote>
       </Page>
     );
-  if (!exists.data) {
+  if (!game.data) {
     const valid = isOpenableId(gameId);
     return (
       <Notice page={gameId} title="No such game">
@@ -197,6 +199,16 @@ export default function Game() {
           )}
         </SubList>
       </section>
+
+      {/* VITE_SUPPORTER hides premium until launch (issue #135). */}
+      {import.meta.env['VITE_SUPPORTER'] && (
+        <section aria-labelledby="premium">
+          <TableTitle>
+            <span id="premium">PREMIUM</span>
+          </TableTitle>
+          <SupporterSection app={app} gameId={gameId} until={game.data.supporterUntil} />
+        </section>
+      )}
     </Page>
   );
 }

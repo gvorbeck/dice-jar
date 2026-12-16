@@ -32,7 +32,7 @@ const store = gameStore({
 });
 export const { createGame, deleteCharacter, logRoll } = store;
 
-/** data: whether the game exists. */
-export const useGameExists = (g: string) => useSub(g, store.subGame);
+/** data: the game, with its premium date, or null when it does not exist. */
+export const useGame = (g: string) => useSub(g, store.subGame);
 export const useCharacters = (g: string) => useSub(g, store.subCharacters);
 export const useRolls = (g: string) => useSub(g, store.subRolls);

@@ -6,6 +6,9 @@ import { isGameId } from '../game-id/index';
 const POLAR_API = 'https://sandbox-api.polar.sh/v1';
 const POLAR_ORG = 'de0f15b0-fa0e-4c38-a20f-2b83c27e608f';
 
+/** Where the premium Functions run, and where the browser calls them: the region with the Functions image cleanup policy (docs/firebase-project.md, step 4). */
+export const REGION = 'us-east1';
+
 // Polar keys for a subscription have no end date, so a game holds a one-day lease, and the page asks `refresh` when it runs out.
 const LEASE_MS = 24 * 60 * 60 * 1000;
 
@@ -130,9 +133,8 @@ interface Sdk<Fn, Secret extends { value(): string }> {
 /** The app's premium Functions, to export as they are. The app passes in `onCall`, `HttpsError`, its Polar token and its documents. */
 export function supporterFunctions<Fn, Secret extends { value(): string }>(sdk: Sdk<Fn, Secret>, paths: Paths) {
   const store = supporterStore(paths);
-  // us-east1: the region with the Functions image cleanup policy (docs/firebase-project.md, step 4).
   const callable = (body: Body) =>
-    sdk.onCall({ region: 'us-east1', enforceAppCheck: true, secrets: [sdk.token], maxInstances: 5 }, async (req) => {
+    sdk.onCall({ region: REGION, enforceAppCheck: true, secrets: [sdk.token], maxInstances: 5 }, async (req) => {
       try {
         return await body(req.data, sdk.token.value());
       } catch (e) {

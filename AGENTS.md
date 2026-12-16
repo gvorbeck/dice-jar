@@ -122,7 +122,7 @@ Every production change follows this loop.
 
 ## Planned work
 
-- Premium features, in steps: the plan is in issue #135. knave's `kn:local-sub` seeds `supporterUntil`, but no app reads the field until the premium section is in.
+- Premium features, in steps: the plan is in issue #135. knave has the premium section behind `VITE_SUPPORTER`, which only `.env.emulator` sets. Next: the subscribe and manage links, then the launch.
 
 Delete an entry when its work is done.
 

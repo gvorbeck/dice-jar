@@ -1,4 +1,6 @@
+import { adminDb, seedSupporterGame } from '@dice-jar/admin';
 import { freshPage } from '@dice-jar/e2e-helpers';
+import { newGame } from '@dice-jar/firebase';
 import { expect, test } from '@playwright/test';
 import { createCharacter, finishCharacter, hp, startCharacter } from './helpers';
 
@@ -239,4 +241,20 @@ test('the sheet says when a change is still being saved', async ({ page }) => {
   await page.getByRole('button', { name: 'Decrease HP' }).click();
   await expect(page.getByText('· Saving…')).toBeVisible();
   await expect(page.getByText('· Saved')).toBeVisible();
+});
+
+test('a game page has a premium section, off until a supporter code turns it on', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  const premium = page.getByRole('region', { name: 'PREMIUM' });
+  await expect(premium.getByText(/Premium is off/)).toBeVisible();
+  await expect(premium.getByRole('button', { name: 'Turn on' })).toBeVisible();
+});
+
+test('a game with premium says so, and offers Revoke', async ({ page }) => {
+  await seedSupporterGame(adminDb('demo-knave').doc('games/e2e-premium'), newGame());
+  await page.goto('/g/e2e-premium');
+  const premium = page.getByRole('region', { name: 'PREMIUM' });
+  await expect(premium.getByText(/^Premium is on for everyone in this game\./)).toBeVisible();
+  await expect(premium.getByRole('button', { name: 'Revoke' })).toBeVisible();
 });
