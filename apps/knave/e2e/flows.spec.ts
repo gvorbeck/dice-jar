@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { adminDb, seedSupporterGame } from '@dice-jar/admin';
 import { freshPage } from '@dice-jar/e2e-helpers';
 import { newGame } from '@dice-jar/firebase';
@@ -249,6 +250,29 @@ test('a game page has a premium section, off until a supporter code turns it on'
   const premium = page.getByRole('region', { name: 'PREMIUM' });
   await expect(premium.getByText(/Premium is off/)).toBeVisible();
   await expect(premium.getByRole('button', { name: 'Turn on' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download game backup' })).toHaveCount(0); // a premium feature
+});
+
+test('a game with premium downloads a backup, and its characters come back from the file without copies', async ({ page }) => {
+  const { gameId, gameUrl } = await createCharacter(page);
+  await page.getByRole('link', { name: /Back to game/ }).click(); // in-app, so the sheet's autosave flushes first
+  await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
+  await seedSupporterGame(adminDb('demo-knave').doc(`games/${gameId}`), newGame());
+  const backup = page.getByRole('region', { name: 'BACKUP' });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    backup.getByRole('button', { name: 'Download game backup' }).click(),
+  ]);
+  const path = await download.path();
+  expect(JSON.parse(readFileSync(path, 'utf8'))).toMatchObject({ app: 'Glyph Quest', gameId, characters: [{ name: 'Wren' }] });
+  await backup.getByLabel('Backup file').setInputFiles(path);
+  await expect(backup.getByRole('status')).toHaveText('Added 0 characters. 1 character was already in this game.');
+  await page.getByRole('button', { name: 'Delete Wren' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByText('No characters yet.')).toBeVisible();
+  await backup.getByLabel('Backup file').setInputFiles(path);
+  await expect(backup.getByRole('status')).toHaveText('Added 1 character.');
+  await expect(page.getByRole('link', { name: 'Wren' })).toBeVisible();
 });
 
 test('a game with premium says so, and offers Revoke', async ({ page }) => {

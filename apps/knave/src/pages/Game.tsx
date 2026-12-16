@@ -2,7 +2,9 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   CopyButton,
+  downloadJson,
   ErrorNote,
+  GameBackup,
   Hint,
   Loading,
   rememberId,
@@ -15,7 +17,7 @@ import {
 } from '@dice-jar/browser';
 import { SupporterSection, usePremium } from '@dice-jar/supporter';
 import { app } from '@/lib/firebase';
-import { createGame, deleteCharacter, useCharacters, useGame, useRolls, type CharacterCard } from '@/lib/games';
+import { addCharacters, createGame, deleteCharacter, exportGame, useCharacters, useGame, useRolls, type CharacterCard } from '@/lib/games';
 import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
 import { TableTitle } from '@/ui/bits';
@@ -208,6 +210,27 @@ export default function Game() {
             <span id="premium">PREMIUM</span>
           </TableTitle>
           <SupporterSection app={app} gameId={gameId} premium={premium} />
+        </section>
+      )}
+      {/* shortcut: premium features are checked in the browser only, so a determined player can get around it; acceptable for a backup (issue #135). */}
+      {import.meta.env['VITE_SUPPORTER'] && premium && (
+        <section aria-labelledby="backup">
+          <TableTitle>
+            <span id="backup">BACKUP</span>
+          </TableTitle>
+          <GameBackup
+            download={async () => downloadJson(`${gameId}.glyph-quest.json`, await exportGame(gameId))}
+            // The sheet model loads on demand, so the game page stays small.
+            read={async (raw) => (await import('@/lib/characters')).readBackupFile(raw)}
+            add={(list) => addCharacters(gameId, list)}
+            noun={['character', 'characters']}
+            fileLabel="Backup file"
+          >
+            <Hint>
+              A backup holds every character and the roll log. Adding from a file skips a character the game already has. The roll log is
+              not restored.
+            </Hint>
+          </GameBackup>
         </section>
       )}
     </Page>
