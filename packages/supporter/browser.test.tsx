@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { FirebaseApp } from 'firebase/app';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { SupporterSection } from './browser';
+import { SupportLink, SupporterSection } from './browser';
 
 const m = vi.hoisted(() => ({ calls: [] as { region: string; name: string; data: unknown }[], answer: vi.fn() }));
 vi.mock('firebase/functions', () => ({
@@ -106,4 +106,29 @@ it('leaves a game without premium alone, and a failed renewal quiet', async () =
   render(section(NOW - HOUR));
   await settle();
   expect(screen.queryByText(/went wrong/)).toBeNull();
+});
+
+const CHECKOUT = /^https:\/\/sandbox-api\.polar\.sh\/v1\/checkout-links\/polar_cl_\w+\/redirect$/;
+const PORTAL = 'https://sandbox.polar.sh/dicejar/portal';
+const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href');
+
+it('offers a code and the subscription page while premium is off, in a new tab', () => {
+  render(section(null));
+  expect(href('Get a supporter code')).toMatch(CHECKOUT);
+  expect(href('Manage subscription')).toBe(PORTAL);
+  for (const a of screen.getAllByRole('link'))
+    expect([a.getAttribute('target'), a.getAttribute('rel')]).toEqual(['_blank', 'noopener noreferrer']);
+});
+
+it('offers only the subscription page while premium is on', () => {
+  render(section(NOW + HOUR));
+  expect(screen.queryByRole('link', { name: 'Get a supporter code' })).toBeNull();
+  expect(href('Manage subscription')).toBe(PORTAL);
+});
+
+it('SupportLink opens the checkout in a new tab, with the class the app gives', () => {
+  render(<SupportLink className="footer-link" />);
+  const a = screen.getByRole('link', { name: 'Support Dice Jar' });
+  expect(a.getAttribute('href')).toMatch(CHECKOUT);
+  expect([a.className, a.getAttribute('target'), a.getAttribute('rel')]).toEqual(['footer-link', '_blank', 'noopener noreferrer']);
 });
