@@ -5,7 +5,7 @@ import { GameBackup } from './GameBackup';
 
 afterEach(cleanup);
 
-const setup = (over: Partial<Parameters<typeof GameBackup>[0]> = {}) => {
+const setup = (over: Partial<Parameters<typeof GameBackup<string>>[0]> = {}) => {
   const props = {
     download: vi.fn(async () => {}),
     read: vi.fn((raw: unknown) => {
@@ -18,7 +18,7 @@ const setup = (over: Partial<Parameters<typeof GameBackup>[0]> = {}) => {
     ...over,
   };
   render(
-    <GameBackup {...props}>
+    <GameBackup<string> {...props}>
       <p>Extra</p>
     </GameBackup>,
   );
