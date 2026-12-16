@@ -649,19 +649,19 @@ section {
   gap: 1.5rem;
 }
 
-/* The privacy page: plain reading text. */
-.privacy {
+/* The privacy and terms pages: plain reading text. */
+.legal {
   padding-block: 3rem 0;
   max-width: calc(60ch + 2 * var(--gap));
 }
-.privacy__title {
+.legal__title {
   margin-bottom: 1rem;
   font: 800 clamp(2.5rem, 8vw, 4rem) / 1 var(--font-display);
 }
-.privacy h2 {
+.legal h2 {
   margin-top: 2.5rem;
 }
-.privacy :is(p, li) {
+.legal :is(p, li) {
   line-height: 1.6;
 }
 

@@ -2,11 +2,11 @@ import { Footer } from './Footer';
 
 export const Privacy = () => (
   <>
-    <main id="main" className="privacy wrap">
+    <main id="main" className="legal wrap">
       <p className="eyebrow">
         <a href="/">Dice Jar</a>
       </p>
-      <h1 className="privacy__title">Privacy</h1>
+      <h1 className="legal__title">Privacy</h1>
       <p>Updated 16 December 2026.</p>
       <p>
         This page covers dicejar.games and every Dice Jar app: YOURCODENA.ME, Hearthfire, Codex.Quest, Glyph Quest, Corpseroll and Flatline.
