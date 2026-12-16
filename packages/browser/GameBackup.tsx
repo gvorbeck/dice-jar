@@ -18,6 +18,10 @@ interface Props<T> {
   fileLabel: string;
   /** The app's own text and controls, shown under the buttons. */
   children?: ReactNode;
+  /** Runs when a download or an import starts, so the app can clear messages of its own controls. */
+  onStart?: () => void;
+  /** True while the app's own controls in the block are working; the buttons wait. */
+  busy?: boolean;
 }
 
 const FAILED = 'Could not reach the game. Check your connection and try again.';
@@ -26,14 +30,16 @@ const FAILED = 'Could not reach the game. Check your connection and try again.';
  * Downloads a game's backup, and adds the characters from a backup file. Headless: `.backup`, `.backup__buttons` (two `Button`s)
  * and `.backup__status`. The app styles them and gives the block its heading.
  */
-export function GameBackup<T>({ download, read, add, noun, fileLabel, children }: Props<T>) {
-  const { busy, err, run } = useRun(FAILED);
+export function GameBackup<T>({ download, read, add, noun, fileLabel, children, onStart, busy: appBusy = false }: Props<T>) {
+  const { busy: ownBusy, err, run } = useRun(FAILED);
+  const busy = ownBusy || appBusy;
   const [done, setDone] = useState('');
   const [bad, setBad] = useState('');
   const count = (n: number) => `${n} ${n === 1 ? noun[0] : noun[1]}`;
   const start = () => {
     setDone('');
     setBad('');
+    onStart?.();
   };
   const picker = useJsonPicker(
     (f) =>

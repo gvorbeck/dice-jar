@@ -66,3 +66,13 @@ it('reloads into the new build when the file reader is a stale chunk, instead of
   await waitFor(() => expect(reload).toHaveBeenCalled());
   expect(screen.queryByRole('alert')?.textContent ?? '').toBe('');
 });
+
+it('tells the app when an action starts, and holds its buttons while the app is busy', async () => {
+  const onStart = vi.fn();
+  setup({ onStart, busy: true });
+  expect(screen.getByRole('button', { name: 'Download game backup' }).hasAttribute('disabled')).toBe(true);
+  cleanup();
+  setup({ onStart });
+  pick('["a"]');
+  await waitFor(() => expect(onStart).toHaveBeenCalled());
+});

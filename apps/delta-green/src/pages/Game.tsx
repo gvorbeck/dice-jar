@@ -373,6 +373,13 @@ export default function Game() {
           add={(list) => addCharacters(gameId, list)}
           noun={['agent', 'agents']}
           fileLabel="Agent or backup file"
+          onStart={() => {
+            setBad('');
+            setAdded('');
+            setNotice('');
+            box.clear();
+          }}
+          busy={box.busy}
         >
           <LineForm url label="Sheet link" value={sheet} onChange={setSheet} onSubmit={addSheet}>
             <Button type="submit" disabled={box.busy || !sheet.trim()}>
