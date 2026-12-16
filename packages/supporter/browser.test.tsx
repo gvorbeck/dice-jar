@@ -39,7 +39,9 @@ afterEach(() => {
 
 it('turns premium on with a code, and clears the code', async () => {
   render(section(null));
-  expect(screen.getByText(/Premium is off/)).toBeTruthy();
+  expect(
+    screen.getByText('Premium is off. A supporter code turns on game backups and printable sheets for everyone in this game.'),
+  ).toBeTruthy();
   submit(' DICE-1 ');
   await settle();
   expect(m.calls).toEqual([{ region: 'us-east1', name: 'supporterActivate', data: { gameId: 'g1', key: ' DICE-1 ' } }]);

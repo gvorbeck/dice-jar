@@ -67,7 +67,7 @@ export function SupporterSection({ app, gameId, premium: on }: { app: FirebaseAp
       <p className="supporter__status">
         {on
           ? 'Premium is on for everyone in this game. To revoke it, type the code again. The subscription stays active.'
-          : 'Premium is off. A supporter code turns it on for everyone in this game.'}
+          : 'Premium is off. A supporter code turns on game backups and printable sheets for everyone in this game.'}
       </p>
       <Field
         className="supporter__code"
