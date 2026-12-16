@@ -9,13 +9,14 @@ const m = vi.hoisted(() => ({
   setDoc: vi.fn(async () => {}),
   updateDoc: vi.fn(async () => {}),
   getDoc: vi.fn(),
-  getDocFromServer: vi.fn(),
   getDocsFromServer: vi.fn(),
   txSet: vi.fn(),
   txUpdate: vi.fn(),
   txDelete: vi.fn(),
   txData: undefined as unknown,
   taken: false,
+  /** When set, whether the document at a path exists inside a transaction; otherwise `taken`. */
+  exists: undefined as ((path: string) => boolean) | undefined,
   batchUpdate: vi.fn(),
   batchCommit: vi.fn(async () => {}),
   addDoc: vi.fn(async () => {}),
@@ -42,7 +43,6 @@ vi.mock('firebase/firestore', () => ({
   setDoc: m.setDoc,
   updateDoc: m.updateDoc,
   getDoc: m.getDoc,
-  getDocFromServer: m.getDocFromServer,
   getDocsFromServer: m.getDocsFromServer,
   doc: (_col?: unknown, id?: string) => ({ id: id ?? 'new' }),
   addDoc: m.addDoc,
@@ -52,7 +52,12 @@ vi.mock('firebase/firestore', () => ({
   orderBy: () => ({}),
   limit: () => ({}),
   runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<void>) =>
-    fn({ get: async () => ({ exists: () => m.taken, data: () => m.txData }), set: m.txSet, update: m.txUpdate, delete: m.txDelete }),
+    fn({
+      get: async (ref: { path: string }) => ({ exists: () => (m.exists ? m.exists(ref.path) : m.taken), data: () => m.txData }),
+      set: m.txSet,
+      update: m.txUpdate,
+      delete: m.txDelete,
+    }),
 }));
 import { REMOVED } from '@dice-jar/diff';
 import {
@@ -542,26 +547,21 @@ describe('gameStore', () => {
     });
   });
 
-  it('adds only the characters that are not in the game yet, so a second import makes no copies', async () => {
-    m.setDoc.mockClear();
-    // From the server, never the cache: a cache that lacks a character would let the file overwrite it.
-    m.getDocFromServer.mockImplementation(async (ref: { path: string }) => ({ exists: () => ref.path === 'app/g/people/here' }));
+  it('adds only the characters that are not in the game yet, in one transaction, so a second import makes no copies', async () => {
+    m.txSet.mockClear();
+    // One transaction reads from the server and writes atomically: nothing made in between is overwritten, and a failed import adds nothing.
+    m.exists = (path) => path === 'app/g/people/here';
     const added = await games.addCharacters('g', [
       { id: 'here', data: { name: 'A' } },
       { id: 'gone', data: { name: 'B' } },
       { data: { name: 'C' } },
     ]);
+    m.exists = undefined;
     expect(added).toEqual({ added: 2, skipped: 1 });
-    expect(m.setDoc.mock.calls).toEqual([
+    expect(m.txSet.mock.calls).toEqual([
       [{ path: 'app/g/people/gone' }, { name: 'B' }],
       [{ id: 'new' }, { name: 'C' }],
     ]);
-  });
-
-  it('fails when a write fails, so it never reports a character it did not add', async () => {
-    m.getDocFromServer.mockResolvedValue({ exists: () => false });
-    m.setDoc.mockRejectedValueOnce(new Error('denied'));
-    await expect(games.addCharacters('g', [{ id: 'x', data: {} }])).rejects.toThrow('denied');
   });
 });
 

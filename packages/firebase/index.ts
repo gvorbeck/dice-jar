@@ -10,7 +10,6 @@ import {
   deleteField,
   doc,
   getDoc,
-  getDocFromServer,
   getDocsFromServer,
   initializeFirestore,
   limit,
@@ -409,19 +408,17 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
       };
     },
     /**
-     * Adds characters from a backup. One whose ID the game already has is skipped, so importing a file twice makes no copies, and an
-     * existing character is never overwritten. One with no ID gets a new one. Each write is awaited, so the count is only what the server took.
+     * Adds characters from a backup in one transaction. One whose ID the game already has is skipped, so importing a file twice makes no
+     * copies, and an existing character is never overwritten. One with no ID gets a new one. A failed import adds nothing.
+     * shortcut: a transaction needs a connection and holds at most 500 writes; fine for one table's characters.
      */
-    addCharacters: async (g: string, list: { id?: string | undefined; data: DocumentData }[]) => {
-      let added = 0;
-      for (const { id, data } of list) {
-        const target = id ? character(g, id) : doc(characters(g));
-        // shortcut: the check asks the server, so adding from a file needs a connection; a cache-only check could overwrite a character the cache lacks.
-        if (id && (await getDocFromServer(target)).exists()) continue;
-        await setDoc(target, data);
-        added++;
-      }
-      return { added, skipped: list.length - added };
-    },
+    addCharacters: (g: string, list: { id?: string | undefined; data: DocumentData }[]) =>
+      runTransaction(characters(g).firestore, async (tx) => {
+        const targets = list.map(({ id, data }) => ({ ref: id ? character(g, id) : doc(characters(g)), known: !!id, data }));
+        const taken = await Promise.all(targets.map(async (t) => t.known && (await tx.get(t.ref)).exists()));
+        const fresh = targets.filter((_, i) => !taken[i]);
+        for (const t of fresh) tx.set(t.ref, t.data);
+        return { added: fresh.length, skipped: list.length - fresh.length };
+      }),
   };
 }
