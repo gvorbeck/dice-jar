@@ -200,7 +200,7 @@ export default function Game() {
         </SubList>
       </section>
 
-      {/* VITE_SUPPORTER hides premium until launch (issue #135). */}
+      {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
       {import.meta.env['VITE_SUPPORTER'] && (
         <section aria-labelledby="premium">
           <TableTitle>

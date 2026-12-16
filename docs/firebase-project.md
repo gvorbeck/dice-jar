@@ -101,13 +101,11 @@ The premium Functions read the Polar token from a Firebase secret, `POLAR_TOKEN`
 
 1. Enable https://console.cloud.google.com/apis/library/secretmanager.googleapis.com?project=PROJECT.
 2. Give the deploy account (step 3) the **Secret Manager Admin** role. The deploy lets the Function read the secret, and it needs this role to do so.
-3. Make a Polar organization access token: Polar dashboard → Settings → Developers → New token, with the `license_keys:read` and `license_keys:write` scopes. Until launch, use the sandbox dashboard (sandbox.polar.sh), because `packages/supporter/server.ts` calls the sandbox API.
+3. Make a Polar organization access token: Polar dashboard → Settings → Developers → New token, with the `license_keys:read` and `license_keys:write` scopes. Use the live dashboard (polar.sh), because `packages/supporter/server.ts` calls the live API.
 4. Store the token. Logged in to the Firebase CLI as the owner, run the command below and paste the token at the prompt, never in a file or a chat:
    ```bash
    npx firebase-tools@15.34.1 functions:secrets:set POLAR_TOKEN --project PROJECT
    ```
-
-At launch, set `POLAR_TOKEN` again with a token from the live dashboard, in the same release that switches `server.ts` to the live API.
 
 The same steps 1 and 2 from the command line:
 
@@ -132,4 +130,4 @@ Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? no
 | 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          | ✓         | ✓          |
 | 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓          | ✓         | ✗          |
 | 6 App Check               | enforced    | monitoring | monitoring | monitoring | ✗         | ✗          |
-| 6b Premium secret         | n/a         | ✗          | ✗          | ✗          | ✗         | ✗          |
+| 6b Premium secret         | n/a         | ✗          | ✗          | ✓          | ✗         | ✗          |

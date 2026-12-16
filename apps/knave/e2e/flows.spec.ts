@@ -270,10 +270,10 @@ test('the footer and the premium section link to Polar', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Support Dice Jar' })).toHaveAttribute(
     'href',
-    /polar\.sh\/v1\/checkout-links\//,
+    /^https:\/\/buy\.polar\.sh\/polar_cl_/,
   );
   await page.getByRole('button', { name: 'Generate game' }).click();
   const premium = page.getByRole('region', { name: 'PREMIUM' });
-  await expect(premium.getByRole('link', { name: 'Get a supporter code' })).toHaveAttribute('href', /polar\.sh\/v1\/checkout-links\//);
-  await expect(premium.getByRole('link', { name: 'Manage subscription' })).toHaveAttribute('href', /polar\.sh\/dicejar\/portal$/);
+  await expect(premium.getByRole('link', { name: 'Get a supporter code' })).toHaveAttribute('href', /^https:\/\/buy\.polar\.sh\/polar_cl_/);
+  await expect(premium.getByRole('link', { name: 'Manage subscription' })).toHaveAttribute('href', 'https://polar.sh/dice-jar/portal');
 });

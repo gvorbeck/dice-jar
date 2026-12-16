@@ -27,7 +27,7 @@ export const Page = ({ title, wide, children }: { title?: string | undefined; wi
           </a>{' '}
           and is not affiliated with Questing Beast LLC.
         </p>
-        {/* VITE_SUPPORTER hides premium until launch (issue #135). */}
+        {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
         {import.meta.env['VITE_SUPPORTER'] && <SupportLink className="footer__support" />}
       </DiceJarFooter>
     </>
