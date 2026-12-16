@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Link } from 'react-router-dom';
 import { importJson, nameOf, type Character } from './model/character';
-import { store, ErrorNote, Button, ConfirmDialog, StepNav, saveText, type SaveState } from '@dice-jar/browser';
+import { store, ErrorNote, Button, ConfirmDialog, StepNav, saveText, useJsonPicker, type SaveState } from '@dice-jar/browser';
 import { gameUrl } from '@dice-jar/game-id';
-import { useJsonPicker } from './ui/bits';
 import { blocking, clamp, plural, type validate } from './rules';
 import { okWarn } from './rules/outcome';
 import { Win, type Up } from './ui';

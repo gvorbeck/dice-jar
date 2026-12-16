@@ -11,6 +11,7 @@ import {
   rememberId,
   rollTime,
   useFocusAfterRemoval,
+  useJsonPicker,
   useRun,
   useSlow,
   SubList,
@@ -25,7 +26,7 @@ import { Win } from '@/ui/Win';
 import { DiscordPanel } from '@/DiscordPanel';
 import GmScreen from '@/GmScreen';
 import { Notice, Page } from './Page';
-import { LineForm, OutcomeText, useJsonPicker } from '@/ui/bits';
+import { LineForm, OutcomeText } from '@/ui/bits';
 
 // Lazy: the dialog brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
 const ConfirmDialog = lazy(() => import('@dice-jar/browser').then((m) => ({ default: m.ConfirmDialog })));
