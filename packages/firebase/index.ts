@@ -412,6 +412,7 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
       let added = 0;
       for (const { id, data } of list) {
         const target = id ? character(g, id) : doc(characters(g));
+        // shortcut: the check asks the server, so adding from a file needs a connection; a cache-only check could overwrite a character the cache lacks.
         if (id && (await getDoc(target)).exists()) continue;
         setDoc(target, data).catch(console.error);
         added++;
