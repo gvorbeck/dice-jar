@@ -8,23 +8,25 @@ import { GameBackup } from './GameBackup';
 afterEach(cleanup);
 
 const setup = (over: Partial<Parameters<typeof GameBackup<string>>[0]> = {}) => {
+  const read = vi.fn((raw: unknown) => {
+    if (!Array.isArray(raw)) throw new Error('no');
+    return raw as string[];
+  });
   const props = {
     download: vi.fn(async () => {}),
-    read: vi.fn((raw: unknown) => {
-      if (!Array.isArray(raw)) throw new Error('no');
-      return raw as string[];
-    }),
+    load: vi.fn(async () => read),
     add: vi.fn(async (list: string[]) => ({ added: list.length - 1, skipped: 1 })),
     noun: ['character', 'characters'] as [string, string],
     fileLabel: 'Backup file',
     ...over,
   };
-  render(
-    <GameBackup<string> {...props}>
+  const ui = (resetOn?: number) => (
+    <GameBackup<string> {...props} resetOn={resetOn}>
       <p>Extra</p>
-    </GameBackup>,
+    </GameBackup>
   );
-  return props;
+  const { rerender } = render(ui());
+  return { ...props, read, rerender: (resetOn: number) => rerender(ui(resetOn)) };
 };
 const pick = (text: string) =>
   fireEvent.change(screen.getByLabelText('Backup file'), { target: { files: [new File([text], 'b.json', { type: 'application/json' })] } });
@@ -61,10 +63,24 @@ it('shows a connection error when the import fails to save', async () => {
 });
 
 it('reloads into the new build when the file reader is a stale chunk, instead of calling the file bad', async () => {
-  setup({ read: vi.fn(async () => Promise.reject(new Error('Failed to fetch dynamically imported module'))) });
+  setup({ load: vi.fn(async () => Promise.reject(new Error('Failed to fetch dynamically imported module'))) });
   pick('["a"]');
   await waitFor(() => expect(reload).toHaveBeenCalled());
   expect(screen.queryByRole('alert')?.textContent ?? '').toBe('');
+});
+
+it('blames the connection, not the file, when the reader does not load', async () => {
+  setup({ load: vi.fn(async () => Promise.reject(new Error('network'))) });
+  pick('["a"]');
+  expect((await screen.findByRole('alert')).textContent).toMatch(/connection/);
+});
+
+it('clears its messages when the app says another control was used', async () => {
+  const p = setup();
+  pick('["a","b"]');
+  expect(await screen.findByText('Added 1 character. 1 character was already in this game.')).toBeTruthy();
+  p.rerender(1);
+  expect(screen.getByRole('status').textContent).toBe('');
 });
 
 it('tells the app when an action starts, and holds its buttons while the app is busy', async () => {

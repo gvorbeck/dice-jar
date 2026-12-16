@@ -567,14 +567,18 @@ describe('gameStore', () => {
 
 describe('readBackup', () => {
   it('gives the character documents of a backup from the same app', () => {
-    expect(readBackup({ app: 'a', characters: [{ id: 'c1' }] }, 'a')).toEqual([{ id: 'c1' }]);
+    expect(readBackup({ app: 'a', gameId: 'g', characters: [{ id: 'c1', name: 'W' }] }, 'a', 'g')).toEqual([{ id: 'c1', name: 'W' }]);
+  });
+
+  it('drops the IDs of a backup from another game, so its characters get new ones', () => {
+    expect(readBackup({ app: 'a', gameId: 'other', characters: [{ id: 'c1', name: 'W' }] }, 'a', 'g')).toEqual([{ name: 'W' }]);
   });
 
   it('throws for a backup from another app, a file that is not a backup, or one with no characters', () => {
-    expect(() => readBackup({ app: 'b', characters: [{ id: 'c1' }] }, 'a')).toThrow();
-    expect(() => readBackup({ app: 'a' }, 'a')).toThrow();
-    expect(() => readBackup(null, 'a')).toThrow();
-    expect(() => readBackup({ app: 'a', characters: [] }, 'a')).toThrow();
-    expect(() => readBackup({ app: 'a', characters: ['x'] }, 'a')).toThrow();
+    expect(() => readBackup({ app: 'b', characters: [{ id: 'c1' }] }, 'a', 'g')).toThrow();
+    expect(() => readBackup({ app: 'a' }, 'a', 'g')).toThrow();
+    expect(() => readBackup(null, 'a', 'g')).toThrow();
+    expect(() => readBackup({ app: 'a', characters: [] }, 'a', 'g')).toThrow();
+    expect(() => readBackup({ app: 'a', characters: ['x'] }, 'a', 'g')).toThrow();
   });
 });

@@ -221,7 +221,10 @@ export default function Game() {
           <GameBackup
             download={async () => downloadJson(`${gameId}.glyph-quest.json`, await exportGame(gameId))}
             // The sheet model loads on demand, so the game page stays small.
-            read={async (raw) => (await import('@/lib/characters')).readBackupFile(raw)}
+            load={async () => {
+              const { readBackupFile } = await import('@/lib/characters');
+              return (raw) => readBackupFile(raw, gameId);
+            }}
             add={(list) => addCharacters(gameId, list)}
             noun={['character', 'characters']}
             fileLabel="Backup file"

@@ -305,13 +305,16 @@ describe('readImport', () => {
       { id: 'a1', data: doc(c, live) },
       { id: undefined, data: doc(c, null) },
     ];
-    expect(readImport({ app: 'YOURCODENA.ME', characters: agents })).toEqual(found);
-    expect(readImport({ app: 'yourcodena.me', agents })).toEqual(found); // the format before the shared backup
-    expect(readImport(c)).toEqual([{ data: doc(c, null) }]);
-    expect(() => readImport({ app: 'Glyph Quest', characters: agents })).toThrow();
-    expect(() => readImport({ agents: [] })).toThrow();
-    expect(() => readImport({ agents: [{ character: { nonsense: true } }] })).toThrow();
-    expect(() => readImport({ nonsense: true })).toThrow();
-    expect(() => readImport(null)).toThrow();
+    expect(readImport({ app: 'YOURCODENA.ME', gameId: 'g', characters: agents }, 'g')).toEqual(found);
+    expect(readImport({ app: 'yourcodena.me', gameId: 'g', agents }, 'g')).toEqual(found); // the format before the shared backup
+    // Another game's file gets new IDs: the Discord bot keys a held SAN loss by Agent ID alone.
+    expect(readImport({ app: 'YOURCODENA.ME', gameId: 'other', characters: agents }, 'g').map((a) => a.id)).toEqual([undefined, undefined]);
+    expect(readImport({ app: 'yourcodena.me', gameId: 'other', agents }, 'g').map((a) => a.id)).toEqual([undefined, undefined]);
+    expect(readImport(c, 'g')).toEqual([{ data: doc(c, null) }]);
+    expect(() => readImport({ app: 'Glyph Quest', characters: agents }, 'g')).toThrow();
+    expect(() => readImport({ agents: [] }, 'g')).toThrow();
+    expect(() => readImport({ agents: [{ character: { nonsense: true } }] }, 'g')).toThrow();
+    expect(() => readImport({ nonsense: true }, 'g')).toThrow();
+    expect(() => readImport(null, 'g')).toThrow();
   });
 });

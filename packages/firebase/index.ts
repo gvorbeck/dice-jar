@@ -292,6 +292,7 @@ export function sheetStore<T>({ collection, ref, parse, summary, field }: SheetS
     },
     /** A character document from a game backup, made again from its sheet. Keeps the ID, so addCharacters can skip one the game already has. Throws for a sheet the app cannot read. */
     fromBackup: (d: DocumentData) => {
+      // shortcut: one sheet the app cannot read refuses the whole file; skip and count such sheets if a backup ever holds one.
       const sheet = parse(d[field]);
       const now = Date.now();
       return { id: backupId(d), data: { ...summary(sheet), [field]: sheet, createdAt: now, updatedAt: now } };
@@ -339,11 +340,12 @@ export interface Backup {
 }
 
 /** The character documents in a backup file of `app`. Throws for another app's file, a file that is not a backup, or one with no characters. */
-export function readBackup(raw: unknown, app: string): DocumentData[] {
+export function readBackup(raw: unknown, app: string, gameId: string): DocumentData[] {
   const b = raw as Partial<Backup> | null;
   if (b?.app !== app || !Array.isArray(b.characters) || !b.characters.length) throw new Error('not a backup of this app');
   if (!b.characters.every((c) => c !== null && typeof c === 'object' && !Array.isArray(c))) throw new Error('damaged backup');
-  return b.characters;
+  // Only a game's own backup keeps its IDs: the duplicate check is for restoring a game, and two games never share a character ID.
+  return b.gameId === gameId ? b.characters : b.characters.map(({ id: _id, ...c }) => c);
 }
 
 /**

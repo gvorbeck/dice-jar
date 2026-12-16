@@ -160,12 +160,14 @@ export default function Game() {
   const [bad, setBad] = useState('');
   const [sheet, setSheet] = useState('');
   const [added, setAdded] = useState(''); // said in the backup box, where the press happened
+  const [sheetPresses, setSheetPresses] = useState(0); // clears the backup box's own messages
   // A standalone sheet's link (the old /#sheet=… kind) becomes an Agent here, live play included.
   const addSheet = () =>
     box.run(async () => {
       setBad('');
       setAdded('');
       setNotice('');
+      setSheetPresses((n) => n + 1);
       const [{ createAgent }, { decodeSheet }] = await Promise.all([import('@/lib/agents'), import('@/model/live')]);
       const t = sheet.trim();
       const s = decodeSheet(t.slice(Math.max(0, t.indexOf('#sheet='))));
@@ -369,7 +371,10 @@ export default function Game() {
         <GameBackup
           download={async () => downloadJson(`${gameId}.dg-game.json`, await exportGame(gameId))}
           // A game backup, an exported Agent or a Green Agent file. The sheet model loads on demand, so this page stays small.
-          read={async (raw) => (await import('@/lib/agents')).readImport(raw)}
+          load={async () => {
+            const { readImport } = await import('@/lib/agents');
+            return (raw) => readImport(raw, gameId);
+          }}
           add={(list) => addCharacters(gameId, list)}
           noun={['agent', 'agents']}
           fileLabel="Agent or backup file"
@@ -380,6 +385,7 @@ export default function Game() {
             box.clear();
           }}
           busy={box.busy}
+          resetOn={sheetPresses}
         >
           <LineForm url label="Sheet link" value={sheet} onChange={setSheet} onSubmit={addSheet}>
             <Button type="submit" disabled={box.busy || !sheet.trim()}>

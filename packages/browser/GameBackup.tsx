@@ -1,5 +1,4 @@
-import { useState, type ReactNode } from 'react';
-import { isStaleChunk } from '@dice-jar/stale-build';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from './Button';
 import { ErrorNote } from './states';
 import { useJsonPicker } from './useJsonPicker';
@@ -8,8 +7,8 @@ import { useRun } from './useRun';
 interface Props<T> {
   /** Downloads the game's backup file. */
   download: () => Promise<void>;
-  /** The characters in a chosen file. Throws, or rejects, for a file the app cannot read. */
-  read: (raw: unknown) => T[] | Promise<T[]>;
+  /** Loads the app's file reader, which gives the characters in a file and throws for a file the app cannot read. A failed load is a connection error. */
+  load: () => Promise<(raw: unknown) => T[]>;
   /** Adds them to the game: how many it added, and how many the game already had. */
   add: (list: T[]) => Promise<{ added: number; skipped: number }>;
   /** What the app calls a character, one and many: ['agent', 'agents']. */
@@ -22,6 +21,8 @@ interface Props<T> {
   onStart?: () => void;
   /** True while the app's own controls in the block are working; the buttons wait. */
   busy?: boolean;
+  /** A new value clears the messages, for when the app's own control in the block was used. */
+  resetOn?: unknown;
 }
 
 const FAILED = 'Could not reach the game. Check your connection and try again.';
@@ -30,8 +31,8 @@ const FAILED = 'Could not reach the game. Check your connection and try again.';
  * Downloads a game's backup, and adds the characters from a backup file. Headless: `.backup`, `.backup__buttons` (two `Button`s)
  * and `.backup__status`. The app styles them and gives the block its heading.
  */
-export function GameBackup<T>({ download, read, add, noun, fileLabel, children, onStart, busy: appBusy = false }: Props<T>) {
-  const { busy: ownBusy, err, run } = useRun(FAILED);
+export function GameBackup<T>({ download, load, add, noun, fileLabel, children, onStart, busy: appBusy = false, resetOn }: Props<T>) {
+  const { busy: ownBusy, err, run, clear } = useRun(FAILED);
   const busy = ownBusy || appBusy;
   const [done, setDone] = useState('');
   const [bad, setBad] = useState('');
@@ -41,15 +42,20 @@ export function GameBackup<T>({ download, read, add, noun, fileLabel, children, 
     setBad('');
     onStart?.();
   };
+  useEffect(() => {
+    setDone('');
+    setBad('');
+    clear();
+  }, [resetOn, clear]);
   const picker = useJsonPicker(
     (f) =>
       run(async () => {
         start();
+        const read = await load(); // outside the try: a failed load is the connection's fault, or a stale build that useRun reloads
         let list: T[];
         try {
-          list = await read(JSON.parse(await f.text()));
-        } catch (e) {
-          if (isStaleChunk(e)) throw e; // useRun reloads into the new build
+          list = read(JSON.parse(await f.text()));
+        } catch {
           return setBad('That file is not one this app can read.');
         }
         const { added, skipped } = await add(list);

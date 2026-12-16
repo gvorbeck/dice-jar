@@ -12,6 +12,6 @@ export const saveCharacter = sheets.save;
 export const loadCharacter = sheets.load;
 
 /** The character documents in a backup file, made again from their sheets. Throws for a file this app cannot read. */
-export const readBackupFile = (raw: unknown) => readBackup(raw, SITE.name).map(sheets.fromBackup);
+export const readBackupFile = (raw: unknown, gameId: string) => readBackup(raw, SITE.name, gameId).map(sheets.fromBackup);
 
 export const deleteCharacterIfBlank = (g: string, c: string) => sheets.deleteIfBlank(g, c, isBlank);

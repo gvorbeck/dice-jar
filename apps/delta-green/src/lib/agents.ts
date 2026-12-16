@@ -37,14 +37,21 @@ export const deleteAgentIfBlank = (g: string, a: string) =>
   deleteIfBlank(agentRef(g, a), (d) => isBlankAgent(parseCharacter(d['character']), d['live']));
 
 /**
- * A game backup, an exported Agent or a Green Agent file → the Agent documents to add, with the backup's IDs (see addCharacters).
+ * A game backup, an exported Agent or a Green Agent file → the Agent documents to add, with the IDs of this game's own backup (see readBackup).
  * Throws for anything else, or a backup with no Agents.
  */
-export function readImport(raw: unknown) {
-  const r = raw as { agents?: unknown; characters?: unknown } | null;
-  // agents: a backup made before the shared format, which every app now writes (exportGame).
-  const list = Array.isArray(r?.agents) ? (r.agents as Record<string, unknown>[]) : r?.characters ? readBackup(raw, SITE.name) : null;
-  if (!list) return [{ data: agentDoc(characterFrom(raw), null) }];
+export function readImport(raw: unknown, gameId: string) {
+  const r = raw as { agents?: unknown; characters?: unknown; gameId?: unknown } | null;
+  // agents: a backup made before the shared format, which every app now writes (exportGame). Its IDs follow readBackup's rule.
+  const old = Array.isArray(r?.agents) ? (r.agents as Record<string, unknown>[]) : null;
+  const list = old
+    ? r?.gameId === gameId
+      ? old
+      : old.map(({ id: _id, ...a }) => a)
+    : r?.characters
+      ? readBackup(raw, SITE.name, gameId)
+      : null;
+  if (!list) return [{ id: undefined, data: agentDoc(characterFrom(raw), null) }];
   if (!list.length) throw new Error('no agents in file');
   return list.map((a) => ({ id: backupId(a), data: agentDoc(parseCharacter(a['character']), a['live'] ? parseLive(a['live']) : null) }));
 }
