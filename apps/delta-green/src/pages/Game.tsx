@@ -11,13 +11,24 @@ import {
   rememberId,
   rollTime,
   useFocusAfterRemoval,
-  useJsonPicker,
   useRun,
   useSlow,
   SubList,
   Button,
+  GameBackup,
 } from '@dice-jar/browser';
-import { createGame, deleteAgent, exportGame, useAgents, type AgentCard, useGame, useHeldSan, useRolls, type RollDoc } from '@/lib/games';
+import {
+  addCharacters,
+  createGame,
+  deleteAgent,
+  exportGame,
+  useAgents,
+  type AgentCard,
+  useGame,
+  useHeldSan,
+  useRolls,
+  type RollDoc,
+} from '@/lib/games';
 import { gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { agentUrl } from '@/lib/urls';
 import { forgetSavedAgent, hasSavedAgent, RECENT_GAMES } from '@/lib/gameId';
@@ -149,27 +160,6 @@ export default function Game() {
   const [bad, setBad] = useState('');
   const [sheet, setSheet] = useState('');
   const [added, setAdded] = useState(''); // said in the backup box, where the press happened
-  const backup = () =>
-    box.run(async () => {
-      setAdded('');
-      downloadJson(`${gameId}.dg-game.json`, await exportGame(gameId));
-    });
-  // A game backup, an exported Agent or a Green Agent file: each Agent in it is added as a new one.
-  const importFile = (f: File) =>
-    box.run(async () => {
-      setBad('');
-      setAdded('');
-      setNotice('');
-      const { createAgent, readImport } = await import('@/lib/agents');
-      const found = await f
-        .text()
-        .then((t) => readImport(JSON.parse(t)))
-        .catch(() => null);
-      if (!found) return setBad('That file is not an Agent or a game backup.');
-      found.forEach(({ c, live }) => createAgent(gameId, c, live));
-      setAdded(`Added ${found.length === 1 ? '1 agent' : `${found.length} agents`}.`);
-    });
-  const picker = useJsonPicker(importFile, 'Agent or backup file');
   // A standalone sheet's link (the old /#sheet=… kind) becomes an Agent here, live play included.
   const addSheet = () =>
     box.run(async () => {
@@ -376,27 +366,27 @@ export default function Game() {
       <GmScreen />
       <DiscordPanel gameId={gameId} />
       <Win title="BACKUP AND IMPORT" collapsible>
-        <div className="row">
-          <Button onPress={backup} disabled={box.busy}>
-            Download game backup
-          </Button>
-          <Button onPress={picker.open} disabled={box.busy}>
-            Add agents from a file
-          </Button>
-          {picker.input}
-        </div>
-        <LineForm url label="Sheet link" value={sheet} onChange={setSheet} onSubmit={addSheet}>
-          <Button type="submit" disabled={box.busy || !sheet.trim()}>
-            Add sheet
-          </Button>
-        </LineForm>
-        <Hint>
-          A file is a backup of this or another game, or one Agent exported from the Review step. Backups keep every Agent; the roll log is
-          saved in the file but not restored.
-        </Hint>
-        <p role="status">{added}</p>
-        <ErrorNote>{bad}</ErrorNote>
-        <ErrorNote>{box.err}</ErrorNote>
+        <GameBackup
+          download={async () => downloadJson(`${gameId}.dg-game.json`, await exportGame(gameId))}
+          // A game backup, an exported Agent or a Green Agent file. The sheet model loads on demand, so this page stays small.
+          read={async (raw) => (await import('@/lib/agents')).readImport(raw)}
+          add={(list) => addCharacters(gameId, list)}
+          noun={['agent', 'agents']}
+          fileLabel="Agent or backup file"
+        >
+          <LineForm url label="Sheet link" value={sheet} onChange={setSheet} onSubmit={addSheet}>
+            <Button type="submit" disabled={box.busy || !sheet.trim()}>
+              Add sheet
+            </Button>
+          </LineForm>
+          <Hint>
+            A file is a backup of this or another game, or one Agent exported from the Review step. Backups keep every Agent; the roll log
+            is saved in the file but not restored. An Agent the game already has is not added again.
+          </Hint>
+          <p role="status">{added}</p>
+          <ErrorNote>{bad}</ErrorNote>
+          <ErrorNote>{box.err}</ErrorNote>
+        </GameBackup>
       </Win>
     </Page>
   );

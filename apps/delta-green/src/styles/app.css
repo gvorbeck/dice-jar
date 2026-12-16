@@ -525,7 +525,12 @@ button:is(.btn, .counter__minus, .counter__plus):disabled {
   cursor: pointer;
   outline: none;
 }
+/* The shared backup block sits in its window as the buttons and lines did before it. */
+.backup {
+  display: contents;
+}
 .row,
+.backup__buttons,
 .confirm__actions {
   display: flex;
   gap: 0.75rem;

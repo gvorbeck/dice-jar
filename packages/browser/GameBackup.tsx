@@ -7,8 +7,8 @@ import { useRun } from './useRun';
 interface Props<T> {
   /** Downloads the game's backup file. */
   download: () => Promise<void>;
-  /** The characters in a chosen file. Throws for a file the app cannot read. */
-  read: (raw: unknown) => T[];
+  /** The characters in a chosen file. Throws, or rejects, for a file the app cannot read. */
+  read: (raw: unknown) => T[] | Promise<T[]>;
   /** Adds them to the game: how many it added, and how many the game already had. */
   add: (list: T[]) => Promise<{ added: number; skipped: number }>;
   /** What the app calls a character, one and many: ['agent', 'agents']. */
@@ -40,7 +40,7 @@ export function GameBackup<T>({ download, read, add, noun, fileLabel, children }
         start();
         let list: T[];
         try {
-          list = read(JSON.parse(await f.text()));
+          list = await read(JSON.parse(await f.text()));
         } catch {
           return setBad('That file is not one this app can read.');
         }

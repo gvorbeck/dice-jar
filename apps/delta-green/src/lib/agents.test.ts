@@ -284,20 +284,31 @@ describe('deleteAgentIfBlank', () => {
 });
 
 describe('readImport', () => {
-  it('reads a game backup and a single exported Agent, and refuses anything else', () => {
+  const doc = (c: ReturnType<typeof newCharacter>, live: Live | null) => ({
+    name: '',
+    codename: '',
+    profession: '',
+    character: c,
+    live,
+    createdAt: expect.any(Number),
+    updatedAt: expect.any(Number),
+  });
+
+  it('reads a game backup with its IDs, older backups included, and a single exported Agent, and refuses anything else', () => {
     const c = newCharacter(),
       live = freshLive(c);
-    const found = readImport({
-      agents: [
-        { character: c, live },
-        { character: c, live: null },
-      ],
-    });
-    expect(found).toEqual([
-      { c, live },
-      { c, live: null },
-    ]);
-    expect(readImport(c)).toEqual([{ c, live: null }]);
+    const agents = [
+      { id: 'a1', character: c, live },
+      { character: c, live: null },
+    ];
+    const found = [
+      { id: 'a1', data: doc(c, live) },
+      { id: undefined, data: doc(c, null) },
+    ];
+    expect(readImport({ app: 'YOURCODENA.ME', characters: agents })).toEqual(found);
+    expect(readImport({ app: 'yourcodena.me', agents })).toEqual(found); // the format before the shared backup
+    expect(readImport(c)).toEqual([{ data: doc(c, null) }]);
+    expect(() => readImport({ app: 'Glyph Quest', characters: agents })).toThrow();
     expect(() => readImport({ agents: [] })).toThrow();
     expect(() => readImport({ agents: [{ character: { nonsense: true } }] })).toThrow();
     expect(() => readImport({ nonsense: true })).toThrow();
