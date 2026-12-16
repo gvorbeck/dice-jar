@@ -44,7 +44,7 @@ it('turns premium on with a code, and clears the code', async () => {
 
 it('revokes with the code while premium is on', async () => {
   render(section(NOW + HOUR));
-  expect(screen.getByText('Premium is on for everyone in this game.')).toBeTruthy();
+  expect(screen.getByText(/^Premium is on for everyone in this game\./)).toBeTruthy();
   expect(screen.getByRole('button').textContent).toBe('Revoke');
   submit('DICE-1');
   await settle();
@@ -73,7 +73,7 @@ it('asks the server once to renew a premium date that has passed', async () => {
 it('turns off when the date passes while the page is open, then asks to renew', async () => {
   render(section(NOW + HOUR));
   await act(() => vi.advanceTimersByTimeAsync(HOUR - 1));
-  expect(screen.getByText('Premium is on for everyone in this game.')).toBeTruthy();
+  expect(screen.getByText(/^Premium is on for everyone in this game\./)).toBeTruthy();
   expect(m.calls).toEqual([]);
   await act(() => vi.advanceTimersByTimeAsync(1));
   expect(screen.getByText(/Premium is off/)).toBeTruthy();
