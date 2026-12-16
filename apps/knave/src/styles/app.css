@@ -196,6 +196,9 @@ footer {
 footer p {
   margin: 0;
 }
+.footer__support {
+  justify-self: start;
+}
 
 /* The way back to the game, above the title of a character */
 .back {
@@ -634,8 +637,14 @@ ul.callout {
 .supporter__code {
   flex: 1 1 16rem;
 }
-.supporter .error-note {
+.supporter :is(.error-note, .supporter__links) {
   flex-basis: 100%;
+}
+.supporter__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
 }
 
 /* Toasts: an Undo after removing gear */

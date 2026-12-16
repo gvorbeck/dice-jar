@@ -258,3 +258,15 @@ test('a game with premium says so, and offers Revoke', async ({ page }) => {
   await expect(premium.getByText(/^Premium is on for everyone in this game\./)).toBeVisible();
   await expect(premium.getByRole('button', { name: 'Revoke' })).toBeVisible();
 });
+
+test('the footer and the premium section link to Polar', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Support Dice Jar' })).toHaveAttribute(
+    'href',
+    /polar\.sh\/v1\/checkout-links\//,
+  );
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  const premium = page.getByRole('region', { name: 'PREMIUM' });
+  await expect(premium.getByRole('link', { name: 'Get a supporter code' })).toHaveAttribute('href', /polar\.sh\/v1\/checkout-links\//);
+  await expect(premium.getByRole('link', { name: 'Manage subscription' })).toHaveAttribute('href', /polar\.sh\/dicejar\/portal$/);
+});

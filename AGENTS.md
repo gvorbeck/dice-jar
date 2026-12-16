@@ -122,7 +122,7 @@ Every production change follows this loop.
 
 ## Planned work
 
-- Premium features, in steps: the plan is in issue #135. knave has the premium section behind `VITE_SUPPORTER`, which only `.env.emulator` sets. Next: the subscribe and manage links, then the launch.
+- Premium features, in steps: the plan is in issue #135. knave has the premium section behind `VITE_SUPPORTER`, which only `.env.emulator` sets. The Polar links are in. Next: the launch (live Polar API, token and links, and the flag in `.env.production`).
 
 Delete an entry when its work is done.
 
