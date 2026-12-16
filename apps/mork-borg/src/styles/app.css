@@ -986,6 +986,23 @@ ul.roster {
   font-family: var(--font-ledger);
 }
 
+/* Premium: the shared GameBackup */
+.backup {
+  display: grid;
+  gap: 0.5rem;
+}
+.backup__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.backup__status {
+  margin: 0;
+}
+.backup__status:empty {
+  display: none;
+}
+
 /* Toasts: an Undo after dropping an item */
 .toast-region {
   position: fixed;

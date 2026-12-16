@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { adminDb, seedSupporterGame } from '@dice-jar/admin';
 import { freshPage } from '@dice-jar/e2e-helpers';
+import { newGame } from '@dice-jar/firebase';
 import { expect, test } from '@playwright/test';
 import { counter, createCharacter, finishCharacter, startCharacter } from './helpers';
 
@@ -310,4 +313,33 @@ test('every class is in sight on a phone, without scrolling sideways', async ({ 
     expect(box.x).toBeGreaterThanOrEqual(group.x - 1);
     expect(box.x + box.width).toBeLessThanOrEqual(group.x + group.width + 1);
   }
+});
+
+test('a new game offers no backup, a premium feature', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await expect(page.getByRole('button', { name: 'New character' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download game backup' })).toHaveCount(0);
+});
+
+test('a game with premium downloads a backup, and its characters come back from the file without copies', async ({ page }) => {
+  const { gameId, gameUrl } = await createCharacter(page);
+  await page.getByRole('link', { name: /Back to game/ }).click(); // in-app, so the sheet's autosave flushes first
+  await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
+  await seedSupporterGame(adminDb('demo-mork-borg').doc(`games/${gameId}`), newGame());
+  const backup = page.getByRole('region', { name: 'Backup' });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    backup.getByRole('button', { name: 'Download game backup' }).click(),
+  ]);
+  const path = await download.path();
+  expect(JSON.parse(readFileSync(path, 'utf8'))).toMatchObject({ gameId, characters: [{ name: 'Karg' }] });
+  await backup.getByLabel('Backup file').setInputFiles(path);
+  await expect(backup.getByRole('status')).toHaveText('Added 0 characters. 1 character was already in this game.');
+  await page.getByRole('button', { name: 'Delete Karg' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByText('No characters. Empty, for now.')).toBeVisible();
+  await backup.getByLabel('Backup file').setInputFiles(path);
+  await expect(backup.getByRole('status')).toHaveText('Added 1 character.');
+  await expect(page.getByRole('link', { name: 'Karg' })).toBeVisible();
 });

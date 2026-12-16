@@ -2,7 +2,9 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   CopyButton,
+  downloadJson,
   ErrorNote,
+  GameBackup,
   Hint,
   Loading,
   rememberId,
@@ -14,9 +16,13 @@ import {
   Button,
   Select,
 } from '@dice-jar/browser';
+import { usePremium } from '@dice-jar/supporter';
+import { app } from '@/lib/firebase';
 import {
+  addCharacters,
   createGame,
   deleteCharacter,
+  exportGame,
   deleteShip,
   shipUrl,
   useCharacters,
@@ -51,6 +57,7 @@ export default function Game() {
   const { gameId = '' } = useParams();
   const nav = useNavigate();
   const game = useGame(gameId);
+  const premium = usePremium(app, gameId, game.data?.supporterUntil ?? null);
   const characters = useCharacters(gameId);
   const rolls = useRolls(gameId);
   const slow = useSlow(gameId);
@@ -278,6 +285,25 @@ export default function Game() {
           )}
         </SubList>
       </Panel>
+      {/* shortcut: premium features are checked in the browser only, so a determined player can get around it; acceptable for a backup (issue #135). */}
+      {/* shortcut: the backup holds characters only, not ships; add the ships collection to the file when a crew asks for it. */}
+      {import.meta.env['VITE_SUPPORTER'] && premium && (
+        <Panel title="BACKUP" titleId="backup">
+          <GameBackup
+            download={async () => downloadJson(`${gameId}.flatline.json`, await exportGame(gameId))}
+            // The sheet model loads on demand, so the game page stays small.
+            read={async (raw) => (await import('@/lib/characters')).readBackupFile(raw)}
+            add={(list) => addCharacters(gameId, list)}
+            noun={['character', 'characters']}
+            fileLabel="Backup file"
+          >
+            <Hint>
+              A backup holds every character and the roll log. Adding from a file skips a character the game already has. The roll log is
+              not restored. Ships are not in the backup yet.
+            </Hint>
+          </GameBackup>
+        </Panel>
+      )}
     </Page>
   );
 }

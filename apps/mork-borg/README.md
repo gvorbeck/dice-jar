@@ -97,6 +97,8 @@ games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,
 
 The first four fields of a character are a copy of what the game page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list games or delete a game or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was rolled, named or written is deleted, so the party doesn't fill with empty cards. The delete checks the stored sheet is still blank, so one that another tab has filled in since is kept. Every write is checked against an allowed set of keys, string lengths and number ranges.
 
+Premium features show only in builds with `VITE_SUPPORTER` (`.env.emulator` sets it; production does not yet), and only while the game's `supporterUntil` is in the future. The first is the shared `GameBackup` on the game page: a backup file of every character and the roll log (`exportGame` in `@dice-jar/firebase`), and a way to add characters back from one. A character the game already has, by its ID, is not added again. This app has no premium Functions yet, so nothing turns premium on outside the emulator (issue #135, item 6).
+
 If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/characters.test.ts` catches this. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
 
 ## Deploying

@@ -32,7 +32,7 @@ const store = gameStore({
   toCard,
   app: SITE.name,
 });
-export const { createGame, deleteCharacter, logRoll } = store;
+export const { createGame, deleteCharacter, logRoll, exportGame, addCharacters } = store;
 
 /** data: the game, with its premium date, or null when it does not exist. */
 export const useGame = (g: string) => useSub(g, store.subGame);
