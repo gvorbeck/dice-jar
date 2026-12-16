@@ -125,3 +125,14 @@ test('the privacy page covers every app and payments, and the landing footer lin
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   await expectAccessible(page);
 });
+
+test('the terms page covers the free apps, the subscription and refunds, and the landing footer links it', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Terms' }).click();
+  await expect(page).toHaveURL(/\/terms$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Terms' })).toBeVisible();
+  for (const name of ['The apps', 'Supporter subscription', 'Cancelling and refunds', 'Publishers'])
+    await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
+  await expect(page.getByText('YOURCODENA.ME (Delta Green) is free and is not part of this subscription.', { exact: false })).toBeVisible();
+  await expectAccessible(page);
+});

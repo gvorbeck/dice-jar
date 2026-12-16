@@ -1,11 +1,12 @@
 # Dice Jar
 
-The landing page at [dicejar.games](https://dicejar.games/): what Dice Jar is, a card for each app, and the privacy page that every app links to. It is a static site, so it has no accounts, no Firebase project, no `firestore.rules` and no rules MCP server.
+The landing page at [dicejar.games](https://dicejar.games/): what Dice Jar is, a card for each app, and the privacy and terms pages that every app links to. It is a static site, so it has no accounts, no Firebase project, no `firestore.rules` and no rules MCP server.
 
 ## What's in it
 
 - A card for each app, with its name, game, a short description and a link. An app without a `url` shows as "Coming soon".
 - The privacy page at `/privacy` (`privacy.html`, `src/Privacy.tsx`). It covers every app. The shared footer (`DiceJarFooter` in `@dice-jar/browser`) links it, so a change in what an app stores updates this page.
+- The terms page at `/terms` (`terms.html`, `src/Terms.tsx`): the free apps, the supporter subscription, refunds and the publisher lines. The shared footer links it too, so a change in what premium gives updates this page.
 - The messages every app shows in a banner. See [Posting a message](#posting-a-message).
 
 ## Stack
@@ -40,6 +41,7 @@ Other scripts (run with `-w apps/dice-jar`):
 src/
   apps.ts       the app cards
   Privacy.tsx   the privacy page; main.tsx shows it when the root has data-page="privacy"
+  Terms.tsx     the terms page; main.tsx shows it when the root has data-page="terms"
   alerts.test.ts  checks the shape of public/alerts.json
   styles/       tokens.css (the brand palette and fonts), app.css, fonts/
 public/

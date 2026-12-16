@@ -22,6 +22,13 @@ import './styles/tokens.css';
 import './styles/app.css';
 import { App } from './App';
 import { Privacy } from './Privacy';
+import { Terms } from './Terms';
 
 const root = document.getElementById('root')!;
-createRoot(root).render(<StrictMode>{root.dataset['page'] === 'privacy' ? <Privacy /> : <App />}</StrictMode>);
+const PAGES = { privacy: Privacy, terms: Terms };
+const Page = PAGES[root.dataset['page'] as keyof typeof PAGES] ?? App;
+createRoot(root).render(
+  <StrictMode>
+    <Page />
+  </StrictMode>,
+);

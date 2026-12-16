@@ -31,3 +31,10 @@ it('links the shared privacy page on dicejar.games', () => {
   expect(link.getAttribute('href')).toBe('https://dicejar.games/privacy');
   expect(link.className).toBe('l');
 });
+
+it('links the shared terms page on dicejar.games', () => {
+  render(<DiceJarFooter linkClassName="l" />);
+  const link = screen.getByRole('link', { name: 'Terms' });
+  expect(link.getAttribute('href')).toBe('https://dicejar.games/terms');
+  expect(link.className).toBe('l');
+});

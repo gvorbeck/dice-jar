@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  build: { rollupOptions: { input: ['index.html', 'privacy.html'] } },
+  build: { rollupOptions: { input: ['index.html', 'privacy.html', 'terms.html'] } },
   test: {
     include: ['src/**/*.test.ts'],
     // `npm run test:coverage` fails if coverage drops below these. Raise them as tests are added; never lower them to make CI pass.
