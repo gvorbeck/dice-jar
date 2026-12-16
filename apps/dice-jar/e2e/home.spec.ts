@@ -115,3 +115,13 @@ test('clicking a card anywhere, its address label included, follows its link', a
     ['https://yourcodena.me/'],
   ]);
 });
+
+test('the privacy page covers every app and payments, and the landing footer links it', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible();
+  for (const name of ['Apps without accounts', 'Codex.Quest accounts', 'Payments', 'Services', 'Deletion and questions'])
+    await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
+  await expectAccessible(page);
+});

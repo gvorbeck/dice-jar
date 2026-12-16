@@ -21,9 +21,7 @@ import '@fontsource/vt323/latin-400.css';
 import './styles/tokens.css';
 import './styles/app.css';
 import { App } from './App';
+import { Privacy } from './Privacy';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+const root = document.getElementById('root')!;
+createRoot(root).render(<StrictMode>{root.dataset['page'] === 'privacy' ? <Privacy /> : <App />}</StrictMode>);

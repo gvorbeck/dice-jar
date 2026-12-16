@@ -3,6 +3,9 @@ export const Footer = () => (
     <span>
       &copy; {new Date().getFullYear()} <a href="https://iamgarrett.com">J. Garrett Vorbeck</a>
     </span>
-    <a href="https://github.com/gvorbeck/dice-jar">GitHub</a>
+    <span className="footer__links">
+      <a href="/privacy">Privacy</a>
+      <a href="https://github.com/gvorbeck/dice-jar">GitHub</a>
+    </span>
   </footer>
 );
