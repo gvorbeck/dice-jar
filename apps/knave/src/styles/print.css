@@ -1,0 +1,17 @@
+/* A printed sheet: light paper whatever the screen theme (tokens.css keeps dark mode to screens), and no page chrome. */
+@media print {
+  :root {
+    color-scheme: light;
+    --grain-opacity: 0;
+    --vignette: transparent;
+  }
+  @page {
+    margin: 10mm;
+  }
+  .noprint,
+  .skip,
+  .masthead,
+  footer {
+    display: none !important;
+  }
+}

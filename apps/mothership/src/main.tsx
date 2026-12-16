@@ -6,6 +6,7 @@ import '@fontsource/vt323/latin-400.css';
 import '@dice-jar/browser/layout.css';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/print.css';
 import { App } from './App';
 import { reloadOnMissingChunk } from '@dice-jar/stale-build';
 

@@ -200,6 +200,15 @@ footer p {
   justify-self: start;
 }
 
+/* The row above a character's title: the way back to the game, and the print button */
+.sheet-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
 /* The way back to the game, above the title of a character */
 .back {
   display: inline-flex;

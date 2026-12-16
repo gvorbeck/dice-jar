@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useDeleteIfLeftBlank, useLoad, useSheetEdits, Loading } from '@dice-jar/browser';
+import { Button, useDeleteIfLeftBlank, useLoad, useSheetEdits, Loading } from '@dice-jar/browser';
+import { usePremium } from '@dice-jar/supporter';
+import { app } from '@/lib/firebase';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { deleteCharacterIfBlank, loadCharacter, saveCharacter } from '@/lib/characters';
-import { logRoll, useRolls } from '@/lib/games';
+import { logRoll, useGame, useRolls } from '@/lib/games';
 import { gameUrl } from '@dice-jar/game-id';
 import { isBlank, isCreated, type Character as Sheet_ } from '@/model/character';
 import { Creator } from '@/Creator';
@@ -45,14 +47,20 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
   const { value: c, up, saved, failed, track } = useSheetEdits(init, (v: Sheet_) => saveCharacter(gameId, id, v), 'character');
   const [mode, setMode] = useState<'create' | 'sheet'>(isCreated(init) ? 'sheet' : 'create');
   const rolls = useRolls(gameId).data?.slice(0, 4);
+  const game = useGame(gameId);
+  const premium = usePremium(app, gameId, game.data?.supporterUntil ?? null);
 
   useDeleteIfLeftBlank(c, isBlank, () => deleteCharacterIfBlank(gameId, id));
 
   return (
     <Page title={c.name.trim() || 'Unnamed'}>
-      <Link className="back" to={gameUrl(gameId)}>
-        Back to game {gameId}
-      </Link>
+      <div className="sheet-tools noprint">
+        <Link className="back" to={gameUrl(gameId)}>
+          Back to game {gameId}
+        </Link>
+        {/* shortcut: only the button is a premium feature; the browser's own Print menu still prints the sheet (issue #135). */}
+        {import.meta.env['VITE_SUPPORTER'] && premium && mode === 'sheet' && <Button onPress={() => window.print()}>Print / PDF</Button>}
+      </div>
       <p className="warn" role="alert">
         {failed}
       </p>

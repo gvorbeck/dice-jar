@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { saveText, useDeleteIfLeftBlank, useLoad, useSheetEdits, Loading, Button } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
+import { usePremium } from '@dice-jar/supporter';
+import { app } from '@/lib/firebase';
 import { deleteCharacterIfBlank, loadCharacter, saveCharacter } from '@/lib/characters';
-import { logRoll, useRolls } from '@/lib/games';
+import { logRoll, useGame, useRolls } from '@/lib/games';
 import { gameUrl } from '@dice-jar/game-id';
 import { isBlank, isCreated, type Character as Sheet_ } from '@/model/character';
 import { Creator } from '@/Creator';
@@ -45,13 +47,15 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
   const { value: c, up, saved, failed, track } = useSheetEdits(init, (v: Sheet_) => saveCharacter(gameId, id, v), 'character');
   const [mode, setMode] = useState<'create' | 'sheet'>(isCreated(init) ? 'sheet' : 'create');
   const rolls = useRolls(gameId).data;
+  const game = useGame(gameId);
+  const premium = usePremium(app, gameId, game.data?.supporterUntil ?? null);
 
   useDeleteIfLeftBlank(c, isBlank, () => deleteCharacterIfBlank(gameId, id));
 
   const said = saved === 'saved' && !isCreated(c) ? 'Draft saved' : saveText(saved); // a finished character in EDIT CHARACTER saves to the live sheet
   return (
     <Page title={c.name.trim() || 'Unnamed'} status={crewStatus(gameId, said)}>
-      <Link className="back" to={gameUrl(gameId)}>
+      <Link className="back noprint" to={gameUrl(gameId)}>
         &lt; BACK TO CREW
       </Link>
       <p className="warn" role="alert">
@@ -70,7 +74,11 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
         <>
           <div className="sheet-head">
             <h1 className="sheet-head__name">{c.name.trim() || 'UNNAMED'}</h1>
-            <Button onPress={() => setMode('create')}>EDIT CHARACTER</Button>
+            <div className="sheet-head__tools noprint">
+              {/* shortcut: only the button is a premium feature; the browser's own Print menu still prints the sheet (issue #135). */}
+              {import.meta.env['VITE_SUPPORTER'] && premium && <Button onPress={() => window.print()}>PRINT / PDF</Button>}
+              <Button onPress={() => setMode('create')}>EDIT CHARACTER</Button>
+            </div>
           </div>
           <Sheet
             c={c}

@@ -1,0 +1,30 @@
+/* A printed sheet: dark ink on light paper (the "bone" look, from existing tokens), no grain or offset shadows, and no page chrome. */
+@media print {
+  :root {
+    color-scheme: light;
+    --ground: var(--bone);
+    --ground-raised: var(--bone);
+    --ground-sunk: var(--bone);
+    --ink: var(--pitch);
+    --ink-muted: var(--pitch);
+    --ink-ghost: var(--ash);
+    --slab: var(--pitch);
+    --on-slab: var(--bone);
+    --signal-text: var(--rust);
+    --rule: var(--ash);
+    --rule-strong: var(--pitch);
+    --misprint: none;
+    --misprint-deep: none;
+    --smear: none;
+    --opacity-grain: 0;
+  }
+  @page {
+    margin: 10mm;
+  }
+  .noprint,
+  .skip,
+  .masthead,
+  footer {
+    display: none !important;
+  }
+}

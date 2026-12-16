@@ -92,7 +92,7 @@ function useOnScreen<T extends Element>() {
 
 /** The last roll pinned to the bottom edge while the roll panel is scrolled away, so a test or attack made further down shows its result. Hidden from screen readers: the panel already announced it. */
 const RollBar = ({ last }: { last: Rolled }) => (
-  <div className="roll-bar" data-result={resultOf(last.success)} data-loud={last.crit || last.fumble || undefined} aria-hidden>
+  <div className="roll-bar noprint" data-result={resultOf(last.success)} data-loud={last.crit || last.fumble || undefined} aria-hidden>
     <span className="roll-bar__num">{last.total}</span>
     <span className="roll-bar__text">
       <b>
@@ -385,7 +385,7 @@ export function Sheet({
         )}
       </div>
 
-      <section aria-labelledby="rolls">
+      <section aria-labelledby="rolls" className="noprint">
         <SectionTitle index="I" id="rolls" kicker="Barebones pp. 28-31">
           Roll
         </SectionTitle>

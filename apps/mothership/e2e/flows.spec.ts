@@ -285,6 +285,16 @@ test('a new game offers no backup, a premium feature', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Download game backup' })).toHaveCount(0);
 });
 
+test('a sheet prints only when the game has premium', async ({ page }) => {
+  const { gameId } = await createCharacter(page);
+  const print = page.getByRole('button', { name: 'PRINT / PDF' });
+  await expect(print).toHaveCount(0);
+  await seedSupporterGame(adminDb('demo-mothership').doc(`games/${gameId}`), newGame());
+  await page.evaluate(() => (window.print = () => document.body.setAttribute('data-printed', '')));
+  await print.click();
+  await expect(page.locator('body[data-printed]')).toHaveCount(1);
+});
+
 test('a game with premium downloads a backup, and its characters come back from the file without copies', async ({ page }) => {
   const { gameId, gameUrl } = await createCharacter(page);
   await page.getByRole('link', { name: '< BACK TO CREW' }).click(); // in-app, so the sheet's autosave flushes first

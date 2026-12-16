@@ -275,6 +275,16 @@ test('a game with premium downloads a backup, and its characters come back from 
   await expect(page.getByRole('link', { name: 'Wren' })).toBeVisible();
 });
 
+test('a sheet prints only when the game has premium', async ({ page }) => {
+  const { gameId } = await createCharacter(page);
+  const print = page.getByRole('button', { name: 'Print / PDF' });
+  await expect(print).toHaveCount(0);
+  await seedSupporterGame(adminDb('demo-knave').doc(`games/${gameId}`), newGame());
+  await page.evaluate(() => (window.print = () => document.body.setAttribute('data-printed', '')));
+  await print.click();
+  await expect(page.locator('body[data-printed]')).toHaveCount(1);
+});
+
 test('a game with premium says so, and offers Revoke', async ({ page }) => {
   await seedSupporterGame(adminDb('demo-knave').doc('games/e2e-premium'), newGame());
   await page.goto('/g/e2e-premium');
