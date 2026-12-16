@@ -85,7 +85,7 @@ src/
   Creator.tsx  Sheet.tsx  Inventory.tsx  Roller.tsx
 scripts/    local-sub.ts (seeds a premium game in the emulator)
 firestore.rules
-functions/  the budget kill switch
+functions/  the budget kill switch, and the premium Functions (made in packages/supporter/server.ts)
 ```
 
 The look follows the book: one-ink pages, blackletter headings, small-caps labels, a black bar over each box. Colours and fonts are tokens in `styles/tokens.css`, with a dark scheme.
@@ -97,6 +97,7 @@ Firestore, no auth. Knowing a game's ID is the only thing that gets you into it.
 ```
 games/{gameId}                      { createdAt, schemaVersion }                      never changes from a browser
                                     supporterUntil (optional)                         Admin SDK only
+unlocks/{polarKeyId}                { gameId }                                        Admin SDK only
 games/{gameId}/characters/{id}      { name, careers, level, hp, hpMax,                create, update, delete
                                       character, createdAt, updatedAt }
 games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,      create only
@@ -104,6 +105,8 @@ games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,
 ```
 
 `supporterUntil` is the time premium ends, in milliseconds since 1970 (as `Date.now()` gives it). Only the Admin SDK (server access to Firebase that skips the rules) writes it. For a local game that has it, see `kn:local-sub` under "Running locally".
+
+Premium comes from a Polar subscription. Polar emails the supporter a code (a license key). The `supporterActivate` Function checks the code with Polar, writes `unlocks/{polarKeyId}` and sets `supporterUntil` one day ahead. The unlock ties one code to one game. Its ID is Polar's key ID, which stays the same when the supporter makes a new code in Polar's customer page. Polar codes for a subscription carry no end date, so the date is a one-day lease: once it has passed, the page calls `supporterRefresh`, which asks Polar again and moves the date one day ahead while the subscription is active. `supporterRevoke` needs the code again. It deletes the unlock and `supporterUntil`. The subscription and the code stay valid.
 
 The first five fields of a character are a copy of what the game page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list games or delete a game or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was placed, rolled, chosen or written is deleted, so the game doesn't fill with empty cards. The delete checks the stored sheet is still blank, so one that another tab has filled in since is kept. Other cleanup has to be done by hand with admin access. Every write is checked against an allowed set of keys, string lengths and number ranges, so a roll can't come in as 10,000,000 or an ability score as 11.
 
@@ -119,11 +122,14 @@ Pushing to `main` runs [deploy-knave.yml](../../.github/workflows/deploy-knave.y
 
 Rules go out before the new build, and tabs that are already open keep running the old build for a while. So the rules have to accept writes from both builds at once. Adding a field takes two releases (allow it, then use it), and removing one also takes two (stop writing it, then stop allowing it). After a deploy, an old tab may ask for a file that no longer exists. The app reloads once. If it fails again within a few seconds, it shows the error instead of reloading forever.
 
-The workflow needs these repository secrets: `KNAVE_FIREBASE_API_KEY`, `KNAVE_FIREBASE_AUTH_DOMAIN`, `KNAVE_FIREBASE_PROJECT_ID`, `KNAVE_FIREBASE_STORAGE_BUCKET`, `KNAVE_FIREBASE_MESSAGING_SENDER_ID`, `KNAVE_FIREBASE_APP_ID`, `KNAVE_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_GLYPH_QUEST`. The service account's roles, and the other one-time setup of the `glyph-quest` project, are in [docs/firebase-project.md](../../docs/firebase-project.md). The `firebase-tools` version and the hosting action are pinned and have to be bumped by hand. Dependabot does the other Actions.
+The workflow needs these repository secrets: `KNAVE_FIREBASE_API_KEY`, `KNAVE_FIREBASE_AUTH_DOMAIN`, `KNAVE_FIREBASE_PROJECT_ID`, `KNAVE_FIREBASE_STORAGE_BUCKET`, `KNAVE_FIREBASE_MESSAGING_SENDER_ID`, `KNAVE_FIREBASE_APP_ID`, `KNAVE_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_GLYPH_QUEST`. The premium Functions also need the Firebase secret `POLAR_TOKEN` (docs/firebase-project.md, step 6b). The service account's roles, and the other one-time setup of the `glyph-quest` project, are in [docs/firebase-project.md](../../docs/firebase-project.md). The `firebase-tools` version and the hosting action are pinned and have to be bumped by hand. Dependabot does the other Actions.
 
-| Function           | Region   | Does                               |
-| ------------------ | -------- | ---------------------------------- |
-| `budgetKillSwitch` | us-east1 | Turns billing off at the $5 budget |
+| Function            | Region   | Does                                                     |
+| ------------------- | -------- | -------------------------------------------------------- |
+| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                       |
+| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code            |
+| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code          |
+| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active |
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 

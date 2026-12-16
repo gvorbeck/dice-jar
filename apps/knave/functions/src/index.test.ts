@@ -2,12 +2,24 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { billing, state } = vi.hoisted(() => ({
   billing: { getProjectBillingInfo: vi.fn(), updateProjectBillingInfo: vi.fn() },
-  state: { handler: undefined as undefined | ((e: unknown) => Promise<void>) },
+  state: { handler: undefined as undefined | ((e: unknown) => Promise<void>), sdk: undefined as unknown, paths: undefined as unknown },
 }));
 vi.mock('firebase-functions/v2/pubsub', () => ({
   onMessagePublished: (_options: unknown, handler: (e: unknown) => Promise<void>) => (state.handler = handler),
 }));
-vi.mock('firebase-functions/params', () => ({ projectID: { value: () => 'proj' } }));
+vi.mock('firebase-functions/v2/https', () => ({ onCall: 'onCall', HttpsError: 'HttpsError' }));
+vi.mock('firebase-functions/params', () => ({ projectID: { value: () => 'proj' }, defineSecret: (name: string) => `secret:${name}` }));
+vi.mock('firebase-admin/app', () => ({ initializeApp: vi.fn() }));
+vi.mock('firebase-admin/firestore', () => ({
+  getFirestore: () => ({ doc: (p: string) => p, collection: (p: string) => p }),
+  FieldValue: { delete: () => 'DELETE' },
+}));
+vi.mock('../../../../packages/supporter/server', () => ({
+  supporterFunctions: (sdk: unknown, paths: unknown) => {
+    Object.assign(state, { sdk, paths });
+    return { supporterActivate: 'a', supporterRevoke: 'r', supporterRefresh: 'f' };
+  },
+}));
 vi.mock('firebase-functions', () => ({ logger: { warn: vi.fn() } }));
 vi.mock('@google-cloud/billing', () => ({
   CloudBillingClient: class {
@@ -15,7 +27,7 @@ vi.mock('@google-cloud/billing', () => ({
     updateProjectBillingInfo = billing.updateProjectBillingInfo;
   },
 }));
-await import('./index.js');
+const fns = await import('./index.js');
 
 const alert = (costAmount: unknown, budgetAmount: unknown) => ({ data: { message: { json: { costAmount, budgetAmount } } } });
 
@@ -38,5 +50,21 @@ describe('budgetKillSwitch', () => {
     billing.getProjectBillingInfo.mockResolvedValue([{ billingEnabled: false }]);
     await state.handler!(alert(9, 5));
     expect(billing.updateProjectBillingInfo).not.toHaveBeenCalled();
+  });
+});
+
+describe('premium Functions', () => {
+  it('give the shared code the SDK, the Polar token secret and the app paths', () => {
+    expect(state.sdk).toEqual({ onCall: 'onCall', HttpsError: 'HttpsError', token: 'secret:POLAR_TOKEN' });
+    const paths = state.paths as { game: (g: string) => unknown; unlock: (k: string) => unknown; unlocks: unknown; deleteField: unknown };
+    expect([paths.game('g1'), paths.unlock('k1'), paths.unlocks, paths.deleteField]).toEqual([
+      'games/g1',
+      'unlocks/k1',
+      'unlocks',
+      'DELETE',
+    ]);
+  });
+  it('export the three Functions the shared code makes', () => {
+    expect([fns.supporterActivate, fns.supporterRevoke, fns.supporterRefresh]).toEqual(['a', 'r', 'f']);
   });
 });

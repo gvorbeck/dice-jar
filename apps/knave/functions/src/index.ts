@@ -1,7 +1,14 @@
+import { initializeApp } from 'firebase-admin/app';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
-import { projectID } from 'firebase-functions/params';
+import { defineSecret, projectID } from 'firebase-functions/params';
+import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import { overBudget, type BudgetAlert } from '../../../../packages/budget/index';
+import { supporterFunctions } from '../../../../packages/supporter/server';
+
+initializeApp();
+const db = getFirestore();
 
 // Same handler as delta-green's: Functions can't bundle shared packages, so only the pure check (`overBudget`) is shared, and the SDK calls stay per app.
 /**
@@ -23,5 +30,16 @@ export const budgetKillSwitch = onMessagePublished<BudgetAlert>(
 
     await billing.updateProjectBillingInfo({ name, projectBillingInfo: { billingAccountName: '' } });
     logger.warn('Budget reached: billing disabled', { cost: alert.costAmount, budget: alert.budgetAmount });
+  },
+);
+
+// Premium: the Functions are made in packages/supporter/server.ts. The app gives its SDK parts, its Polar token and its paths.
+export const { supporterActivate, supporterRevoke, supporterRefresh } = supporterFunctions(
+  { onCall, HttpsError, token: defineSecret('POLAR_TOKEN') },
+  {
+    game: (g) => db.doc(`games/${g}`),
+    unlock: (k) => db.doc(`unlocks/${k}`),
+    unlocks: db.collection('unlocks'),
+    deleteField: FieldValue.delete(),
   },
 );
