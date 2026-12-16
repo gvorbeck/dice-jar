@@ -137,4 +137,4 @@ If the site is shut off for going over budget, follow [docs/budget-shutoff.md](.
 
 ## Legal
 
-Knave is by Ben Milton, with art by Peter Mullen. This app is an independent production of J. Garrett Vorbeck and is not affiliated with Questing Beast LLC. The contents of this directory are © [J. Garrett Vorbeck](https://iamgarrett.com), excepting the game's own content. See [NOTICE](NOTICE).
+Knave is by Ben Milton, with art by Peter Mullen. Glyph Quest is an independent production of J. Garrett Vorbeck and is not affiliated with Questing Beast LLC. The contents of this directory are © [J. Garrett Vorbeck](https://iamgarrett.com), excepting the game's own content. See [NOTICE](NOTICE).
