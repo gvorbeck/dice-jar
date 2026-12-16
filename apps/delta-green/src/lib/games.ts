@@ -81,7 +81,7 @@ const subHeld: Sub<Record<string, HeldSan>> = (g, ok, bad) =>
   onSnapshot(collection(db, pendingSanPath(g)), (s) => ok(Object.fromEntries(s.docs.map((d) => [d.id, d.data() as HeldSan]))), bad);
 
 /** data: whether the game exists. */
-export const useGameExists = (g: string) => useSub(g, store.subGame);
+export const useGame = (g: string) => useSub(g, store.subGame);
 export const useAgents = (g: string) => useSub(g, store.subCharacters);
 export const useRolls = (g: string) => useSub(g, store.subRolls);
 /** data: held SAN losses by Agent ID. */
