@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   setDoc: vi.fn(async () => {}),
   updateDoc: vi.fn(async () => {}),
   getDoc: vi.fn(),
+  getDocFromServer: vi.fn(),
   getDocs: vi.fn(),
   txSet: vi.fn(),
   txUpdate: vi.fn(),
@@ -41,6 +42,7 @@ vi.mock('firebase/firestore', () => ({
   setDoc: m.setDoc,
   updateDoc: m.updateDoc,
   getDoc: m.getDoc,
+  getDocFromServer: m.getDocFromServer,
   getDocs: m.getDocs,
   doc: (_col?: unknown, id?: string) => ({ id: id ?? 'new' }),
   addDoc: m.addDoc,
@@ -348,6 +350,7 @@ describe('sheetStore', () => {
 
   it('drops an ID that is not a plain Firestore ID, so the character gets a new one', () => {
     expect(store.fromBackup({ id: 'a/b', sheet: { name: 'Wren', hp: 2 } }).id).toBeUndefined();
+    expect(store.fromBackup({ id: '__x__', sheet: { name: 'Wren', hp: 2 } }).id).toBeUndefined(); // Firestore reserves __x__ IDs
     expect(store.fromBackup({ sheet: { name: 'Wren', hp: 2 } }).id).toBeUndefined();
   });
 
@@ -541,7 +544,8 @@ describe('gameStore', () => {
 
   it('adds only the characters that are not in the game yet, so a second import makes no copies', async () => {
     m.setDoc.mockClear();
-    m.getDoc.mockImplementation(async (ref: { path: string }) => ({ exists: () => ref.path === 'app/g/people/here' }));
+    // From the server, never the cache: a cache that lacks a character would let the file overwrite it.
+    m.getDocFromServer.mockImplementation(async (ref: { path: string }) => ({ exists: () => ref.path === 'app/g/people/here' }));
     const added = await games.addCharacters('g', [
       { id: 'here', data: { name: 'A' } },
       { id: 'gone', data: { name: 'B' } },
@@ -552,6 +556,12 @@ describe('gameStore', () => {
       [{ path: 'app/g/people/gone' }, { name: 'B' }],
       [{ id: 'new' }, { name: 'C' }],
     ]);
+  });
+
+  it('fails when a write fails, so it never reports a character it did not add', async () => {
+    m.getDocFromServer.mockResolvedValue({ exists: () => false });
+    m.setDoc.mockRejectedValueOnce(new Error('denied'));
+    await expect(games.addCharacters('g', [{ id: 'x', data: {} }])).rejects.toThrow('denied');
   });
 });
 

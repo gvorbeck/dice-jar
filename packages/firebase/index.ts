@@ -10,6 +10,7 @@ import {
   deleteField,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   initializeFirestore,
   limit,
@@ -243,7 +244,7 @@ export class DamagedSheet extends Error {}
 
 /** A document ID from a backup file, if it is a plain one. A hand-edited ID with a slash would point at another path. */
 export const backupId = (d: DocumentData): string | undefined =>
-  typeof d['id'] === 'string' && /^[\w-]{1,100}$/.test(d['id']) ? d['id'] : undefined;
+  typeof d['id'] === 'string' && /^[\w-]{1,100}$/.test(d['id']) && !/^__.*__$/.test(d['id']) ? d['id'] : undefined;
 
 interface SheetStore<T> {
   /** A game's sheets of one kind (its characters, say), and one of them. The app owns every path. */
@@ -406,15 +407,15 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
     },
     /**
      * Adds characters from a backup. One whose ID the game already has is skipped, so importing a file twice makes no copies, and an
-     * existing character is never overwritten. One with no ID gets a new one. The writes are not awaited, as in sheetStore's create.
+     * existing character is never overwritten. One with no ID gets a new one. Each write is awaited, so the count is only what the server took.
      */
     addCharacters: async (g: string, list: { id?: string | undefined; data: DocumentData }[]) => {
       let added = 0;
       for (const { id, data } of list) {
         const target = id ? character(g, id) : doc(characters(g));
         // shortcut: the check asks the server, so adding from a file needs a connection; a cache-only check could overwrite a character the cache lacks.
-        if (id && (await getDoc(target)).exists()) continue;
-        setDoc(target, data).catch(console.error);
+        if (id && (await getDocFromServer(target)).exists()) continue;
+        await setDoc(target, data);
         added++;
       }
       return { added, skipped: list.length - added };
