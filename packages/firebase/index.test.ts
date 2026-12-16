@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   setDoc: vi.fn(async () => {}),
   updateDoc: vi.fn(async () => {}),
   getDoc: vi.fn(),
+  getDocs: vi.fn(),
   txSet: vi.fn(),
   txUpdate: vi.fn(),
   txDelete: vi.fn(),
@@ -40,7 +41,8 @@ vi.mock('firebase/firestore', () => ({
   setDoc: m.setDoc,
   updateDoc: m.updateDoc,
   getDoc: m.getDoc,
-  doc: () => ({ id: 'new' }),
+  getDocs: m.getDocs,
+  doc: (_col?: unknown, id?: string) => ({ id: id ?? 'new' }),
   addDoc: m.addDoc,
   deleteDoc: m.deleteDoc,
   serverTimestamp: () => 'NOW',
@@ -58,6 +60,7 @@ import {
   DamagedSheet,
   gameStore,
   initFirestore,
+  readBackup,
   newGame,
   sheetStore,
   watchAll,
@@ -336,6 +339,22 @@ describe('sheetStore', () => {
     await expect(store.load('g', 'bad')).rejects.toBeInstanceOf(DamagedSheet);
   });
 
+  it('turns a backed-up character document into a fresh one with the same ID, its summary made again from the sheet', () => {
+    expect(store.fromBackup({ id: 'c1', name: 'Old', sheet: { name: 'Wren', hp: 2 }, createdAt: 1 })).toEqual({
+      id: 'c1',
+      data: { name: 'Wren', sheet: { name: 'Wren', hp: 2 }, createdAt: expect.any(Number), updatedAt: expect.any(Number) },
+    });
+  });
+
+  it('drops an ID that is not a plain Firestore ID, so the character gets a new one', () => {
+    expect(store.fromBackup({ id: 'a/b', sheet: { name: 'Wren', hp: 2 } }).id).toBeUndefined();
+    expect(store.fromBackup({ sheet: { name: 'Wren', hp: 2 } }).id).toBeUndefined();
+  });
+
+  it('throws for a backed-up document whose sheet the app cannot read', () => {
+    expect(() => store.fromBackup({ id: 'c1' })).toThrow();
+  });
+
   describe('deleteIfBlank', () => {
     const blank = (s: Sheet) => !s.name;
     beforeEach(() => {
@@ -442,6 +461,7 @@ describe('gameStore', () => {
     character: (g, c) => ({ path: `app/${g}/people/${c}` }) as never,
     rolls: (g) => ({ path: `app/${g}/log` }) as never,
     toCard: (id, d) => ({ id, name: d['name'] ?? '' }),
+    app: 'test-app',
   });
   const listen = <T>(sub: (g: string, ok: (v: T) => void, bad: (e: Error) => void) => unknown) => {
     const ok = vi.fn();
@@ -501,5 +521,50 @@ describe('gameStore', () => {
       { id: 'r1', label: 'Save', createdAt: 5 },
       { id: 'r0', label: 'Old', createdAt: 4 },
     ]);
+  });
+
+  it('exports every character document with its ID, and the roll log oldest first, stamped with the app', async () => {
+    m.getDocs.mockImplementation(async (q: { path: string }) =>
+      q.path.endsWith('/people')
+        ? { docs: [{ id: 'c1', data: () => ({ name: 'Wren', sheet: {} }) }] }
+        : { docs: [{ id: 'r1', data: () => ({ label: 'Save', createdAt: { toMillis: () => 5 } }) }] },
+    );
+    const file = await games.exportGame('g');
+    expect(file).toEqual({
+      app: 'test-app',
+      gameId: 'g',
+      exportedAt: expect.any(Number),
+      characters: [{ id: 'c1', name: 'Wren', sheet: {} }],
+      rolls: [{ id: 'r1', label: 'Save', createdAt: 5 }],
+    });
+  });
+
+  it('adds only the characters that are not in the game yet, so a second import makes no copies', async () => {
+    m.setDoc.mockClear();
+    m.getDoc.mockImplementation(async (ref: { path: string }) => ({ exists: () => ref.path === 'app/g/people/here' }));
+    const added = await games.addCharacters('g', [
+      { id: 'here', data: { name: 'A' } },
+      { id: 'gone', data: { name: 'B' } },
+      { data: { name: 'C' } },
+    ]);
+    expect(added).toEqual({ added: 2, skipped: 1 });
+    expect(m.setDoc.mock.calls).toEqual([
+      [{ path: 'app/g/people/gone' }, { name: 'B' }],
+      [{ id: 'new' }, { name: 'C' }],
+    ]);
+  });
+});
+
+describe('readBackup', () => {
+  it('gives the character documents of a backup from the same app', () => {
+    expect(readBackup({ app: 'a', characters: [{ id: 'c1' }] }, 'a')).toEqual([{ id: 'c1' }]);
+  });
+
+  it('throws for a backup from another app, a file that is not a backup, or one with no characters', () => {
+    expect(() => readBackup({ app: 'b', characters: [{ id: 'c1' }] }, 'a')).toThrow();
+    expect(() => readBackup({ app: 'a' }, 'a')).toThrow();
+    expect(() => readBackup(null, 'a')).toThrow();
+    expect(() => readBackup({ app: 'a', characters: [] }, 'a')).toThrow();
+    expect(() => readBackup({ app: 'a', characters: ['x'] }, 'a')).toThrow();
   });
 });

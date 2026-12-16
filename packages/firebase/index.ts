@@ -10,6 +10,7 @@ import {
   deleteField,
   doc,
   getDoc,
+  getDocs,
   initializeFirestore,
   limit,
   onSnapshot,
@@ -240,6 +241,10 @@ export const watchAll = <T>(
 /** The stored sheet doesn't match the shape the app reads, so reloading won't help. */
 export class DamagedSheet extends Error {}
 
+/** A document ID from a backup file, if it is a plain one. A hand-edited ID with a slash would point at another path. */
+export const backupId = (d: DocumentData): string | undefined =>
+  typeof d['id'] === 'string' && /^[\w-]{1,100}$/.test(d['id']) ? d['id'] : undefined;
+
 interface SheetStore<T> {
   /** A game's sheets of one kind (its characters, say), and one of them. The app owns every path. */
   collection: (gameId: string) => CollectionReference;
@@ -285,6 +290,12 @@ export function sheetStore<T>({ collection, ref, parse, summary, field }: SheetS
       saver.read(slot(g, id), sheet);
       return sheet;
     },
+    /** A character document from a game backup, made again from its sheet. Keeps the ID, so addCharacters can skip one the game already has. Throws for a sheet the app cannot read. */
+    fromBackup: (d: DocumentData) => {
+      const sheet = parse(d[field]);
+      const now = Date.now();
+      return { id: backupId(d), data: { ...summary(sheet), [field]: sheet, createdAt: now, updatedAt: now } };
+    },
     /** Deletes the sheet only if what is stored still passes `blank` (see deleteIfBlank). */
     deleteIfBlank: (g: string, id: string, blank: (sheet: T) => boolean) => deleteIfBlank(ref(g, id), (d) => blank(parse(d[field]))),
   };
@@ -314,6 +325,25 @@ interface GameStore<Card> {
   rolls: (gameId: string) => CollectionReference;
   /** The summary fields the game page lists, read from a character document. */
   toCard: (id: string, d: DocumentData) => Card;
+  /** The app's name in a backup file, so another app's file is refused. */
+  app: string;
+}
+
+/** A game backup file: every character document with its ID, and the roll log oldest first. Only the characters are restored. */
+export interface Backup {
+  app: string;
+  gameId: string;
+  exportedAt: number;
+  characters: DocumentData[];
+  rolls: DocumentData[];
+}
+
+/** The character documents in a backup file of `app`. Throws for another app's file, a file that is not a backup, or one with no characters. */
+export function readBackup(raw: unknown, app: string): DocumentData[] {
+  const b = raw as Partial<Backup> | null;
+  if (b?.app !== app || !Array.isArray(b.characters) || !b.characters.length) throw new Error('not a backup of this app');
+  if (!b.characters.every((c) => c !== null && typeof c === 'object' && !Array.isArray(c))) throw new Error('damaged backup');
+  return b.characters;
 }
 
 /**
@@ -339,6 +369,7 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
   character,
   rolls,
   toCard,
+  app,
 }: GameStore<Card>) {
   // null: no such game. supporterUntil: when the game's premium ends (milliseconds), written only by the premium Functions.
   const subGame = (g: string, ok: (v: GameInfo | null) => void, bad: (e: Error) => void) =>
@@ -362,5 +393,30 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
     subGame,
     subCharacters,
     subRolls,
+    /** The whole game as a backup file. shortcut: reads every roll, fine at table size; page it or leave the rolls out if logs grow past a few thousand. */
+    exportGame: async (g: string): Promise<Backup> => {
+      const [people, log] = await Promise.all([getDocs(characters(g)), getDocs(query(rolls(g), orderBy('createdAt')))]);
+      return {
+        app,
+        gameId: g,
+        exportedAt: Date.now(),
+        characters: people.docs.map((d) => ({ id: d.id, ...d.data() })),
+        rolls: log.docs.map((d) => toRoll(d.id, d.data({ serverTimestamps: 'estimate' }))),
+      };
+    },
+    /**
+     * Adds characters from a backup. One whose ID the game already has is skipped, so importing a file twice makes no copies, and an
+     * existing character is never overwritten. One with no ID gets a new one. The writes are not awaited, as in sheetStore's create.
+     */
+    addCharacters: async (g: string, list: { id?: string | undefined; data: DocumentData }[]) => {
+      let added = 0;
+      for (const { id, data } of list) {
+        const target = id ? character(g, id) : doc(characters(g));
+        if (id && (await getDoc(target)).exists()) continue;
+        setDoc(target, data).catch(console.error);
+        added++;
+      }
+      return { added, skipped: list.length - added };
+    },
   };
 }

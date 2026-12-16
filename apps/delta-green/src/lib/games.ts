@@ -3,6 +3,7 @@ import { useSub, type Sub } from '@dice-jar/browser';
 import { gameStore, toRoll } from '@dice-jar/firebase';
 import { agentLabel } from '@/model/names';
 import { db } from './firebase';
+import { SITE } from './site';
 import { agentPath, agentsPath, gamePath, pendingSanPath, rollsPath } from './paths';
 import type { RollEntry, TestEntry } from '@/rules/outcome';
 
@@ -50,6 +51,7 @@ const store = gameStore<AgentCard, Entry>({
   character: agentRef,
   rolls: rollsCol,
   toCard: toAgent,
+  app: SITE.name,
 });
 /** Rejects with Error('taken') when the ID is in use. */
 export const createGame = store.createGame;
