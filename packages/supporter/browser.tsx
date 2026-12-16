@@ -5,6 +5,10 @@ import { REGION } from './server';
 
 type Name = 'supporterActivate' | 'supporterRevoke' | 'supporterRefresh';
 
+// shortcut: the Polar sandbox's links; switch them to the live checkout link and portal at launch, with server.ts's API and organization (issue #135).
+const CHECKOUT_URL = 'https://sandbox-api.polar.sh/v1/checkout-links/polar_cl_siUgOsRgmnM5uVR2kxFJMCdNUbTXvoI5QwSwS45KbTY/redirect';
+const PORTAL_URL = 'https://sandbox.polar.sh/dicejar/portal';
+
 // The Functions SDK loads on first use, so a game page that never calls a Function stays small.
 // shortcut: the emulator scripts start no Functions emulator, so these calls fail locally; add one if the section needs local tests.
 async function call(app: FirebaseApp, name: Name, data: { gameId: string; key?: string }) {
@@ -46,8 +50,8 @@ function usePremium(app: FirebaseApp, gameId: string, until: number | null) {
 
 /**
  * The premium section of a game page: a supporter code turns premium on for the whole game, and the same code revokes it.
- * Headless: `.supporter` (a form, `data-active` while premium is on), `.supporter__status`, `.supporter__code` (a `Field`) and
- * `.supporter__submit` (a `Button`). The app styles them and gives the section its heading.
+ * Headless: `.supporter` (a form, `data-active` while premium is on), `.supporter__status`, `.supporter__code` (a `Field`),
+ * `.supporter__submit` (a `Button`) and `.supporter__links` (Polar's checkout while premium is off, and its customer page). The app styles them and gives the section its heading.
  */
 export function SupporterSection({ app, gameId, until }: { app: FirebaseApp; gameId: string; until: number | null }) {
   const on = usePremium(app, gameId, until);
@@ -81,6 +85,24 @@ export function SupporterSection({ app, gameId, until }: { app: FirebaseApp; gam
         {on ? 'Revoke' : 'Turn on'}
       </Button>
       <ErrorNote>{err}</ErrorNote>
+      <p className="supporter__links">
+        {!on && (
+          <a href={CHECKOUT_URL} target="_blank" rel="noopener noreferrer">
+            Get a supporter code
+          </a>
+        )}
+        {/* Polar's customer page: cancel, or see a lost code again. */}
+        <a href={PORTAL_URL} target="_blank" rel="noopener noreferrer">
+          Manage subscription
+        </a>
+      </p>
     </form>
   );
 }
+
+/** The subscribe link for a page footer: Polar's checkout, in a new tab. */
+export const SupportLink = ({ className }: { className: string }) => (
+  <a className={className} href={CHECKOUT_URL} target="_blank" rel="noopener noreferrer">
+    Support Dice Jar
+  </a>
+);
