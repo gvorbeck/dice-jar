@@ -403,7 +403,9 @@ test('a bad file on the game page says so inside the backup box', async ({ page 
   await page
     .getByLabel('Agent or backup file')
     .setInputFiles({ name: 'nope.json', mimeType: 'application/json', buffer: Buffer.from('nope') });
-  await expect(page.getByRole('region', { name: 'BACKUP AND IMPORT' }).getByRole('alert')).toContainText('not an Agent or a game backup');
+  await expect(page.getByRole('region', { name: 'BACKUP AND IMPORT' }).getByRole('alert')).toHaveText(
+    'That file is not one this app can read.',
+  );
 });
 
 test('a global message shows on the home page and stays dismissed after a reload', async ({ page, context }) => {
