@@ -5,7 +5,7 @@ import { defineSecret, projectID } from 'firebase-functions/params';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import { overBudget, type BudgetAlert } from '../../../../packages/budget/index';
-import { SupporterError, supporterStore } from '../../../../packages/supporter/server';
+import { supporterFunctions } from '../../../../packages/supporter/server';
 
 initializeApp();
 const db = getFirestore();
@@ -33,30 +33,13 @@ export const budgetKillSwitch = onMessagePublished<BudgetAlert>(
   },
 );
 
-// Premium: the bodies are shared (packages/supporter/server.ts); the app gives its paths and its Polar token.
-const polarToken = defineSecret('POLAR_TOKEN');
-const supporter = supporterStore({
-  game: (g) => db.doc(`games/${g}`),
-  unlock: (k) => db.doc(`unlocks/${k}`),
-  unlocks: db.collection('unlocks'),
-  deleteField: FieldValue.delete(),
-});
-type Body = (data: { gameId?: unknown; key?: unknown } | undefined, token: string) => Promise<{ until: number | null }>;
-// us-east1: the region with the Functions image cleanup policy (docs/firebase-project.md, step 4).
-const callable = (body: Body) =>
-  onCall<{ gameId?: unknown; key?: unknown }>(
-    { region: 'us-east1', enforceAppCheck: true, secrets: [polarToken], maxInstances: 5 },
-    async (req) => {
-      try {
-        return await body(req.data, polarToken.value());
-      } catch (e) {
-        throw e instanceof SupporterError ? new HttpsError(e.code, e.message) : e;
-      }
-    },
-  );
-/** Turns premium on for a game with a Polar code. */
-export const supporterActivate = callable(supporter.activate);
-/** Turns premium off for a game and frees the code. Needs the code. */
-export const supporterRevoke = callable(supporter.revoke);
-/** Called by the page when the game's lease has run out: renews it while the subscription is active. */
-export const supporterRefresh = callable(supporter.refresh);
+// Premium: the Functions are made in packages/supporter/server.ts. The app gives its SDK parts, its Polar token and its paths.
+export const { supporterActivate, supporterRevoke, supporterRefresh } = supporterFunctions(
+  { onCall, HttpsError, token: defineSecret('POLAR_TOKEN') },
+  {
+    game: (g) => db.doc(`games/${g}`),
+    unlock: (k) => db.doc(`unlocks/${k}`),
+    unlocks: db.collection('unlocks'),
+    deleteField: FieldValue.delete(),
+  },
+);

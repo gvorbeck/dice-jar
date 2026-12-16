@@ -1,34 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Callable = (req: { data: unknown }) => Promise<unknown>;
-const { billing, state, store } = vi.hoisted(() => ({
+const { billing, state } = vi.hoisted(() => ({
   billing: { getProjectBillingInfo: vi.fn(), updateProjectBillingInfo: vi.fn() },
-  state: { handler: undefined as undefined | ((e: unknown) => Promise<void>), callables: [] as { options: unknown; handler: Callable }[] },
-  store: { activate: vi.fn(), revoke: vi.fn(), refresh: vi.fn() },
+  state: { handler: undefined as undefined | ((e: unknown) => Promise<void>), sdk: undefined as unknown, paths: undefined as unknown },
 }));
 vi.mock('firebase-functions/v2/pubsub', () => ({
   onMessagePublished: (_options: unknown, handler: (e: unknown) => Promise<void>) => (state.handler = handler),
 }));
-vi.mock('firebase-functions/v2/https', () => ({
-  onCall: (options: unknown, handler: Callable) => (state.callables.push({ options, handler }), handler),
-  HttpsError: class extends Error {
-    constructor(
-      readonly code: string,
-      message: string,
-    ) {
-      super(message);
-    }
-  },
-}));
-vi.mock('firebase-functions/params', () => ({ projectID: { value: () => 'proj' }, defineSecret: () => ({ value: () => 'tok' }) }));
+vi.mock('firebase-functions/v2/https', () => ({ onCall: 'onCall', HttpsError: 'HttpsError' }));
+vi.mock('firebase-functions/params', () => ({ projectID: { value: () => 'proj' }, defineSecret: (name: string) => `secret:${name}` }));
 vi.mock('firebase-admin/app', () => ({ initializeApp: vi.fn() }));
 vi.mock('firebase-admin/firestore', () => ({
   getFirestore: () => ({ doc: (p: string) => p, collection: (p: string) => p }),
   FieldValue: { delete: () => 'DELETE' },
 }));
-vi.mock('../../../../packages/supporter/server', async (actual) => ({
-  ...(await actual<typeof import('../../../../packages/supporter/server')>()),
-  supporterStore: (paths: unknown) => ((state as { paths?: unknown }).paths = paths) && store,
+vi.mock('../../../../packages/supporter/server', () => ({
+  supporterFunctions: (sdk: unknown, paths: unknown) => {
+    Object.assign(state, { sdk, paths });
+    return { supporterActivate: 'a', supporterRevoke: 'r', supporterRefresh: 'f' };
+  },
 }));
 vi.mock('firebase-functions', () => ({ logger: { warn: vi.fn() } }));
 vi.mock('@google-cloud/billing', () => ({
@@ -37,7 +27,6 @@ vi.mock('@google-cloud/billing', () => ({
     updateProjectBillingInfo = billing.updateProjectBillingInfo;
   },
 }));
-const { SupporterError } = await import('../../../../packages/supporter/server');
 const fns = await import('./index.js');
 
 const alert = (costAmount: unknown, budgetAmount: unknown) => ({ data: { message: { json: { costAmount, budgetAmount } } } });
@@ -65,12 +54,9 @@ describe('budgetKillSwitch', () => {
 });
 
 describe('premium Functions', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('pass the app paths to the shared store', () => {
-    const paths = (
-      state as { paths?: { game: (g: string) => unknown; unlock: (k: string) => unknown; unlocks: unknown; deleteField: unknown } }
-    ).paths!;
+  it('give the shared code the SDK, the Polar token secret and the app paths', () => {
+    expect(state.sdk).toEqual({ onCall: 'onCall', HttpsError: 'HttpsError', token: 'secret:POLAR_TOKEN' });
+    const paths = state.paths as { game: (g: string) => unknown; unlock: (k: string) => unknown; unlocks: unknown; deleteField: unknown };
     expect([paths.game('g1'), paths.unlock('k1'), paths.unlocks, paths.deleteField]).toEqual([
       'games/g1',
       'unlocks/k1',
@@ -78,29 +64,7 @@ describe('premium Functions', () => {
       'DELETE',
     ]);
   });
-  it('require App Check and the Polar token, in the region the browser calls', () => {
-    expect(state.callables).toHaveLength(3);
-    for (const c of state.callables)
-      expect(c.options).toMatchObject({ region: 'us-east1', enforceAppCheck: true, secrets: [expect.anything()] });
-  });
-  it('run the shared bodies with the data and the token', async () => {
-    store.activate.mockResolvedValue({ until: 5 });
-    store.revoke.mockResolvedValue({ until: null });
-    store.refresh.mockResolvedValue({ until: 6 });
-    const data = { gameId: 'g1', key: 'K' };
-    await expect((fns.supporterActivate as unknown as Callable)({ data })).resolves.toEqual({ until: 5 });
-    await expect((fns.supporterRevoke as unknown as Callable)({ data })).resolves.toEqual({ until: null });
-    await expect((fns.supporterRefresh as unknown as Callable)({ data })).resolves.toEqual({ until: 6 });
-    for (const f of [store.activate, store.revoke, store.refresh]) expect(f).toHaveBeenCalledWith(data, 'tok');
-  });
-  it('turn a SupporterError into an HttpsError with the same code and message, and pass on anything else', async () => {
-    store.activate.mockRejectedValueOnce(new SupporterError('already-exists', 'In use.'));
-    await expect((fns.supporterActivate as unknown as Callable)({ data: {} })).rejects.toMatchObject({
-      code: 'already-exists',
-      message: 'In use.',
-    });
-    const boom = new Error('boom');
-    store.activate.mockRejectedValueOnce(boom);
-    await expect((fns.supporterActivate as unknown as Callable)({ data: {} })).rejects.toBe(boom);
+  it('export the three Functions the shared code makes', () => {
+    expect([fns.supporterActivate, fns.supporterRevoke, fns.supporterRefresh]).toEqual(['a', 'r', 'f']);
   });
 });

@@ -85,7 +85,7 @@ src/
   Creator.tsx  Sheet.tsx  Inventory.tsx  Roller.tsx
 scripts/    local-sub.ts (seeds a premium game in the emulator)
 firestore.rules
-functions/  the budget kill switch, and the premium Functions (their bodies are in packages/supporter/server.ts)
+functions/  the budget kill switch, and the premium Functions (made in packages/supporter/server.ts)
 ```
 
 The look follows the book: one-ink pages, blackletter headings, small-caps labels, a black bar over each box. Colours and fonts are tokens in `styles/tokens.css`, with a dark scheme.

@@ -1,5 +1,5 @@
 // Shared by every app's premium Functions. Functions don't bundle @dice-jar packages, so they import this file by relative path,
-// and it imports only other relative files. The Firestore SDK calls stay in the app, which passes its documents in.
+// and it imports only other relative files. firebase-functions is installed only in each app's functions/, so the app passes in its SDK parts and its documents.
 import { isGameId } from '../game-id/index';
 
 // shortcut: the Polar sandbox, so no real payment can turn premium on; switch both to the live API and organization at launch (issue #135, item 5).
@@ -9,8 +9,8 @@ const POLAR_ORG = 'de0f15b0-fa0e-4c38-a20f-2b83c27e608f';
 // Polar keys for a subscription have no end date, so a game holds a one-day lease, and the page asks `refresh` when it runs out.
 const LEASE_MS = 24 * 60 * 60 * 1000;
 
-/** The Function turns it into an HttpsError with the same code, so the player sees the message. */
-export class SupporterError extends Error {
+/** A refusal the player should read. The Function sends it as an HttpsError with the same code. */
+class SupporterError extends Error {
   constructor(
     readonly code: 'invalid-argument' | 'not-found' | 'already-exists' | 'unavailable',
     message: string,
@@ -52,8 +52,8 @@ async function polar(token: string, path: string, body?: object): Promise<string
   return key.status === 'granted' ? key.id : undefined;
 }
 
-/** The app's documents in, the three Functions' bodies out. Each returns the game's new `supporterUntil`, or null when premium is off. */
-export function supporterStore(paths: Paths) {
+/** The three Functions' bodies. Each returns the game's new `supporterUntil`, or null when premium is off. */
+function supporterStore(paths: Paths) {
   const gameOf = async (input: Input) => {
     const id = input?.gameId;
     if (typeof id !== 'string' || !isGameId(id)) throw new SupporterError('invalid-argument', 'Bad game ID.');
@@ -113,5 +113,38 @@ export function supporterStore(paths: Paths) {
       const keyId = await unlockOf(id);
       return keyId && (await polar(token, `license-keys/${keyId}`)) ? lease(game) : end(game);
     },
+  };
+}
+
+type Body = (input: Input, token: string) => Promise<{ until: number | null }>;
+interface Sdk<Fn, Secret extends { value(): string }> {
+  onCall: (
+    options: { region: string; enforceAppCheck: boolean; secrets: Secret[]; maxInstances: number },
+    handler: (req: { data: Input }) => Promise<{ until: number | null }>,
+  ) => Fn;
+  HttpsError: new (code: SupporterError['code'], message: string) => Error;
+  /** defineSecret('POLAR_TOKEN') */
+  token: Secret;
+}
+
+/** The app's premium Functions, to export as they are. The app passes in `onCall`, `HttpsError`, its Polar token and its documents. */
+export function supporterFunctions<Fn, Secret extends { value(): string }>(sdk: Sdk<Fn, Secret>, paths: Paths) {
+  const store = supporterStore(paths);
+  // us-east1: the region with the Functions image cleanup policy (docs/firebase-project.md, step 4).
+  const callable = (body: Body) =>
+    sdk.onCall({ region: 'us-east1', enforceAppCheck: true, secrets: [sdk.token], maxInstances: 5 }, async (req) => {
+      try {
+        return await body(req.data, sdk.token.value());
+      } catch (e) {
+        throw e instanceof SupporterError ? new sdk.HttpsError(e.code, e.message) : e;
+      }
+    });
+  return {
+    /** Turns premium on for a game with a Polar code. */
+    supporterActivate: callable(store.activate),
+    /** Turns premium off for a game and frees the code. Needs the code. */
+    supporterRevoke: callable(store.revoke),
+    /** Called by the page when the game's lease has run out: renews it while the subscription is active. */
+    supporterRefresh: callable(store.refresh),
   };
 }
