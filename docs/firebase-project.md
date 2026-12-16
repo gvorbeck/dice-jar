@@ -95,6 +95,27 @@ Each app's App Check state (off, monitoring or enforced) is in the table at the 
 
 Once App Check is enforced, `npm run dev` against production data needs a debug token. In the Firebase console, go to App Check → Apps → your web app → ⋮ → Manage debug tokens → Add debug token. Put it in the app's `.env` as `VITE_APPCHECK_DEBUG_TOKEN`. Only the dev server reads it, and a build never does. Anyone with the token can pass App Check, so keep it out of git, and revoke it in the same dialog if it leaks. Without `VITE_APPCHECK_SITE_KEY`, App Check does not start at all.
 
+## 6b. Premium (apps with the `supporter*` Functions)
+
+The premium Functions read the Polar token from a Firebase secret, `POLAR_TOKEN`. A deploy of an app that has them fails until these are done. Only an owner can do them.
+
+1. Enable https://console.cloud.google.com/apis/library/secretmanager.googleapis.com?project=PROJECT.
+2. Give the deploy account (step 3) the **Secret Manager Admin** role. The deploy lets the Function read the secret, and it needs this role to do so.
+3. Make a Polar organization access token: Polar dashboard → Settings → Developers → New token, with the `license_keys:read` and `license_keys:write` scopes. Until launch, use the sandbox dashboard (sandbox.polar.sh), because `packages/supporter/server.ts` calls the sandbox API.
+4. Store the token. Logged in to the Firebase CLI as the owner, run the command below and paste the token at the prompt, never in a file or a chat:
+   ```bash
+   npx firebase-tools@15.34.1 functions:secrets:set POLAR_TOKEN --project PROJECT
+   ```
+
+At launch, set `POLAR_TOKEN` again with a token from the live dashboard, in the same release that switches `server.ts` to the live API.
+
+The same steps 1 and 2 from the command line:
+
+```bash
+gcloud services enable secretmanager.googleapis.com --project PROJECT
+gcloud projects add-iam-policy-binding PROJECT --member "serviceAccount:github-deploy@PROJECT.iam.gserviceaccount.com" --role roles/secretmanager.admin --condition=None
+```
+
 ## 7. First deploy
 
 Actions → **Deploy &lt;app&gt;** → Run workflow on `dev` (or release). A step that fails names what's missing; fix it, then `gh run rerun <id> --failed`. Right after a role is granted, Functions can fail with "Validation failed for trigger … Caller does not have required permission": the grant hasn't spread yet, so wait a few minutes and rerun. If the project already has Functions the code doesn't (left over from an old repo), the deploy stops and names them, since it never deletes a Function on its own. Check nothing still calls them (their invocations in the Cloud console), then delete them: `npx firebase-tools@15.34.1 functions:delete NAME --region REGION --project PROJECT --force`. Check the site loads, opens a game and saves.
@@ -111,3 +132,4 @@ Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? no
 | 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          | ✓         | ✓          |
 | 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓          | ✓         | ✗          |
 | 6 App Check               | enforced    | monitoring | monitoring | monitoring | ✗         | ✗          |
+| 6b Premium secret         | n/a         | ✗          | ✗          | ✗          | ✗         | ✗          |
