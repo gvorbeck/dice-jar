@@ -13,6 +13,8 @@ import {
   SubList,
   Button,
 } from '@dice-jar/browser';
+import { SupporterSection } from '@dice-jar/supporter';
+import { app } from '@/lib/firebase';
 import { createGame, deleteCharacter, useCharacters, useGame, useRolls, type CharacterCard } from '@/lib/games';
 import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
@@ -197,6 +199,16 @@ export default function Game() {
           )}
         </SubList>
       </section>
+
+      {/* VITE_SUPPORTER hides premium until launch (issue #135). */}
+      {import.meta.env['VITE_SUPPORTER'] && (
+        <section aria-labelledby="premium">
+          <TableTitle>
+            <span id="premium">PREMIUM</span>
+          </TableTitle>
+          <SupporterSection app={app} gameId={gameId} until={game.data.supporterUntil} />
+        </section>
+      )}
     </Page>
   );
 }

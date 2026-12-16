@@ -620,6 +620,24 @@ ul.callout {
   flex: 1 1 12rem;
 }
 
+/* Premium: the shared SupporterSection */
+.supporter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 1rem;
+}
+.supporter__status {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.supporter__code {
+  flex: 1 1 16rem;
+}
+.supporter .error-note {
+  flex-basis: 100%;
+}
+
 /* Toasts: an Undo after removing gear */
 .toast-region {
   position: fixed;
