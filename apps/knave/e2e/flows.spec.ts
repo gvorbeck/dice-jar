@@ -259,6 +259,13 @@ test('a game with premium says so, and offers Revoke', async ({ page }) => {
   await expect(premium.getByRole('button', { name: 'Revoke' })).toBeVisible();
 });
 
+test('the footer names Glyph Quest as the independent production', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('contentinfo')).toContainText(
+    'Glyph Quest is an independent production of J. Garrett Vorbeck and is not affiliated with Questing Beast LLC.',
+  );
+});
+
 test('the footer and the premium section link to Polar', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Support Dice Jar' })).toHaveAttribute(
