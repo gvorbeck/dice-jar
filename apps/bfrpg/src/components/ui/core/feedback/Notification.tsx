@@ -32,8 +32,7 @@ export const Notification = ({ item, onDismiss, onPause, onResume, onAction }: T
       <Typography variant="body" color="slate" role={item.variant === 'error' ? 'alert' : undefined}>
         {item.message}
       </Typography>
-      {/* A leaving notification's action is spent, so its button goes at once. */}
-      {item.action && !item.exiting && (
+      {item.action && (
         <Button onPress={() => onAction(item.id)} variant="secondary" size="sm" className="notification__action">
           {item.action.label}
         </Button>
