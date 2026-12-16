@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { FirebaseApp } from 'firebase/app';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { SupportLink, SupporterSection } from './browser';
+import { SupportLink, SupporterSection, usePremium } from './browser';
 
 const m = vi.hoisted(() => ({ calls: [] as { region: string; name: string; data: unknown }[], answer: vi.fn() }));
 vi.mock('firebase/functions', () => ({
@@ -16,7 +16,11 @@ vi.mock('firebase/functions', () => ({
 const app = {} as FirebaseApp;
 const NOW = 1_800_000_000_000;
 const HOUR = 60 * 60 * 1000;
-const section = (until: number | null) => <SupporterSection app={app} gameId="g1" until={until} />;
+// A game page in small: it asks usePremium once and passes the answer on.
+function GamePage({ until }: { until: number | null }) {
+  return <SupporterSection app={app} gameId="g1" premium={usePremium(app, 'g1', until)} />;
+}
+const section = (until: number | null) => <GamePage until={until} />;
 const submit = (code: string) => {
   fireEvent.change(screen.getByLabelText('Supporter code'), { target: { value: code } });
   fireEvent.submit(screen.getByRole('button').closest('form')!);

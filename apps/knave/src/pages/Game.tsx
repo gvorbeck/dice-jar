@@ -13,7 +13,7 @@ import {
   SubList,
   Button,
 } from '@dice-jar/browser';
-import { SupporterSection } from '@dice-jar/supporter';
+import { SupporterSection, usePremium } from '@dice-jar/supporter';
 import { app } from '@/lib/firebase';
 import { createGame, deleteCharacter, useCharacters, useGame, useRolls, type CharacterCard } from '@/lib/games';
 import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
@@ -30,6 +30,7 @@ export default function Game() {
   const { gameId = '' } = useParams();
   const nav = useNavigate();
   const game = useGame(gameId);
+  const premium = usePremium(app, gameId, game.data?.supporterUntil ?? null);
   const characters = useCharacters(gameId);
   const rolls = useRolls(gameId);
   const slow = useSlow(gameId);
@@ -206,7 +207,7 @@ export default function Game() {
           <TableTitle>
             <span id="premium">PREMIUM</span>
           </TableTitle>
-          <SupporterSection app={app} gameId={gameId} until={game.data.supporterUntil} />
+          <SupporterSection app={app} gameId={gameId} premium={premium} />
         </section>
       )}
     </Page>
