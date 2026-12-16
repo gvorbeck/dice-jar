@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+const reload = vi.hoisted(() => vi.fn(() => true));
+vi.mock('@dice-jar/stale-build', async (real) => ({ ...(await real<object>()), reloadForNewBuild: reload }));
 import { GameBackup } from './GameBackup';
 
 afterEach(cleanup);
@@ -56,4 +58,11 @@ it('shows a connection error when the import fails to save', async () => {
   setup({ add: vi.fn(async () => Promise.reject(new Error('offline'))) });
   pick('["a"]');
   expect((await screen.findByRole('alert')).textContent).toMatch(/connection/);
+});
+
+it('reloads into the new build when the file reader is a stale chunk, instead of calling the file bad', async () => {
+  setup({ read: vi.fn(async () => Promise.reject(new Error('Failed to fetch dynamically imported module'))) });
+  pick('["a"]');
+  await waitFor(() => expect(reload).toHaveBeenCalled());
+  expect(screen.queryByRole('alert')?.textContent ?? '').toBe('');
 });

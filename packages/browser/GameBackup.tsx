@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { isStaleChunk } from '@dice-jar/stale-build';
 import { Button } from './Button';
 import { ErrorNote } from './states';
 import { useJsonPicker } from './useJsonPicker';
@@ -41,7 +42,8 @@ export function GameBackup<T>({ download, read, add, noun, fileLabel, children }
         let list: T[];
         try {
           list = await read(JSON.parse(await f.text()));
-        } catch {
+        } catch (e) {
+          if (isStaleChunk(e)) throw e; // useRun reloads into the new build
           return setBad('That file is not one this app can read.');
         }
         const { added, skipped } = await add(list);
