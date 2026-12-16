@@ -5,9 +5,8 @@ import { REGION } from './server';
 
 type Name = 'supporterActivate' | 'supporterRevoke' | 'supporterRefresh';
 
-// shortcut: the Polar sandbox's links; switch them to the live checkout link and portal at launch, with server.ts's API and organization (issue #135).
-const CHECKOUT_URL = 'https://sandbox-api.polar.sh/v1/checkout-links/polar_cl_siUgOsRgmnM5uVR2kxFJMCdNUbTXvoI5QwSwS45KbTY/redirect';
-const PORTAL_URL = 'https://sandbox.polar.sh/dicejar/portal';
+const CHECKOUT_URL = 'https://buy.polar.sh/polar_cl_gUq4HCkKz8z5PBQPv5ePx3St1KHAHBoc9UOPL2yqaUS';
+const PORTAL_URL = 'https://polar.sh/dice-jar/portal';
 
 // The Functions SDK loads on first use, so a game page that never calls a Function stays small.
 // shortcut: the emulator scripts start no Functions emulator, so these calls fail locally; add one if the section needs local tests.

@@ -108,13 +108,13 @@ it('leaves a game without premium alone, and a failed renewal quiet', async () =
   expect(screen.queryByText(/went wrong/)).toBeNull();
 });
 
-const CHECKOUT = /^https:\/\/sandbox-api\.polar\.sh\/v1\/checkout-links\/polar_cl_\w+\/redirect$/;
-const PORTAL = 'https://sandbox.polar.sh/dicejar/portal';
+const CHECKOUT = 'https://buy.polar.sh/polar_cl_gUq4HCkKz8z5PBQPv5ePx3St1KHAHBoc9UOPL2yqaUS';
+const PORTAL = 'https://polar.sh/dice-jar/portal';
 const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href');
 
 it('offers a code and the subscription page while premium is off, in a new tab', () => {
   render(section(null));
-  expect(href('Get a supporter code')).toMatch(CHECKOUT);
+  expect(href('Get a supporter code')).toBe(CHECKOUT);
   expect(href('Manage subscription')).toBe(PORTAL);
   for (const a of screen.getAllByRole('link'))
     expect([a.getAttribute('target'), a.getAttribute('rel')]).toEqual(['_blank', 'noopener noreferrer']);

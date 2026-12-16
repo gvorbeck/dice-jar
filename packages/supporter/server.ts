@@ -2,9 +2,8 @@
 // and it imports only other relative files. firebase-functions is installed only in each app's functions/, so the app passes in its SDK parts and its documents.
 import { isGameId } from '../game-id/index';
 
-// shortcut: the Polar sandbox, so no real payment can turn premium on; switch both to the live API and organization at launch (issue #135, item 5).
-const POLAR_API = 'https://sandbox-api.polar.sh/v1';
-const POLAR_ORG = 'de0f15b0-fa0e-4c38-a20f-2b83c27e608f';
+const POLAR_API = 'https://api.polar.sh/v1';
+const POLAR_ORG = 'f954a6ba-962e-441c-b0b5-9799cd6c170e';
 
 /** Where the premium Functions run, and where the browser calls them: the region with the Functions image cleanup policy (docs/firebase-project.md, step 4). */
 export const REGION = 'us-east1';
