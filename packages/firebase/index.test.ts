@@ -10,7 +10,7 @@ const m = vi.hoisted(() => ({
   updateDoc: vi.fn(async () => {}),
   getDoc: vi.fn(),
   getDocFromServer: vi.fn(),
-  getDocs: vi.fn(),
+  getDocsFromServer: vi.fn(),
   txSet: vi.fn(),
   txUpdate: vi.fn(),
   txDelete: vi.fn(),
@@ -43,7 +43,7 @@ vi.mock('firebase/firestore', () => ({
   updateDoc: m.updateDoc,
   getDoc: m.getDoc,
   getDocFromServer: m.getDocFromServer,
-  getDocs: m.getDocs,
+  getDocsFromServer: m.getDocsFromServer,
   doc: (_col?: unknown, id?: string) => ({ id: id ?? 'new' }),
   addDoc: m.addDoc,
   deleteDoc: m.deleteDoc,
@@ -527,7 +527,7 @@ describe('gameStore', () => {
   });
 
   it('exports every character document with its ID, and the roll log oldest first, stamped with the app', async () => {
-    m.getDocs.mockImplementation(async (q: { path: string }) =>
+    m.getDocsFromServer.mockImplementation(async (q: { path: string }) =>
       q.path.endsWith('/people')
         ? { docs: [{ id: 'c1', data: () => ({ name: 'Wren', sheet: {} }) }] }
         : { docs: [{ id: 'r1', data: () => ({ label: 'Save', createdAt: { toMillis: () => 5 } }) }] },

@@ -11,7 +11,7 @@ import {
   doc,
   getDoc,
   getDocFromServer,
-  getDocs,
+  getDocsFromServer,
   initializeFirestore,
   limit,
   onSnapshot,
@@ -394,9 +394,12 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
     subGame,
     subCharacters,
     subRolls,
-    /** The whole game as a backup file. shortcut: reads every roll, fine at table size; page it or leave the rolls out if logs grow past a few thousand. */
+    /**
+     * The whole game as a backup file, read from the server so an offline tab fails instead of saving only what it cached.
+     * shortcut: reads every roll, fine at table size; page it or leave the rolls out if logs grow past a few thousand.
+     */
     exportGame: async (g: string): Promise<Backup> => {
-      const [people, log] = await Promise.all([getDocs(characters(g)), getDocs(query(rolls(g), orderBy('createdAt')))]);
+      const [people, log] = await Promise.all([getDocsFromServer(characters(g)), getDocsFromServer(query(rolls(g), orderBy('createdAt')))]);
       return {
         app,
         gameId: g,
