@@ -16,7 +16,7 @@ const show = (exiting: boolean) =>
 describe('Notification', () => {
   it('takes a leaving notification and its spent action out of reach, so only the live Undo can be pressed', () => {
     show(true);
-    expect(screen.getByText('Removed').closest('.notification')?.hasAttribute('inert')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 
   it('keeps a shown notification and its action in reach', () => {

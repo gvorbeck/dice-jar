@@ -13,8 +13,6 @@ export const Notification = ({ item, onDismiss, onPause, onResume, onAction }: T
     className="notification"
     data-priority={item.variant}
     data-shown={!item.exiting || undefined}
-    // A leaving notification's action is spent; inert keeps its buttons from being pressed or read while it fades.
-    inert={item.exiting}
     onHoverStart={() => onPause(item.id)}
     onHoverEnd={() => onResume(item.id)}
     onFocus={() => onPause(item.id)}
@@ -34,7 +32,8 @@ export const Notification = ({ item, onDismiss, onPause, onResume, onAction }: T
       <Typography variant="body" color="slate" role={item.variant === 'error' ? 'alert' : undefined}>
         {item.message}
       </Typography>
-      {item.action && (
+      {/* A leaving notification's action is spent, so its button goes at once. */}
+      {item.action && !item.exiting && (
         <Button onPress={() => onAction(item.id)} variant="secondary" size="sm" className="notification__action">
           {item.action.label}
         </Button>

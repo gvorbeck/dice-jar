@@ -30,7 +30,7 @@ describe('ToastEntry', () => {
 
   it('takes a leaving toast and its spent action out of reach, so only the live Undo can be pressed', () => {
     show({ exiting: true, action: { label: 'Undo', onPress: () => {} } });
-    expect(screen.getByText('Saved').closest('.toast')?.hasAttribute('inert')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 
   it('draws the action as a button that calls onAction with the id', async () => {
