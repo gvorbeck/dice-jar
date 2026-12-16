@@ -25,7 +25,12 @@ describe('ToastEntry', () => {
 
   it('sets data-exiting while the toast leaves', () => {
     show({ exiting: true });
-    expect(screen.getByRole('group').hasAttribute('data-exiting')).toBe(true);
+    expect(screen.getByText('Saved').closest('.toast')?.hasAttribute('data-exiting')).toBe(true);
+  });
+
+  it('takes a leaving toast and its spent action out of reach, so only the live Undo can be pressed', () => {
+    show({ exiting: true, action: { label: 'Undo', onPress: () => {} } });
+    expect(screen.getByText('Saved').closest('.toast')?.hasAttribute('inert')).toBe(true);
   });
 
   it('draws the action as a button that calls onAction with the id', async () => {

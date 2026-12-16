@@ -13,6 +13,8 @@ export const Notification = ({ item, onDismiss, onPause, onResume, onAction }: T
     className="notification"
     data-priority={item.variant}
     data-shown={!item.exiting || undefined}
+    // A leaving notification's action is spent; inert keeps its buttons from being pressed or read while it fades.
+    inert={item.exiting}
     onHoverStart={() => onPause(item.id)}
     onHoverEnd={() => onResume(item.id)}
     onFocus={() => onPause(item.id)}
