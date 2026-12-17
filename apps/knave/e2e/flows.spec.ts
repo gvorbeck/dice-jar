@@ -253,6 +253,29 @@ test('a game page has a premium section, off until a supporter code turns it on'
   await expect(page.getByRole('button', { name: 'Download game backup' })).toHaveCount(0); // a premium feature
 });
 
+test('the Turn on button shows a spinner while the code is checked', async ({ page }) => {
+  let answer = () => {};
+  const asked = new Promise<void>((done) => (answer = done));
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+  await page.route('**/supporterActivate', async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    await asked;
+    return route.fulfill({
+      status: 400,
+      headers: cors,
+      json: { error: { status: 'INVALID_ARGUMENT', message: 'That code is not valid.' } },
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByLabel('Supporter code').fill('DICE-1');
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  await expect(page.locator('.supporter__submit .btn__spinner')).toBeVisible();
+  answer();
+  await expect(page.getByText('That code is not valid.')).toBeVisible();
+  await expect(page.locator('.btn__spinner')).toHaveCount(0);
+});
+
 test('a game with premium downloads a backup, and its characters come back from the file without copies', async ({ page }) => {
   const { gameId, gameUrl } = await createCharacter(page);
   await page.getByRole('link', { name: /Back to game/ }).click(); // in-app, so the sheet's autosave flushes first
