@@ -4,7 +4,7 @@ name: Deploy dice-jar
 on:
   push:
     branches: [main]
-    paths: [apps/dice-jar/**, package.json, package-lock.json, .nvmrc] # root files too: npm ci runs from the root, so a lockfile-only update must rebuild
+    paths: [apps/dice-jar/**, packages/supporter/**, package.json, package-lock.json, .nvmrc] # root files too: npm ci runs from the root, so a lockfile-only update must rebuild; packages/supporter holds the Polar links the page shows
   workflow_dispatch:
 permissions:
   contents: read

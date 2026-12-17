@@ -4,12 +4,13 @@ import { expectAccessible } from '@dice-jar/e2e-helpers';
 test('the landing page links each live app and has no accessibility violations', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Dice Jar' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'YOURCODENA.ME' })).toHaveAttribute('href', 'https://yourcodena.me/');
-  await expect(page.getByRole('link', { name: 'Hearthfire' })).toHaveAttribute('href', 'https://hearthfire.camp/');
-  await expect(page.getByRole('link', { name: 'Codex.Quest' })).toHaveAttribute('href', 'https://codex.quest/');
-  await expect(page.getByRole('link', { name: 'Glyph Quest' })).toHaveAttribute('href', 'https://glyph.quest/');
-  await expect(page.getByRole('link', { name: 'Corpseroll' })).toHaveAttribute('href', 'https://corpseroll.dicejar.games/');
-  await expect(page.getByRole('link', { name: 'Flatline' })).toHaveAttribute('href', 'https://flatline.dicejar.games/');
+  const apps = page.getByRole('region', { name: 'The apps' });
+  await expect(apps.getByRole('link', { name: 'YOURCODENA.ME' })).toHaveAttribute('href', 'https://yourcodena.me/');
+  await expect(apps.getByRole('link', { name: 'Hearthfire' })).toHaveAttribute('href', 'https://hearthfire.camp/');
+  await expect(apps.getByRole('link', { name: 'Codex.Quest' })).toHaveAttribute('href', 'https://codex.quest/');
+  await expect(apps.getByRole('link', { name: 'Glyph Quest' })).toHaveAttribute('href', 'https://glyph.quest/');
+  await expect(apps.getByRole('link', { name: 'Corpseroll' })).toHaveAttribute('href', 'https://corpseroll.dicejar.games/');
+  await expect(apps.getByRole('link', { name: 'Flatline' })).toHaveAttribute('href', 'https://flatline.dicejar.games/');
   await expectAccessible(page);
 });
 
@@ -153,4 +154,24 @@ test('the footer links stay inside the page gutters on a small phone at a larger
     const box = (await link.boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(footer.x + footer.width);
   }
+});
+
+test('the premium section under the apps gives the price, the features and a link to Polar, and #premium opens it', async ({ page }) => {
+  await page.goto('/#premium');
+  const premium = page.getByRole('region', { name: 'Premium' });
+  await expect(premium).toBeInViewport();
+  await expect(premium).toContainText('$3 a month');
+  await expect(premium.getByRole('listitem')).toHaveText([/backup file/, /add characters back/i, /printable character sheets/i]);
+  await expect(premium.getByRole('link', { name: 'Glyph Quest' })).toHaveAttribute('href', 'https://glyph.quest/');
+  const cta = premium.getByRole('link', { name: 'Become a supporter' });
+  await expect(cta).toHaveAttribute('href', /^https:\/\/buy\.polar\.sh\/polar_cl_/);
+  await expect(cta).toHaveAttribute('target', '_blank');
+  const sections = await page.locator('main section').evaluateAll((s) => s.map((e) => e.id || e.getAttribute('aria-labelledby')));
+  expect(sections.indexOf('premium')).toBe(sections.indexOf('apps-heading') + 1);
+  await expectAccessible(page);
+});
+
+test('a link with a broken escape in its hash still shows the page', async ({ page }) => {
+  await page.goto('/#100%');
+  await expect(page.getByRole('heading', { level: 1, name: 'Dice Jar' })).toBeVisible();
 });
