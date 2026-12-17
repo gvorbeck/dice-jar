@@ -168,7 +168,8 @@ export const ToastProvider = ({ children, Entry }: { children: ReactNode; Entry:
           <div role="status" aria-live="polite" aria-atomic="true" className="toast-announcer">
             {announcement}
           </div>
-          <div role="region" className="toast-region" aria-label="Notifications">
+          {/* The attribute tells React Aria to leave toasts usable while a modal is open. */}
+          <div role="region" className="toast-region" aria-label="Notifications" data-react-aria-top-layer>
             {toasts.map((item) => (
               <Entry key={item.id} item={item} onDismiss={dismiss} onPause={pause} onResume={resume} onAction={act} />
             ))}
