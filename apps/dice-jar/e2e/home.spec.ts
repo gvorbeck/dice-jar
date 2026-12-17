@@ -143,3 +143,14 @@ test('the landing footer links the Bluesky profile and the GitHub repo', async (
   await expect(footer.getByRole('link', { name: 'Bluesky' })).toHaveAttribute('href', 'https://bsky.app/profile/dicejar.games');
   await expect(footer.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/gvorbeck/dice-jar');
 });
+
+test('the footer links stay inside the page gutters on a small phone at a larger default font', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  await page.addStyleTag({ content: 'html { font-size: 21.25px; }' });
+  const footer = (await page.getByRole('contentinfo').boundingBox())!;
+  for (const link of await page.getByRole('contentinfo').getByRole('link').all()) {
+    const box = (await link.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(footer.x + footer.width);
+  }
+});
