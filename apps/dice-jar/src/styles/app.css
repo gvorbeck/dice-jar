@@ -632,6 +632,26 @@ section {
   margin: 0;
 }
 
+.premium :is(p, ul) {
+  max-width: 60ch;
+}
+.premium ul {
+  padding-left: 1.25rem;
+}
+.premium__cta {
+  display: inline-block;
+  padding: 0.6rem 1.25rem;
+  border: 2px solid var(--link);
+  font: 400 0.9375rem/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.premium__cta:hover {
+  background: var(--link);
+  color: var(--bg);
+}
+
 /* Compact technical labels. */
 .footer {
   display: flex;

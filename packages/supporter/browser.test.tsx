@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { FirebaseApp } from 'firebase/app';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { SupportLink, SupporterSection, usePremium } from './browser';
+import { SupporterSection, usePremium } from './browser';
 
 const m = vi.hoisted(() => ({ calls: [] as { region: string; name: string; data: unknown }[], answer: vi.fn() }));
 vi.mock('firebase/functions', () => ({
@@ -130,11 +130,4 @@ it('offers only the subscription page while premium is on', () => {
   render(section(NOW + HOUR));
   expect(screen.queryByRole('link', { name: 'Get a supporter code' })).toBeNull();
   expect(href('Manage subscription')).toBe(PORTAL);
-});
-
-it('SupportLink opens the checkout in a new tab, with the class the app gives', () => {
-  render(<SupportLink className="footer-link" />);
-  const a = screen.getByRole('link', { name: 'Support Dice Jar' });
-  expect(a.getAttribute('href')).toMatch(CHECKOUT);
-  expect([a.className, a.getAttribute('target'), a.getAttribute('rel')]).toEqual(['footer-link', '_blank', 'noopener noreferrer']);
 });
