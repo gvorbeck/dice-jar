@@ -63,6 +63,22 @@ async function polar(token: string, path: string, body?: object): Promise<string
   return key.status === 'granted' ? key.id : undefined;
 }
 
+// The owner code's unlock IDs start with this. Polar key IDs are UUIDs, so they never do.
+const OWNER_PREFIX = 'owner-';
+// Web Crypto, not node:crypto: the game pages import REGION from this file, and a browser has no node:crypto.
+const sha256 = async (s: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+// A short secret could be guessed through the Functions, so one under 20 characters turns the owner code off.
+// Hashes of equal length, compared byte by byte to the end, so the time taken tells nothing about the code.
+// The secret is trimmed as the typed code is: a secret stored with a trailing newline must still match.
+const isOwner = async (key: string, owner: string) => {
+  if (owner.trim().length < 20) return false;
+  const [a, b] = await Promise.all([sha256(key), sha256(owner.trim())]);
+  return a.reduce((diff, byte, i) => diff | (byte ^ b[i]!), 0) === 0;
+};
+// The ID carries a hash of the secret, so a new OWNER_CODE ends premium for every game on the old one at its next refresh.
+const ownerKeyId = async (gameId: string, owner: string) =>
+  `${OWNER_PREFIX}${[...(await sha256(owner.trim())).subarray(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('')}-${gameId}`;
+
 /** The three Functions' bodies. Each returns the game's new `supporterUntil`, or null when premium is off. */
 function supporterStore(paths: Paths) {
   const gameOf = async (input: Input) => {
@@ -72,9 +88,10 @@ function supporterStore(paths: Paths) {
     if (!(await game.get()).exists) throw new SupporterError('not-found', 'No such game.');
     return { id, game };
   };
-  const keyIdOf = async (input: Input, token: string) => {
+  const keyIdOf = async (input: Input, gameId: string, token: string, owner: string) => {
     const key = typeof input?.key === 'string' ? input.key.trim() : '';
     if (!key || key.length > 200) throw new SupporterError('invalid-argument', 'Type the code from your Polar email.');
+    if (await isOwner(key, owner)) return ownerKeyId(gameId, owner); // the owner's own code: premium with no subscription, on as many games as the owner likes
     const keyId = await polar(token, 'license-keys/validate', { key, organization_id: POLAR_ORG });
     if (!keyId) throw new SupporterError('not-found', 'That code is not valid, or its subscription has ended.');
     return keyId;
@@ -90,15 +107,17 @@ function supporterStore(paths: Paths) {
   };
   const held = (gameId: string) => paths.unlocks.where('gameId', '==', gameId).limit(1);
   const unlockOf = async (gameId: string) => (await held(gameId).get()).docs[0]?.id;
+  const granted = async (token: string, owner: string, keyId: string, gameId: string) =>
+    keyId.startsWith(OWNER_PREFIX) ? keyId === (await ownerKeyId(gameId, owner)) : !!(await polar(token, `license-keys/${keyId}`));
 
   return {
-    activate: async (input: Input, token: string) => {
+    activate: async (input: Input, token: string, owner: string) => {
       const { id, game } = await gameOf(input);
-      const keyId = await keyIdOf(input, token);
+      const keyId = await keyIdOf(input, id, token, owner);
       // shortcut: two different codes activated on one game in the same instant can both hold it; add a transaction if that is ever seen.
       const held = await unlockOf(id);
       if (held && held !== keyId) {
-        if (await polar(token, `license-keys/${held}`))
+        if (await granted(token, owner, held, id))
           throw new SupporterError('already-exists', 'This game already has premium. Revoke that code first.');
         await paths.unlock(held).delete(); // its subscription ended, and Polar no longer validates it, so revoke can't remove it
       }
@@ -112,25 +131,25 @@ function supporterStore(paths: Paths) {
       });
       return lease(game);
     },
-    revoke: async (input: Input, token: string) => {
+    revoke: async (input: Input, token: string, owner: string) => {
       const { id, game } = await gameOf(input);
-      const unlock = paths.unlock(await keyIdOf(input, token));
+      const unlock = paths.unlock(await keyIdOf(input, id, token, owner));
       if ((await unlock.get()).data()?.['gameId'] !== id) throw new SupporterError('not-found', 'That code is not in use on this game.');
       await unlock.delete();
       return end(game);
     },
     // The unlock stays when the subscription ends: if Polar grants the same key again, the key still belongs to this game.
-    refresh: async (input: Input, token: string) => {
+    refresh: async (input: Input, token: string, owner: string) => {
       const { id, game } = await gameOf(input);
       const keyId = await unlockOf(id);
-      const granted = !!keyId && !!(await polar(token, `license-keys/${keyId}`));
+      const active = !!keyId && (await granted(token, owner, keyId, id));
       // An activate or revoke can finish while Polar answers. The write goes through only while the game still holds the same code.
       return paths.transaction(async (t) => {
         if ((await t.get(held(id))).docs[0]?.id !== keyId) {
           const until = (await t.get(game)).data()?.['supporterUntil'];
           return { until: typeof until === 'number' ? until : null };
         }
-        const until = granted ? Date.now() + LEASE_MS : null;
+        const until = active ? Date.now() + LEASE_MS : null;
         t.update(game, { supporterUntil: until ?? paths.deleteField });
         return { until };
       });
@@ -138,7 +157,7 @@ function supporterStore(paths: Paths) {
   };
 }
 
-type Body = (input: Input, token: string) => Promise<{ until: number | null }>;
+type Body = (input: Input, token: string, owner: string) => Promise<{ until: number | null }>;
 interface Sdk<Fn, Secret extends { value(): string }> {
   onCall: (
     options: { region: string; enforceAppCheck: boolean; secrets: Secret[]; maxInstances: number },
@@ -147,15 +166,17 @@ interface Sdk<Fn, Secret extends { value(): string }> {
   HttpsError: new (code: SupporterError['code'], message: string) => Error;
   /** defineSecret('POLAR_TOKEN') */
   token: Secret;
+  /** defineSecret('OWNER_CODE'): the owner's code, which turns premium on for any game with no subscription. */
+  owner: Secret;
 }
 
-/** The app's premium Functions, to export as they are. The app passes in `onCall`, `HttpsError`, its Polar token and its documents. */
+/** The app's premium Functions, to export as they are. The app passes in `onCall`, `HttpsError`, its Polar token, its owner code and its documents. */
 export function supporterFunctions<Fn, Secret extends { value(): string }>(sdk: Sdk<Fn, Secret>, paths: Paths) {
   const store = supporterStore(paths);
   const callable = (body: Body) =>
-    sdk.onCall({ region: REGION, enforceAppCheck: true, secrets: [sdk.token], maxInstances: 5 }, async (req) => {
+    sdk.onCall({ region: REGION, enforceAppCheck: true, secrets: [sdk.token, sdk.owner], maxInstances: 5 }, async (req) => {
       try {
-        return await body(req.data, sdk.token.value());
+        return await body(req.data, sdk.token.value(), sdk.owner.value());
       } catch (e) {
         throw e instanceof SupporterError ? new sdk.HttpsError(e.code, e.message) : e;
       }
