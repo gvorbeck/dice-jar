@@ -195,6 +195,9 @@ describe('ToastProvider actions', () => {
       fireEvent.click(undo);
       fireEvent.click(undo);
       expect(onPress).toHaveBeenCalledTimes(1);
+      // The leaving toast stays for its exit animation without its spent action, so every app's Entry drops the button.
+      expect(screen.getByTestId('toast')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
       act(() => void vi.advanceTimersByTime(300));
       expect(screen.queryByTestId('toast')).toBeNull();
     } finally {

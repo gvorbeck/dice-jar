@@ -323,17 +323,23 @@ test('a SAN loss waiting for a decision keeps its buttons out of the announced r
   await expect(page.locator('[role=status]').getByRole('button')).toHaveCount(0);
 });
 
-test('a game backup downloads and its agents can be added back from the file', async ({ page }) => {
+test('a game backup downloads, and its agents come back from the file without copies', async ({ page }) => {
   await createAgent(page);
   await page.getByRole('link', { name: '< Game' }).click(); // in-app, so the sheet's autosave flushes first
   await expect(page.getByRole('button', { name: 'Download game backup' })).toBeHidden(); // a rare task, so it starts collapsed
   await page.getByRole('button', { name: /BACKUP AND IMPORT/ }).click();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download game backup' }).click()]);
   const path = await download.path();
-  expect(JSON.parse(readFileSync(path, 'utf8')).agents).toHaveLength(1);
+  expect(JSON.parse(readFileSync(path, 'utf8')).characters).toHaveLength(1);
   await page.getByLabel('Agent or backup file').setInputFiles(path);
-  await expect(page.getByRole('status').filter({ hasText: 'Added 1 agent' })).toBeVisible();
-  await expect(page.locator('ul.agents > li').filter({ hasText: 'LAMP' })).toHaveCount(2);
+  await expect(page.getByRole('status').filter({ hasText: 'Added 0 agents. 1 agent was already in this game.' })).toBeVisible();
+  await expect(page.locator('ul.agents > li').filter({ hasText: 'LAMP' })).toHaveCount(1);
+  await page.getByRole('button', { name: /^Delete / }).click();
+  await page.getByRole('alertdialog', { name: 'Delete this agent?' }).getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.locator('ul.agents > li').filter({ hasText: 'LAMP' })).toHaveCount(0);
+  await page.getByLabel('Agent or backup file').setInputFiles(path);
+  await expect(page.getByRole('status').filter({ hasText: 'Added 1 agent.' })).toBeVisible();
+  await expect(page.locator('ul.agents > li').filter({ hasText: 'LAMP' })).toHaveCount(1);
 });
 
 test('a standalone sheet link can be added to a game, live play and all', async ({ page }) => {
@@ -397,7 +403,9 @@ test('a bad file on the game page says so inside the backup box', async ({ page 
   await page
     .getByLabel('Agent or backup file')
     .setInputFiles({ name: 'nope.json', mimeType: 'application/json', buffer: Buffer.from('nope') });
-  await expect(page.getByRole('region', { name: 'BACKUP AND IMPORT' }).getByRole('alert')).toContainText('not an Agent or a game backup');
+  await expect(page.getByRole('region', { name: 'BACKUP AND IMPORT' }).getByRole('alert')).toHaveText(
+    'That file is not one this app can read.',
+  );
 });
 
 test('a global message shows on the home page and stays dismissed after a reload', async ({ page, context }) => {

@@ -24,3 +24,17 @@ it('puts the app text after the Dice Jar line, inside one footer', () => {
   expect(footer.children[0]?.className).toBe('c');
   expect(footer.children[1]?.textContent).toBe('Legal text');
 });
+
+it('links the shared privacy page on dicejar.games', () => {
+  render(<DiceJarFooter linkClassName="l" />);
+  const link = screen.getByRole('link', { name: 'Privacy' });
+  expect(link.getAttribute('href')).toBe('https://dicejar.games/privacy');
+  expect(link.className).toBe('l');
+});
+
+it('links the shared terms page on dicejar.games', () => {
+  render(<DiceJarFooter linkClassName="l" />);
+  const link = screen.getByRole('link', { name: 'Terms' });
+  expect(link.getAttribute('href')).toBe('https://dicejar.games/terms');
+  expect(link.className).toBe('l');
+});

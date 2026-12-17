@@ -1,0 +1,26 @@
+/* A printed sheet: black ink on white paper (from the existing primitives), no scanlines, no terminal and no page chrome. */
+@media print {
+  :root {
+    color-scheme: light;
+    --ground: var(--frost);
+    --panel: var(--frost);
+    --rule: var(--moss);
+    --ink: var(--void);
+    --ink-muted: var(--void);
+    --live: var(--void);
+    --alert: var(--void);
+    --scanline: transparent;
+  }
+  @page {
+    margin: 10mm;
+  }
+  .noprint,
+  .skip,
+  .topbar,
+  .footer,
+  .terminal,
+  .last-roll,
+  .backdrop {
+    display: none !important;
+  }
+}

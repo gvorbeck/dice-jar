@@ -1,8 +1,9 @@
-import { collection, doc, getDocs, onSnapshot, orderBy, query, type DocumentData } from 'firebase/firestore';
+import { collection, doc, onSnapshot, type DocumentData } from 'firebase/firestore';
 import { useSub, type Sub } from '@dice-jar/browser';
-import { gameStore, toRoll } from '@dice-jar/firebase';
+import { gameStore } from '@dice-jar/firebase';
 import { agentLabel } from '@/model/names';
 import { db } from './firebase';
+import { SITE } from './site';
 import { agentPath, agentsPath, gamePath, pendingSanPath, rollsPath } from './paths';
 import type { RollEntry, TestEntry } from '@/rules/outcome';
 
@@ -50,27 +51,14 @@ const store = gameStore<AgentCard, Entry>({
   character: agentRef,
   rolls: rollsCol,
   toCard: toAgent,
+  app: SITE.name,
 });
 /** Rejects with Error('taken') when the ID is in use. */
 export const createGame = store.createGame;
 export const deleteAgent = store.deleteCharacter;
+export const { exportGame, addCharacters } = store;
 /** The live sheet only logs d% tests; dice and damage entries come from the Discord bot. */
 export const logRoll: (g: string, r: Omit<TestEntry, 'kind'> & { agentId: string }) => Promise<unknown> = store.logRoll;
-
-/**
- * The whole game as plain data, for a backup file: every Agent (sheet and live play) and the full roll log, oldest first.
- * shortcut: reads every roll, fine at table size; page it or leave the rolls out if logs grow past a few thousand.
- */
-export async function exportGame(g: string) {
-  const [agents, rolls] = await Promise.all([getDocs(agentsCol(g)), getDocs(query(rollsCol(g), orderBy('createdAt')))]);
-  return {
-    app: 'yourcodena.me',
-    gameId: g,
-    exportedAt: Date.now(),
-    agents: agents.docs.map((d) => ({ id: d.id, ...d.data() })),
-    rolls: rolls.docs.map((d) => toRoll<Entry>(d.id, d.data({ serverTimestamps: 'estimate' }))),
-  };
-}
 
 /** A SAN loss the Discord bot is holding until its player chooses (project onto a Bond or take it). */
 export interface HeldSan {

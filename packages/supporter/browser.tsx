@@ -5,9 +5,8 @@ import { REGION } from './server';
 
 type Name = 'supporterActivate' | 'supporterRevoke' | 'supporterRefresh';
 
-// shortcut: the Polar sandbox's links; switch them to the live checkout link and portal at launch, with server.ts's API and organization (issue #135).
-const CHECKOUT_URL = 'https://sandbox-api.polar.sh/v1/checkout-links/polar_cl_siUgOsRgmnM5uVR2kxFJMCdNUbTXvoI5QwSwS45KbTY/redirect';
-const PORTAL_URL = 'https://sandbox.polar.sh/dicejar/portal';
+const CHECKOUT_URL = 'https://buy.polar.sh/polar_cl_gUq4HCkKz8z5PBQPv5ePx3St1KHAHBoc9UOPL2yqaUS';
+const PORTAL_URL = 'https://polar.sh/dice-jar/portal';
 
 // The Functions SDK loads on first use, so a game page that never calls a Function stays small.
 // shortcut: the emulator scripts start no Functions emulator, so these calls fail locally; add one if the section needs local tests.
@@ -23,10 +22,10 @@ const errorText = (e: unknown) =>
     : 'Something went wrong. Check your connection and try again.';
 
 /**
- * Whether the game has premium now. `until` comes live from the game document.
+ * Whether the game has premium now. The game page calls it once and passes the answer to SupporterSection and to each premium feature. `until` comes live from the game document.
  * When it passes, the page asks the server once to renew it: the date is a one-day lease that only the server can move.
  */
-function usePremium(app: FirebaseApp, gameId: string, until: number | null) {
+export function usePremium(app: FirebaseApp, gameId: string, until: number | null) {
   const [opened] = useState(Date.now);
   const [passed, setPassed] = useState<number | null>(null); // the last date seen to pass
   useEffect(() => {
@@ -53,8 +52,7 @@ function usePremium(app: FirebaseApp, gameId: string, until: number | null) {
  * Headless: `.supporter` (a form, `data-active` while premium is on), `.supporter__status`, `.supporter__code` (a `Field`),
  * `.supporter__submit` (a `Button`) and `.supporter__links` (Polar's checkout while premium is off, and its customer page). The app styles them and gives the section its heading.
  */
-export function SupporterSection({ app, gameId, until }: { app: FirebaseApp; gameId: string; until: number | null }) {
-  const on = usePremium(app, gameId, until);
+export function SupporterSection({ app, gameId, premium: on }: { app: FirebaseApp; gameId: string; premium: boolean }) {
   const [code, setCode] = useState('');
   const { busy, err, run } = useRun(errorText);
   const submit = (e: FormEvent) => {
@@ -69,7 +67,7 @@ export function SupporterSection({ app, gameId, until }: { app: FirebaseApp; gam
       <p className="supporter__status">
         {on
           ? 'Premium is on for everyone in this game. To revoke it, type the code again. The subscription stays active.'
-          : 'Premium is off. A supporter code turns it on for everyone in this game.'}
+          : 'Premium is off. A supporter code turns on game backups and printable sheets for everyone in this game.'}
       </p>
       <Field
         className="supporter__code"

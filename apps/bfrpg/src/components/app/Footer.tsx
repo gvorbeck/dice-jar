@@ -15,15 +15,6 @@ export function Footer() {
         >
           License
         </a>
-        <a
-          href="https://www.freeprivacypolicy.com/live/fbe666aa-8172-4c25-86b3-f8b190191f9c"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="privacy-policy-link"
-          className="footer-link"
-        >
-          Privacy Policy
-        </a>
       </nav>
       {/* CC BY-SA 4.0 section 3(a) asks for the creator, the copyright notice, the license and a note that we changed the text. */}
       <Typography variant="bodySmall" color="secondary">

@@ -95,9 +95,9 @@ describe('activate', () => {
   it('asks Polar with the token, the organization and the trimmed code', async () => {
     await store.activate({ gameId: 'g1', key: ' CODE-A ' });
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toMatch(/\/v1\/license-keys\/validate$/);
+    expect(url).toBe('https://api.polar.sh/v1/license-keys/validate');
     expect(init.headers).toMatchObject({ Authorization: 'Bearer tok' });
-    expect(JSON.parse(init.body as string)).toEqual({ key: 'CODE-A', organization_id: expect.any(String) });
+    expect(JSON.parse(init.body as string)).toEqual({ key: 'CODE-A', organization_id: 'f954a6ba-962e-441c-b0b5-9799cd6c170e' });
   });
   it('works again on the same game, for example after a retry', async () => {
     await store.activate({ gameId: 'g1', key: 'CODE-A' });

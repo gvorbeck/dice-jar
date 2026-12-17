@@ -200,6 +200,15 @@ footer p {
   justify-self: start;
 }
 
+/* The row above a character's title: the way back to the game, and the print button */
+.sheet-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
 /* The way back to the game, above the title of a character */
 .back {
   display: inline-flex;
@@ -645,6 +654,23 @@ ul.callout {
   flex-wrap: wrap;
   gap: 0.5rem 1.5rem;
   margin: 0;
+}
+
+/* Premium: the shared GameBackup */
+.backup {
+  display: grid;
+  gap: 0.5rem;
+}
+.backup__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.backup__status {
+  margin: 0;
+}
+.backup__status:empty {
+  display: none;
 }
 
 /* Toasts: an Undo after removing gear */

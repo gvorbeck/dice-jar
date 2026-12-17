@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { FirebaseApp } from 'firebase/app';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { SupportLink, SupporterSection } from './browser';
+import { SupportLink, SupporterSection, usePremium } from './browser';
 
 const m = vi.hoisted(() => ({ calls: [] as { region: string; name: string; data: unknown }[], answer: vi.fn() }));
 vi.mock('firebase/functions', () => ({
@@ -16,7 +16,11 @@ vi.mock('firebase/functions', () => ({
 const app = {} as FirebaseApp;
 const NOW = 1_800_000_000_000;
 const HOUR = 60 * 60 * 1000;
-const section = (until: number | null) => <SupporterSection app={app} gameId="g1" until={until} />;
+// A game page in small: it asks usePremium once and passes the answer on.
+function GamePage({ until }: { until: number | null }) {
+  return <SupporterSection app={app} gameId="g1" premium={usePremium(app, 'g1', until)} />;
+}
+const section = (until: number | null) => <GamePage until={until} />;
 const submit = (code: string) => {
   fireEvent.change(screen.getByLabelText('Supporter code'), { target: { value: code } });
   fireEvent.submit(screen.getByRole('button').closest('form')!);
@@ -35,7 +39,9 @@ afterEach(() => {
 
 it('turns premium on with a code, and clears the code', async () => {
   render(section(null));
-  expect(screen.getByText(/Premium is off/)).toBeTruthy();
+  expect(
+    screen.getByText('Premium is off. A supporter code turns on game backups and printable sheets for everyone in this game.'),
+  ).toBeTruthy();
   submit(' DICE-1 ');
   await settle();
   expect(m.calls).toEqual([{ region: 'us-east1', name: 'supporterActivate', data: { gameId: 'g1', key: ' DICE-1 ' } }]);
@@ -108,13 +114,13 @@ it('leaves a game without premium alone, and a failed renewal quiet', async () =
   expect(screen.queryByText(/went wrong/)).toBeNull();
 });
 
-const CHECKOUT = /^https:\/\/sandbox-api\.polar\.sh\/v1\/checkout-links\/polar_cl_\w+\/redirect$/;
-const PORTAL = 'https://sandbox.polar.sh/dicejar/portal';
+const CHECKOUT = 'https://buy.polar.sh/polar_cl_gUq4HCkKz8z5PBQPv5ePx3St1KHAHBoc9UOPL2yqaUS';
+const PORTAL = 'https://polar.sh/dice-jar/portal';
 const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href');
 
 it('offers a code and the subscription page while premium is off, in a new tab', () => {
   render(section(null));
-  expect(href('Get a supporter code')).toMatch(CHECKOUT);
+  expect(href('Get a supporter code')).toBe(CHECKOUT);
   expect(href('Manage subscription')).toBe(PORTAL);
   for (const a of screen.getAllByRole('link'))
     expect([a.getAttribute('target'), a.getAttribute('rel')]).toEqual(['_blank', 'noopener noreferrer']);

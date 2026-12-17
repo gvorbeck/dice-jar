@@ -70,7 +70,14 @@ export const ToastProvider = ({ children, Entry }: { children: ReactNode; Entry:
     if (!mounted.current) return;
     visibleKeys.current.delete(id);
     actions.current.delete(id);
-    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, exiting: true } : t)));
+    // The action is spent once a toast leaves, so no Entry draws its button through the exit animation.
+    setToasts((prev) =>
+      prev.map((t) => {
+        if (t.id !== id) return t;
+        const { action: _spent, ...rest } = t;
+        return { ...rest, exiting: true };
+      }),
+    );
     const removeTimer = setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
       timers.current.delete(id);

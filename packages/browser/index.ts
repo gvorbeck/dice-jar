@@ -70,6 +70,8 @@ export { useSheetEdits } from './useSheetEdits';
 export { useSaveState } from './useSaveState';
 export { useFocusAfterRemoval, useSlow, rollTime } from './gamePage';
 export { useRun } from './useRun';
+export { useJsonPicker } from './useJsonPicker';
+export { GameBackup } from './GameBackup';
 export { useDebouncedSave, SAVE_ERROR_MESSAGE, INVALID_WRITE_MESSAGE } from './useDebouncedSave';
 export { useDebouncedTextField } from './useDebouncedTextField';
 export { useFirestoreSync } from './useFirestoreSync';

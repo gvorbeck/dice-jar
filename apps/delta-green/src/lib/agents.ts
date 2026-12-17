@@ -3,8 +3,9 @@ import { characterFrom, newCharacter, parseCharacter, type Character } from '@/m
 import { advanceSkills, parseLive, type Live } from '@/model/live';
 import { professionOf } from '@/rules';
 import { diffPaths } from '@dice-jar/diff';
-import { DamagedSheet, createSaver, deleteIfBlank } from '@dice-jar/firebase';
+import { DamagedSheet, backupId, createSaver, deleteIfBlank, readBackup } from '@dice-jar/firebase';
 import { agentRef, agentsCol } from './games';
+import { SITE } from './site';
 
 // Kept apart from games.ts so the game page only loads the sheet model (and its rules) when an agent is created or opened.
 
@@ -19,9 +20,13 @@ const summary = (c: Character) => ({
 // reads it back from the local cache; a write the rules reject shows up there as "no such agent". Add a toast if that proves confusing.
 export const createAgent = (g: string, c: Character = newCharacter(), live: Live | null = null) => {
   const ref = doc(agentsCol(g));
-  const now = Date.now();
-  setDoc(ref, { ...summary(c), character: c, live, createdAt: now, updatedAt: now }).catch(console.error);
+  setDoc(ref, agentDoc(c, live)).catch(console.error);
   return ref.id;
+};
+
+const agentDoc = (c: Character, live: Live | null) => {
+  const now = Date.now();
+  return { ...summary(c), character: c, live, createdAt: now, updatedAt: now };
 };
 
 /** Nothing chosen or written yet: a new, untouched sheet with no live sheet. An agent left like this is deleted, so the game keeps no card nobody made. */
@@ -31,14 +36,24 @@ export const isBlankAgent = (c: Character, live: Live | null) => live == null &&
 export const deleteAgentIfBlank = (g: string, a: string) =>
   deleteIfBlank(agentRef(g, a), (d) => isBlankAgent(parseCharacter(d['character']), d['live']));
 
-/** A game backup (exportGame), an exported Agent or a Green Agent file → the Agents to add. Throws for anything else, or a backup with no Agents. */
-export function readImport(raw: unknown): { c: Character; live: Live | null }[] {
-  const agents = (raw as { agents?: unknown } | null)?.agents;
-  const found = Array.isArray(agents)
-    ? agents.map((a) => ({ c: parseCharacter(a.character), live: a.live ? parseLive(a.live) : null }))
-    : [{ c: characterFrom(raw), live: null }];
-  if (!found.length) throw new Error('no agents in file');
-  return found;
+/**
+ * A game backup, an exported Agent or a Green Agent file → the Agent documents to add, with the IDs of this game's own backup (see readBackup).
+ * Throws for anything else, or a backup with no Agents.
+ */
+export function readImport(raw: unknown, gameId: string) {
+  const r = raw as { agents?: unknown; characters?: unknown; gameId?: unknown } | null;
+  // agents: a backup made before the shared format, which every app now writes (exportGame). Its IDs follow readBackup's rule.
+  const old = Array.isArray(r?.agents) ? (r.agents as Record<string, unknown>[]) : null;
+  const list = old
+    ? r?.gameId === gameId
+      ? old
+      : old.map(({ id: _id, ...a }) => a)
+    : r?.characters
+      ? readBackup(raw, SITE.name, gameId)
+      : null;
+  if (!list) return [{ id: undefined, data: agentDoc(characterFrom(raw), null) }];
+  if (!list.length) throw new Error('no agents in file');
+  return list.map((a) => ({ id: backupId(a), data: agentDoc(parseCharacter(a['character']), a['live'] ? parseLive(a['live']) : null) }));
 }
 
 /** What this tab last read or wrote, per agent field. */

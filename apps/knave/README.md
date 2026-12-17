@@ -14,7 +14,7 @@ Rules MCP server: `knave-rules`. Every rule in `src/rules` cites its page.
 - Checks, attacks and free dice (`2d6+1`), with every roll in the game's log. You can't edit or delete log entries.
 - The home page remembers the last five games you opened in this browser.
 
-Left out for now: a Discord bot, a GM screen, backup and import, standalone sheets, a print stylesheet, and spell and item descriptions (the sheet shows names and points at the book).
+Left out for now: a Discord bot, a GM screen, standalone sheets, and spell and item descriptions (the sheet shows names and points at the book).
 
 ## Routes
 
@@ -50,7 +50,7 @@ To start the emulator with one game marked as premium, run the script below. It 
 npm run kn:local-sub
 ```
 
-The game page's premium section, and the "Support Dice Jar" link in the footer, show only when `VITE_SUPPORTER` is set. `.env.emulator` sets it, so both emulator scripts show it. Production builds hide it until launch. The emulator scripts start no Functions emulator, so Turn on and Revoke fail locally.
+The game page's premium section, and the "Support Dice Jar" link in the footer, show only when `VITE_SUPPORTER` is set. `.env.production` and `.env.emulator` set it, so production builds and both emulator scripts show it. `npm run kn` hides it. The emulator scripts start no Functions emulator, so Turn on and Revoke fail locally.
 
 To use the real Firebase project, copy `.env.example` to `.env` and put the project's values in it:
 
@@ -90,7 +90,7 @@ firestore.rules
 functions/  the budget kill switch, and the premium Functions (made in packages/supporter/server.ts)
 ```
 
-The look follows the book: one-ink pages, blackletter headings, small-caps labels, a black bar over each box. Colours and fonts are tokens in `styles/tokens.css`, with a dark scheme.
+The look follows the book: one-ink pages, blackletter headings, small-caps labels, a black bar over each box. Colours and fonts are tokens in `styles/tokens.css`, with a dark scheme for screens only, so a printed sheet stays light.
 
 ## Data
 
@@ -108,7 +108,7 @@ games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,
 
 `supporterUntil` is the time premium ends, in milliseconds since 1970 (as `Date.now()` gives it). Only the Admin SDK (server access to Firebase that skips the rules) writes it. For a local game that has it, see `kn:local-sub` under "Running locally".
 
-Premium comes from a Polar subscription. Polar emails the supporter a code (a license key). The `supporterActivate` Function checks the code with Polar, writes `unlocks/{polarKeyId}` and sets `supporterUntil` one day ahead. The unlock ties one code to one game. Its ID is Polar's key ID, which stays the same when the supporter makes a new code in Polar's customer page. Polar codes for a subscription carry no end date, so the date is a one-day lease: once it has passed, the page calls `supporterRefresh`, which asks Polar again and moves the date one day ahead while the subscription is active. `supporterRevoke` needs the code again. It deletes the unlock and `supporterUntil`. The subscription and the code stay valid. The game page shows the section with the shared `SupporterSection` (`packages/supporter/browser.tsx`), styled in `styles/app.css`. The section links to Polar's checkout while premium is off, and to Polar's customer page, where a supporter cancels or sees a lost code again. Both links go to the Polar sandbox until launch.
+Premium comes from a Polar subscription. Polar emails the supporter a code (a license key). The `supporterActivate` Function checks the code with Polar, writes `unlocks/{polarKeyId}` and sets `supporterUntil` one day ahead. The unlock ties one code to one game. Its ID is Polar's key ID, which stays the same when the supporter makes a new code in Polar's customer page. Polar codes for a subscription carry no end date, so the date is a one-day lease: once it has passed, the page calls `supporterRefresh`, which asks Polar again and moves the date one day ahead while the subscription is active. `supporterRevoke` needs the code again. It deletes the unlock and `supporterUntil`. The subscription and the code stay valid. The game page shows the section with the shared `SupporterSection` (`packages/supporter/browser.tsx`), styled in `styles/app.css`. The section links to Polar's checkout while premium is off, and to Polar's customer page, where a supporter cancels or sees a lost code again. While premium is on, the game page also shows the shared `GameBackup`: a backup file of every character and the roll log (`exportGame` in `@dice-jar/firebase`), and a way to add characters back from one. A character the game already has, by its ID, is not added again. A backup of another game adds its characters with new IDs. The check is in the browser only. The character page also shows a "Print / PDF" button that opens the browser's print dialog; `styles/print.css` gives the printed sheet light paper and hides the page chrome and the roller. The browser's own Print menu still works without premium.
 
 The first five fields of a character are a copy of what the game page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list games or delete a game or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was placed, rolled, chosen or written is deleted, so the game doesn't fill with empty cards. The delete checks the stored sheet is still blank, so one that another tab has filled in since is kept. Other cleanup has to be done by hand with admin access. Every write is checked against an allowed set of keys, string lengths and number ranges, so a roll can't come in as 10,000,000 or an ability score as 11.
 

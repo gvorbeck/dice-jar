@@ -29,7 +29,7 @@
   --plate-width: 4px; /* the double rule round the home page plates */
   --plate: var(--plate-width) double var(--ink);
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --paper: #1a1819;
     --panel: #242123;

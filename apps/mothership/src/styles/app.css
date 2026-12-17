@@ -914,6 +914,11 @@ select {
   align-items: center;
   gap: 12px;
 }
+.sheet-head__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 .sheet-head__name {
   font-size: 28px;
   overflow-wrap: anywhere;
@@ -1529,6 +1534,23 @@ select {
   .scope__status[data-blink] {
     animation: none;
   }
+}
+
+/* Premium: the shared GameBackup */
+.backup {
+  display: grid;
+  gap: 0.5rem;
+}
+.backup__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.backup__status {
+  margin: 0;
+}
+.backup__status:empty {
+  display: none;
 }
 
 /* Toasts: an Undo after a removal. At the top, since the LAST ROLL bar holds the foot of the page. */
