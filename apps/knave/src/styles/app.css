@@ -196,9 +196,6 @@ footer {
 footer p {
   margin: 0;
 }
-.footer__support {
-  justify-self: start;
-}
 
 /* The row above a character's title: the way back to the game, and the print button */
 .sheet-tools {

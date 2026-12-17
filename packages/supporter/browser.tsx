@@ -95,10 +95,3 @@ export function SupporterSection({ app, gameId, premium: on }: { app: FirebaseAp
     </form>
   );
 }
-
-/** The subscribe link for a page footer: Polar's checkout, in a new tab. */
-export const SupportLink = ({ className }: { className: string }) => (
-  <a className={className} href={CHECKOUT_URL} target="_blank" rel="noopener noreferrer">
-    Support Dice Jar
-  </a>
-);
