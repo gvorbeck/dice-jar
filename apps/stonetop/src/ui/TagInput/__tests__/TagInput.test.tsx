@@ -51,7 +51,7 @@ describe('TagInput', () => {
     const onChange = vi.fn();
     render(<TagInput value={['alpha', 'beta']} onChange={onChange} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove trait: alpha' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove alpha' }));
 
     expect(onChange).toHaveBeenCalledWith(['beta']);
   });
