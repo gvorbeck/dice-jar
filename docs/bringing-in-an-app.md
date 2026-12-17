@@ -18,6 +18,8 @@ An app is ready when all of these are true:
 - Nothing in it imports from another app.
 - Its README follows [readme-style.md](readme-style.md).
 - It has an `apps/<app>/LICENSE` or `NOTICE` that states the terms of its game content. The `license` field in its `package.json` matches (`SEE LICENSE IN LICENSE` if the terms are custom).
+- The privacy page (`apps/dice-jar/src/Privacy.tsx`) and the terms page (`apps/dice-jar/src/Terms.tsx`) name the app, and say what it stores.
+- The Polar product description is up to date. The owner edits it by hand: Polar dashboard → Catalog → Products → Dice Jar Supporter → Checkout Page → Description. If the license of the app's game requires a disclaimer where a product is sold, the description carries that sentence word for word. An app that joins premium later does the same in the change that turns premium on, and updates the premium lines of the terms page.
 - Every page's footer is `<DiceJarFooter>` from `@dice-jar/browser`. It shows "Another app pulled from the Dice Jar", then the legal text of the app as its children. `scripts/apps.test.js` fails without it. The dice-jar landing page is the exception.
 - Every page has a `lang` attribute, a unique `<title>` and a description. Pages of link-only games (`/g/...`) are `noindex`, because a game is unlisted, not secret.
 - Its e2e tests run the automated accessibility check (axe) on every page. The first app in adds `@axe-core/playwright` (ask the owner first). The helper moves to `packages/` when a second app needs it.
