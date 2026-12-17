@@ -91,7 +91,7 @@ scripts/      admin scripts (backup, restore, migration)
 Firestore, no auth. Knowing a game's ID is the only thing that gets you into it. A game keeps its characters and dice rolls in their own documents ([MIGRATION.md](MIGRATION.md) has the history):
 
 ```
-games/{gameId}                    name, createdAt, schemaVersion: 2, content, threats, iWonder, steading, notes, notesLocks, restoreToken
+games/{gameId}                    name, createdAt, schemaVersion: 2, content, iWonder, steading, notes, notesLocks, restoreToken
                                   characters: []   (kept empty)
 games/{gameId}/characters/{id}    id, name, playbook, level, data, order
 games/{gameId}/threats/{id}       id, name, type, tracker, order, and optionally instinct, description, portents, impendingDoom, stakes, crossedOff

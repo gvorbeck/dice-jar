@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { DiceJarFooter, SkipLink, useFocusMain } from '@dice-jar/browser';
-import { useSiteTitle } from '@/lib/useSiteTitle';
+import { DiceJarFooter, SkipLink, useFocusMain, useSiteTitle } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 import lockup from '@/ui/lockup-dark.svg';
 
 /** Skip link, header, <main> and footer shared by every page. The home page leaves out the header: its hero carries the wordmark. */
 export const Page = ({ title, masthead = true, children }: { title?: string | undefined; masthead?: boolean; children: ReactNode }) => {
-  useSiteTitle(title);
+  useSiteTitle(SITE, title);
   useFocusMain();
   return (
     <>

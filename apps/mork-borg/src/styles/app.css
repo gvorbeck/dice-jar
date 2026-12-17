@@ -288,6 +288,14 @@ footer p {
   font-weight: 700;
   color: var(--ink-muted);
 }
+/* The row above a character's title: the way back to the game, and the print button */
+.sheet-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
 .back {
   display: inline-block;
   margin-top: var(--space-5);
@@ -984,6 +992,23 @@ ul.roster {
   padding: 0;
   list-style: none;
   font-family: var(--font-ledger);
+}
+
+/* Premium: the shared GameBackup */
+.backup {
+  display: grid;
+  gap: 0.5rem;
+}
+.backup__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.backup__status {
+  margin: 0;
+}
+.backup__status:empty {
+  display: none;
 }
 
 /* Toasts: an Undo after dropping an item */

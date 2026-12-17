@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { useTitle } from '@dice-jar/browser';
+import { useSiteTitle } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 import { screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { GameGuard } from '../GameGuard';
@@ -28,7 +29,7 @@ describe('GameGuard — pages with no game to show', () => {
   // The game can appear (another tab creates it) while the not-found page is open; the page then owns the title.
   it('leaves the title to the content once the game exists', async () => {
     const Content = () => {
-      useTitle('GM Playbook — Long Winter — Hearthfire');
+      useSiteTitle(SITE, 'GM Playbook — Long Winter');
       return null;
     };
     const { rerender } = renderWithProviders(

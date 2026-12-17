@@ -2,7 +2,9 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   CopyButton,
+  downloadJson,
   ErrorNote,
+  GameBackup,
   Hint,
   Loading,
   rememberId,
@@ -13,7 +15,9 @@ import {
   SubList,
   Button,
 } from '@dice-jar/browser';
-import { createGame, deleteCharacter, useCharacters, useGameExists, useRolls, type CharacterCard } from '@/lib/games';
+import { SupporterSection, usePremium } from '@dice-jar/supporter';
+import { app } from '@/lib/firebase';
+import { addCharacters, createGame, deleteCharacter, exportGame, useCharacters, useGame, useRolls, type CharacterCard } from '@/lib/games';
 import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
 import { TableTitle } from '@/ui/bits';
@@ -27,7 +31,8 @@ const FAILED = 'Something went wrong. Check your connection and try again.';
 export default function Game() {
   const { gameId = '' } = useParams();
   const nav = useNavigate();
-  const exists = useGameExists(gameId);
+  const game = useGame(gameId);
+  const premium = usePremium(app, gameId, game.data?.supporterUntil ?? null);
   const characters = useCharacters(gameId);
   const rolls = useRolls(gameId);
   const slow = useSlow(gameId);
@@ -38,8 +43,8 @@ export default function Game() {
   const has = (id: string) => !characters.data || characters.data.some((c) => c.id === id);
   const link = location.origin + gameUrl(gameId); // no query or hash the visitor arrived with
   useEffect(() => {
-    if (exists.data) rememberId(RECENT_GAMES, gameId);
-  }, [exists.data, gameId]);
+    if (game.data) rememberId(RECENT_GAMES, gameId);
+  }, [game.data, gameId]);
 
   // Not awaited: the write only settles once the server acknowledges it, which never happens offline. The list updates from the local cache.
   const remove = (c: CharacterCard) => {
@@ -54,20 +59,20 @@ export default function Game() {
       nav(characterUrl(gameId, createCharacter(gameId)));
     });
 
-  if (exists.error)
+  if (game.error)
     return (
       <Notice page={gameId} title="Cannot reach game">
         <p className="warn">Could not load game {gameId}. Check your connection and reload.</p>
       </Notice>
     );
-  if (exists.data === undefined)
+  if (game.data === undefined)
     return (
       <Page title={gameId}>
         <Loading what="game" />
         <ErrorNote>{slow && 'Still trying to reach the game. Check your connection.'}</ErrorNote>
       </Page>
     );
-  if (!exists.data) {
+  if (!game.data) {
     const valid = isOpenableId(gameId);
     return (
       <Notice page={gameId} title="No such game">
@@ -197,6 +202,40 @@ export default function Game() {
           )}
         </SubList>
       </section>
+
+      {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
+      {import.meta.env['VITE_SUPPORTER'] && (
+        <section aria-labelledby="premium">
+          <TableTitle>
+            <span id="premium">PREMIUM</span>
+          </TableTitle>
+          <SupporterSection app={app} gameId={gameId} premium={premium} />
+        </section>
+      )}
+      {/* shortcut: premium features are checked in the browser only, so a determined player can get around it; acceptable for a backup (issue #135). */}
+      {import.meta.env['VITE_SUPPORTER'] && premium && (
+        <section aria-labelledby="backup">
+          <TableTitle>
+            <span id="backup">BACKUP</span>
+          </TableTitle>
+          <GameBackup
+            download={async () => downloadJson(`${gameId}.glyph-quest.json`, await exportGame(gameId))}
+            // The sheet model loads on demand, so the game page stays small.
+            load={async () => {
+              const { readBackupFile } = await import('@/lib/characters');
+              return (raw) => readBackupFile(raw, gameId);
+            }}
+            add={(list) => addCharacters(gameId, list)}
+            noun={['character', 'characters']}
+            fileLabel="Backup file"
+          >
+            <Hint>
+              A backup holds every character and the roll log. Adding from a file skips a character the game already has. The roll log is
+              not restored.
+            </Hint>
+          </GameBackup>
+        </section>
+      )}
     </Page>
   );
 }

@@ -73,7 +73,6 @@ export const gameSchema = z.strictObject({
   diceRolls: z.array(z.unknown()).optional(),
   threatList: z.array(z.unknown()).optional(),
   content: z.unknown().optional(),
-  threats: z.unknown().optional(),
   iWonder: z.unknown().optional(),
   steading: z.unknown().optional(),
   notes: z.unknown().optional(),

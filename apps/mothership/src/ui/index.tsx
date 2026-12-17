@@ -4,7 +4,8 @@ import { MAX_LINE, type Character } from '@/model/character';
 
 // The form-control chunk: pieces that bring in react-aria, which the landing and crew pages load only on demand.
 
-export type Up = (fn: (draft: Character) => void) => void;
+/** Changes a draft copy of the sheet or manifest the page keeps. */
+export type Up<T = Character> = (fn: (draft: T) => void) => void;
 
 /** Name and pronouns, as the creator's last step and the sheet both ask for them. */
 export const NameFields = ({ c, up }: { c: Character; up: Up }) => (

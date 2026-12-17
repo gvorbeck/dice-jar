@@ -8,6 +8,7 @@ type Pairs = Record<string, unknown>;
 const writes: { set: Pairs[]; add: Pairs[]; tx: Pairs[]; updates: Pairs[][] } = { set: [], add: [], tx: [], updates: [] };
 let commit = async () => {};
 const docs = new Map<string, Pairs>(); // what getDoc reads, by path
+const deleted: string[] = [];
 
 vi.mock('./firebase', () => ({ db: {} }));
 vi.mock('firebase/firestore', () => {
@@ -40,7 +41,8 @@ vi.mock('firebase/firestore', () => {
     },
     runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<void>) =>
       fn({
-        get: async () => ({ exists: () => false }),
+        get: async (ref: { path: string }) => ({ ref, exists: () => docs.has(ref.path), data: () => docs.get(ref.path) }),
+        delete: (ref: { path: string }) => void deleted.push(ref.path),
         set: (_ref: unknown, v: Pairs) => {
           writes.tx.push(v);
         },
@@ -64,7 +66,7 @@ vi.mock('firebase/firestore', () => {
   };
 });
 
-const { advanceAll, createAgent, loadAgent, readImport, saveCharacter, saveLive } = await import('./agents');
+const { advanceAll, createAgent, deleteAgentIfBlank, loadAgent, readImport, saveCharacter, saveLive } = await import('./agents');
 const { createGame, logRoll } = await import('./games');
 
 /** The hasOnly list of the first match block whose path starts with `path`. */
@@ -262,24 +264,57 @@ describe('advanceAll ends the session for every agent (p. 28)', () => {
   });
 });
 
+describe('deleteAgentIfBlank', () => {
+  it('deletes a stored agent that is still a new, untouched sheet', async () => {
+    deleted.length = 0;
+    docs.set('games/g/agents/n1', { character: newCharacter(), live: null });
+    await deleteAgentIfBlank('g', 'n1');
+    expect(deleted).toEqual(['games/g/agents/n1']);
+  });
+  it('leaves an agent with any change, one with a live sheet, one that is gone, and one it cannot read', async () => {
+    deleted.length = 0;
+    const c = newCharacter();
+    docs.set('games/g/agents/n2', { character: { ...c, details: { ...c.details, name: 'Cole' } }, live: null });
+    docs.set('games/g/agents/n3', { character: { ...c, stats: { ...c.stats, STR: 11 } }, live: null });
+    docs.set('games/g/agents/n4', { character: c, live: freshLive(c) });
+    docs.set('games/g/agents/n5', { character: 'not a sheet', live: null });
+    for (const id of ['n2', 'n3', 'n4', 'n5', 'none']) await deleteAgentIfBlank('g', id);
+    expect(deleted).toEqual([]);
+  });
+});
+
 describe('readImport', () => {
-  it('reads a game backup and a single exported Agent, and refuses anything else', () => {
+  const doc = (c: ReturnType<typeof newCharacter>, live: Live | null) => ({
+    name: '',
+    codename: '',
+    profession: '',
+    character: c,
+    live,
+    createdAt: expect.any(Number),
+    updatedAt: expect.any(Number),
+  });
+
+  it('reads a game backup with its IDs, older backups included, and a single exported Agent, and refuses anything else', () => {
     const c = newCharacter(),
       live = freshLive(c);
-    const found = readImport({
-      agents: [
-        { character: c, live },
-        { character: c, live: null },
-      ],
-    });
-    expect(found).toEqual([
-      { c, live },
-      { c, live: null },
-    ]);
-    expect(readImport(c)).toEqual([{ c, live: null }]);
-    expect(() => readImport({ agents: [] })).toThrow();
-    expect(() => readImport({ agents: [{ character: { nonsense: true } }] })).toThrow();
-    expect(() => readImport({ nonsense: true })).toThrow();
-    expect(() => readImport(null)).toThrow();
+    const agents = [
+      { id: 'a1', character: c, live },
+      { character: c, live: null },
+    ];
+    const found = [
+      { id: 'a1', data: doc(c, live) },
+      { id: undefined, data: doc(c, null) },
+    ];
+    expect(readImport({ app: 'YOURCODENA.ME', gameId: 'g', characters: agents }, 'g')).toEqual(found);
+    expect(readImport({ app: 'yourcodena.me', gameId: 'g', agents }, 'g')).toEqual(found); // the format before the shared backup
+    // Another game's file gets new IDs: the Discord bot keys a held SAN loss by Agent ID alone.
+    expect(readImport({ app: 'YOURCODENA.ME', gameId: 'other', characters: agents }, 'g').map((a) => a.id)).toEqual([undefined, undefined]);
+    expect(readImport({ app: 'yourcodena.me', gameId: 'other', agents }, 'g').map((a) => a.id)).toEqual([undefined, undefined]);
+    expect(readImport(c, 'g')).toEqual([{ data: doc(c, null) }]);
+    expect(() => readImport({ app: 'Glyph Quest', characters: agents }, 'g')).toThrow();
+    expect(() => readImport({ agents: [] }, 'g')).toThrow();
+    expect(() => readImport({ agents: [{ character: { nonsense: true } }] }, 'g')).toThrow();
+    expect(() => readImport({ nonsense: true }, 'g')).toThrow();
+    expect(() => readImport(null, 'g')).toThrow();
   });
 });

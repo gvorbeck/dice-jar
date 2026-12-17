@@ -1,3 +1,4 @@
+import { clamp } from '@dice-jar/clamp';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, Icon } from '@/ui';
 import type { GameSession } from '@/model';
@@ -28,7 +29,7 @@ interface ViewTransform {
 
 const IDENTITY_VIEW: ViewTransform = { x: 0, y: 0, k: 1 };
 
-const clampZoom = (k: number): number => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, k));
+const clampZoom = (k: number): number => clamp(k, MIN_ZOOM, MAX_ZOOM);
 // Roughly the number of characters that fit in the reserved label gutter at the
 // label font size; longer names are clipped with an ellipsis (full name stays in
 // the node's <title> for hover/screen readers).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCreated, missing, newCharacter, parseCharacter, summary, type Character } from './character';
+import { isBlank, isCreated, missing, newCharacter, parseCharacter, summary, type Character } from './character';
 
 /** A character with everything PC Creation (p. 4) asks for. */
 const done = (over: Partial<Character> = {}): Character => ({
@@ -56,5 +56,27 @@ describe('isCreated', () => {
   });
   it('stays false part-way through creation, so the gear step is still there after a reload', () => {
     expect(isCreated({ ...done(), created: false })).toBe(false);
+  });
+});
+
+describe('isBlank', () => {
+  it('is true for a new character, and false once anything is placed, rolled, picked or written', () => {
+    const c = newCharacter();
+    expect(isBlank(c)).toBe(true);
+    for (const change of [
+      { abilities: { ...c.abilities, str: 1 } },
+      { hpMax: 4 },
+      { careers: ['acolyte'] },
+      { coins: 10 },
+      { items: [{ name: 'Helmet', slots: 1, armor: true }] },
+      { name: 'Wren' },
+      { description: 'tall' },
+      { notes: 'owes a debt' },
+      { created: true },
+    ])
+      expect(isBlank({ ...c, ...change })).toBe(false);
+  });
+  it('ignores spaces in text fields', () => {
+    expect(isBlank({ ...newCharacter(), name: '  ', notes: '\n' })).toBe(true);
   });
 });

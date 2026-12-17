@@ -21,9 +21,5 @@ export const PageFooter = () => (
     <a className="page-footer__link field-focus-visible" href="https://iamgarrett.com" target="_blank" rel="noreferrer">
       J. Garrett Vorbeck
     </a>
-    {' · '}
-    <a className="page-footer__link field-focus-visible" href="https://github.com/gvorbeck/dice-jar" target="_blank" rel="noreferrer">
-      GitHub
-    </a>
   </DiceJarFooter>
 );

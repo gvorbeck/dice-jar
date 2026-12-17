@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { useSlow, useTitle } from '@dice-jar/browser';
+import { useSlow, useSiteTitle } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 import { Heading, Text, Spinner } from '@/ui';
 import type { GameSession } from '@/model';
 
@@ -16,7 +17,7 @@ interface Props {
 
 // Mounted only while there is no game, so it never overwrites the title the content sets once a game exists.
 const PageTitle = ({ title }: { title: string }) => {
-  useTitle(title);
+  useSiteTitle(SITE, title);
   return null;
 };
 
@@ -50,7 +51,7 @@ export const GameGuard = ({
   if (error) {
     return (
       <main className="game-guard-centered">
-        <PageTitle title="Something went wrong — Hearthfire" />
+        <PageTitle title="Something went wrong" />
         <Heading as="h1" size="md">
           Something went wrong
         </Heading>
@@ -65,7 +66,7 @@ export const GameGuard = ({
   if (!game) {
     return (
       <main className="game-guard-centered">
-        <PageTitle title="Game not found — Hearthfire" />
+        <PageTitle title="Game not found" />
         <Heading as="h1" size="md">
           Game not found
         </Heading>

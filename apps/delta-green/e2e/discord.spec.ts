@@ -24,7 +24,7 @@ test('damage from Discord lands on an open live sheet and in the roll log', asyn
   const { gameId, agentId, gameUrl } = await createAgent(page);
   await expect(hp(page)).toHaveText('13 / 13');
   // A player claims from Discord seconds after creating the agent, not milliseconds: wait until the finished sheet is saved.
-  await savedHp(gameId, agentId, 13);
+  await savedHp(page, gameId, agentId, 13);
   const guild = `guild-${gameId}`; // one server per test, so tests can run in parallel
 
   expect((await dg(guild, 'link', { game: gameId })).data?.content).toContain('now plays game');
@@ -54,7 +54,7 @@ test('damage taken while the sheet is still being created is kept once it is fin
 
 test('a SAN loss held in Discord shows on the live sheet and the Handler boxes until it is settled', async ({ page }) => {
   const { gameId, agentId } = await createAgent(page);
-  await savedHp(gameId, agentId, 13);
+  await savedHp(page, gameId, agentId, 13);
   const guild = `guild-${gameId}`;
   await dg(guild, 'link', { game: gameId });
   await dg(guild, 'claim', { agent: agentId });

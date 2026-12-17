@@ -1,9 +1,9 @@
 import { useRef, useCallback, useMemo, useInsertionEffect, useState, lazy } from 'react';
 import { useHashTabs } from '@/lib/useHashTabs';
 import { useParams, Link } from 'react-router-dom';
-import { useTitle, Button } from '@dice-jar/browser';
+import { useSiteTitle, Button } from '@dice-jar/browser';
 import { useSectionLayout } from '@/lib/useSectionLayout';
-import { SITE_TITLE } from '@/lib/siteTitle';
+import { SITE } from '@/lib/site';
 import { useGame } from '@/lib/useGame';
 import { useNotesActions } from '@/lib/useNotesActions';
 import { SharedNotes, type NotesActions } from '@/playbook/SharedNotes/SharedNotes';
@@ -387,12 +387,13 @@ const CharacterPlaybookContent = ({
   const playbookOption = getPlaybook(playbook);
   const character = g.characters.find((c) => c.playbook === playbook);
   const characterName = character?.name?.trim();
-  useTitle(
+  useSiteTitle(
+    SITE,
     !playbookOption
-      ? SITE_TITLE
+      ? undefined
       : !character
-        ? 'Character not found — Hearthfire'
-        : `${characterName ? `${characterName} — ` : ''}${playbookOption.label} Playbook — Hearthfire`,
+        ? 'Character not found'
+        : `${characterName ? `${characterName} — ` : ''}${playbookOption.label} Playbook`,
   );
 
   if (!playbookOption) {

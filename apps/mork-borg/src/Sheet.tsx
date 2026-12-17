@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { Button as AriaButton, Heading } from 'react-aria-components';
-import { Select, Check, Counter, Hint, Modal, Button, Field, NumField } from '@dice-jar/browser';
+import { Select, Check, Counter, Hint, Modal, Button, Field, NumField, saveText, type SaveState } from '@dice-jar/browser';
 import { roll } from '@dice-jar/dice';
 import type { RollDoc } from '@dice-jar/firebase';
 import { MAX_ITEMS, MAX_SILVER, className, type Character, MAX_LINE, MAX_PROSE } from '@/model/character';
@@ -92,7 +92,7 @@ function useOnScreen<T extends Element>() {
 
 /** The last roll pinned to the bottom edge while the roll panel is scrolled away, so a test or attack made further down shows its result. Hidden from screen readers: the panel already announced it. */
 const RollBar = ({ last }: { last: Rolled }) => (
-  <div className="roll-bar" data-result={resultOf(last.success)} data-loud={last.crit || last.fumble || undefined} aria-hidden>
+  <div className="roll-bar noprint" data-result={resultOf(last.success)} data-loud={last.crit || last.fumble || undefined} aria-hidden>
     <span className="roll-bar__num">{last.total}</span>
     <span className="roll-bar__text">
       <b>
@@ -321,7 +321,7 @@ export function Sheet({
   up: Up;
   onRoll: OnRoll;
   /** 'saved' once the last change reached the server (or its offline queue); '' before any change. */
-  saved: '' | 'saving' | 'saved';
+  saved: SaveState;
   /** The table's latest rolls, newest first. */
   rolls?: readonly RollDoc[] | undefined;
 }) {
@@ -365,7 +365,7 @@ export function Sheet({
       {renaming && <Field max={MAX_LINE} label="Name" value={c.name} onChange={(v) => up((d) => void (d.name = v))} />}
       <p className="micro-label">
         {className(c) || 'Classless'}
-        <span className="saved">{saved === 'saved' ? ' · Saved' : saved === 'saving' ? ' · Saving…' : ''}</span>
+        <span className="saved">{saveText(saved) && ` · ${saveText(saved)}`}</span>
       </p>
       <div className="tags">
         {c.infected && (
@@ -385,7 +385,7 @@ export function Sheet({
         )}
       </div>
 
-      <section aria-labelledby="rolls">
+      <section aria-labelledby="rolls" className="noprint">
         <SectionTitle index="I" id="rolls" kicker="Barebones pp. 28-31">
           Roll
         </SectionTitle>

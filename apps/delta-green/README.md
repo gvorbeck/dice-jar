@@ -14,7 +14,7 @@ Rules MCP server: `delta-green-rules`.
 - A roll log per game: percentile tests with penalties and outcome, plus dice rolls and HP/SAN lost from Discord. You can't edit or delete entries.
 - A live sheet left open picks up changes saved elsewhere (Discord, another device) without overwriting your own.
 - Discord: post a game's rolls to a channel through a webhook, and play from Discord with the `/dg` bot (tests, dice, damage, SAN loss with Bond projection, sheet). See [Discord bot](#discord-bot).
-- Game backup: download a game's Agents (sheets and live play) and roll log as one file. A game page can add Agents back from a backup, from one exported Agent or Green Agent file, or from a standalone sheet link. The roll log is saved in the file but not restored.
+- Game backup: download a game's Agents (sheets and live play) and roll log as one file, in the format every app shares (`exportGame` in `@dice-jar/firebase`). A game page can add Agents back from a backup, from one exported Agent or Green Agent file, or from a standalone sheet link. An Agent the game already has, by its ID, is not added again. A backup of another game adds its Agents with new IDs, because the Discord bot keys a held SAN loss by Agent ID alone. The roll log is saved in the file but not restored.
 - A SAN loss the Discord bot is holding for a player's projection choice shows on that Agent's live sheet and in the Handler's Sanity box.
 - Standalone sheets that live entirely in the URL hash (`/#sheet=...`). Nothing is stored on a server. If you lose the link you lose the Agent.
 - A plain-text sheet, 30 columns wide, for pasting into chat. Also a print stylesheet.
@@ -102,7 +102,7 @@ games/{gameId}/rolls/{rollId}     { agentId, agentName, label, chance, penalty, 
 games/{gameId}/pendingSan/{agentId}  { amount, kind, createdAt }                    Functions write, anyone reads
 ```
 
-The rules don't let anyone list games or delete a game or a roll. Anyone with the link can delete an Agent, and that can't be undone. Cleanup has to be done by hand with admin access. Every write is checked against an allowed set of keys, string lengths, and number ranges, so a roll can't come in as 147.
+The rules don't let anyone list games or delete a game or a roll. Anyone with the link can delete an Agent, and that can't be undone. An Agent left within the app before anything was chosen or written is deleted, so the game doesn't fill with empty cards. The delete checks the stored Agent is still blank, so one that another tab has filled in since is kept. Other cleanup has to be done by hand with admin access. Every write is checked against an allowed set of keys, string lengths, and number ranges, so a roll can't come in as 147.
 
 The rules can't count documents, so there's no cap on Agents or rolls per game. App Check is the only thing that helps with that.
 

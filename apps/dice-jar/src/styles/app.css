@@ -644,6 +644,28 @@ section {
   color: var(--dim);
 }
 
+.footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+/* The privacy and terms pages: plain reading text. */
+.legal {
+  padding-block: 3rem 0;
+  max-width: calc(60ch + 2 * var(--gap));
+}
+.legal__title {
+  margin-bottom: 1rem;
+  font: 800 clamp(2.5rem, 8vw, 4rem) / 1 var(--font-display);
+}
+.legal h2 {
+  margin-top: 2.5rem;
+}
+.legal :is(p, li) {
+  line-height: 1.6;
+}
+
 /* Loose shapes down the page, behind the content. */
 .defs {
   position: absolute;

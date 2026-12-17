@@ -1,0 +1,23 @@
+{
+  "name": "@dice-jar/supporter",
+  "private": true,
+  "type": "module",
+  "main": "browser.tsx",
+  "scripts": {
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dice-jar/browser": "*",
+    "firebase": "^13.4.0"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { adminDb, seedSupporterGame } from '@dice-jar/admin';
 import { freshPage } from '@dice-jar/e2e-helpers';
+import { newGame } from '@dice-jar/firebase';
 import { expect, test } from '@playwright/test';
-import { command, counter, log, createCharacter, finishCharacter, startCharacter } from './helpers';
+import { choose, command, counter, log, createCharacter, finishCharacter, startCharacter } from './helpers';
 
 test('a character goes from creation to the crew roll log', async ({ page }) => {
   const { gameUrl } = await createCharacter(page);
@@ -52,7 +55,7 @@ test('Finish character shows only once creation is complete', async ({ page }) =
 test('a new class clears the class picks but keeps the rolls', async ({ page }) => {
   await startCharacter(page);
   await page.getByRole('button', { name: /^2 CLASS/ }).click();
-  await page.getByRole('button', { name: /^TEAMSTER/ }).click();
+  await choose(page, /^TEAMSTER/);
   await page.getByRole('button', { name: /^5 IDENTITY/ }).click();
   for (const line of ['Choose your bonus Skills.', 'Roll your Loadout.', 'Enter a name.'])
     await expect(page.getByText(line, { exact: true })).toBeVisible();
@@ -65,7 +68,7 @@ test("an Android's monitor reads a signal in Hz, not a pulse", async ({ page }) 
   await expect(page.getByRole('img', { name: /^Heart monitor: \d+ beats per minute/ })).toBeVisible(); // the Marine startCharacter makes
   await page.getByRole('link', { name: 'UNNAMED' }).click();
   await page.getByRole('button', { name: /^2 CLASS/ }).click();
-  await page.getByRole('button', { name: /^ANDROID/ }).click();
+  await choose(page, /^ANDROID/);
   await page.getByRole('link', { name: '< BACK TO CREW' }).click();
   await expect(page.getByRole('img', { name: /^Signal monitor: \d+ hertz/ })).toBeVisible();
   await expect(page.locator('.crew-card .monitor__reading')).toContainText('HZ');
@@ -260,4 +263,56 @@ test('Health and Stress sit above the Class box, so picking a class does not mov
     order = (await top('HEALTH AND STRESS')) < (await top('2. CLASS')) ? ['health', 'class'] : ['class', 'health'];
   });
   expect(order).toEqual(['health', 'class']);
+});
+
+test('the creator asks one-of-a-list picks as radios and skills as checkboxes', async ({ page }) => {
+  await startCharacter(page);
+  await page.getByRole('button', { name: /^2 CLASS/ }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Class' }).getByRole('radio', { name: /^MARINE/ })).toBeChecked();
+  await choose(page, /^ANDROID/);
+  await expect(page.getByRole('radio', { name: /^ANDROID/ })).toBeChecked();
+  await choose(page, /^INTELLECT/);
+  await expect(page.getByRole('radiogroup', { name: '-10 TO ONE STAT' }).getByRole('radio', { name: 'INTELLECT' })).toBeChecked();
+  await page.getByRole('button', { name: /^3 SKILLS/ }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Skill path' }).getByRole('radio')).toHaveCount(2);
+  await expect(page.getByRole('checkbox', { name: /^Linguistics/ })).toBeVisible();
+});
+
+test('a new game offers no backup, a premium feature', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'CREATE CREW' }).click();
+  await expect(page.getByRole('button', { name: 'NEW CHARACTER' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download game backup' })).toHaveCount(0);
+});
+
+test('a sheet prints only when the game has premium', async ({ page }) => {
+  const { gameId } = await createCharacter(page);
+  const print = page.getByRole('button', { name: 'PRINT / PDF' });
+  await expect(print).toHaveCount(0);
+  await seedSupporterGame(adminDb('demo-mothership').doc(`games/${gameId}`), newGame());
+  await page.evaluate(() => (window.print = () => document.body.setAttribute('data-printed', '')));
+  await print.click();
+  await expect(page.locator('body[data-printed]')).toHaveCount(1);
+});
+
+test('a game with premium downloads a backup, and its characters come back from the file without copies', async ({ page }) => {
+  const { gameId, gameUrl } = await createCharacter(page);
+  await page.getByRole('link', { name: '< BACK TO CREW' }).click(); // in-app, so the sheet's autosave flushes first
+  await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
+  await seedSupporterGame(adminDb('demo-mothership').doc(`games/${gameId}`), newGame());
+  const backup = page.getByRole('region', { name: 'BACKUP' });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    backup.getByRole('button', { name: 'Download game backup' }).click(),
+  ]);
+  const path = await download.path();
+  expect(JSON.parse(readFileSync(path, 'utf8'))).toMatchObject({ gameId, characters: [{ name: 'Okafor' }] });
+  await backup.getByLabel('Backup file').setInputFiles(path);
+  await expect(backup.getByRole('status')).toHaveText('Added 0 characters. 1 character was already in this game.');
+  await page.getByRole('button', { name: 'Delete Okafor' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByText('No characters yet.')).toBeVisible();
+  await backup.getByLabel('Backup file').setInputFiles(path);
+  await expect(backup.getByRole('status')).toHaveText('Added 1 character.');
+  await expect(page.getByRole('link', { name: 'Okafor' })).toBeVisible();
 });

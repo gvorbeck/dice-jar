@@ -44,6 +44,7 @@ describe('creating', () => {
     ['characters already in the list', { characters: [{ id: 'c1', name: 'x', playbook: 'blessed' }] }],
     ['a diceRolls list', { diceRolls: [] }],
     ['a key the app does not write', { steadingg: { name: 'Stonetop' } }],
+    ['the old threats text, which no build writes', { threats: '' }],
   ])('rejects %s', async (_label, over) => {
     await assertFails(setDoc(doc(db(), 'games/new'), game(over)));
   });
@@ -51,7 +52,7 @@ describe('creating', () => {
     await assertSucceeds(
       setDoc(
         doc(db(), 'games/new'),
-        game({ content: {}, threats: '', iWonder: '', steading: { size: 'village' }, notes: {}, notesLocks: {}, restoreToken: 'x' }),
+        game({ content: {}, iWonder: '', steading: { size: 'village' }, notes: {}, notesLocks: {}, restoreToken: 'x' }),
       ),
     );
   });
@@ -79,6 +80,10 @@ describe('updating', () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'games/kept'), game({ preserved: 'x' })));
     await assertSucceeds(updateDoc(doc(db(), 'games/kept'), { name: 'Renamed' }));
     await assertFails(updateDoc(doc(db(), 'games/kept'), { preserved: 'y' }));
+  });
+  it('keeps saving an old game that still holds the threats text', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'games/old-threats'), game({ threats: 'The Hag' })));
+    await assertSucceeds(updateDoc(doc(db(), 'games/old-threats'), { name: 'Renamed' }));
   });
   it('rejects writing a whole game over it in the old shape', async () => {
     const { schemaVersion: _version, ...old } = game({ name: 'Overwritten' });

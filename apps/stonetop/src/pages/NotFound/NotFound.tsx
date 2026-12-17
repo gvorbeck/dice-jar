@@ -1,11 +1,12 @@
 import { useNavigate } from 'react-router-dom';
-import { useTitle, Button } from '@dice-jar/browser';
+import { useSiteTitle, Button } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
 import { Heading, Text } from '@/ui';
 
 export const NotFound = () => {
   const navigate = useNavigate();
-  useTitle('404 — Lost | Hearthfire');
+  useSiteTitle(SITE, '404 — Lost');
   const handleReturnHome = () => navigate('/');
 
   return (

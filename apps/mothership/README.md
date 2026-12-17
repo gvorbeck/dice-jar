@@ -13,6 +13,7 @@ Rules MCP server: `mothership-rules`. Every rule in `src/rules` cites its page.
 - A sheet for play: Stress with a dial (MIN in the terminal sets Minimum Stress), stats and saves to roll under, Health and Wounds (INJURY in the terminal rolls the Wound table and keeps the result), the Trauma Response, the kit with weapons and stimpaks (ADD and DROP in the terminal change it), the skill tree, notes, conditions and High Score.
 - A terminal on the sheet. Type `roll fear`, `panic`, `rest`, `stress +1`, `hp -3`, `credits -100`, `wound +1` or `damage rifle`, or open COMMANDS for the list. A failed Panic Check rolls the Panic table and applies the row's Stress, Minimum Stress and Condition to the sheet. A `+` or `-` at the end of a check, a Panic Check, a Rest Save or a damage roll gives Advantage or Disadvantage: the terminal rolls twice and keeps the better or worse result. The buttons on the sheet run the same actions. The Warden rolls the Death Save in secret (PSG p. 29.2), so the log only says when one is due.
 - Rolls, Wounds and typed commands (ROLL also takes dice, like ROLL 1D20) go into the crew's log. You can't edit or delete log entries.
+- Ships, from the Shipbreaker's Toolkit. Add one to the crew from a book stat block or as a blank manifest for a ship of your own. The manifest page keeps every field of the Ship Manifest: Jump and Class (written as J1C-II), Thrusters, Battle and Systems to roll under, Hull and Megadamage, weapons on hardpoints, upgrades, fuel, crew, oxygen, cargo, small craft and repairs. TAKE HIT applies a hit to the Hull and the Megadamage table and, once life support goes offline, rolls the oxygen left. An upgrade from the book changes the manifest when you install it and changes it back when you remove it. ROLL STARTING REPAIRS rolls the 1d5+1 maintenance issues a newly acquired ship starts with. Ship checks and hits go into the crew's log. The ship page has its own terminal across the foot of the page: type `roll battle +`, `hit 3`, `mdmg +1`, `hull -1`, `fuel -1`, `crew +2`, `o2 -10` or `add 40 crates of ore`, or open COMMANDS for the list. With an Emergency fuel leak, `fuel -1` spends 1 more (Shipbreaker's Toolkit p. 35).
 - On a phone, the sheet splits into tabs: SHEET, SKILLS, KIT and LOG.
 - The home page remembers the last five crews you opened in this browser.
 
@@ -21,8 +22,9 @@ Rules MCP server: `mothership-rules`. Every rule in `src/rules` cites its page.
 | Path                        |                                     |
 | --------------------------- | ----------------------------------- |
 | `/`                         | Open a crew by ID or make a new one |
-| `/g/:gameId`                | A crew's characters and roll log    |
+| `/g/:gameId`                | A crew's characters, ships and log  |
 | `/g/:gameId/c/:characterId` | One character, creation and sheet   |
+| `/g/:gameId/s/:shipId`      | One ship's manifest                 |
 
 Anything else redirects to `/`.
 
@@ -70,18 +72,18 @@ Other scripts (run with `-w apps/mothership`):
 
 ```
 src/
-  pages/    Home, Game, Character (each loaded separately)
-  rules/    the book's rules as functions (index.ts), and its tables (data/)
-  model/    the Zod schema of a character
+  pages/    Home, Game, Character, Ship (each loaded separately)
+  rules/    the books' rules as functions (index.ts for characters, ships.ts for ships), and their tables (data/)
+  model/    the Zod schemas of a character and a ship
   lib/      Firestore, crew IDs, terminal commands, sheet actions, the backdrop and vitals
-  ui/       the heart monitor, the backdrop, icons, form pieces and small shared parts
+  ui/       the heart monitor, the sensor scope, the backdrop, icons, form pieces and small shared parts
   styles/   tokens and app CSS
-  Creator.tsx  Sheet.tsx  Terminal.tsx  Dial.tsx
+  Creator.tsx  Sheet.tsx  Terminal.tsx  Dial.tsx  Manifest.tsx
 firestore.rules
 functions/  the budget kill switch
 ```
 
-The look is a ship's terminal: green on black, pixel headings, bracketed panels and a scrolling star field you can pause. The heart monitor beats faster with Stress and goes flat at a Death Save. An Android shows a wave read in Hz instead, which runs faster and rougher with Stress. Colours and fonts are tokens in `styles/tokens.css`. Animations stop when the system asks for reduced motion.
+The look is a ship's terminal: green on black, pixel headings, bracketed panels and a scrolling star field you can pause. The heart monitor beats faster with Stress and goes flat at a Death Save. An Android shows a wave read in Hz instead, which runs faster and rougher with Stress. A ship has a sensor scope beside its name: the sweep pings while the transponder is on, gathers static with each point of Megadamage, stutters at Navigation offline, stops on emergency power at Dead in the water, and calls ABANDON SHIP! at 09. It shows no contacts, because the manifest keeps none. Colours and fonts are tokens in `styles/tokens.css`. Animations stop when the system asks for reduced motion.
 
 ## Data
 
@@ -100,9 +102,11 @@ games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,
 
 The first seven fields of a character are a copy of what the crew page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list crews or delete a crew or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was rolled, chosen or written is deleted, so the crew doesn't fill with empty cards. The delete checks the stored sheet is still blank, so one that another tab has filled in since is kept. Every write is checked against an allowed set of keys, string lengths and number ranges.
 
-A ship works the same way: its first five fields are a copy of what the crew page lists, and `ship` is the manifest from the Shipbreaker's Toolkit (`src/model/ship.ts`). The rules accept ships now. The app does not write them yet: the ship pages come in the next release, so the rules are live before any build writes a ship.
+Premium features show only in builds with `VITE_SUPPORTER` (`.env.emulator` sets it; production does not yet), and only while the game's `supporterUntil` is in the future. The first is the shared `GameBackup` on the game page: a backup file of every character and the roll log (`exportGame` in `@dice-jar/firebase`), and a way to add characters back from one. A character the game already has, by its ID, is not added again. A backup of another game adds its characters with new IDs. Ships are not in the backup yet. The character page also shows a "PRINT / PDF" button that opens the browser's print dialog; `styles/print.css` gives the printed sheet light paper and hides the page chrome, the roller and the terminal. The browser's own Print menu still works without premium. This app has no premium Functions yet, so nothing turns premium on outside the emulator (issue #135, item 6).
 
-If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/characters.test.ts` catches this: it records what the app writes and fails when a field isn't in the rules, or the sheet goes past its 30-key cap. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
+A ship works the same way: its first five fields are a copy of what the crew page lists, and `ship` is the manifest from the Shipbreaker's Toolkit (`src/model/ship.ts`). Anyone with the link can delete a ship, and that can't be undone. A roll from a ship keeps the ship's ID and name in `characterId` and `characterName`, so the log links to it.
+
+If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/store.test.ts` catches this: it records what the app writes and fails when a field isn't in the rules, or the sheet goes past its 30-key cap. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
 
 ## Deploying
 

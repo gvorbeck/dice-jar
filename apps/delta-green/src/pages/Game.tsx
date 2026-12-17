@@ -15,14 +15,16 @@ import {
   useSlow,
   SubList,
   Button,
+  GameBackup,
 } from '@dice-jar/browser';
 import {
+  addCharacters,
   createGame,
   deleteAgent,
   exportGame,
   useAgents,
   type AgentCard,
-  useGameExists,
+  useGame,
   useHeldSan,
   useRolls,
   type RollDoc,
@@ -35,7 +37,7 @@ import { Win } from '@/ui/Win';
 import { DiscordPanel } from '@/DiscordPanel';
 import GmScreen from '@/GmScreen';
 import { Notice, Page } from './Page';
-import { LineForm, OutcomeText, useJsonPicker } from '@/ui/bits';
+import { LineForm, OutcomeText } from '@/ui/bits';
 
 // Lazy: the dialog brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
 const ConfirmDialog = lazy(() => import('@dice-jar/browser').then((m) => ({ default: m.ConfirmDialog })));
@@ -95,7 +97,7 @@ const FAILED = 'Something went wrong. Check your connection and try again.';
 export default function Game() {
   const { gameId = '' } = useParams();
   const nav = useNavigate();
-  const exists = useGameExists(gameId);
+  const game = useGame(gameId);
   const agents = useAgents(gameId);
   const rolls = useRolls(gameId);
   const held = useHeldSan(gameId);
@@ -111,8 +113,8 @@ export default function Game() {
   const has = (id: string) => !agents.data || agents.data.some((a) => a.id === id);
   const link = location.origin + gameUrl(gameId); // no query or hash the visitor arrived with
   useEffect(() => {
-    if (exists.data) rememberId(RECENT_GAMES, gameId);
-  }, [exists.data, gameId]);
+    if (game.data) rememberId(RECENT_GAMES, gameId);
+  }, [game.data, gameId]);
 
   // Not awaited: the write only settles once the server acknowledges it, which never happens offline. The list updates from the local cache.
   const remove = (a: AgentCard) => {
@@ -158,33 +160,14 @@ export default function Game() {
   const [bad, setBad] = useState('');
   const [sheet, setSheet] = useState('');
   const [added, setAdded] = useState(''); // said in the backup box, where the press happened
-  const backup = () =>
-    box.run(async () => {
-      setAdded('');
-      downloadJson(`${gameId}.dg-game.json`, await exportGame(gameId));
-    });
-  // A game backup, an exported Agent or a Green Agent file: each Agent in it is added as a new one.
-  const importFile = (f: File) =>
-    box.run(async () => {
-      setBad('');
-      setAdded('');
-      setNotice('');
-      const { createAgent, readImport } = await import('@/lib/agents');
-      const found = await f
-        .text()
-        .then((t) => readImport(JSON.parse(t)))
-        .catch(() => null);
-      if (!found) return setBad('That file is not an Agent or a game backup.');
-      found.forEach(({ c, live }) => createAgent(gameId, c, live));
-      setAdded(`Added ${found.length === 1 ? '1 agent' : `${found.length} agents`}.`);
-    });
-  const picker = useJsonPicker(importFile, 'Agent or backup file');
+  const [sheetPresses, setSheetPresses] = useState(0); // clears the backup box's own messages
   // A standalone sheet's link (the old /#sheet=… kind) becomes an Agent here, live play included.
   const addSheet = () =>
     box.run(async () => {
       setBad('');
       setAdded('');
       setNotice('');
+      setSheetPresses((n) => n + 1);
       const [{ createAgent }, { decodeSheet }] = await Promise.all([import('@/lib/agents'), import('@/model/live')]);
       const t = sheet.trim();
       const s = decodeSheet(t.slice(Math.max(0, t.indexOf('#sheet='))));
@@ -194,20 +177,20 @@ export default function Game() {
       setAdded('Added the sheet as a new agent.');
     });
 
-  if (exists.error)
+  if (game.error)
     return (
       <Notice page={gameId} title="CANNOT REACH GAME">
         <p className="warn">Could not load game {gameId}. Check your connection and reload.</p>
       </Notice>
     );
-  if (exists.data === undefined)
+  if (game.data === undefined)
     return (
       <Page title={gameId}>
         <Loading what="game" lines={[28, 40, 18]} />
         <ErrorNote>{slow && 'Still trying to reach the game. Check your connection.'}</ErrorNote>
       </Page>
     );
-  if (!exists.data) {
+  if (!game.data) {
     const valid = isOpenableId(gameId);
     return (
       <Notice page={gameId} title="NO SUCH GAME">
@@ -385,27 +368,38 @@ export default function Game() {
       <GmScreen />
       <DiscordPanel gameId={gameId} />
       <Win title="BACKUP AND IMPORT" collapsible>
-        <div className="row">
-          <Button onPress={backup} disabled={box.busy}>
-            Download game backup
-          </Button>
-          <Button onPress={picker.open} disabled={box.busy}>
-            Add agents from a file
-          </Button>
-          {picker.input}
-        </div>
-        <LineForm url label="Sheet link" value={sheet} onChange={setSheet} onSubmit={addSheet}>
-          <Button type="submit" disabled={box.busy || !sheet.trim()}>
-            Add sheet
-          </Button>
-        </LineForm>
-        <Hint>
-          A file is a backup of this or another game, or one Agent exported from the Review step. Backups keep every Agent; the roll log is
-          saved in the file but not restored.
-        </Hint>
-        <p role="status">{added}</p>
-        <ErrorNote>{bad}</ErrorNote>
-        <ErrorNote>{box.err}</ErrorNote>
+        <GameBackup
+          download={async () => downloadJson(`${gameId}.dg-game.json`, await exportGame(gameId))}
+          // A game backup, an exported Agent or a Green Agent file. The sheet model loads on demand, so this page stays small.
+          load={async () => {
+            const { readImport } = await import('@/lib/agents');
+            return (raw) => readImport(raw, gameId);
+          }}
+          add={(list) => addCharacters(gameId, list)}
+          noun={['agent', 'agents']}
+          fileLabel="Agent or backup file"
+          onStart={() => {
+            setBad('');
+            setAdded('');
+            setNotice('');
+            box.clear();
+          }}
+          busy={box.busy}
+          resetOn={sheetPresses}
+        >
+          <LineForm url label="Sheet link" value={sheet} onChange={setSheet} onSubmit={addSheet}>
+            <Button type="submit" disabled={box.busy || !sheet.trim()}>
+              Add sheet
+            </Button>
+          </LineForm>
+          <Hint>
+            A file is a backup of this or another game, or one Agent exported from the Review step. Backups keep every Agent; the roll log
+            is saved in the file but not restored. An Agent the game already has is not added again.
+          </Hint>
+          <p role="status">{added}</p>
+          <ErrorNote>{bad}</ErrorNote>
+          <ErrorNote>{box.err}</ErrorNote>
+        </GameBackup>
       </Win>
     </Page>
   );

@@ -21,9 +21,14 @@ import '@fontsource/vt323/latin-400.css';
 import './styles/tokens.css';
 import './styles/app.css';
 import { App } from './App';
+import { Privacy } from './Privacy';
+import { Terms } from './Terms';
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!;
+const PAGES = { privacy: Privacy, terms: Terms };
+const Page = PAGES[root.dataset['page'] as keyof typeof PAGES] ?? App;
+createRoot(root).render(
   <StrictMode>
-    <App />
+    <Page />
   </StrictMode>,
 );

@@ -93,6 +93,17 @@ Every production change follows this loop.
 
 - A cloud session works on the branch the session names. If the session names none, it cuts one from `origin/dev` with `--no-track`.
 - A cloud session uses `gh api` (REST) for GitHub. GraphQL is refused.
+- Setup before the checks:
+  - The default `node` is v22, and `npm ci` refuses it. Put Node 24 first: `export PATH=/opt/node24/bin:$PATH`.
+  - Run `npm ci` in each `apps/*/functions` directory too. Without it, knip in `npm run check` reports unused `firebase-admin` and `esbuild`.
+  - If `test:e2e` fails with `Executable doesn't exist at /opt/pw-browsers/...`, the installed browser is a different build from the one Playwright wants. Link the names from the error to the installed build in a scratch directory, and set `PLAYWRIGHT_BROWSERS_PATH` to it. Example for build 1255 over 1243:
+
+    ```bash
+    P=/tmp/pw && mkdir -p $P
+    for b in chromium chromium_headless_shell; do ln -sfn /opt/pw-browsers/$b-1243 $P/$b-1255; done
+    ln -sfn /opt/pw-browsers/ffmpeg-1011 $P/ffmpeg-1011
+    export PLAYWRIGHT_BROWSERS_PATH=$P
+    ```
 
 ## Reports
 
@@ -122,7 +133,7 @@ Every production change follows this loop.
 
 ## Planned work
 
-- Stonetop: the game document field `threats` (a text string) is unused. No build writes it. A later release stops allowing it in `firestore.rules`.
+- Premium features, in steps: the plan is in issue #135. knave turns premium on in production with `VITE_SUPPORTER` in `.env.production`. Next: the other apps (item 6).
 
 Delete an entry when its work is done.
 

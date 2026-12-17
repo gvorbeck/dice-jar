@@ -1,3 +1,4 @@
+import { clamp } from '@dice-jar/clamp';
 import { CUSTOM_TRACK_MAX, PLAYBOOKS, STAT_ABBRS } from '@/lib/constants';
 import { restoredLevel } from '@/lib/gameShape';
 import { THREAT_TRACKERS, THREAT_TYPES } from '@/rules/threats';
@@ -72,8 +73,8 @@ const parseCustomPart = (v: unknown): CustomArcanumPart | undefined => {
   if (v['kind'] === 'text') return isString(v['value']) ? { id, kind: 'text', label, value: v['value'] } : undefined;
   if (v['kind'] === 'track') {
     if (!isNumber(v['max']) || !isNumber(v['value'])) return undefined;
-    const max = Math.min(CUSTOM_TRACK_MAX, Math.max(1, Math.round(v['max'])));
-    return { id, kind: 'track', label, max, value: Math.min(max, Math.max(0, Math.round(v['value']))) };
+    const max = clamp(Math.round(v['max']), 1, CUSTOM_TRACK_MAX);
+    return { id, kind: 'track', label, max, value: clamp(Math.round(v['value']), 0, max) };
   }
   if (v['kind'] === 'list' && Array.isArray(v['items'])) {
     const items = v['items'].filter(
@@ -412,7 +413,6 @@ export const parseGameSession = (raw: Record<string, unknown>, id: string): Game
     createdAt: isNumber(raw['createdAt']) ? raw['createdAt'] : 0,
     characters: parseCharacters(raw),
     content: parseContent(raw['content']),
-    threats: isString(raw['threats']) ? raw['threats'] : undefined,
     iWonder: isString(raw['iWonder']) ? raw['iWonder'] : undefined,
     steading: parseSteading(raw['steading']),
     diceRolls: parseDiceRolls(raw['diceRolls']),

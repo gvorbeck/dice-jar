@@ -49,7 +49,7 @@ export function Roller({ c, onRoll }: { c: Character; onRoll: (label: string, de
   };
 
   return (
-    <section aria-labelledby="rolls">
+    <section aria-labelledby="rolls" className="noprint">
       <TableTitle>
         <span id="rolls">ROLL</span>
       </TableTitle>

@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { cleanup, render, screen, fireEvent, act } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, act, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { ToastProvider, useToast, type ToastEntryProps } from './toast';
 import { useUndoToast } from './useUndoToast';
+import { Modal } from './Modal';
 
 afterEach(() => {
   cleanup();
@@ -24,6 +26,23 @@ const Trigger = ({ message, variant = 'error', repeat }: { message: string; vari
 };
 
 describe('ToastProvider', () => {
+  it('keeps a toast usable while a modal is open, and a click on it leaves the modal open', async () => {
+    const onClose = vi.fn();
+    render(
+      <ToastProvider Entry={Entry}>
+        <Modal open onClose={onClose} aria-labelledby="title">
+          <h2 id="title">Dice Roller</h2>
+          <Trigger message="Rolled 7" />
+        </Modal>
+      </ToastProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rolled 7' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss Rolled 7' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('shows a repeat toast again even while the same text is visible', () => {
     render(
       <ToastProvider Entry={Entry}>
@@ -195,6 +214,9 @@ describe('ToastProvider actions', () => {
       fireEvent.click(undo);
       fireEvent.click(undo);
       expect(onPress).toHaveBeenCalledTimes(1);
+      // The leaving toast stays for its exit animation without its spent action, so every app's Entry drops the button.
+      expect(screen.getByTestId('toast')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
       act(() => void vi.advanceTimersByTime(300));
       expect(screen.queryByTestId('toast')).toBeNull();
     } finally {

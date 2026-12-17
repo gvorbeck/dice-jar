@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Link } from 'react-router-dom';
 import { importJson, nameOf, type Character } from './model/character';
-import { store, ErrorNote, Button, ConfirmDialog, StepNav } from '@dice-jar/browser';
+import { store, ErrorNote, Button, ConfirmDialog, StepNav, saveText, useJsonPicker, type SaveState } from '@dice-jar/browser';
 import { gameUrl } from '@dice-jar/game-id';
-import { useJsonPicker } from './ui/bits';
 import { blocking, clamp, plural, type validate } from './rules';
 import { okWarn } from './rules/outcome';
 import { Win, type Up } from './ui';
@@ -23,11 +22,12 @@ interface EditorProps {
   issues: ReturnType<typeof validate>;
   setC: Dispatch<SetStateAction<Character>>;
   gameId: string;
+  saved: SaveState;
   failed: string;
   onLive: () => void;
 }
 
-export function Editor({ agentId, c, issues, setC, gameId, failed, onLive }: EditorProps) {
+export function Editor({ agentId, c, issues, setC, gameId, saved, failed, onLive }: EditorProps) {
   // Remembers the last agent's step only (one key, not one per agent), so a reload returns to where you were and a new agent starts at step 1.
   const [step, setStep] = useState(() => {
     const [id, n] = (store.get(STEP_KEY) ?? '').split(' ');
@@ -110,7 +110,10 @@ export function Editor({ agentId, c, issues, setC, gameId, failed, onLive }: Edi
           {failed ? (
             <ErrorNote inline>{failed}</ErrorNote>
           ) : (
-            <span className="dim">Autosaved to game {gameId} · Source: Agent's Handbook</span>
+            <span className="dim">
+              Game {gameId}
+              {saveText(saved) && ` · ${saveText(saved)}`} · Source: Agent's Handbook
+            </span>
           )}
           <span className="cursor" aria-hidden />
         </>

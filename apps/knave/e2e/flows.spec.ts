@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { adminDb, seedSupporterGame } from '@dice-jar/admin';
 import { freshPage } from '@dice-jar/e2e-helpers';
+import { newGame } from '@dice-jar/firebase';
 import { expect, test } from '@playwright/test';
 import { createCharacter, finishCharacter, hp, startCharacter } from './helpers';
 
@@ -190,4 +193,121 @@ test('removed gear can be brought back with Undo', async ({ page }) => {
   await expect(row).toBeHidden();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(row).toBeVisible();
+});
+
+test('a character left before anything is placed or rolled leaves no card behind', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
+  await page.getByRole('link', { name: /Back to game/ }).click();
+  await expect(page.getByText('No characters yet.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page.getByRole('button', { name: 'Increase STR strength' }).click();
+  await page.getByRole('link', { name: /Back to game/ }).click();
+  await expect(page.getByRole('link', { name: 'Unnamed' })).toBeVisible(); // a point placed, so it stays
+});
+
+test('leaving a character that looks blank in this tab keeps what another tab saved', async ({ page, browser }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
+  const characterUrl = page.url();
+  const gameUrl = characterUrl.replace(/\/c\/[^/]+$/, '');
+
+  const stale = await freshPage(browser); // opens the character while it is still blank, and keeps that copy
+  await stale.goto(characterUrl);
+  await expect(stale.getByRole('button', { name: 'Roll hit points' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Increase STR strength' }).click();
+  await page.getByRole('link', { name: /Back to game/ }).click();
+  const server = await freshPage(browser); // its own cache: only what the server has
+  await expect(async () => {
+    await server.goto(gameUrl);
+    await expect(server.getByRole('link', { name: 'Unnamed' })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+
+  await stale.getByRole('link', { name: /Back to game/ }).click();
+  await stale.waitForTimeout(1500); // a wrong delete lands a moment after leaving
+  await expect(stale.getByRole('link', { name: 'Unnamed' })).toBeVisible();
+  await stale.context().close();
+  await server.context().close();
+});
+
+test('the sheet says when a change is still being saved', async ({ page }) => {
+  await createCharacter(page);
+  await expect(page.getByText('· Saving…')).toHaveCount(0); // nothing changed yet
+  await page.getByRole('button', { name: 'Decrease HP' }).click();
+  await expect(page.getByText('· Saving…')).toBeVisible();
+  await expect(page.getByText('· Saved')).toBeVisible();
+});
+
+test('a game page has a premium section, off until a supporter code turns it on', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  const premium = page.getByRole('region', { name: 'PREMIUM' });
+  await expect(premium.getByText(/Premium is off/)).toBeVisible();
+  await expect(premium.getByRole('button', { name: 'Turn on' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download game backup' })).toHaveCount(0); // a premium feature
+});
+
+test('a game with premium downloads a backup, and its characters come back from the file without copies', async ({ page }) => {
+  const { gameId, gameUrl } = await createCharacter(page);
+  await page.getByRole('link', { name: /Back to game/ }).click(); // in-app, so the sheet's autosave flushes first
+  await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
+  await seedSupporterGame(adminDb('demo-knave').doc(`games/${gameId}`), newGame());
+  const backup = page.getByRole('region', { name: 'BACKUP' });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    backup.getByRole('button', { name: 'Download game backup' }).click(),
+  ]);
+  const path = await download.path();
+  expect(JSON.parse(readFileSync(path, 'utf8'))).toMatchObject({ app: 'Glyph Quest', gameId, characters: [{ name: 'Wren' }] });
+  await backup.getByLabel('Backup file').setInputFiles(path);
+  await expect(backup.getByRole('status')).toHaveText('Added 0 characters. 1 character was already in this game.');
+  await page.getByRole('button', { name: 'Delete Wren' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByText('No characters yet.')).toBeVisible();
+  await backup.getByLabel('Backup file').setInputFiles(path);
+  await expect(backup.getByRole('status')).toHaveText('Added 1 character.');
+  await expect(page.getByRole('link', { name: 'Wren' })).toBeVisible();
+});
+
+test('a sheet prints only when the game has premium', async ({ page }) => {
+  const { gameId } = await createCharacter(page);
+  const print = page.getByRole('button', { name: 'Print / PDF' });
+  await expect(print).toHaveCount(0);
+  await seedSupporterGame(adminDb('demo-knave').doc(`games/${gameId}`), newGame());
+  await page.evaluate(() => (window.print = () => document.body.setAttribute('data-printed', '')));
+  await print.click();
+  await expect(page.locator('body[data-printed]')).toHaveCount(1);
+});
+
+test('a game with premium says so, and offers Revoke', async ({ page }) => {
+  await seedSupporterGame(adminDb('demo-knave').doc('games/e2e-premium'), newGame());
+  await page.goto('/g/e2e-premium');
+  const premium = page.getByRole('region', { name: 'PREMIUM' });
+  await expect(premium.getByText(/^Premium is on for everyone in this game\./)).toBeVisible();
+  await expect(premium.getByRole('button', { name: 'Revoke' })).toBeVisible();
+});
+
+test('the footer names Glyph Quest as the independent production', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('contentinfo')).toContainText(
+    'Glyph Quest is an independent production of J. Garrett Vorbeck and is not affiliated with Questing Beast LLC.',
+  );
+});
+
+test('the footer and the premium section link to Polar', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Support Dice Jar' })).toHaveAttribute(
+    'href',
+    /^https:\/\/buy\.polar\.sh\/polar_cl_/,
+  );
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  const premium = page.getByRole('region', { name: 'PREMIUM' });
+  await expect(premium.getByRole('link', { name: 'Get a supporter code' })).toHaveAttribute('href', /^https:\/\/buy\.polar\.sh\/polar_cl_/);
+  await expect(premium.getByRole('link', { name: 'Manage subscription' })).toHaveAttribute('href', 'https://polar.sh/dice-jar/portal');
 });

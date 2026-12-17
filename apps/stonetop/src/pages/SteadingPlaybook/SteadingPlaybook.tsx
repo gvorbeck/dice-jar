@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { useHashTabs } from '@/lib/useHashTabs';
 import { useParams } from 'react-router-dom';
-import { useTitle, Button } from '@dice-jar/browser';
+import { useSiteTitle, Button } from '@dice-jar/browser';
+import { SITE } from '@/lib/site';
 import { useGame } from '@/lib/useGame';
 import { useNotesActions } from '@/lib/useNotesActions';
 import { SharedNotes, type NotesActions } from '@/playbook/SharedNotes/SharedNotes';
@@ -189,7 +190,7 @@ const ReferenceTab = () => (
 const SteadingContent = ({ g, id, updateSteading, logRoll, notesActions }: SteadingContentProps) => {
   const headerRef = useRef<HTMLDivElement>(null);
   const gameName = g.name || DEFAULT_GAME_NAME;
-  useTitle(`Steading Playbook — ${gameName} — Hearthfire`);
+  useSiteTitle(SITE, `Steading Playbook — ${gameName}`);
   const steading = useMemo(() => g.steading ?? {}, [g.steading]);
   const [npcFilter, setNpcFilter] = useState('');
 

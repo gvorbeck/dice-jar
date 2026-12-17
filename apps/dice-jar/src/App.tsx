@@ -1,5 +1,6 @@
 import { APPS, host } from './apps';
 import { HeroArt, InkDefs, PageArt } from './Art';
+import { Footer } from './Footer';
 
 export const App = () => (
   <>
@@ -54,11 +55,6 @@ export const App = () => (
         </section>
       </div>
     </main>
-    <footer className="footer wrap">
-      <span>
-        &copy; {new Date().getFullYear()} <a href="https://iamgarrett.com">J. Garrett Vorbeck</a>
-      </span>
-      <a href="https://github.com/gvorbeck/dice-jar">GitHub</a>
-    </footer>
+    <Footer />
   </>
 );

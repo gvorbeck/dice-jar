@@ -14,7 +14,7 @@ Rules MCP server: `mork-borg-rules`. Every rule in `src/rules` cites its book an
 - Tests, melee and ranged attacks and defence against a DR that already counts armor, burden and class, with crits and fumbles; free dice (`2d6+1`). Every roll goes to the game's log, which can't be edited.
 - The home page remembers the last five games you opened in this browser.
 
-Left out for now: the optional tables (terrible traits, broken bodies, bad habits, troubling tales), class origin tables and naming tables (Pale One, Dead God's Prophet), Herbmaster decoctions, the shop, Feats (Heretic), a GM screen, backup and import, a Discord bot. The sheet shows a class's table result by name and points at the book for the rest.
+Left out for now: the optional tables (terrible traits, broken bodies, bad habits, troubling tales), class origin tables and naming tables (Pale One, Dead God's Prophet), Herbmaster decoctions, the shop, Feats (Heretic), a GM screen, a Discord bot. The sheet shows a class's table result by name and points at the book for the rest.
 
 ## Routes
 
@@ -75,7 +75,7 @@ src/
   model/    the Zod schema of a character
   lib/      Firestore, game IDs, diff saves, titles
   ui/       form controls (react-aria) built from the design system, small shared pieces, the logo
-  styles/   tokens.css and corpseroll.css from the Corpseroll design system, app.css for layout
+  styles/   tokens.css and corpseroll.css from the Corpseroll design system, app.css for layout, print.css for a printed sheet
   Creator.tsx  Sheet.tsx  Inventory.tsx  Roller.tsx  Abilities.tsx
 firestore.rules
 functions/  the budget kill switch
@@ -96,6 +96,8 @@ games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,
 ```
 
 The first four fields of a character are a copy of what the game page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list games or delete a game or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was rolled, named or written is deleted, so the party doesn't fill with empty cards. The delete checks the stored sheet is still blank, so one that another tab has filled in since is kept. Every write is checked against an allowed set of keys, string lengths and number ranges.
+
+Premium features show only in builds with `VITE_SUPPORTER` (`.env.emulator` sets it; production does not yet), and only while the game's `supporterUntil` is in the future. The first is the shared `GameBackup` on the game page: a backup file of every character and the roll log (`exportGame` in `@dice-jar/firebase`), and a way to add characters back from one. A character the game already has, by its ID, is not added again. A backup of another game adds its characters with new IDs. The character page also shows a "Print / PDF" button that opens the browser's print dialog; `styles/print.css` gives the printed sheet light paper and hides the page chrome and the roller. The browser's own Print menu still works without premium. This app has no premium Functions yet, so nothing turns premium on outside the emulator (issue #135, item 6).
 
 If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/characters.test.ts` catches this. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
 

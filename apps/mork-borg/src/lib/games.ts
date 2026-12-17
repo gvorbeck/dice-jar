@@ -2,6 +2,7 @@ import { collection, doc, type DocumentData } from 'firebase/firestore';
 import { useSub } from '@dice-jar/browser';
 import { gameStore } from '@dice-jar/firebase';
 import { db } from './firebase';
+import { SITE } from './site';
 
 // The summary fields a character document keeps beside its sheet, so the game page lists characters without reading sheets.
 export interface CharacterCard {
@@ -29,10 +30,11 @@ const store = gameStore({
   character: characterRef,
   rolls: (g) => collection(db, `games/${g}/rolls`),
   toCard,
+  app: SITE.name,
 });
-export const { createGame, deleteCharacter, logRoll } = store;
+export const { createGame, deleteCharacter, logRoll, exportGame, addCharacters } = store;
 
-/** data: whether the game exists. */
-export const useGameExists = (g: string) => useSub(g, store.subGame);
+/** data: the game, with its premium date, or null when it does not exist. */
+export const useGame = (g: string) => useSub(g, store.subGame);
 export const useCharacters = (g: string) => useSub(g, store.subCharacters);
 export const useRolls = (g: string) => useSub(g, store.subRolls);

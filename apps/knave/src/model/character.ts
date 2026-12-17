@@ -56,6 +56,18 @@ export const parseCharacter = (raw: unknown): Character => schema.parse(raw);
 /** Set by 'Open sheet' once PC Creation (p. 4) is done. A flag, not a guess from the fields: the name and the gear change in play, and the creator's rolls must not reopen on a played sheet. */
 export const isCreated = (c: Character) => c.created;
 
+/** Nothing placed, rolled, picked or written yet: a character left like this is deleted, so the game keeps no card nobody made. */
+export const isBlank = (c: Character) =>
+  !c.created &&
+  Object.values(c.abilities).every((a) => !a) &&
+  !c.hpMax &&
+  !c.careers.length &&
+  !c.coins &&
+  !c.items.length &&
+  !c.name.trim() &&
+  !c.description.trim() &&
+  !c.notes.trim();
+
 /** What still blocks the sheet, in the order the creation steps ask for it (p. 4). */
 /** p. 4: creation takes only what can be carried. */
 export const hasRoom = (c: Character, slots: number) => c.items.length < MAX_ITEMS && fits(c.items, c.coins, slots, c.abilities.con);
