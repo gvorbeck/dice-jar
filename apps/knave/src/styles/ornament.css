@@ -17,7 +17,8 @@ body::after {
 }
 
 /* A title bar with engraved hatching either side of the words */
-.table-title {
+.table-title,
+.supporter__title {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -25,7 +26,9 @@ body::after {
   letter-spacing: 0.12em;
 }
 .table-title::before,
-.table-title::after {
+.table-title::after,
+.supporter__title::before,
+.supporter__title::after {
   content: '';
   flex: 1;
   min-width: 1rem;
@@ -43,7 +46,8 @@ main section {
   box-shadow: var(--lift);
   padding: 0 1rem 1rem;
 }
-main section > .table-title {
+main section > .table-title,
+main .supporter__title {
   margin: 0 -1rem 0.85rem;
   box-shadow: none;
 }

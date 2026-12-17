@@ -23,7 +23,7 @@ function GamePage({ until }: { until: number | null }) {
 const section = (until: number | null) => <GamePage until={until} />;
 const submit = (code: string) => {
   fireEvent.change(screen.getByLabelText('Supporter code'), { target: { value: code } });
-  fireEvent.submit(screen.getByRole('button').closest('form')!);
+  fireEvent.submit(screen.getByLabelText('Supporter code').closest('form')!);
 };
 const settle = () => act(() => vi.advanceTimersByTimeAsync(0));
 
@@ -51,7 +51,7 @@ it('turns premium on with a code, and clears the code', async () => {
 it('revokes with the code while premium is on', async () => {
   render(section(NOW + HOUR));
   expect(screen.getByText(/^Premium is on for everyone in this game\./)).toBeTruthy();
-  expect(screen.getByRole('button').textContent).toBe('Revoke');
+  expect(screen.getByRole('button', { name: 'Revoke', hidden: true })).toBeTruthy();
   submit('DICE-1');
   await settle();
   expect(m.calls).toEqual([{ region: 'us-east1', name: 'supporterRevoke', data: { gameId: 'g1', key: 'DICE-1' } }]);
@@ -128,6 +128,49 @@ it('offers a code and the subscription page while premium is off, in a new tab',
 
 it('offers only the subscription page while premium is on', () => {
   render(section(NOW + HOUR));
+  fireEvent.click(screen.getByRole('button', { name: 'Premium: Active' }));
   expect(screen.queryByRole('link', { name: 'Get a supporter code' })).toBeNull();
   expect(href('Manage subscription')).toBe(PORTAL);
+});
+
+const toggle = (name: string) => screen.getByRole('button', { name });
+
+it('is open under "Premium" while premium is off', () => {
+  render(section(null));
+  expect(screen.getByRole('region', { name: 'Premium' })).toBeTruthy();
+  expect(toggle('Premium').getAttribute('aria-expanded')).toBe('true');
+  expect(screen.getByRole('button', { name: 'Turn on' })).toBeTruthy();
+});
+
+it('closes under "Premium: Active" once premium turns on, and opens on a click', () => {
+  const { rerender } = render(section(null));
+  rerender(section(NOW + HOUR));
+  expect(screen.getByRole('region', { name: 'Premium: Active' })).toBeTruthy();
+  expect(toggle('Premium: Active').getAttribute('aria-expanded')).toBe('false');
+  expect(screen.queryByRole('button', { name: 'Revoke' })).toBeNull();
+  fireEvent.click(toggle('Premium: Active'));
+  expect(screen.getByRole('button', { name: 'Revoke' })).toBeTruthy();
+});
+
+it('moves focus to the title once a code turns premium on, so a keyboard user keeps their place', async () => {
+  const { rerender } = render(section(null));
+  submit('DICE-1');
+  await settle();
+  rerender(section(NOW + HOUR));
+  expect(document.activeElement).toBe(toggle('Premium: Active'));
+});
+
+it('leaves focus alone when premium turns on from another tab', () => {
+  const { rerender } = render(section(null));
+  rerender(section(NOW + HOUR));
+  expect(document.activeElement).toBe(document.body);
+});
+
+it('leaves focus alone when a refused code is followed by a change from another tab', async () => {
+  m.answer.mockRejectedValueOnce(new Error('offline'));
+  const { rerender } = render(section(null));
+  submit('DICE-1');
+  await settle();
+  rerender(section(NOW + HOUR));
+  expect(document.activeElement).toBe(document.body);
 });

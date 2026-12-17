@@ -247,7 +247,7 @@ test('the sheet says when a change is still being saved', async ({ page }) => {
 test('a game page has a premium section, off until a supporter code turns it on', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Generate game' }).click();
-  const premium = page.getByRole('region', { name: 'PREMIUM' });
+  const premium = page.getByRole('region', { name: 'Premium', exact: true });
   await expect(premium.getByText(/Premium is off/)).toBeVisible();
   await expect(premium.getByRole('button', { name: 'Turn on' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Download game backup' })).toHaveCount(0); // a premium feature
@@ -308,10 +308,13 @@ test('a sheet prints only when the game has premium', async ({ page }) => {
   await expect(page.locator('body[data-printed]')).toHaveCount(1);
 });
 
-test('a game with premium says so, and offers Revoke', async ({ page }) => {
+test('a game with premium says so last on the page, closed, and offers Revoke', async ({ page }) => {
   await seedSupporterGame(adminDb('demo-knave').doc('games/e2e-premium'), newGame());
   await page.goto('/g/e2e-premium');
-  const premium = page.getByRole('region', { name: 'PREMIUM' });
+  const premium = page.getByRole('region', { name: 'Premium: Active' });
+  await expect(page.locator('main section').last()).toHaveAttribute('aria-labelledby', (await premium.getAttribute('aria-labelledby'))!);
+  await expect(premium.getByText(/^Premium is on/)).toBeHidden();
+  await premium.getByRole('button', { name: 'Premium: Active' }).click();
   await expect(premium.getByText(/^Premium is on for everyone in this game\./)).toBeVisible();
   await expect(premium.getByRole('button', { name: 'Revoke' })).toBeVisible();
 });
@@ -330,7 +333,7 @@ test('the footer links the premium section of dicejar.games, and the game premiu
     'https://dicejar.games/#premium',
   );
   await page.getByRole('button', { name: 'Generate game' }).click();
-  const premium = page.getByRole('region', { name: 'PREMIUM' });
+  const premium = page.getByRole('region', { name: 'Premium', exact: true });
   await expect(premium.getByRole('link', { name: 'Get a supporter code' })).toHaveAttribute('href', /^https:\/\/buy\.polar\.sh\/polar_cl_/);
   await expect(premium.getByRole('link', { name: 'Manage subscription' })).toHaveAttribute('href', 'https://polar.sh/dice-jar/portal');
 });

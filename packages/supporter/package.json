@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@dice-jar/browser": "*",
-    "firebase": "^13.4.0"
+    "firebase": "^13.4.0",
+    "react-aria-components": "^1.23.0"
   },
   "peerDependencies": {
     "react": "^19.3.1",

@@ -203,15 +203,6 @@ export default function Game() {
         </SubList>
       </section>
 
-      {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
-      {import.meta.env['VITE_SUPPORTER'] && (
-        <section aria-labelledby="premium">
-          <TableTitle>
-            <span id="premium">PREMIUM</span>
-          </TableTitle>
-          <SupporterSection app={app} gameId={gameId} premium={premium} />
-        </section>
-      )}
       {/* shortcut: premium features are checked in the browser only, so a determined player can get around it; acceptable for a backup (issue #135). */}
       {import.meta.env['VITE_SUPPORTER'] && premium && (
         <section aria-labelledby="backup">
@@ -236,6 +227,8 @@ export default function Game() {
           </GameBackup>
         </section>
       )}
+      {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
+      {import.meta.env['VITE_SUPPORTER'] && <SupporterSection app={app} gameId={gameId} premium={premium} />}
     </Page>
   );
 }
