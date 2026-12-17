@@ -97,7 +97,7 @@ Once App Check is enforced, `npm run dev` against production data needs a debug 
 
 ## 6b. Premium (apps with the `supporter*` Functions)
 
-The premium Functions read the Polar token from a Firebase secret, `POLAR_TOKEN`. A deploy of an app that has them fails until these are done. Only an owner can do them.
+The premium Functions read two Firebase secrets: the Polar token, `POLAR_TOKEN`, and the owner code, `OWNER_CODE`. A deploy of an app that has them fails until these are done. Only an owner can do them.
 
 1. Enable https://console.cloud.google.com/apis/library/secretmanager.googleapis.com?project=PROJECT.
 2. Give the deploy account (step 3) the **Secret Manager Admin** role. The deploy lets the Function read the secret, and it needs this role to do so.
@@ -105,6 +105,10 @@ The premium Functions read the Polar token from a Firebase secret, `POLAR_TOKEN`
 4. Store the token. Logged in to the Firebase CLI as the owner, run the command below and paste the token at the prompt, never in a file or a chat:
    ```bash
    npx firebase-tools@15.34.1 functions:secrets:set POLAR_TOKEN --project PROJECT
+   ```
+5. Store the owner code. Typed into a game's premium section, it turns premium on for that game with no subscription, on any number of games, and the same code turns it off. Make it random and at least 20 characters long: a shorter code turns the owner code off. Use one code in every project, and keep it in a password manager. If it leaks, set a new one: premium ends for every game on the old code at its next daily renewal. Paste it at the prompt:
+   ```bash
+   npx firebase-tools@15.34.1 functions:secrets:set OWNER_CODE --project PROJECT
    ```
 
 The same steps 1 and 2 from the command line:
@@ -122,12 +126,12 @@ Actions → **Deploy &lt;app&gt;** → Run workflow on `dev` (or release). A ste
 
 Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? not checked.
 
-| Step                      | delta-green | stonetop   | bfrpg      | knave      | mork-borg | mothership |
-| ------------------------- | ----------- | ---------- | ---------- | ---------- | --------- | ---------- |
-| 2 Secrets                 | ✓           | ✓          | ✓          | ✓          | ✓         | ✓          |
-| 3 Deploy account roles    | ✓           | ✓          | ✓          | ✓          | ✓         | ✓          |
-| 4 Functions grants, topic | ✓           | ✓          | ✓          | ✓          | ✓         | ✓          |
-| 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          | ✓         | ✓          |
-| 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓          | ✓         | ✗          |
-| 6 App Check               | enforced    | monitoring | monitoring | monitoring | ✗         | ✗          |
-| 6b Premium secret         | n/a         | ✗          | ✗          | ✓          | ✗         | ✗          |
+| Step                      | delta-green | stonetop   | bfrpg      | knave            | mork-borg | mothership |
+| ------------------------- | ----------- | ---------- | ---------- | ---------------- | --------- | ---------- |
+| 2 Secrets                 | ✓           | ✓          | ✓          | ✓                | ✓         | ✓          |
+| 3 Deploy account roles    | ✓           | ✓          | ✓          | ✓                | ✓         | ✓          |
+| 4 Functions grants, topic | ✓           | ✓          | ✓          | ✓                | ✓         | ✓          |
+| 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓                | ✓         | ✓          |
+| 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓                | ✓         | ✗          |
+| 6 App Check               | enforced    | monitoring | monitoring | monitoring       | ✗         | ✗          |
+| 6b Premium secrets        | n/a         | ✗          | ✗          | POLAR_TOKEN only | ✗         | ✗          |

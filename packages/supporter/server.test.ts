@@ -32,12 +32,14 @@ class HttpsError extends Error {
 }
 const options: unknown[] = [];
 const token = { value: () => 'tok' };
+const OWNER = 'owner-cheat-0123456789abcdef';
+const owner = { value: () => OWNER };
 type Data = { gameId?: unknown; key?: unknown } | undefined;
 type Handler = (req: { data: Data }) => Promise<unknown>;
-const sdk = { onCall: (o: unknown, h: Handler) => (options.push(o), h), HttpsError, token };
+const sdk = { onCall: (o: unknown, h: Handler) => (options.push(o), h), HttpsError, token, owner };
 // The Functions, called with the data the browser sends.
-const build = (paths: Parameters<typeof supporterFunctions>[1]) => {
-  const f = supporterFunctions(sdk, paths);
+const build = (paths: Parameters<typeof supporterFunctions>[1], ownerCode = owner) => {
+  const f = supporterFunctions({ ...sdk, owner: ownerCode }, paths);
   return {
     activate: (data: Data) => f.supporterActivate({ data }),
     revoke: (data: Data) => f.supporterRevoke({ data }),
@@ -47,7 +49,7 @@ const build = (paths: Parameters<typeof supporterFunctions>[1]) => {
 // Reads and writes at once, so a transaction here is the work done in order; a test makes the race by acting before the transaction starts.
 const transaction: Parameters<typeof supporterFunctions>[1]['transaction'] = (fn) =>
   fn({ get: ((x: { get(): unknown }) => x.get()) as never, update: (d, data) => void d.update(data) });
-const store = build({
+const paths: Parameters<typeof supporterFunctions>[1] = {
   game: (g) => ref(`games/${g}`),
   unlock: (k) => ref(`unlocks/${k}`),
   transaction,
@@ -61,7 +63,8 @@ const store = build({
     }),
   },
   deleteField: DELETE,
-});
+};
+const store = build(paths);
 const made = [...options];
 
 // Polar's answers, by key string (validate) or key ID (get). Anything else is a 404, as Polar answers for an unknown, revoked or disabled key.
@@ -235,10 +238,69 @@ describe('refresh', () => {
   });
 });
 
+// The owner unlocks, whatever their IDs: an ID carries a hash of the secret.
+const ownerUnlocks = () => [...docs].filter(([p]) => p.startsWith('unlocks/owner-')).map(([, d]) => d);
+
+describe('owner code', () => {
+  it('turns premium on for any number of games, without asking Polar', async () => {
+    await expect(store.activate({ gameId: 'g1', key: ` ${OWNER} ` })).resolves.toEqual({ until: NOW + DAY });
+    await expect(store.activate({ gameId: 'g2', key: OWNER })).resolves.toEqual({ until: NOW + DAY });
+    expect(ownerUnlocks()).toEqual([{ gameId: 'g1' }, { gameId: 'g2' }]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it('keeps premium on at each refresh, without asking Polar', async () => {
+    await store.activate({ gameId: 'g1', key: OWNER });
+    vi.setSystemTime(NOW + 30 * DAY);
+    await expect(store.refresh({ gameId: 'g1' })).resolves.toEqual({ until: NOW + 31 * DAY });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it('turns premium off again with the same code', async () => {
+    await store.activate({ gameId: 'g1', key: OWNER });
+    await expect(store.revoke({ gameId: 'g1', key: OWNER })).resolves.toEqual({ until: null });
+    expect(ownerUnlocks()).toEqual([]);
+    expect(docs.get('games/g1')).not.toHaveProperty('supporterUntil');
+    await fails(store.revoke({ gameId: 'g2', key: OWNER }), 'not-found');
+  });
+  it('counts as premium a supporter code cannot replace, and leaves a live supporter code in place', async () => {
+    await store.activate({ gameId: 'g1', key: OWNER });
+    await fails(store.activate({ gameId: 'g1', key: 'CODE-A' }), 'already-exists');
+    expect(ownerUnlocks()).toEqual([{ gameId: 'g1' }]);
+    await store.activate({ gameId: 'g2', key: 'CODE-B' });
+    await fails(store.activate({ gameId: 'g2', key: OWNER }), 'already-exists');
+  });
+  it('is off while the secret is too short to keep secret, so a guess goes to Polar', async () => {
+    const weak = build(
+      {
+        game: (g) => ref(`games/${g}`),
+        unlock: (k) => ref(`unlocks/${k}`),
+        unlocks: { where: () => ({ limit: () => ({ get: async () => ({ docs: [] }) }) }) },
+        transaction,
+        deleteField: DELETE,
+      },
+      { value: () => 'short' },
+    );
+    await fails(weak.activate({ gameId: 'g1', key: 'short' }), 'not-found');
+    expect(ownerUnlocks()).toEqual([]);
+  });
+  it('matches a secret stored with a trailing newline', async () => {
+    const piped = build(paths, { value: () => `${OWNER}\n` });
+    await expect(piped.activate({ gameId: 'g1', key: OWNER })).resolves.toEqual({ until: NOW + DAY });
+  });
+  it('ends premium at the next refresh for every game on an old code, once the secret changes', async () => {
+    await store.activate({ gameId: 'g1', key: OWNER });
+    const rotated = build(paths, { value: () => 'a-brand-new-owner-code-9876543210' });
+    await expect(rotated.refresh({ gameId: 'g1' })).resolves.toEqual({ until: null });
+    expect(fetchMock).not.toHaveBeenCalled();
+    await fails(rotated.activate({ gameId: 'g1', key: OWNER }), 'not-found'); // an old code is now just an unknown one, so Polar refuses it
+    await expect(rotated.activate({ gameId: 'g1', key: 'a-brand-new-owner-code-9876543210' })).resolves.toEqual({ until: NOW + DAY });
+    expect(ownerUnlocks()).toEqual([{ gameId: 'g1' }]);
+  });
+});
+
 describe('supporterFunctions', () => {
   it('makes three callables that need App Check and the token, in the region the browser calls', () => {
     expect(made).toHaveLength(3);
-    for (const o of made) expect(o).toEqual({ region: 'us-east1', enforceAppCheck: true, secrets: [token], maxInstances: 5 });
+    for (const o of made) expect(o).toEqual({ region: 'us-east1', enforceAppCheck: true, secrets: [token, owner], maxInstances: 5 });
   });
   it('gives the player the message of a refusal, as an HttpsError with its code', async () => {
     const e = await store.activate({ gameId: 'g1', key: 'NOPE' }).catch((x: unknown) => x);

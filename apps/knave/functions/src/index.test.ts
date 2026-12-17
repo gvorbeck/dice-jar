@@ -55,7 +55,7 @@ describe('budgetKillSwitch', () => {
 
 describe('premium Functions', () => {
   it('give the shared code the SDK, the Polar token secret and the app paths', () => {
-    expect(state.sdk).toEqual({ onCall: 'onCall', HttpsError: 'HttpsError', token: 'secret:POLAR_TOKEN' });
+    expect(state.sdk).toEqual({ onCall: 'onCall', HttpsError: 'HttpsError', token: 'secret:POLAR_TOKEN', owner: 'secret:OWNER_CODE' });
     const paths = state.paths as {
       game: (g: string) => unknown;
       unlock: (k: string) => unknown;
