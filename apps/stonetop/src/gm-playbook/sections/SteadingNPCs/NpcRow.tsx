@@ -9,9 +9,11 @@ interface NpcRowProps {
   onRemove: (id: string) => void;
   onToggleDead: (id: string) => void;
   resolveTarget: (rel: NpcRelationship) => string;
+  // The name of the NPC's place, or undefined when it has none or the place is gone.
+  placeName: string | undefined;
 }
 
-export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget }: NpcRowProps) => {
+export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget, placeName }: NpcRowProps) => {
   const handleEdit = useCallback(() => onEdit(npc), [onEdit, npc]);
   const handleRemove = useCallback(() => onRemove(npc.id), [onRemove, npc.id]);
   const handleToggleDead = useCallback(() => onToggleDead(npc.id), [onToggleDead, npc.id]);
@@ -38,6 +40,20 @@ export const NpcRow = ({ npc, onEdit, onRemove, onToggleDead, resolveTarget }: N
           <div className="flex wrap gap-1">
             {npc.traits.map((t) => (
               <span key={t} className="npc-row__trait npc-row__pill">
+                {t}
+              </span>
+            ))}
+          </div>
+        )}
+        {placeName && (
+          <div className="flex wrap gap-1">
+            <span className="npc-row__place npc-row__pill">{placeName}</span>
+          </div>
+        )}
+        {npc.tags && npc.tags.length > 0 && (
+          <div className="flex wrap gap-1">
+            {npc.tags.map((t) => (
+              <span key={t} className="npc-row__tag npc-row__pill">
                 {t}
               </span>
             ))}

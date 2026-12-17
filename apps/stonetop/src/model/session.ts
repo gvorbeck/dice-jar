@@ -53,7 +53,17 @@ export interface SteadingNPC {
   traits?: string[];
   relationships?: NpcRelationship[];
   notes?: string;
+  tags?: string[];
+  // The id of a SteadingPlace. A place that was removed leaves a link that shows nothing.
+  placeId?: string;
   dead?: boolean;
+}
+
+export interface SteadingPlace {
+  id: string;
+  name: string;
+  tags?: string[];
+  notes?: string;
 }
 
 export type SteadingSize = 'hamlet' | 'village' | 'town' | 'city';
@@ -90,6 +100,8 @@ export interface SteadingData {
   residents?: SteadingNPC[];
   neighbors?: SteadingNPC[];
   neighborNotes?: Record<string, string>;
+  places?: SteadingPlace[];
+  // The places list before `places` existed. Read once to seed `places`, never written.
   placesOfInterest?: string[];
   // Free-text reminders shown under the Seasons Change move, one field per season so each saves on its own path.
   springNotes?: string;
@@ -102,6 +114,7 @@ export interface SteadingData {
   // merge and reappears (mirrors CharacterData's deleteFeatureKeys/removedArcana*Ids).
   removedResidentIds?: string[];
   removedNeighborIds?: string[];
+  removedPlaceIds?: string[];
   removedGmImprovementIds?: string[];
   // Labels of fixed/improvement-derived resources, fortifications, and assets the GM has
   // removed (e.g. a requisitioned horse died, a trade fell through). Unlike the sentinels

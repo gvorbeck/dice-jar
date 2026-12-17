@@ -8,7 +8,7 @@ import type { NpcRelationship } from '@/model';
 import { NPC_TRAITS, EMPTY_FORM } from './npcData';
 import type { NpcFormState, RelTarget } from './npcData';
 import { RelationshipRepeater } from './RelationshipRepeater';
-import { type SelectGroup } from '@dice-jar/browser';
+import { Select, type SelectGroup, type SelectOption } from '@dice-jar/browser';
 
 interface NpcModalProps {
   open: boolean;
@@ -17,9 +17,12 @@ interface NpcModalProps {
   initial?: NpcFormState | undefined;
   title: string;
   relationshipGroups: SelectGroup<RelTarget>[];
+  placeOptions: SelectOption[];
 }
 
-export const NpcModal = ({ open, onClose, onSave, initial = EMPTY_FORM, title, relationshipGroups }: NpcModalProps) => {
+const NO_PLACE = 'none';
+
+export const NpcModal = ({ open, onClose, onSave, initial = EMPTY_FORM, title, relationshipGroups, placeOptions }: NpcModalProps) => {
   const headingId = useId();
   const [form, setForm] = useState<NpcFormState>(initial);
 
@@ -41,6 +44,14 @@ export const NpcModal = ({ open, onClose, onSave, initial = EMPTY_FORM, title, r
 
   const handleTraitsChange = useCallback((traits: string[]) => {
     setForm((f) => ({ ...f, traits }));
+  }, []);
+
+  const handleTagsChange = useCallback((tags: string[]) => {
+    setForm((f) => ({ ...f, tags }));
+  }, []);
+
+  const handlePlaceChange = useCallback((value: string) => {
+    setForm((f) => ({ ...f, placeId: value === NO_PLACE ? '' : value }));
   }, []);
 
   const handleRelationshipsChange = useCallback((relationships: NpcRelationship[]) => {
@@ -94,6 +105,14 @@ export const NpcModal = ({ open, onClose, onSave, initial = EMPTY_FORM, title, r
           onChange={handleTraitsChange}
           suggestions={NPC_TRAITS}
           placeholder="Type or pick a trait…"
+        />
+        <TagInput label="Tags" value={form.tags} onChange={handleTagsChange} placeholder="Type a tag, then press Enter…" />
+        <Select
+          label="Place"
+          visible
+          value={form.placeId || NO_PLACE}
+          onChange={handlePlaceChange}
+          options={[{ value: NO_PLACE, label: 'No place' }, ...placeOptions]}
         />
         <Fieldset legend="Relationships" className="col gap-2">
           <RelationshipRepeater relationships={form.relationships} groups={relationshipGroups} onChange={handleRelationshipsChange} />

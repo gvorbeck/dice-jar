@@ -168,6 +168,22 @@ describe('parseSteading', () => {
     expect(result?.residents?.[0]!.relationships?.[0]!.id).toBe('r1');
   });
 
+  it('parses NPC tags and place link, dropping a tag that is not text', () => {
+    const result = parseSteading({ residents: [{ id: 'n1', name: 'Mara', tags: ['smith', 7], placeId: 'place-the-stone' }] });
+    expect(result?.residents?.[0]).toMatchObject({ tags: ['smith'], placeId: 'place-the-stone' });
+  });
+
+  it('parses places, dropping a place missing an id or name and any tag that is not text', () => {
+    const result = parseSteading({
+      places: [
+        { id: 'p1', name: 'Old Mill', tags: ['ruin', 3], notes: 'The wheel still turns.' },
+        { id: 'p2' }, // missing name -> dropped
+        { name: 'No id' }, // missing id -> dropped
+      ],
+    });
+    expect(result?.places).toEqual([{ id: 'p1', name: 'Old Mill', tags: ['ruin'], notes: 'The wheel still turns.' }]);
+  });
+
   // parseGmImprovement (module-private) via parseSteading.
   it('falls back to a legacy id for gm improvements missing an id', () => {
     const result = parseSteading({

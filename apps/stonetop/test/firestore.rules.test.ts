@@ -67,6 +67,15 @@ describe('updating', () => {
   it('accepts a change that keeps the game valid', async () => {
     await assertSucceeds(updateDoc(doc(db(), G), { name: 'Renamed', 'steading.size': 'village' }));
   });
+  // The rules look at top-level keys only, so a field inside `steading` needs no release of its own.
+  it('accepts places and NPC links inside the steading', async () => {
+    await assertSucceeds(
+      updateDoc(doc(db(), G), {
+        'steading.places': [{ id: 'p1', name: 'Old Mill', tags: ['ruin'], notes: '' }],
+        'steading.residents': [{ id: 'n1', name: 'Mara', tags: ['smith'], placeId: 'p1' }],
+      }),
+    );
+  });
   it('rejects a change that breaks the shape', async () => {
     await assertFails(updateDoc(doc(db(), G), { name: 7 }));
     await assertFails(updateDoc(doc(db(), G), { characters: [{ id: 'c1', name: 'x', playbook: 'blessed' }] }));

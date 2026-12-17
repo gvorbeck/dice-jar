@@ -10,6 +10,7 @@ Rules MCP server: `stonetop-rules`.
 - Character sheets: one digital playbook for each playbook the app supports. The fields save as you type. Each player can arrange the order of a sheet's sections, and that order is kept in their own browser only.
 - Custom arcana. A player writes their own minor or major arcanum with a name, tags, a description, and any mix of text boxes, checkbox lists and checkbox tracks. It saves in the character's `data.customArcana`, marks included.
 - A GM playbook and a steading playbook for quick reference during play. The GM playbook has a Threats tab: write up each threat with its type, tracker, instinct, grim portents, impending doom and stakes, tick portents as they happen, move a threat between trackers, and cross it off when it ends.
+- Places and NPCs on the steading playbook. A place has a name, tags and notes. An NPC has tags and can link to a place. Both show their tags and notes in a list.
 - Live sync. Firestore keeps every player's view up to date without a page refresh.
 - A roll log for each game.
 
@@ -101,6 +102,8 @@ games/{gameId}/rolls/{id}         id, characterId, characterName, moveName, stat
 Browsers cannot list games or delete a game. They can create, change and delete that game's characters, rolls and threats (deleting is how a character is removed), and the rules do not cap the party size.
 
 A threat is one document of the GM playbook's threat manager. `type` is one of the eight threat types of the book: `affliction`, `beast`, `institution`, `macguffin`, `magical-entity`, `rabble`, `villain` or `wildcard`. `tracker` is `homefront`, `nearby` or `distant`. A threat holds at most 10 portents.
+
+The game's `steading` holds `places`: a list of places, each with an `id`, a `name`, and optional `tags` and `notes`. An NPC in `residents` or `neighbors` has optional `tags` and a `placeId` that holds the id of a place. A steading that has no `places` yet shows the six starting places and the places of its old `placesOfInterest` list. The first save of any place writes the whole list. `placesOfInterest` is never written again.
 
 The game's `steading` holds a free-text note for each season: `springNotes`, `summerNotes`, `autumnNotes` and `winterNotes`, all optional. Each note saves to its own field, so editing one season never overwrites another.
 

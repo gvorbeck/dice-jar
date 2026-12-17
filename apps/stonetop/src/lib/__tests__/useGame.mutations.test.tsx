@@ -520,6 +520,36 @@ describe('useGame mutations', () => {
     expect(steading.residents?.map((r) => r.id)).toEqual(['n1']);
   });
 
+  it('updateSteading id-merges places and removes one via removedPlaceIds', async () => {
+    firestoreStore.setGame(GAME_PATH, {
+      name: '',
+      createdAt: 0,
+      characters: [],
+      steading: {
+        places: [
+          { id: 'p1', name: 'Mill' },
+          { id: 'p2', name: 'Granary' },
+        ],
+      },
+    });
+    const { result } = renderGame();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.updateSteading({ places: [{ id: 'p1', name: 'Old Mill' }] });
+    });
+    const places = () => (firestoreStore.getGame(GAME_PATH)!['steading'] as { places?: Array<{ id: string; name: string }> }).places;
+    expect(places()).toEqual([
+      { id: 'p1', name: 'Old Mill' },
+      { id: 'p2', name: 'Granary' },
+    ]);
+
+    await act(async () => {
+      await result.current.updateSteading({ places: [], removedPlaceIds: ['p2'] });
+    });
+    expect(places()?.map((p) => p.id)).toEqual(['p1']);
+  });
+
   it('updateSteading persists removedFixedItems and reads it back (#289)', async () => {
     firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [], steading: {} });
     const { result } = renderGame();
