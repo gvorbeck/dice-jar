@@ -95,7 +95,12 @@ export default function Game() {
 
   return (
     <Page title={gameId}>
-      <h1>Game {gameId}</h1>
+      <h1>
+        {gameId}
+        {import.meta.env['VITE_SUPPORTER'] && premium && (
+          <span className="premium-mark" role="img" aria-label="Premium game" title="Premium game" />
+        )}
+      </h1>
       <p className="dim">Anyone with this link can see the game's characters and rolls. Share it with your table.</p>
       <div className="row">
         <code className="link">{link}</code>
@@ -203,15 +208,6 @@ export default function Game() {
         </SubList>
       </section>
 
-      {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
-      {import.meta.env['VITE_SUPPORTER'] && (
-        <section aria-labelledby="premium">
-          <TableTitle>
-            <span id="premium">PREMIUM</span>
-          </TableTitle>
-          <SupporterSection app={app} gameId={gameId} premium={premium} />
-        </section>
-      )}
       {/* shortcut: premium features are checked in the browser only, so a determined player can get around it; acceptable for a backup (issue #135). */}
       {import.meta.env['VITE_SUPPORTER'] && premium && (
         <section aria-labelledby="backup">
@@ -236,6 +232,8 @@ export default function Game() {
           </GameBackup>
         </section>
       )}
+      {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
+      {import.meta.env['VITE_SUPPORTER'] && <SupporterSection app={app} gameId={gameId} premium={premium} />}
     </Page>
   );
 }
