@@ -18,8 +18,16 @@ The footer uses the same sentence as the old glyph.quest footer: "Glyph Quest is
 independent production of J. Garrett Vorbeck and is not affiliated with Questing
 Beast LLC."
 
-TODO(owner): Knave 2e has a "Knave 2e Third Party License", published in the
-Knave 2e Creator Kit folder linked from https://questingblog.com/knave-2e-creator-kit/
-(https://drive.google.com/drive/folders/1QWhMigw9xEKeJ9Q5-pYesSVrDkS9NTEN). Its
-text could not be read automatically. Read it and state here what it allows for
-the careers and spell-name tables in src/rules/data.
+Glyph Quest uses the Knave 2e Third-Party License, version 1.0, from the Knave 2e
+Creator Kit (https://questingblog.com/knave-2e-creator-kit/):
+- Section 1 allows free or commercial material compatible with Knave 2e, with no
+  written permission from Questing Beast LLC.
+- Section 2 allows the general concepts, rules and game mechanics. It does not
+  allow verbatim passages of text or art from the game. The careers table and
+  the spell names in src/rules/data are names and short lists of items, not
+  passages of text. The app uses no art from the book.
+- Section 3 does not allow the Questing Beast logo or the Knave 2e logo. The app
+  uses neither, and says it is not official or affiliated.
+- The disclaimer section requires the sentence above, with the product name, in
+  the product and on any website that sells it. It is in the app footer and on
+  the Polar product page.
