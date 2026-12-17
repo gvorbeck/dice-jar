@@ -136,3 +136,10 @@ test('the terms page covers the free apps, the subscription and refunds, and the
   await expect(page.getByText('YOURCODENA.ME (Delta Green) is free and is not part of this subscription.', { exact: false })).toBeVisible();
   await expectAccessible(page);
 });
+
+test('the landing footer links the Bluesky profile and the GitHub repo', async ({ page }) => {
+  await page.goto('/');
+  const footer = page.getByRole('contentinfo');
+  await expect(footer.getByRole('link', { name: 'Bluesky' })).toHaveAttribute('href', 'https://bsky.app/profile/dicejar.games');
+  await expect(footer.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/gvorbeck/dice-jar');
+});

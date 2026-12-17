@@ -6,6 +6,7 @@ export const Footer = () => (
     <span className="footer__links">
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
+      <a href="https://bsky.app/profile/dicejar.games">Bluesky</a>
       <a href="https://github.com/gvorbeck/dice-jar">GitHub</a>
     </span>
   </footer>

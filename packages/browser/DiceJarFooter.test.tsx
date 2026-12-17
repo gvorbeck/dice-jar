@@ -38,3 +38,13 @@ it('links the shared terms page on dicejar.games', () => {
   expect(link.getAttribute('href')).toBe('https://dicejar.games/terms');
   expect(link.className).toBe('l');
 });
+
+it('links the Dice Jar Bluesky profile and the GitHub repo', () => {
+  render(<DiceJarFooter linkClassName="l" />);
+  const bluesky = screen.getByRole('link', { name: 'Bluesky' });
+  expect(bluesky.getAttribute('href')).toBe('https://bsky.app/profile/dicejar.games');
+  expect(bluesky.className).toBe('l');
+  const github = screen.getByRole('link', { name: 'GitHub' });
+  expect(github.getAttribute('href')).toBe('https://github.com/gvorbeck/dice-jar');
+  expect(github.className).toBe('l');
+});
