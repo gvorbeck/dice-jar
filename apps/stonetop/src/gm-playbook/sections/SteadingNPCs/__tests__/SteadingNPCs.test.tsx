@@ -197,4 +197,15 @@ describe('SteadingNPCs mutations', () => {
     expect(within(screen.getByRole('combobox', { name: /^place/i })).getByRole('option', { name: 'Old Mill' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'The Granary' })).not.toBeInTheDocument();
   });
+  it('drops the link to a removed place when the NPC is saved', async () => {
+    renderSection([npc('a', { name: 'Alda', placeId: 'place-removed' })]);
+
+    await userEvent.click(screen.getByRole('button', { name: /edit Alda/i }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('combobox', { name: /^place/i })).toHaveValue('none');
+    await userEvent.click(within(dialog).getByRole('button', { name: /save npc/i }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(residentsFrom(onSave)[0]!.placeId).toBeFalsy();
+  });
 });

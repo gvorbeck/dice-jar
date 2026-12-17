@@ -28,6 +28,7 @@ export const SteadingPlaces = ({ places, stored, onSave }: SteadingPlacesProps) 
   } = useOptimisticField<SteadingPlace[], [removedId?: string, restoredId?: string]>(places, (next, removedId, restoredId): Promise<void> =>
     onSave({
       // A restored place is always sent: a late snapshot can show it here while the server has it removed.
+      // shortcut: the first save sends every place, so a tab that has not yet seen another device's removal brings the place back, upgrade: only if that shows up in practice.
       places: stored
         ? changedById(
             localPlacesRef.current.filter((p) => p.id !== restoredId),

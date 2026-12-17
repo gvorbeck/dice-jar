@@ -66,10 +66,11 @@ export const NpcModal = ({ open, onClose, onSave, initial = EMPTY_FORM, title, r
     (e: React.FormEvent) => {
       e.preventDefault();
       if (!form.name.trim()) return;
-      onSave(form);
+      // A link to a place that is gone shows as "No place", so it is saved as none.
+      onSave({ ...form, placeId: placeOptions.some((o) => o.value === form.placeId) ? form.placeId : '' });
       onClose();
     },
-    [form, onSave, onClose],
+    [form, onSave, onClose, placeOptions],
   );
 
   if (!open) return null;
