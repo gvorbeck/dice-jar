@@ -9,7 +9,7 @@ interface Props {
   children?: ReactNode;
 }
 
-/** The footer every game app uses (not the dicejar.games landing page itself): the Dice Jar credit and the shared privacy and terms pages, then the app's own text. */
+/** The footer every game app uses (not the dicejar.games landing page itself): the Dice Jar credit, the shared privacy and terms pages and the Bluesky and GitHub links, then the app's own text. */
 export const DiceJarFooter = ({ className, creditClassName, linkClassName, children }: Props) => (
   <footer className={className}>
     <span className={creditClassName}>
@@ -24,6 +24,14 @@ export const DiceJarFooter = ({ className, creditClassName, linkClassName, child
       ·{' '}
       <a className={linkClassName} href="https://dicejar.games/terms">
         Terms
+      </a>{' '}
+      ·{' '}
+      <a className={linkClassName} href="https://bsky.app/profile/dicejar.games">
+        Bluesky
+      </a>{' '}
+      ·{' '}
+      <a className={linkClassName} href="https://github.com/gvorbeck/dice-jar">
+        GitHub
       </a>
     </span>
     {children}
