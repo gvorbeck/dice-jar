@@ -97,7 +97,7 @@ test('a game that does not exist offers to create it', async ({ page }) => {
   await page.goto('/g/brand-new-game');
   await expect(page.getByRole('heading', { name: 'No such game' })).toBeVisible();
   await page.getByRole('button', { name: 'Create game brand-new-game' }).click();
-  await expect(page.getByRole('heading', { name: 'Game brand-new-game' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'brand-new-game', exact: true })).toBeVisible();
 });
 
 test('the home page opens a game by ID and remembers it', async ({ page }) => {
@@ -105,7 +105,7 @@ test('the home page opens a game by ID and remembers it', async ({ page }) => {
   await page.getByRole('button', { name: 'Generate game' }).click();
   await expect(page).toHaveURL(/\/g\/[^/]+$/);
   const id = new URL(page.url()).pathname.split('/').pop()!;
-  await expect(page.getByRole('heading', { name: `Game ${id}` })).toBeVisible(); // the game is remembered once it has loaded
+  await expect(page.getByRole('heading', { name: id, exact: true })).toBeVisible(); // the game is remembered once it has loaded
   await page.goto('/');
   await expect(page.getByRole('link', { name: id })).toBeVisible();
   await page.getByLabel('Game ID').fill(id);
@@ -251,6 +251,7 @@ test('a game page has a premium section, off until a supporter code turns it on'
   await expect(premium.getByText(/Premium is off/)).toBeVisible();
   await expect(premium.getByRole('button', { name: 'Turn on' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Download game backup' })).toHaveCount(0); // a premium feature
+  await expect(page.getByRole('img', { name: 'Premium game' })).toHaveCount(0);
 });
 
 test('the Turn on button shows a spinner while the code is checked', async ({ page }) => {
@@ -311,6 +312,7 @@ test('a sheet prints only when the game has premium', async ({ page }) => {
 test('a game with premium says so last on the page, closed, and offers Revoke', async ({ page }) => {
   await seedSupporterGame(adminDb('demo-knave').doc('games/e2e-premium'), newGame());
   await page.goto('/g/e2e-premium');
+  await expect(page.getByRole('heading', { level: 1 }).getByRole('img', { name: 'Premium game' })).toBeVisible();
   const premium = page.getByRole('region', { name: 'Premium: Active' });
   await expect(page.locator('main section').last()).toHaveAttribute('aria-labelledby', (await premium.getAttribute('aria-labelledby'))!);
   await expect(premium.getByText(/^Premium is on/)).toBeHidden();

@@ -95,7 +95,12 @@ export default function Game() {
 
   return (
     <Page title={gameId}>
-      <h1>Game {gameId}</h1>
+      <h1>
+        {gameId}
+        {import.meta.env['VITE_SUPPORTER'] && premium && (
+          <span className="premium-mark" role="img" aria-label="Premium game" title="Premium game" />
+        )}
+      </h1>
       <p className="dim">Anyone with this link can see the game's characters and rolls. Share it with your table.</p>
       <div className="row">
         <code className="link">{link}</code>
