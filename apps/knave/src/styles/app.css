@@ -191,7 +191,7 @@ footer {
   padding-block: 1.5rem;
   border-top: var(--border-thin) solid var(--rule);
   margin-top: 2rem;
-  font-size: 0.875rem;
+  font-size: 1rem;
 }
 footer p {
   margin: 0;
