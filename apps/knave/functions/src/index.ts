@@ -40,6 +40,7 @@ export const { supporterActivate, supporterRevoke, supporterRefresh } = supporte
     game: (g) => db.doc(`games/${g}`),
     unlock: (k) => db.doc(`unlocks/${k}`),
     unlocks: db.collection('unlocks'),
+    transaction: (fn) => db.runTransaction(fn),
     deleteField: FieldValue.delete(),
   },
 );

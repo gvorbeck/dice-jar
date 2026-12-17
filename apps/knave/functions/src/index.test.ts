@@ -11,7 +11,7 @@ vi.mock('firebase-functions/v2/https', () => ({ onCall: 'onCall', HttpsError: 'H
 vi.mock('firebase-functions/params', () => ({ projectID: { value: () => 'proj' }, defineSecret: (name: string) => `secret:${name}` }));
 vi.mock('firebase-admin/app', () => ({ initializeApp: vi.fn() }));
 vi.mock('firebase-admin/firestore', () => ({
-  getFirestore: () => ({ doc: (p: string) => p, collection: (p: string) => p }),
+  getFirestore: () => ({ doc: (p: string) => p, collection: (p: string) => p, runTransaction: (fn: (t: string) => unknown) => fn('tx') }),
   FieldValue: { delete: () => 'DELETE' },
 }));
 vi.mock('../../../../packages/supporter/server', () => ({
@@ -56,11 +56,18 @@ describe('budgetKillSwitch', () => {
 describe('premium Functions', () => {
   it('give the shared code the SDK, the Polar token secret and the app paths', () => {
     expect(state.sdk).toEqual({ onCall: 'onCall', HttpsError: 'HttpsError', token: 'secret:POLAR_TOKEN' });
-    const paths = state.paths as { game: (g: string) => unknown; unlock: (k: string) => unknown; unlocks: unknown; deleteField: unknown };
-    expect([paths.game('g1'), paths.unlock('k1'), paths.unlocks, paths.deleteField]).toEqual([
+    const paths = state.paths as {
+      game: (g: string) => unknown;
+      unlock: (k: string) => unknown;
+      unlocks: unknown;
+      transaction: (fn: (t: unknown) => unknown) => unknown;
+      deleteField: unknown;
+    };
+    expect([paths.game('g1'), paths.unlock('k1'), paths.unlocks, paths.transaction((t) => t), paths.deleteField]).toEqual([
       'games/g1',
       'unlocks/k1',
       'unlocks',
+      'tx',
       'DELETE',
     ]);
   });

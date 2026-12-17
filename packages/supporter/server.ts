@@ -28,11 +28,20 @@ interface Doc {
   update(data: { supporterUntil: unknown }): Promise<unknown>;
   delete(): Promise<unknown>;
 }
+type Held = { get(): Promise<{ docs: { id: string }[] }> };
+/** The parts of an Admin SDK transaction used here. */
+interface Tx {
+  get(doc: Doc): Promise<{ data(): { [field: string]: unknown } | undefined }>;
+  get(query: Held): Promise<{ docs: { id: string }[] }>;
+  update(doc: Doc, data: { supporterUntil: unknown }): unknown;
+}
 interface Paths {
   game: (gameId: string) => Doc;
   /** unlocks/{Polar key ID} → { gameId }. The key ID stays the same when the supporter rotates the code in Polar. */
   unlock: (keyId: string) => Doc;
-  unlocks: { where(field: 'gameId', op: '==', value: string): { limit(n: 1): { get(): Promise<{ docs: { id: string }[] }> } } };
+  unlocks: { where(field: 'gameId', op: '==', value: string): { limit(n: 1): Held } };
+  /** db.runTransaction */
+  transaction: <T>(fn: (t: Tx) => Promise<T>) => Promise<T>;
   /** FieldValue.delete() */
   deleteField: unknown;
 }
@@ -79,7 +88,8 @@ function supporterStore(paths: Paths) {
     await game.update({ supporterUntil: paths.deleteField });
     return { until: null };
   };
-  const unlockOf = async (gameId: string) => (await paths.unlocks.where('gameId', '==', gameId).limit(1).get()).docs[0]?.id;
+  const held = (gameId: string) => paths.unlocks.where('gameId', '==', gameId).limit(1);
+  const unlockOf = async (gameId: string) => (await held(gameId).get()).docs[0]?.id;
 
   return {
     activate: async (input: Input, token: string) => {
@@ -113,7 +123,17 @@ function supporterStore(paths: Paths) {
     refresh: async (input: Input, token: string) => {
       const { id, game } = await gameOf(input);
       const keyId = await unlockOf(id);
-      return keyId && (await polar(token, `license-keys/${keyId}`)) ? lease(game) : end(game);
+      const granted = !!keyId && !!(await polar(token, `license-keys/${keyId}`));
+      // An activate or revoke can finish while Polar answers. The write goes through only while the game still holds the same code.
+      return paths.transaction(async (t) => {
+        if ((await t.get(held(id))).docs[0]?.id !== keyId) {
+          const until = (await t.get(game)).data()?.['supporterUntil'];
+          return { until: typeof until === 'number' ? until : null };
+        }
+        const until = granted ? Date.now() + LEASE_MS : null;
+        t.update(game, { supporterUntil: until ?? paths.deleteField });
+        return { until };
+      });
     },
   };
 }

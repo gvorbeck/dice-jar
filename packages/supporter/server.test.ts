@@ -44,9 +44,13 @@ const build = (paths: Parameters<typeof supporterFunctions>[1]) => {
     refresh: (data: Data) => f.supporterRefresh({ data }),
   };
 };
+// Reads and writes at once, so a transaction here is the work done in order; a test makes the race by acting before the transaction starts.
+const transaction: Parameters<typeof supporterFunctions>[1]['transaction'] = (fn) =>
+  fn({ get: ((x: { get(): unknown }) => x.get()) as never, update: (d, data) => void d.update(data) });
 const store = build({
   game: (g) => ref(`games/${g}`),
   unlock: (k) => ref(`unlocks/${k}`),
+  transaction,
   unlocks: {
     where: (_field, _op, gameId) => ({
       limit: () => ({
@@ -155,6 +159,7 @@ describe('activate', () => {
       game: (g) => ref(`games/${g}`),
       unlock: () => ({ ...ref('unlocks/x'), create: () => Promise.reject(new Error('DEADLINE_EXCEEDED')) }),
       unlocks: { where: () => ({ limit: () => ({ get: async () => ({ docs: [] }) }) }) },
+      transaction,
       deleteField: DELETE,
     });
     await expect(broken.activate({ gameId: 'g1', key: 'CODE-A' })).rejects.toThrow('DEADLINE_EXCEEDED');
@@ -207,6 +212,26 @@ describe('refresh', () => {
   });
   it('refuses a game that does not exist', async () => {
     await fails(store.refresh({ gameId: 'nope' }), 'not-found');
+  });
+  it('leaves a new code alone when it is activated while Polar answers about the old one', async () => {
+    await store.activate({ gameId: 'g1', key: 'CODE-A' });
+    keys.set('CODE-A', { id: 'kA', status: 'revoked' });
+    fetchMock.mockImplementationOnce(async () => {
+      vi.setSystemTime(NOW + DAY);
+      await store.activate({ gameId: 'g1', key: 'CODE-B' });
+      return new Response('{}', { status: 404 });
+    });
+    await expect(store.refresh({ gameId: 'g1' })).resolves.toEqual({ until: NOW + 2 * DAY });
+    expect(docs.get('games/g1')?.['supporterUntil']).toBe(NOW + 2 * DAY);
+  });
+  it('does not renew a code that is revoked while Polar answers', async () => {
+    await store.activate({ gameId: 'g1', key: 'CODE-A' });
+    fetchMock.mockImplementationOnce(async () => {
+      await store.revoke({ gameId: 'g1', key: 'CODE-A' });
+      return new Response(JSON.stringify({ id: 'kA', status: 'granted' }), { status: 200 });
+    });
+    await expect(store.refresh({ gameId: 'g1' })).resolves.toEqual({ until: null });
+    expect(docs.get('games/g1')).not.toHaveProperty('supporterUntil');
   });
 });
 
