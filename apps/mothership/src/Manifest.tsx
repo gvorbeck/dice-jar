@@ -9,6 +9,7 @@ import { SHIP_WEAPONS, UPGRADES } from '@/rules/data/ships';
 import {
   battle,
   designation,
+  canInstall,
   install,
   mdmgDealt,
   megadamageEffects,
@@ -266,7 +267,10 @@ function UpgradesPanel({ s, up }: Props) {
       <Fitted label="Installed upgrades" items={s.upgrades} about={(u) => upgradeByName(u)?.text} remove={remove} />
       <div className="row">
         <Select label="Upgrade to install" value={pick} groups={[group(false), group(true)]} onChange={setPick} />
-        <Button disabled={s.upgrades.length >= Math.min(s.upgradesMax, MAX_LIST)} onPress={() => up((d) => install(d, pick))}>
+        <Button
+          disabled={s.upgrades.length >= Math.min(s.upgradesMax, MAX_LIST) || !canInstall(s, pick)}
+          onPress={() => up((d) => install(d, pick))}
+        >
           INSTALL
         </Button>
       </div>

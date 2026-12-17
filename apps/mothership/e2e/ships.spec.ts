@@ -55,6 +55,13 @@ test('an upgrade changes the manifest when installed and back when removed, and 
   await page.getByRole('button', { name: 'Remove Dedicated Reactor' }).click();
   await expect(counter(page, 'Systems')).toHaveText('20');
 
+  // The Freighter's 1d5 steps up once to 1d10, the top, so a second would take back more than it gave on removal.
+  await page.getByRole('combobox', { name: 'Upgrade to install' }).selectOption('Increased MDMG Output');
+  await page.getByRole('button', { name: 'INSTALL' }).click();
+  await expect(page.getByRole('button', { name: 'INSTALL' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Remove Increased MDMG Output' }).click();
+  await expect(page.getByRole('button', { name: 'INSTALL' })).toBeEnabled();
+
   await expect(page.getByRole('button', { name: /^BATTLE/ })).toContainText('20');
   await page.getByRole('combobox', { name: 'Weapon to mount' }).selectOption('Laser Cannon');
   await page.getByRole('button', { name: 'MOUNT' }).click();

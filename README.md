@@ -22,11 +22,11 @@ The code here is MIT ([LICENSE](LICENSE)): the tooling, everything in `packages/
 
 Game content is different. The rules text, game data, art, names and trademarks in an app belong to the game's publisher, and an app may need its own terms to match the license its game is published under. So:
 
-| What                                                 | Terms                                                | Where it's stated                |
-| ---------------------------------------------------- | ---------------------------------------------------- | -------------------------------- |
-| Tooling, `packages/`, app code                       | MIT                                                  | the root `LICENSE`               |
-| An app's game content (rules text, data, art, names) | the game's own license or the publisher's permission | `apps/<app>/LICENSE` or `NOTICE` |
-| Book text                                            | never committed to this repo                         | the private rules server         |
+| What                                                 | Terms                                                                 | Where it's stated                |
+| ---------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------- |
+| Tooling, `packages/`, app code                       | MIT                                                                   | the root `LICENSE`               |
+| An app's game content (rules text, data, art, names) | the game's own license or the publisher's permission                  | `apps/<app>/LICENSE` or `NOTICE` |
+| Book text                                            | only in an app whose terms allow it; never in the root or `packages/` | `apps/<app>/LICENSE` or `NOTICE` |
 
 Where an app has its own `LICENSE` or `NOTICE`, that file governs the app's directory. delta-green's Legal section in its README is the model: published by arrangement with the publisher, with the code's own copyright kept apart from the game's.
 

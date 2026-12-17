@@ -5,6 +5,7 @@ import { BOOK_SHIPS, MAINTENANCE, MEGADAMAGE, SHIP_WEAPONS, UPGRADES } from './d
 import {
   battle,
   designation,
+  canInstall,
   install,
   megadamageEffects,
   mdmgDealt,
@@ -157,10 +158,14 @@ describe('install and uninstall', () => {
     uninstall(s, 0);
     expect(s).toMatchObject({ fuel: 12, fuelMax: 12 });
   });
-  it('never take a stat past its range', () => {
-    const s = ship({ systems: 95 });
+  it('refuse an upgrade a stat range would cut short, so removing it always gives back what it took', () => {
+    const s = ship({ systems: 95, mdmgBase: '1d10' });
+    expect(canInstall(s, 'Enhanced A.I.')).toBe(false);
+    expect(canInstall(s, 'Increased MDMG Output')).toBe(false);
     install(s, 'Enhanced A.I.');
-    expect(s.systems).toBe(99);
+    expect(s).toMatchObject({ systems: 95, upgrades: [] });
+    expect(canInstall(ship({ systems: 84 }), 'Enhanced A.I.')).toBe(true);
+    expect(canInstall(s, 'Bar with a view')).toBe(true);
   });
 });
 
