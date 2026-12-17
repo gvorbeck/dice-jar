@@ -1,12 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { FirebaseApp } from 'firebase/app';
 import { Button, ErrorNote, Field, useRun } from '@dice-jar/browser';
+import { CHECKOUT_URL, PORTAL_URL } from './links';
 import { REGION } from './server';
 
 type Name = 'supporterActivate' | 'supporterRevoke' | 'supporterRefresh';
-
-const CHECKOUT_URL = 'https://buy.polar.sh/polar_cl_gUq4HCkKz8z5PBQPv5ePx3St1KHAHBoc9UOPL2yqaUS';
-const PORTAL_URL = 'https://polar.sh/dice-jar/portal';
 
 // The Functions SDK loads on first use, so a game page that never calls a Function stays small.
 // shortcut: the emulator scripts start no Functions emulator, so these calls fail locally; add one if the section needs local tests.
@@ -97,10 +95,3 @@ export function SupporterSection({ app, gameId, premium: on }: { app: FirebaseAp
     </form>
   );
 }
-
-/** The subscribe link for a page footer: Polar's checkout, in a new tab. */
-export const SupportLink = ({ className }: { className: string }) => (
-  <a className={className} href={CHECKOUT_URL} target="_blank" rel="noopener noreferrer">
-    Support Dice Jar
-  </a>
-);

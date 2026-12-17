@@ -50,7 +50,7 @@ To start the emulator with one game marked as premium, run the script below. It 
 npm run kn:local-sub
 ```
 
-The game page's premium section, and the "Support Dice Jar" link in the footer, show only when `VITE_SUPPORTER` is set. `.env.production` and `.env.emulator` set it, so production builds and both emulator scripts show it. `npm run kn` hides it. The emulator scripts start no Functions emulator, so Turn on and Revoke fail locally.
+The game page's premium section shows only when `VITE_SUPPORTER` is set. `.env.production` and `.env.emulator` set it, so production builds and both emulator scripts show it. `npm run kn` hides it. The emulator scripts start no Functions emulator, so Turn on and Revoke fail locally.
 
 To use the real Firebase project, copy `.env.example` to `.env` and put the project's values in it:
 

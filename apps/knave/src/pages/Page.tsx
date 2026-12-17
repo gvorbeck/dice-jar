@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { DiceJarFooter, SkipLink, useFocusMain, useSiteTitle } from '@dice-jar/browser';
-import { SupportLink } from '@dice-jar/supporter';
 import { SITE } from '@/lib/site';
 
 /** Skip link, header, <main> and footer shared by every page. */
@@ -27,8 +26,6 @@ export const Page = ({ title, wide, children }: { title?: string | undefined; wi
           </a>{' '}
           and is not affiliated with Questing Beast LLC.
         </p>
-        {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
-        {import.meta.env['VITE_SUPPORTER'] && <SupportLink className="footer__support" />}
       </DiceJarFooter>
     </>
   );

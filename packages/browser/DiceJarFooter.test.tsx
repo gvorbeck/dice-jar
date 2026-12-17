@@ -48,3 +48,12 @@ it('links the Dice Jar Bluesky profile and the GitHub repo', () => {
   expect(github.getAttribute('href')).toBe('https://github.com/gvorbeck/dice-jar');
   expect(github.className).toBe('l');
 });
+
+it('ends the row with the support link to the premium section on dicejar.games', () => {
+  render(<DiceJarFooter creditClassName="c" linkClassName="l" />);
+  const links = screen.getAllByRole('link');
+  const support = links.at(-1)!;
+  expect(support.textContent).toBe('Support Dice Jar');
+  expect(support.getAttribute('href')).toBe('https://dicejar.games/#premium');
+  expect(support.className).toBe('l');
+});
