@@ -42,19 +42,24 @@ export const navigationOffline = (s: Ship) => s.megadamage >= 3;
 
 const STEPS: Ship['mdmgBase'][] = ['1', '1d5', '1d10'];
 
+// The highest each stat an upgrade raises can go.
+const TOP = { thrusters: 99, systems: 99, upgradesMax: 99, hardpointsMax: 99, fuelMax: 999, shipClass: 9 } as const;
+const RAISED = Object.keys(TOP) as (keyof typeof TOP)[];
+
 // shortcut: removing an upgrade that raised Maximum Hull leaves the Hull as it is, upgrade when a removal asks what the Hull was before.
 const apply = (s: Ship, name: string, sign: 1 | -1) => {
   const e = upgradeByName(name)?.effect;
   if (!e) return;
-  s.thrusters = clamp(s.thrusters + sign * (e.thrusters ?? 0), 0, 99);
-  s.systems = clamp(s.systems + sign * (e.systems ?? 0), 0, 99);
-  s.upgradesMax = clamp(s.upgradesMax + sign * (e.upgradesMax ?? 0), 0, 99);
-  s.hardpointsMax = clamp(s.hardpointsMax + sign * (e.hardpointsMax ?? 0), 0, 99);
-  s.fuelMax = clamp(s.fuelMax + sign * (e.fuelMax ?? 0), 0, 999);
+  for (const k of RAISED) s[k] = clamp(s[k] + sign * (e[k] ?? 0), 0, TOP[k]);
   s.fuel = Math.min(s.fuel, s.fuelMax);
-  s.shipClass = clamp(s.shipClass + sign * (e.shipClass ?? 0), 0, 9);
   if (e.hull && sign > 0 && s.hullMax < e.hull) s.hull = s.hullMax = e.hull;
   if (e.mdmgStep) s.mdmgBase = STEPS[clamp(STEPS.indexOf(s.mdmgBase) + sign, 0, 2)]!;
+};
+
+/** False when a stat's top would cut the upgrade's effect short: removing it later would then take away more than it gave. */
+export const canInstall = (s: Ship, name: string) => {
+  const e = upgradeByName(name)?.effect;
+  return !e || (RAISED.every((k) => s[k] + (e[k] ?? 0) <= TOP[k]) && !(e.mdmgStep && s.mdmgBase === STEPS.at(-1)));
 };
 
 /**
@@ -62,6 +67,7 @@ const apply = (s: Ship, name: string, sign: 1 | -1) => {
  * they list, so effects are never added up from the list. A name the book doesn't have is kept with no effect.
  */
 export const install = (s: Ship, name: string, at = s.upgrades.length) => {
+  if (!canInstall(s, name)) return;
   s.upgrades.splice(at, 0, name);
   apply(s, name, 1);
 };
