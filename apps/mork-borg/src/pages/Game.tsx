@@ -15,7 +15,7 @@ import {
   SubList,
   Button,
 } from '@dice-jar/browser';
-import { usePremium } from '@dice-jar/supporter';
+import { SupporterSection, usePremium } from '@dice-jar/supporter';
 import { app } from '@/lib/firebase';
 import { addCharacters, createGame, deleteCharacter, exportGame, useCharacters, useGame, useRolls, type CharacterCard } from '@/lib/games';
 import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
@@ -95,7 +95,12 @@ export default function Game() {
 
   return (
     <Page title={gameId}>
-      <h1 className="page-title">Game {gameId}</h1>
+      <h1 className="page-title">
+        Game {gameId}
+        {import.meta.env['VITE_SUPPORTER'] && premium && (
+          <span className="premium-mark" role="img" aria-label="Premium game" title="Premium game" />
+        )}
+      </h1>
       <p className="dim">Anyone with this link can see the game's characters and rolls. Share it with your table.</p>
       <div className="row">
         <code className="link">{link}</code>
@@ -233,6 +238,8 @@ export default function Game() {
           </GameBackup>
         </section>
       )}
+      {/* VITE_SUPPORTER turns premium on for a build: .env.emulator sets it, and .env.production once the app launches premium (issue #135). */}
+      {import.meta.env['VITE_SUPPORTER'] && <SupporterSection app={app} gameId={gameId} premium={premium} />}
     </Page>
   );
 }
