@@ -2,7 +2,7 @@ import '@/utils'; // first: validation/rules and utils import each other, and th
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { roll } from '@dice-jar/dice';
-import { createMockCharacter, createMockAbilityScores } from '@/test/helpers';
+import { createMockCharacter, createMockAbilityScores, createMockEquipment } from '@/test/helpers';
 import type { Game } from '@/types';
 import { useCombatLogic } from './useCombatLogic';
 
@@ -50,6 +50,14 @@ describe('who is in the fight', () => {
     expect(goblin).toMatchObject({ name: 'Goblin', ac: 13, dexModifier: 0, hp: { current: 10, max: 10 }, isPlayer: false });
     expect(player).toMatchObject({ name: 'Brom', isPlayer: true, dexModifier: 1 });
     expect(player!.hp).toMatchObject({ current: 8, max: 8 });
+  });
+
+  it('gives a player a missile AC from a worn shield, and a monster none', () => {
+    const tower = createMockEquipment({ name: 'Tower Shield', category: 'shields', AC: '+1', missileAC: '+3', wearing: true });
+    players.list = [createMockCharacter({ name: 'Brom', equipment: [tower] }), ada];
+    const [goblin, player] = setup().result.current.currentCombatants;
+    expect(player).toMatchObject({ ac: 12, missileAc: 14 });
+    expect(goblin).not.toHaveProperty('missileAc');
   });
 
   it('offers the players not yet in combat', () => {

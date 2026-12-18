@@ -14,6 +14,7 @@ interface CombatantCardProps {
 }
 
 export default function CombatantCard({ combatant, index, variant, onAction, isActive = false }: CombatantCardProps) {
+  const missile = combatant.missileAc !== undefined && combatant.missileAc !== combatant.ac ? `missile ${combatant.missileAc}` : '';
   return (
     <Card
       size="compact"
@@ -21,7 +22,7 @@ export default function CombatantCard({ combatant, index, variant, onAction, isA
       className="combatant"
       data-active={isActive || undefined}
       role="listitem"
-      aria-label={`${combatant.name}, ${combatant.isPlayer ? 'Player' : 'Monster'}, AC ${combatant.ac}`}
+      aria-label={`${combatant.name}, ${combatant.isPlayer ? 'Player' : 'Monster'}, AC ${combatant.ac}${missile && `, ${missile}`}`}
     >
       <div className="combatant__row">
         <div className="combatant__who">
@@ -41,6 +42,7 @@ export default function CombatantCard({ combatant, index, variant, onAction, isA
             </div>
             <Typography variant="bodySmall" color="secondary">
               AC {combatant.ac}
+              {missile && ` (${missile})`}
             </Typography>
           </div>
         </div>

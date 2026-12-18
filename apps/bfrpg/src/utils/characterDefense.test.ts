@@ -1,12 +1,20 @@
 import '@/utils'; // first: validation/rules and utils import each other, and this order is the one that loads
 import { describe, it, expect } from 'vitest';
 import { createMockCharacter, createMockAbilityScores, createMockEquipment } from '@/test/helpers';
-import { calculateArmorClass, calculateMovementRate, calculateHitDie, getExperienceBonusPercent } from './character';
+import {
+  calculateArmorClass,
+  calculateMissileArmorClass,
+  calculateMovementRate,
+  calculateHitDie,
+  getExperienceBonusPercent,
+} from './character';
 
 const withDex = (modifier: number, equipment = [] as ReturnType<typeof createMockEquipment>[]) =>
   createMockCharacter({ abilities: createMockAbilityScores({ dexterity: { value: 10, modifier } }), equipment });
 const chain = createMockEquipment({ name: 'Chain Mail', category: 'armor', AC: 15, wearing: true });
-const shield = createMockEquipment({ name: 'Shield', category: 'shields', AC: '+1', wearing: true });
+const shield = createMockEquipment({ name: 'Shield', category: 'shields', AC: '+1', missileAC: '+1', wearing: true });
+const buckler = createMockEquipment({ name: 'Buckler Shield', category: 'shields', AC: '+1', missileAC: '+0', wearing: true });
+const tower = createMockEquipment({ name: 'Tower Shield', category: 'shields', AC: '+1', missileAC: '+3', wearing: true });
 
 // An unarmored character is AC 11 and armor gives its own AC (Core Rules p. 11); the Dexterity bonus or penalty is applied to
 // Armor Class (Core Rules p. 4).
@@ -136,5 +144,34 @@ describe('getExperienceBonusPercent', () => {
     ['Tiefling', 'fighter', 0],
   ])('a %s %s gets %i%%', (race, cls, expected) => {
     expect(bonus(race, cls)).toBe(expected);
+  });
+});
+
+// Armor and Shields p. 1-2: a buckler gives +1 in melee and 0 against missiles, a medium shield +1 and +1, a tower shield +1 and +3.
+describe('shields against melee and missiles', () => {
+  it.each([
+    ['a buckler', buckler, 16, 15],
+    ['a medium shield', shield, 16, 16],
+    ['a tower shield', tower, 16, 18],
+  ])('gives %s its own bonus for each', (_name, item, melee, missile) => {
+    const character = withDex(0, [chain, item]);
+    expect(calculateArmorClass(character)).toBe(melee);
+    expect(calculateMissileArmorClass(character)).toBe(missile);
+  });
+
+  it('gives a shield with no missile value the same bonus for both', () => {
+    const plain = createMockEquipment({ name: 'Shield', category: 'shields', AC: '+1', wearing: true });
+    expect(calculateMissileArmorClass(withDex(0, [plain]))).toBe(calculateArmorClass(withDex(0, [plain]))); // 12
+  });
+
+  it('counts a shield only while it is worn', () => {
+    expect(calculateMissileArmorClass(withDex(0, [{ ...tower, wearing: false }]))).toBe(11);
+  });
+
+  it('applies the Dexterity bonus and a protection bonus to both', () => {
+    const ring = createMockEquipment({ name: 'Ring of Protection +1', acBonus: 1, wearing: true });
+    const character = withDex(2, [chain, tower, ring]);
+    expect(calculateArmorClass(character)).toBe(19);
+    expect(calculateMissileArmorClass(character)).toBe(21);
   });
 });

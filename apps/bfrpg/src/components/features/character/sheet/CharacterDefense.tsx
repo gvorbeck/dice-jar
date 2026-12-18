@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Details } from '@/components/ui/composite';
 import { SectionWrapper } from '@/components/ui/core/layout';
 import { LEVEL_UP_CONSTANTS } from '@/constants';
-import { calculateArmorClass, calculateMovementRate, calculateHitDie, getClassById } from '@/utils';
+import { calculateArmorClass, calculateMissileArmorClass, calculateMovementRate, calculateHitDie, getClassById } from '@/utils';
 import type { Character, TwoHPClass } from '@/types';
 
 interface CharacterDefenseProps {
@@ -16,6 +16,8 @@ export default function CharacterDefense({ character, className = '', size = 'md
   const armorClass = useMemo(() => {
     return calculateArmorClass(character);
   }, [character]);
+
+  const missileArmorClass = useMemo(() => calculateMissileArmorClass(character), [character]);
 
   // Calculate Movement Rate
   const movementRate = useMemo(() => {
@@ -62,6 +64,8 @@ export default function CharacterDefense({ character, className = '', size = 'md
       label: 'Armor Class',
       children: armorClass.toString(),
     },
+    // shown only when a shield makes it differ (Armor and Shields, p. 1-2)
+    ...(missileArmorClass === armorClass ? [] : [{ label: 'Missile AC', children: missileArmorClass.toString() }]),
     {
       label: 'Movement',
       children: movementRate,
