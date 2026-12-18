@@ -134,6 +134,7 @@ test('the terms page covers the free apps, the subscription and refunds, and the
   await expect(page.getByRole('heading', { level: 1, name: 'Terms' })).toBeVisible();
   for (const name of ['The apps', 'Supporter subscription', 'Cancelling and refunds', 'Publishers'])
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
+  await expect(page.getByText(/In Hearthfire it also gives a way to restore the whole game/)).toBeVisible();
   await expect(page.getByText('YOURCODENA.ME (Delta Green) is free and is not part of this subscription.', { exact: false })).toBeVisible();
   await expect(
     page.getByText(/^Corpseroll is an independent production by J\. Garrett Vorbeck and is not affiliated with Ockult/),
@@ -173,7 +174,12 @@ test('the premium section under the apps gives the price, the features and a lin
   const premium = page.getByRole('region', { name: 'Premium' });
   await expect(premium).toBeInViewport();
   await expect(premium).toContainText('$3 a month');
-  await expect(premium.getByRole('listitem')).toHaveText([/backup file/, /add characters back/i, /printable character sheets/i]);
+  await expect(premium.getByRole('listitem')).toHaveText([
+    /backup file/,
+    /^Printable character sheets/,
+    /^In Glyph Quest, Corpseroll and Flatline: .*add characters back/,
+    /^In Hearthfire: .*restore the whole game/,
+  ]);
   await expect(premium.getByRole('link', { name: 'Glyph Quest' })).toHaveAttribute('href', 'https://glyph.quest/');
   await expect(premium.getByRole('link', { name: 'Hearthfire' })).toHaveAttribute('href', 'https://hearthfire.camp/');
   await expect(premium.getByRole('link', { name: 'Corpseroll' })).toHaveAttribute('href', 'https://corpseroll.dicejar.games/');
