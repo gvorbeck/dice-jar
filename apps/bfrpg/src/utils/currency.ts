@@ -205,8 +205,9 @@ export function normalizeCurrency(currency: CurrencyAmount): CurrencyAmount {
       const wholePart = Math.floor(amount);
       const fractionalPart = amount - wholePart;
 
-      // Set the whole part
-      newResult[currencyType] = wholePart;
+      // Add the whole part to what a higher coin already carried down
+      const carried = newResult[currencyType] || 0;
+      newResult[currencyType] = carried + wholePart;
 
       // Convert fractional part to smaller denomination
       if (fractionalPart > 0) {
@@ -229,7 +230,7 @@ export function normalizeCurrency(currency: CurrencyAmount): CurrencyAmount {
             break;
           case 'copper':
             // Copper is the smallest denomination - round to nearest whole
-            newResult.copper = Math.round(amount);
+            newResult.copper = carried + Math.round(amount);
             break;
         }
       }
@@ -257,10 +258,10 @@ export function normalizeCurrency(currency: CurrencyAmount): CurrencyAmount {
 }
 
 /**
- * Validate that currency follows BFRPG rules (whole numbers only)
+ * An amount is never below zero. A fraction stays: normalizeCurrency turns it into smaller coins, so none is lost.
  */
 function validateCurrencyAmount(amount: number): number {
-  return Math.max(0, Math.floor(amount));
+  return Math.max(0, amount);
 }
 
 /**

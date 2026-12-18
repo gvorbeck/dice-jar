@@ -141,6 +141,44 @@ describe('Undo after a removal', () => {
   });
 });
 
+describe('useEquipmentManager buying', () => {
+  const wallet = (gold: number) => ({ currency: { platinum: 0, gold, electrum: 0, silver: 0, copper: 0 } });
+  const dagger = createMockEquipment({ name: 'Dagger', costValue: 2, costCurrency: 'gp', amount: 1 });
+  const calls = (onEquipmentChange: ReturnType<typeof vi.fn>) => onEquipmentChange.mock.lastCall!;
+
+  it('takes the cost from gold and saves the item and the gold together', () => {
+    const { result, onEquipmentChange } = setup([rope], wallet(10));
+    act(() => result.current.buyEquipment(dagger));
+    const [equipment, currency] = calls(onEquipmentChange);
+    expect(equipment.map((i: { name: string }) => i.name)).toEqual(['Rope', 'Dagger']);
+    expect(currency.gold).toBe(8);
+  });
+
+  it('charges for every unit of the amount', () => {
+    const { result, onEquipmentChange } = setup([rope], wallet(10));
+    act(() => result.current.buyEquipment({ ...dagger, amount: 3 }));
+    expect(calls(onEquipmentChange)[1].gold).toBe(4);
+  });
+
+  it('pays a cost in silver as part of a gold piece (Core Rules p. 10: 1 gp = 10 sp)', () => {
+    const { result, onEquipmentChange } = setup([rope], wallet(10));
+    act(() => result.current.buyEquipment(createMockEquipment({ name: 'Rations', costValue: 5, costCurrency: 'sp', amount: 1 })));
+    expect(calls(onEquipmentChange)[1]).toMatchObject({ gold: 9, silver: 5 });
+  });
+
+  it('buys nothing when the gold is not enough', () => {
+    const { result, onEquipmentChange } = setup([rope], wallet(1));
+    act(() => result.current.buyEquipment(dagger));
+    expect(onEquipmentChange).not.toHaveBeenCalled();
+  });
+
+  it('leaves the gold alone when an item is added without buying', () => {
+    const { result, onEquipmentChange } = setup([rope], wallet(10));
+    act(() => result.current.addEquipmentToInventory(dagger));
+    expect(calls(onEquipmentChange)).toHaveLength(1);
+  });
+});
+
 describe('with no character', () => {
   it('does nothing', () => {
     const { result } = renderHook(() => useEquipmentManager(undefined), { wrapper: ToastWrapper });

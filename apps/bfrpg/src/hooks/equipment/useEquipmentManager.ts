@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useLatest, useUndoToast, useUndoableRemove } from '@dice-jar/browser';
-import type { Equipment, Character } from '@/types';
+import type { Equipment, Character, CurrencyType } from '@/types';
 import {
   cleanEquipmentArray,
   ensureEquipmentAmount,
@@ -10,6 +10,7 @@ import {
   formatWeight,
   formatCost,
 } from '@/utils/equipment';
+import { convertToGoldFromAbbreviation, updateCharacterCurrency } from '@/utils/currency';
 
 /**
  * Core hook for equipment operations on existing characters
@@ -17,23 +18,23 @@ import {
  * Used in character sheets and inventory management
  *
  * @param character - The current character (can be undefined)
- * @param onEquipmentChange - Callback to update the character's equipment
+ * @param onEquipmentChange - Callback to update the character's equipment, and its currency when gold was spent
  * @returns Equipment management utilities including carrying capacity and encumbrance
  */
-function useEquipmentManagerCore(character: Character | undefined, onEquipmentChange?: (equipment: Equipment[]) => void) {
+function useEquipmentManagerCore(
+  character: Character | undefined,
+  onEquipmentChange?: (equipment: Equipment[], currency?: Character['currency']) => void,
+) {
   // Memoized clean equipment array to avoid repeated calculations
   const cleanedEquipment = useMemo(() => {
     return character ? cleanEquipmentArray(character.equipment) : [];
   }, [character]);
-  // Shared helper function for adding equipment to inventory
-  const addEquipmentToInventory = useCallback(
-    (newEquipment: Equipment) => {
-      if (!onEquipmentChange || !character) return;
-
+  // The inventory with one more item: a new row, or one more on the row of the same name.
+  const withItem = useCallback(
+    (newEquipment: Equipment): Equipment[] => {
       const existingIndex = cleanedEquipment.findIndex((item) => item.name === newEquipment.name);
 
       if (existingIndex >= 0) {
-        // Increase amount of existing item
         const updatedEquipment = [...cleanedEquipment];
         const existingItem = updatedEquipment[existingIndex];
 
@@ -43,14 +44,33 @@ function useEquipmentManagerCore(character: Character | undefined, onEquipmentCh
             amount: existingItem.amount + newEquipment.amount,
           };
         }
-        onEquipmentChange(updatedEquipment);
-      } else {
-        // Add new item with proper amount to cleaned equipment array
-        const equipmentToAdd = ensureEquipmentAmount(newEquipment);
-        onEquipmentChange([...cleanedEquipment, equipmentToAdd]);
+        return updatedEquipment;
       }
+      return [...cleanedEquipment, ensureEquipmentAmount(newEquipment)];
     },
-    [cleanedEquipment, onEquipmentChange, character],
+    [cleanedEquipment],
+  );
+
+  // Loot: the item is free.
+  const addEquipmentToInventory = useCallback(
+    (newEquipment: Equipment) => {
+      if (!onEquipmentChange || !character) return;
+      onEquipmentChange(withItem(newEquipment));
+    },
+    [withItem, onEquipmentChange, character],
+  );
+
+  // Buy: the cost comes out of gold, as in character creation, and item and gold save together.
+  // shortcut: only gold pays, so a character with silver and no gold cannot buy; upgrade when a player asks to pay with any coin.
+  const buyEquipment = useCallback(
+    (newEquipment: Equipment) => {
+      if (!onEquipmentChange || !character) return;
+      const cost = convertToGoldFromAbbreviation(newEquipment.costValue * newEquipment.amount, newEquipment.costCurrency as CurrencyType);
+      if (character.currency.gold < cost) return;
+      const { currency } = updateCharacterCurrency(character, 'gold', character.currency.gold - cost);
+      onEquipmentChange(withItem(newEquipment), currency);
+    },
+    [withItem, onEquipmentChange, character],
   );
 
   // Undo works on the equipment as it is when pressed, so changes made since are kept.
@@ -157,6 +177,7 @@ function useEquipmentManagerCore(character: Character | undefined, onEquipmentCh
 
   return {
     addEquipmentToInventory,
+    buyEquipment,
     removeEquipmentFromInventory,
     updateEquipmentInInventory,
     toggleWearing,
@@ -173,10 +194,13 @@ function useEquipmentManagerCore(character: Character | undefined, onEquipmentCh
  * Provides safer operations when character is undefined
  *
  * @param character - The current character (optional)
- * @param onEquipmentChange - Callback to update the character's equipment
+ * @param onEquipmentChange - Callback to update the character's equipment, and its currency when gold was spent
  * @returns Equipment management utilities including carrying capacity and encumbrance
  */
-export function useEquipmentManager(character: Character | undefined, onEquipmentChange?: (equipment: Equipment[]) => void) {
+export function useEquipmentManager(
+  character: Character | undefined,
+  onEquipmentChange?: (equipment: Equipment[], currency?: Character['currency']) => void,
+) {
   // Use the core hook but with safer guard clauses
   const result = useEquipmentManagerCore(character, onEquipmentChange);
 
@@ -185,6 +209,7 @@ export function useEquipmentManager(character: Character | undefined, onEquipmen
     ? result
     : {
         addEquipmentToInventory: () => {},
+        buyEquipment: () => {},
         removeEquipmentFromInventory: () => {},
         updateEquipmentInInventory: () => {},
         toggleWearing: () => {},
