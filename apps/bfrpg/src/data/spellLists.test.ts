@@ -57,16 +57,16 @@ describe('spells that belong to another class', () => {
   });
 });
 
-// Supplement spell lists by level. The books' "(NS)" spells (New Spells Supplement) are not in the data. A few spells carry a different
+// Supplement spell lists by level, with the "(NS)" spells of the New Spells Supplement. A few spells carry a different
 // name than the book ("Assume Animal Form" for Take Animal Form, "Tree Sanctuary" for Tree Form, "Weather Summoning" for Summon
 // Weather), and saved characters hold spells by name, so the data's names are kept and the book's are aliases. Read Magic is every arcane caster's own (p. 8).
 const DRUID = [
-  names('Animal Friendship', 'Create Water', 'Cure Light Wounds*', 'Detect Magic', 'Detect Snares and Pits', 'Entangle', 'Faerie Fire', 'Light*', 'Pass Without Trace', 'Resist Cold'), // prettier-ignore
-  names('Charm Animal', 'Find Traps', 'Heat Metal*', 'Obscuring Mists', 'Produce Flame/Cold', 'Resist Fire', 'Slow Poison', 'Speak with Animals', 'Warp Wood*'), // prettier-ignore
-  names('Assume Animal Form', 'Call Lightning', 'Cure Disease*', 'Hold Animal', 'Neutralize Poison*', 'Plant Growth', 'Protection From Fire', 'Water Breathing'), // prettier-ignore
-  names('Call Woodland Beings', "Control Temperature, 10' Radius", 'Cure Serious Wounds*', 'Dispel Magic', 'Insect Plague', 'Lower Water', 'Protection From Lightning', 'Speak with Plants', 'Summon Animals I', 'Tree Sanctuary'), // prettier-ignore
-  names('Commune With Nature', 'Control Winds', 'Dispel Evil', 'Flame Strike', 'Growth of Animals', 'Rock to Mud*', 'Summon Animals II', 'Wall of Fire'), // prettier-ignore
-  names('Animate Natural Objects', 'Find the Path', 'Part Water', 'Pass Tree', 'Reincarnate', 'Summon Animals III', 'Weather Summoning', 'Word of Recall'), // prettier-ignore
+  names('Animal Friendship', 'Create Water', 'Cure Light Wounds*', 'Detect Magic', 'Detect Snares and Pits', 'Entangle', 'Faerie Fire', 'Goodberry', 'Light*', 'Pass Without Trace', 'Resist Cold', 'Shillelagh'), // prettier-ignore
+  names('Barkskin', 'Charm Animal', 'Find Traps', 'Heat Metal*', 'Obscuring Mists', 'Produce Flame/Cold', 'Resist Fire', 'Restore Health', 'Slow Poison', 'Speak with Animals', 'Tree', 'Warp Wood*'), // prettier-ignore
+  names('Assume Animal Form', 'Call Lightning', 'Cure Disease*', 'Hold Animal', 'Neutralize Poison*', 'Plant Growth', 'Protection From Fire', 'Quench', 'Water Breathing'), // prettier-ignore
+  names('Call Woodland Beings', "Control Temperature, 10' Radius", 'Cure Serious Wounds*', 'Dispel Magic', 'Insect Plague', 'Lower Water', 'Magic Mirror', 'Protection From Lightning', 'Speak with Plants', 'Summon Animals I', 'Tree Sanctuary'), // prettier-ignore
+  names('Blight', 'Commune With Nature', 'Control Winds', 'Dispel Evil', 'Flame Strike', 'Growth of Animals', 'Ring of Lesser Healing*', 'Rock to Mud*', 'Stoneskin', 'Summon Animals II', 'Wall of Fire'), // prettier-ignore
+  names('Animate Natural Objects', 'Find the Path', 'Part Water', 'Pass Tree', 'Reincarnate', 'Repel Wood', 'Summon Animals III', 'Weather Summoning', 'Word of Recall'), // prettier-ignore
 ];
 
 // The data's names stay, so saved characters keep working; the book's names are aliases (Druid Supplement p. 2).
@@ -137,5 +137,27 @@ describe.each([
 ] as const)('spell %s', (name, range, duration) => {
   it(`has range ${range} and lasts ${duration}`, () => {
     expect(spells.find((s) => s.name.trim() === name)).toMatchObject({ range, duration });
+  });
+});
+
+// The Druid's "(NS)" spells, New Spells Supplement: [name, class levels, range, duration, page].
+describe.each([
+  ['Goodberry', 'druid 1', 'touch', '1 day/level', 10],
+  ['Shillelagh', 'druid 1', 'touch', '1 minute/level', 15],
+  ['Barkskin', 'druid 2', 'self', '1 turn/level', 5],
+  ['Restore Health', 'druid 2', 'touch', 'instantaneous', 14],
+  ['Tree', 'druid 2', 'self', '1 hour/level', 16],
+  ['Quench', 'druid 3', "200'", 'instantaneous', 13],
+  ['Magic Mirror', 'druid 4', "10'", '1 round/level', 11],
+  ['Blight', 'druid 5', 'touch', 'instantaneous', 6],
+  ['Ring of Lesser Healing*', 'druid 5', '15 ft. radius', 'instantaneous', 15],
+  ['Stoneskin', 'druid 5', 'touch', '1 turn/level', 16],
+  ['Repel Wood', 'druid 6', "60'", '1 minute/level', 13],
+] as const)('Druid spell %s', (name, level, range, duration, page) => {
+  const spell = spells.find((s) => s.name === name);
+  it(`is ${level}, range ${range}, duration ${duration} (New Spells Supplement p. ${page})`, () => {
+    expect(spell).toMatchObject({ range, duration });
+    expect((spell!.level as Record<string, number | null>)[level.split(' ')[0]!]).toBe(Number(level.split(' ')[1]));
+    expect(spell!.description.length).toBeGreaterThan(40);
   });
 });

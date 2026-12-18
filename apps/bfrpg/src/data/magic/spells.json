@@ -2666,7 +2666,7 @@
       "illusionist": null,
       "necromancer": 5,
       "magic-user": null,
-      "druid": null,
+      "druid": 5,
       "cleric": null
     },
     "duration": "instantaneous",
@@ -3476,7 +3476,7 @@
       "illusionist": null,
       "necromancer": null,
       "magic-user": null,
-      "druid": null,
+      "druid": 4,
       "cleric": null
     },
     "duration": "1 round/level",
@@ -3751,5 +3751,140 @@
     },
     "duration": "instantaneous",
     "description": "This spell allows the caster to shape, bend, and form an existing piece of stone (of up to 10 cubic feet + 1 cubic foot per level) into any shape they wish.\n\nFine detail is not possible but primitive doors, walls, bridges, or similar items can be created with this spell.\n\nStone shaped in the form of moving or mechanical parts will not work on a roll of 1-2 on 1d6."
+  },
+  {
+    "name": "Goodberry",
+    "range": "touch",
+    "level": {
+      "spellcrafter": null,
+      "paladin": null,
+      "druid": 1,
+      "illusionist": null,
+      "necromancer": null,
+      "magic-user": null,
+      "cleric": null
+    },
+    "duration": "1 day/level",
+    "description": "This spell, when cast on a bush or tree, causes it to sprout a handful of berries, 2d4 of which are magical. The caster (and any Druid of 3rd level or greater) can immediately recognize which are magical. Eating a magical berry provides the equivalent of a full meal to a human (or similar creature) and heals 1 point of damage. No one can heal more than 8 points of damage using these berries in a single day."
+  },
+  {
+    "name": "Shillelagh",
+    "range": "touch",
+    "level": {
+      "spellcrafter": null,
+      "paladin": null,
+      "druid": 1,
+      "illusionist": null,
+      "necromancer": null,
+      "magic-user": null,
+      "cleric": null
+    },
+    "duration": "1 minute/level",
+    "description": "This turns any club or staff wielded by the caster into a magical weapon with a +1 bonus to hit and to damage. The club or staff also does 1d8 points of damage instead of its normal damage. This spell only affects a weapon held by the caster. If the caster releases the weapon, the benefits no longer apply, but, if the caster retrieves the weapon prior to the end of the spell, the benefits result until the spell ends."
+  },
+  {
+    "name": "Barkskin",
+    "range": "self",
+    "level": {
+      "spellcrafter": null,
+      "paladin": null,
+      "druid": 2,
+      "illusionist": null,
+      "necromancer": null,
+      "magic-user": null,
+      "cleric": null
+    },
+    "duration": "1 turn/level",
+    "description": "Protects the caster. The caster's skin turns hard and bark-like, giving the caster a +4 bonus to AC. No actual bulk is added to the caster, so it doesn't affect other spell casting."
+  },
+  {
+    "name": "Restore Health",
+    "range": "touch",
+    "level": {
+      "spellcrafter": null,
+      "paladin": null,
+      "druid": 2,
+      "illusionist": null,
+      "necromancer": null,
+      "magic-user": null,
+      "cleric": null
+    },
+    "duration": "instantaneous",
+    "description": "This spell removes unnatural weakness, mental or physical debilitation or exhaustion from the touched individual. This spell is useful for restoring temporary ability score draining, such as the strength-draining touch of a shadow. The caster chooses which ability score the spell will restore when casting. It has no effect on permanent ability score loss or energy drain."
+  },
+  {
+    "name": "Tree",
+    "range": "self",
+    "level": {
+      "spellcrafter": null,
+      "paladin": null,
+      "druid": 2,
+      "illusionist": null,
+      "necromancer": null,
+      "magic-user": null,
+      "cleric": null
+    },
+    "duration": "1 hour/level",
+    "description": "This spell allows the caster to assume the form of a tree. The tree may be either a small living tree or shrub, or a large dead tree with few limbs. All inspection of the tree will show it to only be a tree, and even detect magic will return inconclusive results. While in the form of a tree, the caster can see and hear all around them and is fully aware of their environment. The caster's hit points and saving throws are unchanged, and a +10 bonus to armor class is gained. All clothing and gear worn is transformed with the caster. The spell may be dismissed at any time prior to the end of the spell."
+  },
+  {
+    "name": "Quench",
+    "range": "200'",
+    "level": {
+      "spellcrafter": null,
+      "paladin": null,
+      "druid": 3,
+      "illusionist": null,
+      "necromancer": null,
+      "magic-user": null,
+      "cleric": null
+    },
+    "duration": "instantaneous",
+    "description": "This spell covers one cube 20' per side, per caster level. Within this area, all non-magical fires are immediately extinguished. Any magical fires are extinguished, but must be dispelled as if this was dispel magic.\n\nIf cast on a fire elemental, the fire elemental takes 1d6 of damage per caster level with no save.\n\nIf cast on a single magic item that creates or controls fire, the item loses its fire-related abilities for 1d4 hours."
+  },
+  {
+    "name": "Ring of Lesser Healing*",
+    "range": "15 ft. radius",
+    "level": {
+      "spellcrafter": null,
+      "paladin": null,
+      "druid": 5,
+      "illusionist": null,
+      "necromancer": null,
+      "magic-user": null,
+      "cleric": null
+    },
+    "duration": "instantaneous",
+    "description": "This spell allows the caster to create an effect equivalent to the spell cure light wounds affecting multiple creatures within a 15' radius. This spell thus cures 1d6+1 points of damage for the caster plus one living creature per 3 caster levels. If more creatures are within the area of effect than the caster may heal, then the caster must choose which creatures receive the healing. Undead affected by this spell suffer damage rather than receiving healing; such a monster is allowed a saving throw vs. Spells to resist this damage fully.\n\nThe reverse of this spell, Ring of Greater Infliction, allows the caster to cast cause light wounds on multiple creatures within a 15' radius. This form of the spell causes 1d6+1 points of damage to one living creature per 3 levels of the caster. If more creatures are within the area of effect than the caster may damage, then the caster must choose which creatures are affected. Those targeted are allowed a saving throw vs. Spells to resist this damage fully. Undead creatures affected by this spell receive healing rather than suffering damage."
+  },
+  {
+    "name": "Stoneskin",
+    "range": "touch",
+    "level": {
+      "spellcrafter": null,
+      "paladin": null,
+      "druid": 5,
+      "illusionist": null,
+      "necromancer": null,
+      "magic-user": null,
+      "cleric": null
+    },
+    "duration": "1 turn/level",
+    "description": "Protects the caster. The caster's skin becomes hard and stone-like, protecting the caster by absorbing the first 10 points of damage from all attacks. (This operates like hardness.) Once the spell has absorbed 10 points of damage per caster level, the spell is discharged."
+  },
+  {
+    "name": "Repel Wood",
+    "range": "60'",
+    "level": {
+      "spellcrafter": null,
+      "paladin": null,
+      "druid": 6,
+      "illusionist": null,
+      "necromancer": null,
+      "magic-user": null,
+      "cleric": null
+    },
+    "duration": "1 minute/level",
+    "description": "This spell creates a flow of energy in a direction the caster sets when the spell is cast. All wooden objects are then pushed away in that direction for the duration of the spell. Any wooden object greater than three inches in diameter that is fully anchored in place will resist the spell. Any wooden object three inches in diameter or less that is anchored will shatter, and its pieces will be pushed away. All affected objects are pushed at a speed of 40 feet per round.\n\nAny objects that are carried will push their bearer unless dropped or released. Any spear braced against the spell will shatter. Even magic items with wooden components are pushed away.\n\nOnce the spell is cast, the path of the flow of energy is set and the caster does not need to do anything to maintain it."
   }
 ]
