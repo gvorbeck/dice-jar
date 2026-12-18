@@ -245,7 +245,8 @@ footer p {
 }
 
 /* The black bar above a table or box */
-.table-title {
+.table-title,
+.supporter__title {
   background: var(--ink);
   color: var(--on-ink);
   font: 700 0.95rem var(--font-label);
@@ -302,7 +303,32 @@ label.field {
 .btn__label {
   display: contents;
 }
+/* While a button waits, its label keeps the width and the spinner turns over it. */
+.btn__label[data-loading] {
+  visibility: hidden;
+}
+.btn__spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 1rem;
+  height: 1rem;
+  border: var(--border) solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn__spinner {
+    animation: spin 0.8s linear infinite;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
 :is(.btn, .counter__minus, .counter__plus, .steps__step) {
+  position: relative;
   font: 700 0.95rem var(--font-label);
   letter-spacing: 0.04em;
   color: inherit;
@@ -357,7 +383,10 @@ label.field {
   cursor: not-allowed;
   box-shadow: none;
 }
-:is(.btn, .counter__minus, .counter__plus, .steps__step, input, textarea, select, a, .choice):is(:focus-visible, [data-focus-visible]) {
+:is(.btn, .counter__minus, .counter__plus, .steps__step, .supporter__toggle, input, textarea, select, a, .choice):is(
+  :focus-visible,
+  [data-focus-visible]
+) {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
@@ -630,7 +659,34 @@ ul.callout {
 }
 
 /* Premium: the shared SupporterSection */
-.supporter {
+.supporter__title {
+  position: relative;
+}
+.supporter__toggle {
+  all: unset;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+/* The whole bar opens and closes the section. */
+.supporter__toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.supporter__toggle::before {
+  content: '▸ ' / ''; /* the empty alt text keeps the arrow out of the button's name */
+}
+.supporter__toggle[aria-expanded='true']::before {
+  content: '▾ ' / '';
+}
+/* Closed, the plate holds only its title bar. */
+.supporter:has(> :not([data-expanded])) {
+  padding-bottom: 0;
+}
+.supporter > :not([data-expanded]) > .supporter__title {
+  margin-bottom: 0;
+}
+.supporter__form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
@@ -643,7 +699,7 @@ ul.callout {
 .supporter__code {
   flex: 1 1 16rem;
 }
-.supporter :is(.error-note, .supporter__links) {
+.supporter__form :is(.error-note, .supporter__links) {
   flex-basis: 100%;
 }
 .supporter__links {

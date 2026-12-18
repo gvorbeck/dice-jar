@@ -4786,14 +4786,16 @@ a.page-nav-pill:hover {
   color: var(--text-secondary);
 }
 
-.npc-modal-form {
+.npc-modal-form,
+.place-modal-form {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-3);
   margin-top: var(--spacing-4);
 }
 
-.npc-modal-form__actions {
+.npc-modal-form__actions,
+.place-modal-form__actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--spacing-2);
@@ -4801,7 +4803,8 @@ a.page-nav-pill:hover {
 }
 
 /* ── gm-playbook/sections/SteadingNPCs/NpcRow ── */
-.npc-row {
+.npc-row,
+.place-row {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -4812,14 +4815,16 @@ a.page-nav-pill:hover {
   border-radius: var(--radius-md);
 }
 
-.npc-row__info {
+.npc-row__info,
+.place-row__info {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-1);
   min-width: 0;
 }
 
-.npc-row__name {
+.npc-row__name,
+.place-row__name {
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-primary);
@@ -4831,7 +4836,8 @@ a.page-nav-pill:hover {
   margin-left: var(--spacing-1);
 }
 
-.npc-row__pill {
+.npc-row__pill,
+.place-row__pill {
   display: inline-flex;
   align-items: center;
   padding: 0 var(--spacing-2);
@@ -4841,19 +4847,23 @@ a.page-nav-pill:hover {
   white-space: nowrap;
 }
 
-.npc-row__trait {
+.npc-row__trait,
+.npc-row__tag,
+.place-row__tag {
   background: var(--surface-raised);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
 }
 
-.npc-row__rel-trait {
+.npc-row__rel-trait,
+.npc-row__place {
   background: color-mix(in srgb, var(--color-gold-500) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-gold-500) 35%, transparent);
   color: var(--text-accent);
 }
 
-.npc-row__actions {
+.npc-row__actions,
+.place-row__actions {
   display: flex;
   align-items: center;
   gap: var(--spacing-1);
@@ -4882,7 +4892,8 @@ a.page-nav-pill:hover {
 }
 
 /* ── gm-playbook/sections/SteadingNPCs/SteadingNPCs ── */
-.steading-npcs-add-row {
+.steading-npcs-add-row,
+.steading-places-add-row {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;

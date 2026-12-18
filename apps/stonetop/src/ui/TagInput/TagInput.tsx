@@ -22,12 +22,7 @@ const TagChip = memo(({ tag, onRemove }: TagChipProps) => {
   return (
     <span className="tag-input__tag">
       {tag}
-      <button
-        type="button"
-        className="tag-input__tag-remove field-focus-visible"
-        onClick={handleRemove}
-        aria-label={`Remove trait: ${tag}`}
-      >
+      <button type="button" className="tag-input__tag-remove field-focus-visible" onClick={handleRemove} aria-label={`Remove ${tag}`}>
         ×
       </button>
     </span>

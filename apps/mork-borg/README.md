@@ -44,6 +44,14 @@ To try the app with no Firebase project, run it against the local emulator. It n
 npm run mb:local
 ```
 
+To start the emulator with one game marked as premium, run the script below. It writes the game `supporter-demo` with `supporterUntil` (the date premium ends) one year ahead, then opens it:
+
+```bash
+npm run mb:local-sub
+```
+
+The game page's premium section shows only when `VITE_SUPPORTER` is set. `.env.production` and `.env.emulator` set it, so production builds and both emulator scripts show it. `npm run mb` hides it. The emulator scripts start no Functions emulator, so Turn on and Revoke fail locally.
+
 To use the real Firebase project, copy `.env.example` to `.env` and put the project's values in it:
 
 ```bash
@@ -78,7 +86,8 @@ src/
   styles/   tokens.css and corpseroll.css from the Corpseroll design system, app.css for layout, print.css for a printed sheet
   Creator.tsx  Sheet.tsx  Inventory.tsx  Roller.tsx  Abilities.tsx
 firestore.rules
-functions/  the budget kill switch
+scripts/    local-sub.ts (seeds a premium game in the emulator)
+functions/  the budget kill switch, and the premium Functions (made in packages/supporter/server.ts)
 ```
 
 The look is the Corpseroll design system: acid bile and pitch, blackletter titles over huge numerals, tilted cards. `src/styles/tokens.css` and `src/styles/corpseroll.css` started as copies of the design system's files (minus its Google Fonts import: the fonts are self-hosted from `@fontsource`). They are edited here now, so a new version of the design system is not copied over them; its changes are made in these files by hand. The design system's own React components are rebuilt in `src/ui` on React Aria, using the classes in `corpseroll.css`. Class names follow [docs/css-naming.md](../../docs/css-naming.md).
@@ -88,7 +97,9 @@ The look is the Corpseroll design system: acid bile and pitch, blackletter title
 Firestore, no auth. Knowing a game's ID is the only thing that gets you into it.
 
 ```
-games/{gameId}                      { createdAt, schemaVersion }                      never changes
+games/{gameId}                      { createdAt, schemaVersion }                      never changes from a browser
+                                    supporterUntil (optional)                         Admin SDK only
+unlocks/{polarKeyId}                { gameId }                                        Admin SDK only
 games/{gameId}/characters/{id}      { name, className, hp, hpMax,                     create, update, delete
                                       character, createdAt, updatedAt }
 games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,      create only
@@ -97,7 +108,7 @@ games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,
 
 The first four fields of a character are a copy of what the game page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list games or delete a game or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was rolled, named or written is deleted, so the party doesn't fill with empty cards. The delete checks the stored sheet is still blank, so one that another tab has filled in since is kept. Every write is checked against an allowed set of keys, string lengths and number ranges.
 
-Premium features show only in builds with `VITE_SUPPORTER` (`.env.emulator` sets it; production does not yet), and only while the game's `supporterUntil` is in the future. The first is the shared `GameBackup` on the game page: a backup file of every character and the roll log (`exportGame` in `@dice-jar/firebase`), and a way to add characters back from one. A character the game already has, by its ID, is not added again. A backup of another game adds its characters with new IDs. The character page also shows a "Print / PDF" button that opens the browser's print dialog; `styles/print.css` gives the printed sheet light paper and hides the page chrome and the roller. The browser's own Print menu still works without premium. This app has no premium Functions yet, so nothing turns premium on outside the emulator (issue #135, item 6).
+Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). Premium features show only in builds with `VITE_SUPPORTER`, and only while the game's `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/app.css`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A thorned crown after the game's name marks a premium game. While premium is on, the game page also shows the shared `GameBackup`: a backup file of every character and the roll log (`exportGame` in `@dice-jar/firebase`), and a way to add characters back from one. A character the game already has, by its ID, is not added again. A backup of another game adds its characters with new IDs. The character page also shows a "Print / PDF" button that opens the browser's print dialog; `styles/print.css` gives the printed sheet light paper and hides the page chrome and the roller. The browser's own Print menu still works without premium.
 
 If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/characters.test.ts` catches this. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
 
@@ -107,11 +118,14 @@ Pushing to `main` runs [deploy-mork-borg.yml](../../.github/workflows/deploy-mor
 
 Rules go out before the new build, and tabs that are already open keep running the old build for a while. So the rules have to accept writes from both builds at once. Adding a field takes two releases (allow it, then use it), and removing one also takes two (stop writing it, then stop allowing it). After a deploy, an old tab may ask for a file that no longer exists. The app reloads once. If it fails again within a few seconds, it shows the error instead of reloading forever.
 
-The workflow needs these repository secrets: `MORK_BORG_FIREBASE_API_KEY`, `MORK_BORG_FIREBASE_AUTH_DOMAIN`, `MORK_BORG_FIREBASE_PROJECT_ID`, `MORK_BORG_FIREBASE_STORAGE_BUCKET`, `MORK_BORG_FIREBASE_MESSAGING_SENDER_ID`, `MORK_BORG_FIREBASE_APP_ID`, `MORK_BORG_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_CORPSEROLL_4A4E4`. The service account's roles, and the other one-time setup of the project, are in [docs/firebase-project.md](../../docs/firebase-project.md).
+The workflow needs these repository secrets: `MORK_BORG_FIREBASE_API_KEY`, `MORK_BORG_FIREBASE_AUTH_DOMAIN`, `MORK_BORG_FIREBASE_PROJECT_ID`, `MORK_BORG_FIREBASE_STORAGE_BUCKET`, `MORK_BORG_FIREBASE_MESSAGING_SENDER_ID`, `MORK_BORG_FIREBASE_APP_ID`, `MORK_BORG_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_CORPSEROLL_4A4E4`. The premium Functions also need the Firebase secrets `POLAR_TOKEN` and `OWNER_CODE` (docs/firebase-project.md, step 6b). They must be stored before the first deploy with the premium Functions, or the Functions deploy fails. The service account's roles, and the other one-time setup of the project, are in [docs/firebase-project.md](../../docs/firebase-project.md).
 
-| Function           | Region   | Does                               |
-| ------------------ | -------- | ---------------------------------- |
-| `budgetKillSwitch` | us-east1 | Turns billing off at the $5 budget |
+| Function            | Region   | Does                                                     |
+| ------------------- | -------- | -------------------------------------------------------- |
+| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                       |
+| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code            |
+| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code          |
+| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active |
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 

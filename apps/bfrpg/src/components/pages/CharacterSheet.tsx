@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom';
-import { useSiteTitle } from '@dice-jar/browser';
+import { useLatest, useSiteTitle } from '@dice-jar/browser';
 import { SITE } from '@/lib/site';
 import { useMemo, useCallback } from 'react';
 import { allClasses } from '@/data';
@@ -135,10 +135,16 @@ export default function CharacterSheet() {
     [character, handleCharacterChange],
   );
 
-  // Handle equipment updates
+  // Handle equipment updates. A purchase brings the new currency, and item and gold save together.
+  // An Undo toast calls this later, so it reads the character as it is then: an older copy would save back the gold spent since.
+  const latestCharacter = useLatest(character);
   const handleEquipmentChange = useCallback(
-    (newEquipment: EquipmentItem[]) => updateCharacterField('equipment', newEquipment),
-    [updateCharacterField],
+    (newEquipment: EquipmentItem[], currency?: Character['currency']) => {
+      const current = latestCharacter.current;
+      if (!current) return;
+      handleCharacterChange({ ...current, equipment: newEquipment, ...(currency && { currency }) });
+    },
+    [latestCharacter, handleCharacterChange],
   );
 
   // Handle HP notes change

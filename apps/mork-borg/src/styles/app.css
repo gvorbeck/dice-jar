@@ -994,6 +994,73 @@ ul.roster {
   font-family: var(--font-ledger);
 }
 
+/* Premium: the shared SupporterSection, titled like a SectionTitle */
+.supporter__title {
+  position: relative;
+  margin-top: var(--space-7);
+  padding-bottom: var(--space-4);
+  border-bottom: var(--stroke-slab) solid var(--rule-strong);
+}
+.supporter__toggle {
+  all: unset;
+  display: inline-block;
+  font-family: var(--font-gothic);
+  font-weight: 900;
+  font-size: clamp(36px, 7vw, 52px);
+  line-height: 0.9;
+  transform: rotate(var(--tilt-lean));
+  text-shadow: 3px 3px 0 var(--ground);
+  cursor: pointer;
+}
+/* The whole title opens and closes the section. */
+.supporter__toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.supporter__toggle::before {
+  content: '+ ' / ''; /* the empty alt text keeps the mark out of the button's name */
+  color: var(--signal-text);
+}
+.supporter__toggle[aria-expanded='true']::before {
+  content: '\2212  ' / '';
+}
+.supporter__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3) var(--space-5);
+  margin-top: var(--space-5);
+}
+.supporter__status {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.supporter__code {
+  flex: 1 1 16rem;
+}
+.supporter__form :is(.error-note, .supporter__links) {
+  flex-basis: 100%;
+}
+.supporter__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+
+/* A thorned crown after the title of a premium game */
+.premium-mark {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-left: 0.25em;
+  background: var(--signal);
+  transform: rotate(-8deg);
+  -webkit-mask: var(--thorn-crown) center / contain no-repeat;
+  mask: var(--thorn-crown) center / contain no-repeat;
+}
+
 /* Premium: the shared GameBackup */
 .backup {
   display: grid;

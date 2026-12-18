@@ -1,6 +1,4 @@
-import { useCallback } from 'react';
 import { Text, Stack } from '@/ui';
-import { ImprovementList } from './ImprovementList';
 import {
   STONETOP_NAMES_STR,
   MARSHEDGE_NAMES_STR,
@@ -9,7 +7,6 @@ import {
   MANMARCH_NAMES_STR,
   BARRIER_PASS_NAMES_STR,
 } from '@/lib/npcNames';
-import type { SteadingData } from '@/model';
 
 const TRAITS_COL_A = [
   'all thumbs',
@@ -106,34 +103,6 @@ const TRAITS_COL_B = [
   'widowed',
   'will eat anything',
 ];
-
-const BUILT_IN_PLACES = ['The Stone', 'The Granary', 'Public House & Stables', 'Cistern', 'Pavilion of the Gods', 'Watchtowers'];
-
-interface PlacesOfInterestProps {
-  placesOfInterest: string[] | undefined;
-  onSave: (patch: Partial<SteadingData>) => Promise<void>;
-}
-
-export const PlacesOfInterest = ({ placesOfInterest, onSave }: PlacesOfInterestProps) => {
-  const savePlaces = useCallback((items: string[]) => onSave({ placesOfInterest: items }), [onSave]);
-
-  return (
-    <div className="col gap-3">
-      <Text size="xs" color="muted">
-        Key locations on the village map. Add PC homes and notable NPC homes as established in play.
-      </Text>
-      <ImprovementList
-        fixedItems={BUILT_IN_PLACES}
-        improvementItems={[]}
-        customItems={placesOfInterest}
-        improvements={{}}
-        onSave={savePlaces}
-        addLabel="Add location"
-        itemLabel="Location"
-      />
-    </div>
-  );
-};
 
 export const ReferenceNames = () => (
   <Stack gap={4}>

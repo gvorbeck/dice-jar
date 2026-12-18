@@ -30,6 +30,7 @@ import type {
   RollStat,
   SteadingData,
   SteadingNPC,
+  SteadingPlace,
   Threat,
   ThreatTracker,
   ThreatType,
@@ -242,7 +243,20 @@ const parseNpc = (v: unknown): SteadingNPC | null => {
     traits: filterByType(v['traits'], isString),
     relationships: filterByType(v['relationships'], isNpcRelationship),
     notes: isString(v['notes']) ? v['notes'] : undefined,
+    tags: filterByType(v['tags'], isString),
+    placeId: isString(v['placeId']) ? v['placeId'] : undefined,
     dead: v['dead'] === true ? true : undefined,
+  });
+};
+
+const parsePlace = (v: unknown): SteadingPlace | null => {
+  if (!isRecord(v)) return null;
+  if (!isString(v['id']) || !isString(v['name'])) return null;
+  return defined<SteadingPlace>({
+    id: v['id'],
+    name: v['name'],
+    tags: filterByType(v['tags'], isString),
+    notes: isString(v['notes']) ? v['notes'] : undefined,
   });
 };
 
@@ -316,6 +330,9 @@ export const parseSteading = (raw: unknown): SteadingData | undefined => {
     neighbors: parseNpcs(r['neighbors']),
     neighborNotes: isRecord(r['neighborNotes'])
       ? (Object.fromEntries(Object.entries(r['neighborNotes']).filter(([, iv]) => isString(iv))) as Record<string, string>)
+      : undefined,
+    places: Array.isArray(r['places'])
+      ? (r['places'] as unknown[]).map(parsePlace).filter((p): p is SteadingPlace => p !== null)
       : undefined,
     placesOfInterest: filterByType(r['placesOfInterest'], isString),
     springNotes: isString(r['springNotes']) ? r['springNotes'] : undefined,

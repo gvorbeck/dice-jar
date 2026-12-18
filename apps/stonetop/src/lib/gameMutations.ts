@@ -79,6 +79,7 @@ export const stripUndefined = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 export const STEADING_ID_ARRAY_FIELDS = {
   residents: 'removedResidentIds',
   neighbors: 'removedNeighborIds',
+  places: 'removedPlaceIds',
   gmImprovements: 'removedGmImprovementIds',
 } as const;
 

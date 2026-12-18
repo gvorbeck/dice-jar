@@ -144,6 +144,34 @@ test('a removed NPC can be brought back with Undo, and another device sees it', 
   await other.context().close();
 });
 
+test('a place with a tag can be linked to an NPC, and another device sees both', async ({ page, browser }) => {
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/steading`);
+  await page.getByRole('button', { name: 'Add place' }).click();
+  await page.getByRole('dialog').getByRole('textbox', { name: /^name/i }).fill('Old Mill');
+  await page.getByRole('dialog').getByRole('combobox', { name: 'Tags' }).fill('ruin');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Save place' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Old Mill' })).toBeVisible();
+
+  await page.getByRole('tab', { name: 'NPCs' }).click();
+  await page.getByRole('button', { name: 'Add NPC' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox', { name: /^name/i }).fill('Mara');
+  await dialog.getByRole('combobox', { name: 'Tags' }).fill('miller');
+  await page.keyboard.press('Enter');
+  await dialog.getByRole('combobox', { name: 'Place' }).selectOption({ label: 'Old Mill' });
+  await page.getByRole('button', { name: 'Save NPC' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Mara' }).getByText('Old Mill')).toBeVisible();
+
+  const other = await freshPage(browser); // its own cache: only what the server has
+  await other.goto(`/game/${id}/steading`);
+  await expect(other.getByRole('listitem').filter({ hasText: 'Old Mill' }).getByText('ruin')).toBeVisible({ timeout: 15_000 });
+  await other.getByRole('tab', { name: 'NPCs' }).click();
+  await expect(other.getByRole('listitem').filter({ hasText: 'Mara' }).getByText('Old Mill')).toBeVisible({ timeout: 15_000 });
+  await other.context().close();
+});
+
 test('a removed starting fortification can be brought back with Undo, and another device sees it back', async ({ page, browser }) => {
   const id = await createGame(page);
   await page.goto(`/game/${id}/steading`);

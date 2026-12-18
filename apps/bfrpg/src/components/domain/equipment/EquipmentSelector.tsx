@@ -17,8 +17,12 @@ type EquipmentWithIndex = Equipment & {
   [key: string]: unknown;
 };
 
+// Buy: the item costs gold, and a class or race that cannot use it is turned away. Loot: the item is free and always added.
+type ShopMode = 'buy' | 'loot';
+
 interface EquipmentSelectorProps {
   character: Character;
+  mode: ShopMode;
   onEquipmentAdd: (equipment: Equipment) => void;
 }
 
@@ -53,7 +57,7 @@ function createButtonText(canAfford: boolean, restrictionReason?: string): strin
 
 const loadEquipment = async () => (await loadAllEquipment()) as EquipmentWithIndex[];
 
-function EquipmentSelector({ character, onEquipmentAdd }: EquipmentSelectorProps) {
+function EquipmentSelector({ character, mode, onEquipmentAdd }: EquipmentSelectorProps) {
   const { data, error } = useLoad(CACHE_KEYS.EQUIPMENT_ALL, loadEquipment);
   const isLoading = !data && !error;
   const allEquipment = data ?? [];
@@ -78,9 +82,11 @@ function EquipmentSelector({ character, onEquipmentAdd }: EquipmentSelectorProps
       // Calculate cost in gold pieces for affordability check
       const costInGold = convertToGoldFromAbbreviation(equipment.costValue, equipment.costCurrency as 'gp' | 'sp' | 'cp' | 'ep' | 'pp');
 
-      const canAfford = characterRestrictionData.currency >= costInGold;
+      // Looting is free, and a character can carry what it cannot use.
+      const looting = mode === 'loot';
+      const canAfford = looting || characterRestrictionData.currency >= costInGold;
       const restriction = isEquipmentRestricted(equipment, characterRestrictionData);
-      const canUse = !restriction.restricted;
+      const canUse = looting || !restriction.restricted;
       const canAdd = canAfford && canUse;
 
       return (
@@ -102,7 +108,7 @@ function EquipmentSelector({ character, onEquipmentAdd }: EquipmentSelectorProps
         </Card>
       );
     },
-    [characterRestrictionData, onEquipmentAdd],
+    [characterRestrictionData, mode, onEquipmentAdd],
   );
 
   return (
@@ -110,10 +116,14 @@ function EquipmentSelector({ character, onEquipmentAdd }: EquipmentSelectorProps
       <Typography variant="sectionHeading">Available Equipment</Typography>
 
       <Card variant="info" className="step-card">
-        <InfoCardHeader icon="info" title="Shopping Guide" />
+        <InfoCardHeader icon="info" title={mode === 'buy' ? 'Shopping Guide' : 'Looting Guide'} />
         <Typography variant="description" color="primary">
           Browse and select equipment for your character. Items are organized by category.
-          <span className="shop__aside"> You can only purchase items you can afford with your current gold.</span>
+          <span className="shop__aside">
+            {mode === 'buy'
+              ? ' Buying takes the cost from your gold. You can only buy items you can afford.'
+              : ' Looting adds items for free. Your gold does not change.'}
+          </span>
         </Typography>
       </Card>
 

@@ -2,6 +2,9 @@
   .equip-shop {
     margin-bottom: calc(var(--space) * 6);
   }
+  .equip-shop__mode {
+    margin-bottom: calc(var(--space) * 4);
+  }
   .equip-empty.card {
     padding-block: calc(var(--space) * 8);
   }

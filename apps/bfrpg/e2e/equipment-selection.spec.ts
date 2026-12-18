@@ -39,3 +39,38 @@ test.describe('Equipment Selection Workflow', () => {
     await expect(stat('Total Value')).toHaveText('2 gp');
   });
 });
+
+test.describe('Shop on the character sheet', () => {
+  test('buying takes gold, looting does not, and both are saved', async ({ page }) => {
+    await page.goto('/');
+    const href = await page.locator('a[href^="/u/"][href*="/c/"]').first().getAttribute('href');
+    if (!href) throw new Error('no character link on the home page; is the sample data seeded?');
+    await page.goto(href);
+
+    const gold = page.locator('[data-coin="gold"] .coin__value');
+    const before = Number((await gold.innerText()).replace(/,/g, ''));
+    const lantern = () =>
+      page
+        .locator('#equipment-selector .shop__item')
+        .filter({ has: page.getByText('Lantern', { exact: true }) })
+        .getByRole('button', { name: 'Add' });
+
+    await page.getByRole('button', { name: 'Add Equipment' }).click();
+    await page.locator('#equipment-selector').getByLabel('Filter accordion items').fill('Lantern');
+
+    // A lantern costs 5 gp (equipment.json), and no class is barred from one. Buying is the default.
+    await expect(page.getByText('Buying takes the cost from your gold')).toBeVisible();
+    await lantern().click();
+    await expect(gold).toHaveText(String(before - 5));
+
+    await page.getByText('Loot mode', { exact: true }).click();
+    await expect(page.getByRole('switch', { name: 'Loot mode' })).toBeChecked();
+    await expect(page.getByText('Looting adds items for free')).toBeVisible();
+    await lantern().click();
+    await expect(gold).toHaveText(String(before - 5));
+
+    // Reload to see what was saved, not what the page remembers.
+    await page.reload();
+    await expect(gold).toHaveText(String(before - 5));
+  });
+});

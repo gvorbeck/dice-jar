@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { FirebaseApp } from 'firebase/app';
+import { Button as AriaButton, Disclosure, DisclosurePanel } from 'react-aria-components';
 import { Button, ErrorNote, Field, useRun } from '@dice-jar/browser';
 import { CHECKOUT_URL, PORTAL_URL } from './links';
 import { REGION } from './server';
@@ -47,51 +48,76 @@ export function usePremium(app: FirebaseApp, gameId: string, until: number | nul
 
 /**
  * The premium section of a game page: a supporter code turns premium on for the whole game, and the same code revokes it.
- * Headless: `.supporter` (a form, `data-active` while premium is on), `.supporter__status`, `.supporter__code` (a `Field`),
- * `.supporter__submit` (a `Button`) and `.supporter__links` (Polar's checkout while premium is off, and its customer page). The app styles them and gives the section its heading.
+ * A disclosure, open under "Premium" while premium is off, and closed under "Premium: Active" once it is on.
+ * Headless: `.supporter` (a section, `data-active` while premium is on), `.supporter__title` (an h2) with `.supporter__toggle` (its button, `aria-expanded`),
+ * `.supporter__form`, `.supporter__status`, `.supporter__code` (a `Field`), `.supporter__submit` (a `Button`) and `.supporter__links` (Polar's checkout while premium is off, and its customer page). The app styles them.
  */
 export function SupporterSection({ app, gameId, premium: on }: { app: FirebaseApp; gameId: string; premium: boolean }) {
+  const id = useId();
   const [code, setCode] = useState('');
   const { busy, err, run } = useRun(errorText);
+  const toggle = useRef<HTMLButtonElement>(null);
+  // Set before the call: the new premium state can arrive through the game document before the call returns.
+  const asked = useRef(false);
+  useEffect(() => {
+    // The keyed disclosure below starts again, and the button that had focus is gone; the title takes it.
+    if (asked.current) toggle.current?.focus();
+    asked.current = false;
+  }, [on]);
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    asked.current = true;
     void run(async () => {
       await call(app, on ? 'supporterRevoke' : 'supporterActivate', { gameId, key: code });
       setCode(''); // the code is never shown again
+    }).then((ok) => {
+      if (!ok) asked.current = false;
     });
   };
   return (
-    <form className="supporter" data-active={on || undefined} onSubmit={submit}>
-      <p className="supporter__status">
-        {on
-          ? 'Premium is on for everyone in this game. To revoke it, type the code again. The subscription stays active.'
-          : 'Premium is off. A supporter code turns on game backups and printable sheets for everyone in this game.'}
-      </p>
-      <Field
-        className="supporter__code"
-        label="Supporter code"
-        value={code}
-        onChange={setCode}
-        max={200}
-        required
-        autoComplete="off"
-        spellCheck={false}
-      />
-      <Button type="submit" className="supporter__submit" loading={busy}>
-        {on ? 'Revoke' : 'Turn on'}
-      </Button>
-      <ErrorNote>{err}</ErrorNote>
-      <p className="supporter__links">
-        {!on && (
-          <a href={CHECKOUT_URL} target="_blank" rel="noopener noreferrer">
-            Get a supporter code
-          </a>
-        )}
-        {/* Polar's customer page: cancel, or see a lost code again. */}
-        <a href={PORTAL_URL} target="_blank" rel="noopener noreferrer">
-          Manage subscription
-        </a>
-      </p>
-    </form>
+    <section className="supporter" data-active={on || undefined} aria-labelledby={id}>
+      {/* The key starts the disclosure again when premium changes, so it closes once premium turns on. */}
+      <Disclosure key={String(on)} defaultExpanded={!on}>
+        <h2 className="supporter__title" id={id}>
+          <AriaButton slot="trigger" className="supporter__toggle" ref={toggle}>
+            {on ? 'Premium: Active' : 'Premium'}
+          </AriaButton>
+        </h2>
+        <DisclosurePanel>
+          <form className="supporter__form" onSubmit={submit}>
+            <p className="supporter__status">
+              {on
+                ? 'Premium is on for everyone in this game. To revoke it, type the code again. The subscription stays active.'
+                : 'Premium is off. A supporter code turns on game backups and printable sheets for everyone in this game.'}
+            </p>
+            <Field
+              className="supporter__code"
+              label="Supporter code"
+              value={code}
+              onChange={setCode}
+              max={200}
+              required
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <Button type="submit" className="supporter__submit" loading={busy}>
+              {on ? 'Revoke' : 'Turn on'}
+            </Button>
+            <ErrorNote>{err}</ErrorNote>
+            <p className="supporter__links">
+              {!on && (
+                <a href={CHECKOUT_URL} target="_blank" rel="noopener noreferrer">
+                  Get a supporter code
+                </a>
+              )}
+              {/* Polar's customer page: cancel, or see a lost code again. */}
+              <a href={PORTAL_URL} target="_blank" rel="noopener noreferrer">
+                Manage subscription
+              </a>
+            </p>
+          </form>
+        </DisclosurePanel>
+      </Disclosure>
+    </section>
   );
 }

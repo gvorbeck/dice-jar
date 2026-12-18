@@ -19,7 +19,9 @@ import { SteadingImprovements } from '@/gm-playbook/sections/SteadingImprovement
 import { SteadingAssets } from '@/gm-playbook/sections/SteadingAssets';
 import { SteadingNPCs } from '@/gm-playbook/sections/SteadingNPCs/SteadingNPCs';
 import { RelationshipGraph } from '@/gm-playbook/sections/SteadingNPCs/RelationshipGraph';
-import { PlacesOfInterest, ReferenceNames, NpcTraits } from '@/gm-playbook/sections/SteadingReference';
+import { ReferenceNames, NpcTraits } from '@/gm-playbook/sections/SteadingReference';
+import { SteadingPlaces } from '@/gm-playbook/sections/SteadingPlaces/SteadingPlaces';
+import { placesOf } from '@/gm-playbook/sections/SteadingPlaces/placeData';
 import type { GameSession, LoggedRoll, SteadingData, SteadingNPC } from '@/model';
 import { Select, type SelectGroup } from '@dice-jar/browser';
 
@@ -122,7 +124,7 @@ const SteadingTab = ({ steading, updateSteading }: SteadingTabProps) => (
           <SteadingAssets steading={steading} onSave={updateSteading} />
         </PlaybookSection>
         <PlaybookSection title="Places of interest">
-          <PlacesOfInterest placesOfInterest={steading.placesOfInterest} onSave={updateSteading} />
+          <SteadingPlaces places={placesOf(steading)} stored={steading.places !== undefined} onSave={updateSteading} />
         </PlaybookSection>
       </>
     }
