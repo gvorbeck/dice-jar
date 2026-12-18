@@ -13,6 +13,7 @@ Rules MCP server: `stonetop-rules`.
 - Places and NPCs on the steading playbook. A place has a name, tags and notes. An NPC has tags and can link to a place. Both show their tags and notes in a list.
 - Live sync. Firestore keeps every player's view up to date without a page refresh.
 - A roll log for each game.
+- Premium, from a Polar subscription: game export and import, for everyone in a premium game.
 
 ## Routes
 
@@ -43,6 +44,14 @@ To try the app with no Firebase project, run it against the local emulator. It n
 ```bash
 npm run st:local
 ```
+
+To start the emulator with one game marked as premium, run the script below. It writes the game `supporter-demo` with `supporterUntil` (the date premium ends) one year ahead, then opens it:
+
+```bash
+npm run st:local-sub
+```
+
+The game page's premium section shows only when `VITE_SUPPORTER` is set. `.env.emulator` and `.env.production` set it. The emulator scripts start no Functions emulator, so Turn on and Revoke fail locally.
 
 To use the real Firebase project, copy `.env.example` to `.env` and put the project's values in it:
 
@@ -83,8 +92,8 @@ src/
   rules/      game data: moves, arcana, character creation
   styles/     tokens.css and app.css, imported once from main.tsx
 firestore.rules
-functions/    the budget kill switch
-scripts/      admin scripts (backup, restore, migration)
+functions/    the budget kill switch, and the premium Functions (made in packages/supporter/server.ts)
+scripts/      admin scripts (backup, restore, migration), and local-sub.ts (seeds a premium game in the emulator)
 ```
 
 ## Data
@@ -94,9 +103,11 @@ Firestore, no auth. Knowing a game's ID is the only thing that gets you into it.
 ```
 games/{gameId}                    name, createdAt, schemaVersion: 2, content, iWonder, steading, notes, notesLocks, restoreToken
                                   characters: []   (kept empty)
+                                  supporterUntil (optional, Admin SDK only)
 games/{gameId}/characters/{id}    id, name, playbook, level, data, order
 games/{gameId}/threats/{id}       id, name, type, tracker, order, and optionally instinct, description, portents, impendingDoom, stakes, crossedOff
 games/{gameId}/rolls/{id}         id, characterId, characterName, moveName, stat, dice, mod, total, mode, band, createdAt, order, and optionally resource, dropped, burned, notation, breakdown
+unlocks/{polarKeyId}              gameId   (Admin SDK only)
 ```
 
 Browsers cannot list games or delete a game. They can create, change and delete that game's characters, rolls and threats (deleting is how a character is removed), and the rules do not cap the party size.
@@ -115,11 +126,16 @@ Pushing to `main` runs [deploy-stonetop.yml](../../.github/workflows/deploy-ston
 
 Rules go out before the new build, and tabs that are already open keep running the old build for a while. So the rules have to accept writes from both builds at once. Adding a field takes two releases (allow it, then use it), and removing one also takes two (stop writing it, then stop allowing it). After a deploy, an old tab may ask for a file that no longer exists. The app reloads once. If it fails again within a few seconds, it shows the error instead of reloading forever.
 
-The workflow needs these repository secrets: `STONETOP_FIREBASE_API_KEY`, `STONETOP_FIREBASE_AUTH_DOMAIN`, `STONETOP_FIREBASE_PROJECT_ID`, `STONETOP_FIREBASE_STORAGE_BUCKET`, `STONETOP_FIREBASE_MESSAGING_SENDER_ID`, `STONETOP_FIREBASE_APP_ID`, `STONETOP_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_STONETOP_D76FB`. Without `STONETOP_APPCHECK_SITE_KEY`, App Check stays off. The service account's roles are in [docs/firebase-project.md](../../docs/firebase-project.md).
+The workflow needs these repository secrets: `STONETOP_FIREBASE_API_KEY`, `STONETOP_FIREBASE_AUTH_DOMAIN`, `STONETOP_FIREBASE_PROJECT_ID`, `STONETOP_FIREBASE_STORAGE_BUCKET`, `STONETOP_FIREBASE_MESSAGING_SENDER_ID`, `STONETOP_FIREBASE_APP_ID`, `STONETOP_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_STONETOP_D76FB`. Without `STONETOP_APPCHECK_SITE_KEY`, App Check stays off. The premium Functions also need the Firebase secrets `POLAR_TOKEN` and `OWNER_CODE` (docs/firebase-project.md, step 6b). They must be stored before the first deploy with the premium Functions, or the Functions deploy fails. The service account's roles are in [docs/firebase-project.md](../../docs/firebase-project.md).
 
-| Function           | Region   | Does                               |
-| ------------------ | -------- | ---------------------------------- |
-| `budgetKillSwitch` | us-east1 | Turns billing off at the $5 budget |
+| Function            | Region   | Does                                                     |
+| ------------------- | -------- | -------------------------------------------------------- |
+| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                       |
+| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code            |
+| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code          |
+| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active |
+
+Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). A browser cannot write `supporterUntil`: it is not in the rules' list of game fields. Premium features show only in builds with `VITE_SUPPORTER`, and only while `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/app.css`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A hearth flame after the game's name marks a premium game. While premium is on, the page header shows Export and Import. Export leaves `supporterUntil` out of the file, and Import keeps the value the game has, so premium stays with the game.
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 
