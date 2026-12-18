@@ -32,7 +32,7 @@ export const Terms = () => (
           One code works for one game in each app at a time. Revoke it in that game to move it to another game in the same app.
         </li>
         <li>Premium gives a game backup file, a way to add characters back from one, and printable character sheets.</li>
-        <li>Premium is on in Glyph Quest, Corpseroll and Flatline. Other apps can join later.</li>
+        <li>Premium is on in Glyph Quest, Hearthfire, Corpseroll and Flatline. Other apps can join later.</li>
         <li>When the subscription ends, premium turns off for the game. The game and its characters stay.</li>
       </ul>
 
@@ -53,6 +53,10 @@ export const Terms = () => (
         its apps support.
       </p>
       <p>Glyph Quest is an independent production of J. Garrett Vorbeck and is not affiliated with Questing Beast LLC.</p>
+      <p>
+        Hearthfire is unofficial fan content by J. Garrett Vorbeck and is not affiliated with or endorsed by the Stonetop team. Stonetop is
+        designed by Jeremy Strandberg.
+      </p>
       <p>
         Corpseroll is an independent production by J. Garrett Vorbeck and is not affiliated with Ockult Örtmästare Games or Stockholm
         Kartell. It is published under the MÖRK BORG Third Party License. MÖRK BORG is copyright Ockult Örtmästare Games and Stockholm
