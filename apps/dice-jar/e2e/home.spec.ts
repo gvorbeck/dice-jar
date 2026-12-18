@@ -135,6 +135,13 @@ test('the terms page covers the free apps, the subscription and refunds, and the
   for (const name of ['The apps', 'Supporter subscription', 'Cancelling and refunds', 'Publishers'])
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   await expect(page.getByText('YOURCODENA.ME (Delta Green) is free and is not part of this subscription.', { exact: false })).toBeVisible();
+  await expect(
+    page.getByText(/^Corpseroll is an independent production by J\. Garrett Vorbeck and is not affiliated with Ockult/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/^Flatline is an independent production by J\. Garrett Vorbeck and is not affiliated with Tuesday Knight Games\./),
+  ).toBeVisible();
+  await expect(page.getByText('Premium is on in Glyph Quest, Corpseroll and Flatline.', { exact: false })).toBeVisible();
   await expectAccessible(page);
 });
 
@@ -163,6 +170,8 @@ test('the premium section under the apps gives the price, the features and a lin
   await expect(premium).toContainText('$3 a month');
   await expect(premium.getByRole('listitem')).toHaveText([/backup file/, /add characters back/i, /printable character sheets/i]);
   await expect(premium.getByRole('link', { name: 'Glyph Quest' })).toHaveAttribute('href', 'https://glyph.quest/');
+  await expect(premium.getByRole('link', { name: 'Corpseroll' })).toHaveAttribute('href', 'https://corpseroll.dicejar.games/');
+  await expect(premium.getByRole('link', { name: 'Flatline' })).toHaveAttribute('href', 'https://flatline.dicejar.games/');
   const cta = premium.getByRole('link', { name: 'Become a supporter' });
   await expect(cta).toHaveAttribute('href', /^https:\/\/buy\.polar\.sh\/polar_cl_/);
   await expect(cta).toHaveAttribute('target', '_blank');
