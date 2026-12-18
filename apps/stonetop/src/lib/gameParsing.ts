@@ -437,5 +437,6 @@ export const parseGameSession = (raw: Record<string, unknown>, id: string): Game
     notes: filterRecordByType(raw['notes'], isString),
     // A released lock is written as null, so it drops out here along with any malformed entry.
     notesLocks: filterRecordByType(raw['notesLocks'], (v): v is NotesLock => isRecord(v) && isString(v['clientId']) && isNumber(v['at'])),
+    supporterUntil: isNumber(raw['supporterUntil']) ? raw['supporterUntil'] : undefined,
   });
 };

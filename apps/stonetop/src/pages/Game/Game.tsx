@@ -3,7 +3,9 @@ import { Button as AriaButton, GridList, GridListItem, useDragAndDrop } from 're
 import { cn } from '@dice-jar/cn';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { useSiteTitle, Button } from '@dice-jar/browser';
+import { SupporterSection, usePremium } from '@dice-jar/supporter';
 import { SITE } from '@/lib/site';
+import { app } from '@/lib/firebase';
 import { useGame } from '@/lib/useGame';
 import { DEFAULT_GAME_NAME, getPlaybook, PLAYBOOKS } from '@/lib/constants';
 import { Heading, Icon, Text } from '@/ui';
@@ -117,6 +119,7 @@ const GameContent = ({
 }: GameContentProps) => {
   const gameName = g.name || DEFAULT_GAME_NAME;
   useSiteTitle(SITE, gameName);
+  const premium = usePremium(app, id, g.supporterUntil ?? null);
   // Open the new game's ID modal one render after the page: in the same render it makes the header inert before React Aria checks its buttons, which warns.
   const idModalOpen = useDeferredValue(showIdModal, false);
   const [removingCharacter, setRemovingCharacter] = useState<Character | null>(null);
@@ -222,7 +225,15 @@ const GameContent = ({
         titleLabel="Edit game name"
         gameId={id}
         onSaveTitle={onSaveTitle}
-        actions={<GameDataActions gameId={id} gameName={gameName} onReplaceGameData={onReplaceGameData} />}
+        titleMark={
+          import.meta.env['VITE_SUPPORTER'] &&
+          premium && <span className="premium-mark" role="img" aria-label="Premium game" title="Premium game" />
+        }
+        // shortcut: premium features are checked in the browser only, so a determined player can get around it; acceptable for a backup (issue #135).
+        actions={
+          import.meta.env['VITE_SUPPORTER'] &&
+          premium && <GameDataActions gameId={id} gameName={gameName} onReplaceGameData={onReplaceGameData} />
+        }
       >
         <div className="game-sections">
           <div className="game-section__characters game-section">
@@ -289,6 +300,10 @@ const GameContent = ({
             </div>
           </div>
         </div>
+        {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
+        {import.meta.env['VITE_SUPPORTER'] && (
+          <SupporterSection app={app} gameId={id} premium={premium} features="game export and import" />
+        )}
       </PageLayout>
     </>
   );

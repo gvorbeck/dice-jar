@@ -181,4 +181,6 @@ export interface GameSession {
   // character id. `notesLocks` holds the matching typing lock for each key (see NotesLock).
   notes?: Record<string, string>;
   notesLocks?: Record<string, NotesLock>;
+  // Premium lasts until this time (ms). Only a Function writes it (issue #135).
+  supporterUntil?: number;
 }

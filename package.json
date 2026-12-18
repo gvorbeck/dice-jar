@@ -17,6 +17,7 @@
     "dg:local": "npm run dev:local -w apps/delta-green",
     "st": "npm run dev -w apps/stonetop -- --open",
     "st:local": "npm run dev:local -w apps/stonetop",
+    "st:local-sub": "npm run dev:local-sub -w apps/stonetop",
     "bf": "npm run dev -w apps/bfrpg -- --open",
     "bf:local": "npm run dev:local -w apps/bfrpg",
     "kn": "npm run dev -w apps/knave -- --open",

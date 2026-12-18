@@ -51,6 +51,8 @@ type FullProps = {
   // Page-specific controls rendered alongside the game ID. A slot rather than a
   // flag so PageHeader stays generic: only the page that owns a control passes
   // one, and no gating is needed to keep it off the pages that don't.
+  // Shown after the title, outside the edit button: the premium mark.
+  titleMark?: React.ReactNode | undefined;
   actions?: React.ReactNode | undefined;
 } & ({ onSaveTitle: (value: string) => Promise<void>; titleLabel: string } | { onSaveTitle?: never; titleLabel?: never });
 
@@ -133,7 +135,7 @@ export const PageHeader = (props: Props) => {
    */
   let pageIdentity: React.ReactNode = null;
   if (!simple) {
-    const { title, subtitle, icon, gameId, nav, actions } = props as FullProps;
+    const { title, titleMark, subtitle, icon, gameId, nav, actions } = props as FullProps;
     const onSaveTitle = (props as FullProps).onSaveTitle;
     const titleLabel = (props as FullProps).titleLabel;
 
@@ -165,6 +167,7 @@ export const PageHeader = (props: Props) => {
             <>
               <Heading as="h2" size="xl">
                 {title}
+                {titleMark}
               </Heading>
               {onSaveTitle && (
                 <Tooltip content="Edit name" side="top">
