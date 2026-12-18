@@ -55,6 +55,27 @@ describe('games', () => {
   });
 });
 
+// Only the Functions (Admin SDK, which skips these rules) may turn premium on or off, or see which code unlocks which game (issue #135).
+describe('premium', () => {
+  it('a game with supporterUntil can be read', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'games/p1'), { createdAt: 1, schemaVersion: 1, supporterUntil: 2 }),
+    );
+    await assertSucceeds(getDoc(doc(db(), 'games/p1')));
+  });
+  it('a browser cannot create a game with supporterUntil or add it later', async () => {
+    await assertFails(setDoc(doc(db(), 'games/g2'), { createdAt: 1, schemaVersion: 1, supporterUntil: 2 }));
+    await assertFails(updateDoc(doc(db(), G), { supporterUntil: 2 }));
+  });
+  it('unlocks is closed to browsers', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'unlocks/h1'), { gameId: 'g1' }));
+    await assertFails(getDoc(doc(db(), 'unlocks/h1')));
+    await assertFails(getDocs(collection(db(), 'unlocks')));
+    await assertFails(setDoc(doc(db(), 'unlocks/h2'), { gameId: 'g1' }));
+    await assertFails(deleteDoc(doc(db(), 'unlocks/h1')));
+  });
+});
+
 describe('characters', () => {
   const ref = (id = 'c2') => doc(db(), `${G}/characters/${id}`);
   it('a new character from the app is accepted', async () => {

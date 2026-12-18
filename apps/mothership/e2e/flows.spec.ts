@@ -285,6 +285,52 @@ test('a new game offers no backup, a premium feature', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Download game backup' })).toHaveCount(0);
 });
 
+test('a game page has a premium section, open while premium is off', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'CREATE CREW' }).click();
+  const premium = page.getByRole('region', { name: 'Premium', exact: true });
+  await expect(premium.getByText(/Premium is off/)).toBeVisible();
+  await expect(premium.getByRole('button', { name: 'Turn on' })).toBeVisible();
+  await expect(premium.getByRole('link', { name: 'Get a supporter code' })).toHaveAttribute('href', /^https:\/\/buy\.polar\.sh\/polar_cl_/);
+  await expect(premium.getByRole('link', { name: 'Manage subscription' })).toHaveAttribute('href', 'https://polar.sh/dice-jar/portal');
+  await expect(page.getByRole('img', { name: 'Premium game' })).toHaveCount(0);
+});
+
+test('the Turn on button shows a spinner while the code is checked', async ({ page }) => {
+  let answer = () => {};
+  const asked = new Promise<void>((done) => (answer = done));
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+  await page.route('**/supporterActivate', async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    await asked;
+    return route.fulfill({
+      status: 400,
+      headers: cors,
+      json: { error: { status: 'INVALID_ARGUMENT', message: 'That code is not valid.' } },
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'CREATE CREW' }).click();
+  await page.getByLabel('Supporter code').fill('DICE-1');
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  await expect(page.locator('.supporter__submit .btn__spinner')).toBeVisible();
+  answer();
+  await expect(page.getByText('That code is not valid.')).toBeVisible();
+  await expect(page.locator('.btn__spinner')).toHaveCount(0);
+});
+
+test('a game with premium is marked, and its premium section is last and closed', async ({ page }) => {
+  await seedSupporterGame(adminDb('demo-mothership').doc('games/e2e-premium'), newGame());
+  await page.goto('/g/e2e-premium');
+  await expect(page.locator('.topbar__status').getByRole('img', { name: 'Premium game' })).toBeVisible();
+  const premium = page.getByRole('region', { name: 'Premium: Active' });
+  await expect(page.locator('main section').last()).toHaveAttribute('aria-labelledby', (await premium.getAttribute('aria-labelledby'))!);
+  await expect(premium.getByText(/^Premium is on/)).toBeHidden();
+  await premium.getByRole('button', { name: 'Premium: Active' }).click();
+  await expect(premium.getByText(/^Premium is on for everyone in this game\./)).toBeVisible();
+  await expect(premium.getByRole('button', { name: 'Revoke' })).toBeVisible();
+});
+
 test('a sheet prints only when the game has premium', async ({ page }) => {
   const { gameId } = await createCharacter(page);
   const print = page.getByRole('button', { name: 'PRINT / PDF' });

@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "dev:local": "firebase emulators:exec --only firestore --ui --project demo-mork-borg 'vite --mode emulator --open'",
+    "dev:local-sub": "firebase emulators:exec --only firestore --ui --project demo-mork-borg 'node scripts/local-sub.ts && vite --mode emulator --open /g/supporter-demo'",
     "build": "tsc --noEmit && vite build && npm --prefix functions run build",
     "preview": "vite preview",
     "test": "vitest run",

@@ -134,4 +134,4 @@ Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? no
 | 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          | ✓         | ✓          |
 | 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓          | ✓         | ✗          |
 | 6 App Check               | enforced    | monitoring | monitoring | monitoring | ✗         | ✗          |
-| 6b Premium secrets        | n/a         | ✗          | ✗          | ✓          | ✗         | ✗          |
+| 6b Premium secrets        | n/a         | ✗          | ✗          | ✓          | ✓         | ✓          |

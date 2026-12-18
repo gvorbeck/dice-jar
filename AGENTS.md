@@ -133,7 +133,7 @@ Every production change follows this loop.
 
 ## Planned work
 
-- Premium features, in steps: the plan is in issue #135. knave turns premium on in production with `VITE_SUPPORTER` in `.env.production`. Next: the other apps (item 6).
+- Premium features, in steps: the plan is in issue #135. An app turns premium on in production with `VITE_SUPPORTER` in `.env.production`. knave, mork-borg and mothership have it. Next: stonetop, once Strandberg answers about the trade dress. It needs a rules change first (two releases).
 
 Delete an entry when its work is done.
 

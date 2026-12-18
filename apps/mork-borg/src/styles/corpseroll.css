@@ -41,7 +41,8 @@ body {
 :is(.step, .counter__minus, .counter__plus):focus-visible,
 .field input:focus-visible,
 .field textarea:focus-visible,
-.hp-act:focus-visible {
+.hp-act:focus-visible,
+.supporter__toggle:focus-visible {
   outline: var(--stroke-bar) solid var(--focus);
   outline-offset: 3px;
 }
@@ -51,7 +52,32 @@ body {
 .btn__label {
   display: contents;
 }
+/* While a button waits, its label keeps the width and a ring jerks round over it. */
+.btn__label[data-loading] {
+  visibility: hidden;
+}
+.btn__spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 18px;
+  height: 18px;
+  border: var(--stroke-bar) solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn__spinner {
+    animation: spin 0.8s steps(8) infinite;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
 .btn {
+  position: relative;
   --b-bg: var(--slab);
   --b-fg: var(--on-slab);
   appearance: none;

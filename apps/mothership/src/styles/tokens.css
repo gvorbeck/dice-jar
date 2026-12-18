@@ -49,4 +49,5 @@
   --gap: 20px;
   --pad: 24px;
   --target: 44px; /* the smallest touch target */
+  --priority-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l3 8h8l-6.5 5 2.5 8-7-5-7 5 2.5-8L1 9h8Z'/%3E%3C/svg%3E");
 }

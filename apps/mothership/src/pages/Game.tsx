@@ -16,7 +16,7 @@ import {
   Button,
   Select,
 } from '@dice-jar/browser';
-import { usePremium } from '@dice-jar/supporter';
+import { SupporterSection, usePremium } from '@dice-jar/supporter';
 import { app } from '@/lib/firebase';
 import {
   addCharacters,
@@ -139,7 +139,17 @@ export default function Game() {
   }
 
   return (
-    <Page title={gameId} status={crewStatus(gameId)}>
+    <Page
+      title={gameId}
+      status={
+        <>
+          {crewStatus(gameId)}
+          {import.meta.env['VITE_SUPPORTER'] && premium && (
+            <span className="premium-mark" role="img" aria-label="Premium game" title="Premium game" />
+          )}
+        </>
+      }
+    >
       <div className="crew-head">
         <h1 className="crew-head__title">CREW VITALS</h1>
         <div className="row">
@@ -307,6 +317,8 @@ export default function Game() {
           </GameBackup>
         </Panel>
       )}
+      {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
+      {import.meta.env['VITE_SUPPORTER'] && <SupporterSection app={app} gameId={gameId} premium={premium} />}
     </Page>
   );
 }
