@@ -141,7 +141,12 @@ test('the terms page covers the free apps, the subscription and refunds, and the
   await expect(
     page.getByText(/^Flatline is an independent production by J\. Garrett Vorbeck and is not affiliated with Tuesday Knight Games\./),
   ).toBeVisible();
-  await expect(page.getByText('Premium is on in Glyph Quest, Corpseroll and Flatline.', { exact: false })).toBeVisible();
+  await expect(
+    page.getByText(
+      /^Hearthfire is unofficial fan content by J\. Garrett Vorbeck and is not affiliated with or endorsed by the Stonetop team\./,
+    ),
+  ).toBeVisible();
+  await expect(page.getByText('Premium is on in Glyph Quest, Hearthfire, Corpseroll and Flatline.', { exact: false })).toBeVisible();
   await expectAccessible(page);
 });
 
@@ -170,6 +175,7 @@ test('the premium section under the apps gives the price, the features and a lin
   await expect(premium).toContainText('$3 a month');
   await expect(premium.getByRole('listitem')).toHaveText([/backup file/, /add characters back/i, /printable character sheets/i]);
   await expect(premium.getByRole('link', { name: 'Glyph Quest' })).toHaveAttribute('href', 'https://glyph.quest/');
+  await expect(premium.getByRole('link', { name: 'Hearthfire' })).toHaveAttribute('href', 'https://hearthfire.camp/');
   await expect(premium.getByRole('link', { name: 'Corpseroll' })).toHaveAttribute('href', 'https://corpseroll.dicejar.games/');
   await expect(premium.getByRole('link', { name: 'Flatline' })).toHaveAttribute('href', 'https://flatline.dicejar.games/');
   const cta = premium.getByRole('link', { name: 'Become a supporter' });

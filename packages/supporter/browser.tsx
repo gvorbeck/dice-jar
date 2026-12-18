@@ -52,7 +52,18 @@ export function usePremium(app: FirebaseApp, gameId: string, until: number | nul
  * Headless: `.supporter` (a section, `data-active` while premium is on), `.supporter__title` (an h2) with `.supporter__toggle` (its button, `aria-expanded`),
  * `.supporter__form`, `.supporter__status`, `.supporter__code` (a `Field`), `.supporter__submit` (a `Button`) and `.supporter__links` (Polar's checkout while premium is off, and its customer page). The app styles them.
  */
-export function SupporterSection({ app, gameId, premium: on }: { app: FirebaseApp; gameId: string; premium: boolean }) {
+/** `features` names what premium turns on in this app, as in "game backups and printable sheets". */
+export function SupporterSection({
+  app,
+  gameId,
+  premium: on,
+  features,
+}: {
+  app: FirebaseApp;
+  gameId: string;
+  premium: boolean;
+  features: string;
+}) {
   const id = useId();
   const [code, setCode] = useState('');
   const { busy, err, run } = useRun(errorText);
@@ -88,7 +99,7 @@ export function SupporterSection({ app, gameId, premium: on }: { app: FirebaseAp
             <p className="supporter__status">
               {on
                 ? 'Premium is on for everyone in this game. To revoke it, type the code again. The subscription stays active.'
-                : 'Premium is off. A supporter code turns on game backups and printable sheets for everyone in this game.'}
+                : `Premium is off. A supporter code turns on ${features} for everyone in this game.`}
             </p>
             <Field
               className="supporter__code"

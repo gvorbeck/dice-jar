@@ -46,6 +46,8 @@ type FullProps = {
   simple?: false | undefined;
   children: React.ReactNode;
   title: string;
+  // Forwarded to PageHeader: shown after the title.
+  titleMark?: React.ReactNode | undefined;
   subtitle?: string | undefined;
   icon?: React.ReactElement<SVGSVGElement> | undefined;
   gameId: string;
@@ -79,6 +81,7 @@ export const PageLayout = (props: Props) => {
       ) : 'onSaveTitle' in props && props.onSaveTitle !== undefined ? (
         <PageHeader
           title={props.title}
+          titleMark={props.titleMark}
           subtitle={props.subtitle}
           icon={props.icon}
           gameId={props.gameId}
@@ -90,6 +93,7 @@ export const PageLayout = (props: Props) => {
       ) : (
         <PageHeader
           title={(props as FullProps).title}
+          titleMark={(props as FullProps).titleMark}
           subtitle={(props as FullProps).subtitle}
           icon={(props as FullProps).icon}
           gameId={(props as FullProps).gameId}

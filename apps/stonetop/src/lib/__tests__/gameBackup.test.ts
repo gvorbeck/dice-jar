@@ -179,6 +179,18 @@ describe('exportGame', () => {
     expect(check.envelope.game).toEqual(raw);
   });
 
+  it('leaves premium out of the file, so it imports into any game', async () => {
+    const raw = gameDoc();
+    firestoreStore.setGame('games/long-winter', { ...raw, supporterUntil: 5 });
+    await exportGame('long-winter');
+
+    const blob = createObjectURL.mock.calls[0]![0]! as Blob;
+    const check = await readImportFile(await blob.text());
+    expect(check.ok).toBe(true);
+    if (!check.ok) return;
+    expect(check.envelope.game).toEqual(raw);
+  });
+
   it('exports the game in the one-document shape, so the file imports into any game', async () => {
     const original = gameDoc({ steading: { size: 'village' } });
     const split = splitGame(original);

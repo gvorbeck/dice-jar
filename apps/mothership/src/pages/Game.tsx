@@ -318,7 +318,9 @@ export default function Game() {
         </Panel>
       )}
       {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
-      {import.meta.env['VITE_SUPPORTER'] && <SupporterSection app={app} gameId={gameId} premium={premium} />}
+      {import.meta.env['VITE_SUPPORTER'] && (
+        <SupporterSection app={app} gameId={gameId} premium={premium} features="game backups and printable sheets" />
+      )}
     </Page>
   );
 }

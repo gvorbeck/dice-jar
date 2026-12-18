@@ -57,7 +57,7 @@ export const App = () => {
             </h2>
             <p>
               Every app is free. A supporter subscription costs $3 a month and turns on premium for one game in each app, for everyone at
-              its table. Premium is on in <a href="https://glyph.quest/">Glyph Quest</a>,{' '}
+              its table. Premium is on in <a href="https://glyph.quest/">Glyph Quest</a>, <a href="https://hearthfire.camp/">Hearthfire</a>,{' '}
               <a href="https://corpseroll.dicejar.games/">Corpseroll</a> and <a href="https://flatline.dicejar.games/">Flatline</a>. Premium
               gives:
             </p>
