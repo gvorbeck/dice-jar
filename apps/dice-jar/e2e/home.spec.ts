@@ -83,6 +83,18 @@ test('the cards in a row line up their address labels at the bottom', async ({ p
   expect(rows.every((n) => n === 1)).toBe(true);
 });
 
+test('every card has the same size, in the second row too', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  const sizes = await page.locator('.card').evaluateAll((cards) =>
+    cards.map((card) => {
+      const { width, height } = card.getBoundingClientRect();
+      return `${Math.round(width)}x${Math.round(height)}`;
+    }),
+  );
+  expect(new Set(sizes).size).toBe(1);
+});
+
 // The title link's overlay makes the whole card clickable; a filter or transform on the h3 would shrink it to the title,
 // and a decoration without pointer-events: none (such as the Glyph Quest corners) would block its strip.
 // The label is hovered first: a card that moves it on hover (a transform) would lift it above the overlay.
