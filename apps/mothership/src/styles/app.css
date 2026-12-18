@@ -230,6 +230,33 @@ select {
 .btn__label {
   display: contents;
 }
+/* While a button waits, its label keeps the width and a ring ticks round over it. */
+.btn {
+  position: relative;
+}
+.btn__label[data-loading] {
+  visibility: hidden;
+}
+.btn__spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 16px;
+  height: 16px;
+  border: var(--stroke) solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn__spinner {
+    animation: spin 1s steps(8) infinite;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
 .btn[data-variant='primary'] {
   border-color: var(--live);
 }
@@ -1534,6 +1561,82 @@ select {
   .scope__status[data-blink] {
     animation: none;
   }
+}
+
+/* Premium: the shared SupporterSection, drawn as a panel */
+.supporter {
+  position: relative;
+  background: var(--panel);
+  border: var(--stroke) solid var(--rule);
+}
+.supporter__title {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  border-bottom: var(--stroke) solid var(--rule);
+}
+.supporter > :not([data-expanded]) > .supporter__title {
+  border-bottom: 0;
+}
+.supporter__title::after {
+  content: '';
+  flex: 1;
+  margin: 9px 10px 9px 0;
+  background: repeating-linear-gradient(115deg, var(--rule) 0 3px, transparent 3px 7px);
+}
+.supporter__toggle {
+  all: unset;
+  padding: 10px 24px 8px 12px;
+  background: var(--ink);
+  color: var(--ground);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+/* The whole bar opens and closes the section. */
+.supporter__toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.supporter__toggle::before {
+  content: '[+] ' / ''; /* the empty alt text keeps the mark out of the button's name */
+}
+.supporter__toggle[aria-expanded='true']::before {
+  content: '[-] ' / '';
+}
+.supporter__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 20px;
+  padding: 14px;
+}
+.supporter__status {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.supporter__code {
+  flex: 1 1 16rem;
+}
+.supporter__form :is(.error-note, .supporter__links) {
+  flex-basis: 100%;
+}
+.supporter__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0;
+}
+
+/* A priority star beside the crew of a premium game */
+.premium-mark {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  background: var(--live);
+  -webkit-mask: var(--priority-star) center / contain no-repeat;
+  mask: var(--priority-star) center / contain no-repeat;
 }
 
 /* Premium: the shared GameBackup */

@@ -46,6 +46,14 @@ To try the app with no Firebase project, run it against the local emulator. It n
 npm run ms:local
 ```
 
+To start the emulator with one game marked as premium, run the script below. It writes the game `supporter-demo` with `supporterUntil` (the date premium ends) one year ahead, then opens it:
+
+```bash
+npm run ms:local-sub
+```
+
+The game page's premium section shows only when `VITE_SUPPORTER` is set. `.env.emulator` sets it, so both emulator scripts show it. Production does not set it yet: `.env.production` gets it once the project has the premium secrets (see "Deploying"). The emulator scripts start no Functions emulator, so Turn on and Revoke fail locally.
+
 To use a real Firebase project, copy `.env.example` to `.env` and put the project's values in it:
 
 ```bash
@@ -80,7 +88,8 @@ src/
   styles/   tokens and app CSS
   Creator.tsx  Sheet.tsx  Terminal.tsx  Dial.tsx  Manifest.tsx
 firestore.rules
-functions/  the budget kill switch
+scripts/    local-sub.ts (seeds a premium game in the emulator)
+functions/  the budget kill switch, and the premium Functions (made in packages/supporter/server.ts)
 ```
 
 The look is a ship's terminal: green on black, pixel headings, bracketed panels and a scrolling star field you can pause. The heart monitor beats faster with Stress and goes flat at a Death Save. An Android shows a wave read in Hz instead, which runs faster and rougher with Stress. A ship has a sensor scope beside its name: the sweep pings while the transponder is on, gathers static with each point of Megadamage, stutters at Navigation offline, stops on emergency power at Dead in the water, and calls ABANDON SHIP! at 09. It shows no contacts, because the manifest keeps none. Colours and fonts are tokens in `styles/tokens.css`. Animations stop when the system asks for reduced motion.
@@ -90,7 +99,9 @@ The look is a ship's terminal: green on black, pixel headings, bracketed panels 
 Firestore, no auth. Knowing a crew's ID is the only thing that gets you into it.
 
 ```
-games/{gameId}                      { createdAt, schemaVersion }                      never changes
+games/{gameId}                      { createdAt, schemaVersion }                      never changes from a browser
+                                    supporterUntil (optional)                         Admin SDK only
+unlocks/{polarKeyId}                { gameId }                                        Admin SDK only
 games/{gameId}/characters/{id}      { name, className, health, healthMax, stress,     create, update, delete
                                       wounds, woundsMax, character, createdAt,
                                       updatedAt }
@@ -102,7 +113,7 @@ games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,
 
 The first seven fields of a character are a copy of what the crew page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list crews or delete a crew or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was rolled, chosen or written is deleted, so the crew doesn't fill with empty cards. The delete checks the stored sheet is still blank, so one that another tab has filled in since is kept. Every write is checked against an allowed set of keys, string lengths and number ranges.
 
-Premium features show only in builds with `VITE_SUPPORTER` (`.env.emulator` sets it; production does not yet), and only while the game's `supporterUntil` is in the future. The first is the shared `GameBackup` on the game page: a backup file of every character and the roll log (`exportGame` in `@dice-jar/firebase`), and a way to add characters back from one. A character the game already has, by its ID, is not added again. A backup of another game adds its characters with new IDs. Ships are not in the backup yet. The character page also shows a "PRINT / PDF" button that opens the browser's print dialog; `styles/print.css` gives the printed sheet light paper and hides the page chrome, the roller and the terminal. The browser's own Print menu still works without premium. This app has no premium Functions yet, so nothing turns premium on outside the emulator (issue #135, item 6).
+Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). Premium features show only in builds with `VITE_SUPPORTER`, and only while the game's `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/app.css`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A star after the crew in the header bar marks a premium game. While premium is on, the game page also shows the shared `GameBackup`: a backup file of every character and the roll log (`exportGame` in `@dice-jar/firebase`), and a way to add characters back from one. A character the game already has, by its ID, is not added again. A backup of another game adds its characters with new IDs. Ships are not in the backup yet. The character page also shows a "PRINT / PDF" button that opens the browser's print dialog; `styles/print.css` gives the printed sheet light paper and hides the page chrome, the roller and the terminal. The browser's own Print menu still works without premium.
 
 A ship works the same way: its first five fields are a copy of what the crew page lists, and `ship` is the manifest from the Shipbreaker's Toolkit (`src/model/ship.ts`). Anyone with the link can delete a ship, and that can't be undone. A roll from a ship keeps the ship's ID and name in `characterId` and `characterName`, so the log links to it.
 
@@ -114,11 +125,14 @@ Pushing to `main` runs [deploy-mothership.yml](../../.github/workflows/deploy-mo
 
 Rules go out before the new build, and tabs that are already open keep running the old build for a while. So the rules have to accept writes from both builds at once. Adding a field takes two releases (allow it, then use it), and removing one also takes two (stop writing it, then stop allowing it). After a deploy, an old tab may ask for a file that no longer exists. The app reloads once. If it fails again within a few seconds, it shows the error instead of reloading forever.
 
-The workflow needs these repository secrets: `MOTHERSHIP_FIREBASE_API_KEY`, `MOTHERSHIP_FIREBASE_AUTH_DOMAIN`, `MOTHERSHIP_FIREBASE_PROJECT_ID`, `MOTHERSHIP_FIREBASE_STORAGE_BUCKET`, `MOTHERSHIP_FIREBASE_MESSAGING_SENDER_ID`, `MOTHERSHIP_FIREBASE_APP_ID`, `MOTHERSHIP_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_FLATLINE_CAC94`. The service account's roles, and the other one-time setup of the `flatline-cac94` project, are in [docs/firebase-project.md](../../docs/firebase-project.md). The `firebase-tools` version and the hosting action are pinned and have to be bumped by hand. Dependabot does the other Actions.
+The workflow needs these repository secrets: `MOTHERSHIP_FIREBASE_API_KEY`, `MOTHERSHIP_FIREBASE_AUTH_DOMAIN`, `MOTHERSHIP_FIREBASE_PROJECT_ID`, `MOTHERSHIP_FIREBASE_STORAGE_BUCKET`, `MOTHERSHIP_FIREBASE_MESSAGING_SENDER_ID`, `MOTHERSHIP_FIREBASE_APP_ID`, `MOTHERSHIP_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_FLATLINE_CAC94`. The premium Functions also need the Firebase secrets `POLAR_TOKEN` and `OWNER_CODE` (docs/firebase-project.md, step 6b). They must be stored before the first deploy with the premium Functions, or the Functions deploy fails. The service account's roles, and the other one-time setup of the `flatline-cac94` project, are in [docs/firebase-project.md](../../docs/firebase-project.md). The `firebase-tools` version and the hosting action are pinned and have to be bumped by hand. Dependabot does the other Actions.
 
-| Function           | Region   | Does                               |
-| ------------------ | -------- | ---------------------------------- |
-| `budgetKillSwitch` | us-east1 | Turns billing off at the $5 budget |
+| Function            | Region   | Does                                                     |
+| ------------------- | -------- | -------------------------------------------------------- |
+| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                       |
+| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code            |
+| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code          |
+| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active |
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 
