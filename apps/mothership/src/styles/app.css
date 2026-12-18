@@ -1593,6 +1593,11 @@ select {
   text-transform: uppercase;
   cursor: pointer;
 }
+/* The reset above drops the global focus ring, and the tab's clip-path would cut one, so the ring goes round the whole bar. */
+.supporter__title:has(> .supporter__toggle:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
 /* The whole bar opens and closes the section. */
 .supporter__toggle::after {
   content: '';

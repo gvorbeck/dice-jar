@@ -296,6 +296,17 @@ test('a game page has a premium section, open while premium is off', async ({ pa
   await expect(page.getByRole('img', { name: 'Premium game' })).toHaveCount(0);
 });
 
+test('the premium toggle shows a focus ring from the keyboard', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'CREATE CREW' }).click();
+  const toggle = page.getByRole('button', { name: 'Premium', exact: true });
+  await toggle.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(toggle).toBeFocused();
+  await expect(page.locator('.supporter__title')).toHaveCSS('outline-style', 'solid');
+});
+
 test('the Turn on button shows a spinner while the code is checked', async ({ page }) => {
   let answer = () => {};
   const asked = new Promise<void>((done) => (answer = done));
