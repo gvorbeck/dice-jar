@@ -29,7 +29,7 @@ export const Terms = () => (
         </li>
         <li>
           Polar emails you a supporter code. Type the code into a game&apos;s premium section to turn premium on for everyone in that game.
-          One code works for one game at a time. Revoke it in that game to move it to another.
+          One code works for one game in each app at a time. Revoke it in that game to move it to another game in the same app.
         </li>
         <li>Premium gives a game backup file, a way to add characters back from one, and printable character sheets.</li>
         <li>Premium is on in Glyph Quest, Corpseroll and Flatline. Other apps can join later.</li>
