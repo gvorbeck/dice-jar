@@ -133,7 +133,7 @@ Every production change follows this loop.
 
 ## Planned work
 
-- Premium features, in steps: the plan is in issue #135. knave turns premium on in production with `VITE_SUPPORTER` in `.env.production`. Next: the other apps (item 6).
+- Premium features, in steps: the plan is in issue #135. An app turns premium on in production with `VITE_SUPPORTER` in `.env.production`. knave has it. mork-borg and mothership have the premium Functions and section. Each gets the flag after step 6b of [docs/firebase-project.md](docs/firebase-project.md) is done for its project.
 
 Delete an entry when its work is done.
 
