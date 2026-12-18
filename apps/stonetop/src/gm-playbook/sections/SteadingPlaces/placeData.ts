@@ -9,11 +9,19 @@ const seedId = (name: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')}`;
 
+// A name seen before (case aside) is a repeat and goes. Another name with the same id gets a numbered id, in list order, so it stays the same on every load.
 export const seedPlaces = (legacyNames: string[] | undefined): SteadingPlace[] => {
-  const seen = new Set<string>();
-  return [...BUILT_IN_PLACES, ...(legacyNames ?? [])]
-    .map((name) => ({ id: seedId(name), name }))
-    .filter(({ id }) => !seen.has(id) && !!seen.add(id));
+  const names = new Set<string>();
+  const ids = new Set<string>();
+  return [...BUILT_IN_PLACES, ...(legacyNames ?? [])].flatMap((name) => {
+    const key = name.trim().toLowerCase();
+    if (names.has(key)) return [];
+    names.add(key);
+    let id = seedId(name);
+    for (let n = 2; ids.has(id); n++) id = `${seedId(name)}-${n}`;
+    ids.add(id);
+    return [{ id, name }];
+  });
 };
 
 // A steading that has never saved `places` shows the built-in places and the custom ones it kept in `placesOfInterest`.

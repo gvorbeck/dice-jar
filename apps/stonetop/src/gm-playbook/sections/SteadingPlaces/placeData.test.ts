@@ -22,6 +22,13 @@ describe('seedPlaces', () => {
     expect(seeded).toHaveLength(BUILT_IN_PLACES.length + 1);
     expect(seeded.at(-1)).toEqual({ id: 'place-old-mill', name: 'Old Mill' });
   });
+
+  it('keeps a custom place whose name differs but gives the same id, with an id of its own', () => {
+    const seeded = seedPlaces(['Old Mill', 'Old-Mill', 'Мельница', 'Хата']);
+    expect(seeded.slice(-4).map((p) => p.name)).toEqual(['Old Mill', 'Old-Mill', 'Мельница', 'Хата']);
+    expect(new Set(seeded.map((p) => p.id)).size).toBe(seeded.length);
+    expect(seedPlaces(['Old Mill', 'Old-Mill', 'Мельница', 'Хата'])).toEqual(seeded);
+  });
 });
 
 describe('placesOf', () => {
