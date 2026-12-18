@@ -74,3 +74,38 @@ test.describe('Shop on the character sheet', () => {
     await expect(gold).toHaveText(String(before - 5));
   });
 });
+
+test.describe('Shields on the character sheet', () => {
+  // Armor and Shields p. 1-2: a tower shield gives +1 AC in melee and +3 against missiles.
+  test('a worn tower shield shows a Missile AC above the AC', async ({ page }) => {
+    await page.goto('/');
+    const href = await page.locator('a[href^="/u/"][href*="/c/"]').first().getAttribute('href');
+    if (!href) throw new Error('no character link on the home page; is the sample data seeded?');
+    await page.goto(href);
+
+    const value = (label: string) =>
+      page
+        .locator('.details__row')
+        .filter({ has: page.getByText(label, { exact: true }) })
+        .locator('.details__content');
+    await expect(value('Missile AC')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Add Equipment' }).click();
+    await page.getByText('Loot mode', { exact: true }).click();
+    await page.locator('#equipment-selector').getByLabel('Filter accordion items').fill('Tower Shield');
+    await page
+      .locator('#equipment-selector .shop__item')
+      .filter({ has: page.getByText('Tower Shield', { exact: true }) })
+      .getByRole('button', { name: 'Add' })
+      .click();
+    await page.getByRole('button', { name: 'Shields (1)', expanded: false }).click(); // the sheet's own list, closed at first
+    await page
+      .locator('label')
+      .filter({ has: page.getByRole('switch', { name: 'Toggle wearing Tower Shield' }) })
+      .click(); // React Aria hides the input itself
+
+    await expect(value('Missile AC')).toBeVisible(); // the sheet has caught up with the switch
+    const melee = Number(await value('Armor Class').innerText());
+    await expect(value('Missile AC')).toHaveText(String(melee + 2));
+  });
+});

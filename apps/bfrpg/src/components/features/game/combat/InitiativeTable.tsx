@@ -34,6 +34,7 @@ function renderCombatantNameCell(combatant: CombatantWithInitiative, isCurrentTu
         <div className="initiative-meta">
           <Typography variant="caption" color="secondary">
             AC {combatant.ac}
+            {combatant.missileAc !== undefined && combatant.missileAc !== combatant.ac && ` (missile ${combatant.missileAc})`}
           </Typography>
           {combatant.isPlayer && (
             <Badge variant="secondary" size="sm">

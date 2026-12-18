@@ -71,6 +71,7 @@ export interface CombatantWithInitiative extends Record<string, unknown> {
   id: string; // unique per combatant for the whole fight; name and initiative can repeat
   name: string;
   ac: number;
+  missileAc?: number; // a player's Armor Class against missiles; a monster has one AC
   initiative: number;
   isPlayer: boolean;
   _sortId: number;

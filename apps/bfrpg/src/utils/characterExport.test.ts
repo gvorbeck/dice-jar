@@ -29,6 +29,14 @@ describe('generateCharacterSheetText', () => {
     expect(text).toContain('Saving Throws:');
   });
 
+  // Armor and Shields p. 1-2: a tower shield gives +1 AC in melee and +3 against missiles.
+  it('prints a Missile AC only when a shield makes it differ', () => {
+    const tower = createMockEquipment({ name: 'Tower Shield', category: 'shields', AC: '+1', missileAC: '+3', wearing: true });
+    const medium = createMockEquipment({ name: 'Shield', category: 'shields', AC: '+1', missileAC: '+1', wearing: true });
+    expect(generateCharacterSheetText(createMockCharacter({ equipment: [tower] }))).toMatch(/Armor Class:\s+\d+\n.*Missile AC:\s+\d+/);
+    expect(generateCharacterSheetText(createMockCharacter({ equipment: [medium] }))).not.toContain('Missile AC');
+  });
+
   // Equipment categories in the data are lowercase ('swords', 'bows', 'armor', 'shields'), so a weapon is an item with damage.
   it('lists weapons, armor and general gear under their own headings', () => {
     const text = generateCharacterSheetText(

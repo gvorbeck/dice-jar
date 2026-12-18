@@ -106,13 +106,12 @@ describe.each([
   });
 });
 
-// Shields, Armor and Shields p. 2: [name, price, weight]. A buckler adds +1 against melee only and a tower shield +3 against
-// missiles, which the data's single AC value does not hold. The Core Rules' plain Shield weighs 5 lb, the Medium Shield 7 lb.
+// Shields, Armor and Shields p. 1-2: [name, price, weight, melee bonus, missile bonus]. The Core Rules' plain Shield weighs 5 lb, the Medium Shield 7 lb.
 describe.each([
-  ['Buckler Shield', 5, 2],
-  ['Tower Shield', 15, 12],
-] as const)('Emporium shield %s', (name, price, weight) => {
-  it(`costs ${price} gp and weighs ${weight} lb (Armor and Shields p. 2)`, () => {
-    expect(byName(name)).toMatchObject({ costValue: price, costCurrency: 'gp', weight });
+  ['Buckler Shield', 5, 2, '+1', '+0'],
+  ['Tower Shield', 15, 12, '+1', '+3'],
+] as const)('Emporium shield %s', (name, price, weight, melee, missile) => {
+  it(`costs ${price} gp, weighs ${weight} lb and gives ${melee} in melee and ${missile} against missiles (Armor and Shields p. 1-2)`, () => {
+    expect(byName(name)).toMatchObject({ costValue: price, costCurrency: 'gp', weight, AC: melee, missileAC: missile });
   });
 });
