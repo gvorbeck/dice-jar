@@ -9,18 +9,25 @@ const seedId = (name: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')}`;
 
-// A name seen before (case aside) is a repeat and goes. Another name with the same id gets a numbered id, in list order, so it stays the same on every load.
+// A name seen before (case aside) is a repeat and goes. Another name with the same id gets a numbered id that no place has as its own, so ids stay the same on every load.
 export const seedPlaces = (legacyNames: string[] | undefined): SteadingPlace[] => {
   const names = new Set<string>();
-  const ids = new Set<string>();
-  return [...BUILT_IN_PLACES, ...(legacyNames ?? [])].flatMap((name) => {
+  const unique = [...BUILT_IN_PLACES, ...(legacyNames ?? [])].filter((name) => {
     const key = name.trim().toLowerCase();
-    if (names.has(key)) return [];
-    names.add(key);
+    return !names.has(key) && !!names.add(key);
+  });
+  const used = new Set(unique.map(seedId));
+  const taken = new Set<string>();
+  return unique.map((name) => {
     let id = seedId(name);
-    for (let n = 2; ids.has(id); n++) id = `${seedId(name)}-${n}`;
-    ids.add(id);
-    return [{ id, name }];
+    if (taken.has(id)) {
+      let n = 2;
+      while (used.has(`${id}-${n}`)) n++;
+      id = `${id}-${n}`;
+      used.add(id);
+    }
+    taken.add(id);
+    return { id, name };
   });
 };
 

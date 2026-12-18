@@ -29,6 +29,14 @@ describe('seedPlaces', () => {
     expect(new Set(seeded.map((p) => p.id)).size).toBe(seeded.length);
     expect(seedPlaces(['Old Mill', 'Old-Mill', 'Мельница', 'Хата'])).toEqual(seeded);
   });
+
+  it('never gives a numbered id that a later place has as its own', () => {
+    expect(seedPlaces(['Old Mill', 'Old-Mill', 'Old Mill 2']).slice(-3)).toEqual([
+      { id: 'place-old-mill', name: 'Old Mill' },
+      { id: 'place-old-mill-3', name: 'Old-Mill' },
+      { id: 'place-old-mill-2', name: 'Old Mill 2' },
+    ]);
+  });
 });
 
 describe('placesOf', () => {
