@@ -253,10 +253,13 @@ export const replaceGame = async (gameId: string, backup: Raw): Promise<void> =>
   // Marks this restore as the latest, so the clean-up below never deletes what a later restore wrote.
   const token = generateId();
   await runTransaction(db, async (tx) => {
-    if ((await tx.get(gameRef)).data()?.['restoreToken'] !== before) {
+    const current = (await tx.get(gameRef)).data();
+    if (current?.['restoreToken'] !== before) {
       throw new UserFacingError('Someone else restored this game while this was running. Nothing was changed; try again.');
     }
-    tx.set(gameRef, { ...split.game, restoreToken: token });
+    // Premium stays with the game: only a Function writes it, and the rules refuse a restore that drops it.
+    const premium = current?.['supporterUntil'];
+    tx.set(gameRef, { ...split.game, restoreToken: token, ...(premium !== undefined && { supporterUntil: premium }) });
     characters.forEach((c) => tx.delete(characterRef(gameId, c.id)));
     rolls.forEach((r) => tx.delete(rollRef(gameId, r.id)));
     threats.forEach((t) => tx.delete(threatRef(gameId, t.id)));

@@ -118,6 +118,11 @@ describe('premium', () => {
     await assertSucceeds(getDoc(doc(db(), 'games/p1')));
     await assertSucceeds(updateDoc(doc(db(), 'games/p1'), { name: 'Renamed' }));
   });
+  it('a restore over a premium game is accepted when it keeps supporterUntil, and refused when it drops it', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'games/p1'), game({ supporterUntil: 2 })));
+    await assertFails(setDoc(doc(db(), 'games/p1'), game({ name: 'Restored', restoreToken: 't' })));
+    await assertSucceeds(setDoc(doc(db(), 'games/p1'), game({ name: 'Restored', restoreToken: 't', supporterUntil: 2 })));
+  });
   it('a browser cannot create a game with supporterUntil, add it, or change it', async () => {
     await assertFails(setDoc(doc(db(), 'games/g2'), game({ supporterUntil: 2 })));
     await assertFails(updateDoc(doc(db(), G), { supporterUntil: 2 }));
