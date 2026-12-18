@@ -135,10 +135,13 @@ export default function CharacterSheet() {
     [character, handleCharacterChange],
   );
 
-  // Handle equipment updates
+  // Handle equipment updates. A purchase brings the new currency, and item and gold save together.
   const handleEquipmentChange = useCallback(
-    (newEquipment: EquipmentItem[]) => updateCharacterField('equipment', newEquipment),
-    [updateCharacterField],
+    (newEquipment: EquipmentItem[], currency?: Character['currency']) => {
+      if (!character) return;
+      handleCharacterChange({ ...character, equipment: newEquipment, ...(currency && { currency }) });
+    },
+    [character, handleCharacterChange],
   );
 
   // Handle HP notes change

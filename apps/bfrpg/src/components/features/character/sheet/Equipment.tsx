@@ -23,7 +23,7 @@ interface EquipmentProps {
   size?: 'sm' | 'md' | 'lg';
   editable?: boolean;
   loading?: boolean;
-  onEquipmentChange?: (equipment: EquipmentItem[]) => void;
+  onEquipmentChange?: (equipment: EquipmentItem[], currency?: Character['currency']) => void;
 }
 
 interface WeaponPropertiesProps {
@@ -102,6 +102,7 @@ export default function Equipment({
     index: number;
   } | null>(null);
   const [editForm, setEditForm] = useState<EquipmentItem | null>(null);
+  const [looting, setLooting] = useState(false);
 
   // Performance optimization: Only show search for larger equipment inventories
   const SEARCH_THRESHOLD = 8; // Show search bar when equipment count exceeds this
@@ -109,6 +110,7 @@ export default function Equipment({
   // Use the equipment manager hook
   const {
     addEquipmentToInventory,
+    buyEquipment,
     removeEquipmentFromInventory: handleEquipmentRemove,
     updateEquipmentInInventory,
     toggleWearing,
@@ -123,7 +125,8 @@ export default function Equipment({
       ...newEquipment,
       amount: Math.max(1, newEquipment.amount),
     };
-    addEquipmentToInventory(equipmentToAdd);
+    if (looting) addEquipmentToInventory(equipmentToAdd);
+    else buyEquipment(equipmentToAdd);
     // Don't close selector anymore - let user add multiple items
   };
 
@@ -314,7 +317,14 @@ export default function Equipment({
         {/* Equipment Selector */}
         {showSelector && (
           <div id="equipment-selector" className="equip-shop">
-            <EquipmentSelector character={character} onEquipmentAdd={handleEquipmentAdd} />
+            <Switch
+              className="equip-shop__mode"
+              label="Loot mode"
+              checked={looting}
+              onCheckedChange={setLooting}
+              helperText="On: items are free. Off: items cost gold."
+            />
+            <EquipmentSelector character={character} mode={looting ? 'loot' : 'buy'} onEquipmentAdd={handleEquipmentAdd} />
           </div>
         )}
 

@@ -259,7 +259,7 @@ function EquipmentStep({ character, onCharacterChange }: EquipmentStepProps) {
             </TabPanel>
 
             <TabPanel value="individual-items">
-              <EquipmentSelector character={character} onEquipmentAdd={handleEquipmentAdd} />
+              <EquipmentSelector character={character} mode="buy" onEquipmentAdd={handleEquipmentAdd} />
             </TabPanel>
           </TabPanels>
         </Tabs>
