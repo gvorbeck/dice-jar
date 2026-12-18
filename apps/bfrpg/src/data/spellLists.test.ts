@@ -173,6 +173,70 @@ describe.each([
   });
 });
 
+// Druid spell texts as the current Druid Supplement prints them: [name, a sentence of the text, page].
+describe.each([
+  ['Animal Friendship', 'The caster attempts to bind a natural animal into their service as an animal friend.', '3'],
+  ['Animate Natural Objects', 'It otherwise behaves exactly like animate objects.', '3'],
+  [
+    'Assume Animal Form',
+    "The caster changes its shape into that of a naturally occurring animal, up to a number of HD equal to the caster's level.",
+    '3',
+  ],
+  ['Call Lightning', 'The caster needs not call a bolt of lightning immediately; other actions, even spellcasting, can be performed.', '3'],
+  ['Call Woodland Beings', 'They attack the caster opponents to the best of their ability.', '3'],
+  [
+    'Commune With Nature',
+    'In natural underground settings – caves, caverns, and the like – the radius is limited to 100 feet per caster level.',
+    '4',
+  ],
+  [
+    "Control Temperature, 10' Radius",
+    'The caster gains the ability to alter the temperature in the surrounding 10-foot radius area by up to 10 degrees Fahrenheit.',
+    '4',
+  ],
+  ['Control Winds', 'The caster alters wind force around them (40 feet per caster level radius cylinder 40 feet high).', '4'],
+  [
+    'Detect Snares and Pits',
+    'The spell can penetrate barriers, but 1 foot of stone, 1 inch of common metal, a thin sheet of lead, or 3 feet of wood or dirt blocks it.',
+    '4',
+  ],
+  [
+    'Entangle',
+    'This spell causes existing natural growth in a 40- by 40-foot area to become overgrown and difficult to pass through.',
+    '4',
+  ],
+  [
+    'Faerie Fire',
+    'A pale glow surrounds and outlines all objects including individuals within a 20-foot radius from a point chosen by the caster.',
+    '5',
+  ],
+  [
+    'Flame Strike',
+    'A flame strike produces a vertical column of divine fire roaring downward (cylinder with 10-foot radius, 30 feet high).',
+    '5',
+  ],
+  ['Part Water', 'The caster gains the ability to manipulate a body of water, parting it to create a pathway.', '5-6'],
+  ['Pass Tree', 'The trees must be on the same plane, and must be living trees.', '5-6'],
+  ['Plant Growth', "Movement rate is reduced to a maximum of 5'/round, or 10' for Large creatures.", '5-6'],
+  ['Produce Flame/Cold', "A ball of fire as bright and hot as a lit torch floats just above the caster's hand.", '6'],
+  ['Protection From Fire', 'If the caster touches themself, this spell grants temporary immunity to fire (normal and magic).', '6'],
+  ['Rock to Mud*', 'The depth of the mud created cannot exceed 10 feet.', '6'],
+  ['Summon Animals I', 'This spell summons 1d8 animals within range.', '7'],
+  [
+    'Summon Animals II',
+    'This spell is exactly like summon animals I, but it summons up to 3d4 animals (4 HD or less), or 1d6 animals (8 HD or less).',
+    '7',
+  ],
+  ['Summon Animals III', '4d6 animals (4 HD or less), 3d4 animals (8 HD or less), or 1d4 animals (12 HD or less)', '7'],
+  ['Tree Sanctuary', 'The caster merges their form into a natural tree or similarly large plant.', '7'],
+  ['Warp Wood*', 'The caster may warp wood object(s) up to 1 foot on all sides per caster level.', '7'],
+  ['Weather Summoning', 'The spell only works while the caster is outdoors, or can see the outdoors.', '7'],
+] as const)('Druid spell %s text', (name, sentence, page) => {
+  it(`has "${sentence.slice(0, 40)}" (Druid Supplement p. ${page})`, () => {
+    expect(spells.find((s) => s.name === name)?.description).toContain(sentence);
+  });
+});
+
 // The Druid's "(NS)" spells, New Spells Supplement: [name, class levels, range, duration, page].
 describe.each([
   ['Goodberry', 'druid 1', 'touch', '1 day/level', 10],
