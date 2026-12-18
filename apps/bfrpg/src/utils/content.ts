@@ -16,6 +16,7 @@ import { COIN_CONFIGS } from '../constants/index.ts';
 
 // Note: Using direct import here to avoid circular dependency with barrel file
 import { roll } from '@dice-jar/dice';
+import { rollJewelryType, rollMagicItem, type MagicItemKind } from './magicItems.ts';
 
 // ============================================================================
 // MONSTER UTILITIES
@@ -97,11 +98,10 @@ export function monsterToCombatant(monster: Monster, variantIndex: number = 0): 
  * Magic items found: how many (a number or dice), which column of the Magic Item table to roll on, and any items added on top
  * ("any 1d4 + 1 scroll"). Core Rules pp. 164-166. A `chance` of 0 never finds any.
  */
-type MagicKind = 'any' | 'weapon-or-armor' | 'no-weapons' | 'potion' | 'scroll';
 interface MagicConfig {
   chance: number;
   count: string | number;
-  kind?: MagicKind;
+  kind?: MagicItemKind;
   plus?: ('potion' | 'scroll')[];
 }
 
@@ -454,31 +454,6 @@ const GEM_TYPES = [
   { name: 'Gem', baseValue: 1000, upTo: 100 },
 ];
 
-// Magic Item, d% (Core Rules, pp. 165-166), by column: the upper roll of each type. 100 is the book's 00.
-const MAGIC_ITEM_TABLES: Record<'any' | 'weapon-or-armor' | 'no-weapons', [upTo: number, type: string][]> = {
-  any: [
-    [25, 'Weapon'],
-    [35, 'Armor'],
-    [55, 'Potion'],
-    [85, 'Scroll'],
-    [90, 'Wand, Staff, or Rod'],
-    [97, 'Miscellaneous Item'],
-    [100, 'Rare Item'],
-  ],
-  'weapon-or-armor': [
-    [70, 'Weapon'],
-    [100, 'Armor'],
-  ],
-  'no-weapons': [
-    [12, 'Armor'],
-    [40, 'Potion'],
-    [79, 'Scroll'],
-    [86, 'Wand, Staff, or Rod'],
-    [96, 'Miscellaneous Item'],
-    [100, 'Rare Item'],
-  ],
-};
-
 // Generation functions
 function generateCurrency(config: TreasureConfig | IndividualTreasureConfig, result: TreasureResult): void {
   const currencies = ['copper', 'silver', 'electrum', 'gold', 'platinum'] as const;
@@ -513,13 +488,7 @@ function generateGem(): string {
 
 // Standard items of jewelry are valued at 2d8 x 100 gp (Core Rules, p. 165).
 function generateJewelry(): string {
-  return `Jewelry Piece (${roll('2d8*100').total} gp)`;
-}
-
-function magicItemOfType(kind: 'any' | 'weapon-or-armor' | 'no-weapons'): string {
-  const rolled = roll('1d100').total;
-  const type = MAGIC_ITEM_TABLES[kind].find(([upTo]) => rolled <= upTo)![1];
-  return `${type} (identify required)`;
+  return `${rollJewelryType()} (${roll('2d8*100').total} gp)`;
 }
 
 function generateGemsAndJewelry(config: TreasureConfig, result: TreasureResult): void {
@@ -547,12 +516,8 @@ function generateMagicItems(config: { magic: MagicConfig }, result: TreasureResu
   if (chance === 0 || roll('1d100').total > chance) return;
 
   const found = typeof count === 'number' ? count : roll(count).total;
-  for (let i = 0; i < found; i++) {
-    result.magicItems.push(
-      kind === 'potion' ? 'Potion (identify required)' : kind === 'scroll' ? 'Scroll (identify required)' : magicItemOfType(kind),
-    );
-  }
-  for (const extra of plus) result.magicItems.push(`${extra === 'potion' ? 'Potion' : 'Scroll'} (identify required)`);
+  for (let i = 0; i < found; i++) result.magicItems.push(rollMagicItem(kind));
+  for (const extra of plus) result.magicItems.push(rollMagicItem(extra));
   result.breakdown.push(`Magic Items: ${found + plus.length} generated`);
 }
 

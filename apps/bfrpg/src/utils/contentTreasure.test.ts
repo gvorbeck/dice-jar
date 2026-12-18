@@ -114,7 +114,7 @@ describe('treasure display', () => {
       gold: 120,
       platinum: 3,
       gemsAndJewelry: ['Fancy Gem (100 gp)'],
-      magicItems: ['Potion (identify required)'],
+      magicItems: ['Potion: Healing'],
       description: 'Lair Treasure Type A',
       breakdown: ['gold: 120 pieces'],
       ...over,
@@ -125,7 +125,7 @@ describe('treasure display', () => {
     expect(text).toContain('**Lair Treasure Type A**');
     expect(text).toContain('**Coins:** 3 pp, 120 gp');
     expect(text).toContain('• Fancy Gem (100 gp)');
-    expect(text).toContain('• Potion (identify required)');
+    expect(text).toContain('• Potion: Healing');
     expect(text).toContain('• gold: 120 pieces');
   });
 
@@ -169,13 +169,13 @@ describe('gems and jewelry (Core Rules p. 165)', () => {
     script([FAIL, 1, 50, 1, FAIL]); // Type I: platinum fails, then gems 50% and jewelry 50% come up, one of each
     const t = generateTreasure('lair', 'I');
     expect(formulas()).toContain('2d8*100');
-    expect(t.gemsAndJewelry).toContain('Jewelry Piece (1 gp)'); // the mock rolls 1 whatever the formula
+    expect(t.gemsAndJewelry).toContain('Tiara (1 gp)'); // the mock rolls 1 whatever the formula, and a d% after the script is 100: a Tiara (p. 165)
   });
 });
 
 describe('magic items (Core Rules pp. 164-166)', () => {
   const items = (type: 'lair' | 'unguarded' | 'individual', sub: string | number) =>
-    generateTreasure(type, sub as never).magicItems.map((i) => i.replace(' (identify required)', ''));
+    generateTreasure(type, sub as never).magicItems.map((i) => i.split(':')[0]);
   const none = (n: number) => Array(n).fill(FAIL);
 
   // Magic Item, d% "Any": 01-25 Weapon, 26-35 Armor, 36-55 Potion, 56-85 Scroll, 86-90 Wand/Staff/Rod, 91-97 Miscellaneous, 98-00 Rare.
@@ -204,7 +204,7 @@ describe('magic items (Core Rules pp. 164-166)', () => {
     script([...none(5), 1, 40], 2);
     expect(items('lair', 'C')).toHaveLength(2);
     expect(formulas()).toContain('1d2');
-    script([...none(5), 1, 40, 40], 2);
+    script([...none(5), 1, 40, 1, 40, 1, 1], 2); // two items, each a potion with its own roll, then the extra potion
     expect(items('lair', 'D')).toEqual(['Potion', 'Potion', 'Potion']);
   });
 
