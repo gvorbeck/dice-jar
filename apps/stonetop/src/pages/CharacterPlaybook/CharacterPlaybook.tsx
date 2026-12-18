@@ -4,6 +4,8 @@ import { useParams, Link } from 'react-router-dom';
 import { useSiteTitle, Button } from '@dice-jar/browser';
 import { useSectionLayout } from '@/lib/useSectionLayout';
 import { SITE } from '@/lib/site';
+import { app } from '@/lib/firebase';
+import { usePremium } from '@dice-jar/supporter';
 import { useGame } from '@/lib/useGame';
 import { useNotesActions } from '@/lib/useNotesActions';
 import { SharedNotes, type NotesActions } from '@/playbook/SharedNotes/SharedNotes';
@@ -64,6 +66,7 @@ interface SheetProps {
   notesHtml: string | undefined;
   notesLock: NotesLock | undefined;
   notesActions: NotesActions;
+  supporterUntil: number | null;
 }
 
 const CharacterSheet = ({
@@ -79,7 +82,9 @@ const CharacterSheet = ({
   notesHtml,
   notesLock,
   notesActions,
+  supporterUntil,
 }: SheetProps) => {
+  const premium = usePremium(app, id, supporterUntil);
   const headerRef = useRef<HTMLDivElement>(null);
   // Section order is per playbook (each has its own sections) and per browser, so one player's layout never changes another's.
   const sectionLayout = useSectionLayout(`hearthfire-layout-${character.playbook}`);
@@ -316,7 +321,13 @@ const CharacterSheet = ({
             {playbookOption.description}
           </Text>
         )}
-        <div className="character-playbook-arrange">
+        <div className="character-playbook-arrange noprint">
+          {/* shortcut: only the button is a premium feature, and it prints the open tab; the browser's own Print menu still prints the sheet (issue #135). */}
+          {import.meta.env['VITE_SUPPORTER'] && premium && (
+            <Button variant="secondary" size="sm" onPress={() => window.print()}>
+              Print / PDF
+            </Button>
+          )}
           {canArrange && arranging && (
             <Button variant="ghost" size="sm" onPress={resetLayout}>
               Reset layout
@@ -448,6 +459,7 @@ const CharacterPlaybookContent = ({
       notesHtml={g.notes?.[character.id]}
       notesLock={g.notesLocks?.[character.id]}
       notesActions={notesActions}
+      supporterUntil={g.supporterUntil ?? null}
     />
   );
 };

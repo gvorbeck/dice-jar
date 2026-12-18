@@ -13,7 +13,7 @@ Rules MCP server: `stonetop-rules`.
 - Places and NPCs on the steading playbook. A place has a name, tags and notes. An NPC has tags and can link to a place. Both show their tags and notes in a list.
 - Live sync. Firestore keeps every player's view up to date without a page refresh.
 - A roll log for each game.
-- Premium, from a Polar subscription: game export and import, for everyone in a premium game.
+- Premium, from a Polar subscription: game export and import, and a print button on the character sheet, for everyone in a premium game.
 
 ## Routes
 
@@ -135,7 +135,7 @@ The workflow needs these repository secrets: `STONETOP_FIREBASE_API_KEY`, `STONE
 | `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code          |
 | `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active |
 
-Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). A browser cannot write `supporterUntil`: it is not in the rules' list of game fields. Premium features show only in builds with `VITE_SUPPORTER`, and only while `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/app.css`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A hearth flame after the game's name marks a premium game. While premium is on, the page header shows Export and Import. Export leaves `supporterUntil` out of the file, and Import keeps the value the game has, so premium stays with the game.
+Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). A browser cannot write `supporterUntil`: it is not in the rules' list of game fields. Premium features show only in builds with `VITE_SUPPORTER`, and only while `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/app.css`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A hearth flame after the game's name marks a premium game. While premium is on, the page header shows Export and Import. Export leaves `supporterUntil` out of the file, and Import keeps the value the game has, so premium stays with the game. The character sheet shows Print / PDF, which prints the open tab with `styles/print.css`.
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 

@@ -302,7 +302,7 @@ const GameContent = ({
         </div>
         {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
         {import.meta.env['VITE_SUPPORTER'] && (
-          <SupporterSection app={app} gameId={id} premium={premium} features="game export and import" />
+          <SupporterSection app={app} gameId={id} premium={premium} features="game export, import and printable sheets" />
         )}
       </PageLayout>
     </>
