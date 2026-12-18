@@ -242,3 +242,57 @@ describe('magic items (Core Rules pp. 164-166)', () => {
     expect(items('unguarded', 8)).toEqual(['Scroll']);
   });
 });
+
+// Type H, Core Rules p. 164: dragon treasure. Each coin kind has a chance of 35% at the second age category, rising 10 points per
+// category to 85% at the seventh. Gems, jewelry and magic items have 5% per hit die. Hatchlings (first category) usually have none.
+describe('generateTreasure, Type H (dragon)', () => {
+  it('needs the dragon', () => {
+    expect(() => generateTreasure('lair', 'H')).toThrow(/dragon/i);
+  });
+
+  it.each([
+    [2, 35],
+    [3, 45],
+    [5, 65],
+    [7, 85],
+  ])('finds coins at age category %i when the roll is %i or less', (age, chance) => {
+    rolls(chance, 4);
+    expect(generateTreasure('lair', 'H', { age, hitDice: 1 })).toMatchObject({ copper: 4, silver: 4, electrum: 4, gold: 4, platinum: 4 });
+    rolls(chance + 1, 4);
+    expect(generateTreasure('lair', 'H', { age, hitDice: 1 })).toMatchObject({ copper: 0, silver: 0, electrum: 0, gold: 0, platinum: 0 });
+  });
+
+  it('rolls the Type H coin dice', () => {
+    rolls(1, 4);
+    generateTreasure('lair', 'H', { age: 4, hitDice: 6 });
+    expect(formulas()).toEqual(expect.arrayContaining(['8d10*100', '6d10*1000', '3d10*1000', '5d8*1000', '9d8*100']));
+  });
+
+  it('gives gems, jewelry and magic items 5% per hit die', () => {
+    rolls(30, 1);
+    const found = generateTreasure('lair', 'H', { age: 4, hitDice: 6 });
+    expect(found.gemsAndJewelry.length).toBeGreaterThan(0);
+    expect(found.magicItems.length).toBeGreaterThan(0);
+    rolls(31, 1);
+    const none = generateTreasure('lair', 'H', { age: 4, hitDice: 6 });
+    expect(none.gemsAndJewelry).toEqual([]);
+    expect(none.magicItems).toEqual([]);
+  });
+
+  it('adds one potion and one scroll to the magic items', () => {
+    rolls(1, 1);
+    const { magicItems } = generateTreasure('lair', 'H', { age: 4, hitDice: 6 });
+    expect(magicItems.filter((i) => i.startsWith('Potion')).length).toBeGreaterThanOrEqual(1);
+    expect(magicItems.filter((i) => i.startsWith('Scroll')).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('finds nothing for a hatchling', () => {
+    rolls(1, 4);
+    expect(generateTreasure('lair', 'H', { age: 1, hitDice: 3 })).toMatchObject({
+      copper: 0,
+      gold: 0,
+      gemsAndJewelry: [],
+      magicItems: [],
+    });
+  });
+});

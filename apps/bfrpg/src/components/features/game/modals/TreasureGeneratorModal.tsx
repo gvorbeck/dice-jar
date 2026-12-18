@@ -1,13 +1,20 @@
 import { useState, useCallback, useMemo } from 'react';
 import { Modal } from '@/components/modals';
-import { Select } from '@dice-jar/browser';
+import { Field, Select } from '@dice-jar/browser';
+import { NumberInput } from '@/components/ui/core/primitives';
 import { Typography, Card } from '@/components/ui/core/display';
 import { Icon, List, GridListItem, type IconName } from '@/components/ui/composite';
 import { ErrorBoundary, useCopy } from '@dice-jar/browser';
 import { LoadingState } from '@/components/ui/core/feedback';
 import { useToast, Button } from '@dice-jar/browser';
 import { generateTreasure, formatTreasureResult, getCoinsToDisplay, hasCoins } from '@/utils';
-import { TREASURE_TYPES, LAIR_TREASURE_TYPES, INDIVIDUAL_TREASURE_TYPES, UNGUARDED_TREASURE_LEVELS } from '@/constants';
+import {
+  TREASURE_TYPES,
+  DRAGON_AGE_CATEGORIES,
+  LAIR_TREASURE_TYPES,
+  INDIVIDUAL_TREASURE_TYPES,
+  UNGUARDED_TREASURE_LEVELS,
+} from '@/constants';
 import type { IndividualTreasureType, LairTreasureType, TreasureResult, TreasureType, UnguardedTreasureLevel } from '@/types';
 import '../GameButtons.css';
 import './TreasureGeneratorModal.css';
@@ -24,6 +31,8 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
   const [lairType, setLairType] = useState<LairTreasureType>('A');
   const [individualType, setIndividualType] = useState<IndividualTreasureType>('P');
   const [unguardedLevel, setUnguardedLevel] = useState<UnguardedTreasureLevel>(1);
+  const [dragonAge, setDragonAge] = useState(4);
+  const [dragonHitDice, setDragonHitDice] = useState<number | undefined>(8);
   const [generatedTreasure, setGeneratedTreasure] = useState<TreasureResult | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +55,9 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
     setError(null); // Clear previous errors
 
     try {
-      const treasure = generateTreasure(treasureConfig.type, treasureConfig.subtype);
+      const dragon =
+        treasureConfig.subtype === 'H' && treasureConfig.type === 'lair' ? { age: dragonAge, hitDice: dragonHitDice ?? 1 } : undefined;
+      const treasure = generateTreasure(treasureConfig.type, treasureConfig.subtype, dragon);
       setGeneratedTreasure(treasure);
 
       // Provide success feedback
@@ -60,7 +71,7 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
     } finally {
       setIsGenerating(false);
     }
-  }, [treasureConfig, addToast]);
+  }, [treasureConfig, dragonAge, dragonHitDice, addToast]);
 
   const handleCopy = useCallback(async () => {
     if (!generatedTreasure) return;
@@ -130,6 +141,26 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
               }))}
               placeholder="Choose a lair type..."
             />
+          )}
+
+          {treasureType === 'lair' && lairType === 'H' && (
+            <>
+              <Select
+                visible
+                label="Dragon age category"
+                value={dragonAge.toString()}
+                onChange={(value) => setDragonAge(parseInt(value))}
+                options={DRAGON_AGE_CATEGORIES.map((c) => ({ value: c.value.toString(), label: c.label }))}
+              />
+              <Field label="Dragon hit dice">
+                <NumberInput
+                  {...(dragonHitDice !== undefined && { value: dragonHitDice })}
+                  onChange={setDragonHitDice}
+                  minValue={1}
+                  step={1}
+                />
+              </Field>
+            </>
           )}
 
           {treasureType === 'individual' && (

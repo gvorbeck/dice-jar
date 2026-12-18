@@ -105,6 +105,12 @@ interface MagicConfig {
   plus?: ('potion' | 'scroll')[];
 }
 
+/** The dragon a Type H treasure belongs to: its age category (1 to 7) and its hit dice. */
+export interface Dragon {
+  age: number;
+  hitDice: number;
+}
+
 interface TreasureConfig {
   copper: { chance: number; amount: string };
   silver: { chance: number; amount: string };
@@ -200,7 +206,7 @@ const LAIR_TREASURE_CONFIGS: Record<LairTreasureType, TreasureConfig> = {
     magic: { chance: 50, count: '1d4', plus: ['scroll'] },
   },
   H: {
-    copper: { chance: 0, amount: '8d10*100' }, // Dragon treasure - varies by age
+    copper: { chance: 0, amount: '8d10*100' }, // dragon treasure: the chances come from the dragon, see dragonTreasureConfig
     silver: { chance: 0, amount: '6d10*1000' },
     electrum: { chance: 0, amount: '3d10*1000' },
     gold: { chance: 0, amount: '5d8*1000' },
@@ -550,7 +556,26 @@ function generateMagicItems(config: { magic: MagicConfig }, result: TreasureResu
   result.breakdown.push(`Magic Items: ${found + plus.length} generated`);
 }
 
-function generateLairTreasure(type: LairTreasureType): TreasureResult {
+// Type H, Core Rules p. 164: each coin kind has a chance of 35% at the second age category, 10 points more for each later one, to 85%
+// at the seventh. Gems, jewelry and magic items have 5% per hit die. A hatchling (first category) usually has no treasure.
+function dragonTreasureConfig({ age, hitDice }: Dragon): TreasureConfig {
+  const base = LAIR_TREASURE_CONFIGS.H;
+  const coins = age < 2 ? 0 : 15 + 10 * age;
+  const other = age < 2 ? 0 : Math.min(100, 5 * hitDice);
+  return {
+    copper: { ...base.copper, chance: coins },
+    silver: { ...base.silver, chance: coins },
+    electrum: { ...base.electrum, chance: coins },
+    gold: { ...base.gold, chance: coins },
+    platinum: { ...base.platinum, chance: coins },
+    gems: { ...base.gems, chance: other },
+    jewelry: { ...base.jewelry, chance: other },
+    magic: { ...base.magic, chance: other },
+  };
+}
+
+function generateLairTreasure(type: LairTreasureType, dragon?: Dragon): TreasureResult {
+  if (type === 'H' && !dragon) throw new Error('Type H is dragon treasure: give the dragon age category and hit dice');
   const result: TreasureResult = {
     type: 'Lair',
     level: type,
@@ -565,7 +590,7 @@ function generateLairTreasure(type: LairTreasureType): TreasureResult {
     breakdown: [],
   };
 
-  const config = LAIR_TREASURE_CONFIGS[type];
+  const config = type === 'H' && dragon ? dragonTreasureConfig(dragon) : LAIR_TREASURE_CONFIGS[type];
 
   generateCurrency(config, result);
   generateGemsAndJewelry(config, result);
@@ -642,10 +667,11 @@ function generateUnguardedTreasure(level: UnguardedTreasureLevel): TreasureResul
 export function generateTreasure(
   type: TreasureType,
   subtype: LairTreasureType | IndividualTreasureType | UnguardedTreasureLevel,
+  dragon?: Dragon,
 ): TreasureResult {
   switch (type) {
     case 'lair':
-      return generateLairTreasure(subtype as LairTreasureType);
+      return generateLairTreasure(subtype as LairTreasureType, dragon);
     case 'individual':
       return generateIndividualTreasure(subtype as IndividualTreasureType);
     case 'unguarded':

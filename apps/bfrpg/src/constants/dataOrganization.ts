@@ -26,6 +26,17 @@ export const TREASURE_TYPES: TreasureTypeConfig[] = [
   },
 ];
 
+// Dragons have seven age categories, from 3 fewer to 3 more hit dice than the average (Core Rules, p. 79).
+export const DRAGON_AGE_CATEGORIES = [
+  { value: 1, label: '1 (hatchling, usually no treasure)' },
+  { value: 2, label: '2' },
+  { value: 3, label: '3' },
+  { value: 4, label: '4 (average)' },
+  { value: 5, label: '5' },
+  { value: 6, label: '6' },
+  { value: 7, label: '7 (oldest)' },
+];
+
 export const LAIR_TREASURE_TYPES: { value: LairTreasureType; label: string }[] = [
   { value: 'A', label: 'Type A - Large dragon hoard' },
   { value: 'B', label: 'Type B - Medium monster lair' },
