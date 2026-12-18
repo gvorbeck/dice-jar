@@ -140,6 +140,39 @@ describe.each([
   });
 });
 
+// Illusionist Supplement, p. 10: [name, range, duration].
+describe.each([
+  ['Suggestion', "30'", 'up to 1 hour / level'],
+  ['Veil', "400' radius", '1 hour / level'],
+] as const)('Illusionist spell %s (Illusionist Supplement p. 10)', (name, range, duration) => {
+  it(`has range ${range} and lasts ${duration}`, () => {
+    expect(spells.find((s) => s.name === name)).toMatchObject({ range, duration });
+  });
+});
+
+// Sentences as the current Core Rules print them (spell descriptions): [name, sentence, page].
+describe.each([
+  ['Cloudkill', 'kills outright any living creatures of 3 or fewer hit dice', '18-19'],
+  ['Confusion', "within a 30' radius to become unable to think clearly, their actions thus becoming unpredictable", '19'],
+  ['Disintegrate', "This spell projects a green laser-like beam of light from the caster's pointing fingertip.", '21'],
+  ['Geas*', 'can be ended by a remove curse spell from a caster of a higher level than the caster of the geas, or by a wish', '24'],
+  ['Invisible Stalker', 'the invisible stalker (found on page 115)', '26-27'],
+  [
+    'Passwall',
+    'creates a temporary breach or passageway through walls of wood, plaster, or stone; metal walls cannot be affected',
+    '30-31',
+  ],
+  ['Phantasmal Force', "Projecting images of more creatures than the caster's level grants viewers", '31'],
+  ['Polymorph Self', 'but do not gain any special, supernatural or spell-like abilities', '31-32'],
+  ['Projected Image', 'This illusion looks, sounds, and smells like the caster', '32'],
+  ['Sticks to Snakes', 'starting on page 145.)', '37-38'],
+  ['Teleport', '<th>04-00</th><th>14-00</th><th>26-00</th>', '38'],
+] as const)('spell %s text', (name, sentence, page) => {
+  it(`has "${sentence.slice(0, 40)}" (Core Rules p. ${page})`, () => {
+    expect(spells.find((s) => s.name === name)?.description).toContain(sentence);
+  });
+});
+
 // The Druid's "(NS)" spells, New Spells Supplement: [name, class levels, range, duration, page].
 describe.each([
   ['Goodberry', 'druid 1', 'touch', '1 day/level', 10],
