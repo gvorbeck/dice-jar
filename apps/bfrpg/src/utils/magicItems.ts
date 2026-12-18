@@ -209,58 +209,112 @@ const WANDS_STAVES_RODS: Table = [
   [100, 'Wand of Trap Detection'],
 ];
 
-// Miscellaneous Items (p. 167): d% picks an effect subtable, then the effect.
-// shortcut: the Form of Item tables (p. 168) are not rolled, because their text reads out of order in the rules server. Upgrade once the
-// table is read from the book.
-const MISC_SUBTABLES: Table<Table> = [
+// Miscellaneous Items (pp. 167-168): d% picks an effect subtable, then the effect. Each effect names a column of the Form of Item table.
+type FormColumn = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
+const MISC_SUBTABLES: Table<Table<readonly [effect: string, column: FormColumn]>> = [
   [
     57,
     [
-      [1, 'Blasting'],
-      [5, 'Blending'],
-      [13, 'Cold Resistance'],
-      [17, 'Comprehension'],
-      [22, 'Control Animal'],
-      [29, 'Control Human'],
-      [35, 'Control Plant'],
-      [37, 'Courage'],
-      [40, 'Deception'],
-      [52, 'Delusion'],
-      [55, 'Djinni Summoning'],
-      [56, 'Doom'],
-      [67, 'Fire Resistance'],
-      [80, 'Invisibility'],
-      [85, 'Levitation'],
-      [95, 'Mind Reading'],
-      [97, 'Panic'],
-      [100, 'Penetrating Vision'],
+      [1, ['Blasting', 'G']],
+      [5, ['Blending', 'F']],
+      [13, ['Cold Resistance', 'F']],
+      [17, ['Comprehension', 'E']],
+      [22, ['Control Animal', 'C']],
+      [29, ['Control Human', 'C']],
+      [35, ['Control Plant', 'C']],
+      [37, ['Courage', 'G']],
+      [40, ['Deception', 'F']],
+      [52, ['Delusion', 'A']],
+      [55, ['Djinni Summoning', 'C']],
+      [56, ['Doom', 'G']],
+      [67, ['Fire Resistance', 'F']],
+      [80, ['Invisibility', 'F']],
+      [85, ['Levitation', 'B']],
+      [95, ['Mind Reading', 'C']],
+      [97, ['Panic', 'G']],
+      [100, ['Penetrating Vision', 'D']],
     ],
   ],
   [
     100,
     [
-      [7, 'Protection +1'],
-      [10, 'Protection +2'],
-      [11, 'Protection +3'],
-      [14, 'Protection from Energy Drain'],
-      [20, 'Protection from Scrying'],
-      [23, 'Regeneration'],
-      [29, 'Scrying'],
-      [32, 'Scrying, Superior'],
-      [39, 'Speed'],
-      [42, 'Spell Storing'],
-      [50, 'Spell Turning'],
-      [69, 'Stealth'],
-      [72, 'Telekinesis'],
-      [74, 'Telepathy'],
-      [76, 'Teleportation'],
-      [78, 'True Seeing'],
-      [88, 'Water Walking'],
-      [99, 'Weakness'],
-      [100, 'Wishes'],
+      [7, ['Protection +1', 'F']],
+      [10, ['Protection +2', 'F']],
+      [11, ['Protection +3', 'F']],
+      [14, ['Protection from Energy Drain', 'F']],
+      [20, ['Protection from Scrying', 'F']],
+      [23, ['Regeneration', 'C']],
+      [29, ['Scrying', 'H']],
+      [32, ['Scrying, Superior', 'H']],
+      [39, ['Speed', 'B']],
+      [42, ['Spell Storing', 'C']],
+      [50, ['Spell Turning', 'F']],
+      [69, ['Stealth', 'B']],
+      [72, ['Telekinesis', 'C']],
+      [74, ['Telepathy', 'C']],
+      [76, ['Teleportation', 'C']],
+      [78, ['True Seeing', 'D']],
+      [88, ['Water Walking', 'B']],
+      [99, ['Weakness', 'C']],
+      [100, ['Wishes', 'C']],
     ],
   ],
 ];
+
+// Form of Item, d% (p. 168), one table per column.
+const FORMS: Record<FormColumn, Table> = {
+  A: [
+    [2, 'Bell or Chime'],
+    [5, 'Belt or Girdle'],
+    [13, 'Boots'],
+    [15, 'Bowl'],
+    [28, 'Cloak'],
+    [31, 'Crystal Ball or Orb'],
+    [33, 'Drums'],
+    [38, 'Helm'],
+    [43, 'Horn'],
+    [46, 'Lens'],
+    [49, 'Mirror'],
+    [67, 'Pendant'],
+    [100, 'Ring'],
+  ],
+  B: [
+    [25, 'Boots'],
+    [50, 'Pendant'],
+    [100, 'Ring'],
+  ],
+  C: [
+    [40, 'Pendant'],
+    [100, 'Ring'],
+  ],
+  D: [
+    [17, 'Lens'],
+    [21, 'Mirror'],
+    [50, 'Pendant'],
+    [100, 'Ring'],
+  ],
+  E: [
+    [40, 'Helm'],
+    [80, 'Pendant'],
+    [100, 'Ring'],
+  ],
+  F: [
+    [7, 'Belt or Girdle'],
+    [38, 'Cloak'],
+    [50, 'Pendant'],
+    [100, 'Ring'],
+  ],
+  G: [
+    [17, 'Bell or Chime'],
+    [50, 'Drums'],
+    [100, 'Horn'],
+  ],
+  H: [
+    [17, 'Bowl'],
+    [67, 'Crystal Ball or Orb'],
+    [100, 'Mirror'],
+  ],
+};
 
 const RARE_ITEMS: Table = [
   [5, 'Bag of Devouring'],
@@ -352,6 +406,11 @@ function rollScroll(): string {
   return `${scroll.name} (${levels.length} spell${many ? 's' : ''}: level${many ? 's' : ''} ${levels.join(', ')})`;
 }
 
+function miscItem(): string {
+  const [effect, column] = pick(pick(MISC_SUBTABLES));
+  return `Miscellaneous Item: ${pick(FORMS[column])} of ${effect}`;
+}
+
 /** The kind of a magic item and which one it is, such as "Weapon: Longsword +1, +2 vs. Undead" (Core Rules pp. 165-169). */
 export function rollMagicItem(kind: MagicItemKind): string {
   const category = kind === 'potion' ? 'Potion' : kind === 'scroll' ? 'Scroll' : pick(KIND_TABLES[kind]);
@@ -367,7 +426,7 @@ export function rollMagicItem(kind: MagicItemKind): string {
     case 'Wand, Staff, or Rod':
       return `${category}: ${pick(WANDS_STAVES_RODS)}`;
     case 'Miscellaneous Item':
-      return `${category}: ${pick(pick(MISC_SUBTABLES))}`;
+      return miscItem();
     default: {
       const rare = pick(RARE_ITEMS);
       return `${category}: ${rare === 'Device of Summoning Elementals' ? fromList(SUMMONING_DEVICES, '1d8') : rare}`;

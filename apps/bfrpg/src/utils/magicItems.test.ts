@@ -292,56 +292,174 @@ describe('wands, staves and rods (Core Rules p. 167)', () => {
   });
 });
 
+// Core Rules pp. 167-168. The rolls are: the Magic Item table (91 is a miscellaneous item), the effect subtable, the effect, the form.
+// An effect names a column (A to H) of the Form of Item table. A form roll of 100 (the book's 00) is the last row of the column.
+const LAST_FORM = { A: 'Ring', B: 'Ring', C: 'Ring', D: 'Ring', E: 'Ring', F: 'Ring', G: 'Horn', H: 'Mirror' } as const;
+
 describe('miscellaneous items (Core Rules p. 167)', () => {
   it.each([
-    [57, 1, 'Blasting', 1],
-    [57, 5, 'Blending', 5],
-    [57, 13, 'Cold Resistance', 13],
-    [57, 17, 'Comprehension', 17],
-    [57, 22, 'Control Animal', 22],
-    [57, 29, 'Control Human', 29],
-    [57, 35, 'Control Plant', 35],
-    [57, 37, 'Courage', 37],
-    [57, 40, 'Deception', 40],
-    [57, 52, 'Delusion', 52],
-    [57, 55, 'Djinni Summoning', 55],
-    [57, 56, 'Doom', 56],
-    [57, 67, 'Fire Resistance', 67],
-    [57, 80, 'Invisibility', 80],
-    [57, 85, 'Levitation', 85],
-    [57, 95, 'Mind Reading', 95],
-    [57, 97, 'Panic', 97],
-    [57, 100, 'Penetrating Vision', 100],
-  ])('a roll of %i (Effect Subtable 1) and %i is %s', (tableRoll, effectRoll, name) => {
-    rolls(91, tableRoll, effectRoll);
-    expect(rollMagicItem('any')).toBe(`Miscellaneous Item: ${name}`);
+    [1, 'Blasting', 'G'],
+    [5, 'Blending', 'F'],
+    [13, 'Cold Resistance', 'F'],
+    [17, 'Comprehension', 'E'],
+    [22, 'Control Animal', 'C'],
+    [29, 'Control Human', 'C'],
+    [35, 'Control Plant', 'C'],
+    [37, 'Courage', 'G'],
+    [40, 'Deception', 'F'],
+    [52, 'Delusion', 'A'],
+    [55, 'Djinni Summoning', 'C'],
+    [56, 'Doom', 'G'],
+    [67, 'Fire Resistance', 'F'],
+    [80, 'Invisibility', 'F'],
+    [85, 'Levitation', 'B'],
+    [95, 'Mind Reading', 'C'],
+    [97, 'Panic', 'G'],
+    [100, 'Penetrating Vision', 'D'],
+  ] as const)('a roll of %i on Effect Subtable 1 is %s, form column %s', (effectRoll, name, column) => {
+    rolls(91, 57, effectRoll, 100);
+    expect(rollMagicItem('any')).toBe(`Miscellaneous Item: ${LAST_FORM[column]} of ${name}`);
   });
 
   it.each([
-    [7, 'Protection +1'],
-    [10, 'Protection +2'],
-    [11, 'Protection +3'],
-    [14, 'Protection from Energy Drain'],
-    [20, 'Protection from Scrying'],
-    [23, 'Regeneration'],
-    [29, 'Scrying'],
-    [32, 'Scrying, Superior'],
-    [39, 'Speed'],
-    [42, 'Spell Storing'],
-    [50, 'Spell Turning'],
-    [69, 'Stealth'],
-    [72, 'Telekinesis'],
-    [74, 'Telepathy'],
-    [76, 'Teleportation'],
-    [78, 'True Seeing'],
-    [88, 'Water Walking'],
-    [99, 'Weakness'],
-    [100, 'Wishes'],
-  ])('a roll of 58 or more (Effect Subtable 2) and %i is %s', (effectRoll, name) => {
-    rolls(91, 58, effectRoll);
-    expect(rollMagicItem('any')).toBe(`Miscellaneous Item: ${name}`);
-    rolls(91, 100, effectRoll);
-    expect(rollMagicItem('any')).toBe(`Miscellaneous Item: ${name}`);
+    [7, 'Protection +1', 'F'],
+    [10, 'Protection +2', 'F'],
+    [11, 'Protection +3', 'F'],
+    [14, 'Protection from Energy Drain', 'F'],
+    [20, 'Protection from Scrying', 'F'],
+    [23, 'Regeneration', 'C'],
+    [29, 'Scrying', 'H'],
+    [32, 'Scrying, Superior', 'H'],
+    [39, 'Speed', 'B'],
+    [42, 'Spell Storing', 'C'],
+    [50, 'Spell Turning', 'F'],
+    [69, 'Stealth', 'B'],
+    [72, 'Telekinesis', 'C'],
+    [74, 'Telepathy', 'C'],
+    [76, 'Teleportation', 'C'],
+    [78, 'True Seeing', 'D'],
+    [88, 'Water Walking', 'B'],
+    [99, 'Weakness', 'C'],
+    [100, 'Wishes', 'C'],
+  ] as const)('a roll of %i on Effect Subtable 2 is %s, form column %s', (effectRoll, name, column) => {
+    rolls(91, 58, effectRoll, 100);
+    expect(rollMagicItem('any')).toBe(`Miscellaneous Item: ${LAST_FORM[column]} of ${name}`);
+    rolls(91, 100, effectRoll, 100);
+    expect(rollMagicItem('any')).toBe(`Miscellaneous Item: ${LAST_FORM[column]} of ${name}`);
+  });
+
+  it('rolls the subtable on 1d100, the effect on 1d100 and the form on 1d100', () => {
+    rolls(91, 57, 1, 1);
+    rollMagicItem('any');
+    expect(formulas()).toEqual(['1d100', '1d100', '1d100', '1d100']);
+  });
+});
+
+// Form of Item (p. 168): [column, an effect that uses it, the effect's rolls, rows as [upper roll, form]].
+describe.each([
+  [
+    'A',
+    'Delusion',
+    [57, 52],
+    [
+      [2, 'Bell or Chime'],
+      [5, 'Belt or Girdle'],
+      [13, 'Boots'],
+      [15, 'Bowl'],
+      [28, 'Cloak'],
+      [31, 'Crystal Ball or Orb'],
+      [33, 'Drums'],
+      [38, 'Helm'],
+      [43, 'Horn'],
+      [46, 'Lens'],
+      [49, 'Mirror'],
+      [67, 'Pendant'],
+      [100, 'Ring'],
+    ],
+  ],
+  [
+    'B',
+    'Levitation',
+    [57, 85],
+    [
+      [25, 'Boots'],
+      [50, 'Pendant'],
+      [100, 'Ring'],
+    ],
+  ],
+  [
+    'C',
+    'Control Animal',
+    [57, 22],
+    [
+      [40, 'Pendant'],
+      [100, 'Ring'],
+    ],
+  ],
+  [
+    'D',
+    'Penetrating Vision',
+    [57, 100],
+    [
+      [17, 'Lens'],
+      [21, 'Mirror'],
+      [50, 'Pendant'],
+      [100, 'Ring'],
+    ],
+  ],
+  [
+    'E',
+    'Comprehension',
+    [57, 17],
+    [
+      [40, 'Helm'],
+      [80, 'Pendant'],
+      [100, 'Ring'],
+    ],
+  ],
+  [
+    'F',
+    'Blending',
+    [57, 5],
+    [
+      [7, 'Belt or Girdle'],
+      [38, 'Cloak'],
+      [50, 'Pendant'],
+      [100, 'Ring'],
+    ],
+  ],
+  [
+    'G',
+    'Blasting',
+    [57, 1],
+    [
+      [17, 'Bell or Chime'],
+      [50, 'Drums'],
+      [100, 'Horn'],
+    ],
+  ],
+  [
+    'H',
+    'Scrying',
+    [100, 29],
+    [
+      [17, 'Bowl'],
+      [67, 'Crystal Ball or Orb'],
+      [100, 'Mirror'],
+    ],
+  ],
+] as const)('Form of Item column %s (Core Rules p. 168)', (_column, effect, effectRolls, rows) => {
+  it.each(
+    rows.flatMap(
+      ([upTo, form], i) =>
+        [
+          [i === 0 ? 1 : rows[i - 1]![0] + 1, form],
+          [upTo, form],
+        ] as const,
+    ),
+  )('a form roll of %i is %s', (formRoll, form) => {
+    rolls(91, ...effectRolls, formRoll);
+    expect(rollMagicItem('any')).toBe(`Miscellaneous Item: ${form} of ${effect}`);
   });
 });
 
