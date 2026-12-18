@@ -1606,6 +1606,7 @@
   },
   {
     "name": "Assume Animal Form",
+    "aliases": ["Take Animal Form"],
     "range": "Self",
     "level": {
       "spellcrafter": null,
@@ -1966,6 +1967,7 @@
   },
   {
     "name": "Tree Sanctuary",
+    "aliases": ["Tree Form"],
     "range": "Touch",
     "level": {
       "spellcrafter": null,
@@ -1996,6 +1998,7 @@
   },
   {
     "name": "Weather Summoning",
+    "aliases": ["Summon Weather"],
     "range": "10 miles",
     "level": {
       "spellcrafter": null,

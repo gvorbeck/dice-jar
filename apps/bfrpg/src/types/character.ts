@@ -8,6 +8,8 @@ export interface AbilityScore {
 
 export interface Spell {
   name: string;
+  /** The book's name for the spell, when the data's name differs. Saved characters hold the data's name. */
+  aliases?: string[];
   range: string;
   level: {
     spellcrafter: number | null;

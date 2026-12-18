@@ -94,6 +94,12 @@ export default function SpellDetails({ spell, showFullDescription = true, showAc
         )}
       </div>
 
+      {'aliases' in spell && spell.aliases && spell.aliases.length > 0 && (
+        <Typography variant="caption" color="secondary">
+          Also called {spell.aliases.join(', ')}
+        </Typography>
+      )}
+
       {/* Spell Description */}
       {showFullDescription && (
         <Card variant="nested" className="spell-detail" data-about>

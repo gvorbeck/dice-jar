@@ -59,7 +59,7 @@ describe('spells that belong to another class', () => {
 
 // Supplement spell lists by level. The books' "(NS)" spells (New Spells Supplement) are not in the data. A few spells carry a different
 // name than the book ("Assume Animal Form" for Take Animal Form, "Tree Sanctuary" for Tree Form, "Weather Summoning" for Summon
-// Weather), and saved characters hold spells by name, so the data's names are kept. Read Magic is every arcane caster's own (p. 8).
+// Weather), and saved characters hold spells by name, so the data's names are kept and the book's are aliases. Read Magic is every arcane caster's own (p. 8).
 const DRUID = [
   names('Animal Friendship', 'Create Water', 'Cure Light Wounds*', 'Detect Magic', 'Detect Snares and Pits', 'Entangle', 'Faerie Fire', 'Light*', 'Pass Without Trace', 'Resist Cold'), // prettier-ignore
   names('Charm Animal', 'Find Traps', 'Heat Metal*', 'Obscuring Mists', 'Produce Flame/Cold', 'Resist Fire', 'Slow Poison', 'Speak with Animals', 'Warp Wood*'), // prettier-ignore
@@ -68,6 +68,17 @@ const DRUID = [
   names('Commune With Nature', 'Control Winds', 'Dispel Evil', 'Flame Strike', 'Growth of Animals', 'Rock to Mud*', 'Summon Animals II', 'Wall of Fire'), // prettier-ignore
   names('Animate Natural Objects', 'Find the Path', 'Part Water', 'Pass Tree', 'Reincarnate', 'Summon Animals III', 'Weather Summoning', 'Word of Recall'), // prettier-ignore
 ];
+
+// The data's names stay, so saved characters keep working; the book's names are aliases (Druid Supplement p. 2).
+describe.each([
+  ['Assume Animal Form', 'Take Animal Form'],
+  ['Tree Sanctuary', 'Tree Form'],
+  ['Weather Summoning', 'Summon Weather'],
+])('Druid spell %s', (name, bookName) => {
+  it(`is also called ${bookName} in the book`, () => {
+    expect((spells.find((s) => s.name === name) as { aliases?: string[] }).aliases).toEqual([bookName]);
+  });
+});
 
 describe.each(DRUID.map((list, i) => [i + 1, list] as const))('Druid spells of level %i (Druid Supplement p. 2)', (level, list) => {
   it('are the ones in the book', () => {
