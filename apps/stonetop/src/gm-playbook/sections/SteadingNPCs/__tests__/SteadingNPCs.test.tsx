@@ -144,4 +144,68 @@ describe('SteadingNPCs mutations', () => {
     expect(residents[0]!.id).toBe('a');
     expect(residents[0]!.name).toBe('Aldara');
   });
+  it('saves tags and a place link with a new NPC', async () => {
+    renderSection([]);
+
+    await userEvent.click(screen.getByRole('button', { name: /add npc/i }));
+    await userEvent.type(screen.getByRole('textbox', { name: /^name/i }), 'Mara');
+    await userEvent.type(screen.getByRole('combobox', { name: /tags/i }), 'quest giver{Enter}');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /^place/i }), 'The Granary');
+    await userEvent.click(screen.getByRole('button', { name: /save npc/i }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(residentsFrom(onSave)[0]).toMatchObject({ name: 'Mara', tags: ['quest giver'], placeId: 'place-the-granary' });
+  });
+
+  it('shows the tags and the place of an NPC in its row', () => {
+    renderSection([npc('a', { name: 'Alda', tags: ['quest giver'], placeId: 'place-the-granary' })]);
+
+    expect(screen.getByText('quest giver')).toBeInTheDocument();
+    expect(screen.getByText('The Granary')).toBeInTheDocument();
+  });
+
+  it('shows no place for a link to a place that is gone', () => {
+    renderSection([npc('a', { name: 'Alda', placeId: 'place-removed' })]);
+
+    expect(screen.queryByText('place-removed')).not.toBeInTheDocument();
+  });
+
+  it('clears the place link when the GM picks no place', async () => {
+    renderSection([npc('a', { name: 'Alda', placeId: 'place-the-granary' })]);
+
+    await userEvent.click(screen.getByRole('button', { name: /edit Alda/i }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: /^place/i }), 'No place');
+    await userEvent.click(within(dialog).getByRole('button', { name: /save npc/i }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(residentsFrom(onSave)[0]!.placeId).toBeFalsy();
+  });
+
+  it('offers the places saved on the steading', async () => {
+    render(
+      <SteadingNPCs
+        section="residents"
+        npcs={[]}
+        onSave={onSave}
+        game={{ ...game, steading: { places: [{ id: 'p1', name: 'Old Mill' }] } }}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: /add npc/i }));
+
+    expect(within(screen.getByRole('combobox', { name: /^place/i })).getByRole('option', { name: 'Old Mill' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'The Granary' })).not.toBeInTheDocument();
+  });
+  it('drops the link to a removed place when the NPC is saved', async () => {
+    renderSection([npc('a', { name: 'Alda', placeId: 'place-removed' })]);
+
+    await userEvent.click(screen.getByRole('button', { name: /edit Alda/i }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('combobox', { name: /^place/i })).toHaveValue('none');
+    await userEvent.click(within(dialog).getByRole('button', { name: /save npc/i }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(residentsFrom(onSave)[0]!.placeId).toBeFalsy();
+  });
 });

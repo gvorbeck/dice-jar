@@ -113,6 +113,9 @@ export interface NpcFormState {
   pronouns: string;
   occupation: string;
   traits: string[];
+  tags: string[];
+  // '' for no place.
+  placeId: string;
   relationships: NpcRelationship[];
   notes: string;
 }
@@ -122,6 +125,8 @@ export const EMPTY_FORM: NpcFormState = {
   pronouns: '',
   occupation: '',
   traits: [],
+  tags: [],
+  placeId: '',
   relationships: [],
   notes: '',
 };

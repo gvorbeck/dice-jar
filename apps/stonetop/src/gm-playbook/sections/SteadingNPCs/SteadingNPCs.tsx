@@ -9,7 +9,8 @@ import { NPC_CONFIG, buildGroups, buildNameMap } from './npcData';
 import type { NpcFormState, RelTarget } from './npcData';
 import { NpcModal } from './NpcModal';
 import { NpcRow } from './NpcRow';
-import { type SelectGroup } from '@dice-jar/browser';
+import { type SelectGroup, type SelectOption } from '@dice-jar/browser';
+import { placesOf } from '../SteadingPlaces/placeData';
 
 const excludeFromGroups = (groups: SelectGroup<RelTarget>[], excludeId: string): SelectGroup<RelTarget>[] =>
   groups.map((g) => ({ ...g, options: g.options.filter((o) => !o.value.endsWith(`::${excludeId}`)) })).filter((g) => g.options.length > 0);
@@ -22,6 +23,8 @@ interface NpcSectionProps {
   onToggleDead: (id: string) => void;
   relationshipGroups: SelectGroup<RelTarget>[];
   resolveTarget: (rel: NpcRelationship) => string;
+  placeOptions: SelectOption[];
+  placeNames: Map<string, string>;
 }
 
 const npcToForm = (npc: SteadingNPC): NpcFormState => ({
@@ -29,11 +32,23 @@ const npcToForm = (npc: SteadingNPC): NpcFormState => ({
   pronouns: npc.pronouns ?? '',
   occupation: npc.occupation ?? '',
   traits: npc.traits ?? [],
+  tags: npc.tags ?? [],
+  placeId: npc.placeId ?? '',
   relationships: npc.relationships ?? [],
   notes: npc.notes ?? '',
 });
 
-const NpcSection = ({ title, description, npcs, onUpdate, onToggleDead, relationshipGroups, resolveTarget }: NpcSectionProps) => {
+const NpcSection = ({
+  title,
+  description,
+  npcs,
+  onUpdate,
+  onToggleDead,
+  relationshipGroups,
+  resolveTarget,
+  placeOptions,
+  placeNames,
+}: NpcSectionProps) => {
   const [addOpen, setAddOpen] = useState(false);
   const [editNpc, setEditNpc] = useState<SteadingNPC | null>(null);
 
@@ -96,6 +111,7 @@ const NpcSection = ({ title, description, npcs, onUpdate, onToggleDead, relation
               onRemove={handleRemove}
               onToggleDead={onToggleDead}
               resolveTarget={resolveTarget}
+              placeName={npc.placeId ? placeNames.get(npc.placeId) : undefined}
             />
           ))}
         </div>
@@ -108,6 +124,7 @@ const NpcSection = ({ title, description, npcs, onUpdate, onToggleDead, relation
         onSave={handleAdd}
         title={`Add NPC — ${title}`}
         relationshipGroups={relationshipGroups}
+        placeOptions={placeOptions}
       />
       <NpcModal
         key={editNpc?.id ?? 'edit'}
@@ -117,6 +134,7 @@ const NpcSection = ({ title, description, npcs, onUpdate, onToggleDead, relation
         initial={editNpc ? npcToForm(editNpc) : undefined}
         title="Edit NPC"
         relationshipGroups={editNpc ? excludeFromGroups(relationshipGroups, editNpc.id) : relationshipGroups}
+        placeOptions={placeOptions}
       />
     </div>
   );
@@ -168,6 +186,10 @@ export const SteadingNPCs = ({ section, npcs = [], onSave, game, filterTargetId 
   const nameMap = useMemo(() => buildNameMap(game), [game]);
   const resolveTarget = useCallback((rel: NpcRelationship) => nameMap.get(rel.targetId) ?? rel.targetId, [nameMap]);
 
+  const places = useMemo(() => placesOf(game.steading), [game.steading]);
+  const placeOptions = useMemo(() => places.map((p) => ({ value: p.id, label: p.name })), [places]);
+  const placeNames = useMemo(() => new Map(places.map((p) => [p.id, p.name])), [places]);
+
   return (
     <NpcSection
       title={title}
@@ -177,6 +199,8 @@ export const SteadingNPCs = ({ section, npcs = [], onSave, game, filterTargetId 
       onToggleDead={handleToggleDead}
       relationshipGroups={groups}
       resolveTarget={resolveTarget}
+      placeOptions={placeOptions}
+      placeNames={placeNames}
     />
   );
 };
