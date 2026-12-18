@@ -4,7 +4,14 @@
  */
 
 import type { Character } from '@/types';
-import { getClassById, getRaceById, formatModifier, calculateArmorClass, calculateMovementRate } from '@/utils/character';
+import {
+  getClassById,
+  getRaceById,
+  formatModifier,
+  calculateArmorClass,
+  calculateMissileArmorClass,
+  calculateMovementRate,
+} from '@/utils/character';
 import { isWeaponItem, isWearableItem } from '@/utils/equipment';
 import { getBaseAttackBonus, getSavingThrows } from '@/utils/combatCalculations';
 
@@ -109,6 +116,8 @@ export function generateCharacterSheetText(character: Character): string {
 
   const ac = calculateArmorClass(character);
   sections.push(`Armor Class:   ${ac}`);
+  const missileAc = calculateMissileArmorClass(character);
+  if (missileAc !== ac) sections.push(`Missile AC:    ${missileAc}`);
 
   const movement = calculateMovementRate(character);
   sections.push(`Movement:      ${movement}`);

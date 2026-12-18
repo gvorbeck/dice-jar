@@ -54,7 +54,14 @@ describe('who is in the fight', () => {
 
   it('gives a player a missile AC from a worn shield, and a monster none', () => {
     const tower = createMockEquipment({ name: 'Tower Shield', category: 'shields', AC: '+1', missileAC: '+3', wearing: true });
-    players.list = [createMockCharacter({ name: 'Brom', equipment: [tower] }), ada];
+    players.list = [
+      createMockCharacter({
+        name: 'Brom',
+        abilities: createMockAbilityScores({ dexterity: { value: 10, modifier: 0 } }),
+        equipment: [tower],
+      }),
+      ada,
+    ];
     const [goblin, player] = setup().result.current.currentCombatants;
     expect(player).toMatchObject({ ac: 12, missileAc: 14 });
     expect(goblin).not.toHaveProperty('missileAc');

@@ -164,6 +164,11 @@ describe('shields against melee and missiles', () => {
     expect(calculateMissileArmorClass(withDex(0, [plain]))).toBe(calculateArmorClass(withDex(0, [plain]))); // 12
   });
 
+  it('reads a Missile AC typed without a plus sign', () => {
+    const typed = createMockEquipment({ name: 'Shield', category: 'shields', AC: '+1', missileAC: '3', wearing: true });
+    expect(calculateMissileArmorClass(withDex(0, [typed]))).toBe(14);
+  });
+
   it('counts a shield only while it is worn', () => {
     expect(calculateMissileArmorClass(withDex(0, [{ ...tower, wearing: false }]))).toBe(11);
   });

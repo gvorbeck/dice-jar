@@ -28,8 +28,8 @@ import { calculateCoinWeight, calculateTotalCoinCount } from './currency.ts';
 // ============================================================================
 
 const parseShieldBonus = (shieldAC: string | number, itemName: string): number => {
-  if (typeof shieldAC === 'string' && shieldAC.startsWith('+')) {
-    const bonusValue = parseInt(shieldAC.substring(1), 10);
+  if (typeof shieldAC === 'string' && /^\+?\d/.test(shieldAC)) {
+    const bonusValue = parseInt(shieldAC.replace(/^\+/, ''), 10);
     if (isNaN(bonusValue)) {
       console.warn(`Invalid shield AC value for ${itemName}: ${shieldAC}`);
       return 0;
