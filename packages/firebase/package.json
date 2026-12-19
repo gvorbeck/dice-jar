@@ -9,12 +9,12 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "firebase": "^13.4.0"
+    "firebase": "^13.5.0"
   },
   "dependencies": {
     "@dice-jar/diff": "*"
   },
   "peerDependencies": {
-    "firebase": "^13.4.0"
+    "firebase": "^13.5.0"
   }
 }
