@@ -1,6 +1,6 @@
 import { adminDb, seedSupporterGame } from '@dice-jar/admin';
 import { expect, test, type Page } from '@playwright/test';
-import { createGame } from './helpers';
+import { addCharacter, createGame } from './helpers';
 
 // A new game as the app makes it (src/lib/game.ts), with a year of premium.
 const premiumGame = async (id: string) => {
@@ -15,7 +15,7 @@ test('a new game has no export or import, and its premium section is open', asyn
   await expect(page.getByRole('button', { name: 'Import game data from a backup file' })).toHaveCount(0);
   const premium = page.getByRole('region', { name: 'Premium', exact: true });
   await expect(
-    premium.getByText('Premium is off. A supporter code turns on game export and import for everyone in this game.'),
+    premium.getByText('Premium is off. A supporter code turns on game export, import and printable sheets for everyone in this game.'),
   ).toBeVisible();
   await expect(premium.getByRole('link', { name: 'Get a supporter code' })).toHaveAttribute('href', /^https:\/\/buy\.polar\.sh\/polar_cl_/);
   await expect(premium.getByRole('link', { name: 'Manage subscription' })).toHaveAttribute('href', 'https://polar.sh/dice-jar/portal');
@@ -71,4 +71,17 @@ test('a game with premium exports a file that imports back, and keeps premium', 
   await page.reload();
   await expect(mark(page)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Export game data' })).toBeVisible();
+});
+
+test('a character sheet prints only when the game has premium', async ({ page }) => {
+  const id = await createGame(page);
+  await addCharacter(page, 'The Fox');
+  await page.goto(`/game/${id}/fox`);
+  const print = page.getByRole('button', { name: 'Print / PDF' });
+  await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
+  await expect(print).toHaveCount(0);
+  await premiumGame(id);
+  await page.evaluate(() => (window.print = () => document.body.setAttribute('data-printed', '')));
+  await print.click();
+  await expect(page.locator('body[data-printed]')).toHaveCount(1);
 });

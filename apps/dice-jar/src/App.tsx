@@ -63,8 +63,9 @@ export const App = () => {
             </p>
             <ul>
               <li>A backup file of the game and its characters.</li>
-              <li>A way to add characters back from a backup, with no copies.</li>
               <li>Printable character sheets.</li>
+              <li>In Glyph Quest, Corpseroll and Flatline: a way to add characters back from a backup, with no copies.</li>
+              <li>In Hearthfire: a way to restore the whole game from its backup.</li>
             </ul>
             <p>
               <a className="premium__cta" href={CHECKOUT_URL} target="_blank" rel="noopener noreferrer">

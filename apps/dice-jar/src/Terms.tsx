@@ -31,7 +31,10 @@ export const Terms = () => (
           Polar emails you a supporter code. Type the code into a game&apos;s premium section to turn premium on for everyone in that game.
           One code works for one game in each app at a time. Revoke it in that game to move it to another game in the same app.
         </li>
-        <li>Premium gives a game backup file, a way to add characters back from one, and printable character sheets.</li>
+        <li>
+          Premium gives a game backup file and printable character sheets. In Glyph Quest, Corpseroll and Flatline it also gives a way to
+          add characters back from a backup. In Hearthfire it also gives a way to restore the whole game from its backup.
+        </li>
         <li>Premium is on in Glyph Quest, Hearthfire, Corpseroll and Flatline. Other apps can join later.</li>
         <li>When the subscription ends, premium turns off for the game. The game and its characters stay.</li>
       </ul>
