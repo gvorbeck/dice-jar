@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Select, Check, useUndoableRemove, ErrorNote, Button, Field } from '@dice-jar/browser';
 import { MAX_ITEMS, hasRoom, type Character, MAX_LINE } from '@/model/character';
 import { COINS_PER_SLOT, droppedSlots, slotCount, slotsUsed } from '@/rules';
@@ -35,6 +35,10 @@ export function Inventory({
     setName('');
     setArmor(false);
   };
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (name.trim() && !full) add();
+  };
   return (
     <section aria-labelledby="inventory">
       <TableTitle>
@@ -67,13 +71,7 @@ export function Inventory({
           ))}
         </ul>
       )}
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (name.trim() && !full) add();
-        }}
-      >
+      <form className="row" onSubmit={handleSubmit}>
         <Field max={MAX_LINE} label="New item" value={name} onChange={setName} />
         <Select
           label="Slots"

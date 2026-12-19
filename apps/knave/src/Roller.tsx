@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { roll, rollNotation } from '@dice-jar/dice';
 import { MAX_TOTAL, type Character } from '@/model/character';
 import { ABILITIES, DEFAULT_DIFFICULTY, checkResult, checkTarget } from '@/rules';
@@ -48,6 +48,10 @@ export function Roller({ c, onRoll }: { c: Character; onRoll: (label: string, de
       say(r.outcome.notation, `${r.outcome.breakdown} = ${r.outcome.total}`, r.outcome.total);
   };
 
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    free();
+  };
   return (
     <section aria-labelledby="rolls" className="noprint">
       <TableTitle>
@@ -91,13 +95,7 @@ export function Roller({ c, onRoll }: { c: Character; onRoll: (label: string, de
           Roll d20
         </Button>
       </div>
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          free();
-        }}
-      >
+      <form className="row" onSubmit={handleSubmit}>
         <label className="field">
           Dice
           <input value={dice} onChange={(e) => setDice(e.target.value)} autoComplete="off" spellCheck={false} />
