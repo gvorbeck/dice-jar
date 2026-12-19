@@ -61,9 +61,10 @@ const apps = {
 
 const entries = (object) => Object.entries(object).map(([key, value]) => ({ key, value }));
 
-export function headersFor(app) {
-  const extra = apps[app];
+export function headersFor(app, extra = apps[app]) {
   if (!extra?.noindex) throw new Error(`${app} needs an entry with noindex in scripts/hosting-headers.js`);
+  const unknown = Object.keys(extra.policy ?? {}).filter((directive) => !(directive in policy));
+  if (unknown.length) throw new Error(`${app} adds to ${unknown.join(', ')}, which the baseline policy lacks`);
   const csp = Object.entries(policy)
     .map(([directive, sources]) => [directive, ...sources, ...(extra.policy?.[directive] ?? [])].join(' '))
     .join('; ');
@@ -84,10 +85,11 @@ export function headersFor(app) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = resolve(import.meta.dirname, '..');
   const files = Object.keys(apps).map((app) => join(root, 'apps', app, 'firebase.json'));
-  for (const [i, app] of Object.keys(apps).entries()) {
-    const config = JSON.parse(readFileSync(files[i], 'utf8'));
+  const configs = Object.keys(apps).map((app, i) => {
+    const config = JSON.parse(readFileSync(files[i], 'utf8')); // a missing file stops the run before any write
     config.hosting.headers = headersFor(app);
-    writeFileSync(files[i], `${JSON.stringify(config, null, 2)}\n`);
-  }
-  execFileSync('npx', ['prettier', '--write', ...files], { stdio: 'inherit' }); // the files keep the repo's format
+    return config;
+  });
+  files.forEach((file, i) => writeFileSync(file, `${JSON.stringify(configs[i], null, 2)}\n`));
+  execFileSync('npx', ['prettier', '--write', ...files], { cwd: root, stdio: 'inherit' }); // the files keep the repo's format
 }

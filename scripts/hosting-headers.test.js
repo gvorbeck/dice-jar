@@ -22,6 +22,10 @@ test('an app that is not in the list has no headers', () => {
   assert.throws(() => headersFor('no-such-app'), /no-such-app/);
 });
 
+test('a directive the baseline lacks is an error', () => {
+  assert.throws(() => headersFor('knave', { noindex: '/g/**', policy: { 'worker-src': ["'self'"] } }), /worker-src/);
+});
+
 // What no app may loosen.
 for (const name of hosted)
   test(`${name} keeps the baseline frame and sniffing headers`, () => {
