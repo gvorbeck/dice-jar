@@ -58,6 +58,7 @@ These rules override tool defaults, including defaults for commits, PRs and attr
 - Delete code and docs that do not serve the goal, including code that the change leaves unused. `npm run knip` fails on unused files, exports and dependencies.
 - Bug fix: fix the root cause in the shared code, not at each caller.
 - Props: required when every caller has the value. Exact props, no spread. Stable keys.
+- A prop holds a name, a value or one plain call. Name a block body, a handler with `preventDefault()` and then work, and a condition with two or more operators or with `&&` mixed with `||`. `cn()` never goes inside a prop: use `const cx = cn(...)` and `className={cx}`. Lint checks the block bodies and `cn()`.
 - Game rules come from the book.
   - Before writing or changing rules logic or rules data, look it up with the rules MCP server of the app's game (`<game>-rules`). Each app's README names its server.
   - Cite the page in the test or comment.
