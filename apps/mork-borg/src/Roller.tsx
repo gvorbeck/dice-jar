@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { rollNotation } from '@dice-jar/dice';
 import { MAX_TOTAL, type Character } from '@/model/character';
 import { ABILITIES, ABILITY_NAMES, DEFAULT_DR, DRS, KIND_ABILITY, KIND_NAMES, signed, testDr, type Ability, type RollKind } from '@/rules';
@@ -31,6 +31,10 @@ export function Roller({
       onDice(r.outcome.notation, `${r.outcome.breakdown} = ${r.outcome.total}`, r.outcome.total);
   };
 
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    free();
+  };
   return (
     <div className="roller">
       <div className="row">
@@ -65,13 +69,7 @@ export function Roller({
         <b>DR{dr}</b>
         {why && ` = ${why}`}
       </p>
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          free();
-        }}
-      >
+      <form className="row" onSubmit={handleSubmit}>
         <label className="field">
           <span className="micro-label">Dice</span>
           <input value={dice} onChange={(e) => setDice(e.target.value)} autoComplete="off" spellCheck={false} />
