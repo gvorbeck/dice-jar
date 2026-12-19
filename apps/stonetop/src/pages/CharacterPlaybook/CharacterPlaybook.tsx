@@ -339,7 +339,7 @@ const CharacterSheet = ({
             </Button>
           )}
         </div>
-        <div className="field-sr-only" role="status" aria-live="polite" aria-atomic="true">
+        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
           {arrangeStatus}
         </div>
         <ArrangeContext.Provider value={arrange}>

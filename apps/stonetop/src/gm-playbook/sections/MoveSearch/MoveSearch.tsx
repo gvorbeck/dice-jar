@@ -65,7 +65,7 @@ export const MoveSearch = () => {
               </Text>
             </EmptyState>
           ) : (
-            <Text as="span" className="move__search-visually-hidden field-sr-only">
+            <Text as="span" className="move__search-visually-hidden sr-only">
               {results.length} move{results.length === 1 ? '' : 's'} found.
             </Text>
           ))}

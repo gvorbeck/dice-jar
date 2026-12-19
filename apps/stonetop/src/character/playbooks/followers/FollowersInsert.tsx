@@ -171,7 +171,7 @@ const FollowerCard = memo(
 
     return (
       <section className="followers-insert-card" aria-labelledby={headingId}>
-        <Heading as="h3" id={headingId} className="followers-insert-sr-only field-sr-only">
+        <Heading as="h3" id={headingId} className="followers-insert-sr-only sr-only">
           {followerLabel}
         </Heading>
         <div className="flex start gap-2">

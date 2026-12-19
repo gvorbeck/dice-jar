@@ -16,7 +16,7 @@ export const Checkbox = ({ label, className, variant = 'default', weight = 1, ..
 
   return (
     <label htmlFor={id} className={cx} data-variant={variant === 'provision' ? variant : undefined}>
-      <input id={id} type="checkbox" className="checkbox-input field-sr-only" {...props} />
+      <input id={id} type="checkbox" className="checkbox-input sr-only" {...props} />
       {variant === 'provision' ? (
         <span className="checkbox-provision-icons">
           {Array.from({ length: weight }, (_, i) => (

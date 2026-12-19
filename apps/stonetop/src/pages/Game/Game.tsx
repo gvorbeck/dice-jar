@@ -240,7 +240,7 @@ const GameContent = ({
             <Heading as="h2" size="label">
               Characters
             </Heading>
-            <div className="game-sr-only field-sr-only" role="status" aria-live="polite" aria-atomic="true">
+            <div className="game-sr-only sr-only" role="status" aria-live="polite" aria-atomic="true">
               {moveAnnouncement}
             </div>
             {orderedCharacters.length === 0 ? (
