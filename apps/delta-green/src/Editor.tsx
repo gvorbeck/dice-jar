@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Link } from 'react-router-dom';
 import { importJson, nameOf, type Character } from './model/character';
-import { store, ErrorNote, Button, ConfirmDialog, StepNav, saveText, useJsonPicker, type SaveState } from '@dice-jar/browser';
+import { store, ErrorNote, Button, ConfirmDialog, StepMark, StepNav, saveText, useJsonPicker, type SaveState } from '@dice-jar/browser';
 import { gameUrl } from '@dice-jar/game-id';
 import { blocking, clamp, plural, type validate } from './rules';
 import { okWarn } from './rules/outcome';
@@ -90,13 +90,7 @@ export function Editor({ agentId, c, issues, setC, gameId, saved, failed, onLive
   const name = nameOf(c);
   const renderMark = (i: number) => {
     const id = STEPS[i]?.id;
-    const bad = id !== 'review' && blockers.some((x) => x.step === id);
-    return (
-      <span className="steps__flag" {...okWarn(!bad)}>
-        {id === 'review' ? '' : bad ? '!' : '✓'}
-        {id !== 'review' && <span className="sr-only">{bad ? ' has open items' : ' complete'}</span>}
-      </span>
-    );
+    return id === 'review' ? null : <StepMark open={blockers.some((x) => x.step === id)} />;
   };
   return (
     <Page
