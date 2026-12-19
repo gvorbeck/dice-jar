@@ -39,6 +39,8 @@ test('the Turn on button shows a spinner while the code is checked', async ({ pa
   await page.getByLabel('Supporter code').fill('DICE-1');
   await page.getByRole('button', { name: 'Turn on' }).click();
   await expect(page.locator('.supporter__submit .btn__spinner')).toBeVisible();
+  // The shared Button reads out its waiting text without drawing it under the spinner.
+  expect((await page.locator('.supporter__submit').getByText('Loading...').boundingBox())?.width).toBeLessThanOrEqual(1);
   answer();
   await expect(page.getByText('That code is not valid.')).toBeVisible();
   await expect(page.locator('.btn__spinner')).toHaveCount(0);
