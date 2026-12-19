@@ -41,6 +41,25 @@ test('each creation step says whether it still has open items', async ({ page })
   await page.getByRole('button', { name: 'Roll hit points' }).click();
   await expect(step('Abilities', 'complete')).toBeVisible();
   await expect(step('Careers', 'has open items')).toBeVisible();
+  // The open step is dark with a paper chip for its mark, so the mark needs its own ink.
+  await expect(step('Abilities', 'complete')).toHaveAttribute('aria-current', 'step');
+  const contrast = await step('Abilities', 'complete')
+    .locator('.steps__flag')
+    .evaluate((el) => {
+      const lum = (css: string) => {
+        const [r, g, b] = css
+          .match(/\d+/g)!
+          .slice(0, 3)
+          .map((v) => {
+            const c = Number(v) / 255;
+            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const [a, b] = [lum(getComputedStyle(el).color), lum(getComputedStyle(el).backgroundColor)];
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+  expect(contrast).toBeGreaterThanOrEqual(3); // WCAG 1.4.11 for a graphic mark
 
   await page.getByRole('button', { name: /Careers/ }).click();
   await page.getByLabel('Career 1', { exact: true }).selectOption('acolyte');

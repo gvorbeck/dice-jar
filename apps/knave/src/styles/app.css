@@ -450,6 +450,9 @@ label.field {
   background: var(--paper);
   padding: 0 0.5ch;
 }
+.steps__step[aria-current='step'] .steps__flag[data-ok] {
+  color: var(--ink);
+}
 
 /* An instruction from the book, set apart from the controls */
 .callout {
