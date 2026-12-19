@@ -22,6 +22,24 @@ export default function PreCombatInitiativeSection({
 }: PreCombatInitiativeSectionProps) {
   if (combatants.length === 0) return null;
 
+  const handleRollMonsterInitiative = () => {
+    const monsters = combatants.filter((c) => !c.isPlayer);
+
+    if (onUpdateMultipleInitiatives) {
+      // Use batch update if available
+      const updates = monsters.map((combatant) => ({
+        combatant,
+        initiative: roll('1d6').total,
+      }));
+      onUpdateMultipleInitiatives(updates);
+    } else {
+      // Fallback to individual updates
+      monsters.forEach((combatant) => {
+        const newInitiative = roll('1d6').total;
+        onUpdateInitiative(combatant, newInitiative);
+      });
+    }
+  };
   return (
     <SectionWrapper title="Set Initiative" collapsible collapsibleKey="pre-combat-initiative">
       <div className="precombat">
@@ -31,28 +49,7 @@ export default function PreCombatInitiativeSection({
           </Typography>
 
           {combatants.some((c) => !c.isPlayer) && (
-            <Button
-              onPress={() => {
-                const monsters = combatants.filter((c) => !c.isPlayer);
-
-                if (onUpdateMultipleInitiatives) {
-                  // Use batch update if available
-                  const updates = monsters.map((combatant) => ({
-                    combatant,
-                    initiative: roll('1d6').total,
-                  }));
-                  onUpdateMultipleInitiatives(updates);
-                } else {
-                  // Fallback to individual updates
-                  monsters.forEach((combatant) => {
-                    const newInitiative = roll('1d6').total;
-                    onUpdateInitiative(combatant, newInitiative);
-                  });
-                }
-              }}
-              variant="secondary"
-              size="sm"
-            >
+            <Button onPress={handleRollMonsterInitiative} variant="secondary" size="sm">
               Roll Initiative for Monsters
             </Button>
           )}
@@ -63,8 +60,8 @@ export default function PreCombatInitiativeSection({
           currentTurn={-1}
           isCombatActive={false}
           onUpdateInitiative={onUpdateInitiative}
-          onSetCurrentTurn={() => {}} // No-op for pre-combat
-          onUpdateHp={() => {}} // No-op for pre-combat
+          onSetCurrentTurn={() => undefined} // No-op for pre-combat
+          onUpdateHp={() => undefined} // No-op for pre-combat
           showHp={false}
           {...(onDeleteCombatant && { onDeleteCombatant })}
         />

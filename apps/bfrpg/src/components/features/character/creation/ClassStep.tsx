@@ -263,6 +263,17 @@ function ClassStepComponent({
     );
   }
 
+  const handleCustomClassMagicToggle = (value: boolean) => {
+    setCustomClassMagicToggle(value);
+    store.set(STORAGE_KEYS.CUSTOM_CLASS_MAGIC_TOGGLE, value ? '1' : '0');
+    // Clear spells when magic is toggled off
+    if (!value) {
+      onCharacterChange({
+        ...character,
+        spells: [],
+      });
+    }
+  };
   return (
     <StepWrapper title="Choose Your Class" description="Select the class that defines your character's abilities and role.">
       {/* Class Selection Controls */}
@@ -322,17 +333,7 @@ function ClassStepComponent({
             onClassChange={handleSingleClassChange}
             onCharacterChange={onCharacterChange}
             customClassMagicToggle={customClassMagicToggle}
-            onCustomClassMagicToggle={(value) => {
-              setCustomClassMagicToggle(value);
-              store.set(STORAGE_KEYS.CUSTOM_CLASS_MAGIC_TOGGLE, value ? '1' : '0');
-              // Clear spells when magic is toggled off
-              if (!value) {
-                onCharacterChange({
-                  ...character,
-                  spells: [],
-                });
-              }
-            }}
+            onCustomClassMagicToggle={handleCustomClassMagicToggle}
           />
 
           {/* Standard spell selection for built-in classes */}

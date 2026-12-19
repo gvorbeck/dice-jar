@@ -7,7 +7,8 @@ interface HorizontalRuleProps {
 }
 
 function HorizontalRuleComponent({ className }: HorizontalRuleProps) {
-  return <div className={cn('hr', className)} />;
+  const cx = cn('hr', className);
+  return <div className={cx} />;
 }
 
 const HorizontalRule = memo(HorizontalRuleComponent);

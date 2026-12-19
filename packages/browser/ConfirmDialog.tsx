@@ -21,25 +21,25 @@ export const ConfirmDialog = ({
   confirm: string;
   onConfirm: () => void;
   onClose: () => void;
-}) => (
-  <Modal open={open} onClose={onClose} role="alertdialog">
-    <Heading slot="title" className="confirm__title">
-      {title}
-    </Heading>
-    <p className="confirm__text">{children}</p>
-    <div className="confirm__actions">
-      <Button
-        className="confirm__yes"
-        onPress={() => {
-          onClose();
-          onConfirm();
-        }}
-      >
-        {confirm}
-      </Button>
-      <Button className="confirm__no" onPress={onClose}>
-        Cancel
-      </Button>
-    </div>
-  </Modal>
-);
+}) => {
+  const handleConfirm = () => {
+    onClose();
+    onConfirm();
+  };
+  return (
+    <Modal open={open} onClose={onClose} role="alertdialog">
+      <Heading slot="title" className="confirm__title">
+        {title}
+      </Heading>
+      <p className="confirm__text">{children}</p>
+      <div className="confirm__actions">
+        <Button className="confirm__yes" onPress={handleConfirm}>
+          {confirm}
+        </Button>
+        <Button className="confirm__no" onPress={onClose}>
+          Cancel
+        </Button>
+      </div>
+    </Modal>
+  );
+};

@@ -10,13 +10,16 @@ interface LoadingStateProps {
   className?: string;
 }
 
-export const LoadingState = memo(({ message = 'Loading...', variant = 'page', className }: LoadingStateProps) => (
-  <div className="loading__wrap" data-variant={variant} role="status" aria-live="polite">
-    <div className={cn('loading', variant !== 'overlay' && className)} data-variant={variant}>
-      <div className="loading__spinner" aria-hidden="true" />
-      <Typography variant="body">{message}</Typography>
+export const LoadingState = memo(({ message = 'Loading...', variant = 'page', className }: LoadingStateProps) => {
+  const cx = cn('loading', variant !== 'overlay' && className);
+  return (
+    <div className="loading__wrap" data-variant={variant} role="status" aria-live="polite">
+      <div className={cx} data-variant={variant}>
+        <div className="loading__spinner" aria-hidden="true" />
+        <Typography variant="body">{message}</Typography>
+      </div>
     </div>
-  </div>
-));
+  );
+});
 
 LoadingState.displayName = 'LoadingState';

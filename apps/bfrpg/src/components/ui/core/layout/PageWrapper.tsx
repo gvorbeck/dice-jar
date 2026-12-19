@@ -7,11 +7,14 @@ interface PageWrapperProps {
   className?: string;
 }
 
-const PageWrapper = forwardRef<HTMLDivElement, PageWrapperProps>(({ children, className }, ref) => (
-  <div ref={ref} className={cn('page', className)}>
-    {children}
-  </div>
-));
+const PageWrapper = forwardRef<HTMLDivElement, PageWrapperProps>(({ children, className }, ref) => {
+  const cx = cn('page', className);
+  return (
+    <div ref={ref} className={cx}>
+      {children}
+    </div>
+  );
+});
 
 PageWrapper.displayName = 'PageWrapper';
 

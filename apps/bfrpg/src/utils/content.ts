@@ -16,6 +16,7 @@ import { COIN_CONFIGS } from '../constants/index.ts';
 
 // Note: Using direct import here to avoid circular dependency with barrel file
 import { roll } from '@dice-jar/dice';
+import { rollJewelryType, rollMagicItem, type MagicItemKind } from './magicItems.ts';
 
 // ============================================================================
 // MONSTER UTILITIES
@@ -97,12 +98,17 @@ export function monsterToCombatant(monster: Monster, variantIndex: number = 0): 
  * Magic items found: how many (a number or dice), which column of the Magic Item table to roll on, and any items added on top
  * ("any 1d4 + 1 scroll"). Core Rules pp. 164-166. A `chance` of 0 never finds any.
  */
-type MagicKind = 'any' | 'weapon-or-armor' | 'no-weapons' | 'potion' | 'scroll';
 interface MagicConfig {
   chance: number;
   count: string | number;
-  kind?: MagicKind;
+  kind?: MagicItemKind;
   plus?: ('potion' | 'scroll')[];
+}
+
+/** The dragon a Type H treasure belongs to: its age category (1 to 7) and its hit dice. */
+export interface Dragon {
+  age: number;
+  hitDice: number;
 }
 
 interface TreasureConfig {
@@ -200,7 +206,7 @@ const LAIR_TREASURE_CONFIGS: Record<LairTreasureType, TreasureConfig> = {
     magic: { chance: 50, count: '1d4', plus: ['scroll'] },
   },
   H: {
-    copper: { chance: 0, amount: '8d10*100' }, // Dragon treasure - varies by age
+    copper: { chance: 0, amount: '8d10*100' }, // dragon treasure: the chances come from the dragon, see dragonTreasureConfig
     silver: { chance: 0, amount: '6d10*1000' },
     electrum: { chance: 0, amount: '3d10*1000' },
     gold: { chance: 0, amount: '5d8*1000' },
@@ -448,31 +454,6 @@ const GEM_TYPES = [
   { name: 'Gem', baseValue: 1000, upTo: 100 },
 ];
 
-// Magic Item, d% (Core Rules, pp. 165-166), by column: the upper roll of each type. 100 is the book's 00.
-const MAGIC_ITEM_TABLES: Record<'any' | 'weapon-or-armor' | 'no-weapons', [upTo: number, type: string][]> = {
-  any: [
-    [25, 'Weapon'],
-    [35, 'Armor'],
-    [55, 'Potion'],
-    [85, 'Scroll'],
-    [90, 'Wand, Staff, or Rod'],
-    [97, 'Miscellaneous Item'],
-    [100, 'Rare Item'],
-  ],
-  'weapon-or-armor': [
-    [70, 'Weapon'],
-    [100, 'Armor'],
-  ],
-  'no-weapons': [
-    [12, 'Armor'],
-    [40, 'Potion'],
-    [79, 'Scroll'],
-    [86, 'Wand, Staff, or Rod'],
-    [96, 'Miscellaneous Item'],
-    [100, 'Rare Item'],
-  ],
-};
-
 // Generation functions
 function generateCurrency(config: TreasureConfig | IndividualTreasureConfig, result: TreasureResult): void {
   const currencies = ['copper', 'silver', 'electrum', 'gold', 'platinum'] as const;
@@ -507,13 +488,7 @@ function generateGem(): string {
 
 // Standard items of jewelry are valued at 2d8 x 100 gp (Core Rules, p. 165).
 function generateJewelry(): string {
-  return `Jewelry Piece (${roll('2d8*100').total} gp)`;
-}
-
-function magicItemOfType(kind: 'any' | 'weapon-or-armor' | 'no-weapons'): string {
-  const rolled = roll('1d100').total;
-  const type = MAGIC_ITEM_TABLES[kind].find(([upTo]) => rolled <= upTo)![1];
-  return `${type} (identify required)`;
+  return `${rollJewelryType()} (${roll('2d8*100').total} gp)`;
 }
 
 function generateGemsAndJewelry(config: TreasureConfig, result: TreasureResult): void {
@@ -541,16 +516,31 @@ function generateMagicItems(config: { magic: MagicConfig }, result: TreasureResu
   if (chance === 0 || roll('1d100').total > chance) return;
 
   const found = typeof count === 'number' ? count : roll(count).total;
-  for (let i = 0; i < found; i++) {
-    result.magicItems.push(
-      kind === 'potion' ? 'Potion (identify required)' : kind === 'scroll' ? 'Scroll (identify required)' : magicItemOfType(kind),
-    );
-  }
-  for (const extra of plus) result.magicItems.push(`${extra === 'potion' ? 'Potion' : 'Scroll'} (identify required)`);
+  for (let i = 0; i < found; i++) result.magicItems.push(rollMagicItem(kind));
+  for (const extra of plus) result.magicItems.push(rollMagicItem(extra));
   result.breakdown.push(`Magic Items: ${found + plus.length} generated`);
 }
 
-function generateLairTreasure(type: LairTreasureType): TreasureResult {
+// Type H, Core Rules p. 164: each coin kind has a chance of 35% at the second age category, 10 points more for each later one, to 85%
+// at the seventh. Gems, jewelry and magic items have 5% per hit die. A hatchling (first category) usually has no treasure.
+function dragonTreasureConfig({ age, hitDice }: Dragon): TreasureConfig {
+  const base = LAIR_TREASURE_CONFIGS.H;
+  const coins = age < 2 ? 0 : 15 + 10 * age;
+  const other = age < 2 ? 0 : Math.min(100, 5 * hitDice);
+  return {
+    copper: { ...base.copper, chance: coins },
+    silver: { ...base.silver, chance: coins },
+    electrum: { ...base.electrum, chance: coins },
+    gold: { ...base.gold, chance: coins },
+    platinum: { ...base.platinum, chance: coins },
+    gems: { ...base.gems, chance: other },
+    jewelry: { ...base.jewelry, chance: other },
+    magic: { ...base.magic, chance: other },
+  };
+}
+
+function generateLairTreasure(type: LairTreasureType, dragon?: Dragon): TreasureResult {
+  if (type === 'H' && !dragon) throw new Error('Type H is dragon treasure: give the dragon age category and hit dice');
   const result: TreasureResult = {
     type: 'Lair',
     level: type,
@@ -565,7 +555,7 @@ function generateLairTreasure(type: LairTreasureType): TreasureResult {
     breakdown: [],
   };
 
-  const config = LAIR_TREASURE_CONFIGS[type];
+  const config = type === 'H' && dragon ? dragonTreasureConfig(dragon) : LAIR_TREASURE_CONFIGS[type];
 
   generateCurrency(config, result);
   generateGemsAndJewelry(config, result);
@@ -642,10 +632,11 @@ function generateUnguardedTreasure(level: UnguardedTreasureLevel): TreasureResul
 export function generateTreasure(
   type: TreasureType,
   subtype: LairTreasureType | IndividualTreasureType | UnguardedTreasureLevel,
+  dragon?: Dragon,
 ): TreasureResult {
   switch (type) {
     case 'lair':
-      return generateLairTreasure(subtype as LairTreasureType);
+      return generateLairTreasure(subtype as LairTreasureType, dragon);
     case 'individual':
       return generateIndividualTreasure(subtype as IndividualTreasureType);
     case 'unguarded':

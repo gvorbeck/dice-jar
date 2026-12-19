@@ -11,6 +11,7 @@ import '@fontsource/inter/latin-600.css';
 import '@dice-jar/browser/layout.css';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/print.css';
 
 reloadOnMissingChunk();
 

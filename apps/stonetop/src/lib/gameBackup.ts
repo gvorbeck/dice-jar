@@ -79,7 +79,8 @@ export const exportFilename = (gameId: string, gameName: string, exportedAt = ne
 // Read the live doc, wrap it, and hand the browser a file. Returns the filename so the
 // caller can name it in a toast. `suffix` tags the automatic pre-import safety copy.
 export const exportGame = async (gameId: string, suffix?: string): Promise<string> => {
-  const game = await readRawGame(gameId);
+  // Premium belongs to the game, not to its contents: a file with it would not import, since only a Function writes it.
+  const { supporterUntil: _premium, ...game } = await readRawGame(gameId);
   const exportedAt = new Date();
   const envelope = buildEnvelope(gameId, game, exportedAt);
   const filename = exportFilename(gameId, envelope.gameName, exportedAt, suffix);

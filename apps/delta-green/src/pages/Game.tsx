@@ -211,6 +211,16 @@ export default function Game() {
     );
   }
 
+  const handleStart = () => {
+    setBad('');
+    setAdded('');
+    setNotice('');
+    box.clear();
+  };
+  const loadReader = async () => {
+    const { readImport } = await import('@/lib/agents');
+    return (raw: unknown) => readImport(raw, gameId);
+  };
   return (
     <Page title={gameId}>
       <Win title={`GAME // ${gameId.toUpperCase()}`}>
@@ -371,19 +381,11 @@ export default function Game() {
         <GameBackup
           download={async () => downloadJson(`${gameId}.dg-game.json`, await exportGame(gameId))}
           // A game backup, an exported Agent or a Green Agent file. The sheet model loads on demand, so this page stays small.
-          load={async () => {
-            const { readImport } = await import('@/lib/agents');
-            return (raw) => readImport(raw, gameId);
-          }}
+          load={loadReader}
           add={(list) => addCharacters(gameId, list)}
           noun={['agent', 'agents']}
           fileLabel="Agent or backup file"
-          onStart={() => {
-            setBad('');
-            setAdded('');
-            setNotice('');
-            box.clear();
-          }}
+          onStart={handleStart}
           busy={box.busy}
           resetOn={sheetPresses}
         >

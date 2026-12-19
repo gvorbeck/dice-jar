@@ -16,19 +16,22 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const Card = forwardRef<HTMLDivElement, CardProps>(
-  ({ children, variant = 'standard', size = 'default', shadow = 'standard', hover = false, className, ...props }, ref) => (
-    <div
-      ref={ref}
-      className={cn('card', className)}
-      data-variant={variant}
-      data-size={size}
-      data-shadow={shadow}
-      {...(hover && { 'data-hover': true })}
-      {...props}
-    >
-      {children}
-    </div>
-  ),
+  ({ children, variant = 'standard', size = 'default', shadow = 'standard', hover = false, className, ...props }, ref) => {
+    const cx = cn('card', className);
+    return (
+      <div
+        ref={ref}
+        className={cx}
+        data-variant={variant}
+        data-size={size}
+        data-shadow={shadow}
+        {...(hover && { 'data-hover': true })}
+        {...props}
+      >
+        {children}
+      </div>
+    );
+  },
 );
 
 Card.displayName = 'Card';

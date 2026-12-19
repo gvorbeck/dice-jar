@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isBlank, isCreated, missing, newCharacter, parseCharacter, summary, type Character } from './character';
+import { isBlank, isCreated, missing, newCharacter, openSteps, parseCharacter, summary, type Character } from './character';
 
 /** A character with everything PC Creation (p. 4) asks for. */
 const done = (over: Partial<Character> = {}): Character => ({
@@ -79,4 +79,21 @@ describe('isBlank', () => {
   it('ignores spaces in text fields', () => {
     expect(isBlank({ ...newCharacter(), name: '  ', notes: '\n' })).toBe(true);
   });
+});
+
+// PC Creation (p. 4): 0 abilities and hit points, 1 careers, 2 gear, 3 the finishing touches (the name).
+describe('openSteps', () => {
+  it('opens every step but gear for a new character', () => expect(openSteps(newCharacter())).toEqual([true, true, false, true]));
+  it('closes them all for a finished one', () => expect(openSteps(done())).toEqual([false, false, false, false]));
+  it('keeps abilities open until the hit points are rolled', () =>
+    expect(openSteps(done({ hpMax: 0 }))).toEqual([true, false, false, false]));
+  it('opens careers for one career, or for the same one twice', () => {
+    expect(openSteps(done({ careers: ['acolyte'] }))).toEqual([false, true, false, false]);
+    expect(openSteps(done({ careers: ['acolyte', 'acolyte'] }))).toEqual([false, true, false, false]);
+  });
+  it('opens gear for more than the slots can carry', () => {
+    const items = Array.from({ length: 13 }, () => ({ name: 'rope', slots: 1, armor: false }));
+    expect(openSteps(done({ items }))).toEqual([false, false, true, false]);
+  });
+  it('opens details for a name of spaces', () => expect(openSteps(done({ name: '  ' }))).toEqual([false, false, false, true]));
 });

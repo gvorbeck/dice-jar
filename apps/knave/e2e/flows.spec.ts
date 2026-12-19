@@ -27,6 +27,46 @@ test('a character goes from creation to the roll log', async ({ page }) => {
   await expect(page.getByRole('cell', { name: /2d6\+1/ })).toBeVisible();
 });
 
+test('each creation step says whether it still has open items', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New character' }).click();
+  const step = (name: string, status: 'has open items' | 'complete') => page.getByRole('button', { name: `${name} ${status}` });
+  await expect(step('Abilities', 'has open items')).toBeVisible();
+  await expect(step('Careers', 'has open items')).toBeVisible();
+  await expect(step('Gear', 'complete')).toBeVisible(); // nothing carried, nothing over the slots
+  await expect(step('Details', 'has open items')).toBeVisible();
+
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Increase STR strength' }).click();
+  await page.getByRole('button', { name: 'Roll hit points' }).click();
+  await expect(step('Abilities', 'complete')).toBeVisible();
+  await expect(step('Careers', 'has open items')).toBeVisible();
+  // The open step is dark with a paper chip for its mark, so the mark needs its own ink.
+  await expect(step('Abilities', 'complete')).toHaveAttribute('aria-current', 'step');
+  const contrast = await step('Abilities', 'complete')
+    .locator('.steps__flag')
+    .evaluate((el) => {
+      const lum = (css: string) => {
+        const [r, g, b] = css
+          .match(/\d+/g)!
+          .slice(0, 3)
+          .map((v) => {
+            const c = Number(v) / 255;
+            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const [a, b] = [lum(getComputedStyle(el).color), lum(getComputedStyle(el).backgroundColor)];
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+  expect(contrast).toBeGreaterThanOrEqual(3); // WCAG 1.4.11 for a graphic mark
+
+  await page.getByRole('button', { name: /Careers/ }).click();
+  await page.getByLabel('Career 1', { exact: true }).selectOption('acolyte');
+  await page.getByLabel('Career 2', { exact: true }).selectOption('acrobat');
+  await expect(step('Careers', 'complete')).toBeVisible();
+});
+
 test('the sheet blocks Open sheet until creation is complete', async ({ page }) => {
   await startCharacter(page);
   await expect(page.getByRole('button', { name: 'Open sheet' })).toBeDisabled();

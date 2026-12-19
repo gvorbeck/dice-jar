@@ -93,6 +93,10 @@ export default function Game() {
     );
   }
 
+  const loadBackupReader = async () => {
+    const { readBackupFile } = await import('@/lib/characters');
+    return (raw: unknown) => readBackupFile(raw, gameId);
+  };
   return (
     <Page title={gameId}>
       <h1 className="page-title">
@@ -223,10 +227,7 @@ export default function Game() {
           <GameBackup
             download={async () => downloadJson(`${gameId}.corpseroll.json`, await exportGame(gameId))}
             // The sheet model loads on demand, so the game page stays small.
-            load={async () => {
-              const { readBackupFile } = await import('@/lib/characters');
-              return (raw) => readBackupFile(raw, gameId);
-            }}
+            load={loadBackupReader}
             add={(list) => addCharacters(gameId, list)}
             noun={['character', 'characters']}
             fileLabel="Backup file"
@@ -239,7 +240,9 @@ export default function Game() {
         </section>
       )}
       {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
-      {import.meta.env['VITE_SUPPORTER'] && <SupporterSection app={app} gameId={gameId} premium={premium} />}
+      {import.meta.env['VITE_SUPPORTER'] && (
+        <SupporterSection app={app} gameId={gameId} premium={premium} features="game backups and printable sheets" />
+      )}
     </Page>
   );
 }

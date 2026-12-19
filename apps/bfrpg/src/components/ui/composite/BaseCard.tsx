@@ -18,6 +18,10 @@ interface BaseCardProps {
 }
 
 export function BaseCard({ id, name, user, href, onDelete, onCopy, isDeleting, children }: BaseCardProps) {
+  const handleCopy = () => {
+    const fullUrl = `${window.location.origin}${href}`;
+    onCopy(fullUrl, name);
+  };
   return (
     <Card variant="gradient" size="default" className="base-card">
       {/* Clickable overlay for entire card */}
@@ -37,10 +41,7 @@ export function BaseCard({ id, name, user, href, onDelete, onCopy, isDeleting, c
               variant="secondary"
               size="sm"
               className="card-action"
-              onPress={() => {
-                const fullUrl = `${window.location.origin}${href}`;
-                onCopy(fullUrl, name);
-              }}
+              onPress={handleCopy}
               icon={<Icon name="copy" size="xs" />}
               aria-label={`Copy character sheet URL for ${name}`}
               title={`Copy character sheet URL for ${name}`}
@@ -49,9 +50,7 @@ export function BaseCard({ id, name, user, href, onDelete, onCopy, isDeleting, c
               variant="secondary"
               size="sm"
               className="card-action card-action--danger"
-              onPress={() => {
-                onDelete(id, name);
-              }}
+              onPress={() => onDelete(id, name)}
               disabled={isDeleting}
               aria-label={`Delete ${name}`}
               title={`Delete ${name}`}

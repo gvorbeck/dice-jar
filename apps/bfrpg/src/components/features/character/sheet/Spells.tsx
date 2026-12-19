@@ -171,6 +171,21 @@ export default function Spells({
 
   const renderSpell = (spell: DisplayableSpell) => <SpellDetails spell={spell} />;
 
+  const handleCustomSpellAdd = (newSpell: Spell) => {
+    const updatedSpells = [...(character.spells || []), newSpell];
+    onCharacterChange!({
+      ...character,
+      spells: updatedSpells,
+    });
+    addToast(`Custom spell "${newSpell.name}" has been added to your spellbook!`, 'success');
+  };
+  const handleSpellAdd = (newSpell: Spell) => {
+    const updatedSpells = [...(character.spells || []), newSpell];
+    onCharacterChange!({
+      ...character,
+      spells: updatedSpells,
+    });
+  };
   return (
     <SectionWrapper
       title={
@@ -261,12 +276,12 @@ export default function Spells({
         >
           <CantripSelector
             character={character}
-            onCantripChange={(cantrips) => {
+            onCantripChange={(cantrips) =>
               onCharacterChange!({
                 ...character,
                 cantrips,
-              });
-            }}
+              })
+            }
             mode="edit"
             title="Known Cantrips"
           />
@@ -281,35 +296,11 @@ export default function Spells({
 
       {/* Magic-User Add Spell Modal */}
       {canEdit && isMagicUser && (
-        <MUAddSpellModal
-          isOpen={addSpellModal.isOpen}
-          onClose={addSpellModal.close}
-          character={character}
-          onSpellAdd={(newSpell) => {
-            const updatedSpells = [...(character.spells || []), newSpell];
-            onCharacterChange!({
-              ...character,
-              spells: updatedSpells,
-            });
-          }}
-        />
+        <MUAddSpellModal isOpen={addSpellModal.isOpen} onClose={addSpellModal.close} character={character} onSpellAdd={handleSpellAdd} />
       )}
 
       {/* Custom Spell Modal */}
-      {canEdit && (
-        <CustomSpellModal
-          isOpen={customSpellModal.isOpen}
-          onClose={customSpellModal.close}
-          onSpellAdd={(newSpell) => {
-            const updatedSpells = [...(character.spells || []), newSpell];
-            onCharacterChange!({
-              ...character,
-              spells: updatedSpells,
-            });
-            addToast(`Custom spell "${newSpell.name}" has been added to your spellbook!`, 'success');
-          }}
-        />
-      )}
+      {canEdit && <CustomSpellModal isOpen={customSpellModal.isOpen} onClose={customSpellModal.close} onSpellAdd={handleCustomSpellAdd} />}
     </SectionWrapper>
   );
 }

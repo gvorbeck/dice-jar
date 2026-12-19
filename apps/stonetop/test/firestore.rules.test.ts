@@ -112,6 +112,32 @@ describe('updating', () => {
   });
 });
 
+describe('premium', () => {
+  it('a game with supporterUntil can be read, and a save that does not touch it is accepted', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'games/p1'), game({ supporterUntil: 2 })));
+    await assertSucceeds(getDoc(doc(db(), 'games/p1')));
+    await assertSucceeds(updateDoc(doc(db(), 'games/p1'), { name: 'Renamed' }));
+  });
+  it('a restore over a premium game is accepted when it keeps supporterUntil, and refused when it drops it', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'games/p1'), game({ supporterUntil: 2 })));
+    await assertFails(setDoc(doc(db(), 'games/p1'), game({ name: 'Restored', restoreToken: 't' })));
+    await assertSucceeds(setDoc(doc(db(), 'games/p1'), game({ name: 'Restored', restoreToken: 't', supporterUntil: 2 })));
+  });
+  it('a browser cannot create a game with supporterUntil, add it, or change it', async () => {
+    await assertFails(setDoc(doc(db(), 'games/g2'), game({ supporterUntil: 2 })));
+    await assertFails(updateDoc(doc(db(), G), { supporterUntil: 2 }));
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'games/p1'), game({ supporterUntil: 2 })));
+    await assertFails(updateDoc(doc(db(), 'games/p1'), { supporterUntil: 3 }));
+  });
+  it('unlocks is closed to browsers', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'unlocks/h1'), { gameId: 'g1' }));
+    await assertFails(getDoc(doc(db(), 'unlocks/h1')));
+    await assertFails(getDocs(collection(db(), 'unlocks')));
+    await assertFails(setDoc(doc(db(), 'unlocks/h2'), { gameId: 'g1' }));
+    await assertFails(deleteDoc(doc(db(), 'unlocks/h1')));
+  });
+});
+
 describe('deleting and other paths', () => {
   it('never deletes a game', async () => {
     await assertFails(deleteDoc(doc(db(), G)));

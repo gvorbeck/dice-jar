@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, type ChangeEvent } from 'react';
 import { useLatest } from '@dice-jar/browser';
 import { useFirestoreSync } from '@dice-jar/browser';
 import { useDebouncedSave } from '@dice-jar/browser';
@@ -67,29 +67,32 @@ interface InfoBoxProps {
   onBlur?: () => void;
 }
 
-const InfoBox = ({ label, statKey, value, isStatic, min, onChange, onBlur }: InfoBoxProps) => (
-  <Stack gap={1} align="center">
-    {isStatic ? (
-      <span className="stats-info-static">{value}</span>
-    ) : (
-      <Input
-        className="stats-info-input field-focus-visible"
-        type="number"
-        value={value}
-        min={min}
-        aria-label={label}
-        onChange={(e) => {
-          if (statKey) onChange?.(statKey, e.target.value);
-        }}
-        onBlur={onBlur}
-        onWheel={(e) => e.currentTarget.blur()}
-      />
-    )}
-    <Text as="span" font="serif" size="sm" color="muted" className="nowrap">
-      {label}
-    </Text>
-  </Stack>
-);
+const InfoBox = ({ label, statKey, value, isStatic, min, onChange, onBlur }: InfoBoxProps) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (statKey) onChange?.(statKey, e.target.value);
+  };
+  return (
+    <Stack gap={1} align="center">
+      {isStatic ? (
+        <span className="stats-info-static">{value}</span>
+      ) : (
+        <Input
+          className="stats-info-input field-focus-visible"
+          type="number"
+          value={value}
+          min={min}
+          aria-label={label}
+          onChange={handleChange}
+          onBlur={onBlur}
+          onWheel={(e) => e.currentTarget.blur()}
+        />
+      )}
+      <Text as="span" font="serif" size="sm" color="muted" className="nowrap">
+        {label}
+      </Text>
+    </Stack>
+  );
+};
 
 interface DebilityRowProps {
   label: string;

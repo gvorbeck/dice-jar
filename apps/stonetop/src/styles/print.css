@@ -1,0 +1,36 @@
+/* A printed sheet: dark ink on light paper whatever the screen theme, and no page chrome. */
+@media print {
+  :root {
+    color-scheme: light;
+    --surface-page: var(--color-stone-50);
+    --surface-panel: var(--color-stone-50);
+    --surface-raised: var(--color-stone-100);
+    --surface-overlay: var(--color-stone-200);
+    --border-subtle: var(--color-stone-300);
+    --text-primary: var(--color-stone-800);
+    --text-secondary: var(--color-stone-600);
+    --text-tertiary: var(--color-stone-550);
+    --text-accent: var(--color-gold-700);
+    --text-heading: var(--color-gold-650);
+    --shadow-sm: none;
+    --shadow-md: none;
+    --shadow-lg: none;
+  }
+  @page {
+    margin: 10mm;
+  }
+  .noprint,
+  .page-layout-skip,
+  .site-banner,
+  .toast-region,
+  .page-header__top-bar,
+  .page-header__nav-row,
+  .page-header__edit-btn,
+  .page-header__game-id,
+  .page-tabs__row,
+  .scroll-to-top-btn,
+  .dice-roller,
+  .page-footer {
+    display: none !important;
+  }
+}

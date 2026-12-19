@@ -28,8 +28,8 @@ import { calculateCoinWeight, calculateTotalCoinCount } from './currency.ts';
 // ============================================================================
 
 const parseShieldBonus = (shieldAC: string | number, itemName: string): number => {
-  if (typeof shieldAC === 'string' && shieldAC.startsWith('+')) {
-    const bonusValue = parseInt(shieldAC.substring(1), 10);
+  if (typeof shieldAC === 'string' && /^\+?\d/.test(shieldAC)) {
+    const bonusValue = parseInt(shieldAC.replace(/^\+/, ''), 10);
     if (isNaN(bonusValue)) {
       console.warn(`Invalid shield AC value for ${itemName}: ${shieldAC}`);
       return 0;
@@ -45,6 +45,7 @@ interface EquipmentLike {
   name: string;
   wearing?: boolean;
   AC?: number | string;
+  missileAC?: string;
   acBonus?: number;
   category?: string;
 }
@@ -64,8 +65,8 @@ export const getAbilityModifier = (
   return score ? (score.modifier ?? calculateModifier(score.value)) : 0;
 };
 
-/** Armor, any shield, and the Dexterity bonus or penalty (Core Rules, p. 4); a monster has no ability scores, so no bonus. */
-export function calculateArmorClass(character: Character | { equipment?: EquipmentLike[] }): number {
+/** Armor, any shield, and the Dexterity bonus or penalty (Core Rules, p. 4); a monster has no ability scores, so no bonus. A shield may give a different bonus against missiles (Armor and Shields, p. 1-2). */
+function armorClassAgainst(character: Character | { equipment?: EquipmentLike[] }, attack: 'melee' | 'missile'): number {
   const dexterityBonus = 'abilities' in character ? getAbilityModifier(character, 'dexterity') : 0;
   const equipment = character.equipment;
   if (!Array.isArray(equipment)) {
@@ -87,11 +88,20 @@ export function calculateArmorClass(character: Character | { equipment?: Equipme
 
   const wornShields = equipment.filter(isWornShield);
   wornShields.forEach((shield) => {
-    shieldBonus += parseShieldBonus(shield.AC ?? 0, shield.name ?? 'Unknown Shield');
+    const bonus = attack === 'missile' ? (shield.missileAC ?? shield.AC) : shield.AC;
+    shieldBonus += parseShieldBonus(bonus ?? 0, shield.name ?? 'Unknown Shield');
   });
 
   return baseAC + shieldBonus + getProtectionBonus(equipment) + dexterityBonus;
 }
+
+/** Armor Class against melee attacks. */
+export const calculateArmorClass = (character: Character | { equipment?: EquipmentLike[] }): number =>
+  armorClassAgainst(character, 'melee');
+
+/** Armor Class against missile attacks: a buckler gives no bonus and a tower shield +3 (Armor and Shields, p. 1-2). */
+export const calculateMissileArmorClass = (character: Character | { equipment?: EquipmentLike[] }): number =>
+  armorClassAgainst(character, 'missile');
 
 /** Light and heavy load in pounds: the race's figures, plus 10% for each point of Strength bonus and minus 20% for each of penalty (Core Rules, p. 42). */
 export function getCarryingCapacity(character: Character) {

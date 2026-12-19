@@ -11,8 +11,9 @@ interface FeatureCardProps {
 }
 
 export function FeatureCard({ icon, title, description, className }: FeatureCardProps) {
+  const cx = cn('feature-card', className);
   return (
-    <div className={cn('feature-card', className)}>
+    <div className={cx}>
       <Icon name={icon} size="lg" />
       <div>
         <h4>{title}</h4>

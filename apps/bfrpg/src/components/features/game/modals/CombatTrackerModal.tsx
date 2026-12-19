@@ -9,7 +9,7 @@ import CombatControls from '../combat/CombatControls';
 import InitiativeTable from '../combat/InitiativeTable';
 import PreCombatInitiativeSection from '../combat/PreCombatInitiativeSection';
 import CombatantsList from '../combat/CombatantsList';
-import type { Game } from '@/types';
+import type { CombatantWithInitiative, Game } from '@/types';
 import './GameModals.css';
 
 interface CombatTrackerModalProps {
@@ -90,6 +90,21 @@ export default function CombatTrackerModal({ isOpen, onClose, game, onUpdateGame
     );
   }
 
+  const handleAction = (action: string, index: number) => {
+    if (action === 'add') {
+      const playerToAdd = availablePlayers[index];
+      if (playerToAdd) {
+        addPlayerToCombat(playerToAdd);
+      }
+    }
+  };
+  const handleDeleteCombatant = (combatant: CombatantWithInitiative) => {
+    // Find the actual index in currentCombatants based on the combatant from the sorted list
+    const actualIndex = currentCombatants.findIndex((c) => c.name === combatant.name);
+    if (actualIndex !== -1) {
+      removeCombatant(actualIndex);
+    }
+  };
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Combat Tracker - ${game.name}`} size="lg">
       <div className="game-modal">
@@ -142,31 +157,13 @@ export default function CombatTrackerModal({ isOpen, onClose, game, onUpdateGame
             combatants={currentCombatantsWithInitiative}
             onUpdateInitiative={updatePreCombatInitiative}
             onUpdateMultipleInitiatives={updateMultiplePreCombatInitiatives}
-            onDeleteCombatant={(combatant) => {
-              // Find the actual index in currentCombatants based on the combatant from the sorted list
-              const actualIndex = currentCombatants.findIndex((c) => c.name === combatant.name);
-              if (actualIndex !== -1) {
-                removeCombatant(actualIndex);
-              }
-            }}
+            onDeleteCombatant={handleDeleteCombatant}
           />
         )}
 
         {/* Available Players (before combat starts) */}
         {!isCombatActive && availablePlayers.length > 0 && (
-          <CombatantsList
-            title="Available Players"
-            combatants={availablePlayers}
-            variant="available"
-            onAction={(action, index) => {
-              if (action === 'add') {
-                const playerToAdd = availablePlayers[index];
-                if (playerToAdd) {
-                  addPlayerToCombat(playerToAdd);
-                }
-              }
-            }}
-          />
+          <CombatantsList title="Available Players" combatants={availablePlayers} variant="available" onAction={handleAction} />
         )}
       </div>
     </Modal>

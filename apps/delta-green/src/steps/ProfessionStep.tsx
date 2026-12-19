@@ -282,37 +282,36 @@ export function ProfessionStep({ c, up }: StepProps) {
       </div>
       <h3>Handler adjustments</h3>
       <p className="dim">Agreed fudges, added to the skill's total (±99). Marked ± on the sheet; a positive one skips the 80% warning.</p>
-      {Object.entries(c.adjust).map(([k, n]) => (
-        <div key={k} className="row row--adjust">
-          <span>{k}</span>
-          <NumField
-            label={`${k} adjustment`}
-            value={n}
-            min={-99}
-            max={99}
-            onChange={(v) =>
-              up((d) => {
-                d.adjust[k] = v;
-              })
-            }
-          />
-          <Button
-            onPress={() => {
-              up((d) => {
-                delete d.adjust[k];
-              });
-              // Not restored over a skill adjusted again since.
-              undoToast(`Removed ${k} adjustment`, () =>
+      {Object.entries(c.adjust).map(([k, n]) => {
+        const handleRemoveAdjustment = () => {
+          up((d) => {
+            delete d.adjust[k];
+          });
+          // Not restored over a skill adjusted again since.
+          undoToast(`Removed ${k} adjustment`, () =>
+            up((d) => {
+              if (!(k in d.adjust)) d.adjust[k] = n;
+            }),
+          );
+        };
+        return (
+          <div key={k} className="row row--adjust">
+            <span>{k}</span>
+            <NumField
+              label={`${k} adjustment`}
+              value={n}
+              min={-99}
+              max={99}
+              onChange={(v) =>
                 up((d) => {
-                  if (!(k in d.adjust)) d.adjust[k] = n;
-                }),
-              );
-            }}
-          >
-            Remove
-          </Button>
-        </div>
-      ))}
+                  d.adjust[k] = v;
+                })
+              }
+            />
+            <Button onPress={handleRemoveAdjustment}>Remove</Button>
+          </div>
+        );
+      })}
       <div className="row">
         <SkillPicker
           label="Adjust skill"

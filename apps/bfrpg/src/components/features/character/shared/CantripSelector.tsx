@@ -102,6 +102,8 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
   const title = getTitle();
   const description = getDescription();
 
+  const cx = cn('cantrips', className);
+
   // Render empty state
   if (knownCantrips.length === 0) {
     const emptyMessage =
@@ -110,7 +112,7 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
         : `No ${spellTypeInfo.type} known yet.`;
 
     return (
-      <section className={cn('cantrips', className)} data-mode={props.mode} ref={ref}>
+      <section className={cx} data-mode={props.mode} ref={ref}>
         {props.mode === 'creation' && (
           <>
             <TextHeader variant="h4" size="md">
@@ -176,7 +178,7 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
 
   // Render with cantrips
   return (
-    <section className={cn('cantrips', className)} data-mode={props.mode} ref={ref}>
+    <section className={cx} data-mode={props.mode} ref={ref}>
       {props.mode === 'creation' && (
         <>
           <TextHeader variant="h4" size="md">

@@ -195,6 +195,13 @@ describe('saves', () => {
     ).toEqual(['x', 'y']);
     expect(stored(`${V2}/rolls`).map((c) => c.id)).toEqual(['q1']);
   });
+
+  it('keeps premium on a game it restores over', async () => {
+    const { moved } = await renderBoth();
+    firestoreStore.set(V2, { ...firestoreStore.get(V2)!, supporterUntil: 5 });
+    await save(moved, (api) => api.replaceGameData({ name: 'Restored', createdAt: 9, characters: [char('x')] }));
+    expect(firestoreStore.get(V2)).toMatchObject({ name: 'Restored', supporterUntil: 5 });
+  });
 });
 
 describe('a game never saves into the arrays', () => {

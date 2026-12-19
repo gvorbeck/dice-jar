@@ -13,17 +13,9 @@ interface RollableButtonProps extends Omit<ButtonProps, 'children' | 'value'> {
 
 const RollableButton = forwardRef<HTMLButtonElement, RollableButtonProps>(
   ({ label, value, tooltip, size = 'md', variant = 'ghost', className, ...props }, ref) => {
+    const cx = cn('rollable', className);
     return (
-      <Button
-        ref={ref}
-        variant={variant}
-        className={cn('rollable', className)}
-        data-size={size}
-        title={tooltip}
-        aria-label={tooltip}
-        role="button"
-        {...props}
-      >
+      <Button ref={ref} variant={variant} className={cx} data-size={size} title={tooltip} aria-label={tooltip} role="button" {...props}>
         <div className="rollable__lead">
           <StatusDot size="xs" status="inactive" className="rollable__dot" ariaLabel="Rollable button indicator" />
           <span className="rollable__label">{label}</span>

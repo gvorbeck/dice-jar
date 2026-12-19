@@ -1,5 +1,5 @@
 import { forwardRef, useState, useEffect, useCallback } from 'react';
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react';
 import { cn } from '@dice-jar/cn';
 import { TooltipWrapper } from '@/components';
 import { useFocusManagement } from '@/hooks';
@@ -19,21 +19,24 @@ const FloatingActionButton = forwardRef<HTMLButtonElement, FloatingActionButtonP
   (
     { children, variant = 'primary', size = 'md', tooltip, showTooltip = true, disabled, className, 'aria-label': ariaLabel, ...props },
     ref,
-  ) => (
-    <TooltipWrapper tooltip={tooltip} showTooltip={showTooltip} disabled={!!disabled}>
-      <button
-        ref={ref}
-        disabled={disabled}
-        aria-label={ariaLabel || tooltip}
-        className={cn('fab', className)}
-        data-variant={variant}
-        data-size={size}
-        {...props}
-      >
-        {children}
-      </button>
-    </TooltipWrapper>
-  ),
+  ) => {
+    const cx = cn('fab', className);
+    return (
+      <TooltipWrapper tooltip={tooltip} showTooltip={showTooltip} disabled={!!disabled}>
+        <button
+          ref={ref}
+          disabled={disabled}
+          aria-label={ariaLabel || tooltip}
+          className={cx}
+          data-variant={variant}
+          data-size={size}
+          {...props}
+        >
+          {children}
+        </button>
+      </TooltipWrapper>
+    );
+  },
 );
 
 FloatingActionButton.displayName = 'FloatingActionButton';
@@ -67,6 +70,10 @@ const FABGroup = ({ actions, mainAction }: FABGroupProps) => {
 
   const { key, label, ...mainProps } = mainAction;
 
+  const handleMainClick = (e: MouseEvent<HTMLButtonElement>) => {
+    handleToggle();
+    mainProps.onClick?.(e);
+  };
   return (
     <div ref={containerRef} className="fab__group" role="group" aria-label="Floating action menu">
       {isExpanded && (
@@ -88,10 +95,7 @@ const FABGroup = ({ actions, mainAction }: FABGroupProps) => {
       <FloatingActionButton
         key={key}
         {...mainProps}
-        onClick={(e) => {
-          handleToggle();
-          mainProps.onClick?.(e);
-        }}
+        onClick={handleMainClick}
         aria-label={mainProps['aria-label'] || label}
         aria-expanded={isExpanded}
         aria-haspopup="true"

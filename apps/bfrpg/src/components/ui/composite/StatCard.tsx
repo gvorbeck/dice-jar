@@ -14,16 +14,19 @@ interface StatCardProps {
   className?: string;
 }
 
-const StatCard = forwardRef<HTMLDivElement, StatCardProps>(({ label, fullName, value, size = 'md', className }, ref) => (
-  <div ref={ref} className={cn('stat-card', className)} data-size={size} title={fullName || label}>
-    <div className="stat-card__body">
-      <Typography variant="bodySmall" color="amber" weight="medium" as="h4" className="stat-card__label">
-        {label}
-      </Typography>
-      <div className="stat-card__value">{value}</div>
+const StatCard = forwardRef<HTMLDivElement, StatCardProps>(({ label, fullName, value, size = 'md', className }, ref) => {
+  const cx = cn('stat-card', className);
+  return (
+    <div ref={ref} className={cx} data-size={size} title={fullName || label}>
+      <div className="stat-card__body">
+        <Typography variant="bodySmall" color="amber" weight="medium" as="h4" className="stat-card__label">
+          {label}
+        </Typography>
+        <div className="stat-card__value">{value}</div>
+      </div>
     </div>
-  </div>
-));
+  );
+});
 
 StatCard.displayName = 'StatCard';
 

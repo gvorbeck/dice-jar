@@ -3,7 +3,14 @@ import { usePlayerCharacters } from '../character';
 import { useLatest, useToast, useUndoToast } from '@dice-jar/browser';
 import { store } from '@dice-jar/browser';
 import type { CombatantWithInitiative, Game, GameCombatant, CombatCharacterData } from '@/types';
-import { calculateArmorClass, getAbilityModifier, findById, normalizeCombatantHP, sortCombatantsByInitiative } from '@/utils';
+import {
+  calculateArmorClass,
+  calculateMissileArmorClass,
+  getAbilityModifier,
+  findById,
+  normalizeCombatantHP,
+  sortCombatantsByInitiative,
+} from '@/utils';
 import { allRaces } from '@/data';
 import { readStored } from '@/lib/localState';
 import { roll } from '@dice-jar/dice';
@@ -99,6 +106,7 @@ export function useCombatLogic(game?: Game, onUpdateGame?: (updatedGame: Game) =
           id: `${char.name}-${index}`,
           name: char.name,
           ac: calculateArmorClass(combatChar),
+          missileAc: calculateMissileArmorClass(combatChar),
           initiative: 0,
           isPlayer: true,
           _sortId: getCombatantSortId(char.name, index),
@@ -124,6 +132,7 @@ export function useCombatLogic(game?: Game, onUpdateGame?: (updatedGame: Game) =
             id: `${combatant.name}-${index}`,
             name: combatant.name,
             ac: calculateArmorClass(combatChar),
+            missileAc: calculateMissileArmorClass(combatChar),
             initiative: 0,
             isPlayer: true,
             _sortId: getCombatantSortId(combatant.name, index),

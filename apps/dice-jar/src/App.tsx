@@ -57,14 +57,15 @@ export const App = () => {
             </h2>
             <p>
               Every app is free. A supporter subscription costs $3 a month and turns on premium for one game in each app, for everyone at
-              its table. Premium is on in <a href="https://glyph.quest/">Glyph Quest</a>,{' '}
+              its table. Premium is on in <a href="https://glyph.quest/">Glyph Quest</a>, <a href="https://hearthfire.camp/">Hearthfire</a>,{' '}
               <a href="https://corpseroll.dicejar.games/">Corpseroll</a> and <a href="https://flatline.dicejar.games/">Flatline</a>. Premium
               gives:
             </p>
             <ul>
               <li>A backup file of the game and its characters.</li>
-              <li>A way to add characters back from a backup, with no copies.</li>
               <li>Printable character sheets.</li>
+              <li>In Glyph Quest, Corpseroll and Flatline: a way to add characters back from a backup, with no copies.</li>
+              <li>In Hearthfire: a way to restore the whole game from its backup.</li>
             </ul>
             <p>
               <a className="premium__cta" href={CHECKOUT_URL} target="_blank" rel="noopener noreferrer">

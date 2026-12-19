@@ -6,6 +6,7 @@ interface Props {
   label?: string;
 }
 
-export const Spinner = ({ className, label = 'Loading…' }: Props) => (
-  <span className={cn('spinner', className)} role="status" aria-label={label} />
-);
+export const Spinner = ({ className, label = 'Loading…' }: Props) => {
+  const cx = cn('spinner', className);
+  return <span className={cx} role="status" aria-label={label} />;
+};

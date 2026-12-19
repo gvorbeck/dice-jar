@@ -19,12 +19,9 @@ export default function SpellDetails({ spell, showFullDescription = true, showAc
   const uniqueKey = spell.uniqueKey ?? spell.name.toLowerCase().replace(/\s+/g, '-');
   const hasRangeAndDuration = 'range' in spell && 'duration' in spell;
 
+  const cx = cn('spell-details', className);
   return (
-    <div
-      className={cn('spell-details', className)}
-      role="article"
-      aria-labelledby={showAccessibilityLabels ? `spell-${uniqueKey}-name` : undefined}
-    >
+    <div className={cx} role="article" aria-labelledby={showAccessibilityLabels ? `spell-${uniqueKey}-name` : undefined}>
       {/* Hidden spell name for screen readers */}
       {showAccessibilityLabels && (
         <Typography variant="h4" as="h4" id={`spell-${uniqueKey}-name`} className="sr-only">
@@ -93,6 +90,12 @@ export default function SpellDetails({ spell, showFullDescription = true, showAc
           </>
         )}
       </div>
+
+      {'aliases' in spell && spell.aliases && spell.aliases.length > 0 && (
+        <Typography variant="caption" color="secondary">
+          Also called {spell.aliases.join(', ')}
+        </Typography>
+      )}
 
       {/* Spell Description */}
       {showFullDescription && (

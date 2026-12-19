@@ -186,9 +186,7 @@ export const PlayerCard = memo(({ player, getResolvedData, onDelete }: PlayerCar
             data-danger
             title={`Remove ${characterName} from game`}
             aria-label={`Remove ${characterName} from game`}
-            onPress={() => {
-              onDelete(player);
-            }}
+            onPress={() => onDelete(player)}
             icon={<Icon name="trash" size="sm" />}
           ></Button>
         )}

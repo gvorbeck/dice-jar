@@ -34,6 +34,7 @@ function renderCombatantNameCell(combatant: CombatantWithInitiative, isCurrentTu
         <div className="initiative-meta">
           <Typography variant="caption" color="secondary">
             AC {combatant.ac}
+            {combatant.missileAc !== undefined && combatant.missileAc !== combatant.ac && ` (missile ${combatant.missileAc})`}
           </Typography>
           {combatant.isPlayer && (
             <Badge variant="secondary" size="sm">
@@ -69,14 +70,15 @@ function createInitiativeColumn(onUpdateInitiative: (combatant: CombatantWithIni
     header: 'Initiative ↓',
     cell: (combatant: Record<string, unknown>) => {
       const c = combatant as CombatantWithInitiative;
+      const handleInitiativeChange = (value: number | undefined) => {
+        if (value !== undefined) {
+          onUpdateInitiative(c, value);
+        }
+      };
       return (
         <NumberInput
           value={c.initiative || 0}
-          onChange={(value) => {
-            if (value !== undefined) {
-              onUpdateInitiative(c, value);
-            }
-          }}
+          onChange={handleInitiativeChange}
           minValue={1}
           maxValue={c.isPlayer ? 6 : 10}
           aria-label={`Initiative for ${c.name}`}
@@ -102,15 +104,16 @@ function createHpColumn(
       const c = combatant as CombatantWithInitiative;
       const { current: currentHp, max: maxHp } = c.hp;
 
+      const handleHpChange = (value: number | undefined) => {
+        if (onUpdateHp && value !== undefined) {
+          onUpdateHp(c, value);
+        }
+      };
       return (
         <div className="initiative-hp">
           <NumberInput
             value={currentHp}
-            onChange={(value) => {
-              if (onUpdateHp && value !== undefined) {
-                onUpdateHp(c, value);
-              }
-            }}
+            onChange={handleHpChange}
             minValue={0}
             maxValue={maxHp}
             aria-label={`Current HP for ${c.name}`}
@@ -138,9 +141,7 @@ function createDeleteColumn(
 
       return (
         <Button
-          onPress={() => {
-            onDeleteCombatant(c, index);
-          }}
+          onPress={() => onDeleteCombatant(c, index)}
           variant="destructive"
           size="sm"
           className="initiative-delete"
@@ -218,13 +219,7 @@ export default function InitiativeTable({
     <div>
       {hasUnrolledMonsters && onRollInitiativeForMonsters && (
         <div className="initiative-roll">
-          <Button
-            onPress={() => {
-              onRollInitiativeForMonsters();
-            }}
-            variant="secondary"
-            size="sm"
-          >
+          <Button onPress={() => onRollInitiativeForMonsters()} variant="secondary" size="sm">
             Roll Initiative for Monsters
           </Button>
         </div>
@@ -235,9 +230,7 @@ export default function InitiativeTable({
         data={combatants}
         loading={loading}
         sort={{ key: 'initiative', direction: 'desc' }}
-        onRowClick={(_combatant, index) => {
-          onSetCurrentTurn(index);
-        }}
+        onRowClick={(_combatant, index) => onSetCurrentTurn(index)}
         hoverable
         getRowKey={(combatant: Record<string, unknown>, index: number) =>
           `${(combatant as CombatantWithInitiative).name}-${(combatant as CombatantWithInitiative).initiative}-${index}`

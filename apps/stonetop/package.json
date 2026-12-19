@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "dev:local": "firebase emulators:exec --only firestore --ui --project demo-stonetop 'vite --mode emulator --open'",
+    "dev:local-sub": "firebase emulators:exec --only firestore --ui --project demo-stonetop 'node scripts/local-sub.ts && vite --mode emulator --open /game/supporter-demo'",
     "build": "tsc --noEmit && vite build && npm --prefix functions run build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -51,6 +52,7 @@
     "@dice-jar/firebase": "*",
     "@dice-jar/game-id": "*",
     "@dice-jar/stale-build": "*",
-    "firebase-admin": "^14.5.1"
+    "firebase-admin": "^14.5.1",
+    "@dice-jar/supporter": "*"
   }
 }

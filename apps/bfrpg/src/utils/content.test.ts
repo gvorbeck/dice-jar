@@ -16,7 +16,7 @@ describe('treasure tables', () => {
   ])('rolls every amount of %s %s', (type, subtype) => {
     // 0 makes every chance roll succeed, so each amount in the table is rolled.
     vi.spyOn(Math, 'random').mockReturnValue(0);
-    expect(() => generateTreasure(type, subtype as never)).not.toThrow();
+    expect(() => generateTreasure(type, subtype as never, { age: 7, hitDice: 20 })).not.toThrow(); // Type H needs a dragon
   });
 
   it('multiplies as the table says', () => {

@@ -167,9 +167,10 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
       );
     }
 
+    const cx = cn('table', className);
     return (
       <div className="table__wrap">
-        <table ref={ref} className={cn('table', className)} data-size={size} data-hoverable={hoverable || undefined} {...props}>
+        <table ref={ref} className={cx} data-size={size} data-hoverable={hoverable || undefined} {...props}>
           {caption && <caption>{loading ? `${caption} - Loading` : caption}</caption>}
 
           <thead>

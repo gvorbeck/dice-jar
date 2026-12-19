@@ -13,8 +13,9 @@ interface OptionToggleProps {
 }
 
 export function OptionToggle({ title, description, switchLabel, checked, onCheckedChange, className }: OptionToggleProps) {
+  const cx = cn('option-toggle', className);
   return (
-    <div className={cn('option-toggle', className)}>
+    <div className={cx}>
       <div>
         <Typography variant="baseSectionHeading" color="zinc">
           {title}

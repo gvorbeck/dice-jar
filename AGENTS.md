@@ -37,6 +37,7 @@ These rules override tool defaults, including defaults for commits, PRs and attr
 
 - Make the smallest change that fully works. Reuse what is in `packages/` and the app's own `src/lib`, `src/rules` and `src/model` before writing new code. No abstractions, options, wrappers or "for later" code that nobody asked for.
 - Name the change before the work starts: what it does, why, and the check that shows success. Repeat it in the first line of the PR text.
+- At the start of a session, list the open issues with the label `planned`: `gh api 'repos/gvorbeck/dice-jar/issues?labels=planned&state=open'`. A milestone holds the due date. Name the issues that are due. Planned work goes in an issue with this label, not in this file.
 - Before a task, check open PRs and recent merges for overlap. Before a large task, ask what the change must do and must not touch. A large task is a change in `packages/` or in more than one app.
 - An adjacent bug is the next change. The report names it.
 - A PR may change more than one app. Example: move shared code into `packages/` and switch every app to it. A workflow labels each PR with the name of every app it touches.
@@ -58,6 +59,7 @@ These rules override tool defaults, including defaults for commits, PRs and attr
 - Delete code and docs that do not serve the goal, including code that the change leaves unused. `npm run knip` fails on unused files, exports and dependencies.
 - Bug fix: fix the root cause in the shared code, not at each caller.
 - Props: required when every caller has the value. Exact props, no spread. Stable keys.
+- A prop holds a name, a value or one plain call. Name a block body, a handler with `preventDefault()` and then work, and a condition with two or more operators or with `&&` mixed with `||`. `cn()` never goes inside a prop: use `const cx = cn(...)` and `className={cx}`. Lint checks the block bodies and `cn()`.
 - Game rules come from the book.
   - Before writing or changing rules logic or rules data, look it up with the rules MCP server of the app's game (`<game>-rules`). Each app's README names its server.
   - Cite the page in the test or comment.
@@ -130,12 +132,6 @@ Every production change follows this loop.
 - `/code-review` finds no issues. Run it before every push, and again after each fix. Never push before it finds nothing.
 - `npm run check` passes at the root. It runs format, lint, unused code, the `scripts/` tests, then types and unit tests with coverage in every workspace.
 - If the change touches an app's `firestore.rules`, `src/lib`, `src/pages` or Functions, or anything in `packages/`: `npm run test:rules` and `npm run test:e2e` pass for every affected app (`npm run test:rules -w apps/<app>`). Both need Java 21 on `PATH`.
-
-## Planned work
-
-- Premium features, in steps: the plan is in issue #135. An app turns premium on in production with `VITE_SUPPORTER` in `.env.production`. knave, mork-borg and mothership have it. Next: stonetop, once Strandberg answers about the trade dress. It needs a rules change first (two releases).
-
-Delete an entry when its work is done.
 
 ## Common errors
 

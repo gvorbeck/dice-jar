@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, type FormEvent, type ReactNode } from 'react';
 import { outcomeAttrs } from '@/rules/outcome';
 
 // Small shared pieces with no react-aria, so the landing and game pages can use them without the form-control chunk.
@@ -25,14 +25,12 @@ export function LineForm({
   children: ReactNode;
 }) {
   const id = useId();
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    onSubmit();
+  };
   return (
-    <form
-      className="row"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit();
-      }}
-    >
+    <form className="row" onSubmit={handleSubmit}>
       <label htmlFor={id}>{label}</label>
       <input
         id={id}

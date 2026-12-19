@@ -112,6 +112,7 @@ const EditableValue = forwardRef<HTMLDivElement, EditableValueProps>(
       }
     };
 
+    const inputCx = cn('editable__input', inputClassName);
     if (isEditing && editable) {
       return (
         <NumberInput
@@ -123,16 +124,17 @@ const EditableValue = forwardRef<HTMLDivElement, EditableValueProps>(
           minValue={minValue}
           maxValue={maxValue}
           size={size}
-          className={cn('editable__input', inputClassName)}
+          className={inputCx}
           {...(ariaLabel && { 'aria-label': ariaLabel })}
         />
       );
     }
 
+    const displayCx = cn('editable', displayClassName);
     return (
       <div
         ref={ref}
-        className={cn('editable', displayClassName)}
+        className={displayCx}
         data-editable={editable || undefined}
         aria-label={editable ? `${ariaLabel} (click to edit)` : ariaLabel}
         {...(editable && { onClick: handleClick, onKeyDown: handleKeyDown, role: 'button', tabIndex: 0 })}

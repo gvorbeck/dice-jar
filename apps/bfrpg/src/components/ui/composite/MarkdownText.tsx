@@ -138,8 +138,9 @@ export const MarkdownText = memo(({ content, className, variant = 'body' }: Mark
     </div>
   );
 
+  const cx = cn('md-text', className);
   return (
-    <div className={cn('md-text', className)}>
+    <div className={cx}>
       {blocks.map((block, index) => {
         if (!block.trim()) return null;
 

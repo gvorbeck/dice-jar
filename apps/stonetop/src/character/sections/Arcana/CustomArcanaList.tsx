@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Button, Field, useUndoToast } from '@dice-jar/browser';
 import { Checkbox, Icon, Text } from '@/ui';
 import { parseMarkdown } from '@/lib/parseMarkdown';
@@ -60,17 +60,13 @@ const renderPart = (part: CustomArcanumPart, change: (update: (stored: CustomArc
       <Text font="serif" weight="bold">
         {part.label}
       </Text>
-      {part.items.map((item) => (
-        <Checkbox
-          key={item.id}
-          label={item.text}
-          checked={item.checked}
-          onChange={(e) => {
-            const checked = e.target.checked;
-            change((p) => (p.kind === 'list' ? { ...p, items: p.items.map((i) => (i.id === item.id ? { ...i, checked } : i)) } : p));
-          }}
-        />
-      ))}
+      {part.items.map((item) => {
+        const handleToggle = (e: ChangeEvent<HTMLInputElement>) => {
+          const checked = e.target.checked;
+          change((p) => (p.kind === 'list' ? { ...p, items: p.items.map((i) => (i.id === item.id ? { ...i, checked } : i)) } : p));
+        };
+        return <Checkbox key={item.id} label={item.text} checked={item.checked} onChange={handleToggle} />;
+      })}
     </div>
   );
 };

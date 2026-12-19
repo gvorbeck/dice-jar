@@ -16,19 +16,22 @@ interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(
-  ({ variant = 'text', size = 'md', width, label = 'Loading...', className, ...props }, ref) => (
-    <div
-      ref={ref}
-      className={cn('skeleton', className)}
-      data-variant={variant}
-      data-size={size}
-      data-width={width?.slice(0, 2)}
-      role="status"
-      aria-label={label}
-      aria-hidden="true"
-      {...props}
-    />
-  ),
+  ({ variant = 'text', size = 'md', width, label = 'Loading...', className, ...props }, ref) => {
+    const cx = cn('skeleton', className);
+    return (
+      <div
+        ref={ref}
+        className={cx}
+        data-variant={variant}
+        data-size={size}
+        data-width={width?.slice(0, 2)}
+        role="status"
+        aria-label={label}
+        aria-hidden="true"
+        {...props}
+      />
+    );
+  },
 );
 
 Skeleton.displayName = 'Skeleton';
@@ -65,16 +68,19 @@ interface SkeletonStatBlockProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 export const SkeletonStatBlock = forwardRef<HTMLDivElement, SkeletonStatBlockProps>(
-  ({ stats = 6, showTitle = true, label = 'Loading character stats...', className, ...props }, ref) => (
-    <div ref={ref} className={cn('skeleton__stats', className)} role="status" aria-label={label} {...props}>
-      {showTitle && <SkeletonText size="lg" width="60%" />}
-      <div className="skeleton__stats-grid">
-        {Array.from({ length: stats }).map((_, index) => (
-          <SkeletonStat key={index} size="md" />
-        ))}
+  ({ stats = 6, showTitle = true, label = 'Loading character stats...', className, ...props }, ref) => {
+    const cx = cn('skeleton__stats', className);
+    return (
+      <div ref={ref} className={cx} role="status" aria-label={label} {...props}>
+        {showTitle && <SkeletonText size="lg" width="60%" />}
+        <div className="skeleton__stats-grid">
+          {Array.from({ length: stats }).map((_, index) => (
+            <SkeletonStat key={index} size="md" />
+          ))}
+        </div>
       </div>
-    </div>
-  ),
+    );
+  },
 );
 SkeletonStatBlock.displayName = 'SkeletonStatBlock';
 
@@ -85,18 +91,21 @@ interface SkeletonListProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 export const SkeletonList = forwardRef<HTMLDivElement, SkeletonListProps>(
-  ({ items = 3, showAvatar = false, label = 'Loading list...', className, ...props }, ref) => (
-    <div ref={ref} className={cn('skeleton__list', className)} role="status" aria-label={label} {...props}>
-      {Array.from({ length: items }).map((_, index) => (
-        <div key={index} className="skeleton__row">
-          {showAvatar && <SkeletonCircle size="md" />}
-          <div className="skeleton__lines">
-            <SkeletonText size="md" width="40%" />
-            <SkeletonText size="sm" width="60%" />
+  ({ items = 3, showAvatar = false, label = 'Loading list...', className, ...props }, ref) => {
+    const cx = cn('skeleton__list', className);
+    return (
+      <div ref={ref} className={cx} role="status" aria-label={label} {...props}>
+        {Array.from({ length: items }).map((_, index) => (
+          <div key={index} className="skeleton__row">
+            {showAvatar && <SkeletonCircle size="md" />}
+            <div className="skeleton__lines">
+              <SkeletonText size="md" width="40%" />
+              <SkeletonText size="sm" width="60%" />
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
-  ),
+        ))}
+      </div>
+    );
+  },
 );
 SkeletonList.displayName = 'SkeletonList';

@@ -89,6 +89,7 @@ export {
 export { Check } from './Check';
 export { Choice, RadioGroup } from './Choice';
 export { StepNav } from './StepNav';
+export { StepMark } from './StepMark';
 export { Counter } from './Counter';
 export { Select, type SelectGroup, type SelectOption } from './Select';
 export { ToastEntry } from './ToastEntry';
