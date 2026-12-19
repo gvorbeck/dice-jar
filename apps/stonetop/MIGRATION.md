@@ -63,8 +63,8 @@ Each release follows the two-release rule in `AGENTS.md`: rules deploy before th
 
 ## After the migration
 
-Rules now bound every character and roll document (`firestore.rules`), and `src/lib/__tests__/rulesAgree.test.ts` keeps the app and the rules in step. Left to do, tracked in `AGENTS.md` "Planned work":
+Rules now bound every character and roll document (`firestore.rules`), and `src/lib/__tests__/rulesAgree.test.ts` keeps the app and the rules in step. Left to do:
 
-- Enforce App Check once its metrics look healthy (README.md "App Check").
+- Enforce App Check once its metrics look healthy (README.md "App Check", issue #147).
 - Look at the Firebase Usage page after a normal day: a game now costs about 10 to 15 reads to open.
 - `migrateCore`, `unmigrate-game` and `rehearse-migration` are kept as history. Delete them when nobody needs to re-run a migration.
