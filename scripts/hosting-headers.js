@@ -1,4 +1,4 @@
-// The security headers of every app's firebase.json: one baseline plus what each app adds. `node scripts/hosting-headers.js` writes them; the test fails on a drift.
+// The security headers of every app's firebase.json: one baseline plus what each app adds. `node scripts/hosting-headers.js` replaces the whole `hosting.headers` list of each file with them; the test fails on a drift.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
