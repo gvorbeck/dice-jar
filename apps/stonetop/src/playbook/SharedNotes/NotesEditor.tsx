@@ -140,12 +140,17 @@ const Toolbar = ({ editor, disabled, controlsId }: ToolbarProps) => {
   return (
     <div className="flex wrap gap-1" role="toolbar" aria-label="Formatting" aria-controls={controlsId} onKeyDown={handleKeyDown}>
       {TOOLS.map((tool, i) => {
+        const handleToolPress = () => {
+          setFocusIndex(i);
+          tool.run(editor);
+        };
+        const setButtonRef = (el: HTMLButtonElement | null) => {
+          buttonsRef.current[i] = el;
+        };
         return (
           <button
             key={tool.id}
-            ref={(el) => {
-              buttonsRef.current[i] = el;
-            }}
+            ref={setButtonRef}
             type="button"
             className="shared-notes-tool-button field-focus-visible"
             data-active={active[i] || undefined}
@@ -157,10 +162,7 @@ const Toolbar = ({ editor, disabled, controlsId }: ToolbarProps) => {
             // Keep the editor's selection: without this the click blurs the editor first, which both loses
             // the selection the command should apply to and fires an unwanted blur save.
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              setFocusIndex(i);
-              tool.run(editor);
-            }}
+            onClick={handleToolPress}
           >
             <span className={tool.glyphClass} aria-hidden="true">
               {tool.glyph}

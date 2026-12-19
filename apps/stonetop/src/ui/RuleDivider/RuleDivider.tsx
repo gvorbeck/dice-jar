@@ -4,8 +4,11 @@ interface RuleDividerProps {
   className?: string;
 }
 
-export const RuleDivider = ({ className }: RuleDividerProps) => (
-  <div className={cn('rule-divider', className)}>
-    <span className="rule-divider__diamond" />
-  </div>
-);
+export const RuleDivider = ({ className }: RuleDividerProps) => {
+  const cx = cn('rule-divider', className);
+  return (
+    <div className={cx}>
+      <span className="rule-divider__diamond" />
+    </div>
+  );
+};
