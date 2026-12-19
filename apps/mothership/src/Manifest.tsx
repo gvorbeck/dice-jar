@@ -217,16 +217,17 @@ function WeaponsPanel({ s, up }: Props) {
   const [pick, setPick] = useState(SHIP_WEAPONS[0]!.name);
   const removeWithUndo = useUndoableRemove();
   const full = s.weapons.length >= Math.min(s.hardpointsMax, MAX_LIST);
+  const weaponAbout = (w: string) => {
+    const b = SHIP_WEAPONS.find((x) => x.name === w);
+    return b && `+${b.bonus} Battle. ${b.text}`;
+  };
   return (
     <Panel title="WEAPONS" code={`${s.weapons.length}/${s.hardpointsMax} HARDPOINTS`}>
       {weaponsOffline(s) && <p className="warn">WEAPONS OFFLINE: BATTLE CHECKS FAIL.</p>}
       <Fitted
         label="Mounted weapons"
         items={s.weapons}
-        about={(w) => {
-          const b = SHIP_WEAPONS.find((x) => x.name === w);
-          return b && `+${b.bonus} Battle. ${b.text}`;
-        }}
+        about={weaponAbout}
         remove={(i) => removeWithUndo({ label: s.weapons[i]!, index: i, item: s.weapons[i]!, update: listOf(up, 'weapons') })}
       />
       <div className="row">

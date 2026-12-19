@@ -53,6 +53,10 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
   useDeleteIfLeftBlank(c, isBlank, () => deleteCharacterIfBlank(gameId, id));
 
   const said = saved === 'saved' && !isCreated(c) ? 'Draft saved' : saveText(saved); // a finished character in EDIT CHARACTER saves to the live sheet
+  const handleDone = () => {
+    up((d) => void (d.created = true));
+    setMode('sheet');
+  };
   return (
     <Page title={c.name.trim() || 'Unnamed'} status={crewStatus(gameId, said)}>
       <Link className="back noprint" to={gameUrl(gameId)}>
@@ -62,14 +66,7 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
         {failed}
       </p>
       {mode === 'create' ? (
-        <Creator
-          c={c}
-          up={up}
-          onDone={() => {
-            up((d) => void (d.created = true));
-            setMode('sheet');
-          }}
-        />
+        <Creator c={c} up={up} onDone={handleDone} />
       ) : (
         <>
           <div className="sheet-head">
