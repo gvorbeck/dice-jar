@@ -17,8 +17,9 @@ export default function TurnUndeadSection({ className }: TurnUndeadSectionProps)
     rollAbility('Turn Undead', 0);
   };
 
+  const cx = cn('turn-undead', className);
   return (
-    <section aria-labelledby="turn-undead-heading" className={cn('turn-undead', className)}>
+    <section aria-labelledby="turn-undead-heading" className={cx}>
       <SectionHeader
         title={
           <span className="icon__heading" id="turn-undead-heading">

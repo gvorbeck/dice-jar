@@ -44,6 +44,7 @@ export const Outcome = ({ text }: { text: string }) => (
 );
 
 /** One word across something that has ended. */
-export const Stamp = ({ children, className }: { children: string; className?: string }) => (
-  <span className={cn('rubber-stamp', 'rubber-stamp--signal', className)}>{children}</span>
-);
+export const Stamp = ({ children, className }: { children: string; className?: string }) => {
+  const cx = cn('rubber-stamp', 'rubber-stamp--signal', className);
+  return <span className={cx}>{children}</span>;
+};

@@ -17,19 +17,22 @@ export const RollButton = ({ label, onRoll }: { label: string; onRoll: () => voi
 export const readAmount = (v: string, max: number) => (/^\d*$/.test(v) ? Math.min(max, Number(v)) : null);
 
 // Takes every keystroke, unlike NumField (on blur), so the button beside it is ready while typing.
-export const Amount = ({ label, value, onChange, max }: { label: string; value: number; onChange: (v: number) => void; max: number }) => (
-  <Field
-    className="field--num"
-    label={label}
-    inputMode="numeric"
-    placeholder="0"
-    value={value ? String(value) : ''}
-    onChange={(v) => {
-      const n = readAmount(v, max);
-      if (n !== null) onChange(n);
-    }}
-  />
-);
+export const Amount = ({ label, value, onChange, max }: { label: string; value: number; onChange: (v: number) => void; max: number }) => {
+  const handleChange = (v: string) => {
+    const n = readAmount(v, max);
+    if (n !== null) onChange(n);
+  };
+  return (
+    <Field
+      className="field--num"
+      label={label}
+      inputMode="numeric"
+      placeholder="0"
+      value={value ? String(value) : ''}
+      onChange={handleChange}
+    />
+  );
+};
 
 /** The class picker: one tile per choice, a radio group underneath (ClassTile). */
 export const Tiles = ({

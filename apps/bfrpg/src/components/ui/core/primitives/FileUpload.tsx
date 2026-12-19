@@ -172,15 +172,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
               >
                 Change File
               </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                onPress={() => {
-                  handleClear();
-                }}
-                disabled={disabled}
-              >
+              <Button type="button" variant="destructive" size="sm" onPress={() => handleClear()} disabled={disabled}>
                 Remove File
               </Button>
             </div>

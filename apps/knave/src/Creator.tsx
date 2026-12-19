@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MAX_ITEMS, hasRoom, missing, type Character, type Item } from '@/model/character';
+import { MAX_ITEMS, hasRoom, missing, openSteps, type Character, type Item } from '@/model/character';
 import {
   ABILITIES,
   ABILITY_NAMES,
@@ -24,7 +24,7 @@ import {
 import { CAREERS } from '@/rules/data/careers';
 import { DetailFields, type Up } from '@/ui';
 import { TableTitle } from '@/ui/bits';
-import { Select, Check, Counter, Hint, Button, StepNav } from '@dice-jar/browser';
+import { Select, Check, Counter, Hint, Button, StepMark, StepNav } from '@dice-jar/browser';
 import { AbilityScores } from './AbilityScores';
 import { Inventory } from './Inventory';
 
@@ -80,6 +80,8 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
   const ticked = carried(fromCareers, c.items);
   const books = c.items.filter((i) => i.name.startsWith(SPELLBOOK)).length;
   const issues = missing(c);
+  const open = openSteps(c);
+  const renderMark = (i: number) => <StepMark open={open[i] ?? false} />;
 
   const setCareer = (i: number, name: string) =>
     up((d) => {
@@ -91,7 +93,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
   return (
     <>
       <h1>Create a character</h1>
-      <StepNav steps={STEPS} step={step} onStep={setStep} />
+      <StepNav steps={STEPS} step={step} onStep={setStep} mark={renderMark} />
 
       <div className="cols cols--creator">
         <div>

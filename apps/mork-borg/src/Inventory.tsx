@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useUndoableRemove, ErrorNote, Button, EmptyState, Field } from '@dice-jar/browser';
 import { MAX_ITEMS, type Character, MAX_LINE } from '@/model/character';
 import { capacity, carried, isCarried, isRanged, maxCarry, roomOf, weaponDice, type Item } from '@/rules';
@@ -38,6 +38,10 @@ export function Inventory({
     setNote('');
   };
   let slot = 0;
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (name.trim() && !full) add();
+  };
   return (
     <div className="inventory">
       <table className="inventory__ledger">
@@ -111,13 +115,7 @@ export function Inventory({
           ? 'More than twice Strength + 8 is impossible to carry (p. 28): drop something.'
           : n > cap && 'Overburdened: Strength and Agility tests are DR +2 (p. 28).'}
       </ErrorNote>
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (name.trim() && !full) add();
-        }}
-      >
+      <form className="row" onSubmit={handleSubmit}>
         <Field max={MAX_LINE} label="New item" value={name} onChange={setName} />
         <Field max={MAX_LINE} label="Note" value={note} onChange={setNote} />
         <Button type="submit" variant="ghost" size="sm" disabled={!name.trim() || full}>

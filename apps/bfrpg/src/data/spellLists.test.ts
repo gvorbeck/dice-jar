@@ -134,6 +134,11 @@ describe.each([
   ['Water Breathing', 'touch', '2 hours/level'],
   ['Ventriloquism', "60'", '1 turn/level'],
   ['Wall of Fire', "180'", '1 round/level (or special)'],
+  ['Protection from Evil*', 'touch', '1 turn/level'], // p. 15
+  ["Protection from Evil 10' Radius*", 'touch', '1 turn/level'], // p. 32
+  ['Assume Animal Form', 'Self', '1 hour/level'], // Druid Supplement p. 3, "Take Animal Form"
+  ['Tree Sanctuary', 'Touch', '1 turn/level'], // Druid Supplement p. 7, "Tree Form"
+  ['Weather Summoning', '10 miles', '5 turns/level'], // Druid Supplement p. 7, "Summon Weather"
 ] as const)('spell %s', (name, range, duration) => {
   it(`has range ${range} and lasts ${duration}`, () => {
     expect(spells.find((s) => s.name.trim() === name)).toMatchObject({ range, duration });

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Ref } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react';
 import { Button as AriaButton, Heading } from 'react-aria-components';
 import { Select, Check, Counter, Hint, Modal, Button, Field, NumField, saveText, type SaveState } from '@dice-jar/browser';
 import { roll } from '@dice-jar/dice';
@@ -131,6 +131,20 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
   // One heart per hit point; past 30 each heart stands for several, so the row stays one line.
   const hearts = Math.min(c.hpMax, 30);
   const left = Math.round((Math.max(0, c.hp) * hearts) / Math.max(1, c.hpMax));
+  const handleRollInfection = () => {
+    const n = roll('d6').total;
+    lose(n);
+    act({ label: 'Infection', detail: `loses d6 ${n} HP for the day`, total: n });
+  };
+  const handleRollBroken = () => {
+    const r = rollBroken(c.hpMax);
+    if (r.hp !== null) up((d) => void (d.hp = r.hp!));
+    act({ label: 'Broken', detail: r.text, total: r.hp ?? 0 });
+  };
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (damage > 0 && !dead) take();
+  };
   return (
     <div className="hp vitals" data-broken={broken || undefined}>
       {(broken || dead) && <span className="hp__state redact redact--signal">{dead ? 'Dead' : 'Broken'}</span>}
@@ -169,13 +183,7 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
           </div>
         </div>
       </div>
-      <form
-        className="vitals__row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (damage > 0 && !dead) take();
-        }}
-      >
+      <form className="vitals__row" onSubmit={handleSubmit}>
         <span className="vitals__key micro-label" aria-hidden>
           Damage
         </span>
@@ -203,28 +211,12 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
             {c.food ? "Night's sleep +d6" : 'Find food first'}
           </Button>
           {broken && (
-            <Button
-              size="sm"
-              variant="signal"
-              onPress={() => {
-                const r = rollBroken(c.hpMax);
-                if (r.hp !== null) up((d) => void (d.hp = r.hp!));
-                act({ label: 'Broken', detail: r.text, total: r.hp ?? 0 });
-              }}
-            >
+            <Button size="sm" variant="signal" onPress={handleRollBroken}>
               Roll on Broken
             </Button>
           )}
           {c.infected && !dead && (
-            <Button
-              size="sm"
-              variant="signal"
-              onPress={() => {
-                const n = roll('d6').total;
-                lose(n);
-                act({ label: 'Infection', detail: `loses d6 ${n} HP for the day`, total: n });
-              }}
-            >
+            <Button size="sm" variant="signal" onPress={handleRollInfection}>
               Infection: lose d6
             </Button>
           )}
@@ -354,6 +346,16 @@ export function Sheet({
     return betterChanges(c, r);
   };
 
+  const handleRollPowers = () => {
+    const n = rollPowers(c.abilities.pre);
+    up((d) => void (d.powers = n));
+    act({ label: 'Powers for the day', detail: `Presence ${signed(c.abilities.pre)} + d4 = ${n}`, total: n });
+  };
+  const handleRegainOmens = () => {
+    const n = rollOmens(c.classId, c.features);
+    up((d) => void (d.omens = n));
+    act({ label: 'Omens regained', detail: `${omenDie(c.classId, c.features)} ${n}`, total: n });
+  };
   return (
     <>
       <div className="sheet-head">
@@ -454,16 +456,7 @@ export function Sheet({
               <Button variant="ghost" size="sm" aria-label="Add an Omen" disabled={c.omens >= 99} onPress={() => up((d) => void d.omens++)}>
                 +
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={c.omens > 0}
-                onPress={() => {
-                  const n = rollOmens(c.classId, c.features);
-                  up((d) => void (d.omens = n));
-                  act({ label: 'Omens regained', detail: `${omenDie(c.classId, c.features)} ${n}`, total: n });
-                }}
-              >
+              <Button variant="ghost" size="sm" disabled={c.omens > 0} onPress={handleRegainOmens}>
                 {c.omens > 0 ? 'Omens remain' : `Regain ${omenDie(c.classId, c.features)}`}
               </Button>
             </div>
@@ -472,14 +465,7 @@ export function Sheet({
               <>
                 <div className="row">
                   <Counter label="Powers today" value={c.powers} max={99} onChange={(v) => up((d) => void (d.powers = v))} />
-                  <Button
-                    variant="ghost"
-                    onPress={() => {
-                      const n = rollPowers(c.abilities.pre);
-                      up((d) => void (d.powers = n));
-                      act({ label: 'Powers for the day', detail: `Presence ${signed(c.abilities.pre)} + d4 = ${n}`, total: n });
-                    }}
-                  >
+                  <Button variant="ghost" onPress={handleRollPowers}>
                     Morning: Presence + d4
                   </Button>
                 </div>

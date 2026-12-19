@@ -50,6 +50,10 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
   const game = useGame(gameId);
   const premium = usePremium(app, gameId, game.data?.supporterUntil ?? null);
 
+  const handleDone = () => {
+    up((d) => void (d.created = true));
+    setMode('sheet');
+  };
   return (
     <Page title={c.name.trim() || 'Unnamed'} wide>
       <div className="sheet-tools noprint">
@@ -60,14 +64,7 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
         {import.meta.env['VITE_SUPPORTER'] && premium && mode === 'sheet' && <Button onPress={() => window.print()}>Print / PDF</Button>}
       </div>
       {mode === 'create' ? (
-        <Creator
-          c={c}
-          up={up}
-          onDone={() => {
-            up((d) => void (d.created = true));
-            setMode('sheet');
-          }}
-        />
+        <Creator c={c} up={up} onDone={handleDone} />
       ) : (
         <Sheet
           c={c}

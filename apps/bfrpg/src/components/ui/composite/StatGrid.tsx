@@ -17,8 +17,9 @@ interface StatGridProps {
 }
 
 export function StatGrid({ stats, variant = 'ability', className }: StatGridProps) {
+  const cx = cn('stat__grid', className);
   return (
-    <div className={cn('stat__grid', className)} data-variant={variant}>
+    <div className={cx} data-variant={variant}>
       {stats.map((stat, index) => {
         const content = (
           <>

@@ -19,19 +19,17 @@ interface ModalProps {
  * A modal with no CSS. The app styles `.modal` (the backdrop), `.modal__panel` and `.modal__dialog`, and the look stays its own.
  * React Aria supplies the focus trap, Escape and outside-click dismissal, scroll lock and focus return.
  */
-export const Modal = ({ open, onClose, children, role = 'dialog', 'aria-labelledby': labelledBy, size, className }: ModalProps) => (
-  <ModalOverlay
-    isOpen={open}
-    onOpenChange={(next) => {
-      if (!next) onClose();
-    }}
-    isDismissable
-    className="modal"
-  >
-    <AriaModal className={className ? `modal__panel ${className}` : 'modal__panel'} data-size={size}>
-      <Dialog role={role} {...(labelledBy && { 'aria-labelledby': labelledBy })} className="modal__dialog">
-        {children}
-      </Dialog>
-    </AriaModal>
-  </ModalOverlay>
-);
+export const Modal = ({ open, onClose, children, role = 'dialog', 'aria-labelledby': labelledBy, size, className }: ModalProps) => {
+  const handleOpenChange = (next: boolean) => {
+    if (!next) onClose();
+  };
+  return (
+    <ModalOverlay isOpen={open} onOpenChange={handleOpenChange} isDismissable className="modal">
+      <AriaModal className={className ? `modal__panel ${className}` : 'modal__panel'} data-size={size}>
+        <Dialog role={role} {...(labelledBy && { 'aria-labelledby': labelledBy })} className="modal__dialog">
+          {children}
+        </Dialog>
+      </AriaModal>
+    </ModalOverlay>
+  );
+};

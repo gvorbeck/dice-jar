@@ -87,7 +87,7 @@ https://console.cloud.google.com/billing/budgets → Create budget: scope the on
 2. https://console.cloud.google.com/security/recaptcha?project=PROJECT → Create key: Web, no checkbox challenge, domains: every custom domain plus `PROJECT.web.app` and `PROJECT.firebaseapp.com`. Copy its ID (starts `6L`).
 3. https://console.firebase.google.com/project/PROJECT/appcheck/apps → the web app → reCAPTCHA Enterprise → paste the key → Save. Don't enforce yet.
 4. Store it as `APP_APPCHECK_SITE_KEY` (step 2).
-5. After a week or two of real traffic, check Firestore's verified share on the App Check page (App Check → APIs → Cloud Firestore) and enforce, as the stonetop item in AGENTS.md "Planned work" describes. Enforcing blocks every request without a token. Tabs still open on a build from before App Check stop saving until they refresh, and so does anything else that talks to Firestore as a browser. The admin scripts use the Admin SDK and are not affected.
+5. After a week or two of real traffic, check Firestore's verified share on the App Check page (App Check → APIs → Cloud Firestore) and enforce, as issue #147 describes. Enforcing blocks every request without a token. Tabs still open on a build from before App Check stop saving until they refresh, and so does anything else that talks to Firestore as a browser. The admin scripts use the Admin SDK and are not affected.
 
 Each app's App Check state (off, monitoring or enforced) is in the table at the end of this file. Update it when you change it.
 

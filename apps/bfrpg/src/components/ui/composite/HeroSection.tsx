@@ -12,8 +12,9 @@ interface HeroSectionProps {
 }
 
 export function HeroSection({ title, subtitle, logo, children, className }: HeroSectionProps) {
+  const cx = cn('hero', className);
   return (
-    <div className={cn('hero', className)}>
+    <div className={cx}>
       <header className="hero__body">
         {logo && <div className="hero__logo">{logo}</div>}
 

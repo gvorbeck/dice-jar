@@ -47,12 +47,15 @@ const List = forwardRef<HTMLUListElement | HTMLOListElement, ListProps>(
   },
 );
 
-const ListItem = forwardRef<HTMLLIElement, ListItemProps>(({ icon, children, className, ...props }, ref) => (
-  <li ref={ref} className={cn('list__row', className)} data-icon={icon ? '' : undefined} {...props}>
-    {icon && <span className="list__row-icon">{icon}</span>}
-    {children}
-  </li>
-));
+const ListItem = forwardRef<HTMLLIElement, ListItemProps>(({ icon, children, className, ...props }, ref) => {
+  const cx = cn('list__row', className);
+  return (
+    <li ref={ref} className={cx} data-icon={icon ? '' : undefined} {...props}>
+      {icon && <span className="list__row-icon">{icon}</span>}
+      {children}
+    </li>
+  );
+});
 
 const StepListItem = ListItem;
 

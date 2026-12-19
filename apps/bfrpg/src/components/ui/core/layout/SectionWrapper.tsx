@@ -20,9 +20,10 @@ const SectionWrapper = forwardRef<HTMLDivElement, SectionWrapperProps>(
     const storageKey = collapsibleKey && `section-collapsed:${collapsibleKey}`;
     const [isExpanded, setIsExpanded] = useState(() => !(storageKey && store.get(storageKey) === '1'));
 
+    const cx = cn('section', className);
     if (!collapsible)
       return (
-        <div ref={ref} className={cn('section', className)}>
+        <div ref={ref} className={cx}>
           <SectionHeader title={title} size={size} />
           {children}
         </div>
@@ -34,7 +35,7 @@ const SectionWrapper = forwardRef<HTMLDivElement, SectionWrapperProps>(
     };
 
     return (
-      <Disclosure ref={ref} className={cn('section', className)} isExpanded={isExpanded} onExpandedChange={handleExpandedChange}>
+      <Disclosure ref={ref} className={cx} isExpanded={isExpanded} onExpandedChange={handleExpandedChange}>
         <SectionHeader
           title={title}
           size={size}

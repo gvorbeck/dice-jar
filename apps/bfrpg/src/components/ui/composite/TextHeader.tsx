@@ -13,17 +13,13 @@ interface TextHeaderProps {
   id?: string;
 }
 
-export const TextHeader = ({ children, as, variant = 'h4', size = 'md', underlined = true, className, id }: TextHeaderProps) => (
-  <Typography
-    variant={variant}
-    as={as ?? variant}
-    className={cn('text-header', className)}
-    data-size={size}
-    data-underlined={underlined || undefined}
-    id={id}
-  >
-    {children}
-  </Typography>
-);
+export const TextHeader = ({ children, as, variant = 'h4', size = 'md', underlined = true, className, id }: TextHeaderProps) => {
+  const cx = cn('text-header', className);
+  return (
+    <Typography variant={variant} as={as ?? variant} className={cx} data-size={size} data-underlined={underlined || undefined} id={id}>
+      {children}
+    </Typography>
+  );
+};
 
 TextHeader.displayName = 'TextHeader';

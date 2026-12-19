@@ -134,8 +134,9 @@ function Accordion<T extends AccordionItem>({
     setExpandedSections(new Set()); // Collapse all sections when clearing
   }, []);
 
+  const cx = cn('accordion', className);
   return (
-    <div className={cn('accordion', className)}>
+    <div className={cx}>
       {/* Search/Filter Bar */}
       {showSearch && (
         <Card variant="standard">

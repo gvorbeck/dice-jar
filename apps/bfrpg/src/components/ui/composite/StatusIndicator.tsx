@@ -115,8 +115,9 @@ function StatusIndicator({
     return { percentage: Math.min(100, pct), status: finalStatus };
   }, [current, max, thresholds]);
 
+  const cx = cn('status-indicator', className);
   return (
-    <div className={cn('status-indicator', className)} data-tone={status.tone}>
+    <div className={cx} data-tone={status.tone}>
       {showBar && <progress className="status-bar" value={percentage} max={100} aria-label={status.label} />}
       {showLabel && (
         <div className="status-label">

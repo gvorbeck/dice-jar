@@ -16,14 +16,6 @@ interface StatusDotProps {
 }
 
 export default function StatusDot({ status = 'active', color, size = 'sm', className, ariaLabel }: StatusDotProps) {
-  return (
-    <div
-      className={cn('status-dot', className)}
-      data-status={status}
-      data-color={color}
-      data-size={size}
-      role="status"
-      aria-label={ariaLabel}
-    />
-  );
+  const cx = cn('status-dot', className);
+  return <div className={cx} data-status={status} data-color={color} data-size={size} role="status" aria-label={ariaLabel} />;
 }

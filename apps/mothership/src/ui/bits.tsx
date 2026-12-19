@@ -26,19 +26,22 @@ export const Panel = ({
   titleId?: string;
   className?: string;
   children: ReactNode;
-}) => (
-  <section className={cn('panel', className)} aria-labelledby={titleId}>
-    <div className="panel__head">
-      <h2 className="panel__title" id={titleId}>
-        {title}
-      </h2>
-      <span aria-hidden="true" className="panel__hatch hatch" />
-      {code && <span className="panel__code">{code}</span>}
-      <span aria-hidden="true" className="panel__led" ref={desync} />
-    </div>
-    <div className="panel__body">{children}</div>
-  </section>
-);
+}) => {
+  const cx = cn('panel', className);
+  return (
+    <section className={cx} aria-labelledby={titleId}>
+      <div className="panel__head">
+        <h2 className="panel__title" id={titleId}>
+          {title}
+        </h2>
+        <span aria-hidden="true" className="panel__hatch hatch" />
+        {code && <span className="panel__code">{code}</span>}
+        <span aria-hidden="true" className="panel__led" ref={desync} />
+      </div>
+      <div className="panel__body">{children}</div>
+    </section>
+  );
+};
 
 /** A roll log line, with its result words colored, or all of it in alert when it reports harm. */
 export const LogText = ({ text, who, alert }: { text: string; who?: string | undefined; alert?: boolean | undefined }) => (

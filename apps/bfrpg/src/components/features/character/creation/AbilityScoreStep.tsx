@@ -213,6 +213,11 @@ function AbilityScoreStep({ character, onCharacterChange }: AbilityScoreStepProp
         <div className="ability-tiles">
           {(Object.entries(character.abilities) as [keyof Character['abilities'], AbilityScore][]).map(([abilityName, ability]) => {
             const isSelected = selectedAbility === abilityName;
+            const handleScoreChange = (value: number | undefined) => {
+              if (value !== undefined) {
+                updateAbilityScore(abilityName as AbilityName, value);
+              }
+            };
             return (
               <Card key={abilityName} variant="standard" hover={true} data-selected={isSelected || undefined}>
                 {/* Ability Name - clickable for swapping */}
@@ -254,11 +259,7 @@ function AbilityScoreStep({ character, onCharacterChange }: AbilityScoreStepProp
                   {...(ability.value > 0 && { initialValue: ability.value })}
                   minValue={3}
                   maxValue={18}
-                  onChange={(value) => {
-                    if (value !== undefined) {
-                      updateAbilityScore(abilityName as AbilityName, value);
-                    }
-                  }}
+                  onChange={handleScoreChange}
                 />
 
                 {/* Validation Error Display */}

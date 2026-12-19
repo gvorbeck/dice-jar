@@ -36,8 +36,9 @@ export const StatBox = memo(
     className,
     children,
   }: StatBoxProps) => {
+    const cx = cn('crew-widgets-stat-box', className);
     return (
-      <div className={cn('crew-widgets-stat-box', className)}>
+      <div className={cx}>
         {staticValue !== undefined ? (
           <span className="crew-widgets-stat-static">{staticValue}</span>
         ) : (
@@ -69,12 +70,15 @@ interface LoyaltyRowProps {
   className?: string;
 }
 
-export const LoyaltyRow = memo(({ label = 'Loyalty', value, onChange, className }: LoyaltyRowProps) => (
-  <div className={cn('row gap-3', className)}>
-    {label}
-    <UseDots total={3} checked={value} onChange={onChange} ariaLabel="Loyalty" />
-  </div>
-));
+export const LoyaltyRow = memo(({ label = 'Loyalty', value, onChange, className }: LoyaltyRowProps) => {
+  const cx = cn('row gap-3', className);
+  return (
+    <div className={cx}>
+      {label}
+      <UseDots total={3} checked={value} onChange={onChange} ariaLabel="Loyalty" />
+    </div>
+  );
+});
 
 interface CustomItem {
   checked: boolean;

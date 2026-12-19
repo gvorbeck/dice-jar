@@ -130,9 +130,10 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
       textInputSize = 'lg';
     }
 
+    const cx = cn('hero-card', className);
     return (
       <>
-        <header ref={ref} className={cn('hero-card', className)} data-size={size} aria-labelledby="hero-character-name" {...props}>
+        <header ref={ref} className={cx} data-size={size} aria-labelledby="hero-character-name" {...props}>
           {isEditable && (
             <Button
               variant="ghost"

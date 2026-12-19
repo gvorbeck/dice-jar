@@ -16,6 +16,7 @@ interface WinProps {
 export const Win = ({ title, right, children, headingRef, className, collapsible, sub }: WinProps) => {
   const id = useId();
   const H = sub ? 'h3' : 'h2';
+  const cx = cn('win', className);
   const header = (label: ReactNode) => (
     <header>
       <H id={id} tabIndex={headingRef ? -1 : undefined} ref={headingRef}>
@@ -26,14 +27,14 @@ export const Win = ({ title, right, children, headingRef, className, collapsible
   );
   if (!collapsible)
     return (
-      <section className={cn('win', className)} aria-labelledby={id}>
+      <section className={cx} aria-labelledby={id}>
         {header(title)}
         <div className="win__body">{children}</div>
       </section>
     );
   return (
     // Disclosure drops aria-labelledby, so the section takes it here.
-    <Disclosure className={cn('win', className)} render={(props) => <section {...props} aria-labelledby={id} />}>
+    <Disclosure className={cx} render={(props) => <section {...props} aria-labelledby={id} />}>
       {({ isExpanded }) => (
         <>
           {header(

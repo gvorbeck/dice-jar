@@ -10,8 +10,9 @@ interface ErrorDisplayProps {
 export default function ErrorDisplay({ error, className }: ErrorDisplayProps) {
   if (!error) return null;
 
+  const cx = cn('error-display', className);
   return (
-    <div role="alert" className={cn('error-display', className)}>
+    <div role="alert" className={cx}>
       {error}
     </div>
   );

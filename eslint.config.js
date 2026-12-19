@@ -56,5 +56,23 @@ export default defineConfig(
       'react-hooks/exhaustive-deps': 'warn',
     },
   },
+  {
+    // A prop holds a name, a value or one plain call (issue #158). The rule applies to an app once the app is fixed.
+    files: ['apps/*/src/**/*.tsx', 'packages/*/*.tsx'],
+    ignores: ['**/*.test.tsx', '**/__tests__/**'], // a test inlines what it needs
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute > JSXExpressionContainer > ArrowFunctionExpression[body.type='BlockStatement']",
+          message: 'Name the handler first (handleX), then pass the name to the prop.',
+        },
+        {
+          selector: "JSXAttribute[name.name='className'] > JSXExpressionContainer > CallExpression[callee.name='cn']",
+          message: 'Put cn() in a variable (const cx = cn(...)) and pass className={cx}.',
+        },
+      ],
+    },
+  },
   prettier, // last, so formatting is Prettier's job alone
 );
