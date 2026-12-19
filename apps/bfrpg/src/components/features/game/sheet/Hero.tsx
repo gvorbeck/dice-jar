@@ -89,17 +89,16 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
       }
     };
 
+    const handleDisplayKeyDown = (e: React.KeyboardEvent) => {
+      if ((e.key === 'Enter' || e.key === ' ') && editable && onGameChange) {
+        e.preventDefault();
+        handleNameClick();
+      }
+    };
+    const cx = cn('hero-card', className);
     return (
       <>
-        <div
-          ref={ref}
-          className={cn('hero-card', className)}
-          data-size={size}
-          data-theme="lime"
-          role="banner"
-          aria-labelledby="hero-game-name"
-          {...props}
-        >
+        <div ref={ref} className={cx} data-size={size} data-theme="lime" role="banner" aria-labelledby="hero-game-name" {...props}>
           {/* Mobile: Stack vertically, Desktop: Horizontal layout */}
           <div className="hero-card__layout">
             {/* Game Icon */}
@@ -138,12 +137,7 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
                     className="hero-card__name"
                     data-clickable={(editable && onGameChange) || undefined}
                     onClick={handleNameClick}
-                    onKeyDown={(e) => {
-                      if ((e.key === 'Enter' || e.key === ' ') && editable && onGameChange) {
-                        e.preventDefault();
-                        handleNameClick();
-                      }
-                    }}
+                    onKeyDown={handleDisplayKeyDown}
                     tabIndex={editable && onGameChange ? 0 : undefined}
                     role={editable && onGameChange ? 'button' : undefined}
                     aria-label={editable && onGameChange ? 'Click to edit game name' : undefined}

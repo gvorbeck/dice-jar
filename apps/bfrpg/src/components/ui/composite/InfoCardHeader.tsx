@@ -17,8 +17,9 @@ interface InfoCardHeaderProps {
 }
 
 export default function InfoCardHeader({ icon, title, badge, iconSize = 'md', spacing = 'snug', className }: InfoCardHeaderProps) {
+  const cx = cn('info-card-header', className);
   return (
-    <div className={cn('info-card-header', className)} data-spacing={spacing}>
+    <div className={cx} data-spacing={spacing}>
       <div className="info-card-icon" data-size={iconSize}>
         {icon}
       </div>

@@ -315,10 +315,11 @@ export const Icon = forwardRef<SVGSVGElement, IconProps>(
 
     const isDecorative = !title && !ariaLabel;
 
+    const cx = cn('icon', className);
     return (
       <svg
         ref={ref}
-        className={cn('icon', className)}
+        className={cx}
         data-size={size}
         fill={iconData.fill ? 'currentColor' : 'none'}
         stroke={iconData.stroke ? 'currentColor' : 'none'}

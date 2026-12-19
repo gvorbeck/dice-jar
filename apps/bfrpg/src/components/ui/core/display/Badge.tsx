@@ -13,8 +13,9 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const Badge = forwardRef<HTMLSpanElement, BadgeProps>(({ children, variant = 'status', size = 'sm', className, ...props }, ref) => {
+  const cx = cn('badge', className);
   return (
-    <span ref={ref} className={cn('badge', className)} data-variant={variant} data-size={size} {...props}>
+    <span ref={ref} className={cx} data-variant={variant} data-size={size} {...props}>
       {children}
     </span>
   );

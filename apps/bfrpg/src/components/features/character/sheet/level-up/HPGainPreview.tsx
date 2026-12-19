@@ -48,6 +48,10 @@ export default function HPGainPreview({
     }
   };
 
+  const handleManualHP = () => {
+    setManualHP(hpGainResult.total);
+    setShowManualInput(true);
+  };
   return (
     <Card variant="success" size="default" className="levelup-ready">
       <TextHeader variant="h4" size="md">
@@ -145,14 +149,7 @@ export default function HPGainPreview({
                       </Button>
                     )}
                     {onSetCustomHP && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onPress={() => {
-                          setManualHP(hpGainResult.total);
-                          setShowManualInput(true);
-                        }}
-                      >
+                      <Button variant="secondary" size="sm" onPress={handleManualHP}>
                         Enter Manually
                       </Button>
                     )}

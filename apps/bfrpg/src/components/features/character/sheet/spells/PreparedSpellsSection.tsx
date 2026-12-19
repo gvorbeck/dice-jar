@@ -85,6 +85,13 @@ export default function PreparedSpellsSection({
                         })),
                       ];
 
+                      const handlePreparationChange = (spellName: string | undefined) => {
+                        if (spellName) {
+                          onSpellPreparation(level, index, spellName);
+                        } else {
+                          onClearPreparation(level, index);
+                        }
+                      };
                       return (
                         <div key={`${level}-${index}`} className="prep-slot">
                           <div className="prep-slot__row">
@@ -96,13 +103,7 @@ export default function PreparedSpellsSection({
                                   options={selectOptions}
                                   value={preparedSpell?.name || ''}
                                   placeholder="Select a spell"
-                                  onChange={(spellName) => {
-                                    if (spellName) {
-                                      onSpellPreparation(level, index, spellName);
-                                    } else {
-                                      onClearPreparation(level, index);
-                                    }
-                                  }}
+                                  onChange={handlePreparationChange}
                                   disabled={availableForLevel.length === 0}
                                 />
                               ) : (

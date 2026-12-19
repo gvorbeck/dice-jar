@@ -24,6 +24,14 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
     }
   };
 
+  const handleMobileSignIn = () => {
+    setIsSignInModalOpen(true);
+    setIsMobileMenuOpen(false);
+  };
+  const handleMobileSignOut = () => {
+    handleSignOut();
+    setIsMobileMenuOpen(false);
+  };
   return (
     <>
       <SkipLink className={CSS_CLASSES.SKIP_LINK} />
@@ -103,10 +111,7 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
                     <Button
                       size="md"
                       variant="ghost"
-                      onPress={() => {
-                        handleSignOut();
-                        setIsMobileMenuOpen(false);
-                      }}
+                      onPress={handleMobileSignOut}
                       icon={<Icon name="close" size="sm" />}
                       className="site-menu__signout"
                     >
@@ -114,14 +119,7 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
                     </Button>
                   </div>
                 ) : (
-                  <Button
-                    size="md"
-                    variant="secondary"
-                    onPress={() => {
-                      setIsSignInModalOpen(true);
-                      setIsMobileMenuOpen(false);
-                    }}
-                  >
+                  <Button size="md" variant="secondary" onPress={handleMobileSignIn}>
                     Sign In
                   </Button>
                 )}

@@ -13,8 +13,9 @@ interface SectionHeaderProps {
 }
 
 export default function SectionHeader({ title, extra, size = 'md', className, dotColor }: SectionHeaderProps) {
+  const cx = cn('section-header', className);
   return (
-    <div className={cn('section-header', className)} data-size={size}>
+    <div className={cx} data-size={size}>
       {title && (
         <div className="section-header__title">
           <StatusDot {...(dotColor && { color: dotColor })} ariaLabel="Section header indicator" />

@@ -13,8 +13,9 @@ interface RequirementCardProps {
 }
 
 export function RequirementCard({ title, message, icon, variant = 'info', className }: RequirementCardProps) {
+  const cx = cn('requirement-card', className);
   return (
-    <Card variant={variant} className={cn('requirement-card', className)}>
+    <Card variant={variant} className={cx}>
       <InfoCardHeader icon={icon} title={title} iconSize="md" />
       {typeof message === 'string' ? <Typography variant="description">{message}</Typography> : message}
     </Card>

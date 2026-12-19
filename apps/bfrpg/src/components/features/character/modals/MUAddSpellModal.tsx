@@ -165,14 +165,7 @@ export default function MUAddSpellModal({ isOpen, onClose, character, onSpellAdd
           <div className="learn-state">
             <Callout variant="error" title="Failed to Load Spells" icon={<Icon name="exclamation-circle" size="md" />}>
               <Typography variant="body">{loadError}</Typography>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={isLoadingSpells}
-                onPress={() => {
-                  loadSpells();
-                }}
-              >
+              <Button variant="secondary" size="sm" disabled={isLoadingSpells} onPress={() => loadSpells()}>
                 Try Again
               </Button>
             </Callout>

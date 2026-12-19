@@ -163,6 +163,26 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
   const isAnimal = formData.category === 'animal';
   const isValid = baseIsValid;
 
+  const handleArmorClassChange = (value: string) => {
+    // Try to parse as number, otherwise store as string
+    const numValue = parseInt(value);
+    handleFieldChangeTyped('AC', isNaN(numValue) ? value : numValue);
+  };
+  const handleLongRangeChange = (value: number | undefined) => {
+    const numValue = value || 0;
+    const currentRange = formData.range || [0, 0, 0];
+    handleFieldChangeTyped('range', [currentRange[0], currentRange[1], numValue] as [number, number, number]);
+  };
+  const handleMediumRangeChange = (value: number | undefined) => {
+    const numValue = value || 0;
+    const currentRange = formData.range || [0, 0, 0];
+    handleFieldChangeTyped('range', [currentRange[0], numValue, currentRange[2]] as [number, number, number]);
+  };
+  const handleShortRangeChange = (value: number | undefined) => {
+    const numValue = value || 0;
+    const currentRange = formData.range || [0, 0, 0];
+    handleFieldChangeTyped('range', [numValue, currentRange[1], currentRange[2]] as [number, number, number]);
+  };
   return (
     <Modal isOpen={isOpen} onClose={handleCancel} title="Create Custom Equipment" size="lg">
       <div className="custom-form">
@@ -324,11 +344,7 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
                     <NumberInput
                       aria-label="Short range"
                       value={formData.range?.[0] || 0}
-                      onChange={(value) => {
-                        const numValue = value || 0;
-                        const currentRange = formData.range || [0, 0, 0];
-                        handleFieldChangeTyped('range', [numValue, currentRange[1], currentRange[2]] as [number, number, number]);
-                      }}
+                      onChange={handleShortRangeChange}
                       placeholder="0"
                       minValue={0}
                     />
@@ -338,11 +354,7 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
                     <NumberInput
                       aria-label="Medium range"
                       value={formData.range?.[1] || 0}
-                      onChange={(value) => {
-                        const numValue = value || 0;
-                        const currentRange = formData.range || [0, 0, 0];
-                        handleFieldChangeTyped('range', [currentRange[0], numValue, currentRange[2]] as [number, number, number]);
-                      }}
+                      onChange={handleMediumRangeChange}
                       placeholder="0"
                       minValue={0}
                     />
@@ -352,11 +364,7 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
                     <NumberInput
                       aria-label="Long range"
                       value={formData.range?.[2] || 0}
-                      onChange={(value) => {
-                        const numValue = value || 0;
-                        const currentRange = formData.range || [0, 0, 0];
-                        handleFieldChangeTyped('range', [currentRange[0], currentRange[1], numValue] as [number, number, number]);
-                      }}
+                      onChange={handleLongRangeChange}
                       placeholder="0"
                       minValue={0}
                     />
@@ -390,11 +398,7 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
             <Field
               label="Armor Class (AC)"
               value={formData.AC?.toString() || ''}
-              onChange={(value) => {
-                // Try to parse as number, otherwise store as string
-                const numValue = parseInt(value);
-                handleFieldChangeTyped('AC', isNaN(numValue) ? value : numValue);
-              }}
+              onChange={handleArmorClassChange}
               placeholder="e.g., 14, 12+Dex, etc."
               clearable={CLEAR}
             />

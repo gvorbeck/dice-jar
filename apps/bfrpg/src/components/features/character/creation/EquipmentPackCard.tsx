@@ -110,9 +110,7 @@ function EquipmentPackCard({
           <Button
             variant="primary"
             size="md"
-            onPress={() => {
-              onConfirm(pack);
-            }}
+            onPress={() => onConfirm(pack)}
             loading={isLoading}
             disabled={isLoading || !isAffordable}
             icon={<Icon name="check" size="sm" />}

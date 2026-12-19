@@ -24,8 +24,9 @@ function Breadcrumb({ items, separator, className }: BreadcrumbProps) {
 
   const sep = separator || defaultSeparator;
 
+  const cx = cn('crumbs', className);
   return (
-    <nav role="navigation" aria-label="Breadcrumb" className={cn('crumbs', className)}>
+    <nav role="navigation" aria-label="Breadcrumb" className={cx}>
       <List variant="breadcrumb" role="list">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;

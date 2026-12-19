@@ -28,8 +28,9 @@ const Callout = forwardRef<HTMLDivElement, CalloutProps>(
   ({ children, variant = 'info', title, icon, size = 'md', className, ...props }, ref) => {
     const displayIcon = icon || <Icon name={DEFAULT_ICONS[variant]} size="md" aria-hidden={true} />;
 
+    const cx = cn('callout', className);
     return (
-      <div ref={ref} className={cn('callout', className)} data-variant={variant} data-size={size} role="note" {...props}>
+      <div ref={ref} className={cx} data-variant={variant} data-size={size} role="note" {...props}>
         <div className="callout__head">
           <div className="callout__icon">{displayIcon}</div>
           {title && (

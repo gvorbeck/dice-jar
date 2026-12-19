@@ -45,11 +45,12 @@ const Image = forwardRef<HTMLImageElement, ImageProps>(
     const imageLoading = loading ?? defaultLoading;
 
     // Show fallback if error occurred and fallback is provided
+    const fallbackCx = cn('img__fallback', className);
     if (hasError && fallback) {
       // If fallback is a string (e.g., initials), render as text
       if (typeof fallback === 'string') {
         return (
-          <div className={cn('img__fallback', className)} data-variant={variant} data-size={size} aria-label={alt}>
+          <div className={fallbackCx} data-variant={variant} data-size={size} aria-label={alt}>
             <span aria-hidden="true">{fallback}</span>
           </div>
         );
@@ -64,6 +65,7 @@ const Image = forwardRef<HTMLImageElement, ImageProps>(
       return null;
     }
 
+    const cx = cn('img', className);
     return (
       <img
         ref={ref}
@@ -71,7 +73,7 @@ const Image = forwardRef<HTMLImageElement, ImageProps>(
         alt={alt}
         loading={imageLoading}
         onError={handleError}
-        className={cn('img', className)}
+        className={cx}
         data-variant={variant}
         data-size={size}
         {...props}
