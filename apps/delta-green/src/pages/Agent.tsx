@@ -130,19 +130,9 @@ function AgentBody({ gameId, agentId, init }: { gameId: string; agentId: string;
       />
     );
   }
-  return (
-    <Editor
-      agentId={agentId}
-      c={c}
-      issues={issues}
-      setC={setC}
-      gameId={gameId}
-      saved={saved}
-      failed={failed}
-      onLive={() => {
-        setLive((p) => p ?? freshLive(c));
-        setMode('live');
-      }}
-    />
-  );
+  const handleLive = () => {
+    setLive((p) => p ?? freshLive(c));
+    setMode('live');
+  };
+  return <Editor agentId={agentId} c={c} issues={issues} setC={setC} gameId={gameId} saved={saved} failed={failed} onLive={handleLive} />;
 }

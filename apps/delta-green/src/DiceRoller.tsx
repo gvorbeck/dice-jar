@@ -1,5 +1,5 @@
 import { Button } from '@dice-jar/browser';
-import { useId, useState } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { NOTATION_MAX_LENGTH, rollNotation, type DiceRollParse } from '@dice-jar/dice';
 
 // The total is floored at 0 like the rest of the app's damage and loss numbers, so `1d4-5` reads `[1] - 5 → 0`.
@@ -19,14 +19,12 @@ export function DiceRoller() {
     setN(n + 1); // numbers every outcome, errors too, so identical text still changes and gets announced
     setOut(describeRoll(r, n + 1));
   };
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    roll();
+  };
   return (
-    <form
-      className="row noprint"
-      onSubmit={(e) => {
-        e.preventDefault();
-        roll();
-      }}
-    >
+    <form className="row noprint" onSubmit={handleSubmit}>
       <label className="lbl" htmlFor={id}>
         Dice
       </label>

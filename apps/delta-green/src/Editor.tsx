@@ -88,6 +88,16 @@ export function Editor({ agentId, c, issues, setC, gameId, saved, failed, onLive
   const props = { c, up };
 
   const name = nameOf(c);
+  const renderMark = (i: number) => {
+    const id = STEPS[i]?.id;
+    const bad = id !== 'review' && blockers.some((x) => x.step === id);
+    return (
+      <span className="steps__flag" {...okWarn(!bad)}>
+        {id === 'review' ? '' : bad ? '!' : '✓'}
+        {id !== 'review' && <span className="sr-only">{bad ? ' has open items' : ' complete'}</span>}
+      </span>
+    );
+  };
   return (
     <Page
       wide
@@ -127,21 +137,7 @@ export function Editor({ agentId, c, issues, setC, gameId, saved, failed, onLive
       </ConfirmDialog>
       <div className="shell">
         <Win title="CREATION STEPS">
-          <StepNav
-            steps={STEPS.map((s) => s.title)}
-            step={step}
-            onStep={setStep}
-            mark={(i) => {
-              const id = STEPS[i]?.id;
-              const bad = id !== 'review' && blockers.some((x) => x.step === id);
-              return (
-                <span className="steps__flag" {...okWarn(!bad)}>
-                  {id === 'review' ? '' : bad ? '!' : '✓'}
-                  {id !== 'review' && <span className="sr-only">{bad ? ' has open items' : ' complete'}</span>}
-                </span>
-              );
-            }}
-          />
+          <StepNav steps={STEPS.map((s) => s.title)} step={step} onStep={setStep} mark={renderMark} />
         </Win>
 
         <Win title={`STEP ${step + 1} // ${cur.title.toUpperCase()}`} right={`${step + 1}/${STEPS.length}`} headingRef={heading}>

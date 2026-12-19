@@ -15,6 +15,14 @@ export function StatsStep({ c, up }: StepProps) {
     setBefore(null);
     up(fn);
   };
+  const handleRerollStats = () => {
+    setBefore((b) => b ?? { ...c.stats });
+    up((d) => {
+      STATS.forEach((s) => {
+        d.stats[s] = roll4d6dl();
+      });
+    });
+  };
   return (
     <>
       <p className="dim">
@@ -37,18 +45,7 @@ export function StatsStep({ c, up }: StepProps) {
       <div className="row my-m">
         {c.statMethod === 'roll' && (
           <>
-            <Button
-              onPress={() => {
-                setBefore((b) => b ?? { ...c.stats });
-                up((d) => {
-                  STATS.forEach((s) => {
-                    d.stats[s] = roll4d6dl();
-                  });
-                });
-              }}
-            >
-              Roll six scores
-            </Button>
+            <Button onPress={handleRerollStats}>Roll six scores</Button>
             {before && (
               <Button
                 onPress={() =>

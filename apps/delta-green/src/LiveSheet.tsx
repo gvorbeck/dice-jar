@@ -245,6 +245,10 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
   const sleep = () => act((cur) => play.sleep(c, cur));
   const lose = (s: Stat, by: number) => setL((cur) => play.adjustStatLoss(cur, s, by));
 
+  const handleReload = () => {
+    history.replaceState(null, '', location.pathname);
+    location.reload();
+  };
   return (
     <>
       {/* A standalone sheet lives in the URL hash, so its logo asks before leaving, like < Home. */}
@@ -291,10 +295,7 @@ export function LiveSheet({ c, init, game }: { c: Character; init: Live; game?: 
                 title="Leave this sheet?"
                 confirm="Leave"
                 onClose={() => setLeaving(false)}
-                onConfirm={() => {
-                  history.replaceState(null, '', location.pathname);
-                  location.reload();
-                }}
+                onConfirm={handleReload}
               >
                 Bookmark or copy its link first to keep your progress.
               </ConfirmDialog>
