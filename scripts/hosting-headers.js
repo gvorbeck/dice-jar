@@ -1,8 +1,6 @@
-// One baseline for the security headers of every app's firebase.json, plus what each app adds. A header change is made here.
-//   node scripts/hosting-headers.js   writes the headers into each app's firebase.json
-// scripts/hosting-headers.test.js fails when a firebase.json differs from this file.
+// The security headers of every app's firebase.json: one baseline plus what each app adds. `node scripts/hosting-headers.js` writes them; the test fails on a drift.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -12,7 +10,7 @@ const recaptcha = 'https://www.google.com/recaptcha/';
 const policy = {
   'default-src': ["'self'"],
   'script-src': ["'self'", recaptcha, 'https://www.gstatic.com/recaptcha/'],
-  // shortcut: 'unsafe-inline' stays. React Aria's usePress adds a <style> at run time, and bfrpg's index.html and every 404.html hold one. A static host sends no nonce. Upgrade: a hash for each <style>.
+  // shortcut: 'unsafe-inline' stays, React Aria adds a <style> at run time and a static host sends no nonce, upgrade to a hash for each <style>.
   'style-src': ["'self'", "'unsafe-inline'"],
   'img-src': ["'self'", 'data:'],
   'font-src': ["'self'"],
@@ -65,7 +63,7 @@ const entries = (object) => Object.entries(object).map(([key, value]) => ({ key,
 
 export function headersFor(app) {
   const extra = apps[app];
-  if (!extra) throw new Error(`${app} has no entry in scripts/hosting-headers.js`);
+  if (!extra?.noindex) throw new Error(`${app} needs an entry with noindex in scripts/hosting-headers.js`);
   const csp = Object.entries(policy)
     .map(([directive, sources]) => [directive, ...sources, ...(extra.policy?.[directive] ?? [])].join(' '))
     .join('; ');
@@ -85,13 +83,11 @@ export function headersFor(app) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = resolve(import.meta.dirname, '..');
-  const files = Object.keys(apps)
-    .map((app) => join(root, 'apps', app, 'firebase.json'))
-    .filter((file) => existsSync(file));
-  for (const file of files) {
-    const config = JSON.parse(readFileSync(file, 'utf8'));
-    config.hosting.headers = headersFor(file.split('/').at(-2));
-    writeFileSync(file, `${JSON.stringify(config, null, 2)}\n`);
+  const files = Object.keys(apps).map((app) => join(root, 'apps', app, 'firebase.json'));
+  for (const [i, app] of Object.keys(apps).entries()) {
+    const config = JSON.parse(readFileSync(files[i], 'utf8'));
+    config.hosting.headers = headersFor(app);
+    writeFileSync(files[i], `${JSON.stringify(config, null, 2)}\n`);
   }
   execFileSync('npx', ['prettier', '--write', ...files], { stdio: 'inherit' }); // the files keep the repo's format
 }

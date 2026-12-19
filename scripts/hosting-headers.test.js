@@ -21,7 +21,14 @@ test('an app that is not in the list has no headers', () => {
   assert.throws(() => headersFor('no-such-app'), /no-such-app/);
 });
 
-// The policy that no app may loosen.
+// What no app may loosen.
+for (const name of hosted)
+  test(`${name} keeps the baseline frame and sniffing headers`, () => {
+    const values = Object.fromEntries(headersFor(name)[0].headers.map((h) => [h.key, h.value]));
+    assert.equal(values['X-Frame-Options'], 'DENY');
+    assert.equal(values['X-Content-Type-Options'], 'nosniff');
+  });
+
 for (const name of hosted)
   test(`${name} policy keeps the locked directives`, () => {
     const csp = headersFor(name)[0].headers.find((h) => h.key === 'Content-Security-Policy').value;
