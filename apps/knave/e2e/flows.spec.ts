@@ -27,6 +27,27 @@ test('a character goes from creation to the roll log', async ({ page }) => {
   await expect(page.getByRole('cell', { name: /2d6\+1/ })).toBeVisible();
 });
 
+test('each creation step says whether it still has open items', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New character' }).click();
+  const step = (name: string, status: 'has open items' | 'complete') => page.getByRole('button', { name: `${name} ${status}` });
+  await expect(step('Abilities', 'has open items')).toBeVisible();
+  await expect(step('Careers', 'has open items')).toBeVisible();
+  await expect(step('Gear', 'complete')).toBeVisible(); // nothing carried, nothing over the slots
+  await expect(step('Details', 'has open items')).toBeVisible();
+
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Increase STR strength' }).click();
+  await page.getByRole('button', { name: 'Roll hit points' }).click();
+  await expect(step('Abilities', 'complete')).toBeVisible();
+  await expect(step('Careers', 'has open items')).toBeVisible();
+
+  await page.getByRole('button', { name: /Careers/ }).click();
+  await page.getByLabel('Career 1', { exact: true }).selectOption('acolyte');
+  await page.getByLabel('Career 2', { exact: true }).selectOption('acrobat');
+  await expect(step('Careers', 'complete')).toBeVisible();
+});
+
 test('the sheet blocks Open sheet until creation is complete', async ({ page }) => {
   await startCharacter(page);
   await expect(page.getByRole('button', { name: 'Open sheet' })).toBeDisabled();

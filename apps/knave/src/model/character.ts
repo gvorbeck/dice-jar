@@ -72,15 +72,26 @@ export const isBlank = (c: Character) =>
 /** p. 4: creation takes only what can be carried. */
 export const hasRoom = (c: Character, slots: number) => c.items.length < MAX_ITEMS && fits(c.items, c.coins, slots, c.abilities.con);
 
-export const missing = (c: Character) =>
-  [
-    Object.values(c.abilities).reduce((a, b) => a + b, 0) < START_POINTS && `Place ${START_POINTS} ability points`,
-    c.careers.length < 2 && 'Choose two careers',
-    c.hpMax < 1 && 'Roll hit points',
-    slotsUsed(c.items, c.coins) > slotCount(c.abilities.con) && 'Carry no more than your item slots', // p. 4: only what you can carry
-    c.careers.length > new Set(c.careers).size && 'Choose two different careers',
-    !c.name.trim() && 'Name your character',
-  ].filter((m): m is string => !!m);
+/** What is still open, each with the creation step it belongs to (PC Creation, p. 4): 0 abilities and hit points, 1 careers, 2 gear, 3 name. */
+const open = (c: Character): [step: number, message: string][] => {
+  const checks: [number, string | false][] = [
+    [0, Object.values(c.abilities).reduce((a, b) => a + b, 0) < START_POINTS && `Place ${START_POINTS} ability points`],
+    [1, c.careers.length < 2 && 'Choose two careers'],
+    [0, c.hpMax < 1 && 'Roll hit points'],
+    [2, slotsUsed(c.items, c.coins) > slotCount(c.abilities.con) && 'Carry no more than your item slots'], // p. 4: only what you can carry
+    [1, c.careers.length > new Set(c.careers).size && 'Choose two different careers'],
+    [3, !c.name.trim() && 'Name your character'],
+  ];
+  return checks.filter((x): x is [number, string] => !!x[1]);
+};
+
+export const missing = (c: Character) => open(c).map(([, message]) => message);
+
+/** For each creation step, in order: does it still have something open? */
+export const openSteps = (c: Character) => {
+  const steps = new Set(open(c).map(([step]) => step));
+  return [0, 1, 2, 3].map((step) => steps.has(step));
+};
 
 /** The fields the game page lists, copied beside the sheet so listing never parses one. */
 export const summary = (c: Character) => ({
