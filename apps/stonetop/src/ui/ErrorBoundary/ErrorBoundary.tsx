@@ -16,7 +16,7 @@ export const ErrorBoundary = ({ children, resetKey }: Props) => (
     resetKey={resetKey}
     fallback={
       <main className="error-boundary-page">
-        <div role="alert" className="error-boundary-sr-only field-sr-only" aria-atomic="true">
+        <div role="alert" className="error-boundary-sr-only sr-only" aria-atomic="true">
           Something went wrong.
         </div>
         <div className="error-boundary-content">

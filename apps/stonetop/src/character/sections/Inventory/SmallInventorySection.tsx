@@ -52,7 +52,7 @@ const SmallItemRow = memo(({ item, checked, count, uses, onCheckedChange, onCoun
           />
           <Text as="span" font="serif" size="sm" aria-live="polite">
             ×{count}
-            <span className="field-sr-only"> {name}</span>
+            <span className="sr-only"> {name}</span>
           </Text>
           <Button
             variant="ghost"

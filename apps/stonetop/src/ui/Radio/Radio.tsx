@@ -12,7 +12,7 @@ export const Radio = ({ label, className, ...props }: RadioProps) => {
 
   return (
     <label htmlFor={id} className={cx}>
-      <input id={id} type="radio" className="radio-input field-sr-only" {...props} />
+      <input id={id} type="radio" className="radio-input sr-only" {...props} />
       <span className="radio-indicator">
         <span className="radio-dot" />
       </span>

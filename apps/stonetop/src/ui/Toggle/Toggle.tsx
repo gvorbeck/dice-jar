@@ -19,7 +19,7 @@ export const Toggle = ({ label, className, ...props }: ToggleProps) => {
 
   return (
     <label htmlFor={id} className={cx}>
-      <input id={id} type="checkbox" role="switch" className="toggle-input field-sr-only" {...props} />
+      <input id={id} type="checkbox" role="switch" className="toggle-input sr-only" {...props} />
       <span className="toggle-track">
         <span className="toggle-thumb" />
       </span>

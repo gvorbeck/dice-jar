@@ -62,7 +62,7 @@ export const ConsequenceRow = ({
         })}
         {markCount > 1 &&
           Array.from({ length: markCount }, (_, i) => (
-            <span key={`${proseId}-pos-${i}`} id={`${proseId}-pos-${i}`} className="arcana-card__sr-only field-sr-only">
+            <span key={`${proseId}-pos-${i}`} id={`${proseId}-pos-${i}`} className="arcana-card__sr-only sr-only">
               mark {i + 1} of {markCount}
             </span>
           ))}
