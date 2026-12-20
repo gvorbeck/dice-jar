@@ -56,6 +56,7 @@ test('each character creation step has no accessibility violations', async ({ pa
 // axe does not check an icon, so the dice button's contrast is computed here (3:1 is the WCAG minimum for a control's graphic).
 test('the dice roller button has enough contrast, hovered or not', async ({ page }) => {
   await page.goto(await hrefOf(page, '/c/'));
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' }); // a colour read mid-transition is a blend
   const fab = page.getByRole('button', { name: 'Open dice roller' });
   const contrast = () =>
     fab.evaluate((el) => {
@@ -75,7 +76,6 @@ test('the dice roller button has enough contrast, hovered or not', async ({ page
     });
   expect(await contrast()).toBeGreaterThanOrEqual(3);
   await fab.hover();
-  await page.waitForTimeout(300); // the colour changes over 200 ms
   expect(await contrast()).toBeGreaterThanOrEqual(3);
 });
 
