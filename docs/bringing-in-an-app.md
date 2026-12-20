@@ -11,6 +11,7 @@ Copy the app to `apps/<app>/` as it is, without `.git`, `node_modules`, `dist` o
 An app is ready when all of these are true:
 
 - Its `check`, `test:rules` and `test:e2e` pass.
+- It has an entry in `scripts/hosting-headers.js`, and `node scripts/hosting-headers.js` has written the headers into its `firebase.json`. `scripts/hosting-headers.test.js` fails without it.
 - It has a workspace entry in `knip.jsonc`, and one for its `functions/` if it has one.
 - It has a coverage floor, at or above the floor of delta-green.
 - Its Dependabot entries exist, including its `functions/` directory if it has one.
