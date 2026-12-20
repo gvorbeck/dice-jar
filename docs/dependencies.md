@@ -57,6 +57,7 @@ bfrpg has no `@dice-jar/game-id`. This is correct: bfrpg does not import it.
 ## `functions/` folders
 
 - Keep one lockfile per folder. Firebase deploys each alone.
+- Folders with the same `package.json` have the same `package-lock.json`. `scripts/functions-lockfiles.test.js` checks this. A Dependabot PR changes one folder, so the check fails on it. Copy the new lockfile to the other folders with the same `package.json` in the same PR.
 - `@google-cloud/billing`, `firebase-functions`, `firebase-admin` and `esbuild` repeat in all five folders. Nothing shares them. Dependabot opens one PR for each folder, and `minor-and-patch` groups them.
 - Version gap: `typescript` is `^7.0.2` in `functions/` and `^5.9.3` at the root. The root stays on 5 because `typescript-eslint` does not allow 7 yet (see `.github/dependabot.yml`). Move the root to 7 when it does.
 
