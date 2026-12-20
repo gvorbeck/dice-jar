@@ -53,6 +53,18 @@ test('each character creation step has no accessibility violations', async ({ pa
   await expectAccessible(page); // review
 });
 
+test('a hovered and a pressed secondary button have enough contrast', async ({ page }) => {
+  await page.goto('/new-character');
+  await rollHigh(page);
+  await page.getByRole('button', { name: 'Roll All Abilities' }).click();
+  const flip = page.getByRole('button', { name: 'Flip All Scores' });
+  await flip.hover();
+  await expectAccessible(page);
+  await page.mouse.down();
+  await expectAccessible(page);
+  await page.mouse.up();
+});
+
 test('the skip link moves focus to the page', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('tab', { name: 'Games' })).toBeVisible();

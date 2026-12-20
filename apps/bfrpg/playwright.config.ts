@@ -15,9 +15,10 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
+  // Chromium only, like the repo's other apps.
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'phone', testMatch: /a11y\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } } }, // a layout fault at this width shows no violation on a desktop
+    { name: 'phone', testMatch: /a11y\.spec\.ts/, use: { viewport: { width: 390, height: 844 } } }, // a layout fault at this width shows no violation on a desktop; shortcut: width only, no touch emulation, upgrade when a style depends on pointer: coarse
   ],
   // `npm run test:e2e` starts the Auth and Firestore emulators, then this starts the app pointed at them (.env.emulator).
   webServer: {

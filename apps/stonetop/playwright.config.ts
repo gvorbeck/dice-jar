@@ -12,7 +12,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
   projects: [
     { name: 'chromium' },
-    { name: 'phone', testMatch: /a11y\.spec\.ts/, use: { viewport: { width: 390, height: 844 } } }, // a layout fault at this width shows no violation on a desktop
+    { name: 'phone', testMatch: /a11y\.spec\.ts/, use: { viewport: { width: 390, height: 844 } } }, // a layout fault at this width shows no violation on a desktop; shortcut: width only, no touch emulation, upgrade when a style depends on pointer: coarse
   ],
   webServer: {
     command: `npx vite --mode emulator --port ${PORT} --strictPort`,
