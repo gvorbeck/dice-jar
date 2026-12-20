@@ -8,7 +8,8 @@ const folders = readdirSync(apps)
   .map((name) => `${name}/functions`)
   .filter((dir) => existsSync(join(apps, dir, 'package-lock.json')));
 
-// An app's functions/ is not a workspace, so Dependabot bumps each lockfile on its own. Same manifest, same lockfile keeps a security fix from reaching only some apps.
+// Same manifest, same lockfile: Dependabot bumps each folder alone, so a security fix can miss some apps.
+// shortcut: manifests match by their text, so a reformatted one is a group of its own; compare the parsed dependencies if that happens.
 test('functions folders with the same manifest have the same lockfile', () => {
   const byManifest = new Map(); // manifest text -> lockfile text -> the folders
   for (const dir of folders) {
