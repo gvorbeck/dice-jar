@@ -10,6 +10,10 @@ export default defineConfig({
   retries: process.env['CI'] ? 1 : 0,
   reporter: process.env['CI'] ? 'github' : 'list',
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
+  projects: [
+    { name: 'chromium' },
+    { name: 'phone', testMatch: /a11y\.spec\.ts/, use: { viewport: { width: 390, height: 844 } } }, // a layout fault at this width shows no violation on a desktop
+  ],
   webServer: {
     command: `npx vite --mode emulator --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
