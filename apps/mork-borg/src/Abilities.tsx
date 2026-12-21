@@ -1,4 +1,4 @@
-import { ABILITIES, ABILITY_NAMES, pastAnswers, pastTables, signed, type Ability, type Scores } from '@/rules';
+import { ABILITIES, ABILITY_NAMES, signed, type Ability, type Scores } from '@/rules';
 import { classById } from '@/rules/data/classes';
 
 const mod = (n: number) => ({ className: 'ability__mod', 'data-negative': n < 0 || undefined, 'data-max': n === 6 || undefined });
@@ -42,23 +42,10 @@ export const Abilities = ({
     </dl>
   );
 
-/** A class's standing rules, one line each, its Salt, Spit and Silver past, and where to read the rest. */
-export function ClassNotes({
-  classId,
-  features,
-  background = [],
-}: {
-  classId: string;
-  features?: readonly string[];
-  background?: readonly string[];
-}) {
+/** A class's standing rules, one line each, and where to read the rest. */
+export function ClassNotes({ classId, features }: { classId: string; features?: readonly string[] }) {
   const cls = classById(classId);
   // A pick that is itself a thing you carry lives in the gear, so dropping it there drops it everywhere.
-  // The past's things are in the gear; the rest is told here.
-  const past = pastTables(classId)
-    .filter((t) => !t.item)
-    .map((t) => ({ t, answers: pastAnswers(background, t).filter(Boolean) }))
-    .filter((x) => x.answers.length > 0);
   const shown = (features ?? []).filter((f) => cls?.table?.rows.find((r) => r.name === f)?.item !== true);
   if (!cls)
     return (
@@ -81,23 +68,7 @@ export function ClassNotes({
           <li key={r}>{r}</li>
         ))}
       </ul>
-      {past.length > 0 && (
-        <dl className="class-notes__past">
-          {past.map(({ t, answers }) => (
-            <div key={t.label}>
-              <dt className="micro-label">{t.label}</dt>
-              <dd>
-                {answers.join(', ')}
-                {t.note && <span className="dim"> ({t.note})</span>}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <p className="class-notes__source">
-        The rest is in {cls.source}
-        {past.length > 0 && ' and Salt, Spit and Silver'}
-      </p>
+      <p className="class-notes__source">The rest is in {cls.source}</p>
     </div>
   );
 }
