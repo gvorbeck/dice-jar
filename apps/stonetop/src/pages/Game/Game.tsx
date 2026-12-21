@@ -319,7 +319,7 @@ const GameContent = ({
             app={app}
             gameId={id}
             premium={premium}
-            features={['Game export and import', 'Printable character sheets', 'The whole roll log']}
+            features={['Game backups', 'Printable character sheets', 'The whole roll log']}
           />
         )}
       </PageLayout>
