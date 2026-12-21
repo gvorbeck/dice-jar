@@ -64,6 +64,7 @@ export const App = () => {
             <ul>
               <li>A backup file of the game and its characters.</li>
               <li>Printable character sheets.</li>
+              <li>The whole roll log, not only the newest 50 rolls.</li>
               <li>In Glyph Quest, Corpseroll and Flatline: a way to add characters back from a backup, with no copies.</li>
               <li>In Hearthfire: a way to restore the whole game from its backup.</li>
             </ul>

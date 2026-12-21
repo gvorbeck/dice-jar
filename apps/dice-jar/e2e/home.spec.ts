@@ -189,6 +189,7 @@ test('the premium section under the apps gives the price, the features and a lin
   await expect(premium.getByRole('listitem')).toHaveText([
     /backup file/,
     /^Printable character sheets/,
+    /^The whole roll log/,
     /^In Glyph Quest, Corpseroll and Flatline: .*add characters back/,
     /^In Hearthfire: .*restore the whole game/,
   ]);
