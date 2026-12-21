@@ -3,7 +3,7 @@ import { Button as AriaButton, GridList, GridListItem, useDragAndDrop } from 're
 import { cn } from '@dice-jar/cn';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { useSiteTitle, Button, ErrorNote, useOlderPages, useRun } from '@dice-jar/browser';
-import { SupporterSection, usePremium } from '@dice-jar/supporter';
+import { FREE_CHARACTERS, FREE_CHARACTERS_NOTE, SupporterSection, usePremium } from '@dice-jar/supporter';
 import { SITE } from '@/lib/site';
 import { app } from '@/lib/firebase';
 import { useGame } from '@/lib/useGame';
@@ -168,6 +168,9 @@ const GameContent = ({
   }, [onRemoveCharacter, removingCharacter]);
 
   const existingPlaybooks = useMemo(() => g.characters.map((c) => c.playbook), [g.characters]);
+  // shortcut: the character limit is checked in the browser only, so a determined player can get around it (issue #297).
+  const full = !!import.meta.env['VITE_SUPPORTER'] && !premium && g.characters.length >= FREE_CHARACTERS;
+  const cannotAdd = full || existingPlaybooks.length >= PLAYBOOKS.length;
 
   // Keyboard-accessible reordering: move a character one slot up (-1) or down (1).
   const handleMoveCharacter = useCallback(
@@ -268,15 +271,14 @@ const GameContent = ({
                 )}
               </GridList>
             )}
-            <Button
-              variant="secondary"
-              size="xl"
-              fullWidth
-              onPress={onOpenAddCharacter}
-              disabled={existingPlaybooks.length >= PLAYBOOKS.length}
-            >
+            <Button variant="secondary" size="xl" fullWidth onPress={onOpenAddCharacter} disabled={cannotAdd}>
               Add Character Playbook
             </Button>
+            {full && (
+              <Text color="muted" size="sm">
+                {FREE_CHARACTERS_NOTE}
+              </Text>
+            )}
           </div>
 
           <div className="game-section__right">
@@ -319,7 +321,7 @@ const GameContent = ({
             app={app}
             gameId={id}
             premium={premium}
-            features={['Game backups', 'Printable character sheets', 'The whole roll log']}
+            features={['Game backups', 'Printable character sheets', 'The whole roll log', 'More than 5 characters']}
           />
         )}
       </PageLayout>

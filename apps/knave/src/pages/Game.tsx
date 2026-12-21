@@ -16,7 +16,7 @@ import {
   SubList,
   Button,
 } from '@dice-jar/browser';
-import { SupporterSection, usePremium } from '@dice-jar/supporter';
+import { FREE_CHARACTERS, FREE_CHARACTERS_NOTE, SupporterSection, usePremium } from '@dice-jar/supporter';
 import { app } from '@/lib/firebase';
 import {
   addCharacters,
@@ -46,6 +46,8 @@ export default function Game() {
   const premium = usePremium(app, gameId, game.data?.supporterUntil ?? null);
   const characters = useCharacters(gameId);
   const rolls = useRolls(gameId);
+  // shortcut: the character limit is checked in the browser only, so a determined player can get around it (issue #297).
+  const full = !!import.meta.env['VITE_SUPPORTER'] && !premium && (characters.data?.length ?? 0) >= FREE_CHARACTERS;
   const loadOlder = useCallback((before: number) => olderRolls(gameId, before), [gameId]);
   const history = useOlderPages(rolls.data ?? [], loadOlder);
   const older = useRun('Could not load older rolls. Check your connection and try again.');
@@ -162,9 +164,10 @@ export default function Game() {
             </ul>
           )}
         </SubList>
-        <Button ref={newCharacter} className="btn--primary" onPress={add} disabled={busy}>
+        <Button ref={newCharacter} className="btn--primary" onPress={add} disabled={busy || full}>
           New character
         </Button>
+        {full && <Hint>{FREE_CHARACTERS_NOTE}</Hint>}
         <ErrorNote>{err}</ErrorNote>
         <ErrorNote>{deleteFailed && 'Could not delete the character. Check your connection and try again.'}</ErrorNote>
         {doomed && (
@@ -261,7 +264,7 @@ export default function Game() {
           app={app}
           gameId={gameId}
           premium={premium}
-          features={['Game backups', 'Printable character sheets', 'The whole roll log']}
+          features={['Game backups', 'Printable character sheets', 'The whole roll log', 'More than 5 characters']}
         />
       )}
     </Page>

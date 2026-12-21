@@ -20,6 +20,10 @@ const errorText = (e: unknown) =>
     ? e.message
     : 'Something went wrong. Check your connection and try again.';
 
+/** A free game holds this many characters, and premium lifts the limit. A game already past it keeps its characters but adds no more. */
+export const FREE_CHARACTERS = 5;
+export const FREE_CHARACTERS_NOTE = `A free game holds ${FREE_CHARACTERS} characters. Premium removes the limit.`;
+
 /**
  * Whether the game has premium now. The game page calls it once and passes the answer to SupporterSection and to each premium feature. `until` comes live from the game document.
  * When it passes, the page asks the server once to renew it: the date is a one-day lease that only the server can move.

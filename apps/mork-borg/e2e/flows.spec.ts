@@ -440,3 +440,38 @@ test('the roll log shows the newest 50, and a game with premium pages back throu
   await expect(rows.last()).toContainText('Seed 0');
   await expect(older).toHaveCount(0);
 });
+
+// Characters already in a game, written past the rules as an older game could have them.
+const seedCharacters = async (gameId: string, count: number) => {
+  const characters = adminDb('demo-mork-borg').collection(`games/${gameId}/characters`);
+  await Promise.all(
+    Array.from({ length: count }, (_, i) => characters.doc(`seed-${i}`).set({ name: `Seed ${i}`, createdAt: Date.now() + i })),
+  );
+};
+
+test('a free game holds 5 characters, keeps a sixth it already has, and premium lifts the limit', async ({ page }) => {
+  const add = page.getByRole('button', { name: 'New character' });
+  const limit = page.getByText('A free game holds 5 characters. Premium removes the limit.');
+  const free = `free-cap-${Date.now()}`; // a retry gets new games
+  await adminDb('demo-mork-borg').doc(`games/${free}`).set(newGame());
+  await seedCharacters(free, 4);
+  await page.goto(`/g/${free}`);
+  await expect(add).toBeEnabled();
+  await expect(limit).toHaveCount(0);
+  await seedCharacters(free, 6); // over the limit, as a game from before it
+  await expect(page.getByRole('link', { name: 'Seed 5' })).toBeVisible();
+  await expect(add).toBeDisabled();
+  await expect(limit).toBeVisible();
+  await page.getByRole('button', { name: 'Delete Seed 5' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Seed 5' })).toHaveCount(0);
+  await expect(add).toBeDisabled(); // the freed slot is past the limit
+
+  const premium = `premium-cap-${Date.now()}`;
+  await seedSupporterGame(adminDb('demo-mork-borg').doc(`games/${premium}`), newGame());
+  await seedCharacters(premium, 6);
+  await page.goto(`/g/${premium}`);
+  await expect(page.getByRole('link', { name: 'Seed 5' })).toBeVisible();
+  await expect(add).toBeEnabled();
+  await expect(limit).toHaveCount(0);
+});
