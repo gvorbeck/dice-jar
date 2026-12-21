@@ -96,11 +96,14 @@ The look is a ship's terminal: green on black, pixel headings, bracketed panels 
 
 ## Data
 
-Firestore, no auth. Knowing a crew's ID is the only thing that gets you into it.
+Firestore, no accounts. Knowing a crew's ID gets you into it, unless the crew has a password.
 
 ```
 games/{gameId}                      { createdAt, schemaVersion }                      never changes from a browser
                                     supporterUntil (optional)                         Admin SDK only
+                                    locked (optional)                                 Admin SDK only
+games/{gameId}/members/{uid}        { at }                                            Admin SDK only
+locks/{gameId}                      { salt, hash, failures, failedSince }             Admin SDK only
 unlocks/{polarKeyId}                { gameId }                                        Admin SDK only
 games/{gameId}/characters/{id}      { name, className, health, healthMax, stress,     create, update, delete
                                       wounds, woundsMax, character, createdAt,
@@ -110,6 +113,8 @@ games/{gameId}/ships/{id}           { name, type, jump, shipClass, megadamage, s
 games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,      create only
                                       total, createdAt }
 ```
+
+A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. No game has `locked` yet: the Functions that set it come in a later release.
 
 The first seven fields of a character are a copy of what the crew page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list crews or delete a crew or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was rolled, chosen or written is deleted, so the crew doesn't fill with empty cards. The delete checks the stored sheet is still blank, so one that another tab has filled in since is kept. Every write is checked against an allowed set of keys, string lengths and number ranges.
 

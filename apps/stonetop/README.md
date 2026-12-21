@@ -99,12 +99,14 @@ scripts/      admin scripts (backup, restore, migration), and local-sub.ts (seed
 
 ## Data
 
-Firestore, no auth. Knowing a game's ID is the only thing that gets you into it. A game keeps its characters and dice rolls in their own documents ([MIGRATION.md](MIGRATION.md) has the history):
+Firestore, no accounts. Knowing a game's ID gets you into it, unless the game has a password. A game keeps its characters and dice rolls in their own documents ([MIGRATION.md](MIGRATION.md) has the history):
 
 ```
 games/{gameId}                    name, createdAt, schemaVersion: 2, content, iWonder, steading, notes, notesLocks, restoreToken
                                   characters: []   (kept empty)
-                                  supporterUntil (optional, Admin SDK only)
+                                  supporterUntil, locked (optional, Admin SDK only)
+games/{gameId}/members/{uid}      at   (Admin SDK only)
+locks/{gameId}                    salt, hash, failures, failedSince   (Admin SDK only)
 games/{gameId}/characters/{id}    id, name, playbook, level, data, order
 games/{gameId}/threats/{id}       id, name, type, tracker, order, and optionally instinct, description, portents, impendingDoom, stakes, crossedOff
 games/{gameId}/rolls/{id}         id, characterId, characterName, moveName, stat, dice, mod, total, mode, band, createdAt, order, and optionally resource, dropped, burned, notation, breakdown
@@ -112,6 +114,8 @@ unlocks/{polarKeyId}              gameId   (Admin SDK only)
 ```
 
 Browsers cannot list games or delete a game. They can create, change and delete that game's characters, rolls and threats (deleting is how a character is removed), and the rules do not cap the party size.
+
+A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. No game has `locked` yet: the Functions that set it come in a later release.
 
 A threat is one document of the GM playbook's threat manager. `type` is one of the eight threat types of the book: `affliction`, `beast`, `institution`, `macguffin`, `magical-entity`, `rabble`, `villain` or `wildcard`. `tracker` is `homefront`, `nearby` or `distant`. A threat holds at most 10 portents.
 

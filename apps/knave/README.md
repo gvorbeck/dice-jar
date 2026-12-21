@@ -94,17 +94,22 @@ The look follows the book: one-ink pages, blackletter headings, small-caps label
 
 ## Data
 
-Firestore, no auth. Knowing a game's ID is the only thing that gets you into it.
+Firestore, no accounts. Knowing a game's ID gets you into it, unless the game has a password.
 
 ```
 games/{gameId}                      { createdAt, schemaVersion }                      never changes from a browser
                                     supporterUntil (optional)                         Admin SDK only
+                                    locked (optional)                                 Admin SDK only
+games/{gameId}/members/{uid}        { at }                                            Admin SDK only
+locks/{gameId}                      { salt, hash, failures, failedSince }             Admin SDK only
 unlocks/{polarKeyId}                { gameId }                                        Admin SDK only
 games/{gameId}/characters/{id}      { name, careers, level, hp, hpMax,                create, update, delete
                                       character, createdAt, updatedAt }
 games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,      create only
                                       total, createdAt }
 ```
+
+A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. No game has `locked` yet: the Functions that set it come in a later release.
 
 `supporterUntil` is the time premium ends, in milliseconds since 1970 (as `Date.now()` gives it). Only the Admin SDK (server access to Firebase that skips the rules) writes it. For a local game that has it, see `kn:local-sub` under "Running locally".
 
