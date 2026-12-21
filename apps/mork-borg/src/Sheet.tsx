@@ -516,7 +516,7 @@ export function Sheet({
             <SectionTitle index="VI" id="class" kicker={classById(c.classId)?.source ?? 'Barebones p. 21'}>
               {className(c) || 'No class'}
             </SectionTitle>
-            <ClassNotes classId={c.classId} features={c.features} background={c.background} />
+            <ClassNotes classId={c.classId} features={c.features} />
           </section>
 
           <section aria-labelledby="notes">

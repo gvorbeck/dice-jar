@@ -1,7 +1,6 @@
 import { clamp } from '@dice-jar/clamp';
 import { roll } from '@dice-jar/dice';
 import { classById, type AbilityKey } from './data/classes';
-import { SALT, type PastTable } from './data/salt';
 import { ARMOR, CONTAINERS, GEAR_A, GEAR_B, NAMES, SACRED_SCROLLS, TABLETS, UNCLEAN_SCROLLS, WEAPONS, type GearRow } from './data/tables';
 
 // Every rule here cites its book and page; "p." alone is Mörk Borg Barebones Edition.
@@ -49,11 +48,8 @@ export const rollOmens = (id: string, features: readonly string[] = []) => d(ome
 /** p. 34: Presence + d4 uses of Powers each morning. */
 export const rollPowers = (pre: number) => Math.max(0, pre + d('d4'));
 
-/** p. 2, or the class's own names (Salt, Spit and Silver). */
-export const rollName = (id = '') => {
-  const own = SALT[id]?.names;
-  return own ? pick(own) : NAMES[d('d6') - 1]![d('d8') - 1]!;
-};
+/** p. 2 */
+export const rollName = () => NAMES[d('d6') - 1]![d('d8') - 1]!;
 
 export interface Item {
   name: string;
@@ -126,68 +122,6 @@ const ROOM: readonly [RegExp, number][] = [
 ];
 export const roomOf = (i: Item) => ROOM.find(([re]) => re.test(i.name))?.[1] ?? 0;
 const room = (items: readonly Item[]) => items.reduce((n, i) => n + roomOf(i), 0);
-/** Salt, Spit and Silver's tables for this class; none for the others. */
-export const pastTables = (id: string): readonly PastTable[] => SALT[id]?.tables ?? [];
-/** One table's roll: as many different rows as it asks for. */
-export const rollPast = (t: PastTable) => distinct(t.rows, t.count ?? 1);
-const SEP = ' · ';
-const lineOf = (lines: readonly string[], t: PastTable) => lines.find((l) => l.startsWith(`${t.label}: `));
-/** The answers the sheet holds for a table, one per roll, '' where none is given yet. */
-export const pastAnswers = (lines: readonly string[], t: PastTable) => {
-  const got =
-    lineOf(lines, t)
-      ?.slice(t.label.length + 2)
-      .split(SEP) ?? [];
-  return Array.from({ length: t.count ?? 1 }, (_, k) => got[k] ?? '');
-};
-// An answer that is a thing you carry becomes an item's name, which the sheet saves at 100 characters at most.
-// It equals MAX_LINE in model/character.ts, which imports this file, so it can't be imported here; the tests keep the two equal.
-const ITEM_NAME_MAX = 100;
-/** The longest one answer may be, so the table's whole line stays under the 200 characters the sheet allows for it (and a name under 100 for a thing you carry). */
-export const pastMax = (t: PastTable) => {
-  const n = t.count ?? 1;
-  const line = Math.floor((200 - t.label.length - 2 - SEP.length * (n - 1)) / n);
-  return t.item ? Math.min(line, ITEM_NAME_MAX) : line;
-};
-/** The things the past says you carry, for putting back after the gear is rolled again. */
-export const pastItems = (id: string, lines: readonly string[]): Item[] =>
-  pastTables(id)
-    .filter((t) => t.item)
-    .flatMap((t) => pastAnswers(lines, t).filter(Boolean))
-    .map((name) => ({ name, note: '' }));
-/**
- * The sheet's past with one table's answers replaced, one line per table in the book's order ("Army: The starving High Guard of
- * Grift"). An answer that is a thing you carry renames, adds or drops that thing in the gear too.
- */
-export function withPast(
-  c: { classId: string; background: readonly string[]; items: readonly Item[] },
-  t: PastTable,
-  answers: readonly string[],
-  // The most things the sheet can hold: a new thing is left out once the gear is that long (the sheet's save would be refused).
-  maxItems = Infinity,
-) {
-  // A typed separator would split the answer in two, and a line break would split the sheet's line. A pasted answer is cut to what fits.
-  const next = answers.map((a) =>
-    a
-      .replaceAll(SEP, ' ')
-      .replace(/\s*\n\s*/g, ' ')
-      .slice(0, pastMax(t)),
-  );
-  const items = [...c.items];
-  if (t.item)
-    pastAnswers(c.background, t).forEach((old, k) => {
-      const now = next[k] ?? '';
-      const i = old ? items.findIndex((x) => x.name === old) : -1;
-      if (i >= 0 && now) items[i] = { ...items[i]!, name: now };
-      else if (i >= 0) items.splice(i, 1);
-      else if (now && items.length < maxItems) items.push({ name: now, note: '' });
-    });
-  const background = pastTables(c.classId)
-    .map((x) => (x === t ? (next.some(Boolean) ? `${t.label}: ${next.join(SEP)}` : undefined) : lineOf(c.background, x)))
-    .filter((l): l is string => !!l);
-  return { background, items };
-}
-
 /** p. 28: Strength + 8 normal-sized items without a problem, never more than twice that; containers add their room. */
 export const capacity = (str: number, items: readonly Item[] = []) => Math.max(0, str + 8) + room(items);
 export const maxCarry = (str: number, items: readonly Item[] = []) => 2 * Math.max(0, str + 8) + room(items);

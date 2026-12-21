@@ -1,24 +1,6 @@
 import { useState } from 'react';
-import { MAX_ITEMS, missing, newCharacter, type Character, MAX_LINE } from '@/model/character';
-import {
-  ABILITIES,
-  ABILITY_NAMES,
-  CLASSLESS,
-  omenDie,
-  pastAnswers,
-  pastItems,
-  pastMax,
-  pastTables,
-  rollAbilities,
-  rollGear,
-  rollHp,
-  rollName,
-  rollOmens,
-  rollPast,
-  withPast,
-  type Ability,
-} from '@/rules';
-import type { PastTable } from '@/rules/data/salt';
+import { missing, newCharacter, type Character, MAX_LINE } from '@/model/character';
+import { ABILITIES, ABILITY_NAMES, CLASSLESS, omenDie, rollAbilities, rollGear, rollHp, rollName, rollOmens, type Ability } from '@/rules';
 import { CLASSES } from '@/rules/data/classes';
 import { ARMOR } from '@/rules/data/tables';
 import { RollButton, Tiles, type Up } from '@/ui';
@@ -32,63 +14,6 @@ const OPTIONS = [
   { id: '', name: CLASSLESS.name, flavor: 'The core rules, no class (p. 21).', stats: stats(CLASSLESS) },
   ...CLASSES.map((c) => ({ id: c.id, name: c.name, flavor: c.source, stats: stats(c) })),
 ];
-
-/** One row of a table that none of the other answers already holds. */
-const another = (t: PastTable, answers: readonly string[], k: number) => {
-  let row: string;
-  do row = rollPast({ ...t, count: 1 })[0]!;
-  while (answers.some((a, j) => j !== k && a === row));
-  return row;
-};
-
-/** Salt, Spit and Silver's tables for the class: roll them all, one at a time, or write your own. */
-function Past({ c, up }: { c: Character; up: Up }) {
-  const tables = pastTables(c.classId);
-  const set = (t: PastTable, next: readonly string[]) => up((d) => void Object.assign(d, withPast(d, t, next, MAX_ITEMS)));
-  return (
-    <section aria-labelledby="past">
-      <SectionTitle
-        index="IV"
-        id="past"
-        kicker={`Salt, Spit and Silver pp. ${Math.min(...tables.map((t) => t.page))}-${Math.max(...tables.map((t) => t.page))}`}
-      >
-        Your past
-      </SectionTitle>
-      <p>Roll it all, roll one line again, or write your own.</p>
-      <Button variant="ghost" onPress={() => up((d) => tables.forEach((t) => Object.assign(d, withPast(d, t, rollPast(t), MAX_ITEMS))))}>
-        {c.background.length ? 'Roll it all again' : 'Roll your past'}
-      </Button>
-      <div className="past">
-        {tables.map((t) => {
-          const answers = pastAnswers(c.background, t);
-          const put = (k: number, v: string) => set(t, Object.assign([...answers], { [k]: v }));
-          return (
-            <div key={t.label} className="past__table">
-              {answers.map((a, k) => (
-                <Field
-                  key={k}
-                  area
-                  label={answers.length > 1 ? `${t.label} ${k + 1}` : t.label}
-                  value={a}
-                  max={pastMax(t)}
-                  onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
-                  onChange={(v) => put(k, v)}
-                  slot={
-                    <RollButton
-                      label={answers.length > 1 ? `${t.label} ${k + 1}` : t.label}
-                      onRoll={() => put(k, another(t, answers, k))}
-                    />
-                  }
-                />
-              ))}
-              <p className="dim small">{[t.item && 'goes in your gear', t.note, `p. ${t.page}`].filter(Boolean).join(' · ')}</p>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
 
 /** Creation as the book has it (p. 21): a class if you like, abilities and hit points, equipment, a name if you wish. */
 export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () => void }) {
@@ -178,7 +103,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
               Object.assign(d, {
                 silver: g.silver,
                 food: g.food,
-                items: [...g.items, ...pastItems(d.classId, d.background)], // what the past put in your hands stays there
+                items: g.items,
                 armor: g.armor,
                 armorTier: g.armor,
                 features: g.features,
@@ -205,14 +130,8 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
         )}
       </section>
 
-      {pastTables(c.classId).length > 0 && <Past c={c} up={up} />}
-
       <section aria-labelledby="name">
-        <SectionTitle
-          index={pastTables(c.classId).length > 0 ? 'V' : 'IV'}
-          id="name"
-          kicker="If you wish. It will not save you. (Barebones p. 21)"
-        >
+        <SectionTitle index="IV" id="name" kicker="If you wish. It will not save you. (Barebones p. 21)">
           Name it
         </SectionTitle>
         <Field
@@ -220,9 +139,9 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
           label="Name"
           value={c.name}
           onChange={(v) => up((d) => void (d.name = v))}
-          slot={<RollButton label="Name" onRoll={() => up((d) => void (d.name = rollName(d.classId)))} />}
+          slot={<RollButton label="Name" onRoll={() => up((d) => void (d.name = rollName()))} />}
         />
-        <Hint>The Roll button draws from the names on p. 2, or the class's own in Salt, Spit and Silver.</Hint>
+        <Hint>The Roll button draws from the names on p. 2.</Hint>
         {issues.length > 0 && (
           <ul className="warn">
             {issues.map((m) => (
