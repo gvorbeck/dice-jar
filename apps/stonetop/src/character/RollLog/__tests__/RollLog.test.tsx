@@ -82,10 +82,10 @@ describe('RollLog', () => {
     expect(screen.queryByText(/\(10\+\)/)).not.toBeInTheDocument();
   });
 
-  it('renders the newest roll first (the doc stores oldest-first)', () => {
+  it('renders the rolls in the order given, newest first', () => {
     const older = roll({ id: 'old', characterName: 'First', createdAt: 1 });
     const newer = roll({ id: 'new', characterName: 'Second', createdAt: 2 });
-    render(<RollLog rolls={[older, newer]} />);
+    render(<RollLog rolls={[newer, older]} />);
     const names = screen.getAllByText(/First|Second/).map((el) => el.textContent);
     expect(names[0]).toBe('Second');
     expect(names[1]).toBe('First');

@@ -120,6 +120,7 @@ const GameContent = ({
   const gameName = g.name || DEFAULT_GAME_NAME;
   useSiteTitle(SITE, gameName);
   const premium = usePremium(app, id, g.supporterUntil ?? null);
+  const newestRolls = useMemo(() => [...(g.diceRolls ?? [])].reverse(), [g.diceRolls]);
   // Open the new game's ID modal one render after the page: in the same render it makes the header inert before React Aria checks its buttons, which warns.
   const idModalOpen = useDeferredValue(showIdModal, false);
   const [removingCharacter, setRemovingCharacter] = useState<Character | null>(null);
@@ -296,7 +297,7 @@ const GameContent = ({
               <Heading as="h2" size="label">
                 Recent Rolls
               </Heading>
-              <RollLog rolls={g.diceRolls ?? []} />
+              <RollLog rolls={newestRolls} />
             </div>
           </div>
         </div>
