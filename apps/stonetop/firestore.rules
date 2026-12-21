@@ -73,7 +73,7 @@ service cloud.firestore {
         return !(key in data) || data[key] == null || data[key] is number;
       }
 
-      // Rolls are edited in place (changing advantage or disadvantage on a roll keeps its id) and the oldest are deleted to keep the log short.
+      // Rolls are edited in place (changing advantage or disadvantage on a roll keeps its id). A restore deletes them.
       function isValidRoll(data, rid) {
         return data.id == rid
           && data.characterId is string && data.characterId.size() <= 100

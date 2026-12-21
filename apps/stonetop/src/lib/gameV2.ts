@@ -14,7 +14,7 @@ import { createSaver, saveGuarded } from '@dice-jar/firebase';
 import { db } from '@/lib/firebase';
 import { GAMES_COLLECTION } from '@/lib/constants';
 import { assembleGame, restoredLevel, splitGame, type Stored } from '@/lib/gameShape';
-import { parseCharacters, parseThreats, ROLL_LOG_CAP } from '@/lib/gameParsing';
+import { parseCharacters, parseThreats } from '@/lib/gameParsing';
 import { stripUndefined, UserFacingError } from '@/lib/gameMutations';
 import { generateId } from '@/lib/id';
 import { ROLL_TEXT_MAX_LENGTH } from '@/lib/constants';
@@ -158,11 +158,7 @@ export const reorderCharacters = async (gameId: string, ids: string[], onRejecte
   await send(true);
 };
 
-/**
- * Writes a roll (new, or an existing one edited in place), then trims the log to the newest ROLL_LOG_CAP once the server accepts it. Queues offline, like `editCharacter`.
- * shortcut: the trim deletes from this tab's copy without re-checking each roll, so a roll another device edits in the same instant it falls
- * off the log is lost, upgrade: re-check in a transaction if rolls from older entries are ever edited.
- */
+/** Writes a roll (new, or an existing one edited in place). The log keeps every roll. Queues offline, like `editCharacter`. */
 export const logRoll = async (gameId: string, logged: LoggedRoll, onRejected: (error: unknown) => void): Promise<void> => {
   // A custom move can have any name, and the rules refuse a roll with a label over the cap: shorten it so the roll still reaches the log.
   const clip = (text?: string) => {
@@ -178,13 +174,7 @@ export const logRoll = async (gameId: string, logged: LoggedRoll, onRejected: (e
   const before = await cachedDocs(rollsCol(gameId));
   const prior = before.find((r) => r.id === roll.id);
   const order = prior ? Number(prior.data['order']) : nextOrder(before);
-  // The log is trimmed once the server has accepted the roll, so a refused roll never costs the log its oldest one (offline, the trim waits for the connection).
-  const trim = async () => {
-    const all = (await cachedDocs(rollsCol(gameId))).map((r) => ({ id: r.id, createdAt: Number(r.data['createdAt']) || 0 }));
-    const oldest = all.sort((a, b) => a.createdAt - b.createdAt).slice(0, Math.max(0, all.length - ROLL_LOG_CAP));
-    oldest.forEach((old) => void deleteDoc(rollRef(gameId, old.id)).catch(() => {})); // best effort: the next roll trims what this misses
-  };
-  setDoc(rollRef(gameId, roll.id), stripUndefined({ ...roll, order })).then(trim, onRejected);
+  setDoc(rollRef(gameId, roll.id), stripUndefined({ ...roll, order })).catch(onRejected);
 };
 
 // The fields of a threat document this build knows. `order` and anything else on the document are not the threat's to change.
@@ -235,11 +225,7 @@ export const replaceGame = async (gameId: string, backup: Raw): Promise<void> =>
   const gameRef = doc(db, GAMES_COLLECTION, gameId);
   // Read before the party: a restore that lands after this makes the transaction below refuse, so two restores never mix.
   const before = (await getDoc(gameRef)).data()?.['restoreToken'];
-  const [characters, rolls, threats] = await Promise.all([
-    storedDocs(charactersCol(gameId)),
-    storedDocs(rollsCol(gameId)),
-    storedDocs(threatsCol(gameId)),
-  ]);
+  const [characters, threats] = await Promise.all([storedDocs(charactersCol(gameId)), storedDocs(threatsCol(gameId))]);
   // A backup from before characters had a level has none: give it the level the reader would, which the rules require.
   const repaired = Array.isArray(backup['characters'])
     ? backup['characters'].map((c) => (isPlainObject(c) ? { ...c, level: restoredLevel(c['level']) ?? c['level'] } : c))
@@ -247,7 +233,8 @@ export const replaceGame = async (gameId: string, backup: Raw): Promise<void> =>
   const result = splitGame({ ...backup, characters: repaired });
   if (!result.ok) throw new UserFacingError(`That backup can't be restored: ${result.problems.join('; ')}`);
   const { split } = result;
-  if (characters.length + rolls.length + threats.length + split.characters.length + split.rolls.length + split.threats.length > MAX_BATCH) {
+  // The game's own rolls are not in the count: the log has no cap, so the clean-up below deletes them.
+  if (characters.length + threats.length + split.characters.length + split.rolls.length + split.threats.length > MAX_BATCH) {
     throw new UserFacingError('That backup is too large to restore in one step.');
   }
   // Marks this restore as the latest, so the clean-up below never deletes what a later restore wrote.
@@ -261,7 +248,6 @@ export const replaceGame = async (gameId: string, backup: Raw): Promise<void> =>
     const premium = current?.['supporterUntil'];
     tx.set(gameRef, { ...split.game, restoreToken: token, ...(premium !== undefined && { supporterUntil: premium }) });
     characters.forEach((c) => tx.delete(characterRef(gameId, c.id)));
-    rolls.forEach((r) => tx.delete(rollRef(gameId, r.id)));
     threats.forEach((t) => tx.delete(threatRef(gameId, t.id)));
     split.characters.forEach((c) => tx.set(characterRef(gameId, c.id), c.data));
     split.rolls.forEach((r) => tx.set(rollRef(gameId, r.id), r.data));
@@ -284,10 +270,11 @@ export const replaceGame = async (gameId: string, backup: Raw): Promise<void> =>
     ...nowRolls.map((r) => rollRef(gameId, r.id)),
     ...nowThreats.map((t) => threatRef(gameId, t.id)),
   ].filter((ref) => !kept.has(ref.path));
+  const groups = Array.from({ length: Math.ceil(strays.length / MAX_BATCH) }, (_, i) => strays.slice(i * MAX_BATCH, (i + 1) * MAX_BATCH));
   await Promise.all(
-    strays.map((ref) =>
+    groups.map((group) =>
       runTransaction(db, async (tx) => {
-        if ((await tx.get(gameRef)).data()?.['restoreToken'] === token) tx.delete(ref);
+        if ((await tx.get(gameRef)).data()?.['restoreToken'] === token) group.forEach((ref) => tx.delete(ref));
       }),
     ),
   );
