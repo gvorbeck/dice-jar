@@ -19,6 +19,10 @@
   @page {
     margin: 10mm;
   }
+  /* Screen sizes print about ten pages for one sheet; a smaller scale fits it in fewer. */
+  body {
+    zoom: 0.7;
+  }
   .noprint,
   .page-layout-skip,
   .site-banner,
@@ -30,7 +34,32 @@
   .page-tabs__row,
   .scroll-to-top-btn,
   .dice-roller,
-  .page-footer {
+  .page-footer,
+  .save-status,
+  .playbook-section__collapse-toggle,
+  .playbook-section__title-warn,
+  .collapse__chevron,
+  .collapse__action,
+  .collapse:not([data-expanded]),
+  [role='toolbar'] {
     display: none !important;
+  }
+  /* Paper has no empty-field hints or resize grips. */
+  ::placeholder {
+    color: transparent !important;
+  }
+  textarea {
+    resize: none;
+  }
+  /* A move, a choice or the stat boxes never split across two pages, and a heading stays with what follows it. */
+  .move,
+  .radio-label,
+  .checkbox-label,
+  .stats-stat-row {
+    break-inside: avoid;
+  }
+  .playbook-section__header,
+  .collapse__header {
+    break-after: avoid;
   }
 }
