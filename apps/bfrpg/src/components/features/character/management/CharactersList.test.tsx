@@ -24,26 +24,6 @@ vi.mock('./CharacterCard', () => ({
 }));
 vi.mock('./ImportCharacterModal', () => ({ default: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div>import open</div> : null) }));
 vi.mock('./ExportCharacterModal', () => ({ default: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div>export open</div> : null) }));
-vi.mock('@/components/modals/base/ConfirmationModal', () => ({
-  DeletionModal: ({
-    isOpen,
-    entityName,
-    onConfirm,
-    onClose,
-  }: {
-    isOpen: boolean;
-    entityName: string;
-    onConfirm: () => void;
-    onClose: () => void;
-  }) =>
-    isOpen ? (
-      <div>
-        <span>delete {entityName}?</span>
-        <button onClick={onConfirm}>confirm</button>
-        <button onClick={onClose}>cancel</button>
-      </div>
-    ) : null,
-}));
 
 const chars = [
   { id: 'a', name: 'Brom', level: 1, class: 'fighter', race: 'human' },
@@ -88,19 +68,21 @@ describe('CharactersList', () => {
     const user = userEvent.setup();
     render(<CharactersList />);
     await user.click(screen.getByRole('button', { name: 'Brom' }));
-    expect(screen.getByText('delete Brom?')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'confirm' }));
+    expect(screen.getByRole('alertdialog', { name: 'Delete this character?' })).toHaveTextContent('Brom');
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
+    await user.type(screen.getByRole('textbox', { name: 'Type DELETE to confirm' }), 'DELETE');
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(deleteCharacter).toHaveBeenCalledWith({ userId: 'u1', characterId: 'a', characterName: 'Brom' });
-    expect(screen.queryByText('delete Brom?')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   it('closes the dialog without deleting on cancel', async () => {
     const user = userEvent.setup();
     render(<CharactersList />);
     await user.click(screen.getByRole('button', { name: 'Ada' }));
-    await user.click(screen.getByRole('button', { name: 'cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(deleteCharacter).not.toHaveBeenCalled();
-    expect(screen.queryByText('delete Ada?')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   it('does nothing about a delete when nobody is signed in', async () => {
@@ -108,6 +90,6 @@ describe('CharactersList', () => {
     const user = userEvent.setup();
     render(<CharactersList />);
     await user.click(screen.getByRole('button', { name: 'Brom' }));
-    expect(screen.queryByText('delete Brom?')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 });

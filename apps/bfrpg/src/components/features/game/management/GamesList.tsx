@@ -1,5 +1,5 @@
+import { ConfirmDialog } from '@dice-jar/browser';
 import { ItemGrid } from '@/components/ui/composite';
-import { DeletionModal } from '@/components/modals/base/ConfirmationModal';
 import { GameCard } from './GameCard';
 import { useEnhancedGames } from '@/hooks/queries/useEnhancedQueries';
 import { useGameMutations } from '@/hooks/mutations/useEnhancedMutations';
@@ -78,14 +78,16 @@ export function GamesList() {
       />
 
       {/* Delete Confirmation Modal */}
-      <DeletionModal
-        isOpen={deleteState.isOpen}
-        onClose={handleCloseDeleteModal}
+      <ConfirmDialog
+        open={deleteState.isOpen}
+        title="Delete this game?"
+        confirm="Delete"
+        typed="DELETE"
         onConfirm={handleConfirmDelete}
-        entityType="game"
-        entityName={deleteState.game?.name || ''}
-        isDeleting={isDeleting}
-      />
+        onClose={handleCloseDeleteModal}
+      >
+        {deleteState.game?.name} and all its campaigns, player data and battle records will be lost. This cannot be undone.
+      </ConfirmDialog>
     </>
   );
 }

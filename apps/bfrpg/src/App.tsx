@@ -1,5 +1,6 @@
 import { Suspense, lazy, useState } from 'react';
 import './App.css';
+import '@/components/modals/base/ConfirmDialog.css';
 import '@/components/ui/core/layout/Tabs.css';
 import '@/components/ui/core/primitives/Field.css';
 import '@/components/ui/core/primitives/Select.css';

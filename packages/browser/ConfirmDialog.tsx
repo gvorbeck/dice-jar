@@ -1,45 +1,64 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Heading } from 'react-aria-components';
 import { Button } from './Button';
+import { Field } from './Field';
 import { Modal } from './Modal';
 
-/**
- * Replaces window.confirm(): a Modal that asks, with a confirm and a Cancel button. Both close it; the confirm then runs `onConfirm`.
- * The app styles `.confirm__title`, `.confirm__text`, `.confirm__actions`, `.confirm__yes` and `.confirm__no`. Mount it only while asking, or pass `open`.
- */
-export const ConfirmDialog = ({
-  open = true,
-  title,
-  children,
-  confirm,
-  onConfirm,
-  onClose,
-}: {
-  open?: boolean;
+type AskingProps = {
   title: string;
   children: ReactNode;
   confirm: string;
+  typed?: string | undefined;
   onConfirm: () => void;
   onClose: () => void;
-}) => {
+};
+
+// Its own part, so the typed text goes when the Modal unmounts it on close.
+const Asking = ({ title, children, confirm, typed, onConfirm, onClose }: AskingProps) => {
+  const [text, setText] = useState('');
+  const matches = typed === undefined || text.trim().toUpperCase() === typed.toUpperCase();
   const handleConfirm = () => {
     onClose();
     onConfirm();
   };
   return (
-    <Modal open={open} onClose={onClose} role="alertdialog">
+    <>
       <Heading slot="title" className="confirm__title">
         {title}
       </Heading>
       <p className="confirm__text">{children}</p>
+      {typed !== undefined && <Field className="confirm__typed" label={`Type ${typed} to confirm`} value={text} onChange={setText} />}
       <div className="confirm__actions">
-        <Button className="confirm__yes" onPress={handleConfirm}>
+        <Button className="confirm__yes" disabled={!matches} onPress={handleConfirm}>
           {confirm}
         </Button>
         <Button className="confirm__no" onPress={onClose}>
           Cancel
         </Button>
       </div>
-    </Modal>
+    </>
   );
 };
+
+/**
+ * Replaces window.confirm(): a Modal that asks, with a confirm and a Cancel button. Both close it; the confirm then runs `onConfirm`.
+ * With `typed`, the player types that word first (any case) or the confirm button stays off. Use it for what cannot be undone.
+ * The app styles `.confirm__title`, `.confirm__text`, `.confirm__typed`, `.confirm__actions`, `.confirm__yes` and `.confirm__no`. Mount it only while asking, or pass `open`.
+ */
+export const ConfirmDialog = ({
+  open = true,
+  title,
+  children,
+  confirm,
+  typed,
+  onConfirm,
+  onClose,
+}: AskingProps & {
+  open?: boolean;
+}) => (
+  <Modal open={open} onClose={onClose} role="alertdialog">
+    <Asking title={title} confirm={confirm} typed={typed} onConfirm={onConfirm} onClose={onClose}>
+      {children}
+    </Asking>
+  </Modal>
+);
