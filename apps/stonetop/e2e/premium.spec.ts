@@ -87,3 +87,28 @@ test('a character sheet prints only when the game has premium', async ({ page })
   await print.click();
   await expect(page.locator('body[data-printed]')).toHaveCount(1);
 });
+
+test('a printed sheet hides the page tools and keeps each move and choice on one page', async ({ page }) => {
+  const id = await createGame(page);
+  await addCharacter(page, 'The Fox');
+  await page.goto(`/game/${id}/fox`);
+  await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  for (const tool of [
+    page.locator('.save-status'),
+    page.getByRole('toolbar', { name: 'Formatting' }),
+    page.getByRole('button', { name: 'Collapse Introductions' }),
+    page.getByText('Selected only'),
+    page.getByRole('button', { name: 'Basic Moves' }), // a closed group prints nothing
+  ])
+    await expect(tool).toBeHidden();
+  const breaks = await page.evaluate(() =>
+    ['.move', '.radio-label', '.checkbox-label', '.stats-stat-row'].map((s) => getComputedStyle(document.querySelector(s)!).breakInside),
+  );
+  expect(breaks).toEqual(['avoid', 'avoid', 'avoid', 'avoid']);
+  const hint = await page
+    .getByPlaceholder(/^Write your answer/)
+    .first()
+    .evaluate((el) => getComputedStyle(el, '::placeholder').color);
+  expect(hint).toBe('rgba(0, 0, 0, 0)'); // paper has no empty-field hints
+});
