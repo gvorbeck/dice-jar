@@ -30,11 +30,21 @@ service cloud.firestore {
       return ['name', 'createdAt', 'characters', 'schemaVersion', 'content', 'iWonder', 'steading', 'notes', 'notesLocks', 'restoreToken'];
     }
 
+    // A locked game (`locked`, set by a premium Function) lets in only the browsers in its members list. Members and locks/{id}
+    // (the password) have no match here, so no browser reads or writes them.
+    function isMember(id) {
+      return request.auth != null && exists(/databases/$(database)/documents/games/$(id)/members/$(request.auth.uid));
+    }
+    function canEnter(id) {
+      let game = /databases/$(database)/documents/games/$(id);
+      return !exists(game) || !get(game).data.get('locked', false) || isMember(id);
+    }
+
     match /games/{id} {
-      allow get:    if true;
+      allow get:    if resource == null || !resource.data.get('locked', false) || isMember(id);
       allow list:   if false;
       allow create: if isValidGame(request.resource.data) && isValidV2(request.resource.data) && request.resource.data.keys().hasOnly(knownFields());
-      allow update: if isValidGame(request.resource.data) && isValidV2(request.resource.data) && isValidV2(resource.data)
+      allow update: if canEnter(id) && isValidGame(request.resource.data) && isValidV2(request.resource.data) && isValidV2(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(knownFields());
       allow delete: if false;
 
@@ -88,19 +98,19 @@ service cloud.firestore {
       }
 
       match /characters/{cid} {
-        allow get, list: if true;
-        allow create: if isV2Game() && isValidCharacter(request.resource.data, cid) && request.resource.data.keys().hasOnly(characterKeys());
-        allow update: if isV2Game() && isValidCharacter(request.resource.data, cid)
+        allow get, list: if canEnter(id);
+        allow create: if canEnter(id) && isV2Game() && isValidCharacter(request.resource.data, cid) && request.resource.data.keys().hasOnly(characterKeys());
+        allow update: if canEnter(id) && isV2Game() && isValidCharacter(request.resource.data, cid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(characterKeys());
-        allow delete: if isV2Game();
+        allow delete: if canEnter(id) && isV2Game();
       }
 
       match /rolls/{rid} {
-        allow get, list: if true;
-        allow create: if isV2Game() && isValidRoll(request.resource.data, rid) && request.resource.data.keys().hasOnly(rollKeys());
-        allow update: if isV2Game() && isValidRoll(request.resource.data, rid)
+        allow get, list: if canEnter(id);
+        allow create: if canEnter(id) && isV2Game() && isValidRoll(request.resource.data, rid) && request.resource.data.keys().hasOnly(rollKeys());
+        allow update: if canEnter(id) && isV2Game() && isValidRoll(request.resource.data, rid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(rollKeys());
-        allow delete: if isV2Game();
+        allow delete: if canEnter(id) && isV2Game();
       }
 
       // A threat of the GM playbook (Book 1, pp. 277-290). `type` and `tracker` are the book's fixed lists, so adding one takes a release that allows it first.
@@ -122,11 +132,11 @@ service cloud.firestore {
       }
 
       match /threats/{tid} {
-        allow get, list: if true;
-        allow create: if isV2Game() && isValidThreat(request.resource.data, tid) && request.resource.data.keys().hasOnly(threatKeys());
-        allow update: if isV2Game() && isValidThreat(request.resource.data, tid)
+        allow get, list: if canEnter(id);
+        allow create: if canEnter(id) && isV2Game() && isValidThreat(request.resource.data, tid) && request.resource.data.keys().hasOnly(threatKeys());
+        allow update: if canEnter(id) && isV2Game() && isValidThreat(request.resource.data, tid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(threatKeys());
-        allow delete: if isV2Game();
+        allow delete: if canEnter(id) && isV2Game();
       }
     }
 
