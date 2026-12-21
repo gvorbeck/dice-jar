@@ -30,7 +30,7 @@ export const useInsertTabs = (
 
   const handleCloseRemoveInsert = useCallback(() => setRemoveInsert(null), []);
 
-  // Error/close/in-flight lifecycle is owned by RemoveInsertModal; let errors propagate.
+  // Error/close/in-flight lifecycle is owned by the page's ConfirmDialog; let errors propagate.
   const handleConfirmRemoveInsert = useCallback(async () => {
     if (!removeInsert) return;
     const next = (character.data?.inserts ?? []).filter((i) => i !== removeInsert);

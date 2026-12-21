@@ -5219,11 +5219,6 @@ a.page-nav-pill:hover {
 }
 
 /* ── pages/CharacterPlaybook/modals/AddInsertModal ── */
-/* ── pages/CharacterPlaybook/modals/RemoveInsertModal ── */
-.remove-insert-modal-warning {
-  margin: var(--spacing-4) 0;
-}
-
 /* ── character/sections/Background ── */
 .background-option {
   display: flex;
