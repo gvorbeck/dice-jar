@@ -18,7 +18,7 @@ const NOW = 1_800_000_000_000;
 const HOUR = 60 * 60 * 1000;
 // A game page in small: it asks usePremium once and passes the answer on.
 function GamePage({ until }: { until: number | null }) {
-  return <SupporterSection app={app} gameId="g1" premium={usePremium(app, 'g1', until)} features="game backups" />;
+  return <SupporterSection app={app} gameId="g1" premium={usePremium(app, 'g1', until)} features={['Game backups', 'Printable sheets']} />;
 }
 const section = (until: number | null) => <GamePage until={until} />;
 const submit = (code: string) => {
@@ -39,7 +39,8 @@ afterEach(() => {
 
 it('turns premium on with a code, and clears the code', async () => {
   render(section(null));
-  expect(screen.getByText('Premium is off. A supporter code turns on game backups for everyone in this game.')).toBeTruthy();
+  expect(screen.getByText('Premium is off. A supporter code turns on these features for everyone in this game:')).toBeTruthy();
+  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Game backups', 'Printable sheets']);
   submit(' DICE-1 ');
   await settle();
   expect(m.calls).toEqual([{ region: 'us-east1', name: 'supporterActivate', data: { gameId: 'g1', key: ' DICE-1 ' } }]);

@@ -2,7 +2,7 @@ import { Text } from '@/ui';
 import type { LoggedRoll } from '@/model';
 
 interface RollLogProps {
-  rolls: LoggedRoll[];
+  rolls: LoggedRoll[]; // newest first
 }
 
 // Render a roll's dice as "4+3" with the modifier appended when non-zero: "4+3+1". The die that
@@ -34,12 +34,9 @@ export const RollLog = ({ rolls }: RollLogProps) => {
     );
   }
 
-  // The doc stores oldest-first; show newest at the top.
-  const newestFirst = [...rolls].reverse();
-
   return (
     <ul className="roll-log-list">
-      {newestFirst.map((roll) => (
+      {rolls.map((roll) => (
         <li key={roll.id} className="roll-log-row">
           <Text as="span" size="sm" weight="semibold" className="roll-log-who">
             {roll.characterName || 'Someone'}

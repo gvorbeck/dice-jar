@@ -239,6 +239,11 @@ export const firestoreMockModule = () => {
     return () => void set!.delete(onNext as Listener);
   });
 
+  // A query listens to its whole collection: the tests read what is stored, not how many a page shows.
+  const query = vi.fn((ref: Ref) => ref);
+  const orderBy = vi.fn((field: string, direction?: string) => ({ field, direction }));
+  const limit = vi.fn((n: number) => ({ limit: n }));
+
   // Writes queue up and apply together on commit, like a real batch.
   const writeBatch = vi.fn(() => {
     const ops: (() => void)[] = [];
@@ -325,6 +330,9 @@ export const firestoreMockModule = () => {
     setDoc,
     addDoc,
     onSnapshot,
+    query,
+    orderBy,
+    limit,
     runTransaction,
     arrayUnion,
     initializeFirestore,

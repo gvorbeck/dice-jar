@@ -343,10 +343,6 @@ export const parseSteading = (raw: unknown): SteadingData | undefined => {
   });
 };
 
-// How many rolls the shared log keeps; older rolls fall off on the next write. Keeps the game doc well
-// under Firestore's 1 MiB ceiling and the GM's view scannable.
-export const ROLL_LOG_CAP = 50;
-
 const ROLL_STATS = new Set<string>([...STAT_ABBRS, 'nothing']);
 const ROLL_MODES = new Set<string>(['normal', 'adv', 'dis']);
 

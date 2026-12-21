@@ -847,7 +847,7 @@ describe('useGame mutations', () => {
     expect(stored.map((r) => r.id)).toEqual(['theirs', 'mine']);
   });
 
-  it('logRoll trims the oldest rolls once the log is full', async () => {
+  it('logRoll keeps every roll once the log passes 50', async () => {
     const full = Array.from({ length: 50 }, (_, i) => roll(`r${i}`, { createdAt: i }));
     firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [char('a')], diceRolls: full });
     const { result } = renderGame();
@@ -858,9 +858,9 @@ describe('useGame mutations', () => {
     });
 
     const stored = firestoreStore.getGame(GAME_PATH)!['diceRolls'] as LoggedRoll[];
-    expect(stored).toHaveLength(50);
-    expect(stored[0]!.id).toBe('r1');
-    expect(stored[49]!.id).toBe('newest');
+    expect(stored).toHaveLength(51);
+    expect(stored[0]!.id).toBe('r0');
+    expect(stored[50]!.id).toBe('newest');
   });
 
   it('drops a malformed persisted roll instead of failing the whole game parse', async () => {

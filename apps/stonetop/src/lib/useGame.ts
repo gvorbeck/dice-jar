@@ -1,7 +1,7 @@
 import { collection, doc, onSnapshot, runTransaction, updateDoc, type FirestoreError } from 'firebase/firestore';
 import { useCallback, useMemo, useRef } from 'react';
 import { useSub, type Sub } from '@dice-jar/browser';
-import { watchDoc } from '@dice-jar/firebase';
+import { watchDoc, watchNewest } from '@dice-jar/firebase';
 import { useLatest } from '@dice-jar/browser';
 import { db } from '@/lib/firebase';
 import { useSaveStatusOptional } from '@/ui/SaveStatus/SaveStatusContext';
@@ -94,8 +94,9 @@ const nothing = () => () => {};
 const MERGED_STEADING_FIELDS = new Set<string>([...Object.keys(STEADING_ID_ARRAY_FIELDS), 'removedFixedItems']);
 const subCharacters: Sub<Stored[]> = (id, ok, bad) =>
   id ? onSnapshot(collection(db, GAMES_COLLECTION, id, 'characters'), (snap) => ok(stored(snap)), bad) : nothing();
+// The log keeps every roll; the page listens to the newest 50 only.
 const subRolls: Sub<Stored[]> = (id, ok, bad) =>
-  id ? onSnapshot(collection(db, GAMES_COLLECTION, id, 'rolls'), (snap) => ok(stored(snap)), bad) : nothing();
+  id ? watchNewest(collection(db, GAMES_COLLECTION, id, 'rolls'), (rid, data) => ({ id: rid, data }), ok, bad) : nothing();
 const subThreats: Sub<Stored[]> = (id, ok, bad) =>
   id ? onSnapshot(collection(db, GAMES_COLLECTION, id, 'threats'), (snap) => ok(stored(snap)), bad) : nothing();
 
@@ -346,7 +347,7 @@ export const useGame = (gameId: string): UseGameResult => {
     [gameRef, reportSave, queueGameWrite],
   );
 
-  // Append a roll to the shared log: a discrete event, written straight through (not debounced), then the log is trimmed to the newest ROLL_LOG_CAP.
+  // Append a roll to the shared log: a discrete event, written straight through (not debounced).
   const logRoll = useCallback(
     async (roll: LoggedRoll) => {
       await reportSave(() => v2.logRoll(gameId, roll, refused));

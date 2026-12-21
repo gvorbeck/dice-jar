@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   CopyButton,
@@ -10,6 +10,7 @@ import {
   rememberId,
   rollTime,
   useFocusAfterRemoval,
+  useOlderPages,
   useRun,
   useSlow,
   SubList,
@@ -17,7 +18,17 @@ import {
 } from '@dice-jar/browser';
 import { SupporterSection, usePremium } from '@dice-jar/supporter';
 import { app } from '@/lib/firebase';
-import { addCharacters, createGame, deleteCharacter, exportGame, useCharacters, useGame, useRolls, type CharacterCard } from '@/lib/games';
+import {
+  addCharacters,
+  createGame,
+  deleteCharacter,
+  exportGame,
+  olderRolls,
+  useCharacters,
+  useGame,
+  useRolls,
+  type CharacterCard,
+} from '@/lib/games';
 import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
 import { Outcome, SectionTitle, Stamp, Tag } from '@/ui/bits';
@@ -35,6 +46,9 @@ export default function Game() {
   const premium = usePremium(app, gameId, game.data?.supporterUntil ?? null);
   const characters = useCharacters(gameId);
   const rolls = useRolls(gameId);
+  const loadOlder = useCallback((before: number) => olderRolls(gameId, before), [gameId]);
+  const history = useOlderPages(rolls.data ?? [], loadOlder);
+  const older = useRun('Could not load older rolls. Check your connection and try again.');
   const slow = useSlow(gameId);
   const { busy, err, run } = useRun(FAILED);
   const [doomed, setDoomed] = useState<CharacterCard | null>(null);
@@ -52,6 +66,7 @@ export default function Game() {
     setDeleteFailed(false);
     deleteCharacter(gameId, c.id).catch(() => setDeleteFailed(true));
   };
+  const showOlder = () => older.run(history.more);
   // The sheet model is loaded on demand so this page stays small.
   const add = () =>
     run(async () => {
@@ -189,11 +204,11 @@ export default function Game() {
           error="Could not load the roll log. Reload to retry."
           empty="No rolls yet. Rolls made on a sheet appear here for everyone."
         >
-          {(list) => (
+          {() => (
             <div className="log">
               <div className="log__head micro-label">Newest first</div>
               <ol>
-                {list.map((r) => (
+                {history.list.map((r) => (
                   <li key={r.id}>
                     <span className="log__who">
                       {has(r.characterId) ? (
@@ -214,6 +229,13 @@ export default function Game() {
                   </li>
                 ))}
               </ol>
+              {/* shortcut: only the browser holds a free game to the newest 50 rolls; the rules let anyone read the whole log (issue #135). */}
+              {import.meta.env['VITE_SUPPORTER'] && premium && !history.done && (
+                <Button onPress={showOlder} disabled={older.busy}>
+                  Show older rolls
+                </Button>
+              )}
+              <ErrorNote>{older.err}</ErrorNote>
             </div>
           )}
         </SubList>
@@ -241,7 +263,12 @@ export default function Game() {
       )}
       {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
       {import.meta.env['VITE_SUPPORTER'] && (
-        <SupporterSection app={app} gameId={gameId} premium={premium} features="game backups and printable sheets" />
+        <SupporterSection
+          app={app}
+          gameId={gameId}
+          premium={premium}
+          features={['Game backups', 'Printable character sheets', 'The whole roll log']}
+        />
       )}
     </Page>
   );

@@ -373,3 +373,44 @@ test('a game with premium downloads a backup, and its characters come back from 
   await expect(backup.getByRole('status')).toHaveText('Added 1 character.');
   await expect(page.getByRole('link', { name: 'Okafor' })).toBeVisible();
 });
+
+// Rolls already in a game's log, oldest first, in the shape the rules allow.
+const seedRolls = async (gameId: string, count: number) => {
+  const rolls = adminDb('demo-mothership').collection(`games/${gameId}/rolls`);
+  const start = Date.now() - 60 * 60 * 1000;
+  await Promise.all(
+    Array.from({ length: count }, (_, i) =>
+      rolls.doc(`seed-${i}`).set({
+        characterId: 'nobody',
+        characterName: `Seed ${i}`,
+        label: 'Check',
+        detail: '',
+        total: 1,
+        createdAt: new Date(start + i * 1000),
+      }),
+    ),
+  );
+};
+
+test('the roll log shows the newest 50, and a game with premium pages back through every older roll', async ({ page }) => {
+  const rows = page.getByRole('region', { name: 'TERMINAL' }).getByRole('listitem');
+  const older = page.getByRole('button', { name: 'Show older rolls' });
+  const free = `free-log-${Date.now()}`; // a retry gets new games
+  const long = `long-log-${Date.now()}`;
+  await adminDb('demo-mothership').doc(`games/${free}`).set(newGame());
+  await seedRolls(free, 55);
+  await page.goto(`/g/${free}`);
+  await expect(rows).toHaveCount(50);
+  await expect(older).toHaveCount(0);
+
+  await seedSupporterGame(adminDb('demo-mothership').doc(`games/${long}`), newGame());
+  await seedRolls(long, 105);
+  await page.goto(`/g/${long}`);
+  await expect(rows).toHaveCount(50);
+  await older.click();
+  await expect(rows).toHaveCount(100);
+  await older.click();
+  await expect(rows).toHaveCount(105);
+  await expect(rows.last()).toContainText('Seed 0');
+  await expect(older).toHaveCount(0);
+});

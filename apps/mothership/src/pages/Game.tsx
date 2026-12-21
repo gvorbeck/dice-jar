@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   CopyButton,
@@ -10,6 +10,7 @@ import {
   rememberId,
   rollTime,
   useFocusAfterRemoval,
+  useOlderPages,
   useRun,
   useSlow,
   SubList,
@@ -23,6 +24,7 @@ import {
   createGame,
   deleteCharacter,
   exportGame,
+  olderRolls,
   deleteShip,
   shipUrl,
   useCharacters,
@@ -60,6 +62,9 @@ export default function Game() {
   const premium = usePremium(app, gameId, game.data?.supporterUntil ?? null);
   const characters = useCharacters(gameId);
   const rolls = useRolls(gameId);
+  const loadOlder = useCallback((before: number) => olderRolls(gameId, before), [gameId]);
+  const history = useOlderPages(rolls.data ?? [], loadOlder);
+  const older = useRun('Could not load older rolls. Check your connection and try again.');
   const slow = useSlow(gameId);
   const { busy, err, run } = useRun(FAILED);
   const ships = useShips(gameId);
@@ -91,6 +96,7 @@ export default function Game() {
       await import('@/ui');
       setDoomed(d);
     });
+  const showOlder = () => older.run(history.more);
   // The sheet model is loaded on demand so this page stays small.
   const add = () =>
     run(async () => {
@@ -274,28 +280,37 @@ export default function Game() {
           error="Could not load the roll log. Reload to retry."
           empty="No rolls yet. Rolls made on a sheet appear here for everyone."
         >
-          {(list) => (
-            <ol className="log">
-              {list.map((r) => {
-                const to = linkTo(r.characterId);
-                return (
-                  <li key={r.id} className="log__line">
-                    <span aria-hidden="true">&gt; </span>
-                    <span className="dim">{rollTime(r.createdAt)}</span>{' '}
-                    {to ? (
-                      <Link to={to}>{r.characterName.trim() || 'UNNAMED'}</Link>
-                    ) : (
-                      <span>
-                        {r.characterName.trim() || 'UNNAMED'}
-                        {characters.data && ships.data && <span className="sr-only"> (deleted)</span>}
-                      </span>
-                    )}
-                    {' · '}
-                    <LogText text={r.detail} />
-                  </li>
-                );
-              })}
-            </ol>
+          {() => (
+            <>
+              <ol className="log">
+                {history.list.map((r) => {
+                  const to = linkTo(r.characterId);
+                  return (
+                    <li key={r.id} className="log__line">
+                      <span aria-hidden="true">&gt; </span>
+                      <span className="dim">{rollTime(r.createdAt)}</span>{' '}
+                      {to ? (
+                        <Link to={to}>{r.characterName.trim() || 'UNNAMED'}</Link>
+                      ) : (
+                        <span>
+                          {r.characterName.trim() || 'UNNAMED'}
+                          {characters.data && ships.data && <span className="sr-only"> (deleted)</span>}
+                        </span>
+                      )}
+                      {' · '}
+                      <LogText text={r.detail} />
+                    </li>
+                  );
+                })}
+              </ol>
+              {/* shortcut: only the browser holds a free game to the newest 50 rolls; the rules let anyone read the whole log (issue #135). */}
+              {import.meta.env['VITE_SUPPORTER'] && premium && !history.done && (
+                <Button onPress={showOlder} disabled={older.busy}>
+                  Show older rolls
+                </Button>
+              )}
+              <ErrorNote>{older.err}</ErrorNote>
+            </>
           )}
         </SubList>
       </Panel>
@@ -320,7 +335,12 @@ export default function Game() {
       )}
       {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
       {import.meta.env['VITE_SUPPORTER'] && (
-        <SupporterSection app={app} gameId={gameId} premium={premium} features="game backups and printable sheets" />
+        <SupporterSection
+          app={app}
+          gameId={gameId}
+          premium={premium}
+          features={['Game backups', 'Printable character sheets', 'The whole roll log']}
+        />
       )}
     </Page>
   );

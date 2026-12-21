@@ -370,7 +370,7 @@ test('the footer names Glyph Quest as the independent production', async ({ page
 
 test('the footer links the premium section of dicejar.games, and the game premium section links Polar', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Support Dice Jar' })).toHaveAttribute(
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Subscribe to premium' })).toHaveAttribute(
     'href',
     'https://dicejar.games/#premium',
   );
@@ -378,4 +378,44 @@ test('the footer links the premium section of dicejar.games, and the game premiu
   const premium = page.getByRole('region', { name: 'Premium', exact: true });
   await expect(premium.getByRole('link', { name: 'Get a supporter code' })).toHaveAttribute('href', /^https:\/\/buy\.polar\.sh\/polar_cl_/);
   await expect(premium.getByRole('link', { name: 'Manage subscription' })).toHaveAttribute('href', 'https://polar.sh/dice-jar/portal');
+});
+
+// Rolls already in a game's log, oldest first, in the shape the rules allow.
+const seedRolls = async (gameId: string, count: number) => {
+  const rolls = adminDb('demo-knave').collection(`games/${gameId}/rolls`);
+  const start = Date.now() - 60 * 60 * 1000;
+  await Promise.all(
+    Array.from({ length: count }, (_, i) =>
+      rolls.doc(`seed-${i}`).set({
+        characterId: 'nobody',
+        characterName: `Seed ${i}`,
+        label: 'Check',
+        detail: '',
+        total: 1,
+        createdAt: new Date(start + i * 1000),
+      }),
+    ),
+  );
+};
+
+test('the roll log shows the newest 50, and a game with premium pages back through every older roll', async ({ page }) => {
+  const free = `free-log-${Date.now()}`; // a retry gets new games
+  const long = `long-log-${Date.now()}`;
+  await adminDb('demo-knave').doc(`games/${free}`).set(newGame());
+  await seedRolls(free, 55);
+  await page.goto(`/g/${free}`);
+  const log = page.getByRole('region', { name: 'ROLL LOG' });
+  await expect(log.getByRole('row')).toHaveCount(51); // the header and the newest 50
+  await expect(log.getByRole('button', { name: 'Show older rolls' })).toHaveCount(0);
+
+  await seedSupporterGame(adminDb('demo-knave').doc(`games/${long}`), newGame());
+  await seedRolls(long, 105);
+  await page.goto(`/g/${long}`);
+  await expect(log.getByRole('row')).toHaveCount(51);
+  await log.getByRole('button', { name: 'Show older rolls' }).click();
+  await expect(log.getByRole('row')).toHaveCount(101);
+  await log.getByRole('button', { name: 'Show older rolls' }).click();
+  await expect(log.getByRole('row')).toHaveCount(106);
+  await expect(log.getByRole('row').last()).toContainText('Seed 0');
+  await expect(log.getByRole('button', { name: 'Show older rolls' })).toHaveCount(0);
 });

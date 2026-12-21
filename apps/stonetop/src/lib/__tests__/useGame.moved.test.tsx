@@ -9,7 +9,6 @@ vi.mock('@dice-jar/browser/toast', () => toastModuleMock());
 
 import { useGame } from '../useGame';
 import { assembleGame, splitGame } from '../gameShape';
-import { ROLL_LOG_CAP } from '../gameParsing';
 import type { Character, LoggedRoll } from '@/model';
 
 // Saves on a game kept in subcollections: what lands in which document, and what happens when two players act at once.
@@ -174,14 +173,21 @@ describe('saves', () => {
     expect((movedAsOneDocument()['diceRolls'] as { id: string }[]).map((r) => r.id)).toEqual(['r2', 'r1']);
   });
 
-  it('keeps only the newest rolls', async () => {
+  it('keeps every roll', async () => {
     const { moved } = await renderBoth();
-    for (let i = 0; i < ROLL_LOG_CAP + 5; i++) {
+    const before = stored(`${V2}/rolls`).length;
+    for (let i = 0; i < 55; i++) {
       await save(moved, (api) => api.logRoll(roll(`n${i}`, 100 + i) as unknown as LoggedRoll));
     }
-    expect(stored(`${V2}/rolls`)).toHaveLength(ROLL_LOG_CAP);
-    expect(stored(`${V2}/rolls`).some((r) => r.id === 'r1')).toBe(false);
-    expect(stored(`${V2}/rolls`).some((r) => r.id === `n${ROLL_LOG_CAP + 4}`)).toBe(true);
+    expect(stored(`${V2}/rolls`)).toHaveLength(before + 55);
+  });
+
+  it('restores a backup over a game with a long roll log, leaving none of its rolls', async () => {
+    for (let i = 0; i < 600; i++) firestoreStore.set(`${V2}/rolls/old${i}`, { ...roll(`old${i}`, i + 1), order: i });
+    const { moved } = await renderBoth();
+    const backup = { name: 'Restored', createdAt: 9, characters: [char('x')], diceRolls: [roll('q1', 1)] };
+    await save(moved, (api) => api.replaceGameData(structuredClone(backup)));
+    expect(stored(`${V2}/rolls`).map((c) => c.id)).toEqual(['q1']);
   });
 
   it('restores a backup over the game, leaving nothing of what was there', async () => {
@@ -244,8 +250,8 @@ describe('a game never saves into the arrays', () => {
 });
 
 describe('two players at once', () => {
-  it('two rolls logged together on a full log still leave the log at its cap', async () => {
-    const full = Array.from({ length: ROLL_LOG_CAP }, (_, i) => roll(`f${i}`, 1000 + i));
+  it('two rolls logged together on a long log both land, and nothing is deleted', async () => {
+    const full = Array.from({ length: 50 }, (_, i) => roll(`f${i}`, 1000 + i));
     const r = splitGame({ ...game(), diceRolls: full });
     if (!r.ok) throw new Error('fixture does not split');
     r.split.rolls.forEach((c) => firestoreStore.set(`${V2}/rolls/${c.id}`, c.data));
@@ -258,7 +264,7 @@ describe('two players at once', () => {
       ]);
     });
     const ids = stored(`${V2}/rolls`).map((x) => x.id);
-    expect(ids).toHaveLength(ROLL_LOG_CAP);
+    expect(ids).toHaveLength(52);
     expect(ids).toEqual(expect.arrayContaining(['p1', 'p2']));
   });
 

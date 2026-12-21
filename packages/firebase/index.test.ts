@@ -21,6 +21,7 @@ const m = vi.hoisted(() => ({
   batchCommit: vi.fn(async () => {}),
   addDoc: vi.fn(async () => {}),
   deleteDoc: vi.fn(async () => {}),
+  constraints: [] as unknown[],
 }));
 vi.mock('firebase/app', () => ({ initializeApp: m.initializeApp }));
 vi.mock('firebase/app-check', () => ({ initializeAppCheck: m.initializeAppCheck, ReCaptchaEnterpriseProvider: class {} }));
@@ -48,9 +49,14 @@ vi.mock('firebase/firestore', () => ({
   addDoc: m.addDoc,
   deleteDoc: m.deleteDoc,
   serverTimestamp: () => 'NOW',
-  query: (col: unknown) => col,
-  orderBy: () => ({}),
-  limit: () => ({}),
+  query: (col: unknown, ...constraints: unknown[]) => {
+    m.constraints = constraints;
+    return col;
+  },
+  orderBy: (field: string, dir?: string) => ({ orderBy: field, dir }),
+  limit: (n: number) => ({ limit: n }),
+  startAfter: (v: unknown) => ({ startAfter: v }),
+  Timestamp: { fromMillis: (ms: number) => ({ millis: ms }) },
   runTransaction: async (_db: unknown, fn: (tx: unknown) => Promise<void>) =>
     fn({
       get: async (ref: { path: string }) => ({ exists: () => (m.exists ? m.exists(ref.path) : m.taken), data: () => m.txData }),
@@ -68,6 +74,7 @@ import {
   gameStore,
   initFirestore,
   readBackup,
+  readOlder,
   newGame,
   sheetStore,
   watchAll,
@@ -461,6 +468,14 @@ describe('watchAll', () => {
   });
 });
 
+it('readOlder reads the next 50 documents older than a time, from the server, newest first', async () => {
+  m.getDocsFromServer.mockResolvedValueOnce({ docs: [{ id: 'r9', data: () => ({ t: 9 }) }] });
+  const page = await readOlder(ref, 1234, (id, d) => `${id}:${d['t']}`);
+  expect(page).toEqual(['r9:9']);
+  expect(m.getDocsFromServer).toHaveBeenLastCalledWith(ref);
+  expect(m.constraints).toEqual([{ orderBy: 'createdAt', dir: 'desc' }, { startAfter: 1234 }, { limit: 50 }]);
+});
+
 describe('gameStore', () => {
   type Roll = { label: string; detail?: string; total: number };
   const games = gameStore<{ id: string; name: string }, Roll>({
@@ -480,6 +495,13 @@ describe('gameStore', () => {
   it('creates a game once, at the path the app gives, with its schema version', async () => {
     await games.createGame('g');
     expect(m.txSet).toHaveBeenLastCalledWith({ path: 'app/g' }, { createdAt: expect.any(Number), schemaVersion: 1 });
+  });
+
+  it('reads older rolls before a time, as the server timestamp the log stores', async () => {
+    m.getDocsFromServer.mockResolvedValueOnce({ docs: [] });
+    await games.olderRolls('g', 1234);
+    expect(m.getDocsFromServer).toHaveBeenLastCalledWith({ path: 'app/g/log' });
+    expect(m.constraints).toEqual([{ orderBy: 'createdAt', dir: 'desc' }, { startAfter: { millis: 1234 } }, { limit: 50 }]);
   });
 
   it('deletes one character document', async () => {

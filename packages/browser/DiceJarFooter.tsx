@@ -35,7 +35,7 @@ export const DiceJarFooter = ({ className, creditClassName, linkClassName, child
       </a>{' '}
       ·{' '}
       <a className={linkClassName} href="https://dicejar.games/#premium">
-        Support Dice Jar
+        Subscribe to premium
       </a>
     </span>
     {children}
