@@ -9,16 +9,18 @@ type AskingProps = {
   children: ReactNode;
   confirm: string;
   typed?: string | undefined;
+  keepOpen?: boolean | undefined;
+  pending?: boolean | undefined;
   onConfirm: () => void;
   onClose: () => void;
 };
 
 // Its own part, so the typed text goes when the Modal unmounts it on close.
-const Asking = ({ title, children, confirm, typed, onConfirm, onClose }: AskingProps) => {
+const Asking = ({ title, children, confirm, typed, keepOpen, pending, onConfirm, onClose }: AskingProps) => {
   const [text, setText] = useState('');
   const matches = typed === undefined || text.trim().toUpperCase() === typed.toUpperCase();
   const handleConfirm = () => {
-    onClose();
+    if (!keepOpen) onClose();
     onConfirm();
   };
   return (
@@ -29,10 +31,10 @@ const Asking = ({ title, children, confirm, typed, onConfirm, onClose }: AskingP
       <p className="confirm__text">{children}</p>
       {typed !== undefined && <Field className="confirm__typed" label={`Type ${typed} to confirm`} value={text} onChange={setText} />}
       <div className="confirm__actions">
-        <Button className="confirm__yes" disabled={!matches} onPress={handleConfirm}>
+        <Button className="confirm__yes" disabled={!matches || !!pending} onPress={handleConfirm}>
           {confirm}
         </Button>
-        <Button className="confirm__no" onPress={onClose}>
+        <Button className="confirm__no" disabled={!!pending} onPress={onClose}>
           Cancel
         </Button>
       </div>
@@ -42,6 +44,7 @@ const Asking = ({ title, children, confirm, typed, onConfirm, onClose }: AskingP
 
 /**
  * Replaces window.confirm(): a Modal that asks, with a confirm and a Cancel button. Both close it; the confirm then runs `onConfirm`.
+ * For an action that can fail or take time, set `keepOpen` (confirm does not close it; you do, when the action works) and `pending` (both buttons are off meanwhile).
  * With `typed`, the player types that word first (any case) or the confirm button stays off. Use it for what cannot be undone.
  * The app styles `.confirm__title`, `.confirm__text`, `.confirm__typed`, `.confirm__actions`, `.confirm__yes` and `.confirm__no`. Mount it only while asking, or pass `open`.
  */
@@ -51,13 +54,15 @@ export const ConfirmDialog = ({
   children,
   confirm,
   typed,
+  keepOpen,
+  pending,
   onConfirm,
   onClose,
 }: AskingProps & {
   open?: boolean;
 }) => (
   <Modal open={open} onClose={onClose} role="alertdialog">
-    <Asking title={title} confirm={confirm} typed={typed} onConfirm={onConfirm} onClose={onClose}>
+    <Asking title={title} confirm={confirm} typed={typed} keepOpen={keepOpen} pending={pending} onConfirm={onConfirm} onClose={onClose}>
       {children}
     </Asking>
   </Modal>
