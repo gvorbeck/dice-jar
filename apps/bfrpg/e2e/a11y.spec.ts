@@ -53,6 +53,32 @@ test('each character creation step has no accessibility violations', async ({ pa
   await expectAccessible(page); // review
 });
 
+// axe does not check an icon, so the dice button's contrast is computed here (3:1 is the WCAG minimum for a control's graphic).
+test('the dice roller button has enough contrast, hovered or not', async ({ page }) => {
+  await page.goto(await hrefOf(page, '/c/'));
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' }); // a colour read mid-transition is a blend
+  const fab = page.getByRole('button', { name: 'Open dice roller' });
+  const contrast = () =>
+    fab.evaluate((el) => {
+      const rgb = (css: string) => {
+        const ctx = document.createElement('canvas').getContext('2d')!;
+        ctx.fillStyle = css;
+        ctx.fillRect(0, 0, 1, 1);
+        return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+      };
+      const lum = (c: number[]) => {
+        const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const style = getComputedStyle(el);
+      const [a, b] = [lum(rgb(style.color)), lum(rgb(style.backgroundColor))];
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+  expect(await contrast()).toBeGreaterThanOrEqual(3);
+  await fab.hover();
+  expect(await contrast()).toBeGreaterThanOrEqual(3);
+});
+
 test('the skip link moves focus to the page', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('tab', { name: 'Games' })).toBeVisible();
