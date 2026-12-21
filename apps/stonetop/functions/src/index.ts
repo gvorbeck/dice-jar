@@ -34,11 +34,14 @@ export const budgetKillSwitch = onMessagePublished<BudgetAlert>(
 );
 
 // Premium: the Functions are made in packages/supporter/server.ts. The app gives its SDK parts, its Polar token and its paths.
-export const { supporterActivate, supporterRevoke, supporterRefresh } = supporterFunctions(
+export const { supporterActivate, supporterRevoke, supporterRefresh, gameLock, gameUnlock, gameLockReset } = supporterFunctions(
   { onCall, HttpsError, token: defineSecret('POLAR_TOKEN'), owner: defineSecret('OWNER_CODE') },
   {
     game: (g) => db.doc(`games/${g}`),
     unlock: (k) => db.doc(`unlocks/${k}`),
+    lock: (g) => db.doc(`locks/${g}`),
+    member: (g, uid) => db.doc(`games/${g}/members/${uid}`),
+    members: (g) => db.collection(`games/${g}/members`),
     unlocks: db.collection('unlocks'),
     transaction: (fn) => db.runTransaction(fn),
     deleteField: FieldValue.delete(),
