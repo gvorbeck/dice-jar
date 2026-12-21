@@ -399,16 +399,18 @@ const seedRolls = async (gameId: string, count: number) => {
 };
 
 test('the roll log shows the newest 50, and a game with premium pages back through every older roll', async ({ page }) => {
-  await page.goto('/g/e2e-free-log');
-  await page.getByRole('button', { name: 'Create game e2e-free-log' }).click();
-  await seedRolls('e2e-free-log', 55);
+  const free = `free-log-${Date.now()}`; // a retry gets new games
+  const long = `long-log-${Date.now()}`;
+  await adminDb('demo-knave').doc(`games/${free}`).set(newGame());
+  await seedRolls(free, 55);
+  await page.goto(`/g/${free}`);
   const log = page.getByRole('region', { name: 'ROLL LOG' });
   await expect(log.getByRole('row')).toHaveCount(51); // the header and the newest 50
   await expect(log.getByRole('button', { name: 'Show older rolls' })).toHaveCount(0);
 
-  await seedSupporterGame(adminDb('demo-knave').doc('games/e2e-long-log'), newGame());
-  await seedRolls('e2e-long-log', 105);
-  await page.goto('/g/e2e-long-log');
+  await seedSupporterGame(adminDb('demo-knave').doc(`games/${long}`), newGame());
+  await seedRolls(long, 105);
+  await page.goto(`/g/${long}`);
   await expect(log.getByRole('row')).toHaveCount(51);
   await log.getByRole('button', { name: 'Show older rolls' }).click();
   await expect(log.getByRole('row')).toHaveCount(101);
