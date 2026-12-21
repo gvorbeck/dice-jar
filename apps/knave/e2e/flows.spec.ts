@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { adminDb, seedSupporterGame } from '@dice-jar/admin';
-import { freshPage } from '@dice-jar/e2e-helpers';
+import { answerCall, freshPage } from '@dice-jar/e2e-helpers';
 import { newGame } from '@dice-jar/firebase';
 import { expect, test } from '@playwright/test';
 import { createCharacter, finishCharacter, hp, startCharacter } from './helpers';
@@ -453,4 +453,43 @@ test('a free game holds 5 characters, keeps a sixth it already has, and premium 
   await expect(page.getByRole('link', { name: 'Seed 5' })).toBeVisible();
   await expect(add).toBeEnabled();
   await expect(limit).toHaveCount(0);
+});
+
+test('a locked game asks for its password, and the right one lets this browser in', async ({ page }) => {
+  const gameId = `e2e-locked-${Date.now()}`;
+  const game = adminDb('demo-knave').doc(`games/${gameId}`);
+  await seedSupporterGame(game, newGame());
+  await game.update({ locked: true });
+  await answerCall(page, 'supporterRefresh', async () => ({ until: Date.now() + 60 * 60 * 1000 }));
+  await answerCall(page, 'gameUnlock', async (uid) => {
+    await game.collection('members').doc(uid).set({ at: Date.now() });
+    return { locked: true };
+  });
+  await page.goto(`/g/${gameId}/c/someone`);
+  await expect(page.getByRole('button', { name: 'Unlock' })).toBeVisible(); // a sheet in the game is locked too
+  await page.goto(`/g/${gameId}`);
+  await expect(page.getByRole('heading', { name: 'Locked game' })).toBeVisible();
+  await page.getByLabel('Password', { exact: true }).fill('open sesame');
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await expect(page.getByRole('heading', { name: gameId })).toBeVisible();
+  await expect(page.getByText(/^Only players who typed the password/)).toBeVisible();
+});
+
+test('a premium game sets a password, and the browser that set it stays in', async ({ page }) => {
+  const gameId = `e2e-lock-${Date.now()}`;
+  const game = adminDb('demo-knave').doc(`games/${gameId}`);
+  await seedSupporterGame(game, newGame());
+  await answerCall(page, 'gameLock', async (uid) => {
+    await game.collection('members').doc(uid).set({ at: Date.now() });
+    await game.update({ locked: true });
+    return { locked: true };
+  });
+  await page.goto(`/g/${gameId}`);
+  const lock = page.getByRole('region', { name: 'Password' });
+  await expect(lock.getByText(/^With a password, only players who type it/)).toBeVisible();
+  await lock.getByLabel('New password').fill('open sesame');
+  await lock.getByRole('button', { name: 'Set password' }).click();
+  await expect(lock.getByRole('button', { name: 'Remove password' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: gameId })).toBeVisible();
 });

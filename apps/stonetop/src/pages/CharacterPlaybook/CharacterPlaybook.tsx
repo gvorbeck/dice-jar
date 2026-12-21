@@ -469,6 +469,7 @@ export const CharacterPlaybook = () => {
   const {
     game,
     loading,
+    locked,
     error,
     updateCharacterName,
     updateCharacterData,
@@ -482,7 +483,15 @@ export const CharacterPlaybook = () => {
   const notesActions = useNotesActions({ updateNotes, claimNotesLock, refreshNotesLock, releaseNotesLock });
 
   return (
-    <GameGuard loading={loading} error={error} game={game} errorBackTo={`/game/${id}`} errorBackLabel="Back to Game">
+    <GameGuard
+      gameId={id}
+      locked={locked}
+      loading={loading}
+      error={error}
+      game={game}
+      errorBackTo={`/game/${id}`}
+      errorBackLabel="Back to Game"
+    >
       {(g) => (
         <CharacterPlaybookContent
           g={g}

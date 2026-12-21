@@ -183,4 +183,6 @@ export interface GameSession {
   notesLocks?: Record<string, NotesLock>;
   // Premium lasts until this time (ms). Only a Function writes it (issue #135).
   supporterUntil?: number;
+  // The game has a password. Only a Function writes it.
+  locked?: boolean;
 }

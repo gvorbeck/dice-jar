@@ -202,11 +202,11 @@ describe('saves', () => {
     expect(stored(`${V2}/rolls`).map((c) => c.id)).toEqual(['q1']);
   });
 
-  it('keeps premium on a game it restores over', async () => {
+  it('keeps premium and the password on a game it restores over', async () => {
     const { moved } = await renderBoth();
-    firestoreStore.set(V2, { ...firestoreStore.get(V2)!, supporterUntil: 5 });
+    firestoreStore.set(V2, { ...firestoreStore.get(V2)!, supporterUntil: 5, locked: true });
     await save(moved, (api) => api.replaceGameData({ name: 'Restored', createdAt: 9, characters: [char('x')] }));
-    expect(firestoreStore.get(V2)).toMatchObject({ name: 'Restored', supporterUntil: 5 });
+    expect(firestoreStore.get(V2)).toMatchObject({ name: 'Restored', supporterUntil: 5, locked: true });
   });
 });
 

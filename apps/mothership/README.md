@@ -52,7 +52,7 @@ To start the emulator with one game marked as premium, run the script below. It 
 npm run ms:local-sub
 ```
 
-The game page's premium section shows only when `VITE_SUPPORTER` is set. `.env.production` and `.env.emulator` set it, so production builds and both emulator scripts show it. `npm run ms` hides it. The emulator scripts start no Functions emulator, so Turn on and Revoke fail locally.
+The game page's premium section shows only when `VITE_SUPPORTER` is set. `.env.production` and `.env.emulator` set it, so production builds and both emulator scripts show it. `npm run ms` hides it. The emulator scripts start no Functions emulator, so Turn on, Revoke and the password buttons fail locally. They start the Auth emulator, for the anonymous sign-in of a game password (`VITE_AUTH_EMULATOR`).
 
 To use a real Firebase project, copy `.env.example` to `.env` and put the project's values in it:
 
@@ -114,7 +114,7 @@ games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,
                                       total, createdAt }
 ```
 
-A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. No game has `locked` yet: the Functions that set it come in a later release.
+A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. In a premium game, the game page shows the shared `GameLockSection` (`packages/supporter/browser.tsx`) above the premium section: it sets, changes or removes the password through the `gameLock` Function, which signs the browser in anonymously first and makes it the only member. A read that the rules refuse shows the shared `LockedGame` in place of the page: the password goes to `gameUnlock`, which adds the browser to `members`, and "Forgot the password?" sends the supporter code (or the owner code) that holds the game's premium and a new password to `gameLockReset`. Ten wrong passwords in 15 minutes stop the tries on that game until the 15 minutes end. When premium ends, `supporterRefresh` and `supporterRevoke` remove `locked`, `members` and the lock, so the game opens again. `LockedGame` calls `supporterRefresh` once, so a locked game opens as soon as someone visits after premium ended. The app styles both components in `styles/app.css`. `src/lib/firebase.ts` starts Firebase Auth at load (`startAuth` in `@dice-jar/supporter/auth`), so a member's reads carry its sign-in.
 
 The first seven fields of a character are a copy of what the crew page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list crews or delete a crew or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was rolled, chosen or written is deleted, so the crew doesn't fill with empty cards. The delete checks the stored sheet is still blank, so one that another tab has filled in since is kept. Every write is checked against an allowed set of keys, string lengths and number ranges.
 
@@ -132,12 +132,15 @@ Rules go out before the new build, and tabs that are already open keep running t
 
 The workflow needs these repository secrets: `MOTHERSHIP_FIREBASE_API_KEY`, `MOTHERSHIP_FIREBASE_AUTH_DOMAIN`, `MOTHERSHIP_FIREBASE_PROJECT_ID`, `MOTHERSHIP_FIREBASE_STORAGE_BUCKET`, `MOTHERSHIP_FIREBASE_MESSAGING_SENDER_ID`, `MOTHERSHIP_FIREBASE_APP_ID`, `MOTHERSHIP_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_FLATLINE_CAC94`. The premium Functions also need the Firebase secrets `POLAR_TOKEN` and `OWNER_CODE` (docs/firebase-project.md, step 6b). They must be stored before the first deploy with the premium Functions, or the Functions deploy fails. The service account's roles, and the other one-time setup of the `flatline-cac94` project, are in [docs/firebase-project.md](../../docs/firebase-project.md). The `firebase-tools` version and the hosting action are pinned and have to be bumped by hand. Dependabot does the other Actions.
 
-| Function            | Region   | Does                                                     |
-| ------------------- | -------- | -------------------------------------------------------- |
-| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                       |
-| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code            |
-| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code          |
-| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active |
+| Function            | Region   | Does                                                            |
+| ------------------- | -------- | --------------------------------------------------------------- |
+| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                              |
+| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code                   |
+| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code                 |
+| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active        |
+| `gameLock`          | us-east1 | Sets, changes or removes a premium game's password              |
+| `gameUnlock`        | us-east1 | Lets a browser into a locked game with its password             |
+| `gameLockReset`     | us-east1 | Sets a new password with the code that holds the game's premium |
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 

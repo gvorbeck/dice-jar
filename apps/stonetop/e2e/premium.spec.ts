@@ -1,4 +1,5 @@
 import { adminDb, seedSupporterGame } from '@dice-jar/admin';
+import { answerCall } from '@dice-jar/e2e-helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { addCharacter, createGame } from './helpers';
 
@@ -20,6 +21,7 @@ test('a new game has no export or import, and its premium section is open', asyn
     'Printable character sheets',
     'The whole roll log',
     'More than 5 characters',
+    'A password for the game',
   ]);
   await expect(premium.getByRole('link', { name: 'Get a supporter code' })).toHaveAttribute('href', /^https:\/\/buy\.polar\.sh\/polar_cl_/);
   await expect(premium.getByRole('link', { name: 'Manage subscription' })).toHaveAttribute('href', 'https://polar.sh/dice-jar/portal');
@@ -145,4 +147,42 @@ test('a free game holds 5 characters, premium lifts the limit, and a game that l
   await expect(page.getByRole('link', { name: /The Marshal Playbook/ })).toBeHidden();
   await expect(add).toBeDisabled(); // the freed slot is past the limit
   await expect(limit).toBeVisible();
+});
+
+test('a locked game asks for its password, and the right one lets this browser in', async ({ page }) => {
+  const gameId = `e2e-locked-${Date.now()}`;
+  const game = adminDb('demo-stonetop').doc(`games/${gameId}`);
+  await premiumGame(gameId);
+  await game.update({ locked: true });
+  await answerCall(page, 'supporterRefresh', async () => ({ until: Date.now() + 60 * 60 * 1000 }));
+  await answerCall(page, 'gameUnlock', async (uid) => {
+    await game.collection('members').doc(uid).set({ at: Date.now() });
+    return { locked: true };
+  });
+  await page.goto(`/game/${gameId}/gm`);
+  await expect(page.getByRole('button', { name: 'Unlock' })).toBeVisible(); // a sheet in the game is locked too
+  await page.goto(`/game/${gameId}`);
+  await expect(page.getByRole('heading', { name: 'Locked game' })).toBeVisible();
+  await page.getByLabel('Password', { exact: true }).fill('open sesame');
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await expect(page.getByRole('heading', { name: /Premium Steading/ }).first()).toBeVisible();
+});
+
+test('a premium game sets a password, and the browser that set it stays in', async ({ page }) => {
+  const gameId = `e2e-lock-${Date.now()}`;
+  const game = adminDb('demo-stonetop').doc(`games/${gameId}`);
+  await premiumGame(gameId);
+  await answerCall(page, 'gameLock', async (uid) => {
+    await game.collection('members').doc(uid).set({ at: Date.now() });
+    await game.update({ locked: true });
+    return { locked: true };
+  });
+  await page.goto(`/game/${gameId}`);
+  const lock = page.getByRole('region', { name: 'Password' });
+  await expect(lock.getByText(/^With a password, only players who type it/)).toBeVisible();
+  await lock.getByLabel('New password').fill('open sesame');
+  await lock.getByRole('button', { name: 'Set password' }).click();
+  await expect(lock.getByRole('button', { name: 'Remove password' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /Premium Steading/ }).first()).toBeVisible();
 });

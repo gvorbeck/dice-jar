@@ -10,6 +10,8 @@ vi.stubEnv('VITE_FIREBASE_PROJECT_ID', 'test-project');
 vi.stubEnv('VITE_FIREBASE_STORAGE_BUCKET', 'test.appspot.com');
 vi.stubEnv('VITE_FIREBASE_MESSAGING_SENDER_ID', 'test-sender-id');
 vi.stubEnv('VITE_FIREBASE_APP_ID', 'test-app-id');
+// Many tests stand in a fake app for Firebase's, which Auth cannot start on. No unit test signs in.
+vi.mock('@dice-jar/supporter/auth', () => ({ startAuth: () => {} }));
 
 // jsdom does not implement IntersectionObserver; stub it so ScrollToTop mounts cleanly.
 globalThis.IntersectionObserver = class {

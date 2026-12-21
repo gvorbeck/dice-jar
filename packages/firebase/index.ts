@@ -371,6 +371,8 @@ export const toRoll = <R>(id: string, d: DocumentData) =>
 /** What the game page reads from the game document. */
 export interface GameInfo {
   supporterUntil: number | null;
+  /** Whether the game has a password. Written only by the password Functions. */
+  locked: boolean;
 }
 
 /** A game, its characters and its roll log, at the paths the app gives. */
@@ -384,7 +386,16 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
 }: GameStore<Card>) {
   // null: no such game. supporterUntil: when the game's premium ends (milliseconds), written only by the premium Functions.
   const subGame = (g: string, ok: (v: GameInfo | null) => void, bad: (e: Error) => void) =>
-    watchDoc(game(g), (s) => ok(s.exists() ? { supporterUntil: (s.data()['supporterUntil'] as number | undefined) ?? null } : null), bad);
+    watchDoc(
+      game(g),
+      (s) =>
+        ok(
+          s.exists()
+            ? { supporterUntil: (s.data()['supporterUntil'] as number | undefined) ?? null, locked: s.data()['locked'] === true }
+            : null,
+        ),
+      bad,
+    );
   const subCharacters = (g: string, ok: (v: Card[]) => void, bad: (e: Error) => void) => watchAll(characters(g), toCard, ok, bad);
   const subRolls = (g: string, ok: (v: (R & { id: string; createdAt: number })[]) => void, bad: (e: Error) => void) =>
     watchNewest(rolls(g), toRoll<R>, ok, bad);

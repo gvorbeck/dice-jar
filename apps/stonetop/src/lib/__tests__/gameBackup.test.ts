@@ -179,9 +179,9 @@ describe('exportGame', () => {
     expect(check.envelope.game).toEqual(raw);
   });
 
-  it('leaves premium out of the file, so it imports into any game', async () => {
+  it('leaves premium and the password out of the file, so it imports into any game', async () => {
     const raw = gameDoc();
-    firestoreStore.setGame('games/long-winter', { ...raw, supporterUntil: 5 });
+    firestoreStore.setGame('games/long-winter', { ...raw, supporterUntil: 5, locked: true });
     await exportGame('long-winter');
 
     const blob = createObjectURL.mock.calls[0]![0]! as Blob;

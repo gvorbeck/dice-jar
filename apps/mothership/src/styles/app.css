@@ -1564,10 +1564,24 @@ select {
 }
 
 /* Premium: the shared SupporterSection, drawn as a panel */
-.supporter {
+.supporter,
+.game-lock {
   position: relative;
   background: var(--panel);
   border: var(--stroke) solid var(--rule);
+}
+.game-lock__title {
+  width: fit-content;
+  margin: 0;
+  padding: 10px 24px 8px 12px;
+  background: var(--ink);
+  color: var(--ground);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  font-size: inherit;
+  text-transform: uppercase;
+}
+.game-lock {
+  margin-top: 20px;
 }
 .supporter__title {
   position: relative;
@@ -1610,14 +1624,20 @@ select {
 .supporter__toggle[aria-expanded='true']::before {
   content: '[-] ' / '';
 }
-.supporter__form {
+.supporter__form,
+.game-lock__form,
+.locked-game__form,
+.locked-game__reset-form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: 12px 20px;
   padding: 14px;
 }
-.supporter__status {
+.supporter__status,
+.game-lock__status,
+.locked-game__text,
+.locked-game__reset-text {
   flex: 1 1 100%;
   margin: 0;
 }
@@ -1625,10 +1645,17 @@ select {
   flex: 1 1 100%;
   margin: 0;
 }
-.supporter__code {
+.supporter__code,
+.game-lock__password,
+.locked-game__password,
+.locked-game__code,
+.locked-game__new-password {
   flex: 1 1 16rem;
 }
-.supporter__form :is(.error-note, .supporter__links) {
+.supporter__form :is(.error-note, .supporter__links),
+.game-lock__form .error-note,
+.locked-game__form .error-note,
+.locked-game__reset-form .error-note {
   flex-basis: 100%;
 }
 .supporter__links {
@@ -1636,6 +1663,25 @@ select {
   flex-wrap: wrap;
   gap: 12px 24px;
   margin: 0;
+}
+
+/* The game password: the shared GameLockSection and LockedGame, drawn like the premium section */
+.locked-game {
+  display: grid;
+  gap: 14px;
+}
+/* On its own page, the password screen has no panel to pad. */
+.locked-game :is(.locked-game__form, .locked-game__reset-form) {
+  padding: 0;
+}
+.locked-game__reset-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 /* A priority star beside the crew of a premium game */

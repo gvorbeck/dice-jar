@@ -246,7 +246,8 @@ footer p {
 
 /* The black bar above a table or box */
 .table-title,
-.supporter__title {
+.supporter__title,
+.game-lock__title {
   background: var(--ink);
   color: var(--on-ink);
   font: 700 0.95rem var(--font-label);
@@ -383,10 +384,19 @@ label.field {
   cursor: not-allowed;
   box-shadow: none;
 }
-:is(.btn, .counter__minus, .counter__plus, .steps__step, .supporter__toggle, input, textarea, select, a, .choice):is(
-  :focus-visible,
-  [data-focus-visible]
-) {
+:is(
+  .btn,
+  .counter__minus,
+  .counter__plus,
+  .steps__step,
+  .supporter__toggle,
+  .locked-game__reset-toggle,
+  input,
+  textarea,
+  select,
+  a,
+  .choice
+):is(:focus-visible, [data-focus-visible]) {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
@@ -699,13 +709,19 @@ ul.callout {
 .supporter > :not([data-expanded]) > .supporter__title {
   margin-bottom: 0;
 }
-.supporter__form {
+.supporter__form,
+.game-lock__form,
+.locked-game__form,
+.locked-game__reset-form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: 0.5rem 1rem;
 }
-.supporter__status {
+.supporter__status,
+.game-lock__status,
+.locked-game__text,
+.locked-game__reset-text {
   flex: 1 1 100%;
   margin: 0;
 }
@@ -713,10 +729,17 @@ ul.callout {
   flex: 1 1 100%;
   margin: 0;
 }
-.supporter__code {
+.supporter__code,
+.game-lock__password,
+.locked-game__password,
+.locked-game__code,
+.locked-game__new-password {
   flex: 1 1 16rem;
 }
-.supporter__form :is(.error-note, .supporter__links) {
+.supporter__form :is(.error-note, .supporter__links),
+.game-lock__form .error-note,
+.locked-game__form .error-note,
+.locked-game__reset-form .error-note {
   flex-basis: 100%;
 }
 .supporter__links {
@@ -724,6 +747,21 @@ ul.callout {
   flex-wrap: wrap;
   gap: 0.5rem 1.5rem;
   margin: 0;
+}
+
+/* The game password: the shared GameLockSection and LockedGame, drawn like the premium section */
+.locked-game {
+  display: grid;
+  gap: 1rem;
+}
+.locked-game__reset-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 /* Premium: the shared GameBackup */
