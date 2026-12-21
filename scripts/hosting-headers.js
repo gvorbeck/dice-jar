@@ -5,6 +5,8 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const recaptcha = 'https://www.google.com/recaptcha/';
+// Firebase Auth: Google sign-in in bfrpg, and the anonymous sign-in of a locked game's members in the premium apps.
+const auth = ['https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com'];
 
 // The directives of the Content-Security-Policy, in output order.
 const policy = {
@@ -45,17 +47,19 @@ const apps = {
     policy: {
       'script-src': ['https://apis.google.com'],
       'img-src': ['https://firebasestorage.googleapis.com'],
-      'connect-src': ['https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com'],
+      'connect-src': auth,
       'frame-src': ['https://codex-quest.firebaseapp.com'],
     },
   },
   'delta-green': { noindex: '/g/**', policy: { 'connect-src': ['https://us-central1-codename-dg.cloudfunctions.net'] } },
-  knave: { noindex: '/g/**', policy: { 'connect-src': ['https://us-east1-glyph-quest.cloudfunctions.net'] } },
-  'mork-borg': { noindex: '/g/**', policy: { 'connect-src': ['https://us-east1-corpseroll-4a4e4.cloudfunctions.net'] } },
-  mothership: { noindex: '/g/**', policy: { 'connect-src': ['https://us-east1-flatline-cac94.cloudfunctions.net'] } },
+  knave: { noindex: '/g/**', policy: { 'connect-src': ['https://us-east1-glyph-quest.cloudfunctions.net', ...auth] } },
+  'mork-borg': { noindex: '/g/**', policy: { 'connect-src': ['https://us-east1-corpseroll-4a4e4.cloudfunctions.net', ...auth] } },
+  mothership: { noindex: '/g/**', policy: { 'connect-src': ['https://us-east1-flatline-cac94.cloudfunctions.net', ...auth] } },
   stonetop: {
     noindex: '/game/**',
-    policy: { 'connect-src': ['https://us-east1-stonetop-d76fb.cloudfunctions.net', 'https://firebaseinstallations.googleapis.com'] },
+    policy: {
+      'connect-src': ['https://us-east1-stonetop-d76fb.cloudfunctions.net', 'https://firebaseinstallations.googleapis.com', ...auth],
+    },
   },
 };
 
