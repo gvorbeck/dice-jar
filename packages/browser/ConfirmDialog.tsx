@@ -4,7 +4,7 @@ import { Button } from './Button';
 import { Field } from './Field';
 import { Modal } from './Modal';
 
-type Asking = {
+type AskingProps = {
   title: string;
   children: ReactNode;
   confirm: string;
@@ -14,7 +14,7 @@ type Asking = {
 };
 
 // Its own part, so the typed text goes when the Modal unmounts it on close.
-const Asking = ({ title, children, confirm, typed, onConfirm, onClose }: Asking) => {
+const Asking = ({ title, children, confirm, typed, onConfirm, onClose }: AskingProps) => {
   const [text, setText] = useState('');
   const matches = typed === undefined || text.trim().toUpperCase() === typed.toUpperCase();
   const handleConfirm = () => {
@@ -53,7 +53,7 @@ export const ConfirmDialog = ({
   typed,
   onConfirm,
   onClose,
-}: Asking & {
+}: AskingProps & {
   open?: boolean;
 }) => (
   <Modal open={open} onClose={onClose} role="alertdialog">
