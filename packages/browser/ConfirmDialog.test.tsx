@@ -96,6 +96,12 @@ describe('ConfirmDialog', () => {
     expect((screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it('ignores Escape while pending, so the dialog stays until the action ends', async () => {
+    const { onClose } = ask({ pending: true });
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('shows nothing when open is false', () => {
     ask({ open: false });
     expect(screen.queryByRole('alertdialog')).toBeNull();

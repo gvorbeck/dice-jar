@@ -44,7 +44,7 @@ const Asking = ({ title, children, confirm, typed, keepOpen, pending, onConfirm,
 
 /**
  * Replaces window.confirm(): a Modal that asks, with a confirm and a Cancel button. Both close it; the confirm then runs `onConfirm`.
- * For an action that can fail or take time, set `keepOpen` (confirm does not close it; you do, when the action works) and `pending` (both buttons are off meanwhile).
+ * For an action that can fail or take time, set `keepOpen` (confirm does not close it; you do, when the action works) and `pending` (both buttons and Escape are off meanwhile).
  * With `typed`, the player types that word first (any case) or the confirm button stays off. Use it for what cannot be undone.
  * The app styles `.confirm__title`, `.confirm__text`, `.confirm__typed`, `.confirm__actions`, `.confirm__yes` and `.confirm__no`. Mount it only while asking, or pass `open`.
  */
@@ -60,10 +60,16 @@ export const ConfirmDialog = ({
   onClose,
 }: AskingProps & {
   open?: boolean;
-}) => (
-  <Modal open={open} onClose={onClose} role="alertdialog">
-    <Asking title={title} confirm={confirm} typed={typed} keepOpen={keepOpen} pending={pending} onConfirm={onConfirm} onClose={onClose}>
-      {children}
-    </Asking>
-  </Modal>
-);
+}) => {
+  // Escape and a click outside also close it, so they wait while the action runs.
+  const handleDismiss = () => {
+    if (!pending) onClose();
+  };
+  return (
+    <Modal open={open} onClose={handleDismiss} role="alertdialog">
+      <Asking title={title} confirm={confirm} typed={typed} keepOpen={keepOpen} pending={pending} onConfirm={onConfirm} onClose={onClose}>
+        {children}
+      </Asking>
+    </Modal>
+  );
+};
