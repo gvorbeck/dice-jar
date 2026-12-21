@@ -709,6 +709,10 @@ ul.callout {
   flex: 1 1 100%;
   margin: 0;
 }
+.supporter__features {
+  flex: 1 1 100%;
+  margin: 0;
+}
 .supporter__code {
   flex: 1 1 16rem;
 }

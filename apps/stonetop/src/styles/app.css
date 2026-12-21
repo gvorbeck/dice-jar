@@ -3075,6 +3075,13 @@ a.page-nav-pill:hover {
   font-size: var(--text-sm);
   color: var(--text-primary);
 }
+.supporter__features {
+  flex: 1 1 100%;
+  margin: 0;
+  padding-left: var(--spacing-5);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
 .supporter__code {
   flex: 1 1 16rem;
 }

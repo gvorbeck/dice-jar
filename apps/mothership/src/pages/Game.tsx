@@ -335,7 +335,12 @@ export default function Game() {
       )}
       {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
       {import.meta.env['VITE_SUPPORTER'] && (
-        <SupporterSection app={app} gameId={gameId} premium={premium} features="game backups, printable sheets and the whole roll log" />
+        <SupporterSection
+          app={app}
+          gameId={gameId}
+          premium={premium}
+          features={['Game backups', 'Printable character sheets', 'The whole roll log']}
+        />
       )}
     </Page>
   );

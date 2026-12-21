@@ -50,9 +50,9 @@ export function usePremium(app: FirebaseApp, gameId: string, until: number | nul
  * The premium section of a game page: a supporter code turns premium on for the whole game, and the same code revokes it.
  * A disclosure, open under "Premium" while premium is off, and closed under "Premium: Active" once it is on.
  * Headless: `.supporter` (a section, `data-active` while premium is on), `.supporter__title` (an h2) with `.supporter__toggle` (its button, `aria-expanded`),
- * `.supporter__form`, `.supporter__status`, `.supporter__code` (a `Field`), `.supporter__submit` (a `Button`) and `.supporter__links` (Polar's checkout while premium is off, and its customer page). The app styles them.
+ * `.supporter__form`, `.supporter__status`, `.supporter__features` (a list, while premium is off), `.supporter__code` (a `Field`), `.supporter__submit` (a `Button`) and `.supporter__links` (Polar's checkout while premium is off, and its customer page). The app styles them.
  */
-/** `features` names what premium turns on in this app, as in "game backups and printable sheets". */
+/** `features` lists what premium turns on in this app, one item each, as in ["Game backups", "Printable character sheets"]. */
 export function SupporterSection({
   app,
   gameId,
@@ -62,7 +62,7 @@ export function SupporterSection({
   app: FirebaseApp;
   gameId: string;
   premium: boolean;
-  features: string;
+  features: string[];
 }) {
   const id = useId();
   const [code, setCode] = useState('');
@@ -99,8 +99,15 @@ export function SupporterSection({
             <p className="supporter__status">
               {on
                 ? 'Premium is on for everyone in this game. To revoke it, type the code again. The subscription stays active.'
-                : `Premium is off. A supporter code turns on ${features} for everyone in this game.`}
+                : 'Premium is off. A supporter code turns on these features for everyone in this game:'}
             </p>
+            {!on && (
+              <ul className="supporter__features">
+                {features.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+            )}
             <Field
               className="supporter__code"
               label="Supporter code"
