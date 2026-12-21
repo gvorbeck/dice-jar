@@ -2,11 +2,12 @@ import { useState, useCallback, useMemo, useEffect, useRef, memo, useDeferredVal
 import { Button as AriaButton, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 import { cn } from '@dice-jar/cn';
 import { useParams, Link, useLocation } from 'react-router-dom';
-import { useSiteTitle, Button } from '@dice-jar/browser';
+import { useSiteTitle, Button, ErrorNote, useOlderPages, useRun } from '@dice-jar/browser';
 import { SupporterSection, usePremium } from '@dice-jar/supporter';
 import { SITE } from '@/lib/site';
 import { app } from '@/lib/firebase';
 import { useGame } from '@/lib/useGame';
+import { olderRolls } from '@/lib/gameV2';
 import { DEFAULT_GAME_NAME, getPlaybook, PLAYBOOKS } from '@/lib/constants';
 import { Heading, Icon, Text } from '@/ui';
 import { GameIdModal } from './modals/GameIdModal';
@@ -121,6 +122,10 @@ const GameContent = ({
   useSiteTitle(SITE, gameName);
   const premium = usePremium(app, id, g.supporterUntil ?? null);
   const newestRolls = useMemo(() => [...(g.diceRolls ?? [])].reverse(), [g.diceRolls]);
+  const loadOlder = useCallback((before: number) => olderRolls(id, before), [id]);
+  const history = useOlderPages(newestRolls, loadOlder);
+  const older = useRun('Could not load older rolls. Check your connection and try again.');
+  const showOlder = () => older.run(history.more);
   // Open the new game's ID modal one render after the page: in the same render it makes the header inert before React Aria checks its buttons, which warns.
   const idModalOpen = useDeferredValue(showIdModal, false);
   const [removingCharacter, setRemovingCharacter] = useState<Character | null>(null);
@@ -297,13 +302,25 @@ const GameContent = ({
               <Heading as="h2" size="label">
                 Recent Rolls
               </Heading>
-              <RollLog rolls={newestRolls} />
+              <RollLog rolls={history.list} />
+              {/* shortcut: only the browser holds a free game to the newest 50 rolls; the rules let anyone read the whole log (issue #135). */}
+              {import.meta.env['VITE_SUPPORTER'] && premium && !history.done && (
+                <Button variant="secondary" onPress={showOlder} disabled={older.busy}>
+                  Show older rolls
+                </Button>
+              )}
+              <ErrorNote>{older.err}</ErrorNote>
             </div>
           </div>
         </div>
         {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
         {import.meta.env['VITE_SUPPORTER'] && (
-          <SupporterSection app={app} gameId={id} premium={premium} features="game export, import and printable sheets" />
+          <SupporterSection
+            app={app}
+            gameId={id}
+            premium={premium}
+            features="game export, import, printable sheets and the whole roll log"
+          />
         )}
       </PageLayout>
     </>

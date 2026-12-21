@@ -15,7 +15,9 @@ test('a new game has no export or import, and its premium section is open', asyn
   await expect(page.getByRole('button', { name: 'Import game data from a backup file' })).toHaveCount(0);
   const premium = page.getByRole('region', { name: 'Premium', exact: true });
   await expect(
-    premium.getByText('Premium is off. A supporter code turns on game export, import and printable sheets for everyone in this game.'),
+    premium.getByText(
+      'Premium is off. A supporter code turns on game export, import, printable sheets and the whole roll log for everyone in this game.',
+    ),
   ).toBeVisible();
   await expect(premium.getByRole('link', { name: 'Get a supporter code' })).toHaveAttribute('href', /^https:\/\/buy\.polar\.sh\/polar_cl_/);
   await expect(premium.getByRole('link', { name: 'Manage subscription' })).toHaveAttribute('href', 'https://polar.sh/dice-jar/portal');

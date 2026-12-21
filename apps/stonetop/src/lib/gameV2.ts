@@ -10,11 +10,11 @@ import {
   setDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { createSaver, saveGuarded } from '@dice-jar/firebase';
+import { createSaver, readOlder, saveGuarded } from '@dice-jar/firebase';
 import { db } from '@/lib/firebase';
 import { GAMES_COLLECTION } from '@/lib/constants';
 import { assembleGame, restoredLevel, splitGame, type Stored } from '@/lib/gameShape';
-import { parseCharacters, parseThreats } from '@/lib/gameParsing';
+import { parseCharacters, parseDiceRolls, parseThreats } from '@/lib/gameParsing';
 import { stripUndefined, UserFacingError } from '@/lib/gameMutations';
 import { generateId } from '@/lib/id';
 import { ROLL_TEXT_MAX_LENGTH } from '@/lib/constants';
@@ -157,6 +157,10 @@ export const reorderCharacters = async (gameId: string, ids: string[], onRejecte
   };
   await send(true);
 };
+
+/** The 50 rolls logged before `before` (ms), newest first, from the server: a premium game pages back through its log with them. */
+export const olderRolls = async (gameId: string, before: number): Promise<LoggedRoll[]> =>
+  parseDiceRolls(await readOlder(rollsCol(gameId), before, (_id, data) => data)) ?? [];
 
 /** Writes a roll (new, or an existing one edited in place). The log keeps every roll. Queues offline, like `editCharacter`. */
 export const logRoll = async (gameId: string, logged: LoggedRoll, onRejected: (error: unknown) => void): Promise<void> => {

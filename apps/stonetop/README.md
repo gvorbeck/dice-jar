@@ -12,8 +12,8 @@ Rules MCP server: `stonetop-rules`.
 - A GM playbook and a steading playbook for quick reference during play. The GM playbook has a Threats tab: write up each threat with its type, tracker, instinct, grim portents, impending doom and stakes, tick portents as they happen, move a threat between trackers, and cross it off when it ends.
 - Places and NPCs on the steading playbook. A place has a name, tags and notes. An NPC has tags and can link to a place. Both show their tags and notes in a list.
 - Live sync. Firestore keeps every player's view up to date without a page refresh.
-- A roll log for each game. The server keeps every roll, and the game page shows the newest 50.
-- Premium, from a Polar subscription: game export and import, and a print button on the character sheet, for everyone in a premium game.
+- A roll log for each game. The server keeps every roll, and the game page shows the newest 50. A premium game pages back through older rolls, 50 at a time (`olderRolls` in `src/lib/gameV2.ts`). Only the browser holds a free game to 50: the rules let anyone read every roll.
+- Premium, from a Polar subscription: game export and import, a print button on the character sheet, and the whole roll log, for everyone in a premium game.
 
 ## Routes
 
