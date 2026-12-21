@@ -370,7 +370,7 @@ test('the footer names Glyph Quest as the independent production', async ({ page
 
 test('the footer links the premium section of dicejar.games, and the game premium section links Polar', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Support Dice Jar' })).toHaveAttribute(
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Subscribe to premium' })).toHaveAttribute(
     'href',
     'https://dicejar.games/#premium',
   );
