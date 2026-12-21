@@ -76,12 +76,12 @@
   }
   :where(.btn)[data-variant='secondary'][data-hovered] {
     background: var(--amber-400);
-    color: var(--white);
+    color: var(--black); /* white on amber-400 is 1.7:1 */
     border-color: var(--amber-500);
   }
   :where(.btn)[data-variant='secondary'][data-pressed] {
     background: var(--amber-500);
-    color: var(--white);
+    color: var(--black);
   }
 
   :where(.btn)[data-variant='ghost'] {

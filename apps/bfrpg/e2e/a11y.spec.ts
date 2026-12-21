@@ -53,6 +53,18 @@ test('each character creation step has no accessibility violations', async ({ pa
   await expectAccessible(page); // review
 });
 
+test('a hovered and a pressed secondary button have enough contrast', async ({ page }) => {
+  await page.goto('/new-character');
+  await rollHigh(page);
+  await page.getByRole('button', { name: 'Roll All Abilities' }).click();
+  const flip = page.getByRole('button', { name: 'Flip All Scores' });
+  await flip.hover();
+  await expectAccessible(page);
+  await page.mouse.down();
+  await expectAccessible(page);
+  await page.mouse.up();
+});
+
 // axe does not check an icon, so the dice button's contrast is computed here (3:1 is the WCAG minimum for a control's graphic).
 test('the dice roller button has enough contrast, hovered or not', async ({ page }) => {
   await page.goto(await hrefOf(page, '/c/'));

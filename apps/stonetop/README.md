@@ -74,7 +74,7 @@ Other scripts (run with `-w apps/stonetop`):
 | `npm test`           | Run the tests once (Firebase is mocked, no `.env` needed)               |
 | `npm run check`      | Lint, typecheck, unused code (knip), unit tests with the coverage floor |
 | `npm run test:rules` | `firestore.rules` against the emulator (needs Java 21)                  |
-| `npm run test:e2e`   | Playwright against the emulator, with an axe scan of every page         |
+| `npm run test:e2e`   | Playwright and the emulator; axe scan of each page, desktop and phone   |
 
 The admin scripts (`backup`, `restore`, `audit-backup`, `migrate-games`, `delete-game` and others) are described in [MIGRATION.md](MIGRATION.md).
 
