@@ -405,6 +405,7 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
     subCharacters,
     subRolls,
     /** The 50 rolls before `before` (milliseconds), newest first. */
+    // shortcut: the server stamps microseconds, so a roll in the same millisecond as the oldest one shown is skipped; page by document if that ever matters.
     olderRolls: (g: string, before: number) => readOlder(rolls(g), Timestamp.fromMillis(before), toRoll<R>),
     /**
      * The whole game as a backup file, read from the server so an offline tab fails instead of saving only what it cached.
