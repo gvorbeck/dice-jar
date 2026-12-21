@@ -17,7 +17,7 @@ import {
   Button,
   Select,
 } from '@dice-jar/browser';
-import { SupporterSection, usePremium } from '@dice-jar/supporter';
+import { FREE_CHARACTERS, FREE_CHARACTERS_NOTE, SupporterSection, usePremium } from '@dice-jar/supporter';
 import { app } from '@/lib/firebase';
 import {
   addCharacters,
@@ -62,6 +62,8 @@ export default function Game() {
   const premium = usePremium(app, gameId, game.data?.supporterUntil ?? null);
   const characters = useCharacters(gameId);
   const rolls = useRolls(gameId);
+  // shortcut: the character limit is checked in the browser only, so a determined player can get around it (issue #297).
+  const full = !!import.meta.env['VITE_SUPPORTER'] && !premium && (characters.data?.length ?? 0) >= FREE_CHARACTERS;
   const loadOlder = useCallback((before: number) => olderRolls(gameId, before), [gameId]);
   const history = useOlderPages(rolls.data ?? [], loadOlder);
   const older = useRun('Could not load older rolls. Check your connection and try again.');
@@ -164,11 +166,12 @@ export default function Game() {
         <h1 className="crew-head__title">CREW VITALS</h1>
         <div className="row">
           <CopyButton text={() => link} label="COPY CREW LINK" />
-          <Button ref={newCharacter} onPress={add} disabled={busy}>
+          <Button ref={newCharacter} onPress={add} disabled={busy || full}>
             NEW CHARACTER
           </Button>
         </div>
       </div>
+      {full && <Hint>{FREE_CHARACTERS_NOTE}</Hint>}
       <p className="dim">Anyone with this link can see the crew's characters and rolls. Send it to your table.</p>
       <ErrorNote>{err}</ErrorNote>
       <ErrorNote>{deleteFailed && 'Could not delete. Check your connection and try again.'}</ErrorNote>
@@ -339,7 +342,7 @@ export default function Game() {
           app={app}
           gameId={gameId}
           premium={premium}
-          features={['Game backups', 'Printable character sheets', 'The whole roll log']}
+          features={['Game backups', 'Printable character sheets', 'The whole roll log', 'More than 5 characters']}
         />
       )}
     </Page>

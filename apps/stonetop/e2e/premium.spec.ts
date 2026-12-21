@@ -15,7 +15,12 @@ test('a new game has no export or import, and its premium section is open', asyn
   await expect(page.getByRole('button', { name: 'Import game data from a backup file' })).toHaveCount(0);
   const premium = page.getByRole('region', { name: 'Premium', exact: true });
   await expect(premium.getByText('Premium is off. A supporter code turns on these features for everyone in this game:')).toBeVisible();
-  await expect(premium.getByRole('listitem')).toHaveText(['Game backups', 'Printable character sheets', 'The whole roll log']);
+  await expect(premium.getByRole('listitem')).toHaveText([
+    'Game backups',
+    'Printable character sheets',
+    'The whole roll log',
+    'More than 5 characters',
+  ]);
   await expect(premium.getByRole('link', { name: 'Get a supporter code' })).toHaveAttribute('href', /^https:\/\/buy\.polar\.sh\/polar_cl_/);
   await expect(premium.getByRole('link', { name: 'Manage subscription' })).toHaveAttribute('href', 'https://polar.sh/dice-jar/portal');
   await expect(page.getByRole('img', { name: 'Premium game' })).toHaveCount(0);
@@ -110,4 +115,34 @@ test('a printed sheet hides the page tools and keeps each move and choice on one
     .first()
     .evaluate((el) => getComputedStyle(el, '::placeholder').color);
   expect(hint).toBe('rgba(0, 0, 0, 0)'); // paper has no empty-field hints
+});
+
+test('a free game holds 5 characters, premium lifts the limit, and a game that loses premium keeps its sixth', async ({ page }) => {
+  test.setTimeout(90_000);
+  const add = page.getByRole('button', { name: 'Add Character Playbook' });
+  const limit = page.getByText('A free game holds 5 characters. Premium removes the limit.');
+  const id = await createGame(page);
+  for (const playbook of ['The Blessed', 'The Fox', 'The Heavy', 'The Judge']) await addCharacter(page, playbook);
+  await expect(limit).toHaveCount(0);
+  await addCharacter(page, 'The Lightbearer');
+  await expect(add).toBeDisabled();
+  await expect(limit).toBeVisible();
+
+  const game = adminDb('demo-stonetop').doc(`games/${id}`);
+  await game.update({ supporterUntil: Date.now() + 60 * 60 * 1000 });
+  await expect(add).toBeEnabled();
+  await expect(limit).toHaveCount(0);
+  await addCharacter(page, 'The Marshal');
+
+  await game.update({ supporterUntil: Date.now() - 1000 }); // premium ends
+  await expect(page.getByRole('link', { name: /The Marshal Playbook/ })).toBeVisible();
+  await expect(add).toBeDisabled();
+  await page.getByRole('button', { name: /^Remove The Marshal/ }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Remove/ })
+    .click();
+  await expect(page.getByRole('link', { name: /The Marshal Playbook/ })).toBeHidden();
+  await expect(add).toBeDisabled(); // the freed slot is past the limit
+  await expect(limit).toBeVisible();
 });

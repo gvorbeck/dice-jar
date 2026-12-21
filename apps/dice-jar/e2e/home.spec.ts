@@ -186,7 +186,12 @@ test('the premium section under the apps gives the price, the features and a lin
   const premium = page.getByRole('region', { name: 'Premium' });
   await expect(premium).toBeInViewport();
   await expect(premium).toContainText('$3 a month');
-  await expect(premium.getByRole('listitem')).toHaveText([/^Game backups/, /^Printable character sheets/, /^The whole roll log/]);
+  await expect(premium.getByRole('listitem')).toHaveText([
+    /^Game backups/,
+    /^Printable character sheets/,
+    /^The whole roll log/,
+    /^More than 5 characters/,
+  ]);
   await expect(premium.getByRole('link', { name: 'Glyph Quest' })).toHaveAttribute('href', 'https://glyph.quest/');
   await expect(premium.getByRole('link', { name: 'Hearthfire' })).toHaveAttribute('href', 'https://hearthfire.camp/');
   await expect(premium.getByRole('link', { name: 'Corpseroll' })).toHaveAttribute('href', 'https://corpseroll.dicejar.games/');
