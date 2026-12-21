@@ -65,6 +65,7 @@ export const App = () => {
               <li>Game backups: save the game to a file, and bring it back from that file.</li>
               <li>Printable character sheets.</li>
               <li>The whole roll log, not only the newest 50 rolls.</li>
+              <li>More than 5 characters in a game.</li>
             </ul>
             <p>
               <a className="premium__cta" href={CHECKOUT_URL} target="_blank" rel="noopener noreferrer">

@@ -13,7 +13,8 @@ Rules MCP server: `stonetop-rules`.
 - Places and NPCs on the steading playbook. A place has a name, tags and notes. An NPC has tags and can link to a place. Both show their tags and notes in a list.
 - Live sync. Firestore keeps every player's view up to date without a page refresh.
 - A roll log for each game. The server keeps every roll, and the game page shows the newest 50. A premium game pages back through older rolls, 50 at a time (`olderRolls` in `src/lib/gameV2.ts`). Only the browser holds a free game to 50: the rules let anyone read every roll.
-- Premium, from a Polar subscription: game export and import, a print button on the character sheet, and the whole roll log, for everyone in a premium game.
+- A free game holds 5 characters (`FREE_CHARACTERS` in `@dice-jar/supporter`). A game that already has more keeps them, but adds no more. Premium lifts the limit. The browser alone checks it (issue #297).
+- Premium, from a Polar subscription: game export and import, a print button on the character sheet, the whole roll log, and more than 5 characters, for everyone in a premium game.
 
 ## Routes
 

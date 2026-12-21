@@ -32,8 +32,8 @@ export const Terms = () => (
           One code works for one game in each app at a time. Revoke it in that game to move it to another game in the same app.
         </li>
         <li>
-          Premium gives game backups (save the game to a file, and bring it back from that file), printable character sheets and the whole
-          roll log.
+          Premium gives game backups (save the game to a file, and bring it back from that file), printable character sheets, the whole roll
+          log and more than 5 characters in a game. A free game that already has more than 5 keeps them.
         </li>
         <li>Premium is on in Glyph Quest, Hearthfire, Corpseroll and Flatline. Other apps can join later.</li>
         <li>When the subscription ends, premium turns off for the game. The game and its characters stay.</li>
