@@ -54,7 +54,7 @@ test('a character can be removed from a new game', async ({ page }) => {
 
   await page.getByRole('button', { name: /^Remove The Blessed/ }).click();
   await page
-    .getByRole('dialog')
+    .getByRole('alertdialog')
     .getByRole('button', { name: /^Remove/ })
     .click();
   await expect(page.getByRole('link', { name: /The Blessed Playbook/ })).toBeHidden();

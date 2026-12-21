@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo, useEffect, useRef, memo, useDeferredVal
 import { Button as AriaButton, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 import { cn } from '@dice-jar/cn';
 import { useParams, Link, useLocation } from 'react-router-dom';
-import { useSiteTitle, Button, ErrorNote, useOlderPages, useRun } from '@dice-jar/browser';
+import { useSiteTitle, Button, ConfirmDialog, ErrorNote, useOlderPages, useRun, useToast } from '@dice-jar/browser';
 import { FREE_CHARACTERS, FREE_CHARACTERS_NOTE, SupporterSection, usePremium } from '@dice-jar/supporter';
 import { SITE } from '@/lib/site';
 import { app } from '@/lib/firebase';
@@ -12,7 +12,6 @@ import { DEFAULT_GAME_NAME, getPlaybook, PLAYBOOKS } from '@/lib/constants';
 import { Heading, Icon, Text } from '@/ui';
 import { GameIdModal } from './modals/GameIdModal';
 import { AddCharacterModal } from './modals/AddCharacterModal';
-import { RemoveCharacterModal } from './modals/RemoveCharacterModal';
 import { GameGuard } from '@/ui/GameGuard/GameGuard';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
 import { RollLog } from '@/character/RollLog/RollLog';
@@ -33,11 +32,14 @@ interface CharacterRowProps {
   onMove: (id: string, direction: -1 | 1) => void;
 }
 
-const CharacterRow = memo(({ character, gameId, showGrip, canMoveUp, canMoveDown, onRemove, onMove }: CharacterRowProps) => {
-  const playbookOption = getPlaybook(character.playbook);
-  const playbookLabel = `${playbookOption?.label ?? character.playbook} Playbook`;
+const characterLabel = (character: Character) => {
+  const playbookLabel = `${getPlaybook(character.playbook)?.label ?? character.playbook} Playbook`;
   const characterName = character.name?.trim();
-  const buttonLabel = characterName ? `${characterName} — ${playbookLabel}` : playbookLabel;
+  return characterName ? `${characterName} — ${playbookLabel}` : playbookLabel;
+};
+
+const CharacterRow = memo(({ character, gameId, showGrip, canMoveUp, canMoveDown, onRemove, onMove }: CharacterRowProps) => {
+  const buttonLabel = characterLabel(character);
   const handleRemove = useCallback(() => onRemove(character), [onRemove, character]);
   const handleMoveUp = useCallback(() => onMove(character.id, -1), [onMove, character.id]);
   const handleMoveDown = useCallback(() => onMove(character.id, 1), [onMove, character.id]);
@@ -129,6 +131,8 @@ const GameContent = ({
   // Open the new game's ID modal one render after the page: in the same render it makes the header inert before React Aria checks its buttons, which warns.
   const idModalOpen = useDeferredValue(showIdModal, false);
   const [removingCharacter, setRemovingCharacter] = useState<Character | null>(null);
+  const removal = useRun();
+  const { addToast } = useToast();
   const [orderedCharacters, setOrderedCharacters] = useState<Character[]>(g.characters);
   const [moveAnnouncement, setMoveAnnouncement] = useState('');
   const orderedCharactersRef = useRef<Character[]>(g.characters);
@@ -162,10 +166,12 @@ const GameContent = ({
 
   const handleRemoveCharacter = useCallback((character: Character) => setRemovingCharacter(character), []);
   const handleCloseRemoveModal = useCallback(() => setRemovingCharacter(null), []);
-  const handleConfirmRemove = useCallback(() => {
-    if (!removingCharacter) return Promise.resolve();
-    return onRemoveCharacter(removingCharacter.id);
-  }, [onRemoveCharacter, removingCharacter]);
+  const handleConfirmRemove = async () => {
+    if (!removingCharacter) return;
+    const removed = await removal.run(() => onRemoveCharacter(removingCharacter.id));
+    if (removed) setRemovingCharacter(null);
+    else addToast('Failed to remove character. Please try again.', 'error');
+  };
 
   const existingPlaybooks = useMemo(() => g.characters.map((c) => c.playbook), [g.characters]);
   // shortcut: the character limit is checked in the browser only, so a determined player can get around it (issue #297).
@@ -222,12 +228,17 @@ const GameContent = ({
         />
       )}
       {!!removingCharacter && (
-        <RemoveCharacterModal
-          open={!!removingCharacter}
-          character={removingCharacter}
-          onClose={handleCloseRemoveModal}
+        <ConfirmDialog
+          title="Remove character?"
+          confirm={removal.busy ? 'Removing…' : 'Remove character'}
+          keepOpen
+          pending={removal.busy}
           onConfirm={handleConfirmRemove}
-        />
+          onClose={handleCloseRemoveModal}
+        >
+          <strong>{characterLabel(removingCharacter)}</strong> will be permanently removed from this game. All character data will be lost
+          and cannot be recovered.
+        </ConfirmDialog>
       )}
       <PageLayout
         title={gameName}

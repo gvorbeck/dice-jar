@@ -86,11 +86,11 @@ describe('CustomMoves', () => {
     await openCollapse(user);
     await user.click(screen.getByRole('button', { name: 'Remove Placeholder Move' }));
 
-    const dialog = screen.getByRole('dialog');
+    const dialog = screen.getByRole('alertdialog');
     expect(onSave).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByText('Placeholder Move')).toBeInTheDocument();
   });
@@ -100,7 +100,7 @@ describe('CustomMoves', () => {
     const onSave = renderMoves(SEEDED);
     await openCollapse(user);
     await user.click(screen.getByRole('button', { name: 'Remove Placeholder Move' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove move' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove move' }));
 
     expect(onSave).toHaveBeenCalledWith({ customMoves: [] });
     expect(screen.getByText('No custom moves yet.')).toBeInTheDocument();
