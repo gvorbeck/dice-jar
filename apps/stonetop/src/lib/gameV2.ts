@@ -1,4 +1,5 @@
 import {
+  deleteField,
   collection,
   deleteDoc,
   doc,
@@ -148,8 +149,14 @@ export const addCharacter = async (gameId: string, character: Character, onRejec
     return;
   }
   const slot = characterRef(gameId, character.id);
+  const game = doc(db, GAMES_COLLECTION, gameId);
   runTransaction(db, async (tx) => {
-    if (!(await tx.get(slot)).exists()) tx.set(slot, data);
+    const stored = (await tx.get(game)).data();
+    if ((await tx.get(slot)).exists()) return;
+    // A removed character of this playbook left its notes under the same id.
+    const left = ['notes', 'notesLocks'].filter((field) => stored?.[field]?.[character.id] !== undefined);
+    if (left.length > 0) tx.update(game, Object.fromEntries(left.map((field) => [`${field}.${character.id}`, deleteField()])));
+    tx.set(slot, data);
   })
     // The connection can be gone while the browser still says it is there.
     .catch((error: { code?: string }) => (error.code === 'unavailable' ? queue(generateId()) : Promise.reject(error)))

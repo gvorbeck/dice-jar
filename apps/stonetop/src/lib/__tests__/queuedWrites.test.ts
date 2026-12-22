@@ -129,4 +129,11 @@ describe('two devices that add one playbook', () => {
     expect(firestoreStore.get(`${G}/characters/fox`)).toBeUndefined();
     expect(setDoc).toHaveBeenCalledTimes(1);
   });
+
+  it('does not hand a new character the notes of a removed one', async () => {
+    firestoreStore.set(G, { notes: { fox: 'old', steading: 'kept' }, notesLocks: { fox: null } });
+    await add();
+    await vi.waitFor(() => expect(firestoreStore.get(`${G}/characters/fox`)).toBeDefined());
+    expect(firestoreStore.get(G)).toEqual({ notes: { steading: 'kept' }, notesLocks: {} });
+  });
 });
