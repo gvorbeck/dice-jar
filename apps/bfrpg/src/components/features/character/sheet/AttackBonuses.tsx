@@ -66,6 +66,8 @@ export default function AttackBonuses({ character, className = '', size = 'md' }
       base: baseAttackBonus,
       melee: meleeAttackBonus,
       missile: missileAttackBonus,
+      // Shortbow and longbow only, so it is its own roll (Rangers and Paladins p. 1).
+      bow: characterClass === 'ranger' ? missileAttackBonus + 2 : undefined,
       racial: racialBonuses,
     };
   }, [character.level, character.class, character.abilities.strength?.modifier, character.abilities.dexterity?.modifier, character.race]);
@@ -97,6 +99,7 @@ export default function AttackBonuses({ character, className = '', size = 'md' }
             { label: 'Base', value: attackBonuses.base, type: 'Base' },
             { label: 'Melee', value: attackBonuses.melee, type: 'Melee' },
             { label: 'Missile', value: attackBonuses.missile, type: 'Missile' },
+            ...(attackBonuses.bow === undefined ? [] : [{ label: 'Bow', value: attackBonuses.bow, type: 'Bow' }]),
           ].map((item, index) => (
             <RollableButton
               key={index}

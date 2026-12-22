@@ -21,4 +21,15 @@ describe('AttackBonuses', () => {
     expect(roll('Melee')).toHaveTextContent('+1');
     expect(roll('Missile')).toHaveTextContent('+1');
   });
+
+  it('gives a Ranger +2 with a bow (Rangers and Paladins p. 1)', () => {
+    show({ class: 'ranger', race: 'human', level: 1 });
+    expect(roll('Missile')).toHaveTextContent('+1');
+    expect(roll('Bow')).toHaveTextContent('+3');
+  });
+
+  it('shows no bow roll for another class', () => {
+    show({ class: 'fighter', race: 'human', level: 1 });
+    expect(screen.queryByRole('button', { name: /Bow/ })).not.toBeInTheDocument();
+  });
 });
