@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import { StarterKit } from '@tiptap/starter-kit';
-import { useFirestoreSync } from '@dice-jar/browser';
+import { Button, useFirestoreSync } from '@dice-jar/browser';
 import { useLatest } from '@dice-jar/browser';
 import { useNotesLock } from '@/lib/useNotesLock';
-import { Text } from '@/ui';
+import { Input, Text } from '@/ui';
 import type { NotesLock } from '@/model';
 
 export interface NotesEditorProps {
@@ -179,6 +179,8 @@ export const NotesEditor = ({ html, lock, label, onSave, onClaim, onRefresh, onR
   const htmlRef = useLatest(html);
   const contentId = useId();
   const statusId = useId();
+  const [unsaved, setUnsaved] = useState('');
+  const dismissUnsaved = () => setUnsaved('');
 
   const { othersTyping, noteChange, noteBlur, isBusy } = useNotesLock({
     lock,
@@ -187,9 +189,11 @@ export const NotesEditor = ({ html, lock, label, onSave, onClaim, onRefresh, onR
     refresh: onRefresh,
     release: onRelease,
     save: onSave,
-    onClaimRejected: () => {
+    onClaimRejected: (lost) => {
       const editor = editorRef.current;
-      if (editor && !editor.isDestroyed) editor.commands.setContent(htmlRef.current, { emitUpdate: false });
+      if (!editor || editor.isDestroyed) return;
+      if (lost) setUnsaved(editor.getText());
+      editor.commands.setContent(htmlRef.current, { emitUpdate: false });
     },
   });
 
@@ -251,6 +255,15 @@ export const NotesEditor = ({ html, lock, label, onSave, onClaim, onRefresh, onR
           </Text>
         )}
       </div>
+      {!!unsaved && (
+        <div role="alert" className="col gap-1">
+          <Text size="xs">Your text was not saved, because someone else was typing. Copy it before you leave this page.</Text>
+          <Input multiline rows={4} readOnly value={unsaved} aria-label={`Unsaved text for ${label}`} />
+          <Button variant="secondary" size="sm" onPress={dismissUnsaved}>
+            Dismiss
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

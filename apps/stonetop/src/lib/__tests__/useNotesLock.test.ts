@@ -407,3 +407,45 @@ describe('a claim that fails after another player took the lock', () => {
     expect(onClaimRejected).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("text that another player's lock would discard", () => {
+  it('is handed back when it could not be saved earlier', async () => {
+    const { result, rerender, claim, onClaimRejected, setHtml } = setup();
+    claim.mockRejectedValueOnce(new Error('offline'));
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    setHtml('<p>much typing</p>');
+    act(() => {
+      result.current.noteChange();
+    });
+    rerender({ lock: { clientId: 'another-tab', at: 1 } });
+    expect(onClaimRejected).toHaveBeenCalledWith(true);
+  });
+
+  it('is not handed back for the first keys of a refused claim', async () => {
+    const { result, claim, onClaimRejected } = setup();
+    claim.mockResolvedValueOnce(false);
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    expect(onClaimRejected).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('a page that is hidden while the lock step waits', () => {
+  it('saves what is typed', () => {
+    const { result, claim, save, setHtml } = setup();
+    claim.mockReturnValueOnce(new Promise<boolean>(() => {}));
+    setHtml('<p>last words</p>');
+    act(() => {
+      result.current.noteChange();
+    });
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    expect(save).toHaveBeenCalledWith('<p>last words</p>');
+  });
+});

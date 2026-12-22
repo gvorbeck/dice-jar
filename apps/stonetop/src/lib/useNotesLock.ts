@@ -12,8 +12,9 @@ interface UseNotesLockArgs {
   refresh: () => Promise<void>;
   release: (html: string) => Promise<void>;
   save: (html: string) => Promise<void>;
-  // Another tab won the lock before this one — discard the keystroke(s) that tried to claim it.
-  onClaimRejected: () => void;
+  // Another tab won the lock before this one — discard the typing. `lost` is true when it holds more than the keys that tried
+  // to claim the lock, so the player needs it back.
+  onClaimRejected: (lost: boolean) => void;
 }
 
 // Lifecycle of this tab's hold on the lock. 'claiming' covers the transaction round-trip after the first
@@ -28,6 +29,7 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
   const lastBeatRef = useRef(0);
   // Local edits not yet written. Kept true after a failed write so a remote snapshot can't wipe them.
   const dirtyRef = useRef(false);
+  const failedRef = useRef(false);
   const inFlightRef = useRef(0);
   // The text as last typed, for a save after the editor is gone.
   const typedRef = useRef('');
@@ -61,8 +63,10 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
   const savePlain = useCallback(
     (html: string) => {
       dirtyRef.current = false;
+      failedRef.current = false;
       track(latest.current.save(html), () => {
         dirtyRef.current = true;
+        failedRef.current = true;
       });
     },
     [latest, track],
@@ -91,13 +95,15 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
   }, [latest, track, savePlain]);
 
   const rejectClaim = useCallback(() => {
+    const lost = failedRef.current || holdRef.current === 'unlocked';
+    failedRef.current = false;
     holdRef.current = 'idle';
     dirtyRef.current = false;
     if (idleTimerRef.current) {
       clearTimeout(idleTimerRef.current);
       idleTimerRef.current = null;
     }
-    latest.current.onClaimRejected();
+    latest.current.onClaimRejected(lost);
   }, [latest]);
 
   // A failed claim means saving with no lock, which must stop once another tab is seen to hold one.
@@ -163,19 +169,25 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
   // Timers don't survive a closed tab or a backgrounded mobile app, so save and release right away rather
   // than leaving other screens locked out until the lock goes stale.
   useEffect(() => {
+    const handleHide = () => {
+      // The answer to the claim can come too late for a page that is closing, so the text is saved first.
+      // shortcut: another player's claim that this tab has not seen yet is overwritten. Upgrade with a server-side save queue.
+      if (holdRef.current === 'claiming' && !othersTypingRef.current) savePlain(typedRef.current);
+      releaseNow();
+    };
     const handleVisibility = () => {
-      if (document.visibilityState === 'hidden') releaseNow();
+      if (document.visibilityState === 'hidden') handleHide();
     };
     goneRef.current = false;
-    window.addEventListener('pagehide', releaseNow);
+    window.addEventListener('pagehide', handleHide);
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
-      window.removeEventListener('pagehide', releaseNow);
+      window.removeEventListener('pagehide', handleHide);
       document.removeEventListener('visibilitychange', handleVisibility);
       releaseNow();
       goneRef.current = true;
     };
-  }, [releaseNow]);
+  }, [releaseNow, savePlain, othersTypingRef]);
 
   return { othersTyping, noteChange, noteBlur, isBusy };
 };
