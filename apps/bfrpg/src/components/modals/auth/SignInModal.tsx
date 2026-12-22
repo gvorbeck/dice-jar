@@ -19,6 +19,8 @@ const AUTH_ERRORS = {
   PASSWORD_TOO_SHORT: 'Password must be at least 6 characters long.',
   USER_NOT_FOUND: 'No account found with this email address.',
   WRONG_PASSWORD: 'Incorrect password.',
+  INVALID_CREDENTIAL: 'Incorrect email or password.',
+  POPUP_BLOCKED: 'Your browser blocked the Google window. Allow popups for this site and try again.',
   INVALID_EMAIL: 'Invalid email address.',
   TOO_MANY_REQUESTS: 'Too many failed attempts. Please try again later.',
   EMAIL_IN_USE: 'An account with this email already exists.',
@@ -34,6 +36,9 @@ const AUTH_ERRORS = {
 const AUTH_CODES: Record<string, string> = {
   'auth/user-not-found': AUTH_ERRORS.USER_NOT_FOUND,
   'auth/wrong-password': AUTH_ERRORS.WRONG_PASSWORD,
+  // Firebase gives this one for a wrong email or password, so as not to say which accounts exist.
+  'auth/invalid-credential': AUTH_ERRORS.INVALID_CREDENTIAL,
+  'auth/popup-blocked': AUTH_ERRORS.POPUP_BLOCKED,
   'auth/invalid-email': AUTH_ERRORS.INVALID_EMAIL,
   'auth/too-many-requests': AUTH_ERRORS.TOO_MANY_REQUESTS,
   'auth/email-already-in-use': AUTH_ERRORS.EMAIL_IN_USE,
@@ -206,6 +211,7 @@ export default function SignInModal({ isOpen, onClose, onSuccess }: SignInModalP
                 label="Email address"
                 required
                 type="email"
+                autoComplete="email"
                 value={signInForm.email}
                 onChange={signInForm.setEmail}
                 placeholder="Enter your email"
@@ -220,6 +226,7 @@ export default function SignInModal({ isOpen, onClose, onSuccess }: SignInModalP
                 value={signInForm.password}
                 onChange={signInForm.setPassword}
                 placeholder="Enter your password"
+                autoComplete="current-password"
                 disabled={isLoading}
                 clearable={CLEAR}
               />
@@ -251,6 +258,7 @@ export default function SignInModal({ isOpen, onClose, onSuccess }: SignInModalP
                 label="Email address"
                 required
                 type="email"
+                autoComplete="email"
                 value={signUpForm.email}
                 onChange={signUpForm.setEmail}
                 placeholder="Enter your email"
@@ -265,6 +273,7 @@ export default function SignInModal({ isOpen, onClose, onSuccess }: SignInModalP
                 value={signUpForm.password}
                 onChange={signUpForm.setPassword}
                 placeholder="Create a password"
+                autoComplete="new-password"
                 disabled={isLoading}
                 clearable={CLEAR}
               />
@@ -276,6 +285,7 @@ export default function SignInModal({ isOpen, onClose, onSuccess }: SignInModalP
                 value={signUpForm.confirmPassword}
                 onChange={signUpForm.setConfirmPassword}
                 placeholder="Confirm your password"
+                autoComplete="new-password"
                 disabled={isLoading}
                 clearable={CLEAR}
               />
@@ -307,6 +317,7 @@ export default function SignInModal({ isOpen, onClose, onSuccess }: SignInModalP
                   label="Email address"
                   required
                   type="email"
+                  autoComplete="email"
                   value={resetForm.email}
                   onChange={resetForm.setEmail}
                   placeholder="Enter your email"
