@@ -368,3 +368,22 @@ describe('a note left before its lock arrives', () => {
     expect(release).toHaveBeenCalledWith('<p>draft</p>');
   });
 });
+
+describe('after a failed lock step', () => {
+  it('does not save over a player who has since taken the lock', async () => {
+    const { result, rerender, claim, save, release, onClaimRejected } = setup();
+    claim.mockRejectedValueOnce(new Error('offline'));
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    rerender({ lock: { clientId: 'another-tab', at: 1 } });
+    act(() => {
+      vi.advanceTimersByTime(NOTES_IDLE_MS);
+    });
+    await flush();
+    expect(save).not.toHaveBeenCalled();
+    expect(release).not.toHaveBeenCalled();
+    expect(onClaimRejected).toHaveBeenCalledTimes(1);
+  });
+});

@@ -97,6 +97,11 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
     latest.current.onClaimRejected();
   }, [latest]);
 
+  // A failed claim means saving with no lock, which must stop once another tab is seen to hold one.
+  useEffect(() => {
+    if (othersTyping && holdRef.current === 'unlocked') rejectClaim();
+  }, [othersTyping, rejectClaim]);
+
   // Wire to the editor's content-change event (not selection changes).
   const noteChange = useCallback(() => {
     dirtyRef.current = true;
