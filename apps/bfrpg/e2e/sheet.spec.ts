@@ -36,3 +36,32 @@ test('every spell picked in "Learn New Spells" is learned', async ({ page }) => 
   await page.reload();
   for (const spell of picked) await expect(page.getByText(spell, { exact: true }).first()).toBeVisible();
 });
+
+test('an ability score is edited with its own button, by keyboard, without a roll', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: /^View Thorin/ }).click();
+  const edit = page.getByRole('button', { name: 'Edit Strength' });
+  const box = page.getByRole('textbox', { name: 'Strength value' });
+  const roll = page.getByRole('button', { name: /^Strength \(/ });
+
+  await edit.press('Enter');
+  await box.fill('');
+  await expect(box).toBeVisible();
+  await box.pressSequentially('12');
+  await box.press('Enter');
+  await expect(roll).toHaveAccessibleName(/^Strength \(12,/);
+  await expect(edit).toBeFocused();
+  await expect(page.getByRole('status').filter({ hasText: 'Strength' })).toHaveCount(0);
+
+  // Escape, and a box left empty, keep the score.
+  await edit.click();
+  await box.fill('18');
+  await box.press('Escape');
+  await edit.click();
+  await box.fill('');
+  await box.press('Tab');
+  await expect(roll).toHaveAccessibleName(/^Strength \(12,/);
+
+  await page.reload();
+  await expect(roll).toHaveAccessibleName(/^Strength \(12,/);
+});
