@@ -5,8 +5,8 @@ import Typography from '@/components/ui/core/display/Typography';
 import { TextHeader } from '@/components/ui/composite/TextHeader';
 import { Icon } from '@/components/ui/core/display';
 import { NumberInput } from '@/components/ui/core/primitives';
-import { getPrimaryClassInfo } from '@/utils';
-import type { Character, Class } from '@/types';
+import { calculateHitDie } from '@/utils';
+import type { Character } from '@/types';
 import type { HPGainResult } from '@/types';
 import './LevelUp.css';
 
@@ -14,25 +14,16 @@ interface HPGainPreviewProps {
   character: Character;
   hpGainResult: HPGainResult;
   nextLevel: number;
-  availableClasses: Class[];
   onReroll?: () => void;
   onSetCustomHP?: (hp: number) => void;
 }
 
-export default function HPGainPreview({
-  character,
-  hpGainResult,
-  nextLevel,
-  availableClasses,
-  onReroll,
-  onSetCustomHP,
-}: HPGainPreviewProps) {
+export default function HPGainPreview({ character, hpGainResult, nextLevel, onReroll, onSetCustomHP }: HPGainPreviewProps) {
   const [showManualInput, setShowManualInput] = useState(false);
   const [manualHP, setManualHP] = useState<number>(hpGainResult.total);
 
-  // Get hit die using utility function
-  const primaryClassInfo = getPrimaryClassInfo(character, availableClasses);
-  const hitDie = primaryClassInfo?.hitDie || '1d6';
+  // The die rolled, which the race can change.
+  const hitDie = calculateHitDie(character) ?? '1d6';
 
   const handleManualSubmit = () => {
     if (onSetCustomHP && manualHP >= 1) {

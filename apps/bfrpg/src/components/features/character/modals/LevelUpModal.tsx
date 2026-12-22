@@ -126,7 +126,6 @@ export default function LevelUpModal({ isOpen, onClose, character, classes, onLe
             character={character}
             hpGainResult={hpGainResult}
             nextLevel={nextLevel}
-            availableClasses={classes}
             onReroll={rerollHP}
             onSetCustomHP={setCustomHP}
           />
