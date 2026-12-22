@@ -18,6 +18,14 @@ describe('stale build recovery', () => {
     expect(isStaleChunk('dynamically imported module')).toBe(false);
   });
 
+  it('does not reload without a connection, which would lose the page', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const reload = vi.fn();
+    expect(reloadForNewBuild(reload, 1_000_000)).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
   it('reloads once, then refuses again within ten seconds', () => {
     const reload = vi.fn();
     expect(reloadForNewBuild(reload, 1_000_000)).toBe(true);
