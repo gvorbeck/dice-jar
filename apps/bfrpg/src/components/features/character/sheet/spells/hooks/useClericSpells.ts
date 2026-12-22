@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getClassById } from '@/utils';
+import { getClassById, getSpellLevel } from '@/utils';
 import { loadSpellsForClass } from '@/services/dataLoader';
 import type { Character, Spell } from '@/types';
 import { CHARACTER_CLASSES } from '@/constants';
@@ -39,7 +39,14 @@ export function useClericSpells(
           for (const levelStr of Object.keys(spellSlots)) {
             const level = parseInt(levelStr);
             const spellsForLevel = await loadSpellsForClass(clericClassId, level);
-            spellsByLevel[level] = spellsForLevel;
+            // The character's own custom spells are prepared from the same list.
+            const own = (character.spells ?? []).filter(
+              (spell) =>
+                !spell.preparation &&
+                getSpellLevel(spell, clericClassId) === level &&
+                !spellsForLevel.some((known) => known.name === spell.name),
+            );
+            spellsByLevel[level] = [...spellsForLevel, ...own];
           }
         }
 

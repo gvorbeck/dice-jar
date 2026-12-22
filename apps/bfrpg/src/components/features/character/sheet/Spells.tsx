@@ -18,7 +18,7 @@ import SpellSlotDisplay from './spells/SpellSlotDisplay';
 import { useSpellData } from './spells/hooks/useSpellData';
 import { useClericSpells } from './spells/hooks/useClericSpells';
 import { useSpellPreparation } from './spells/hooks/useSpellPreparation';
-import { hasTurnUndeadAbility } from '@/utils';
+import { hasTurnUndeadAbility, getSpellLevel, hasCustomClasses } from '@/utils';
 import './Spells.css';
 
 interface SpellsProps {
@@ -154,8 +154,10 @@ export default function Spells({
     );
   }
 
-  // Don't render if character can't cast spells and doesn't have Turn Undead
-  if (!canCast && !hasTurnUndeadAbility(character)) {
+  // Don't render if character can't cast spells and doesn't have Turn Undead. A custom class casts once it has a spell, so
+  // its owner keeps the panel to create the first one.
+  const canEdit = Boolean(isOwner && onCharacterChange);
+  if (!canCast && !hasTurnUndeadAbility(character) && !(hasCustomClasses(character) && canEdit)) {
     return null;
   }
 
@@ -167,7 +169,6 @@ export default function Spells({
     knownSpells.length > 0 || (showCantrips && cantrips.length > 0) || preparedSpells.length > 0 || hasSpellSlots || hasTurnUndead;
   const isMagicUser = spellSystemType === 'magic-user' || spellSystemType === 'custom';
   const isClericType = spellSystemType === 'cleric';
-  const canEdit = Boolean(isOwner && onCharacterChange);
 
   const renderSpell = (spell: DisplayableSpell) => <SpellDetails spell={spell} />;
 
@@ -177,7 +178,14 @@ export default function Spells({
       ...character,
       spells: updatedSpells,
     });
-    addToast(`Custom spell "${newSpell.name}" has been added to your spellbook!`, 'success');
+    const level = getSpellLevel(newSpell, character.class);
+    if (level === 0) {
+      addToast(`Custom spell "${newSpell.name}" is saved. It does not show, because it is not a spell for this class.`, 'info');
+    } else if (isClericType && !spellSlots[level]) {
+      addToast(`Custom spell "${newSpell.name}" is saved. It shows when this class has a level ${level} spell slot.`, 'info');
+    } else {
+      addToast(`Custom spell "${newSpell.name}" has been added to your spellbook!`, 'success');
+    }
   };
   const handleSpellsAdd = (newSpells: Spell[]) => {
     const updatedSpells = [...(character.spells || []), ...newSpells];
