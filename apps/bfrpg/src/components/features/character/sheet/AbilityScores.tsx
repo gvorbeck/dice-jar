@@ -42,6 +42,11 @@ const AbilityScoreCard = forwardRef<HTMLDivElement, AbilityScoreCardProps>(
   ({ label, fullName, value, modifier, rank, size = 'md', editable = false, onChange, onRoll }, ref) => {
     // The text in the box while the score is edited; null shows the score.
     const [draft, setDraft] = useState<string | null>(null);
+    const openedWith = useRef('');
+    const open = () => {
+      openedWith.current = String(value);
+      setDraft(openedWith.current);
+    };
     const editing = draft !== null;
     const box = useRef<HTMLInputElement>(null);
     useEffect(() => {
@@ -57,7 +62,8 @@ const AbilityScoreCard = forwardRef<HTMLDivElement, AbilityScoreCardProps>(
     };
 
     const finish = (save: boolean) => {
-      const score = save && draft !== null ? readScore(draft) : null;
+      // Text left as it was saves nothing, or it would undo a change from another device.
+      const score = save && draft !== null && draft !== openedWith.current ? readScore(draft) : null;
       if (score !== null && score !== value) onChange?.(score);
       setDraft(null);
     };
@@ -105,7 +111,7 @@ const AbilityScoreCard = forwardRef<HTMLDivElement, AbilityScoreCardProps>(
         </div>
 
         {editable && draft === null && (
-          <AriaButton ref={editRef} className="ability-card__edit" aria-label={`Edit ${fullName}`} onPress={() => setDraft(String(value))}>
+          <AriaButton ref={editRef} className="ability-card__edit" aria-label={`Edit ${fullName}`} onPress={open}>
             <Icon name="edit" size="xs" aria-hidden={true} />
           </AriaButton>
         )}

@@ -65,3 +65,22 @@ test('an ability score is edited with its own button, by keyboard, without a rol
   await page.reload();
   await expect(roll).toHaveAccessibleName(/^Strength \(12,/);
 });
+
+test('opening an ability score and leaving it changes nothing', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    const load = (path: string) => import(/* @vite-ignore */ path);
+    const { auth } = (await load('/src/lib/firebase.ts')) as typeof import('../src/lib/firebase');
+    const { saveCharacter } = (await load('/src/services/index.ts')) as typeof import('../src/services');
+    const { getAllSampleCharacters } = (await load('/src/data/sampleCharacters.ts')) as typeof import('../src/data/sampleCharacters');
+    const [first] = getAllSampleCharacters();
+    await auth.authStateReady();
+    const abilities = { ...first!.abilities, strength: { value: 2, modifier: -3 } };
+    await saveCharacter(auth.currentUser!.uid, { ...first!, name: 'Low Score', abilities });
+  });
+  await page.reload();
+  await page.getByRole('link', { name: 'View Low Score' }).click();
+  await page.getByRole('button', { name: 'Edit Strength' }).click();
+  await page.getByRole('textbox', { name: 'Strength value' }).press('Tab');
+  await expect(page.getByRole('button', { name: /^Strength \(2,/ })).toBeVisible();
+});
