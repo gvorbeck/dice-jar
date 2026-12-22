@@ -179,6 +179,16 @@ describe('AbilityScoreStep Component', () => {
 
       expect(screen.getByText('Ability Scores Summary')).toBeInTheDocument();
     });
+
+    it('explains the swap in a hint once scores are rolled', () => {
+      const rolled: Character = {
+        ...createEmptyCharacter(),
+        abilities: { ...createEmptyCharacter().abilities, strength: { value: 15, modifier: 1 } },
+      };
+      render(<AbilityScoreStep character={rolled} onCharacterChange={mockOnCharacterChange} />);
+
+      expect(screen.getByText(/Click any ability name to select it/).closest('p')).toHaveClass('hint');
+    });
   });
 
   describe('Accessibility', () => {

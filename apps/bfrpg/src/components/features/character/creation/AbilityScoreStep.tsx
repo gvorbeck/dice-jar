@@ -1,4 +1,4 @@
-import { Button } from '@dice-jar/browser';
+import { Button, Hint } from '@dice-jar/browser';
 import { Card, Typography, Icon } from '@/components/ui';
 import { SimpleRoller } from '@/components/domain/dice';
 import { StepWrapper } from '@/components/ui/core/layout';
@@ -203,11 +203,11 @@ function AbilityScoreStep({ character, onCharacterChange }: AbilityScoreStepProp
 
         {/* Swap hint message */}
         {hasRolledScores && (
-          <Typography variant="body" color="zinc" className="swap-hint">
+          <Hint className="swap-hint">
             {selectedAbility
               ? `Click another ability to swap with ${selectedAbility}, or click ${selectedAbility} again to cancel.`
               : 'Click any ability name to select it, then click another to swap their scores.'}
-          </Typography>
+          </Hint>
         )}
 
         <div className="ability-tiles">

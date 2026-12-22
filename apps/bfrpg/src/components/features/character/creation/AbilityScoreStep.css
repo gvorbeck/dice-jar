@@ -4,7 +4,7 @@
     flex-direction: column;
     gap: calc(var(--space) * 4);
   }
-  .swap-hint.typography {
+  .swap-hint {
     margin-bottom: calc(var(--space) * 4);
   }
   .ability-tiles {
