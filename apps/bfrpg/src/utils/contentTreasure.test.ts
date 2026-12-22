@@ -296,3 +296,14 @@ describe('generateTreasure, Type H (dragon)', () => {
     });
   });
 });
+
+describe('generateTreasure types J and K', () => {
+  it.each([
+    ['J', ['3d8*100', '1d8*100']],
+    ['K', ['2d10*100', '1d8*100']],
+  ] as const)('rolls Type %s coins in hundreds (Core Rules p. 164)', (type, dice) => {
+    rolls(1, 3);
+    generateTreasure('lair', type);
+    expect(formulas().filter((f) => f !== '1d100')).toEqual(dice);
+  });
+});

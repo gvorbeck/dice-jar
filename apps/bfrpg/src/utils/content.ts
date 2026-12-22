@@ -226,8 +226,8 @@ const LAIR_TREASURE_CONFIGS: Record<LairTreasureType, TreasureConfig> = {
     magic: { chance: 15, count: 1 },
   },
   J: {
-    copper: { chance: 45, amount: '3d8' },
-    silver: { chance: 45, amount: '1d8' },
+    copper: { chance: 45, amount: '3d8*100' },
+    silver: { chance: 45, amount: '1d8*100' },
     electrum: { chance: 0, amount: '0' },
     gold: { chance: 0, amount: '0' },
     platinum: { chance: 0, amount: '0' },
@@ -237,8 +237,8 @@ const LAIR_TREASURE_CONFIGS: Record<LairTreasureType, TreasureConfig> = {
   },
   K: {
     copper: { chance: 0, amount: '0' },
-    silver: { chance: 90, amount: '2d10' },
-    electrum: { chance: 35, amount: '1d8' },
+    silver: { chance: 90, amount: '2d10*100' },
+    electrum: { chance: 35, amount: '1d8*100' },
     gold: { chance: 0, amount: '0' },
     platinum: { chance: 0, amount: '0' },
     gems: { chance: 0, amount: '0' },
