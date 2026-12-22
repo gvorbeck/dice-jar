@@ -178,11 +178,12 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
                     onBlur={handleNameSubmit}
                     onKeyDown={handleNameKeyDown}
                     data-size={textInputSize}
+                    error={nameError}
                     aria-label="Edit character name"
                     clearable={CLEAR}
                   />
                   <div className="hero-card__rename-hint">
-                    <span>{nameError ?? 'Press Enter to save, Escape to cancel'}</span>
+                    <span>Press Enter to save, Escape to cancel</span>
                   </div>
                 </div>
               ) : (

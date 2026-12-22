@@ -135,7 +135,8 @@ test.describe('Character Creation Workflow', () => {
     await rename.fill('𠮷'.repeat(30));
     await expect(rename).toHaveValue('𠮷'.repeat(30));
     await rename.fill('R2D2');
-    await expect(page.locator('.hero-card__rename-hint')).toContainText('Name must be');
+    await expect(rename).toHaveAccessibleDescription(/Name must be/);
+    await expect(rename).toHaveAttribute('aria-invalid', 'true');
     await rename.press('Enter');
     await expect(sheet).toBeVisible();
   });
