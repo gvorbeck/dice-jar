@@ -24,8 +24,11 @@ describe('useAppData', () => {
   // A file that fails to load stays failed for the whole visit, so nothing is tried offline.
   it('downloads nothing ahead without a connection', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    renderHook(useAppData);
+    const { unmount } = renderHook(useAppData);
     expect(preloadCriticalData).not.toHaveBeenCalled();
     vi.restoreAllMocks();
+    window.dispatchEvent(new Event('online'));
+    expect(preloadCriticalData).toHaveBeenCalled();
+    unmount();
   });
 });

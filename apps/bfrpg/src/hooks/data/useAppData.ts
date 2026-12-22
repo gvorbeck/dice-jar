@@ -16,10 +16,16 @@ const preloadWindows = () =>
 
 export function useAppData() {
   useEffect(() => {
-    // A file that fails to load stays failed for the whole visit.
-    if (!navigator.onLine) return;
-    Promise.all([preloadCriticalData(), preloadWindows()]).catch((error) => {
-      console.warn('Failed to preload critical data:', error);
-    });
+    const preload = () => {
+      // A file that fails to load stays failed for the whole visit.
+      if (!navigator.onLine) return;
+      // shortcut: on a weak connection a failure here can reload the page once (stale-build). Upgrade if players report it.
+      Promise.all([preloadCriticalData(), preloadWindows()]).catch((error) => {
+        console.warn('Failed to preload critical data:', error);
+      });
+    };
+    preload();
+    window.addEventListener('online', preload);
+    return () => window.removeEventListener('online', preload);
   }, []);
 }
