@@ -173,6 +173,13 @@ describe('Character Utilities', () => {
     });
   });
 
+  // The custom equipment form saves "+1" as the number 1.
+  it('counts a custom shield whose bonus is a number', () => {
+    const shield = { name: 'Oak Shield', AC: 1, wearing: true, category: 'shield' } as Equipment;
+    const character = { ...createEmptyCharacter(), equipment: [shield] };
+    expect(calculateArmorClass(character)).toBe(GAME_MECHANICS.DEFAULT_UNARMORED_AC + 1);
+  });
+
   describe('Character Creation', () => {
     it('creates empty character with default values', () => {
       const character = createEmptyCharacter();

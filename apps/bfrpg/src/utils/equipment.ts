@@ -37,8 +37,9 @@ export const isWearableItem = (item: Equipment): boolean => isArmorItem(item) ||
 export const isWornArmor = (item: Equipment): item is Equipment & { AC: number } =>
   Boolean(item.wearing && typeof item.AC === 'number' && item.category && !item.category.toLowerCase().includes('shield'));
 
-export const isWornShield = (item: Equipment): item is Equipment & { AC: string } =>
-  Boolean(item.wearing && typeof item.AC === 'string' && item.category?.toLowerCase().includes('shield'));
+// The data holds a bonus as "+1"; the custom equipment form saves it as a number.
+export const isWornShield = (item: Equipment): item is Equipment & { AC: string | number } =>
+  Boolean(item.wearing && item.AC !== undefined && item.category?.toLowerCase().includes('shield'));
 
 /** Core Rules, p. 174: of worn items with the same effect only the strongest works. A penalty counts apart from a bonus. */
 export const getProtectionBonus = (equipment: readonly Equipment[]): number => {
