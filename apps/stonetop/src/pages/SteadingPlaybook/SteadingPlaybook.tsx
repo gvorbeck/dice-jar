@@ -248,11 +248,20 @@ const SteadingContent = ({ g, id, updateSteading, logRoll, notesActions }: Stead
 
 export const SteadingPlaybook = () => {
   const { id = '' } = useParams<{ id: string }>();
-  const { game, loading, error, updateSteading, logRoll, updateNotes, claimNotesLock, refreshNotesLock, releaseNotesLock } = useGame(id);
+  const { game, loading, locked, error, updateSteading, logRoll, updateNotes, claimNotesLock, refreshNotesLock, releaseNotesLock } =
+    useGame(id);
   const notesActions = useNotesActions({ updateNotes, claimNotesLock, refreshNotesLock, releaseNotesLock });
 
   return (
-    <GameGuard loading={loading} error={error} game={game} errorBackTo={`/game/${id}`} errorBackLabel="Back to Game">
+    <GameGuard
+      gameId={id}
+      locked={locked}
+      loading={loading}
+      error={error}
+      game={game}
+      errorBackTo={`/game/${id}`}
+      errorBackLabel="Back to Game"
+    >
       {(g) => <SteadingContent g={g} id={id} updateSteading={updateSteading} logRoll={logRoll} notesActions={notesActions} />}
     </GameGuard>
   );

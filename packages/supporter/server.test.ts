@@ -19,6 +19,7 @@ const ref = (path: string) => ({
     for (const [k, v] of Object.entries(next)) if (v === DELETE) delete next[k];
     docs.set(path, next);
   },
+  set: async (d: Record<string, unknown>) => void docs.set(path, d),
   delete: async () => void docs.delete(path),
 });
 // Stand-ins for the Functions SDK: `onCall` hands back the handler, so a test calls it as the browser would.
@@ -34,8 +35,8 @@ const options: unknown[] = [];
 const token = { value: () => 'tok' };
 const OWNER = 'owner-cheat-0123456789abcdef';
 const owner = { value: () => OWNER };
-type Data = { gameId?: unknown; key?: unknown } | undefined;
-type Handler = (req: { data: Data }) => Promise<unknown>;
+type Data = { gameId?: unknown; key?: unknown; password?: unknown } | undefined;
+type Handler = (req: { data: Data; auth?: { uid: string } }) => Promise<unknown>;
 const sdk = { onCall: (o: unknown, h: Handler) => (options.push(o), h), HttpsError, token, owner };
 // The Functions, called with the data the browser sends.
 const build = (paths: Parameters<typeof supporterFunctions>[1], ownerCode = owner) => {
@@ -44,6 +45,10 @@ const build = (paths: Parameters<typeof supporterFunctions>[1], ownerCode = owne
     activate: (data: Data) => f.supporterActivate({ data }),
     revoke: (data: Data) => f.supporterRevoke({ data }),
     refresh: (data: Data) => f.supporterRefresh({ data }),
+    // `uid` is the caller's anonymous sign-in; undefined is a call with none.
+    lock: (data: Data, uid?: string) => f.gameLock({ data, ...(uid && { auth: { uid } }) }),
+    unlock: (data: Data, uid?: string) => f.gameUnlock({ data, ...(uid && { auth: { uid } }) }),
+    reset: (data: Data, uid?: string) => f.gameLockReset({ data, ...(uid && { auth: { uid } }) }),
   };
 };
 // Reads and writes at once, so a transaction here is the work done in order; a test makes the race by acting before the transaction starts.
@@ -52,6 +57,11 @@ const transaction: Parameters<typeof supporterFunctions>[1]['transaction'] = (fn
 const paths: Parameters<typeof supporterFunctions>[1] = {
   game: (g) => ref(`games/${g}`),
   unlock: (k) => ref(`unlocks/${k}`),
+  lock: (g) => ref(`locks/${g}`),
+  member: (g, uid) => ref(`games/${g}/members/${uid}`),
+  members: (g) => ({
+    get: async () => ({ docs: [...docs.keys()].filter((p) => p.startsWith(`games/${g}/members/`)).map((p) => ({ ref: ref(p) })) }),
+  }),
   transaction,
   unlocks: {
     where: (_field, _op, gameId) => ({
@@ -159,11 +169,9 @@ describe('activate', () => {
   });
   it('passes on a Firestore failure that is not a taken code', async () => {
     const broken = build({
-      game: (g) => ref(`games/${g}`),
+      ...paths,
       unlock: () => ({ ...ref('unlocks/x'), create: () => Promise.reject(new Error('DEADLINE_EXCEEDED')) }),
       unlocks: { where: () => ({ limit: () => ({ get: async () => ({ docs: [] }) }) }) },
-      transaction,
-      deleteField: DELETE,
     });
     await expect(broken.activate({ gameId: 'g1', key: 'CODE-A' })).rejects.toThrow('DEADLINE_EXCEEDED');
   });
@@ -270,13 +278,7 @@ describe('owner code', () => {
   });
   it('is off while the secret is too short to keep secret, so a guess goes to Polar', async () => {
     const weak = build(
-      {
-        game: (g) => ref(`games/${g}`),
-        unlock: (k) => ref(`unlocks/${k}`),
-        unlocks: { where: () => ({ limit: () => ({ get: async () => ({ docs: [] }) }) }) },
-        transaction,
-        deleteField: DELETE,
-      },
+      { ...paths, unlocks: { where: () => ({ limit: () => ({ get: async () => ({ docs: [] }) }) }) } },
       { value: () => 'short' },
     );
     await fails(weak.activate({ gameId: 'g1', key: 'short' }), 'not-found');
@@ -297,9 +299,127 @@ describe('owner code', () => {
   });
 });
 
+const members = (g: string) =>
+  [...docs.keys()]
+    .filter((p) => p.startsWith(`games/${g}/members/`))
+    .map((p) => p.split('/').pop())
+    .sort();
+const premium = () => docs.set('games/g1', { createdAt: 1, schemaVersion: 1, supporterUntil: NOW + DAY });
+const lockG1 = async () => {
+  premium();
+  await store.lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+};
+
+describe('lock', () => {
+  it('sets a password on a premium game, keeps only its hash, and lets the caller in', async () => {
+    premium();
+    await expect(store.lock({ gameId: 'g1', password: 'open sesame' }, 'u1')).resolves.toEqual({ locked: true });
+    expect(docs.get('games/g1')?.['locked']).toBe(true);
+    expect(JSON.stringify(docs.get('locks/g1'))).not.toContain('open sesame');
+    expect(members('g1')).toEqual(['u1']);
+  });
+  it('lets only members change the password, and a change sends every other member out', async () => {
+    await lockG1();
+    await store.unlock({ gameId: 'g1', password: 'open sesame' }, 'u2');
+    await fails(store.lock({ gameId: 'g1', password: 'stranger danger' }, 'u3'), 'permission-denied');
+    await store.lock({ gameId: 'g1', password: 'new password' }, 'u2');
+    expect(members('g1')).toEqual(['u2']);
+    await fails(store.unlock({ gameId: 'g1', password: 'open sesame' }, 'u1'), 'permission-denied');
+  });
+  it('removes the lock, the password and the members with an empty password', async () => {
+    await lockG1();
+    await expect(store.lock({ gameId: 'g1', password: '' }, 'u1')).resolves.toEqual({ locked: false });
+    expect(docs.get('games/g1')?.['locked']).toBeUndefined();
+    expect(docs.has('locks/g1')).toBe(false);
+    expect(members('g1')).toEqual([]);
+  });
+  it('refuses a game without premium, a short password and a caller with no sign-in', async () => {
+    await fails(store.lock({ gameId: 'g1', password: 'open sesame' }, 'u1'), 'failed-precondition');
+    docs.set('games/g1', { createdAt: 1, schemaVersion: 1, supporterUntil: NOW - 1 });
+    await fails(store.lock({ gameId: 'g1', password: 'open sesame' }, 'u1'), 'failed-precondition');
+    premium();
+    await fails(store.lock({ gameId: 'g1', password: 'short' }, 'u1'), 'invalid-argument');
+    await fails(store.lock({ gameId: 'g1', password: 'x'.repeat(201) }, 'u1'), 'invalid-argument');
+    await fails(store.lock({ gameId: 'g1', password: 'open sesame' }), 'unauthenticated');
+    expect(docs.get('games/g1')?.['locked']).toBeUndefined();
+  });
+});
+
+describe('unlock', () => {
+  it('lets in a caller with the right password', async () => {
+    await lockG1();
+    await expect(store.unlock({ gameId: 'g1', password: 'open sesame' }, 'u2')).resolves.toEqual({ locked: true });
+    expect(members('g1')).toEqual(['u1', 'u2']);
+  });
+  it('refuses a wrong password, and lets no one in', async () => {
+    await lockG1();
+    await fails(store.unlock({ gameId: 'g1', password: 'open sesame!' }, 'u2'), 'permission-denied');
+    expect(members('g1')).toEqual(['u1']);
+  });
+  it('stops taking tries for 15 minutes after 10 wrong passwords', async () => {
+    await lockG1();
+    for (let i = 0; i < 10; i++) await fails(store.unlock({ gameId: 'g1', password: `guess ${i}` }, 'u2'), 'permission-denied');
+    await fails(store.unlock({ gameId: 'g1', password: 'open sesame' }, 'u2'), 'resource-exhausted');
+    vi.setSystemTime(NOW + 15 * 60 * 1000);
+    await expect(store.unlock({ gameId: 'g1', password: 'open sesame' }, 'u2')).resolves.toEqual({ locked: true });
+  });
+  it('says a game without a password is open', async () => {
+    await expect(store.unlock({ gameId: 'g1', password: 'anything' }, 'u2')).resolves.toEqual({ locked: false });
+    expect(members('g1')).toEqual([]);
+  });
+  it('refuses a caller with no sign-in', async () => {
+    await lockG1();
+    await fails(store.unlock({ gameId: 'g1', password: 'open sesame' }), 'unauthenticated');
+  });
+});
+
+describe('reset', () => {
+  it('sets a new password with the code that holds the game, and sends every member out but the caller', async () => {
+    await store.activate({ gameId: 'g1', key: 'CODE-A' });
+    await store.lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    await expect(store.reset({ gameId: 'g1', key: 'CODE-A', password: 'fresh start' }, 'u9')).resolves.toEqual({ locked: true });
+    expect(members('g1')).toEqual(['u9']);
+    await expect(store.unlock({ gameId: 'g1', password: 'fresh start' }, 'u2')).resolves.toEqual({ locked: true });
+  });
+  it('works with the owner code on a game it holds', async () => {
+    await store.activate({ gameId: 'g1', key: OWNER });
+    await store.lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    await expect(store.reset({ gameId: 'g1', key: OWNER, password: 'fresh start' }, 'u9')).resolves.toEqual({ locked: true });
+  });
+  it('refuses a valid code that holds another game', async () => {
+    await store.activate({ gameId: 'g1', key: 'CODE-A' });
+    await store.activate({ gameId: 'g2', key: 'CODE-B' });
+    await store.lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    await fails(store.reset({ gameId: 'g1', key: 'CODE-B', password: 'fresh start' }, 'u9'), 'permission-denied');
+    expect(members('g1')).toEqual(['u1']);
+  });
+});
+
+describe('the end of premium', () => {
+  it('removes the lock when the code is revoked', async () => {
+    await store.activate({ gameId: 'g1', key: 'CODE-A' });
+    await store.lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    await store.revoke({ gameId: 'g1', key: 'CODE-A' });
+    expect(docs.get('games/g1')?.['locked']).toBeUndefined();
+    expect(docs.has('locks/g1')).toBe(false);
+    expect(members('g1')).toEqual([]);
+  });
+  it('removes the lock at a refresh once the subscription has ended, and keeps it while it is active', async () => {
+    await store.activate({ gameId: 'g1', key: 'CODE-A' });
+    await store.lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    await store.refresh({ gameId: 'g1' });
+    expect(docs.get('games/g1')?.['locked']).toBe(true);
+    keys.set('CODE-A', { id: 'kA', status: 'revoked' });
+    await expect(store.refresh({ gameId: 'g1' })).resolves.toEqual({ until: null });
+    expect(docs.get('games/g1')?.['locked']).toBeUndefined();
+    expect(docs.has('locks/g1')).toBe(false);
+    expect(members('g1')).toEqual([]);
+  });
+});
+
 describe('supporterFunctions', () => {
-  it('makes three callables that need App Check and the token, in the region the browser calls', () => {
-    expect(made).toHaveLength(3);
+  it('makes six callables that need App Check and the token, in the region the browser calls', () => {
+    expect(made).toHaveLength(6);
     for (const o of made) expect(o).toEqual({ region: 'us-east1', enforceAppCheck: true, secrets: [token, owner], maxInstances: 5 });
   });
   it('gives the player the message of a refusal, as an HttpsError with its code', async () => {

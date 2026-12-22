@@ -3,7 +3,7 @@ import { Button as AriaButton, GridList, GridListItem, useDragAndDrop } from 're
 import { cn } from '@dice-jar/cn';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { useSiteTitle, Button, ConfirmDialog, ErrorNote, useOlderPages, useRun, useToast } from '@dice-jar/browser';
-import { FREE_CHARACTERS, FREE_CHARACTERS_NOTE, SupporterSection, usePremium } from '@dice-jar/supporter';
+import { FREE_CHARACTERS, FREE_CHARACTERS_NOTE, GameLockSection, SupporterSection, usePremium } from '@dice-jar/supporter';
 import { SITE } from '@/lib/site';
 import { app } from '@/lib/firebase';
 import { useGame } from '@/lib/useGame';
@@ -328,12 +328,21 @@ const GameContent = ({
         </div>
         {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
         {import.meta.env['VITE_SUPPORTER'] && (
-          <SupporterSection
-            app={app}
-            gameId={id}
-            premium={premium}
-            features={['Game backups', 'Printable character sheets', 'The whole roll log', 'More than 5 characters']}
-          />
+          <>
+            {premium && <GameLockSection app={app} gameId={id} locked={!!g.locked} />}
+            <SupporterSection
+              app={app}
+              gameId={id}
+              premium={premium}
+              features={[
+                'Game backups',
+                'Printable character sheets',
+                'The whole roll log',
+                'More than 5 characters',
+                'A password for the game',
+              ]}
+            />
+          </>
         )}
       </PageLayout>
     </>
@@ -343,7 +352,7 @@ const GameContent = ({
 export const Game = () => {
   const { id = '' } = useParams<{ id: string }>();
   const { state } = useLocation();
-  const { game, loading, error, updateGameName, addCharacter, removeCharacter, reorderCharacters, replaceGameData } = useGame(id);
+  const { game, loading, locked, error, updateGameName, addCharacter, removeCharacter, reorderCharacters, replaceGameData } = useGame(id);
   const [showIdModal, setShowIdModal] = useState((state as LocationState | null)?.isNew === true);
   const [showAddCharacter, setShowAddCharacter] = useState(false);
 
@@ -352,7 +361,15 @@ export const Game = () => {
   const handleOpenAddCharacter = useCallback(() => setShowAddCharacter(true), []);
 
   return (
-    <GameGuard loading={loading} error={error} game={game} loadingText="Loading game…" notFoundMessage={`No game with ID "${id}" exists.`}>
+    <GameGuard
+      gameId={id}
+      locked={locked}
+      loading={loading}
+      error={error}
+      game={game}
+      loadingText="Loading game…"
+      notFoundMessage={`No game with ID "${id}" exists.`}
+    >
       {(g) => (
         <GameContent
           g={g}

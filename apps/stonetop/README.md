@@ -52,7 +52,7 @@ To start the emulator with one game marked as premium, run the script below. It 
 npm run st:local-sub
 ```
 
-The game page's premium section shows only when `VITE_SUPPORTER` is set. `.env.emulator` and `.env.production` set it. The emulator scripts start no Functions emulator, so Turn on and Revoke fail locally.
+The game page's premium section shows only when `VITE_SUPPORTER` is set. `.env.emulator` and `.env.production` set it. The emulator scripts start no Functions emulator, so Turn on, Revoke and the password buttons fail locally. They start the Auth emulator, for the anonymous sign-in of a game password (`VITE_AUTH_EMULATOR`).
 
 To use the real Firebase project, copy `.env.example` to `.env` and put the project's values in it:
 
@@ -115,7 +115,7 @@ unlocks/{polarKeyId}              gameId   (Admin SDK only)
 
 Browsers cannot list games or delete a game. They can create, change and delete that game's characters, rolls and threats (deleting is how a character is removed), and the rules do not cap the party size.
 
-A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. No game has `locked` yet: the Functions that set it come in a later release.
+A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. In a premium game, the game page shows the shared `GameLockSection` (`packages/supporter/browser.tsx`) above the premium section: it sets, changes or removes the password through the `gameLock` Function, which signs the browser in anonymously first and makes it the only member. A read that the rules refuse shows the shared `LockedGame` in place of the page: the password goes to `gameUnlock`, which adds the browser to `members`, and "Forgot the password?" sends the supporter code (or the owner code) that holds the game's premium and a new password to `gameLockReset`. Ten wrong passwords in 15 minutes stop the tries on that game until the 15 minutes end. When premium ends, `supporterRefresh` and `supporterRevoke` remove `locked`, `members` and the lock, so the game opens again. `LockedGame` calls `supporterRefresh` once, so a locked game opens as soon as someone visits after premium ended. The app styles both components in `styles/app.css`. `src/lib/firebase.ts` starts Firebase Auth at load (`startAuth` in `@dice-jar/supporter/auth`), so a member's reads carry its sign-in.
 
 A threat is one document of the GM playbook's threat manager. `type` is one of the eight threat types of the book: `affliction`, `beast`, `institution`, `macguffin`, `magical-entity`, `rabble`, `villain` or `wildcard`. `tracker` is `homefront`, `nearby` or `distant`. A threat holds at most 10 portents.
 
@@ -133,12 +133,15 @@ Rules go out before the new build, and tabs that are already open keep running t
 
 The workflow needs these repository secrets: `STONETOP_FIREBASE_API_KEY`, `STONETOP_FIREBASE_AUTH_DOMAIN`, `STONETOP_FIREBASE_PROJECT_ID`, `STONETOP_FIREBASE_STORAGE_BUCKET`, `STONETOP_FIREBASE_MESSAGING_SENDER_ID`, `STONETOP_FIREBASE_APP_ID`, `STONETOP_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_STONETOP_D76FB`. Without `STONETOP_APPCHECK_SITE_KEY`, App Check stays off. The premium Functions also need the Firebase secrets `POLAR_TOKEN` and `OWNER_CODE` (docs/firebase-project.md, step 6b). They must be stored before the first deploy with the premium Functions, or the Functions deploy fails. The service account's roles are in [docs/firebase-project.md](../../docs/firebase-project.md).
 
-| Function            | Region   | Does                                                     |
-| ------------------- | -------- | -------------------------------------------------------- |
-| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                       |
-| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code            |
-| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code          |
-| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active |
+| Function            | Region   | Does                                                            |
+| ------------------- | -------- | --------------------------------------------------------------- |
+| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                              |
+| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code                   |
+| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code                 |
+| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active        |
+| `gameLock`          | us-east1 | Sets, changes or removes a premium game's password              |
+| `gameUnlock`        | us-east1 | Lets a browser into a locked game with its password             |
+| `gameLockReset`     | us-east1 | Sets a new password with the code that holds the game's premium |
 
 Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). A browser cannot write `supporterUntil`: it is not in the rules' list of game fields. Premium features show only in builds with `VITE_SUPPORTER`, and only while `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/app.css`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A hearth flame after the game's name marks a premium game. While premium is on, the page header shows Export and Import. Export leaves `supporterUntil` out of the file, and Import keeps the value the game has, so premium stays with the game. The character sheet shows Print / PDF, which prints the open tab with `styles/print.css`.
 

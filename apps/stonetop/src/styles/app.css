@@ -161,21 +161,33 @@ a {
 
 /* The shared premium section's button takes no variant, so it is drawn as a secondary one. */
 :where(.btn)[data-variant='secondary'],
-.supporter__submit {
+.supporter__submit,
+.game-lock__submit,
+.game-lock__remove,
+.locked-game__submit,
+.locked-game__reset-submit {
   background-color: transparent;
   color: var(--text-accent);
   border: 1px solid var(--color-gold-500);
 }
 
 :where(.btn)[data-variant='secondary']:hover:not(:disabled),
-.supporter__submit:hover:not(:disabled) {
+.supporter__submit:hover:not(:disabled),
+.game-lock__submit:hover:not(:disabled),
+.game-lock__remove:hover:not(:disabled),
+.locked-game__submit:hover:not(:disabled),
+.locked-game__reset-submit:hover:not(:disabled) {
   background-color: color-mix(in srgb, var(--color-gold-400) 12%, transparent);
   border-color: var(--color-gold-300);
   color: var(--text-accent-strong);
 }
 
 :where(.btn)[data-variant='secondary']:active:not(:disabled),
-.supporter__submit:active:not(:disabled) {
+.supporter__submit:active:not(:disabled),
+.game-lock__submit:active:not(:disabled),
+.game-lock__remove:active:not(:disabled),
+.locked-game__submit:active:not(:disabled),
+.locked-game__reset-submit:active:not(:disabled) {
   background-color: color-mix(in srgb, var(--color-gold-400) 22%, transparent);
   border-color: var(--color-gold-400);
   transform: translateY(1px);
@@ -244,6 +256,10 @@ a {
 
 :where(.btn)[data-size='md'],
 .supporter__submit,
+.game-lock__submit,
+.game-lock__remove,
+.locked-game__submit,
+.locked-game__reset-submit,
 .confirm__yes,
 .confirm__no {
   font-size: var(--text-sm);
@@ -3053,7 +3069,8 @@ a.page-nav-pill:hover {
 }
 
 /* Premium: the shared SupporterSection, a panel like the other game sections, last on the page */
-.supporter {
+.supporter,
+.game-lock {
   position: relative;
   margin-top: var(--spacing-6);
   background-color: var(--surface-panel);
@@ -3061,7 +3078,8 @@ a.page-nav-pill:hover {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
 }
-.supporter__title {
+.supporter__title,
+.game-lock__title {
   position: relative;
   margin: 0;
   padding: var(--spacing-4) var(--spacing-6);
@@ -3076,7 +3094,8 @@ a.page-nav-pill:hover {
   all: unset;
   cursor: pointer;
 }
-.supporter__toggle:focus-visible {
+.supporter__toggle:focus-visible,
+.locked-game__reset-toggle:focus-visible {
   outline: 2px solid var(--color-gold-400);
   outline-offset: 2px;
 }
@@ -3093,14 +3112,20 @@ a.page-nav-pill:hover {
 .supporter__toggle[aria-expanded='true']::before {
   content: '\25BE  ' / '';
 }
-.supporter__form {
+.supporter__form,
+.game-lock__form,
+.locked-game__form,
+.locked-game__reset-form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: var(--spacing-3) var(--spacing-4);
   padding: 0 var(--spacing-6) var(--spacing-6);
 }
-.supporter__status {
+.supporter__status,
+.game-lock__status,
+.locked-game__text,
+.locked-game__reset-text {
   flex: 1 1 100%;
   margin: 0;
   font-size: var(--text-sm);
@@ -3113,21 +3138,52 @@ a.page-nav-pill:hover {
   font-size: var(--text-sm);
   color: var(--text-primary);
 }
-.supporter__code {
+.supporter__code,
+.game-lock__password,
+.locked-game__password,
+.locked-game__code,
+.locked-game__new-password {
   flex: 1 1 16rem;
 }
-.supporter__form :is(.error-note, .supporter__links) {
+.supporter__form :is(.error-note, .supporter__links),
+.game-lock__form .error-note,
+.locked-game__form .error-note,
+.locked-game__reset-form .error-note {
   flex-basis: 100%;
   margin: 0;
   font-size: var(--text-xs);
 }
-.supporter__form .error-note {
+.supporter__form .error-note,
+.game-lock__form .error-note,
+.locked-game__form .error-note,
+.locked-game__reset-form .error-note {
   color: var(--color-danger);
 }
 .supporter__links {
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-2) var(--spacing-4);
+}
+
+/* The game password: the shared GameLockSection and LockedGame, drawn like the premium section */
+.locked-game {
+  display: grid;
+  gap: var(--spacing-4);
+}
+.locked-game__reset-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--text-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.locked-game__form,
+.locked-game__reset-form,
+.locked-game__text {
+  padding: 0;
+  font-size: var(--text-sm);
 }
 .supporter__links a {
   color: var(--text-accent);

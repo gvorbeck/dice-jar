@@ -35,3 +35,19 @@ export const freshPage = async (browser: Browser) => {
   await serveAlerts(context);
   return context.newPage();
 };
+
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+/**
+ * Answers the callable Function `name` as the server would: `act` gets the caller's anonymous user ID (from the call's ID token) and the
+ * data sent, does the server's write through the Admin SDK, and returns the Function's result. The emulator scripts start no Functions.
+ */
+export const answerCall = (page: Page, name: string, act: (uid: string, data: Record<string, unknown>) => Promise<object>) =>
+  page.route(`**/${name}`, async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const token = route.request().headers()['authorization']?.split('.')[1];
+    const uid = token ? (JSON.parse(Buffer.from(token, 'base64url').toString()) as { user_id: string }).user_id : '';
+    return route.fulfill({
+      headers: cors,
+      json: { result: await act(uid, (route.request().postDataJSON() as { data: Record<string, unknown> }).data) },
+    });
+  });

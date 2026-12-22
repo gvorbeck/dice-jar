@@ -248,9 +248,15 @@ export const replaceGame = async (gameId: string, backup: Raw): Promise<void> =>
     if (current?.['restoreToken'] !== before) {
       throw new UserFacingError('Someone else restored this game while this was running. Nothing was changed; try again.');
     }
-    // Premium stays with the game: only a Function writes it, and the rules refuse a restore that drops it.
+    // Premium and the password stay with the game: only a Function writes them, and the rules refuse a restore that drops them.
     const premium = current?.['supporterUntil'];
-    tx.set(gameRef, { ...split.game, restoreToken: token, ...(premium !== undefined && { supporterUntil: premium }) });
+    const locked = current?.['locked'];
+    tx.set(gameRef, {
+      ...split.game,
+      restoreToken: token,
+      ...(premium !== undefined && { supporterUntil: premium }),
+      ...(locked !== undefined && { locked }),
+    });
     characters.forEach((c) => tx.delete(characterRef(gameId, c.id)));
     threats.forEach((t) => tx.delete(threatRef(gameId, t.id)));
     split.characters.forEach((c) => tx.set(characterRef(gameId, c.id), c.data));

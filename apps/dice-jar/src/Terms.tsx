@@ -33,10 +33,13 @@ export const Terms = () => (
         </li>
         <li>
           Premium gives game backups (save the game to a file, and bring it back from that file), printable character sheets, the whole roll
-          log and more than 5 characters in a game. A free game that already has more than 5 keeps them.
+          log, more than 5 characters in a game and a password for the game. A free game that already has more than 5 keeps them.
         </li>
         <li>Premium is on in Glyph Quest, Hearthfire, Corpseroll and Flatline. Other apps can join later.</li>
-        <li>When the subscription ends, premium turns off for the game. The game and its characters stay.</li>
+        <li>
+          When the subscription ends, premium turns off for the game. The game and its characters stay. A password on the game ends too, and
+          anyone with the link can see the game again.
+        </li>
       </ul>
 
       <h2 className="eyebrow">Cancelling and refunds</h2>

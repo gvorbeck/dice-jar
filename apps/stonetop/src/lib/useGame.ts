@@ -1,6 +1,7 @@
 import { collection, doc, onSnapshot, runTransaction, updateDoc, type FirestoreError } from 'firebase/firestore';
 import { useCallback, useMemo, useRef } from 'react';
 import { useSub, type Sub } from '@dice-jar/browser';
+import { isLocked } from '@dice-jar/supporter';
 import { watchDoc, watchNewest } from '@dice-jar/firebase';
 import { useLatest } from '@dice-jar/browser';
 import { db } from '@/lib/firebase';
@@ -30,6 +31,8 @@ export interface UseGameResult {
   game: GameSession | null;
   loading: boolean;
   error: string | null;
+  /** The game has a password this browser has not given: the page asks for it. */
+  locked: boolean;
   updateGameName: (name: string) => Promise<void>;
   updateCharacterName: (characterId: string, name: string) => Promise<void>;
   updateCharacterData: (characterId: string, data: Partial<CharacterData>, onlyMissing?: boolean) => Promise<void>;
@@ -444,6 +447,7 @@ export const useGame = (gameId: string): UseGameResult => {
     game,
     loading,
     error,
+    locked: isLocked(gameError),
     updateGameName,
     updateCharacterName,
     updateCharacterData,

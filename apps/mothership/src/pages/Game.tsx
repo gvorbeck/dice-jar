@@ -17,7 +17,15 @@ import {
   Button,
   Select,
 } from '@dice-jar/browser';
-import { FREE_CHARACTERS, FREE_CHARACTERS_NOTE, SupporterSection, usePremium } from '@dice-jar/supporter';
+import {
+  FREE_CHARACTERS,
+  FREE_CHARACTERS_NOTE,
+  GameLockSection,
+  LockedGame,
+  SupporterSection,
+  isLocked,
+  usePremium,
+} from '@dice-jar/supporter';
 import { app } from '@/lib/firebase';
 import {
   addCharacters,
@@ -112,6 +120,12 @@ export default function Game() {
       nav(shipUrl(gameId, createShip(gameId, book ? fromBook(book) : newShip())));
     });
 
+  if (isLocked(game.error))
+    return (
+      <Notice page={gameId} title="LOCKED CREW">
+        <LockedGame app={app} gameId={gameId} />
+      </Notice>
+    );
   if (game.error)
     return (
       <Notice page={gameId} title="NO SIGNAL">
@@ -172,7 +186,11 @@ export default function Game() {
         </div>
       </div>
       {full && <Hint>{FREE_CHARACTERS_NOTE}</Hint>}
-      <p className="dim">Anyone with this link can see the crew's characters and rolls. Send it to your table.</p>
+      <p className="dim">
+        {game.data.locked
+          ? "Only players who typed the password can see the crew's characters and rolls. Send the link and the password to your table."
+          : "Anyone with this link can see the crew's characters and rolls. Send it to your table."}
+      </p>
       <ErrorNote>{err}</ErrorNote>
       <ErrorNote>{deleteFailed && 'Could not delete. Check your connection and try again.'}</ErrorNote>
 
@@ -338,12 +356,21 @@ export default function Game() {
       )}
       {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
       {import.meta.env['VITE_SUPPORTER'] && (
-        <SupporterSection
-          app={app}
-          gameId={gameId}
-          premium={premium}
-          features={['Game backups', 'Printable character sheets', 'The whole roll log', 'More than 5 characters']}
-        />
+        <>
+          {premium && <GameLockSection app={app} gameId={gameId} locked={game.data.locked} />}
+          <SupporterSection
+            app={app}
+            gameId={gameId}
+            premium={premium}
+            features={[
+              'Game backups',
+              'Printable character sheets',
+              'The whole roll log',
+              'More than 5 characters',
+              'A password for the game',
+            ]}
+          />
+        </>
       )}
     </Page>
   );

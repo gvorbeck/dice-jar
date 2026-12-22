@@ -149,6 +149,23 @@ describe('useGame mutations', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.game).toBeNull();
     expect(result.current.error).toBeNull();
+    expect(result.current.locked).toBe(false);
+  });
+
+  it('reports a locked game when the rules refuse its read', async () => {
+    const real = vi.mocked(onSnapshot).getMockImplementation()!;
+    vi.mocked(onSnapshot).mockImplementation(((...args: unknown[]) => {
+      const [, refuse] = args.filter((a): a is (e: unknown) => void => typeof a === 'function');
+      refuse!(Object.assign(new Error('denied'), { code: 'permission-denied' }));
+      return () => {};
+    }) as never);
+    try {
+      const { result } = renderGame();
+      await waitFor(() => expect(result.current.locked).toBe(true));
+      expect(result.current.loading).toBe(false);
+    } finally {
+      vi.mocked(onSnapshot).mockImplementation(real);
+    }
   });
 
   it('addCharacter appends without dropping existing characters', async () => {

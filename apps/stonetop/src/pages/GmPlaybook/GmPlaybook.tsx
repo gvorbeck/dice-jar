@@ -200,6 +200,7 @@ export const GmPlaybook = () => {
   const {
     game,
     loading,
+    locked,
     error,
     updateContent,
     updateIWonder,
@@ -216,7 +217,15 @@ export const GmPlaybook = () => {
   const notesActions = useNotesActions({ updateNotes, claimNotesLock, refreshNotesLock, releaseNotesLock });
 
   return (
-    <GameGuard loading={loading} error={error} game={game} errorBackTo={`/game/${id}`} errorBackLabel="Back to Game">
+    <GameGuard
+      gameId={id}
+      locked={locked}
+      loading={loading}
+      error={error}
+      game={game}
+      errorBackTo={`/game/${id}`}
+      errorBackLabel="Back to Game"
+    >
       {(g) => (
         <GmPlaybookContent
           g={g}

@@ -1,4 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
+import { LockedGame, isLocked } from '@dice-jar/supporter';
+import { app } from '@/lib/firebase';
 import { saveText, useLoad, useSheetEdits, Loading } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { gameUrl } from '@dice-jar/game-id';
@@ -19,6 +21,12 @@ export default function Ship() {
       <Page>
         <Loading what="ship" />
       </Page>
+    );
+  if (isLocked(s.error))
+    return (
+      <Notice title="LOCKED CREW">
+        <LockedGame app={app} gameId={gameId} />
+      </Notice>
     );
   if (s.error || !s.data)
     return (

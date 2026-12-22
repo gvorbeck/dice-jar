@@ -525,9 +525,9 @@ describe('gameStore', () => {
   it('gives the game with its premium date, or null when the game does not exist', () => {
     const { ok, next } = listen(games.subGame);
     next({ exists: () => true, data: () => ({ createdAt: 1 }), metadata: { fromCache: false } });
-    expect(ok).toHaveBeenLastCalledWith({ supporterUntil: null });
-    next({ exists: () => true, data: () => ({ createdAt: 1, supporterUntil: 5 }), metadata: { fromCache: false } });
-    expect(ok).toHaveBeenLastCalledWith({ supporterUntil: 5 });
+    expect(ok).toHaveBeenLastCalledWith({ supporterUntil: null, locked: false });
+    next({ exists: () => true, data: () => ({ createdAt: 1, supporterUntil: 5, locked: true }), metadata: { fromCache: false } });
+    expect(ok).toHaveBeenLastCalledWith({ supporterUntil: 5, locked: true });
     next({ exists: () => false, data: () => undefined, metadata: { fromCache: false } });
     expect(ok).toHaveBeenLastCalledWith(null);
   });
