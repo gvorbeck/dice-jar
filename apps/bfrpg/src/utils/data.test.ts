@@ -11,6 +11,10 @@ describe('getInitials', () => {
       'ÉZ',
     ]);
   });
+
+  it('gives two visible letters when capitals or invisible letters are in the way', () => {
+    expect([getInitials('ßa ßb'), getInitials('\u3164 Bo')]).toEqual(['SS', 'B']);
+  });
 });
 
 describe('getErrorMessage', () => {
