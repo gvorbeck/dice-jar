@@ -6,6 +6,15 @@ import { preloadCriticalData } from '@/services';
 import { useAppData } from './useAppData';
 
 vi.mock('@/services', () => ({ preloadCriticalData: vi.fn(() => Promise.resolve()) }));
+// The real windows would load in the background, and finish or not before the test ends.
+vi.mock('@/components/domain/dice/DiceRollerModal', () => ({}));
+vi.mock('@/components/domain/equipment/CustomEquipmentModal', () => ({}));
+vi.mock('@/components/domain/spells/CustomSpellModal', () => ({}));
+vi.mock('@/components/features/character/modals/CantripModal', () => ({}));
+vi.mock('@/components/features/character/modals/LevelUpModal', () => ({}));
+vi.mock('@/components/features/game/modals/CombatTrackerModal', () => ({}));
+vi.mock('@/components/features/game/modals/EncounterGeneratorModal', () => ({}));
+vi.mock('@/components/features/game/modals/TreasureGeneratorModal', () => ({}));
 
 const SRC = join(import.meta.dirname, '../..');
 

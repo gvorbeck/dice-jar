@@ -24,12 +24,15 @@ const show = (characterClass: string) =>
 // The toggle is remembered in the browser; it belongs to a custom class only, or a second cantrip picker shows.
 describe('the cantrip picker', () => {
   afterEach(() => localStorage.clear());
+  // The spell list loads after the first render, so a test must not end before it is there.
+  const loaded = () => screen.findAllByText(/Charm Person/);
   const pickers = () => screen.queryAllByRole('heading', { name: 'Starting Cantrips' });
 
   it('shows once for a built-in class when the custom toggle was left on', async () => {
     store.set(STORAGE_KEYS.CUSTOM_CLASS_MAGIC_TOGGLE, '1');
     show('magic-user');
     await screen.findByText('Starting Spell');
+    await loaded();
     expect(pickers()).toHaveLength(1);
   });
 
@@ -37,5 +40,6 @@ describe('the cantrip picker', () => {
     store.set(STORAGE_KEYS.CUSTOM_CLASS_MAGIC_TOGGLE, '1');
     show('Warden');
     expect(await screen.findByText('Custom Class Spells')).toBeInTheDocument();
+    await loaded();
   });
 });
