@@ -5,6 +5,7 @@ import { useMemo, useCallback, useState, Suspense } from 'react';
 import { Breadcrumb } from '@/components/ui/composite';
 import { PageWrapper } from '@/components/ui/core/layout';
 import { LoadingState } from '@/components/ui/core/feedback';
+import Callout from '@/components/ui/core/feedback/Callout';
 import { Typography } from '@/components/ui/core/display';
 import GameHero from '@/components/features/game/sheet/Hero';
 import { PlayersSection } from '@/components/features/game/sheet/PlayersSection';
@@ -182,12 +183,14 @@ export default function GameSheet() {
 
   if (error) {
     return (
-      <div role="alert">
+      <PageWrapper>
         <h1 className="sr-only">Game sheet</h1>
-        <Typography variant="body" color="secondary">
-          Error: {getErrorMessage(error, 'Failed to load game')}
-        </Typography>
-      </div>
+        <Callout variant="error" title="Error loading game">
+          {(error as { code?: string }).code === 'permission-denied'
+            ? 'Only its owner can open a game.'
+            : getErrorMessage(error, 'Failed to load game')}
+        </Callout>
+      </PageWrapper>
     );
   }
 
