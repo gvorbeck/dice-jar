@@ -886,10 +886,7 @@ export const characterNameSchema: ValidationSchema<string> = {
 // CREATION CHOICES
 // ============================================================================
 
-/**
- * A step back in creation can leave later choices that no longer fit. A roll made on another hit die is cleared, and gear the new
- * race or class cannot use goes back for its price.
- */
+/** A step back in creation can leave a roll on the wrong hit die, or gear the new race or class cannot use. */
 export function fitEarlierChoices(previous: Character, next: Character): { character: Character; refunded: string[] } {
   let character = next;
   if (calculateHitDie(previous) !== calculateHitDie(next)) {

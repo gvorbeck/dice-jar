@@ -154,8 +154,7 @@ export default function Spells({
     );
   }
 
-  // Don't render if character can't cast spells and doesn't have Turn Undead. A custom class casts once it has a spell, so
-  // its owner keeps the panel to create the first one.
+  // A custom class casts once it has a spell, so its owner keeps the panel to create the first one.
   const canEdit = Boolean(isOwner && onCharacterChange);
   if (!canCast && !hasTurnUndeadAbility(character) && !(hasCustomClasses(character) && canEdit)) {
     return null;
