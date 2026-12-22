@@ -404,6 +404,7 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
 
   // The list this tab last read or sent. A save carries only what differs from it, so another device's edits stay.
   // A follower stored with no id is left out, so that every save carries it.
+  // shortcut: two devices that edit such a list at once can double it, upgrade: give stored followers ids if that shows up.
   const baseRef = useRef(followers.filter((_, i) => features.followers?.[i]?.id));
   const saveChanges = useCallback(
     async (patch: Partial<CharacterData>) => {
