@@ -65,7 +65,7 @@ export default function CombatControls({
         )}
       </Card>
 
-      {isCombatActive && <Hint className="combat-hint">Shortcuts: Space (Next) • E (End)</Hint>}
+      {isCombatActive && <Hint className="combat-hint">Shortcuts: Space or right arrow (next turn)</Hint>}
     </>
   );
 }
