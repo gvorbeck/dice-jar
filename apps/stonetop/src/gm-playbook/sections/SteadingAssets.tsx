@@ -41,9 +41,10 @@ const CurrencyField = ({ label, fieldKey, savedValue, onSave }: CurrencyFieldPro
     (value: string) => {
       setLocal(value);
       const parsed = parseInt(value, 10);
-      if (!isNaN(parsed) && parsed >= 0) queueSave(parsed);
+      // An empty field puts the saved value back in the queue, in place of what was typed before.
+      queueSave(!isNaN(parsed) && parsed >= 0 ? parsed : savedValue);
     },
-    [queueSave],
+    [queueSave, savedValue],
   );
 
   const handleFocus = useCallback(() => {
