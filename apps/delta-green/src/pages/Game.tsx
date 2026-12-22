@@ -29,7 +29,7 @@ import {
   useRolls,
   type RollDoc,
 } from '@/lib/games';
-import { gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
+import { gameUrl, isOpenableId, MIN_GAME_ID, withRandomEnding } from '@dice-jar/game-id';
 import { agentUrl } from '@/lib/urls';
 import { forgetSavedAgent, hasSavedAgent, RECENT_GAMES } from '@/lib/gameId';
 import { ScrollRegion } from '@/ui/ScrollRegion';
@@ -192,20 +192,31 @@ export default function Game() {
     );
   if (!game.data) {
     const valid = isOpenableId(gameId);
+    // A typed ID gets a random ending, so that the game cannot be found by guessing its name.
+    const create = () =>
+      run(async () => {
+        const id = withRandomEnding(gameId);
+        await createGame(id);
+        nav(gameUrl(id), { replace: true });
+      });
     return (
       <Notice page={gameId} title="NO SUCH GAME">
         <p>
           No game has the ID <b>{gameId}</b>.
         </p>
         <div className="row">
-          <Button onPress={() => run(() => createGame(gameId))} disabled={busy || !valid}>
+          <Button onPress={create} disabled={busy || !valid}>
             Create game {gameId}
           </Button>
           <Link className="btn" to="/">
             Back
           </Link>
         </div>
-        {!valid && <Hint>IDs use lowercase letters, numbers and dashes, at least {MIN_GAME_ID} characters.</Hint>}
+        <Hint>
+          {valid
+            ? 'The new game ID gets a short random ending, so that it is hard to guess.'
+            : `IDs use lowercase letters, numbers and dashes, at least ${MIN_GAME_ID} characters.`}
+        </Hint>
         <ErrorNote>{err}</ErrorNote>
       </Notice>
     );

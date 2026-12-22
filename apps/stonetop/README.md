@@ -6,7 +6,7 @@ Rules MCP server: `stonetop-rules`.
 
 ## What's in it
 
-- Shared games. You create a game and share its ID. Anyone with the link can join. It's unlisted, not secret, so don't put anything in there you'd mind losing.
+- Shared games. You create a game and share its ID. A name you choose gets a short random ending, so that nobody can guess it. Anyone with the link can join. It's unlisted, not secret, so don't put anything in there you'd mind losing.
 - Character sheets: one digital playbook for each playbook the app supports. The fields save as you type. Each player can arrange the order of a sheet's sections, and that order is kept in their own browser only.
 - Custom arcana. A player writes their own minor or major arcanum with a name, tags, a description, and any mix of text boxes, checkbox lists and checkbox tracks. It saves in the character's `data.customArcana`, marks included.
 - A GM playbook and a steading playbook for quick reference during play. The GM playbook has a Threats tab: write up each threat with its type, tracker, instinct, grim portents, impending doom and stakes, tick portents as they happen, move a threat between trackers, and cross it off when it ends.

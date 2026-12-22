@@ -123,7 +123,7 @@ test('a game that does not exist offers to create it', async ({ page }) => {
   await page.goto('/g/brand-new-game');
   await expect(page.getByRole('heading', { name: 'No such game' })).toBeVisible();
   await page.getByRole('button', { name: 'Create game brand-new-game' }).click();
-  await expect(page.getByRole('heading', { name: 'Game brand-new-game' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Game brand-new-game-[a-z0-9]{4}$/ })).toBeVisible();
 });
 
 test('the home page opens a game by ID and remembers it', async ({ page }) => {

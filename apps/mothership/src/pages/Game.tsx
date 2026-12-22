@@ -43,7 +43,7 @@ import {
   type ShipCard,
 } from '@/lib/games';
 import { pad } from '@dice-jar/pad';
-import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
+import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID, withRandomEnding } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
 import { classById } from '@/rules/data/classes';
 import { BOOK_SHIPS } from '@/rules/data/ships';
@@ -141,20 +141,31 @@ export default function Game() {
     );
   if (!game.data) {
     const valid = isOpenableId(gameId);
+    // A typed ID gets a random ending, so that the game cannot be found by guessing its name.
+    const create = () =>
+      run(async () => {
+        const id = withRandomEnding(gameId);
+        await createGame(id);
+        nav(gameUrl(id), { replace: true });
+      });
     return (
       <Notice page={gameId} title="NO SUCH CREW">
         <p>
           No crew has the ID <b>{gameId}</b>.
         </p>
         <div className="row">
-          <Button variant="primary" onPress={() => run(() => createGame(gameId))} disabled={busy || !valid}>
+          <Button variant="primary" onPress={create} disabled={busy || !valid}>
             CREATE CREW {gameId}
           </Button>
           <Link className="btn" to="/">
             BACK
           </Link>
         </div>
-        {!valid && <Hint>IDs use lowercase letters, numbers and dashes, at least {MIN_GAME_ID} characters.</Hint>}
+        <Hint>
+          {valid
+            ? 'The new game ID gets a short random ending, so that it is hard to guess.'
+            : `IDs use lowercase letters, numbers and dashes, at least ${MIN_GAME_ID} characters.`}
+        </Hint>
         <ErrorNote>{err}</ErrorNote>
       </Notice>
     );
