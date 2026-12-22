@@ -23,8 +23,15 @@ export function useEncounterGeneration({ currentTable, tableDice, onAddToCombat,
     if (!currentEncounter || !onAddToCombat) return;
 
     // Loaded on demand, as the Bestiary does: the list is large.
-    const { default: monsters } = await import('@/data/monsters.json');
-    const combatant = createCombatantFromEncounter(currentEncounter, monsters as unknown as Monster[]);
+    let monsters: Monster[];
+    try {
+      monsters = (await import('@/data/monsters.json')).default as unknown as Monster[];
+    } catch (error) {
+      console.error('Error loading monsters:', error);
+      addToast(`Couldn't add ${currentEncounter}. Check your connection and try again.`, 'error');
+      return;
+    }
+    const combatant = createCombatantFromEncounter(currentEncounter, monsters);
     onAddToCombat(combatant);
 
     addToast(`${combatant.name} added to Combat Tracker`, 'success');
