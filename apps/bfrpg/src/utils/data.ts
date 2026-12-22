@@ -32,13 +32,13 @@ export function handleServiceError(error: unknown, options: ServiceErrorOptions)
   throw new ServiceError(action, error, context, fallbackMessage);
 }
 
+/** The database refused the read or the write. */
+export const isPermissionDenied = (error: unknown) => (error as { code?: string }).code === 'permission-denied';
+
 /**
  * Extracts error message from unknown error type
  * Always returns a string for consistent error handling across components
  */
-/** The database refused the read or the write. */
-export const isPermissionDenied = (error: unknown) => (error as { code?: string }).code === 'permission-denied';
-
 export function getErrorMessage(error: unknown, fallbackMessage: string = 'An unexpected error occurred'): string {
   if (error instanceof Error) {
     return error.message;
