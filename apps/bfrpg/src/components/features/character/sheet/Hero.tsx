@@ -114,6 +114,11 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
       if (!e.currentTarget.contains(e.relatedTarget)) handleNameSubmit();
     };
 
+    // The input cancels on Escape itself. This is for the clear button beside it.
+    const handleRenameKeyDown = (e: React.KeyboardEvent) => {
+      if (e.key === 'Escape') handleNameCancel();
+    };
+
     const handleNameKeyDown = (e: React.KeyboardEvent) => {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -178,7 +183,7 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
             {/* Character Info */}
             <div className="hero-card__info">
               {isEditingName ? (
-                <Group className="hero-card__rename" onBlur={handleRenameBlur}>
+                <Group className="hero-card__rename" onBlur={handleRenameBlur} onKeyDown={handleRenameKeyDown}>
                   <Field
                     inputRef={nameInputRef}
                     value={nameValue}

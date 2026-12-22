@@ -154,7 +154,10 @@ test.describe('Character Creation Workflow', () => {
     await rename.fill('Bran');
     await page.getByRole('button', { name: 'Clear input' }).click();
     await expect(rename).toHaveValue('');
-    await rename.press('Escape');
+    // Escape cancels also from the clear button.
+    await rename.fill('Bran');
+    await rename.press('Tab');
+    await page.getByRole('button', { name: 'Clear input' }).press('Escape');
     await expect(sheet).toBeVisible();
   });
 
