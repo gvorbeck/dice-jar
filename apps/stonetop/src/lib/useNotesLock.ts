@@ -89,7 +89,7 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
     // The release is a transaction, which fails offline. A plain save waits for the connection instead.
     // After more typing, the newer claim saves. It can also be refused, and then nothing of it may be written.
     const released = latest.current.release(html).then(() => {
-      failedRef.current = false;
+      if (typedRef.current === html) failedRef.current = false; // newer text can have failed since
     });
     track(released, () => {
       failedRef.current = true;
