@@ -187,3 +187,15 @@ it('asks once an hour at most, so a device clock a day ahead cannot call without
   await act(() => vi.advanceTimersByTimeAsync(HOUR));
   expect(m.calls.length).toBe(2);
 });
+
+it('does not make another game wait for this one', async () => {
+  function Switch({ gameId }: { gameId: string }) {
+    usePremium(app, gameId, NOW - HOUR);
+    return null;
+  }
+  const { rerender } = render(<Switch gameId="g1" />);
+  await settle();
+  rerender(<Switch gameId="g2" />);
+  await settle();
+  expect(m.calls.map((c) => c.data)).toEqual([{ gameId: 'g1' }, { gameId: 'g2' }]);
+});

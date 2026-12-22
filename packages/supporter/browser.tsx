@@ -34,18 +34,18 @@ const RENEW_GAP = 60 * 60 * 1000;
 export function usePremium(app: FirebaseApp, gameId: string, until: number | null) {
   const [opened] = useState(Date.now);
   const [passed, setPassed] = useState<number | null>(null); // the last date seen to pass
-  const asked = useRef(-Infinity);
+  const asked = useRef({ gameId, at: -Infinity });
   useEffect(() => {
     if (until === null) return undefined;
     let renewal: ReturnType<typeof setTimeout> | undefined;
     const renew = () => {
-      asked.current = Date.now();
+      asked.current = { gameId, at: Date.now() };
       // A failed renewal leaves premium off until the page loads again; a renewed date arrives through the game document.
       call(app, 'supporterRefresh', { gameId }).catch(() => {});
     };
     const expire = () => {
       setPassed(until);
-      const gap = asked.current + RENEW_GAP - Date.now();
+      const gap = asked.current.gameId === gameId ? asked.current.at + RENEW_GAP - Date.now() : 0;
       if (gap <= 0) renew();
       else renewal = setTimeout(renew, Math.min(gap, RENEW_GAP));
     };
