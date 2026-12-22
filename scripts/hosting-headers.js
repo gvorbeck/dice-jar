@@ -39,10 +39,10 @@ const headers = {
   'Cross-Origin-Opener-Policy': 'same-origin',
 };
 
-// What one app adds. `noindex` is the path of a shared character, which a search engine skips. `headers` replaces a baseline value.
+// What one app adds. `noindex` is the path or paths of the shared pages, which a search engine skips. `headers` replaces a baseline value.
 const apps = {
   bfrpg: {
-    noindex: '/u/*/g/**',
+    noindex: ['/u/*/c/**', '/u/*/g/**'],
     headers: { 'Cross-Origin-Opener-Policy': 'same-origin-allow-popups' }, // the Google sign-in popup needs to talk back to the page
     policy: {
       'script-src': ['https://apis.google.com'],
@@ -81,7 +81,7 @@ export function headersFor(app, extra = apps[app]) {
         ...entries({ ...headers, ...extra.headers }),
       ],
     },
-    { source: extra.noindex, headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
+    ...[extra.noindex].flat().map((source) => ({ source, headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] })),
     { source: '/assets/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
   ];
 }
