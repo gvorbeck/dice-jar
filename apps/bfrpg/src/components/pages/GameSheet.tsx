@@ -21,6 +21,7 @@ import { useToast } from '@dice-jar/browser';
 import { useAuth } from '@/hooks';
 import { useAppData } from '@/hooks/data/useAppData';
 import { getErrorMessage } from '@/utils';
+import { isPermissionDenied } from '@/utils/data';
 import { ERROR_MESSAGES, LOADING_MESSAGES } from '@/constants';
 import type { Game, GamePlayer, GameCombatant } from '@/types';
 import './GameSheet.css';
@@ -186,9 +187,7 @@ export default function GameSheet() {
       <PageWrapper>
         <h1 className="sr-only">Game sheet</h1>
         <Callout variant="error" title="Error loading game">
-          {(error as { code?: string }).code === 'permission-denied'
-            ? 'Only its owner can open a game.'
-            : getErrorMessage(error, 'Failed to load game')}
+          {isPermissionDenied(error) ? 'Only its owner can open a game.' : getErrorMessage(error, 'Failed to load game')}
         </Callout>
       </PageWrapper>
     );
