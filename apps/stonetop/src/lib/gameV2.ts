@@ -128,24 +128,31 @@ export const editCharacter = async (
 };
 
 /**
- * Adds a character unless the party has that id or playbook. It resolves once the write starts, and `onRejected` hears of a refusal.
- * Online, the document id is the playbook and a transaction takes it, so two devices cannot both add it. Offline, the write queues.
+ * Adds a character unless that id is already there, so a double-tap or a retry after a dropped connection cannot add it twice.
+ * Like `editCharacter`, it resolves once the write starts, so it works offline, and `onRejected` hears of a refusal.
+ * A character with its playbook as id takes that document in a transaction, so two devices cannot both add the playbook.
+ * Offline there is no transaction, so it queues under a new id.
  */
 export const addCharacter = async (gameId: string, character: Character, onRejected: (error: unknown) => void): Promise<void> => {
   const current = await cachedDocs(charactersCol(gameId));
-  if (current.some((c) => c.id === character.id || c.data['playbook'] === character.playbook)) return;
+  const takesSlot = character.id === character.playbook;
+  if (current.some((c) => c.id === character.id || (takesSlot && c.data['playbook'] === character.playbook))) return;
   const data = stripUndefined({ ...character, order: nextOrder(current) });
-  const queue = () => setDoc(characterRef(gameId, character.id), data);
-  if (!navigator.onLine) {
-    queue().catch(onRejected);
+  const queue = (id: string) => setDoc(characterRef(gameId, id), { ...data, id });
+  if (!takesSlot) {
+    queue(character.id).catch(onRejected);
     return;
   }
-  const slot = characterRef(gameId, character.playbook);
+  if (!navigator.onLine) {
+    queue(generateId()).catch(onRejected);
+    return;
+  }
+  const slot = characterRef(gameId, character.id);
   runTransaction(db, async (tx) => {
-    if (!(await tx.get(slot)).exists()) tx.set(slot, { ...data, id: character.playbook });
+    if (!(await tx.get(slot)).exists()) tx.set(slot, data);
   })
     // The connection can be gone while the browser still says it is there.
-    .catch((error: { code?: string }) => (error.code === 'unavailable' ? queue() : Promise.reject(error)))
+    .catch((error: { code?: string }) => (error.code === 'unavailable' ? queue(generateId()) : Promise.reject(error)))
     .catch(onRejected);
 };
 

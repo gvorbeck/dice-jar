@@ -34,7 +34,6 @@ beforeEach(() => {
 
 describe('writes that queue while offline', () => {
   it('adds a character and resolves before the server answers, without a transaction', async () => {
-    vi.spyOn(navigator, 'onLine', 'get').mockReturnValueOnce(false);
     vi.mocked(setDoc).mockImplementationOnce(never);
     await addCharacter('g1', { id: 'd', name: 'D', playbook: 'fox', level: 1 } as Character, rejected);
     expect(setDoc).toHaveBeenCalledTimes(1);
@@ -110,14 +109,24 @@ describe('writes that queue while offline', () => {
 });
 
 describe('two devices that add one playbook', () => {
-  const add = (id: string) => addCharacter('g1', { id, name: 'Fox', playbook: 'fox', level: 1 } as Character, rejected);
-  const foxes = () => ['fox', 'd1', 'd2'].filter((id) => firestoreStore.get(`${G}/characters/${id}`));
+  const add = () => addCharacter('g1', { id: 'fox', name: 'Fox', playbook: 'fox', level: 1 } as Character, rejected);
 
   it('leaves one character', async () => {
     // Both read the party before either write lands.
     vi.mocked(getDocsFromCache).mockResolvedValue({ docs: [] } as never);
-    await Promise.all([add('d1'), add('d2')]);
-    await vi.waitFor(() => expect(foxes()).toEqual(['fox']));
+    await add();
+    firestoreStore.set(`${G}/characters/fox`, { ...firestoreStore.get(`${G}/characters/fox`), name: 'The first' });
+    await add();
+    expect(firestoreStore.get(`${G}/characters/fox`)).toMatchObject({ name: 'The first' });
+    expect(runTransaction).toHaveBeenCalledTimes(2);
     vi.mocked(getDocsFromCache).mockReset();
+  });
+
+  it('queues under a new id offline, where no transaction can run', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValueOnce(false);
+    await add();
+    expect(runTransaction).not.toHaveBeenCalled();
+    expect(firestoreStore.get(`${G}/characters/fox`)).toBeUndefined();
+    expect(setDoc).toHaveBeenCalledTimes(1);
   });
 });

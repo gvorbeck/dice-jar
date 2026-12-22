@@ -2,7 +2,6 @@ import { useState, useCallback, useId, useMemo } from 'react';
 import { Heading, Text } from '@/ui';
 import { useToast, Modal, Button } from '@dice-jar/browser';
 import { PLAYBOOKS, getPlaybook } from '@/lib/constants';
-import { generateId } from '@/lib/id';
 import type { Character, PlaybookType } from '@/model';
 import { Select } from '@dice-jar/browser';
 
@@ -31,7 +30,8 @@ export const AddCharacterModal = ({ open, onClose, existingPlaybooks, onAdd }: A
   const handleAdd = useCallback(async () => {
     if (!playbook) return;
     const selectedLabel = getPlaybook(playbook)?.label ?? playbook;
-    const character = { id: generateId(), name: selectedLabel, playbook, level: 1, data: { statLevel: '1' } };
+    // The playbook as id lets the server hold one of each.
+    const character = { id: playbook, name: selectedLabel, playbook, level: 1, data: { statLevel: '1' } };
     setAdding(true);
     try {
       await onAdd(character);
