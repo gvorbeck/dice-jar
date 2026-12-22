@@ -33,4 +33,11 @@ describe('Spells', () => {
     const slot = await screen.findByRole('combobox');
     expect(await within(slot).findByRole('option', { name: 'Ward of Ash' })).toBeInTheDocument();
   });
+
+  it('offers two custom spells of one name once', async () => {
+    show({ class: 'cleric', level: 2, spells: [ward, { ...ward, description: 'A second ward.' }] });
+    const slot = await screen.findByRole('combobox');
+    await within(slot).findByRole('option', { name: 'Ward of Ash' });
+    expect(within(slot).getAllByRole('option', { name: 'Ward of Ash' })).toHaveLength(1);
+  });
 });

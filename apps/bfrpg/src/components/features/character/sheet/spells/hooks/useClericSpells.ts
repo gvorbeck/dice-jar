@@ -40,13 +40,10 @@ export function useClericSpells(
             const level = parseInt(levelStr);
             const spellsForLevel = await loadSpellsForClass(clericClassId, level);
             // The character's own custom spells are prepared from the same list.
-            const own = (character.spells ?? []).filter(
-              (spell) =>
-                !spell.preparation &&
-                getSpellLevel(spell, clericClassId) === level &&
-                !spellsForLevel.some((known) => known.name === spell.name),
-            );
-            spellsByLevel[level] = [...spellsForLevel, ...own];
+            const own = (character.spells ?? []).filter((spell) => !spell.preparation && getSpellLevel(spell, clericClassId) === level);
+            const spells = [...spellsForLevel, ...own];
+            // A slot stores the name, so each name is offered once.
+            spellsByLevel[level] = spells.filter((spell, index) => spells.findIndex((other) => other.name === spell.name) === index);
           }
         }
 
