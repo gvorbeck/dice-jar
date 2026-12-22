@@ -155,7 +155,7 @@ function Accordion<T extends AccordionItem>({
       )}
 
       {/* Accordion Sections */}
-      <div role="region" aria-label="Accordion content">
+      <div>
         {Object.keys(groupedItems).length === 0 ? (
           <EmptyState className="accordion__empty">
             <Typography variant="body" color="muted">
