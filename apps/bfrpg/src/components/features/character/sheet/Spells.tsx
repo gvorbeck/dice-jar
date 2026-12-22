@@ -139,7 +139,7 @@ export default function Spells({
   const { availableSpells, loadingSpells } = useClericSpells(character, spellSystemType, spellSlots);
 
   // Handle spell preparation for clerics
-  const { preparedSpells, handleSpellPreparation, clearSpellPreparation, getPreparedSpellForSlot } = useSpellPreparation({
+  const { preparedSpells, handleSpellPreparation, clearSpellPreparation, removeSpell, getPreparedSpellForSlot } = useSpellPreparation({
     character,
     onCharacterChange,
     availableSpells,
@@ -170,6 +170,24 @@ export default function Spells({
   const isClericType = spellSystemType === 'cleric';
 
   const renderSpell = (spell: DisplayableSpell) => <SpellDetails spell={spell} />;
+  // Read Magic is given by the class, so it is not on the character and has no Remove button.
+  const storedSpells = (character.spells ?? [])
+    .filter((spell) => !spell.preparation)
+    .map((spell, index) => ({ ...spell, spellLevel: getSpellLevel(spell, character.class), uniqueKey: `${spell.name}-${index}` }));
+  const storedNames = new Set(storedSpells.map((spell) => spell.name));
+  const renderOwnSpell = (spell: DisplayableSpell) => {
+    const handleRemove = () => removeSpell(spell.name);
+    return (
+      <>
+        <SpellDetails spell={spell} />
+        {canEdit && storedNames.has(spell.name) && (
+          <Button onPress={handleRemove} variant="secondary" size="sm" aria-label={`Remove ${spell.name}`}>
+            Remove
+          </Button>
+        )}
+      </>
+    );
+  };
 
   const handleCustomSpellAdd = (newSpell: Spell) => {
     const updatedSpells = [...(character.spells || []), newSpell];
@@ -225,7 +243,7 @@ export default function Spells({
                 onEditClick={canEdit ? addSpellModal.open : undefined}
                 canEdit={!!canEdit}
                 showSearch={false}
-                renderItem={renderSpell}
+                renderItem={renderOwnSpell}
               />
             )}
 
@@ -241,6 +259,18 @@ export default function Spells({
                 onSpellPreparation={handleSpellPreparation}
                 onClearPreparation={clearSpellPreparation}
                 getPreparedSpellForSlot={getPreparedSpellForSlot}
+              />
+            )}
+
+            {/* A Cleric prepares from slots, so custom spells need their own list */}
+            {isClericType && storedSpells.length > 0 && (
+              <SpellSection
+                title="Custom Spells"
+                items={storedSpells}
+                emptyStateMessage=""
+                canEdit={canEdit}
+                showSearch={false}
+                renderItem={renderOwnSpell}
               />
             )}
 

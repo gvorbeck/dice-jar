@@ -133,9 +133,20 @@ test('a custom Cleric spell is prepared, and the level-up window names the die o
 
   await page.getByRole('link', { name: 'View Mara Cleric' }).click();
   const slot = page.getByRole('combobox').filter({ hasText: 'Ward of Ash' });
+  const saved = page.getByText('Character "Mara Cleric" updated.').first();
   await slot.selectOption('Ward of Ash');
+  await expect(saved).toBeVisible(); // a reload before this can drop the write
   await page.reload();
   await expect(slot).toHaveValue('Ward of Ash');
+
+  const own = page.getByRole('region', { name: /^Custom Spells/ });
+  await own.getByRole('button', { name: /^Ward of Ash/i }).click();
+  await own.getByRole('button', { name: 'Remove Ward of Ash' }).click();
+  await expect(own).toHaveCount(0);
+  await expect(saved).toBeVisible();
+  await page.reload();
+  await expect(slot).toHaveValue('Ward of Ash');
+  await expect(own).toHaveCount(0);
 
   await page.goto('/');
   await page.getByRole('link', { name: 'View Elin Elf' }).click();

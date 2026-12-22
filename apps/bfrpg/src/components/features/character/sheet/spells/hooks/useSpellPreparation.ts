@@ -12,6 +12,7 @@ interface UseSpellPreparationResult {
   preparedSpells: Spell[];
   handleSpellPreparation: (slotLevel: number, slotIndex: number, spellName: string) => void;
   clearSpellPreparation: (slotLevel: number, slotIndex: number) => void;
+  removeSpell: (name: string) => void;
   getPreparedSpellForSlot: (slotLevel: number, slotIndex: number) => Spell | null;
 }
 
@@ -92,6 +93,27 @@ export function useSpellPreparation({
     [character, onCharacterChange, removeWithUndo, latest],
   );
 
+  // A known or custom spell, not a copy of it in a slot.
+  const removeSpell = useCallback(
+    (name: string) => {
+      const currentSpells = character?.spells || [];
+      const index = currentSpells.findIndex((spell) => !spell.preparation && spell.name === name);
+      const item = currentSpells[index];
+      if (!item || !onCharacterChange) return;
+
+      removeWithUndo({
+        label: item.name,
+        index,
+        item,
+        update: (change) => {
+          const current = latest.current;
+          if (current) onCharacterChange({ ...current, spells: change(current.spells || []) });
+        },
+      });
+    },
+    [character, onCharacterChange, removeWithUndo, latest],
+  );
+
   const getPreparedSpellForSlot = useCallback(
     (slotLevel: number, slotIndex: number): Spell | null => {
       return (
@@ -105,6 +127,7 @@ export function useSpellPreparation({
     preparedSpells,
     handleSpellPreparation,
     clearSpellPreparation,
+    removeSpell,
     getPreparedSpellForSlot,
   };
 }
