@@ -523,3 +523,10 @@ test('a new profession, a bonus package and an imported agent can each be undone
   await page.getByRole('button', { name: /Profession.*skills/ }).click();
   await expect(chosen(/^Physician/)).toBeChecked();
 });
+
+test('a game that does not exist is created with a random ending', async ({ page }) => {
+  await page.goto('/g/brand-new-game');
+  await page.getByRole('button', { name: 'Create game brand-new-game' }).click();
+  await expect(page).toHaveURL(/\/g\/brand-new-game-[a-z0-9]{4}$/);
+  await expect(page.getByRole('button', { name: 'New agent' })).toBeVisible();
+});

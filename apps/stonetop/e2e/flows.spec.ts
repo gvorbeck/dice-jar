@@ -448,3 +448,11 @@ test('crew text is saved when the player leaves the page at once', async ({ page
 
   await expect.poll(async () => JSON.stringify((await serverGame(id)).characters)).toContain('torchbearers');
 });
+
+test('a game with a typed name gets a random ending', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel(/custom game name/i).fill('Barrow Friends');
+  await expect(page.getByText(/a short random ending is added/i)).toBeVisible();
+  await page.getByRole('button', { name: /create game/i }).click();
+  await expect(page).toHaveURL(/\/game\/barrow-friends-[a-z0-9]{4}$/);
+});

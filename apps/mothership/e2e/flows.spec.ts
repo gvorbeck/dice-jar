@@ -488,3 +488,10 @@ test('a premium game sets a password, and the browser that set it stays in', asy
   await page.reload();
   await expect(page.getByRole('heading', { name: 'CREW VITALS' })).toBeVisible();
 });
+
+test('a crew that does not exist is created with a random ending', async ({ page }) => {
+  await page.goto('/g/brand-new-crew');
+  await page.getByRole('button', { name: 'CREATE CREW brand-new-crew' }).click();
+  await expect(page).toHaveURL(/\/g\/brand-new-crew-[a-z0-9]{4}$/);
+  await expect(page.getByRole('button', { name: 'COPY CREW LINK' })).toBeVisible();
+});
