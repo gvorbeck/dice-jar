@@ -80,7 +80,7 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
     dirtyRef.current = false;
     const html = latest.current.getHtml();
     // The release is a transaction, which fails offline. A plain save waits for the connection instead.
-    track(latest.current.release(html), () => savePlain(html));
+    track(latest.current.release(html), () => savePlain(typedRef.current));
   }, [latest, track, savePlain]);
 
   const rejectClaim = useCallback(() => {
@@ -103,9 +103,8 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
       releaseNow();
     }, NOTES_IDLE_MS);
 
-    // Without the lock, try for it again now and then, so that other screens see that someone types.
-    const retry = holdRef.current === 'unlocked' && Date.now() - lastBeatRef.current >= NOTES_HEARTBEAT_MS;
-    if (holdRef.current === 'idle' || retry) {
+    // shortcut: no new claim until typing pauses after a failed one, retry here when a refused retry can keep the text.
+    if (holdRef.current === 'idle') {
       holdRef.current = 'claiming';
       inFlightRef.current += 1;
       latest.current
@@ -124,7 +123,6 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
         .catch(() => {
           if (holdRef.current !== 'claiming') return;
           holdRef.current = 'unlocked';
-          lastBeatRef.current = Date.now();
           if (idleTimerRef.current === null) releaseNow();
         })
         .finally(() => {

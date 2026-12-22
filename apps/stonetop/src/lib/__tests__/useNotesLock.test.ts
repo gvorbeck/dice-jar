@@ -200,29 +200,6 @@ describe('useNotesLock', () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
-  it('tries the lock again while the player goes on typing', async () => {
-    const { result, claim, release } = setup();
-    claim.mockRejectedValueOnce(new Error('offline'));
-    act(() => {
-      result.current.noteChange();
-    });
-    await flush();
-    act(() => {
-      result.current.noteChange();
-    });
-    expect(claim).toHaveBeenCalledTimes(1);
-    act(() => {
-      vi.advanceTimersByTime(NOTES_HEARTBEAT_MS);
-      result.current.noteChange();
-    });
-    await flush();
-    expect(claim).toHaveBeenCalledTimes(2);
-    act(() => {
-      vi.advanceTimersByTime(NOTES_IDLE_MS);
-    });
-    expect(release).toHaveBeenCalledTimes(1);
-  });
-
   it('saves the typed text when the claim fails after the editor is gone', async () => {
     const { result, claim, save, unmount, setHtml } = setup();
     let fail: (e: Error) => void = () => {};
@@ -253,6 +230,30 @@ describe('useNotesLock', () => {
     });
     await flush();
     expect(save).toHaveBeenCalledWith('<p>draft</p>');
+  });
+
+  it('saves the newest text when an old release fails late', async () => {
+    const { result, release, save, setHtml } = setup();
+    let fail: (e: Error) => void = () => {};
+    release.mockReturnValueOnce(
+      new Promise<void>((_, reject) => {
+        fail = reject;
+      }),
+    );
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    act(() => {
+      vi.advanceTimersByTime(NOTES_IDLE_MS);
+    });
+    setHtml('<p>newer</p>');
+    act(() => {
+      result.current.noteChange();
+    });
+    fail(new Error('offline'));
+    await flush();
+    expect(save).toHaveBeenCalledExactlyOnceWith('<p>newer</p>');
   });
 
   it('releases as soon as a slow claim lands if the idle timer already fired', async () => {
