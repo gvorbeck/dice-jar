@@ -1,7 +1,5 @@
-/**
- * A Firestore write settles only when the server has it, so offline it never does. Offline the write is queued and the page goes on.
- * shortcut: a queued write the rules refuse only reaches the console (the live listener puts the old value back); add a toast if players hit it.
- */
+// Offline, a Firestore write is queued and never settles, so the page must not wait for it.
+// shortcut: a queued write the rules refuse only reaches the console; add a toast if players hit it.
 export const queuedWrite = (write: Promise<unknown>): Promise<unknown> => {
   const queued = () => {
     write.catch((error: unknown) => console.error('A queued write failed:', error));
