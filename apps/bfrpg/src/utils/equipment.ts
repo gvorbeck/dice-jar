@@ -500,7 +500,7 @@ export function isEquipmentRestricted(equipment: Equipment, restrictionData: Res
   // Ammunition is not restricted - only the weapon that fires it is restricted
   // (e.g., clerics can use stones because they can use slings)
   const isWeapon = isWeaponItem(equipment);
-  const isArmor = isWearableItem(equipment); // shields too: Magic-Users and Thieves may not use them
+  const isArmor = isArmorItem(equipment) || isShieldItem(equipment); // a ring or cloak of protection is neither
 
   // Check weapon restrictions
   if (isWeapon) {
