@@ -1,6 +1,7 @@
 import { Group } from 'react-aria-components';
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { Button, Field } from '@dice-jar/browser';
+import { useReturnFocus } from '@/hooks/ui/useReturnFocus';
 import { forwardRef, useState, useRef, useEffect } from 'react';
 import type { HTMLAttributes } from 'react';
 import type { Character } from '@/types';
@@ -63,6 +64,7 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
     const [nameValue, setNameValue] = useState(character.name);
     const [prevCharacterName, setPrevCharacterName] = useState(character.name);
     const nameInputRef = useRef<HTMLInputElement>(null);
+    const { buttonRef: nameButtonRef, returnFocus } = useReturnFocus(isEditingName);
 
     const isEditable = editable && onCharacterChange;
 
@@ -116,15 +118,21 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
 
     // The input cancels on Escape itself. This is for the clear button beside it.
     const handleRenameKeyDown = (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') handleNameCancel();
+      if (e.key !== 'Escape' || e.nativeEvent.isComposing) return;
+      returnFocus();
+      handleNameCancel();
     };
 
     const handleNameKeyDown = (e: React.KeyboardEvent) => {
+      // Enter and Escape also end an input method composition, as for Japanese text.
+      if (e.nativeEvent.isComposing) return;
       if (e.key === 'Enter') {
         e.preventDefault();
+        returnFocus();
         handleNameSubmit();
       } else if (e.key === 'Escape') {
         e.preventDefault();
+        returnFocus();
         handleNameCancel();
       }
     };
@@ -201,11 +209,23 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
               ) : (
                 <div className="hero-card__name-row">
                   {isEditable ? (
-                    <button onClick={handleNameClick} className="hero-card__name" data-editable aria-label="Click to edit character name">
+                    <>
                       <Typography as="h1" variant="h1" color="primary" weight="bold" id="hero-character-name">
-                        {character.name}
+                        <button
+                          ref={nameButtonRef}
+                          type="button"
+                          onClick={handleNameClick}
+                          className="hero-card__name-button"
+                          data-editable
+                          aria-describedby="hero-character-name-hint"
+                        >
+                          {character.name}
+                        </button>
                       </Typography>
-                    </button>
+                      <span id="hero-character-name-hint" className="sr-only">
+                        Edit character name
+                      </span>
+                    </>
                   ) : (
                     <Typography as="h1" variant="h1" color="primary" weight="bold" id="hero-character-name" className="hero-card__name">
                       {character.name}
