@@ -128,6 +128,9 @@ export function getCarryingCapacity(character: Character) {
   return { light: round(baseCapacity.light), heavy: round(baseCapacity.heavy) };
 }
 
+// The custom form saved an animal as 'animal' before it used the category of the equipment list.
+export const isBeast = (item: Equipment) => item.category === 'beasts-of-burden' || item.category === 'animal';
+
 /**
  * What a character carries against what they can carry: gear (a beast of burden is not carried) plus coins unless the sheet turns
  * their weight off, against the character's own capacity plus the beasts' (Core Rules, p. 42). The one source for the Weight panel and movement.
@@ -135,7 +138,6 @@ export function getCarryingCapacity(character: Character) {
  */
 export function getCharacterLoad(character: Character) {
   const items = cleanEquipmentArray(character.equipment ?? []);
-  const isBeast = (item: Equipment) => item.category === 'beasts-of-burden';
   const equipmentWeight = items.filter((item) => !isBeast(item)).reduce((sum, item) => sum + item.weight * item.amount, 0);
   const coinWeight = character.settings?.useCoinWeight !== false ? calculateCoinWeight(calculateTotalCoinCount(character.currency)) : 0;
   const pc = getCarryingCapacity(character);

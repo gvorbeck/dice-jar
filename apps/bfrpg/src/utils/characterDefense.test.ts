@@ -7,6 +7,7 @@ import {
   calculateMovementRate,
   calculateHitDie,
   getExperienceBonusPercent,
+  getCharacterLoad,
 } from './character';
 
 const withDex = (modifier: number, equipment = [] as ReturnType<typeof createMockEquipment>[]) =>
@@ -193,5 +194,15 @@ describe('calculateArmorClass with natural armor', () => {
 
   it('uses better armor instead of the shell', () => {
     expect(calculateArmorClass(chelonian([chain]))).toBe(15);
+  });
+});
+
+// A beast of burden carries its own load (Core Rules p. 42); the custom form saved it as 'animal' before.
+describe('getCharacterLoad with a custom animal', () => {
+  it.each(['beasts-of-burden', 'animal'])('adds the capacity of a %s and does not carry it', (category) => {
+    const mule = createMockEquipment({ name: 'Old Mule', category, weight: 600, lowCapacity: 150, capacity: 300 });
+    const load = getCharacterLoad(withDex(0, [mule]));
+    expect(load.beasts).toEqual({ light: 150, heavy: 300 });
+    expect(load.equipmentWeight).toBe(0);
   });
 });

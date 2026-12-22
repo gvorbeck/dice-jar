@@ -22,7 +22,7 @@ const EQUIPMENT_CATEGORIES = [
   { value: 'gear', label: 'Adventuring Gear' },
   { value: 'container', label: 'Container' },
   { value: 'trade-good', label: 'Trade Good' },
-  { value: 'animal', label: 'Animal/Mount' },
+  { value: 'beasts-of-burden', label: 'Animal/Mount' },
   { value: 'other', label: 'Other' },
 ];
 
@@ -160,7 +160,7 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
 
   const isWeapon = formData.category === 'weapon';
   const isArmor = formData.category === 'armor' || formData.category === 'shield';
-  const isAnimal = formData.category === 'animal';
+  const isAnimal = formData.category === 'beasts-of-burden';
   const isValid = baseIsValid;
 
   const handleArmorClassChange = (value: string) => {
