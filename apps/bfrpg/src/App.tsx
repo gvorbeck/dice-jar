@@ -39,9 +39,12 @@ function AppContent() {
 
       {/* Sign In Modal - Lazy loaded */}
       {isSignInModalOpen && (
-        <Suspense fallback={<LoadingState message="Loading sign in..." variant="inline" />}>
-          <SignInModal isOpen={isSignInModalOpen} onClose={() => setIsSignInModalOpen(false)} onSuccess={handleSignInSuccess} />
-        </Suspense>
+        // Its own boundary: a window that did not download, as offline, must not take the page with it.
+        <ErrorBoundary fallback={<p role="alert">Sign in did not load. Check your connection, then reload the page.</p>}>
+          <Suspense fallback={<LoadingState message="Loading sign in..." variant="inline" />}>
+            <SignInModal isOpen={isSignInModalOpen} onClose={() => setIsSignInModalOpen(false)} onSuccess={handleSignInSuccess} />
+          </Suspense>
+        </ErrorBoundary>
       )}
     </div>
   );
