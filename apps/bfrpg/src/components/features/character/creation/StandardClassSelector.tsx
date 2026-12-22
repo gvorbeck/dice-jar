@@ -7,6 +7,7 @@ import { InfoCardHeader, DetailSection } from '@/components/ui/composite';
 import { Icon } from '@/components/ui';
 import type { Character, Class } from '@/types';
 import { getClassFromAvailable, hasCustomClasses } from '@/utils';
+import { allClasses } from '@/data';
 import { memo } from 'react';
 import './StandardClassSelector.css';
 
@@ -55,7 +56,8 @@ function StandardClassSelectorComponent({
   };
 
   const handleCustomClassNameChange = (name: string) => {
-    updateCharacterClass(name);
+    // Built-in ids are lowercase. A capital keeps a typed "scout" (on the way to "scout master") a custom name.
+    updateCharacterClass(getClassFromAvailable(name, allClasses) ? name.charAt(0).toUpperCase() + name.slice(1) : name);
   };
 
   const handleCustomClassSpellToggle = () => {
