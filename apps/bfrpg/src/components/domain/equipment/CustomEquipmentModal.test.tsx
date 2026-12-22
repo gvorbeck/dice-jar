@@ -65,7 +65,7 @@ describe('Custom equipment form', () => {
   });
 
   it('saves the capacity of an animal', async () => {
-    const { user, onEquipmentAdd } = await open('animal');
+    const { user, onEquipmentAdd } = await open('beasts-of-burden');
     await user.clear(screen.getByLabelText(/Animal Weight/));
     await user.type(screen.getByLabelText(/Animal Weight/), '500');
     await user.clear(screen.getByLabelText(/Low Capacity/));
