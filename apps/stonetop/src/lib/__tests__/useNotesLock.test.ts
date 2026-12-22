@@ -387,3 +387,23 @@ describe('after a failed lock step', () => {
     expect(onClaimRejected).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('a claim that fails after another player took the lock', () => {
+  it('writes nothing', async () => {
+    const { result, rerender, claim, save, onClaimRejected } = setup();
+    let fail: (error: Error) => void = () => {};
+    claim.mockReturnValueOnce(new Promise<boolean>((_, reject) => (fail = reject)));
+    act(() => {
+      result.current.noteChange();
+    });
+    rerender({ lock: { clientId: 'another-tab', at: 1 } });
+    fail(new Error('contention'));
+    await flush();
+    act(() => {
+      vi.advanceTimersByTime(NOTES_IDLE_MS);
+    });
+    await flush();
+    expect(save).not.toHaveBeenCalled();
+    expect(onClaimRejected).toHaveBeenCalledTimes(1);
+  });
+});

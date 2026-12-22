@@ -45,6 +45,8 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
   }, [othersLockKey]);
   const othersTyping = othersLockKey !== null && othersLockKey !== expiredLockKey;
 
+  const othersTypingRef = useLatest(othersTyping);
+
   const track = useCallback((write: Promise<void>, onError?: () => void) => {
     inFlightRef.current += 1;
     write
@@ -132,6 +134,11 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
         })
         .catch(() => {
           if (holdRef.current !== 'claiming') return;
+          // The other lock can arrive before the failure does.
+          if (othersTypingRef.current) {
+            rejectClaim();
+            return;
+          }
           holdRef.current = 'unlocked';
           if (idleTimerRef.current === null) releaseNow();
         })
@@ -142,7 +149,7 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
       lastBeatRef.current = Date.now();
       track(latest.current.refresh());
     }
-  }, [latest, releaseNow, rejectClaim, track]);
+  }, [latest, releaseNow, rejectClaim, track, othersTypingRef]);
 
   // Save on blur without giving up the lock — it still releases NOTES_IDLE_MS after the last change.
   const noteBlur = useCallback(() => {
