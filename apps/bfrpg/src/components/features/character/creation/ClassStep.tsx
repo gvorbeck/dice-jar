@@ -17,6 +17,7 @@ import {
   getCharacterSpellSystemType,
   hasCustomRace,
   isClassEligible,
+  isCustomClass,
 } from '@/utils';
 import type { Spell, Cantrip, BaseStepProps, Character } from '@/types';
 import { store } from '@dice-jar/browser';
@@ -232,6 +233,9 @@ function ClassStepComponent({
 
   const showStandardSpellSelection = availableSpells.length > 0 && shouldShowStartingSpells;
 
+  // The remembered toggle is for a custom class only.
+  const showCustomSpells = customClassMagicToggle && isCustomClass(character.class);
+
   // Memoized cantrip selector props to avoid duplication
   const showCantrips = character.settings?.showCantrips !== false;
   const cantripSelectorProps = useMemo(() => {
@@ -362,7 +366,7 @@ function ClassStepComponent({
           )}
 
           {/* Custom spell selection for custom classes */}
-          {customClassMagicToggle && (
+          {showCustomSpells && (
             <>
               <SpellChecklistSelector
                 character={character}
@@ -419,7 +423,7 @@ function ClassStepComponent({
           )}
 
           {/* Custom spell selection for custom combination classes */}
-          {customClassMagicToggle && (
+          {showCustomSpells && (
             <>
               <SpellChecklistSelector
                 character={character}
