@@ -1,0 +1,29 @@
+import '@/utils'; // first: validation/rules and utils import each other, and this order is the one that loads
+import '@/components'; // and the UI barrel before the component: its modules import each other too
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { CombatantWithInitiative } from '@/types';
+import InitiativeTable from './InitiativeTable';
+
+// Two monsters of one kind that rolled the same number.
+const goblins = ['Goblin-0', 'Goblin-1'].map(
+  (id, index) =>
+    ({ id, name: 'Goblin', ac: 13, initiative: 4, isPlayer: false, _sortId: index, hp: { current: 5, max: 5 } }) as CombatantWithInitiative,
+);
+const show = () => {
+  const props = { onUpdateInitiative: vi.fn(), onSetCurrentTurn: vi.fn(), onDeleteCombatant: vi.fn() };
+  render(<InitiativeTable combatants={goblins} currentTurn={1} isCombatActive {...props} />);
+  return { ...props, user: userEvent.setup() };
+};
+
+describe('InitiativeTable', () => {
+  it('marks and removes the right one of two equal monsters', async () => {
+    const { onDeleteCombatant, user } = show();
+    const [first, second] = screen.getAllByRole('row').slice(1);
+    expect(first!.querySelector('[data-current]')).toBeNull();
+    expect(second!.querySelector('[data-current]')).not.toBeNull();
+    await user.click(screen.getAllByRole('button', { name: 'Remove Goblin from combat' })[1]!);
+    expect(onDeleteCombatant).toHaveBeenCalledWith(goblins[1], 1);
+  });
+});

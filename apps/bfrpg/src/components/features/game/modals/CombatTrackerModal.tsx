@@ -100,7 +100,7 @@ export default function CombatTrackerModal({ isOpen, onClose, game, onUpdateGame
   };
   const handleDeleteCombatant = (combatant: CombatantWithInitiative) => {
     // Find the actual index in currentCombatants based on the combatant from the sorted list
-    const actualIndex = currentCombatants.findIndex((c) => c.name === combatant.name);
+    const actualIndex = currentCombatants.findIndex((c) => c.id === combatant.id);
     if (actualIndex !== -1) {
       removeCombatant(actualIndex);
     }

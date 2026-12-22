@@ -54,7 +54,7 @@ function createNameColumn(combatants: CombatantWithInitiative[], currentTurn: nu
     header: 'Combatant',
     cell: (combatant: Record<string, unknown>) => {
       const c = combatant as CombatantWithInitiative;
-      const index = combatants.findIndex((cb) => cb.name === c.name && cb.initiative === c.initiative);
+      const index = combatants.findIndex((cb) => cb.id === c.id);
       const isCurrentTurn = isCombatActive && index === currentTurn;
       return renderCombatantNameCell(c, isCurrentTurn);
     },
@@ -80,7 +80,7 @@ function createInitiativeColumn(onUpdateInitiative: (combatant: CombatantWithIni
           value={c.initiative || 0}
           onChange={handleInitiativeChange}
           minValue={1}
-          maxValue={c.isPlayer ? 6 : 10}
+          maxValue={10}
           aria-label={`Initiative for ${c.name}`}
           className="initiative-input"
         />
@@ -137,7 +137,7 @@ function createDeleteColumn(
     header: '',
     cell: (combatant: Record<string, unknown>) => {
       const c = combatant as CombatantWithInitiative;
-      const index = combatants.findIndex((cb) => cb.name === c.name && cb.initiative === c.initiative);
+      const index = combatants.findIndex((cb) => cb.id === c.id);
 
       return (
         <Button
@@ -232,9 +232,7 @@ export default function InitiativeTable({
         sort={{ key: 'initiative', direction: 'desc' }}
         onRowClick={(_combatant, index) => onSetCurrentTurn(index)}
         hoverable
-        getRowKey={(combatant: Record<string, unknown>, index: number) =>
-          `${(combatant as CombatantWithInitiative).name}-${(combatant as CombatantWithInitiative).initiative}-${index}`
-        }
+        getRowKey={(combatant: Record<string, unknown>, index: number) => (combatant as CombatantWithInitiative).id ?? String(index)}
       />
     </div>
   );

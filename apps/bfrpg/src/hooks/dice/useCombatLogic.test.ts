@@ -229,3 +229,15 @@ describe('the turn order', () => {
     expect(again.result.current.combatants).toHaveLength(2);
   });
 });
+
+describe('the end of a fight', () => {
+  it('can be undone, since one key ends it', () => {
+    const { result } = setup();
+    act(() => result.current.initializeCombat());
+    const before = result.current.combatState;
+    act(() => result.current.endCombat());
+    expect(result.current.isCombatActive).toBe(false);
+    act(() => undoToast.mock.lastCall![1]());
+    expect(result.current.combatState).toEqual(before);
+  });
+});
