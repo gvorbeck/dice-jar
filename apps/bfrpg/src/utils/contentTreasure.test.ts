@@ -32,6 +32,11 @@ describe('monsterToCombatant', () => {
     expect(formulas()).toEqual([dice]);
   });
 
+  it('rolls a Hydra of "5 to 12" heads at the low end', () => {
+    monsterToCombatant({ name: 'Hydra', hitDice: '5 to 12 (+10)' } as unknown as Monster);
+    expect(roll).toHaveBeenLastCalledWith('5d8');
+  });
+
   it.each(['1 hp', '1 Hit Point', '1 to 4'])('gives a monster of "%s" one hit point', (hitDice) => {
     expect(monsterToCombatant({ name: 'Bug', hitDice } as unknown as Monster).hp).toEqual({ current: 1, max: 1 });
   });

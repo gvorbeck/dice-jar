@@ -32,7 +32,9 @@ function parseArmorClass(acString: string): number {
 function rollMonsterHitPoints(hitDice: string): number {
   const own = hitDice.match(/\d+d\d+/);
   if (own) return roll(own[0]).total;
-  const match = hitDice.match(/^(\d+)([+-]\d+)?(?! hp| hit| to)/i);
+  if (/^1 (hp|hit|to)/i.test(hitDice)) return 1;
+  // A range, such as "5 to 12", takes its low end.
+  const match = hitDice.match(/^(\d+)([+-]\d+)?/);
   return match ? Math.max(1, roll(`${match[1]}d8${match[2] ?? ''}`).total) : 1;
 }
 
