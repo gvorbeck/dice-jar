@@ -11,7 +11,12 @@ vi.mock('@/hooks', async (importOriginal) => ({
   useDataResolver: () => ({ getResolvedData: () => ({ characterName: 'Brom' }), isLoading: false }),
 }));
 vi.mock('@/components/ui/core/layout', () => ({
-  SectionWrapper: ({ children }: { children: ReactNode }) => <section>{children}</section>,
+  SectionWrapper: ({ title, children }: { title: ReactNode; children: ReactNode }) => (
+    <section>
+      {title}
+      {children}
+    </section>
+  ),
 }));
 vi.mock('./PlayerCard', () => ({
   PlayerCard: ({ player, onDelete }: { player: GamePlayer; onDelete?: (p: GamePlayer) => void }) => (
@@ -22,6 +27,12 @@ vi.mock('./PlayerCard', () => ({
 const players: GamePlayer[] = [{ user: 'u1', character: 'c1' }];
 
 describe('PlayersSection', () => {
+  it('has one heading, the title on the screen', () => {
+    render(<PlayersSection players={players} />);
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Players (1)');
+  });
+
   it('removes a player only after REMOVE is typed', async () => {
     const onDeletePlayer = vi.fn();
     const user = userEvent.setup();

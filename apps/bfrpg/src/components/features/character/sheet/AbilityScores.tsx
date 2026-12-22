@@ -75,7 +75,7 @@ const AbilityScoreCard = forwardRef<HTMLDivElement, AbilityScoreCardProps>(
       finish(event.key === 'Enter');
     };
 
-    const rollLabel = `${fullName} (${value}, modifier ${formatModifier(modifier)}) - Click to roll ability check`;
+    const rollLabel = `${label} ${value} ${formatModifier(modifier)} ${fullName}, roll ability check`; // the words on the card come first
     const rollTitle = `${fullName} - Click to roll d20${modifier >= 0 ? '+' : ''}${modifier}`;
 
     return (
@@ -156,7 +156,7 @@ const AbilityScores = forwardRef<HTMLDivElement, AbilityScoresProps>(
 
     const titleWithTooltip = (
       <div className="icon__heading">
-        Ability Scores
+        <h2 id="ability-scores-heading">Ability Scores</h2>
         <InfoTooltip content={tooltip} />
       </div>
     );

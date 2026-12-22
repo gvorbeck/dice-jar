@@ -148,7 +148,7 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
     const cx = cn('hero-card', className);
     return (
       <>
-        <header ref={ref} className={cx} data-size={size} aria-labelledby="hero-character-name" {...props}>
+        <header ref={ref} className={cx} data-size={size} {...props}>
           {/* The gear covers the end of the rename field, and its clear button */}
           {isEditable && !isEditingName && (
             <Button

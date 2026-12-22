@@ -14,8 +14,8 @@ interface RollableButtonProps extends Omit<ButtonProps, 'children' | 'value'> {
 const RollableButton = forwardRef<HTMLButtonElement, RollableButtonProps>(
   ({ label, value, tooltip, size = 'md', variant = 'ghost', className, ...props }, ref) => {
     const cx = cn('rollable', className);
-    // A voice command says the words on the screen, so the name starts with them.
-    const name = `${label} ${value}. ${tooltip}`;
+    // A voice command says the words on the screen, so they are the name. The tooltip is the description.
+    const name = `${label} ${value}`;
     return (
       <Button ref={ref} variant={variant} className={cx} data-size={size} title={tooltip} aria-label={name} role="button" {...props}>
         <div className="rollable__lead">
