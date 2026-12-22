@@ -155,6 +155,8 @@ export const ENCOUNTER_CONSTANTS = {
   ENCOUNTER_CHANCE: 1, // 1 in 6 chance
   GENERATION_DELAY: 500,
   RESULT_DELAY: 300,
+  // Core Rules pp. 180-182.
+  DICE: { dungeon: '1d12', wilderness: '2d8', city: '2d6' },
 } as const;
 
 // Encounter Tables
@@ -370,6 +372,7 @@ export const WILDERNESS_ENCOUNTERS = {
     'Octopus, Giant',
     'Shark, Mako',
     'NPC Party: Merchant',
+    'NPC Party: Buccaneer',
     'Shark, Bull',
     'Roc (1d8: 1-5 Huge, 6-8 Giant)',
     'Shark, Great White',
@@ -377,7 +380,6 @@ export const WILDERNESS_ENCOUNTERS = {
     'Sea Serpent',
   ],
   'River or Riverside': [
-    'Dragon, Swamp',
     'Dragon, Swamp',
     'Fish, Giant Piranha',
     'Stirge',

@@ -4,11 +4,13 @@
  */
 
 import { clamp } from '@dice-jar/clamp';
-import type { Character, Cantrip, Spell } from '../types/index.ts';
+import type { Character, Cantrip, Monster, Spell } from '../types/index.ts';
 import type { GameCombatant } from '../types/index.ts';
 import type { SpellTypeInfo } from '../types/index.ts';
 import { cantripData } from '../data/index.ts';
 import { CHARACTER_CLASSES } from '../constants/index.ts';
+import { GAME_MECHANICS } from './mechanics.ts';
+import { monsterToCombatant } from './content.ts';
 import { loadSpellsForClass, loadAllFirstLevelSpells, loadAllSpells } from '../services/dataLoader.ts';
 // Note: Using direct import here to avoid circular dependency with barrel file
 import { roll, shuffle } from '@dice-jar/dice';
@@ -29,7 +31,6 @@ const SPELL_CONSTANTS = {
 
   // Encounter constants
   ENCOUNTER_CHANCE: 1, // 1 in 6
-  TABLE_DICE: '1d12',
 
   // Timing constants
   GENERATION_DELAY: 500,
@@ -223,14 +224,10 @@ export function rollForEncounter(): boolean {
   return roll('1d6').total === SPELL_CONSTANTS.ENCOUNTER_CHANCE;
 }
 
-export function getRandomTableResult<T>(table: readonly T[]): T | null {
-  if (table.length === 0) return null;
-
-  // Use consistent approach from spellSystem.ts - roll 1d12 but cap to table length
-  const rolled = roll(SPELL_CONSTANTS.TABLE_DICE).total;
-  const index = Math.min(rolled - 1, table.length - 1);
-
-  return table[index] || null;
+/** The row a roll names: the first row belongs to the lowest result the dice can give. */
+export function getRandomTableResult<T>(table: readonly T[], dice: string): T | null {
+  const lowest = parseInt(dice, 10);
+  return table[roll(dice).total - lowest] ?? null;
 }
 
 function parseCreatureName(encounterName: string): string {
@@ -247,15 +244,44 @@ function parseCreatureName(encounterName: string): string {
   return baseName.trim();
 }
 
-function generateDefaultAC(): number {
-  // Default AC for most creatures is around 12-16, with some variation
-  return 12 + roll('1d4').total; // AC 13-16
+// Table rows that name a monster another way: the monster entry, and which of its variants.
+const ENCOUNTER_ALIASES: Record<string, readonly [string, number?]> = {
+  'alicorn (see unicorn)': ['unicorn', 1],
+  'basilisk, greater': ['basilisk', 1],
+  'bat, giant': ['bat', 1],
+  'boar, wild': ['boar'],
+  'crocodile, giant': ['crocodile', 2],
+  'deceiver, greater': ['deceiver', 1],
+  'flicker beast': ['blink dog'],
+  'giant rat': ['rat', 1],
+  'lizard man, subterranean': ['lizard man', 1],
+  'snake, cobra': ['snake, spitting cobra'],
+  'snake, giant python': ['snake, python'],
+  'toad, giant (see frog, giant)': ['frog, giant'],
+  'wolf, dire': ['wolf', 1],
+};
+
+// Entries carry their other names in brackets and a mark for special abilities, which the tables leave out.
+const monsterKey = (name: string) =>
+  name
+    .replace(/\(.*?\)|\*/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+export function findEncounterMonster(encounterName: string, monsters: readonly Monster[]) {
+  const [key, variant = 0] = ENCOUNTER_ALIASES[encounterName.replace(/\*/g, '').toLowerCase()] ?? [monsterKey(encounterName)];
+  const monster = monsters.find((m) => monsterKey(m.name) === key);
+  return monster ? { monster, variant } : null;
 }
 
-export function createCombatantFromEncounter(encounterName: string): GameCombatant {
+export function createCombatantFromEncounter(encounterName: string, monsters: readonly Monster[]): GameCombatant {
+  const found = findEncounterMonster(encounterName, monsters);
+
   return {
     name: parseCreatureName(encounterName),
-    ac: generateDefaultAC(),
+    // People have no monster entry: they start unarmored.
+    ac: found ? monsterToCombatant(found.monster, found.variant).ac : GAME_MECHANICS.DEFAULT_UNARMORED_AC,
     initiative: 0, // Will be rolled during combat
     isPlayer: false,
   };

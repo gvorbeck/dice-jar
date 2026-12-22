@@ -1,16 +1,17 @@
 import { useState, useCallback } from 'react';
 import { useToast } from '@dice-jar/browser';
 import { getRandomTableResult, rollForEncounter, delay, createCombatantFromEncounter } from '@/utils';
-import type { GameCombatant } from '@/types';
+import type { GameCombatant, Monster } from '@/types';
 import { ENCOUNTER_CONSTANTS } from '@/constants';
 
 interface UseEncounterGenerationProps {
   currentTable: readonly string[];
+  tableDice: string;
   onAddToCombat: ((combatant: GameCombatant) => void) | undefined;
   onOpenCombatTracker: (() => void) | undefined;
 }
 
-export function useEncounterGeneration({ currentTable, onAddToCombat, onOpenCombatTracker }: UseEncounterGenerationProps) {
+export function useEncounterGeneration({ currentTable, tableDice, onAddToCombat, onOpenCombatTracker }: UseEncounterGenerationProps) {
   const [currentEncounter, setCurrentEncounter] = useState<string | null>(null);
   const [encounterOccurs, setEncounterOccurs] = useState<boolean | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -18,10 +19,12 @@ export function useEncounterGeneration({ currentTable, onAddToCombat, onOpenComb
   const { addToast } = useToast();
 
   // Function to add encounter to combat tracker
-  const handleAddToCombatTracker = useCallback(() => {
+  const handleAddToCombatTracker = useCallback(async () => {
     if (!currentEncounter || !onAddToCombat) return;
 
-    const combatant = createCombatantFromEncounter(currentEncounter);
+    // Loaded on demand, as the Bestiary does: the list is large.
+    const { default: monsters } = await import('@/data/monsters.json');
+    const combatant = createCombatantFromEncounter(currentEncounter, monsters as unknown as Monster[]);
     onAddToCombat(combatant);
 
     addToast(`${combatant.name} added to Combat Tracker`, 'success');
@@ -55,7 +58,7 @@ export function useEncounterGeneration({ currentTable, onAddToCombat, onOpenComb
 
       if (encounterHappens) {
         // Get a random encounter from the table
-        const encounter = getRandomTableResult(currentTable);
+        const encounter = getRandomTableResult(currentTable, tableDice);
 
         // Add a small delay for UX
         await delay(ENCOUNTER_CONSTANTS.RESULT_DELAY);
@@ -77,7 +80,7 @@ export function useEncounterGeneration({ currentTable, onAddToCombat, onOpenComb
     } finally {
       setIsGenerating(false);
     }
-  }, [currentTable, addToast]);
+  }, [currentTable, tableDice, addToast]);
 
   const resetEncounter = useCallback(() => {
     setCurrentEncounter(null);

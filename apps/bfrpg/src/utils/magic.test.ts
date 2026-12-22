@@ -14,8 +14,15 @@ import {
   rollForEncounter,
   getRandomTableResult,
   createCombatantFromEncounter,
+  findEncounterMonster,
   delay,
 } from './magic';
+import monstersData from '@/data/monsters.json';
+import { CITY_ENCOUNTERS, DUNGEON_ENCOUNTERS, WILDERNESS_ENCOUNTERS } from '@/constants';
+import type { Monster } from '@/types';
+
+const monsters = monstersData as unknown as Monster[];
+const monsterAC = (name: string) => parseInt(monsters.find((m) => m.name === name)!.variants![0]![1].ac, 10);
 
 vi.mock('@dice-jar/dice', () => ({ roll: vi.fn(), shuffle: <T>(a: T[]) => [...a] }));
 const rolls = (total: number) => vi.mocked(roll).mockReturnValue({ total } as never);
@@ -119,17 +126,40 @@ describe('encounter helpers', () => {
     expect(rollForEncounter()).toBe(false);
   });
 
-  it('picks from a table by a d12, capped to the table length', () => {
-    rolls(2);
-    expect(getRandomTableResult(['a', 'b', 'c'])).toBe('b');
-    rolls(12);
-    expect(getRandomTableResult(['a', 'b', 'c'])).toBe('c');
-    expect(getRandomTableResult([])).toBeNull();
+  // Dungeons roll 1d12, the wilderness 2d8 and cities 2d6 (Core Rules pp. 180-182).
+  it.each([
+    ['1d12', 1, 'a'],
+    ['2d8', 2, 'a'],
+    ['2d8', 4, 'c'],
+    ['2d6', 2, 'a'],
+  ])('reads the table row a %s roll of %i names', (dice, total, row) => {
+    rolls(total);
+    expect(getRandomTableResult(['a', 'b', 'c'], dice)).toBe(row);
+    expect(roll).toHaveBeenCalledWith(dice);
   });
 
-  it('turns an encounter name into an enemy with AC 13 to 16', () => {
-    rolls(4);
-    expect(createCombatantFromEncounter('NPC Party: Bandit*')).toEqual({ name: 'Bandit', ac: 16, initiative: 0, isPlayer: false });
+  it('has a row for every result of each encounter die (Core Rules pp. 180-182)', () => {
+    Object.values(DUNGEON_ENCOUNTERS).forEach((table) => expect(table).toHaveLength(12));
+    Object.values(WILDERNESS_ENCOUNTERS).forEach((table) => expect(table).toHaveLength(15));
+    Object.values(CITY_ENCOUNTERS).forEach((table) => expect(table).toHaveLength(11));
+  });
+
+  it('turns an encounter name into an enemy with the monster Armor Class', () => {
+    expect(createCombatantFromEncounter('Jelly, Green*', monsters)).toEqual({
+      name: 'Jelly, Green',
+      ac: monsterAC('Jelly, Green* (Green Slime)'),
+      initiative: 0,
+      isPlayer: false,
+    });
+    expect(createCombatantFromEncounter('NPC Party: Bandit*', monsters)).toMatchObject({ name: 'Bandit', ac: 11 });
+  });
+
+  // People have no monster entry. The book gives no Giant Hawk statistics.
+  it('knows the monster behind every other encounter row', () => {
+    const rows = [DUNGEON_ENCOUNTERS, WILDERNESS_ENCOUNTERS, CITY_ENCOUNTERS].flatMap((t) => Object.values(t).flat() as string[]);
+    const people = /^NPC Party|^(Noble|Thief|Bully|City Watch|Merchant|Beggar|Priest|Mercenary|Wizard|Press Gang|Hawk, Giant)$/;
+    const unknown = rows.filter((row) => !people.test(row) && !findEncounterMonster(row, monsters));
+    expect(unknown).toEqual([]);
   });
 
   it('delays by the given time', async () => {
