@@ -22,7 +22,7 @@ interface ExperienceTrackerProps {
 // Simple math expression evaluator. A +N is XP earned, so a race's bonus goes on it (rounded down); setting a total or taking away does not.
 const evaluateExpression = (expr: string, currentValue: number, bonusPercent = 0): number => {
   // Commas only between groups of three, so that 1,500 is not read as 1 and a mistype changes nothing.
-  const match = /^([+-]?)(\d{1,3}(?:,\d{3})+|\d+)$/.exec(expr.replace(/\s/g, ''));
+  const match = /^([+-]?)(\d{1,3}(?:,\d{3})+|\d+)(?:xp)?$/i.exec(expr.replace(/\s/g, ''));
   if (!match) return currentValue;
   const [, operation, digits = ''] = match;
   const number = Number(digits.replaceAll(',', ''));
