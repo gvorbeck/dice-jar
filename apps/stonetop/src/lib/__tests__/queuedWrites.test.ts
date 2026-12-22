@@ -34,6 +34,7 @@ beforeEach(() => {
 
 describe('writes that queue while offline', () => {
   it('adds a character and resolves before the server answers, without a transaction', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValueOnce(false);
     vi.mocked(setDoc).mockImplementationOnce(never);
     await addCharacter('g1', { id: 'd', name: 'D', playbook: 'fox', level: 1 } as Character, rejected);
     expect(setDoc).toHaveBeenCalledTimes(1);
@@ -105,5 +106,18 @@ describe('writes that queue while offline', () => {
     for (let i = 0; i < 53; i++) await logRoll('g1', roll(`r${i}`, i + 1), rejected);
     await vi.waitFor(() => expect(firestoreStore.list(`${G}/rolls`)).toHaveLength(53));
     expect(deleteDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe('two devices that add one playbook', () => {
+  const add = (id: string) => addCharacter('g1', { id, name: 'Fox', playbook: 'fox', level: 1 } as Character, rejected);
+  const foxes = () => ['fox', 'd1', 'd2'].filter((id) => firestoreStore.get(`${G}/characters/${id}`));
+
+  it('leaves one character', async () => {
+    // Both read the party before either write lands.
+    vi.mocked(getDocsFromCache).mockResolvedValue({ docs: [] } as never);
+    await Promise.all([add('d1'), add('d2')]);
+    await vi.waitFor(() => expect(foxes()).toEqual(['fox']));
+    vi.mocked(getDocsFromCache).mockReset();
   });
 });
