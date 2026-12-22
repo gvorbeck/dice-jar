@@ -12,8 +12,7 @@ interface UseNotesLockArgs {
   refresh: () => Promise<void>;
   release: (html: string) => Promise<void>;
   save: (html: string) => Promise<void>;
-  // Another tab won the lock before this one — discard the typing. `lost` is true when it holds more than the keys that tried
-  // to claim the lock, so the player needs it back.
+  // Another tab holds the lock: discard the typing. `lost` means that the player needs it back.
   onClaimRejected: (lost: boolean) => void;
 }
 
@@ -89,7 +88,11 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
     const html = goneRef.current ? typedRef.current : latest.current.getHtml();
     // The release is a transaction, which fails offline. A plain save waits for the connection instead.
     // After more typing, the newer claim saves. It can also be refused, and then nothing of it may be written.
-    track(latest.current.release(html), () => {
+    const released = latest.current.release(html).then(() => {
+      failedRef.current = false;
+    });
+    track(released, () => {
+      failedRef.current = true;
       if (typedRef.current === html) savePlain(html);
     });
   }, [latest, track, savePlain]);
@@ -134,6 +137,7 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
             return;
           }
           holdRef.current = 'held';
+          failedRef.current = false; // the release writes all of the text, earlier failures included
           lastBeatRef.current = Date.now();
           // The idle timer already fired (or the component unmounted) while the claim was in flight.
           if (idleTimerRef.current === null) releaseNow();
@@ -170,8 +174,7 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
   // than leaving other screens locked out until the lock goes stale.
   useEffect(() => {
     const handleHide = () => {
-      // The answer to the claim can come too late for a page that is closing, so the text is saved first.
-      // shortcut: another player's claim that this tab has not seen yet is overwritten. Upgrade with a server-side save queue.
+      // shortcut: saves before the claim answers, so it can overwrite a claim not seen yet. Upgrade with a server-side save queue.
       if (holdRef.current === 'claiming' && !othersTypingRef.current) savePlain(typedRef.current);
       releaseNow();
     };

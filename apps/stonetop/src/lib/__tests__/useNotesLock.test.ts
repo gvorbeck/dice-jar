@@ -424,6 +424,55 @@ describe("text that another player's lock would discard", () => {
     expect(onClaimRejected).toHaveBeenCalledWith(true);
   });
 
+  it('is not handed back once a later turn saved it', async () => {
+    const { result, claim, save, onClaimRejected } = setup();
+    claim.mockRejectedValueOnce(new Error('offline'));
+    save.mockRejectedValueOnce(new Error('denied'));
+    const turn = async () => {
+      act(() => {
+        result.current.noteChange();
+      });
+      await flush();
+      act(() => {
+        vi.advanceTimersByTime(NOTES_IDLE_MS);
+      });
+      await flush();
+    };
+    await turn(); // the plain save fails
+    await turn(); // the claim and the release work
+    claim.mockResolvedValueOnce(false);
+    await turn();
+    expect(onClaimRejected).toHaveBeenCalledWith(false);
+  });
+
+  it('is not handed back when a later release worked after an earlier one failed late', async () => {
+    const { result, claim, release, onClaimRejected, setHtml } = setup();
+    let fail: (error: Error) => void = () => {};
+    release.mockReturnValueOnce(new Promise<void>((_, reject) => (fail = reject)));
+    const turn = async (html: string) => {
+      setHtml(html);
+      act(() => {
+        result.current.noteChange();
+      });
+      await flush();
+    };
+    const idle = async () => {
+      act(() => {
+        vi.advanceTimersByTime(NOTES_IDLE_MS);
+      });
+      await flush();
+    };
+    await turn('<p>one</p>');
+    await idle(); // its release is still on its way
+    await turn('<p>two</p>');
+    fail(new Error('contention'));
+    await flush();
+    await idle(); // this release works
+    claim.mockResolvedValueOnce(false);
+    await turn('<p>three</p>');
+    expect(onClaimRejected).toHaveBeenCalledWith(false);
+  });
+
   it('is not handed back for the first keys of a refused claim', async () => {
     const { result, claim, onClaimRejected } = setup();
     claim.mockResolvedValueOnce(false);
