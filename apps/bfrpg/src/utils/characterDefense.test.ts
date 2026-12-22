@@ -180,3 +180,18 @@ describe('shields against melee and missiles', () => {
     expect(calculateMissileArmorClass(character)).toBe(21);
   });
 });
+
+// A Chelonian has a base AC of 13 unless worn armor is better, and a shield still counts (New Races Supplement p. 2).
+describe('calculateArmorClass with natural armor', () => {
+  const chelonian = (equipment: ReturnType<typeof createMockEquipment>[]) => ({ ...withDex(0, equipment), race: 'chelonian' });
+
+  it('starts a Chelonian at 13, plus a shield', () => {
+    expect(calculateArmorClass(chelonian([]))).toBe(13);
+    expect(calculateArmorClass(chelonian([shield]))).toBe(14);
+    expect(calculateMissileArmorClass(chelonian([]))).toBe(13);
+  });
+
+  it('uses better armor instead of the shell', () => {
+    expect(calculateArmorClass(chelonian([chain]))).toBe(15);
+  });
+});

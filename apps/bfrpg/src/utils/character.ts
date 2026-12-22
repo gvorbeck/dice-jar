@@ -86,12 +86,15 @@ function armorClassAgainst(character: Character | { equipment?: EquipmentLike[] 
     return GAME_MECHANICS.DEFAULT_UNARMORED_AC + dexterityBonus;
   }
 
-  let baseAC = GAME_MECHANICS.DEFAULT_UNARMORED_AC;
+  // A thick skin or shell counts until worn armor is better (New Races Supplement p. 2).
+  const race = 'race' in character ? getRaceById(character.race) : undefined;
+  const naturalAC = race?.specialAbilities.find((ability) => ability.effects?.naturalArmor)?.effects?.naturalArmor?.baseAC;
+  let baseAC = naturalAC ?? GAME_MECHANICS.DEFAULT_UNARMORED_AC;
   let shieldBonus = 0;
 
   const wornArmor = equipment.find(isWornArmor);
   if (wornArmor && typeof wornArmor.AC === 'number') {
-    baseAC = wornArmor.AC;
+    baseAC = naturalAC ? Math.max(naturalAC, wornArmor.AC) : wornArmor.AC;
   }
 
   const wornShields = equipment.filter(isWornShield);
