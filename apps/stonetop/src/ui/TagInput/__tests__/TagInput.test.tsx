@@ -124,3 +124,12 @@ describe('TagInput', () => {
     expect(screen.getByRole('option', { name: 'curious' })).toBeInTheDocument();
   });
 });
+
+it('keeps a typed tag when focus leaves the field, such as for Save', async () => {
+  const onChange = vi.fn();
+  const user = userEvent.setup();
+  render(<TagInput value={['one']} onChange={onChange} />);
+  await user.type(screen.getByRole('combobox'), ' two ');
+  await user.tab();
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(['one', 'two']);
+});

@@ -143,6 +143,14 @@ export const TagInput = ({ label, value, onChange, suggestions = [], placeholder
     if (!dismissedRef.current) setOpen(true);
   }, []);
 
+  // Save is a press elsewhere, and a tag still being typed would be lost with it.
+  const handleBlur = useCallback(() => {
+    const typed = inputVal.trim();
+    if (!typed) return;
+    if (!value.includes(typed)) onChange([...value, typed]);
+    setInputVal('');
+  }, [inputVal, value, onChange]);
+
   useEffect(() => {
     const handlePointerDown = (e: PointerEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -178,6 +186,7 @@ export const TagInput = ({ label, value, onChange, suggestions = [], placeholder
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             onFocus={handleFocus}
+            onBlur={handleBlur}
             autoComplete="off"
             role="combobox"
             aria-expanded={open}
