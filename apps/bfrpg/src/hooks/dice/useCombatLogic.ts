@@ -466,14 +466,15 @@ export function useCombatLogic(game?: Game, onUpdateGame?: (updatedGame: Game) =
 
   // End combat
   const endCombat = useCallback(() => {
+    // E ends a fight with one press, so it can be taken back.
+    undoToast('Combat ended', () => updateCombatState(combatState));
     updateCombatState({
       combatants: [],
       currentTurn: 0,
       round: 1,
       isActive: false,
     });
-    addToast('Combat ended', 'success');
-  }, [addToast, updateCombatState]);
+  }, [combatState, undoToast, updateCombatState]);
 
   return {
     // State
