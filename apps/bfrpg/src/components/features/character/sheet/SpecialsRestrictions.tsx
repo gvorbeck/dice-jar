@@ -31,7 +31,7 @@ export default function SpecialsRestrictions({
   }, [character.race]);
 
   const classes = useMemo(() => {
-    const classData = getClassById(character.class?.toLowerCase() || '');
+    const classData = getClassById(character.class);
     return classData ? [classData] : [];
   }, [character.class]);
 
