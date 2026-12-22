@@ -21,7 +21,6 @@ const OFFLINE_ALERT: Alert = {
   type: 'warning',
 };
 
-// Inner app component, inside the toast provider
 // Stands in for a sign-in window that did not download, as offline, so that the page stays.
 function SignInFailed({ onShown }: { onShown: () => void }) {
   const { addToast } = useToast();
@@ -32,6 +31,7 @@ function SignInFailed({ onShown }: { onShown: () => void }) {
   return null;
 }
 
+// Inner app component, inside the toast provider
 function AppContent() {
   const [isSignInModalOpen, setIsSignInModalOpen] = useState(false);
   const { isOnline } = useNetworkStatus();
