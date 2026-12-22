@@ -60,7 +60,9 @@ const paths: Parameters<typeof supporterFunctions>[1] = {
   lock: (g) => ref(`locks/${g}`),
   member: (g, uid) => ref(`games/${g}/members/${uid}`),
   members: (g) => ({
-    get: async () => ({ docs: [...docs.keys()].filter((p) => p.startsWith(`games/${g}/members/`)).map((p) => ({ ref: ref(p) })) }),
+    get: async () => ({
+      docs: [...docs.keys()].filter((p) => p.startsWith(`games/${g}/members/`)).map((p) => ({ id: p.split('/').at(-1)!, ref: ref(p) })),
+    }),
   }),
   transaction,
   unlocks: {
@@ -325,6 +327,16 @@ describe('lock', () => {
     await store.lock({ gameId: 'g1', password: 'new password' }, 'u2');
     expect(members('g1')).toEqual(['u2']);
     await fails(store.unlock({ gameId: 'g1', password: 'open sesame' }, 'u1'), 'permission-denied');
+  });
+  it("keeps the caller a member through a change of password, so the caller's open page is never refused", async () => {
+    await lockG1();
+    const removed: string[] = [];
+    const real = docs.delete.bind(docs);
+    const spy = vi.spyOn(docs, 'delete').mockImplementation((path) => (removed.push(path), real(path)));
+    await store.lock({ gameId: 'g1', password: 'new password' }, 'u1');
+    spy.mockRestore();
+    expect(removed).not.toContain('games/g1/members/u1');
+    expect(members('g1')).toEqual(['u1']);
   });
   it('removes the lock, the password and the members with an empty password', async () => {
     await lockG1();

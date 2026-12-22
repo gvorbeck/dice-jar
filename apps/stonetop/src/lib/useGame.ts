@@ -33,6 +33,8 @@ export interface UseGameResult {
   error: string | null;
   /** The game has a password this browser has not given: the page asks for it. */
   locked: boolean;
+  /** Changes with every restore of a backup, so a page can drop what it kept of the game before. */
+  restoreToken: string | undefined;
   updateGameName: (name: string) => Promise<void>;
   updateCharacterName: (characterId: string, name: string) => Promise<void>;
   updateCharacterData: (characterId: string, data: Partial<CharacterData>, onlyMissing?: boolean) => Promise<void>;
@@ -448,6 +450,7 @@ export const useGame = (gameId: string): UseGameResult => {
     loading,
     error,
     locked: isLocked(gameError),
+    restoreToken: typeof docRaw?.['restoreToken'] === 'string' ? docRaw['restoreToken'] : undefined,
     updateGameName,
     updateCharacterName,
     updateCharacterData,

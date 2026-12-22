@@ -54,7 +54,7 @@ interface Paths {
   lock: (gameId: string) => Doc;
   /** games/{gameId}/members/{uid}: a browser's anonymous sign-in that gave the password. The rules let only these into a locked game. */
   member: (gameId: string, uid: string) => Doc;
-  members: (gameId: string) => { get(): Promise<{ docs: { ref: { delete(): Promise<unknown> } }[] }> };
+  members: (gameId: string) => { get(): Promise<{ docs: { id: string; ref: { delete(): Promise<unknown> } }[] }> };
   /** db.runTransaction */
   transaction: <T>(fn: (t: Tx) => Promise<T>) => Promise<T>;
   /** FieldValue.delete() */
@@ -135,15 +135,16 @@ function supporterStore(paths: Paths) {
   const checkLength = (password: string) => {
     if (password.length < 8 || password.length > 200) throw new SupporterError('invalid-argument', 'A password needs 8 to 200 characters.');
   };
-  const clearMembers = async (gameId: string) => {
-    await Promise.all((await paths.members(gameId).get()).docs.map((d) => d.ref.delete()));
+  const clearMembers = async (gameId: string, keep?: string) => {
+    await Promise.all((await paths.members(gameId).get()).docs.filter((d) => d.id !== keep).map((d) => d.ref.delete()));
   };
-  // A new password sends every member out but the caller, so an old password holder is out too.
+  // A new password sends every member out but the caller, so an old password holder is out too. The new password goes in first, so the
+  // old one cannot let anyone back in, and the caller stays a member throughout, so its open page is never refused.
   const setPassword = async (gameId: string, game: Doc, uid: string, password: string) => {
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
     await paths.lock(gameId).set({ salt, hash: await hashOf(password, salt), failures: 0, failedSince: 0 });
-    await clearMembers(gameId);
     await paths.member(gameId, uid).set({ at: Date.now() });
+    await clearMembers(gameId, uid);
     await game.update({ locked: true });
     return { locked: true };
   };
