@@ -490,3 +490,36 @@ test('the editor and the live sheet say when a change is still being saved', asy
   await expect(page.getByText(/· Saving…/)).toBeVisible();
   await expect(page.getByText(/· Saved/)).toBeVisible();
 });
+
+test('a new profession, a bonus package and an imported agent can each be undone', async ({ page }) => {
+  await startAgent(page);
+  await page.getByRole('button', { name: /Profession.*skills/ }).click();
+  const undo = () => page.getByRole('button', { name: 'Undo', exact: true }).last().click();
+  const chosen = (name: RegExp) => page.locator('label.choice', { hasText: name }).first().locator('input');
+
+  await page
+    .locator('label.choice', { hasText: /^Scientist/ })
+    .first()
+    .click();
+  await undo();
+  await expect(chosen(/^Physician/)).toBeChecked();
+  await expect(chosen(/^Forensics/)).toBeChecked();
+
+  const pack = page.getByLabel('Package (p. 27)');
+  const skills = () => page.getByLabel(/^Bonus \d/).evaluateAll((all) => all.map((e) => (e as HTMLSelectElement).value));
+  const before = await skills();
+  await pack.selectOption({ label: 'Gangster or Deep Cover' });
+  await expect.poll(skills).not.toEqual(before);
+  await undo();
+  await expect.poll(skills).toEqual(before);
+
+  await page.getByRole('button', { name: /Import agent/ }).click();
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  const body = JSON.stringify({ ...newCharacter(), details: { ...newCharacter().details, name: 'Imported Person' } });
+  await page.locator('input[type=file]').setInputFiles({ name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(body) });
+  await expect(page.getByText('Agent: Imported Person')).toBeVisible();
+  await undo();
+  await expect(page.getByText('Agent: Imported Person')).toBeHidden();
+  await page.getByRole('button', { name: /Profession.*skills/ }).click();
+  await expect(chosen(/^Physician/)).toBeChecked();
+});
