@@ -502,6 +502,30 @@ describe("text that another player's lock would discard", () => {
     expect(onClaimRejected).toHaveBeenCalledWith(true);
   });
 
+  it('is not handed back when an old release failed after a newer one worked', async () => {
+    const { result, claim, release, onClaimRejected, setHtml } = setup();
+    let fail: (error: Error) => void = () => {};
+    release.mockReturnValueOnce(new Promise<void>((_, reject) => (fail = reject)));
+    const turn = async (html: string) => {
+      setHtml(html);
+      act(() => {
+        result.current.noteChange();
+      });
+      await flush();
+      act(() => {
+        vi.advanceTimersByTime(NOTES_IDLE_MS);
+      });
+      await flush();
+    };
+    await turn('<p>one</p>');
+    await turn('<p>two</p>');
+    fail(new Error('contention'));
+    await flush();
+    claim.mockResolvedValueOnce(false);
+    await turn('<p>three</p>');
+    expect(onClaimRejected).toHaveBeenCalledWith(false);
+  });
+
   it('is not handed back for the first keys of a refused claim', async () => {
     const { result, claim, onClaimRejected } = setup();
     claim.mockResolvedValueOnce(false);

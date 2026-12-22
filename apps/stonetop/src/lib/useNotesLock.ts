@@ -59,16 +59,33 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
       });
   }, []);
 
+  // Writes can settle out of order, so they are numbered: an old one says nothing about newer text.
+  const writesRef = useRef({ sent: 0, worked: 0 });
+  const write = useCallback(
+    (sending: Promise<void>, onError: () => void) => {
+      const number = ++writesRef.current.sent;
+      const settled = sending.then(() => {
+        writesRef.current.worked = Math.max(writesRef.current.worked, number);
+        if (number === writesRef.current.sent) failedRef.current = false;
+      });
+      track(settled, () => {
+        if (number < writesRef.current.worked) return;
+        failedRef.current = true;
+        onError();
+      });
+    },
+    [track],
+  );
+
   const savePlain = useCallback(
     (html: string) => {
       dirtyRef.current = false;
       failedRef.current = false;
-      track(latest.current.save(html), () => {
+      write(latest.current.save(html), () => {
         dirtyRef.current = true;
-        failedRef.current = true;
       });
     },
-    [latest, track],
+    [latest, write],
   );
 
   // Save the current content and give up the lock. Called by the idle timer, on page hide, and on unmount.
@@ -88,14 +105,10 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
     const html = goneRef.current ? typedRef.current : latest.current.getHtml();
     // The release is a transaction, which fails offline. A plain save waits for the connection instead.
     // After more typing, the newer claim saves. It can also be refused, and then nothing of it may be written.
-    const released = latest.current.release(html).then(() => {
-      if (typedRef.current === html) failedRef.current = false; // newer text can have failed since
-    });
-    track(released, () => {
-      failedRef.current = true;
+    write(latest.current.release(html), () => {
       if (typedRef.current === html) savePlain(html);
     });
-  }, [latest, track, savePlain]);
+  }, [latest, write, savePlain]);
 
   const rejectClaim = useCallback(() => {
     const lost = failedRef.current || holdRef.current === 'unlocked';
