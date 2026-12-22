@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { RelationshipGraph } from '../RelationshipGraph';
 import type { GameSession } from '@/model';
@@ -21,6 +21,13 @@ describe('RelationshipGraph', () => {
   it('lists each relationship in words', () => {
     render(<RelationshipGraph game={game} />);
     expect(within(screen.getByRole('list', { name: 'Relationships' })).getByRole('listitem')).toHaveTextContent('Alis, sister of: Bryn');
+  });
+
+  it('leaves the keyboard-and-wheel hint off a phone', () => {
+    const spy = vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true, addEventListener() {}, removeEventListener() {} } as never);
+    render(<RelationshipGraph game={game} focusId="r1" />);
+    expect(screen.queryByText(/scroll to zoom/)).not.toBeInTheDocument();
+    spy.mockRestore();
   });
 
   it('lets the wheel scroll the page, and zooms only with Ctrl or Command', () => {

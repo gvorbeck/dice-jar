@@ -395,9 +395,11 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
         </g>
       </svg>
 
-      <Text as="p" size="xs" color="muted">
-        Hold Ctrl (⌘ on a Mac) and scroll to zoom.
-      </Text>
+      {!mobile && (
+        <Text as="p" size="xs" color="muted">
+          Hold Ctrl (⌘ on a Mac) and scroll to zoom.
+        </Text>
+      )}
 
       <ul className="sr-only" aria-label="Relationships">
         {graph.edges.map((edge) => (
