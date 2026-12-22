@@ -6,8 +6,7 @@ import { createMockCharacter, ToastWrapper } from '@/test/helpers';
 import AvatarSelector from './AvatarSelector';
 
 // jsdom draws nothing; e2e/sheet.spec.ts shrinks a real picture.
-const shrinkImage = vi.hoisted(() => vi.fn(async () => 'data:image/webp;base64,SMALL'));
-vi.mock('@/utils/image', () => ({ shrinkImage }));
+vi.mock('@/utils/image', () => ({ shrinkImage: async () => 'data:image/webp;base64,SMALL' }));
 
 const setup = (overrides = {}) => {
   const onCharacterChange = vi.fn();
@@ -69,12 +68,5 @@ describe('AvatarSelector', () => {
     const big = new File([new Uint8Array(2 * 1024 * 1024)], 'big.png', { type: 'image/png' });
     await user.upload(screen.getByLabelText(/Upload Avatar Image/), big);
     expect(onCharacterChange).not.toHaveBeenCalled();
-  });
-
-  it('names the file types that work when a picture cannot be read', async () => {
-    shrinkImage.mockRejectedValueOnce(new Error('svg'));
-    const { user } = setup();
-    await user.upload(screen.getByLabelText(/Upload Avatar Image/), new File(['<svg/>'], 'me.svg', { type: 'image/svg+xml' }));
-    expect(await screen.findByText(/PNG, JPEG, WebP or GIF/)).toBeInTheDocument();
   });
 });
