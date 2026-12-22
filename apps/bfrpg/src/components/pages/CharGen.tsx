@@ -14,6 +14,7 @@ import HitPointsStep from '@/components/features/character/creation/HitPointsSte
 import EquipmentStep from '@/components/features/character/creation/EquipmentStep';
 import { ReviewStep } from '@/components/features/character/creation/ReviewStep';
 import { useAuth, useStepNavigation } from '@/hooks';
+import { useAppData } from '@/hooks/data/useAppData';
 import { useCharacterMutations } from '@/hooks/mutations/useEnhancedMutations';
 import { useCascadeValidation, createCharacterValidationPipeline } from '@/validation';
 import { allRaces, allClasses } from '@/data';
@@ -43,6 +44,7 @@ const newDraft = (): Draft => ({
 const readDraft = () => readStored(STORAGE_KEYS.CHARACTER_DRAFT, newDraft());
 
 function CharGen() {
+  useAppData();
   const { user } = useAuth();
   const navigate = useNavigate();
   useSiteTitle(SITE, 'New character');

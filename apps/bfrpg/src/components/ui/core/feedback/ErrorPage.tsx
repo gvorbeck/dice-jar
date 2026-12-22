@@ -1,6 +1,7 @@
 import { Button } from '@dice-jar/browser';
 import { Link } from 'react-router-dom';
-import { TextHeader, Typography } from '@/components/ui';
+import { TextHeader } from '@/components/ui/composite/TextHeader';
+import { Typography } from '@/components/ui/core/display';
 import './ErrorPage.css';
 
 interface ErrorPageProps {

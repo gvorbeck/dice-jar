@@ -10,7 +10,8 @@ import { ErrorPage, Notification, LoadingState } from '@/components/ui/core/feed
 import { Header } from '@/components/app/Header';
 import { Footer } from '@/components/app/Footer';
 import { Routes } from '@/components/app/Routes';
-import { useAppData, useNetworkStatus } from '@/hooks';
+// Not from '@/hooks' or '@/services': those indexes put the rules and game data into the first load.
+import { useNetworkStatus } from '@/hooks/network/useNetworkStatus';
 
 const SignInModal = lazy(() => import('./components/modals/auth/SignInModal'));
 
@@ -24,8 +25,6 @@ const OFFLINE_ALERT: Alert = {
 function AppContent() {
   const [isSignInModalOpen, setIsSignInModalOpen] = useState(false);
   const { isOnline } = useNetworkStatus();
-
-  useAppData();
 
   const handleSignInSuccess = () => {
     setIsSignInModalOpen(false);

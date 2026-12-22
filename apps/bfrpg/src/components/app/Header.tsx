@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { SkipLink, Button } from '@dice-jar/browser';
-import { Image, Icon } from '@/components/ui';
-import { Typography } from '@/components/ui/core/display';
-import { useAuth } from '@/hooks';
-import { signOut } from '@/services';
+import Image from '@/components/ui/core/display/Image';
+import { Icon } from '@/components/ui/core/display/Icon';
+import Typography from '@/components/ui/core/display/Typography';
+import { useAuth } from '@/hooks/auth';
+import { signOut } from '@/services/auth';
 import { CSS_CLASSES, HTML_ROLES } from '@/constants';
 import './Header.css';
 

@@ -171,3 +171,14 @@ test('a large profile picture is shrunk to fit in the character', async ({ page 
   expect(size.before).toBeGreaterThan(1_048_576);
   expect(size.after).toBeLessThan(200_000);
 });
+
+test('a spell list opens for the first time without a connection', async ({ page }) => {
+  await page.goto('/');
+  const list = page.waitForResponse(/spells\.json/);
+  await page.getByRole('link', { name: /^View Elara/ }).click();
+  await (await list).finished();
+  await expect(page.getByRole('button', { name: 'Add Spell' })).toBeVisible();
+  await page.context().setOffline(true);
+  await page.getByRole('button', { name: 'Add Spell' }).click();
+  await expect(page.getByRole('dialog').getByRole('option', { name: 'Charm Person' })).toBeAttached();
+});

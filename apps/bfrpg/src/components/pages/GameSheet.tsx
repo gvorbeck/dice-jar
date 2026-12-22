@@ -18,12 +18,14 @@ import { useGameMutations } from '@/hooks/mutations/useEnhancedMutations';
 import { useDiceRoller } from '@/hooks/dice/useDiceRoller';
 import { useToast } from '@dice-jar/browser';
 import { useAuth } from '@/hooks';
+import { useAppData } from '@/hooks/data/useAppData';
 import { getErrorMessage } from '@/utils';
 import { ERROR_MESSAGES, LOADING_MESSAGES } from '@/constants';
 import type { Game, GamePlayer, GameCombatant } from '@/types';
 import './GameSheet.css';
 
 export default function GameSheet() {
+  useAppData();
   const { user } = useAuth();
   const params = useParams<{ userId: string; gameId: string }>();
   const [isTreasureModalOpen, setIsTreasureModalOpen] = useState(false);

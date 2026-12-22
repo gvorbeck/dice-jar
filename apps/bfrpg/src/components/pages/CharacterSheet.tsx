@@ -26,11 +26,13 @@ import ScrollCreation from '@/components/features/character/sheet/scroll-creatio
 import { useEnhancedCharacterSheet } from '@/hooks/queries/useEnhancedQueries';
 import { useCharacterMutations } from '@/hooks/mutations/useEnhancedMutations';
 import { useDiceRoller } from '@/hooks/dice/useDiceRoller';
+import { useAppData } from '@/hooks/data/useAppData';
 import type { Character, Equipment as EquipmentItem } from '@/types';
 import { canCastSpells, hasCantrips, hasSpells, calculateModifier, getClassById, hasCustomClasses } from '@/utils';
 import './CharacterSheet.css';
 
 export default function CharacterSheet() {
+  useAppData();
   const params = useParams<{ userId: string; characterId: string }>();
 
   // Use the enhanced character sheet hook and mutations

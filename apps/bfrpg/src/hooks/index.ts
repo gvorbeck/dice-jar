@@ -17,7 +17,7 @@ export { useEquipmentManagement, useEquipmentManager } from './equipment';
 export { useDiceRoll, useCombatLogic } from './dice';
 
 // Data and skill hooks
-export { useAppData, useSkillDataByClass, useSkillColumns } from './data';
+export { useSkillDataByClass, useSkillColumns } from './data';
 
 // Navigation hooks
 export { useGameNavigation, useStepNavigation, useFocusManagement } from './navigation';

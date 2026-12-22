@@ -3,7 +3,7 @@ import { ErrorBoundary, useFocusMain, useSiteTitle } from '@dice-jar/browser';
 import { SITE } from '@/lib/site';
 import { Suspense, lazy, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { TextHeader } from '@/components/ui/composite';
+import { TextHeader } from '@/components/ui/composite/TextHeader';
 import { Typography } from '@/components/ui/core/display';
 import { ErrorPage, LoadingState } from '@/components/ui/core/feedback';
 import './Routes.css';
