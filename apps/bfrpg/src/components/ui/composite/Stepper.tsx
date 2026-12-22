@@ -75,10 +75,10 @@ function Stepper({
   // Add keyboard navigation for step controls
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      // Only handle keys when focus is within the stepper
-      if (!event.target || !(event.target as Element).closest('[role="region"]')) {
-        return;
-      }
+      // A field, a tab or another button keeps its arrow keys, so only the stepper's own controls take them.
+      if (!(event.target as Element).closest?.('.stepper__nav, .stepper__controls')) return;
+      // Alt+Left is the browser's Back key.
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 
       if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
         event.preventDefault();
@@ -111,7 +111,8 @@ function Stepper({
     <div className="stepper" role="region" aria-labelledby="stepper-heading" aria-describedby="stepper-instructions">
       {/* Hidden instructions for keyboard navigation */}
       <div id="stepper-instructions" className="sr-only">
-        Use arrow keys to navigate between steps when focused within this area. Tab to navigate between interactive elements.
+        Use arrow keys to navigate between steps when focus is on the step list or the Previous and Next buttons. Tab to navigate between
+        interactive elements.
       </div>
       {/* Screen reader announcement */}
       <div aria-live="polite" aria-atomic="true" className="sr-only">

@@ -75,6 +75,12 @@ test.describe('Character Creation Workflow', () => {
     // Step 5: Equipment - skip for now
     await expect(page.locator('#step-content-heading').filter({ hasText: 'Equipment' })).toBeVisible();
 
+    // Up and Down on a tab do not move to another step.
+    const packs = page.getByRole('tab', { name: 'Equipment Packs' });
+    await packs.press('ArrowDown');
+    await packs.press('ArrowUp');
+    await expect(page.locator('#step-content-heading').filter({ hasText: 'Equipment' })).toBeVisible();
+
     // Continue to final step (equipment step allows skipping)
     await nextButton.click();
 
@@ -96,6 +102,19 @@ test.describe('Character Creation Workflow', () => {
     await nameInput.clear();
     await nameInput.pressSequentially('Zoë Test Fighter ');
     await expect(nameInput).toHaveValue('Zoë Test Fighter ');
+
+    // Arrow keys in a field move the cursor. They must not move to another step.
+    for (const key of ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown']) await nameInput.press(key);
+    await expect(page.getByRole('heading', { name: 'Review & Finalize' })).toBeVisible();
+    // Arrow keys belong to the step list and the Previous and Next buttons only.
+    await page.getByRole('button', { name: 'Clear input' }).press('ArrowUp');
+    await expect(page.getByRole('heading', { name: 'Review & Finalize' })).toBeVisible();
+    await page.getByRole('button', { name: /go to previous step/i }).press('ArrowLeft');
+    await expect(page.locator('#step-content-heading').filter({ hasText: 'Equipment' })).toBeVisible();
+    await page.getByRole('button', { name: /go to next step/i }).press('ArrowRight');
+    // Alt+Left is the browser's Back key. Alt+Up stands in for it here, so that the browser stays on the page.
+    await page.getByRole('button', { name: /go to previous step/i }).press('Alt+ArrowUp');
+    await expect(page.getByRole('heading', { name: 'Review & Finalize' })).toBeVisible();
 
     // Verify character data is shown in review - look for the complete summary
     await expect(page.getByText('Zoë Test Fighter - Human Fighter')).toBeVisible();
