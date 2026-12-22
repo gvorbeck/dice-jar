@@ -173,3 +173,17 @@ it('leaves focus alone when a refused code is followed by a change from another 
   rerender(section(NOW + HOUR));
   expect(document.activeElement).toBe(document.body);
 });
+
+it('asks once an hour at most, so a device clock a day ahead cannot call without end', async () => {
+  // The server's one-day date has already passed for this device.
+  m.answer.mockResolvedValue({ until: null });
+  const { rerender } = render(section(NOW - 3));
+  await settle();
+  rerender(section(NOW - 2)); // the renewed date arrives through the game document
+  await settle();
+  rerender(section(NOW - 1));
+  await settle();
+  expect(m.calls.length).toBe(1);
+  await act(() => vi.advanceTimersByTimeAsync(HOUR));
+  expect(m.calls.length).toBe(2);
+});
