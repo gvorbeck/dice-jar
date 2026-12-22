@@ -28,7 +28,4 @@ export { useStepAnnouncements } from './a11y';
 // TanStack Query hooks (enhanced with error handling)
 export { useDataResolver } from './queries';
 
-// Enhanced error handling and offline hooks
-export { useNetworkStatus } from './network/useNetworkStatus';
-
 // Direct access to enhanced hooks (for explicit usage)
