@@ -352,7 +352,8 @@ const GameContent = ({
 export const Game = () => {
   const { id = '' } = useParams<{ id: string }>();
   const { state } = useLocation();
-  const { game, loading, locked, error, updateGameName, addCharacter, removeCharacter, reorderCharacters, replaceGameData } = useGame(id);
+  const { game, loading, locked, error, restoreToken, updateGameName, addCharacter, removeCharacter, reorderCharacters, replaceGameData } =
+    useGame(id);
   const [showIdModal, setShowIdModal] = useState((state as LocationState | null)?.isNew === true);
   const [showAddCharacter, setShowAddCharacter] = useState(false);
 
@@ -371,7 +372,9 @@ export const Game = () => {
       notFoundMessage={`No game with ID "${id}" exists.`}
     >
       {(g) => (
+        // A restore replaces the roll log, so the older rolls the page has loaded go with it.
         <GameContent
+          key={restoreToken}
           g={g}
           id={id}
           showIdModal={showIdModal}
