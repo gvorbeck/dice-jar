@@ -17,4 +17,9 @@ describe('SpecialsRestrictions', () => {
     show('Cleric');
     expect(screen.queryByRole('tab', { name: 'Cleric' })).not.toBeInTheDocument();
   });
+
+  it('gives a custom race "Elf" none of the Elf abilities (Core Rules p. 5)', () => {
+    render(<SpecialsRestrictions character={createMockCharacter({ race: 'Elf' })} />);
+    expect(screen.queryByRole('tab', { name: 'Elf' })).not.toBeInTheDocument();
+  });
 });

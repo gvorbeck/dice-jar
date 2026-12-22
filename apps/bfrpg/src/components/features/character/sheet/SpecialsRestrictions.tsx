@@ -27,7 +27,7 @@ export default function SpecialsRestrictions({
 }: SpecialsRestrictionsProps) {
   const [isLanguageModalOpen, setIsLanguageModalOpen] = useState(false);
   const race = useMemo(() => {
-    return getRaceById(character.race?.toLowerCase() || '');
+    return getRaceById(character.race);
   }, [character.race]);
 
   const classes = useMemo(() => {
