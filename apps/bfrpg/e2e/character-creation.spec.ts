@@ -188,3 +188,24 @@ test.describe('Character Creation Workflow', () => {
     await expect(page.getByRole('heading', { name: 'Character Creation' })).toBeVisible();
   });
 });
+
+test('a class changed after the hit point roll clears the roll', async ({ page }) => {
+  await page.goto('/new-character');
+  await rollHigh(page);
+  await page.getByRole('button', { name: 'Roll All Abilities' }).click();
+  const next = page.getByRole('button', { name: /next/i });
+  await next.click();
+  await page.getByLabel('Race*').selectOption('human');
+  await next.click();
+  await page.getByLabel('Class*').selectOption('fighter');
+  await next.click();
+  await page.getByRole('button', { name: /roll.*d8/i }).click();
+  await expect(next).toBeEnabled();
+
+  await page.getByRole('button', { name: /previous|back/i }).click();
+  await page.getByLabel('Class*').selectOption('cleric');
+  await next.click();
+  // A Cleric rolls d6 (Core Rules p. 7), and the d8 roll is gone.
+  await expect(page.getByRole('button', { name: /roll.*d6/i })).toBeVisible();
+  await expect(next).toBeDisabled();
+});

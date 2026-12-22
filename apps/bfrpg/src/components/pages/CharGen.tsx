@@ -1,6 +1,6 @@
 import { useEffect, useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { store, useSiteTitle } from '@dice-jar/browser';
+import { store, useLatest, useSiteTitle, useToast } from '@dice-jar/browser';
 import { SITE } from '@/lib/site';
 import Stepper from '@/components/ui/composite/Stepper';
 import { Breadcrumb } from '@/components/ui/composite';
@@ -17,7 +17,7 @@ import { useAuth, useStepNavigation } from '@/hooks';
 import { useCharacterMutations } from '@/hooks/mutations/useEnhancedMutations';
 import { useCascadeValidation, createCharacterValidationPipeline } from '@/validation';
 import { allRaces, allClasses } from '@/data';
-import { createEmptyCharacter, getRaceById } from '@/utils';
+import { createEmptyCharacter, fitEarlierChoices, getRaceById } from '@/utils';
 import { COMBINATION_CLASS_IDS, STORAGE_KEYS } from '@/constants';
 import type { Character } from '@/types';
 import { readStored } from '@/lib/localState';
@@ -51,7 +51,17 @@ function CharGen() {
   useEffect(() => void store.set(STORAGE_KEYS.CHARACTER_DRAFT, JSON.stringify(draft)), [draft]);
   const { character, step, includeSupplementalRace, includeSupplementalClass, useCombinationClass } = draft;
   const update = useCallback((patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch })), []);
-  const setCharacter = useCallback((c: Character) => update({ character: c }), [update]);
+  const latest = useLatest(character);
+  const { addToast } = useToast();
+  const setCharacter = useCallback(
+    (c: Character) => {
+      const fitted = fitEarlierChoices(latest.current, c);
+      latest.current = fitted.character;
+      update({ character: fitted.character });
+      if (fitted.refunded.length) addToast(`Refunded, because this character cannot use it: ${fitted.refunded.join(', ')}.`, 'info');
+    },
+    [update, latest, addToast],
+  );
   const setStep = useCallback((n: number) => update({ step: n }), [update]);
   const nextStep = useCallback(() => setDraft((d) => ({ ...d, step: d.step + 1 })), []);
   const clearDraft = useCallback(() => setDraft(newDraft()), []);

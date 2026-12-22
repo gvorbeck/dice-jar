@@ -3,6 +3,7 @@ import {
   calculateModifier,
   formatModifier,
   calculateArmorClass,
+  fitEarlierChoices,
   calculateMovementRate,
   createEmptyCharacter,
   isCustomClass,
@@ -195,6 +196,34 @@ describe('Character Utilities', () => {
   ])('moves in %s at %s', (name, speed) => {
     const armor = { name, AC: 13, wearing: true, category: 'armor' } as Equipment;
     expect(calculateMovementRate({ ...createEmptyCharacter(), equipment: [armor] })).toBe(speed);
+  });
+
+  // A Magic-User rolls d4 and wears no armor (Core Rules pp. 7-8).
+  describe('a choice changed during creation', () => {
+    const mail = { name: 'Chain Mail', AC: 15, category: 'armor', costValue: 60, costCurrency: 'gp', amount: 1, wearing: true };
+    const rope = { name: 'Rope', category: 'general-equipment', costValue: 1, costCurrency: 'gp', amount: 1 };
+    const fighter = {
+      ...createEmptyCharacter(),
+      race: 'human',
+      class: 'fighter',
+      hp: { current: 8, max: 8 },
+      currency: { gold: 10 },
+      equipment: [mail, rope] as Equipment[],
+    };
+
+    it('clears the rolled hit points and refunds what the new class cannot use', () => {
+      const { character, refunded } = fitEarlierChoices(fighter, { ...fighter, class: 'magic-user' });
+      expect(character.hp).toMatchObject({ current: 0, max: 0 });
+      expect(character.equipment).toEqual([rope]);
+      expect(character.currency.gold).toBe(70);
+      expect(refunded).toEqual(['Chain Mail']);
+    });
+
+    it('keeps the roll and the gear when the die and the rules do not change', () => {
+      const { character, refunded } = fitEarlierChoices(fighter, { ...fighter, name: 'Brom' });
+      expect(character).toEqual({ ...fighter, name: 'Brom' });
+      expect(refunded).toEqual([]);
+    });
   });
 
   describe('Character Creation', () => {
