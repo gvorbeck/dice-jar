@@ -185,6 +185,44 @@ describe('useNotesLock', () => {
     expect(result.current.isBusy()).toBe(false);
   });
 
+  it('does not write again at idle what a blur already saved without the lock', async () => {
+    const { result, claim, save } = setup();
+    claim.mockRejectedValueOnce(new Error('offline'));
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    act(() => {
+      result.current.noteBlur();
+      vi.advanceTimersByTime(NOTES_IDLE_MS);
+    });
+    await flush();
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries the lock again while the player goes on typing', async () => {
+    const { result, claim, release } = setup();
+    claim.mockRejectedValueOnce(new Error('offline'));
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    act(() => {
+      result.current.noteChange();
+    });
+    expect(claim).toHaveBeenCalledTimes(1);
+    act(() => {
+      vi.advanceTimersByTime(NOTES_HEARTBEAT_MS);
+      result.current.noteChange();
+    });
+    await flush();
+    expect(claim).toHaveBeenCalledTimes(2);
+    act(() => {
+      vi.advanceTimersByTime(NOTES_IDLE_MS);
+    });
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
   it('saves the typed text when the claim fails after the editor is gone', async () => {
     const { result, claim, save, unmount, setHtml } = setup();
     let fail: (e: Error) => void = () => {};

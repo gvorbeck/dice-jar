@@ -73,7 +73,7 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
     }
     if (holdRef.current === 'unlocked') {
       holdRef.current = 'idle';
-      savePlain(typedRef.current);
+      if (dirtyRef.current) savePlain(typedRef.current);
     }
     if (holdRef.current !== 'held') return;
     holdRef.current = 'idle';
@@ -103,7 +103,9 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
       releaseNow();
     }, NOTES_IDLE_MS);
 
-    if (holdRef.current === 'idle') {
+    // Without the lock, try for it again now and then, so that other screens see that someone types.
+    const retry = holdRef.current === 'unlocked' && Date.now() - lastBeatRef.current >= NOTES_HEARTBEAT_MS;
+    if (holdRef.current === 'idle' || retry) {
       holdRef.current = 'claiming';
       inFlightRef.current += 1;
       latest.current
@@ -122,6 +124,7 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
         .catch(() => {
           if (holdRef.current !== 'claiming') return;
           holdRef.current = 'unlocked';
+          lastBeatRef.current = Date.now();
           if (idleTimerRef.current === null) releaseNow();
         })
         .finally(() => {
