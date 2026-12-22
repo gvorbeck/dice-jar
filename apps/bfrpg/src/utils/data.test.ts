@@ -13,7 +13,7 @@ describe('getInitials', () => {
   });
 
   it('gives two visible letters when capitals or invisible letters are in the way', () => {
-    expect([getInitials('ßa ßb'), getInitials('\u3164 Bo')]).toEqual(['SS', 'B']);
+    expect([getInitials('ßa ßb'), getInitials('\u3164 Bo'), getInitials('ßa Bo')]).toEqual(['SS', 'B', 'SB']);
   });
 });
 

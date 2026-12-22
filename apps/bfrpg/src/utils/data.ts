@@ -55,15 +55,17 @@ export function getErrorMessage(error: unknown, fallbackMessage: string = 'An un
 // shortcut: a mark with no single code point is dropped, use Intl.Segmenter when old Firefox is out of support.
 // By code point, so a two-unit letter stays whole.
 export function getInitials(name: string): string {
-  const letters = name
-    .normalize()
-    .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
-    .split(/\s+/)
-    .map((word) => [...word][0] ?? '')
-    .join('')
-    .toUpperCase();
-  // Cut after the capitals: ß becomes two letters.
-  return [...letters].slice(0, 2).join('');
+  return (
+    name
+      .normalize()
+      .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      // Capitals first, then one letter: ß becomes two letters.
+      .map((word) => [...word.toUpperCase()][0])
+      .join('')
+  );
 }
 
 // ============================================================================

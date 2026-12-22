@@ -8,7 +8,8 @@ import { AvatarChangeModal, SettingsModal } from '@/components/modals';
 import { Details } from '@/components/ui/composite';
 import { Icon, Image, Typography } from '@/components/ui/core/display';
 import { cn } from '@dice-jar/cn';
-import { getClassName, getInitials, isCustomRace, getRaceById } from '@/utils';
+import { characterNameSchema, getClassName, getInitials, isCustomRace, getRaceById } from '@/utils';
+import { validate } from '@/validation';
 
 import './Hero.css';
 
@@ -88,8 +89,11 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
       setNameValue(newName);
     };
 
+    const nameError = validate(nameValue, characterNameSchema).errors[0];
+
     const handleNameSubmit = () => {
-      if (nameValue.trim() && nameValue.trim() !== character.name && onCharacterChange) {
+      // A refused name is dropped, and the old one stays.
+      if (!nameError && nameValue.trim() !== character.name && onCharacterChange) {
         onCharacterChange({
           ...character,
           name: nameValue.trim(),
@@ -173,13 +177,12 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
                     onChange={handleNameChange}
                     onBlur={handleNameSubmit}
                     onKeyDown={handleNameKeyDown}
-                    max={50}
                     data-size={textInputSize}
                     aria-label="Edit character name"
                     clearable={CLEAR}
                   />
                   <div className="hero-card__rename-hint">
-                    <span>Press Enter to save, Escape to cancel</span>
+                    <span>{nameError ?? 'Press Enter to save, Escape to cancel'}</span>
                   </div>
                 </div>
               ) : (

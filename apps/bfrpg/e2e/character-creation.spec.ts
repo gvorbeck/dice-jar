@@ -128,6 +128,16 @@ test.describe('Character Creation Workflow', () => {
     await expect(sheet).toBeVisible();
     // The space typed after the last word is not saved. A role name hides it, so read the raw text.
     expect(await sheet.textContent()).toBe('Zoë Test Fighter');
+
+    // A rename on the sheet follows the same name rule as creation.
+    await page.getByRole('button', { name: 'Click to edit character name' }).click();
+    const rename = page.getByLabel('Edit character name');
+    await rename.fill('𠮷'.repeat(30));
+    await expect(rename).toHaveValue('𠮷'.repeat(30));
+    await rename.fill('R2D2');
+    await expect(page.locator('.hero-card__rename-hint')).toContainText('Name must be');
+    await rename.press('Enter');
+    await expect(sheet).toBeVisible();
   });
 
   test('handles character creation navigation', async ({ page }) => {
