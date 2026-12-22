@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import EditableValue from './EditableValue';
 
 const edit = (to: string) => {
-  fireEvent.click(screen.getByRole('button', { name: 'HP (click to edit)' }));
+  fireEvent.click(screen.getByRole('button', { name: /^\d+ HP \(click to edit\)$/ }));
   const input = screen.getByRole('spinbutton', { name: 'HP' });
   fireEvent.change(input, { target: { value: to } });
   fireEvent.blur(input);

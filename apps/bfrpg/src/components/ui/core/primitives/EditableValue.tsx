@@ -136,7 +136,7 @@ const EditableValue = forwardRef<HTMLDivElement, EditableValueProps>(
         ref={ref}
         className={displayCx}
         data-editable={editable || undefined}
-        aria-label={editable ? `${ariaLabel} (click to edit)` : ariaLabel}
+        aria-label={editable ? `${displayValue ?? value} ${ariaLabel} (click to edit)` : ariaLabel}
         {...(editable && { onClick: handleClick, onKeyDown: handleKeyDown, role: 'button', tabIndex: 0 })}
         {...displayProps}
       >
