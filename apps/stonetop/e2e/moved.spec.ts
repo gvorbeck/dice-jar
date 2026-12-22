@@ -109,3 +109,13 @@ test('sheet edits made offline are kept, and the last one is saved when the conn
   await page.context().setOffline(false);
   await expect.poll(async () => (await serverGame(id)).characters[0]?.data?.statXp, { timeout: 45_000 }).toBe('5');
 });
+
+test('two devices that pick the same playbook at once make one character', async ({ page, browser }) => {
+  const id = await createGame(page);
+  const other = await freshPage(browser);
+  await other.goto(`/game/${id}`);
+  await Promise.all([addCharacter(page, 'The Fox'), addCharacter(other, 'The Fox')]);
+  await expect.poll(async () => (await serverGame(id)).characters.map((c) => c.playbook)).toEqual(['fox']);
+  await expect(other.getByRole('link', { name: /The Fox Playbook/ })).toHaveCount(1);
+  await other.context().close();
+});
