@@ -90,3 +90,12 @@ describe('generateCharacterSheetText', () => {
     expect(text).toContain('Cantrips/Orisons:\n  • Light');
   });
 });
+
+describe('spell levels in the text export', () => {
+  // Clairvoyance is a third level Magic-User spell (Core Rules p. 40).
+  it('uses the Magic-User level for a combination class', () => {
+    const spell = { name: 'Clairvoyance', level: { 'magic-user': 3 } } as never;
+    const text = generateCharacterSheetText(createMockCharacter({ class: 'fighter-magic-user', spells: [spell] }));
+    expect(text).toMatch(/Level 3:\n\s+• Clairvoyance/);
+  });
+});

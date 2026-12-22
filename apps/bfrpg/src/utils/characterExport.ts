@@ -11,6 +11,7 @@ import {
   calculateArmorClass,
   calculateMissileArmorClass,
   calculateMovementRate,
+  getSpellLevel,
 } from '@/utils/character';
 import { isWeaponItem, isWearableItem } from '@/utils/equipment';
 import { getBaseAttackBonus, getSavingThrows } from '@/utils/combatCalculations';
@@ -235,8 +236,7 @@ export function generateCharacterSheetText(character: Character): string {
     // Group spells by level
     const spellsByLevel: Record<number, typeof character.spells> = {};
     character.spells.forEach((spell) => {
-      const classLower = character.class.toLowerCase() as keyof typeof spell.level;
-      const level = spell.level[classLower] ?? 1;
+      const level = getSpellLevel(spell, character.class) || 1;
       if (!spellsByLevel[level]) {
         spellsByLevel[level] = [];
       }
