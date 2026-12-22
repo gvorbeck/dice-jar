@@ -29,3 +29,15 @@ describe('a follower edit', () => {
     expect(onSave.mock.lastCall?.[0].playbookFeatures?.followers?.map((f) => f.name)).toEqual(['Ada!']);
   });
 });
+
+describe('followers saved before followers had ids', () => {
+  it('are all sent with the first edit, so that none is lost', async () => {
+    const old = { playbookFeatures: { followers: [{ name: 'Ada' }, { name: 'Bram' }] } } as unknown as CharacterData;
+    const onSave = vi.fn<(patch: Partial<CharacterData>) => Promise<void>>(async () => {});
+    const user = userEvent.setup();
+    render(<FollowersInsert data={old} onSave={onSave} />);
+    await user.type(screen.getAllByDisplayValue('Ada')[0]!, '!');
+    await user.tab();
+    expect(onSave.mock.lastCall?.[0].playbookFeatures?.followers?.map((f) => f.name)).toEqual(['Ada!', 'Bram']);
+  });
+});

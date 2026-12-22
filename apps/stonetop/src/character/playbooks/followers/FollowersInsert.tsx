@@ -403,7 +403,8 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
   const followersRef = useLatest(followers);
 
   // The list this tab last read or sent. A save carries only what differs from it, so another device's edits stay.
-  const baseRef = useRef(followers);
+  // A follower stored with no id is left out, so that every save carries it.
+  const baseRef = useRef(followers.filter((_, i) => features.followers?.[i]?.id));
   const saveChanges = useCallback(
     async (patch: Partial<CharacterData>) => {
       const next = patch.playbookFeatures?.followers;
@@ -435,7 +436,7 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
     (v) => {
       if (v !== undefined) {
         const read = v.map((fl) => normalizeFollower(fl, fl.id ?? generateId()));
-        baseRef.current = read;
+        baseRef.current = read.filter((_, i) => v[i]!.id);
         setFollowers(read);
       }
     },
