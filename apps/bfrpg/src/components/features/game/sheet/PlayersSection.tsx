@@ -64,6 +64,8 @@ export const PlayersSection = memo(({ players, showDivider = false, onDeletePlay
   return (
     <>
       {showDivider && <HorizontalRule />}
+      {/* The player names are level 3 headings, so their section has a level 2 one. */}
+      <h2 className="sr-only">Players</h2>
       <SectionWrapper title={`Players (${players.length})`}>
         <div className="players-body">
           <div className="players-grid">

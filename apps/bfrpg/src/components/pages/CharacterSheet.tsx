@@ -216,6 +216,9 @@ export default function CharacterSheet() {
           <div className="sheet-stats">
             {/* Ability Scores */}
             <section aria-labelledby="ability-scores-heading">
+              <h2 id="ability-scores-heading" className="sr-only">
+                Ability Scores
+              </h2>
               <AbilityScores character={character} editable={!!isOwner} onAbilityChange={handleAbilityChange} />
             </section>
 
