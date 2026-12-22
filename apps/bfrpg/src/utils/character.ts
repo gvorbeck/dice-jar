@@ -151,11 +151,15 @@ export function calculateMovementRate(character: Character): string {
   const wornArmor = equipment.find(isWornArmor);
   const armorName = wornArmor?.name.toLowerCase() ?? '';
 
+  // Magic armor moves one class better: magic leather as no armor, magic metal as leather (Core Rules, p. 42).
+  const isMagic = /magic|\+\d/.test(armorName);
+  const isMetal = /chain|scale|splint|plate|banded|mail/.test(armorName);
+
   let speed: string = GAME_MECHANICS.DEFAULT_MOVEMENT_RATE;
-  if (armorName.includes('leather') || armorName.includes('magic')) {
+  if (wornArmor && isMetal) {
+    speed = isMagic ? GAME_MECHANICS.LEATHER_ARMOR_MOVEMENT : GAME_MECHANICS.METAL_ARMOR_MOVEMENT;
+  } else if (wornArmor && !isMagic) {
     speed = GAME_MECHANICS.LEATHER_ARMOR_MOVEMENT;
-  } else if (/chain|scale|splint|plate|mail/.test(armorName)) {
-    speed = GAME_MECHANICS.METAL_ARMOR_MOVEMENT;
   }
 
   const load = getCharacterLoad(character);

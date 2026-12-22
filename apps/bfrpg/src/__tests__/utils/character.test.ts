@@ -180,6 +180,23 @@ describe('Character Utilities', () => {
     expect(calculateArmorClass(character)).toBe(GAME_MECHANICS.DEFAULT_UNARMORED_AC + 1);
   });
 
+  // Core Rules p. 42: magic leather moves as no armor, magic metal as leather. Hide and Brigandine are light armor, as Leather.
+  it.each([
+    ['Hide Armor', "30'"],
+    ['Brigandine Armor', "30'"],
+    ['Padded/Quilted Armor', "30'"],
+    ['Studded Leather Armor', "30'"],
+    ['Ring Mail', "20'"],
+    ['Banded Mail', "20'"],
+    ['Magic Leather Armor', "40'"],
+    ['Leather Armor +1', "40'"],
+    ['Magic Chain Mail', "30'"],
+    ['Plate Mail +2', "30'"],
+  ])('moves in %s at %s', (name, speed) => {
+    const armor = { name, AC: 13, wearing: true, category: 'armor' } as Equipment;
+    expect(calculateMovementRate({ ...createEmptyCharacter(), equipment: [armor] })).toBe(speed);
+  });
+
   describe('Character Creation', () => {
     it('creates empty character with default values', () => {
       const character = createEmptyCharacter();
