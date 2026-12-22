@@ -129,3 +129,16 @@ describe('ExperienceTracker', () => {
     });
   });
 });
+
+describe('ExperienceTracker with text that is not XP', () => {
+  it('says why, keeps the XP, and clears the message on the next edit', async () => {
+    const user = userEvent.setup();
+    const { box } = setup();
+    await user.clear(box);
+    await user.type(box, '1,50{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('Type a number, +number or -number.');
+    expect(box.value).toBe('1000');
+    await user.type(box, '2');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});

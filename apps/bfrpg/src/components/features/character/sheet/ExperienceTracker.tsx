@@ -20,10 +20,11 @@ interface ExperienceTrackerProps {
 }
 
 // Simple math expression evaluator. A +N is XP earned, so a race's bonus goes on it (rounded down); setting a total or taking away does not.
-const evaluateExpression = (expr: string, currentValue: number, bonusPercent = 0): number => {
+// null for text that is none of these.
+const evaluateExpression = (expr: string, currentValue: number, bonusPercent = 0): number | null => {
   // Commas only between groups of three, so that 1,500 is not read as 1 and a mistype changes nothing.
   const match = /^([+-]?)(\d{1,3}(?:,\d{3})+|\d+)(?:xp)?$/i.exec(expr.replace(/\s/g, ''));
-  if (!match) return currentValue;
+  if (!match) return null;
   const [, operation, digits = ''] = match;
   const number = Number(digits.replaceAll(',', ''));
   if (operation === '+') return currentValue + Math.floor((number * (100 + bonusPercent)) / 100);
@@ -33,6 +34,7 @@ const evaluateExpression = (expr: string, currentValue: number, bonusPercent = 0
 const ExperienceTracker: React.FC<ExperienceTrackerProps> = ({ character, classes, onChange, onCharacterChange, containerProps }) => {
   const [inputValue, setInputValue] = useState(character.xp.toString());
   const [isLevelUpModalOpen, setIsLevelUpModalOpen] = useState(false);
+  const [refused, setRefused] = useState(false);
   const componentId = useId();
   const inputId = `${componentId}-input`;
   const buttonId = `${componentId}-button`;
@@ -51,6 +53,7 @@ const ExperienceTracker: React.FC<ExperienceTrackerProps> = ({ character, classe
   const xpToNextLevel = !hasCustomClasses(character) ? getXPToNextLevel(character, classes) : null;
   const handleInputChange = (value: string) => {
     setInputValue(value);
+    setRefused(false);
   };
 
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -61,7 +64,8 @@ const ExperienceTracker: React.FC<ExperienceTrackerProps> = ({ character, classe
 
   const handleInputSubmit = () => {
     const newXP = evaluateExpression(inputValue, character.xp, bonusPercent);
-    const clampedXP = Math.max(0, newXP); // Ensure XP doesn't go negative
+    setRefused(newXP === null);
+    const clampedXP = Math.max(0, newXP ?? character.xp); // Ensure XP doesn't go negative
 
     setInputValue(clampedXP.toString());
     onChange?.(clampedXP);
@@ -142,6 +146,12 @@ const ExperienceTracker: React.FC<ExperienceTrackerProps> = ({ character, classe
             Level Up
           </Button>
         </div>
+
+        {refused && (
+          <div role="alert" className="xp-note">
+            Type a number, +number or -number.
+          </div>
+        )}
 
         {bonusPercent > 0 && (
           <div className="xp-note">
