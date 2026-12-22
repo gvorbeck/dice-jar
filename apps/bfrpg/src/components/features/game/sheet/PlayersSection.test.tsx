@@ -13,7 +13,7 @@ vi.mock('@/hooks', async (importOriginal) => ({
 vi.mock('@/components/ui/core/layout', () => ({
   SectionWrapper: ({ title, children }: { title: ReactNode; children: ReactNode }) => (
     <section>
-      {title}
+      <h2>{title}</h2>
       {children}
     </section>
   ),

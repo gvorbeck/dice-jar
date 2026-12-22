@@ -156,7 +156,7 @@ const AbilityScores = forwardRef<HTMLDivElement, AbilityScoresProps>(
 
     const titleWithTooltip = (
       <div className="icon__heading">
-        <h2 id="ability-scores-heading">Ability Scores</h2>
+        <span id="ability-scores-heading">Ability Scores</span>
         <InfoTooltip content={tooltip} />
       </div>
     );
