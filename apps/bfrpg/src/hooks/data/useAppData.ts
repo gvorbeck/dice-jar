@@ -16,6 +16,8 @@ const preloadWindows = () =>
 
 export function useAppData() {
   useEffect(() => {
+    // A file that fails to load stays failed for the whole visit.
+    if (!navigator.onLine) return;
     Promise.all([preloadCriticalData(), preloadWindows()]).catch((error) => {
       console.warn('Failed to preload critical data:', error);
     });

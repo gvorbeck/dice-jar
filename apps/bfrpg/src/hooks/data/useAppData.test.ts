@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { preloadCriticalData } from '@/services';
+import { useAppData } from './useAppData';
+
+vi.mock('@/services', () => ({ preloadCriticalData: vi.fn(() => Promise.resolve()) }));
 
 const SRC = join(import.meta.dirname, '../..');
 
@@ -12,5 +17,15 @@ describe('the windows downloaded ahead', () => {
     const lazy = windows('components/modals/LazyModals.tsx');
     expect(lazy.length).toBeGreaterThan(0);
     expect(windows('hooks/data/useAppData.ts').sort()).toEqual(lazy.sort());
+  });
+});
+
+describe('useAppData', () => {
+  // A file that fails to load stays failed for the whole visit, so nothing is tried offline.
+  it('downloads nothing ahead without a connection', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    renderHook(useAppData);
+    expect(preloadCriticalData).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 });
