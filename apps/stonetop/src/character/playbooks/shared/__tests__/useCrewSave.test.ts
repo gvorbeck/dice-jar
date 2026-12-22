@@ -103,3 +103,18 @@ describe('useCrewSave — a waiting write when the panel goes away', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('useCrewSave — a second field saved within the wait', () => {
+  it.each(['saveDebounced', 'saveImmediate'] as const)('%s keeps the waiting field', async (second) => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useCrewSave(undefined, onSave));
+    act(() => {
+      result.current.saveDebounced({ crewHp: '3' });
+    });
+    await act(async () => {
+      void result.current[second]({ crewArmor: '1' });
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({ playbookFeatures: { crewHp: '3', crewArmor: '1' } });
+  });
+});

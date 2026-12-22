@@ -66,25 +66,26 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
 
   const saveDebounced = useCallback(
     (patch: Patch, onError?: (err: unknown) => void) => {
-      takeQueued();
+      // One save waits at a time, so it carries the fields of the one it replaces.
+      const waiting = takeQueued();
       pendingRef.current = true;
-      queuedRef.current = { patch, onError };
+      queuedRef.current = { patch: { ...waiting?.patch, ...patch }, onError };
       debounceRef.current = setTimeout(sendQueued, 1000);
     },
     [takeQueued, sendQueued],
   );
 
-  const saveImmediate = useCallback(
-    (patch: Patch) => {
-      takeQueued();
-      return write(patch);
-    },
-    [takeQueued, write],
-  );
+  const saveImmediate = useCallback((patch: Patch) => write({ ...takeQueued()?.patch, ...patch }), [takeQueued, write]);
 
   // Only writes if a debounce is actually pending — if the timer already fired,
   // this is a no-op rather than a redundant duplicate write.
-  const flushDebounce = useCallback((patch: Patch) => (takeQueued() ? write(patch) : Promise.resolve()), [takeQueued, write]);
+  const flushDebounce = useCallback(
+    (patch: Patch) => {
+      const waiting = takeQueued();
+      return waiting ? write({ ...waiting.patch, ...patch }) : Promise.resolve();
+    },
+    [takeQueued, write],
+  );
 
   return { saveDebounced, saveImmediate, flushDebounce, dataRef, onSaveRef, pendingRef, resolvedTick };
 };
