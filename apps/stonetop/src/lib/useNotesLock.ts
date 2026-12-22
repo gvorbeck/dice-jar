@@ -31,6 +31,7 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
   const inFlightRef = useRef(0);
   // The text as last typed, for a save after the editor is gone.
   const typedRef = useRef('');
+  const goneRef = useRef(false);
 
   // Another tab's lock counts only until NOTES_STALE_MS after we last saw it change. Timed from when this
   // tab received it — not the holder's `at` — so clock differences between devices can't matter here.
@@ -78,8 +79,8 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
     if (holdRef.current !== 'held') return;
     holdRef.current = 'idle';
     dirtyRef.current = false;
-    // The text as typed: the editor can be gone when a slow claim arrives.
-    const html = typedRef.current;
+    // The editor can be gone when a slow claim arrives, so the text as typed stands in for it.
+    const html = goneRef.current ? typedRef.current : latest.current.getHtml();
     // The release is a transaction, which fails offline. A plain save waits for the connection instead.
     // After more typing, the newer claim saves. It can also be refused, and then nothing of it may be written.
     track(latest.current.release(html), () => {
@@ -158,12 +159,14 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') releaseNow();
     };
+    goneRef.current = false;
     window.addEventListener('pagehide', releaseNow);
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       window.removeEventListener('pagehide', releaseNow);
       document.removeEventListener('visibilitychange', handleVisibility);
       releaseNow();
+      goneRef.current = true;
     };
   }, [releaseNow]);
 
