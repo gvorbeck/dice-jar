@@ -278,10 +278,13 @@ export function findEncounterMonster(encounterName: string, monsters: readonly M
 export function createCombatantFromEncounter(encounterName: string, monsters: readonly Monster[]): GameCombatant {
   const found = findEncounterMonster(encounterName, monsters);
 
+  const stats = found && monsterToCombatant(found.monster, found.variant);
+
   return {
     name: parseCreatureName(encounterName),
     // People have no monster entry: they start unarmored.
-    ac: found ? monsterToCombatant(found.monster, found.variant).ac : GAME_MECHANICS.DEFAULT_UNARMORED_AC,
+    ac: stats ? stats.ac : GAME_MECHANICS.DEFAULT_UNARMORED_AC,
+    ...(stats && { hp: stats.hp }),
     initiative: 0, // Will be rolled during combat
     isPlayer: false,
   };

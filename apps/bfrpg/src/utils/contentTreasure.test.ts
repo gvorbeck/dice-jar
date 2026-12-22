@@ -9,13 +9,36 @@ vi.mock('@dice-jar/dice', () => ({ roll: vi.fn() }));
 const rolls = (percent: number, amount = 7) =>
   vi.mocked(roll).mockImplementation(((formula: string) => ({ total: formula === '1d100' ? percent : amount })) as never);
 const formulas = () => vi.mocked(roll).mock.calls.map((c) => c[0]);
-beforeEach(() => vi.mocked(roll).mockReset());
+beforeEach(() => {
+  vi.mocked(roll).mockReset();
+  rolls(1);
+});
 
 describe('monsterToCombatant', () => {
   const orc = { name: 'Orc', ac: '14 [6]', hitDice: '1' } as unknown as Monster;
 
+  // Monsters roll d8 for each hit die, plus the bonus. ½ hit die is 1d4 (Core Rules p. 62).
+  it.each([
+    ['1', '1d8'],
+    ['3+2', '3d8+2'],
+    ['1-1', '1d8-1'],
+    ['4**', '4d8'],
+    ['11* (+9) to\n15* (+11)', '11d8'],
+    ['½ (1d4 hit points)', '1d4'],
+    ['1d2 hit points', '1d2'],
+  ])('rolls the hit points of hit dice %s as %s', (hitDice, dice) => {
+    rolls(1, 5);
+    monsterToCombatant({ name: 'Foe', hitDice } as unknown as Monster);
+    expect(formulas()).toEqual([dice]);
+  });
+
+  it.each(['1 hp', '1 Hit Point', '1 to 4'])('gives a monster of "%s" one hit point', (hitDice) => {
+    expect(monsterToCombatant({ name: 'Bug', hitDice } as unknown as Monster).hp).toEqual({ current: 1, max: 1 });
+  });
+
   it('takes the armor class from the first number in the stat', () => {
-    expect(monsterToCombatant(orc)).toEqual({ name: 'Orc', ac: 14, initiative: 0 });
+    rolls(1);
+    expect(monsterToCombatant(orc)).toEqual({ name: 'Orc', ac: 14, initiative: 0, hp: { current: 7, max: 7 } });
   });
 
   it('falls back to AC 11 for a missing or unreadable one', () => {

@@ -151,7 +151,7 @@ export function useCombatLogic(game?: Game, onUpdateGame?: (updatedGame: Game) =
         isPlayer: Boolean(combatant['isPlayer']),
         _sortId: getCombatantSortId(combatant.name, index),
         dexModifier: 0, // Default for monsters unless specified
-        hp: { current: 10, max: 10 }, // Default HP for monsters
+        hp: combatant.hp ?? { current: 10, max: 10 }, // 10 for a monster added without any
         avatar: combatant.avatar,
       } as CombatantWithInitiative;
     });

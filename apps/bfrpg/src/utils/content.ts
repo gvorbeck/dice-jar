@@ -28,6 +28,14 @@ function parseArmorClass(acString: string): number {
   return match ? parseInt(match[0], 10) : 11; // Default to AC 11 if parsing fails
 }
 
+// d8 for each hit die, plus the bonus. ½ hit die is 1d4; "1 hp" and "1 to 4" creatures get 1 (Core Rules p. 62).
+function rollMonsterHitPoints(hitDice: string): number {
+  const own = hitDice.match(/\d+d\d+/);
+  if (own) return roll(own[0]).total;
+  const match = hitDice.match(/^(\d+)([+-]\d+)?(?! hp| hit| to)/i);
+  return match ? Math.max(1, roll(`${match[1]}d8${match[2] ?? ''}`).total) : 1;
+}
+
 export function monsterToCombatant(monster: Monster, variantIndex: number = 0): GameCombatant {
   let stats: MonsterStats;
   let name = monster.name;
@@ -83,10 +91,12 @@ export function monsterToCombatant(monster: Monster, variantIndex: number = 0): 
     };
   }
 
+  const hp = rollMonsterHitPoints(stats.hitDice ?? '1');
   return {
     name,
     ac: parseArmorClass(stats.ac),
     initiative: 0, // Will be rolled when combat starts
+    hp: { current: hp, max: hp },
   };
 }
 

@@ -52,6 +52,11 @@ describe('who is in the fight', () => {
     expect(player!.hp).toMatchObject({ current: 8, max: 8 });
   });
 
+  it('keeps the hit points a monster was added with', () => {
+    const { result } = setup(makeGame([{ name: 'Ogre', ac: 15, hp: { current: 22, max: 22 } }]));
+    expect(result.current.currentCombatants[0]!.hp).toEqual({ current: 22, max: 22 });
+  });
+
   it('gives a player a missile AC from a worn shield, and a monster none', () => {
     const tower = createMockEquipment({ name: 'Tower Shield', category: 'shields', AC: '+1', missileAC: '+3', wearing: true });
     players.list = [

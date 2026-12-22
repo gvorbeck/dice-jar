@@ -148,6 +148,7 @@ describe('encounter helpers', () => {
     expect(createCombatantFromEncounter('Jelly, Green*', monsters)).toEqual({
       name: 'Jelly, Green',
       ac: monsterAC('Jelly, Green* (Green Slime)'),
+      hp: expect.anything(),
       initiative: 0,
       isPlayer: false,
     });
