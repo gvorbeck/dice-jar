@@ -232,8 +232,8 @@ describe('useNotesLock', () => {
     expect(save).toHaveBeenCalledWith('<p>draft</p>');
   });
 
-  it('saves the newest text when an old release fails late', async () => {
-    const { result, release, save, setHtml } = setup();
+  it('writes nothing when an old release fails after the player typed more', async () => {
+    const { result, claim, release, save, setHtml } = setup();
     let fail: (e: Error) => void = () => {};
     release.mockReturnValueOnce(
       new Promise<void>((_, reject) => {
@@ -247,13 +247,14 @@ describe('useNotesLock', () => {
     act(() => {
       vi.advanceTimersByTime(NOTES_IDLE_MS);
     });
-    setHtml('<p>newer</p>');
+    setHtml('<p>refused</p>');
+    claim.mockResolvedValueOnce(false);
     act(() => {
       result.current.noteChange();
     });
     fail(new Error('offline'));
     await flush();
-    expect(save).toHaveBeenCalledExactlyOnceWith('<p>newer</p>');
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('releases as soon as a slow claim lands if the idle timer already fired', async () => {

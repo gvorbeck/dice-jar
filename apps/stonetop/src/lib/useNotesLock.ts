@@ -80,7 +80,10 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
     dirtyRef.current = false;
     const html = latest.current.getHtml();
     // The release is a transaction, which fails offline. A plain save waits for the connection instead.
-    track(latest.current.release(html), () => savePlain(typedRef.current));
+    // After more typing, the newer claim saves. It can also be refused, and then nothing of it may be written.
+    track(latest.current.release(html), () => {
+      if (typedRef.current === html) savePlain(html);
+    });
   }, [latest, track, savePlain]);
 
   const rejectClaim = useCallback(() => {
@@ -103,7 +106,7 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
       releaseNow();
     }, NOTES_IDLE_MS);
 
-    // shortcut: no new claim until typing pauses after a failed one, retry here when a refused retry can keep the text.
+    // shortcut: no new claim until typing pauses after a failed one, so this save can replace another tab's text. Retry here when a refused retry can keep the text.
     if (holdRef.current === 'idle') {
       holdRef.current = 'claiming';
       inFlightRef.current += 1;
