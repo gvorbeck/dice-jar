@@ -182,3 +182,27 @@ test('a spell list opens for the first time without a connection', async ({ page
   await page.getByRole('button', { name: 'Add Spell' }).click();
   await expect(page.getByRole('dialog').getByRole('option', { name: 'Charm Person' })).toBeAttached();
 });
+
+test('a rename by keyboard keeps focus on the name, and a long name stays on the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await page.getByRole('link', { name: /^View Thorin/ }).click();
+  const heading = page.getByRole('heading', { level: 1 });
+  const name = heading.getByRole('button');
+  const long = 'Thorin'.repeat(8);
+  await name.press('Enter');
+  await page.getByRole('textbox', { name: /name/i }).fill(long);
+  await page.keyboard.press('Enter');
+  await expect(name).toHaveText(long);
+  await expect(name).toBeFocused();
+  const box = (await name.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
+});
+
+test('the game name looks clickable', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Games' }).click();
+  await page.getByRole('link', { name: /Ruins of the Ancient Temple/ }).click();
+  await expect(page.getByRole('heading', { level: 1 }).getByRole('button')).toHaveCSS('cursor', 'pointer');
+});

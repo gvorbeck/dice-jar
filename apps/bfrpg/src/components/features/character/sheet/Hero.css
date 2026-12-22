@@ -109,6 +109,11 @@
   .hero-card__name {
     overflow-wrap: break-word;
   }
+  .hero-card__name-button {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
   .hero-card[data-size='sm'] .hero-card__name.typography {
     font-size: var(--text-xl);
     line-height: var(--text-xl-lh);
@@ -120,6 +125,9 @@
   .hero-card[data-size='lg'] .hero-card__name.typography {
     font-size: var(--text-3xl);
     line-height: var(--text-3xl-lh);
+  }
+  .hero-card__name-button[data-clickable] {
+    cursor: pointer;
   }
   .hero-card__name-button[data-editable] {
     cursor: pointer;
