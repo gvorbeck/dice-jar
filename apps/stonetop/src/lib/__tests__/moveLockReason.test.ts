@@ -1,3 +1,4 @@
+import { RANGER_MOVES as rangerMoves } from '@/rules/moves/ranger';
 import { describe, it, expect } from 'vitest';
 import { getLockReason } from '../moveLockReason';
 import type { MoveDefinition } from '@/model';
@@ -121,5 +122,16 @@ describe('getLockReason', () => {
 
   it.each(cases)('$name', ({ move, typeMoves, level, selected, expected }) => {
     expect(getLockReason(move, typeMoves, level, selected)).toEqual(expected);
+  });
+});
+
+// Alpha requires level 6+ and Wild Speech or Spirit Tongue (Book 1, p. 131).
+describe('Alpha', () => {
+  const alpha = rangerMoves.find((m) => m.id === 'ranger-alpha')!;
+  it.each(['ranger-wild-speech', 'ranger-spirit-tongue'])('unlocks with %s alone', (id) => {
+    expect(getLockReason(alpha, rangerMoves, 6, { [id]: true })).toEqual([]);
+  });
+  it('names both moves when neither is taken', () => {
+    expect(getLockReason(alpha, rangerMoves, 6, {})).toEqual(['Requires Wild Speech or Spirit Tongue']);
   });
 });

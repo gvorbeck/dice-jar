@@ -225,7 +225,7 @@ export const RANGER_MOVES: MoveDefinition[] = [
     name: 'Alpha',
     leftControl: 1,
     requiresLevel: 6,
-    requires: ['ranger-animal-companion', 'ranger-wild-speech'],
+    requiresAny: ['ranger-wild-speech', 'ranger-spirit-tongue'],
     body: [
       {
         kind: 'para',

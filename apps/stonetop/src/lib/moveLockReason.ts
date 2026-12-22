@@ -28,6 +28,10 @@ export const getLockReason = (
       }
     }
   }
+  const any = typeMoves.filter((m) => move.requiresAny?.includes(m.id));
+  if (any.length > 0 && !any.some((m) => m.startingMove || selected[m.id])) {
+    parts.push(any.map((m) => m.name).join(' or '));
+  }
   if (parts.length === 0) return [];
   return [`Requires ${parts.join(' and ')}`];
 };
