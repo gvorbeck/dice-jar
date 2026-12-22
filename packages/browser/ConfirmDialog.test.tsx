@@ -83,6 +83,25 @@ describe('ConfirmDialog', () => {
     expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('');
   });
 
+  it('with keepOpen, confirming runs the action and leaves closing to the caller', async () => {
+    const { onClose, onConfirm } = ask({ keepOpen: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onConfirm).toHaveBeenCalledOnce();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('turns both buttons off while pending', () => {
+    ask({ pending: true });
+    expect((screen.getByRole('button', { name: 'Delete' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('ignores Escape while pending, so the dialog stays until the action ends', async () => {
+    const { onClose } = ask({ pending: true });
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('shows nothing when open is false', () => {
     ask({ open: false });
     expect(screen.queryByRole('alertdialog')).toBeNull();

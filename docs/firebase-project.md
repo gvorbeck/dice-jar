@@ -118,6 +118,14 @@ gcloud services enable secretmanager.googleapis.com --project PROJECT
 gcloud projects add-iam-policy-binding PROJECT --member "serviceAccount:github-deploy@PROJECT.iam.gserviceaccount.com" --role roles/secretmanager.admin --condition=None
 ```
 
+## 6c. Anonymous sign-in (apps with game passwords)
+
+A game password lets a browser in by its anonymous Firebase sign-in. Until it is on, Set password and Unlock fail with "Something went wrong". Only an owner can do it.
+
+1. Firebase console → Build → Authentication → Get started (first time only).
+2. Sign-in method → Add new provider → Anonymous → Enable → Save.
+3. If the browser API key (the `*_FIREBASE_API_KEY` secret) has API restrictions in Google Cloud console → APIs and services → Credentials, add **Identity Toolkit API** and **Token Service API** to it.
+
 ## 7. First deploy
 
 Actions → **Deploy &lt;app&gt;** → Run workflow on `dev` (or release). A step that fails names what's missing; fix it, then `gh run rerun <id> --failed`. Right after a role is granted, Functions can fail with "Validation failed for trigger … Caller does not have required permission": the grant hasn't spread yet, so wait a few minutes and rerun. If the project already has Functions the code doesn't (left over from an old repo), the deploy stops and names them, since it never deletes a Function on its own. Check nothing still calls them (their invocations in the Cloud console), then delete them: `npx firebase-tools@15.34.1 functions:delete NAME --region REGION --project PROJECT --force`. Check the site loads, opens a game and saves.
@@ -135,3 +143,4 @@ Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? no
 | 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓          | ✓          | ✗          |
 | 6 App Check               | enforced    | monitoring | monitoring | monitoring | monitoring | monitoring |
 | 6b Premium secrets        | n/a         | ✓          | ✗          | ✓          | ✓          | ✓          |
+| 6c Anonymous sign-in      | n/a         | ?          | n/a        | ?          | ?          | ?          |

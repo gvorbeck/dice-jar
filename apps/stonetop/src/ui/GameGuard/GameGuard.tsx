@@ -2,9 +2,13 @@ import { Link } from 'react-router-dom';
 import { useSlow, useSiteTitle } from '@dice-jar/browser';
 import { SITE } from '@/lib/site';
 import { Heading, Text, Spinner } from '@/ui';
+import { LockedGame } from '@dice-jar/supporter';
+import { app } from '@/lib/firebase';
 import type { GameSession } from '@/model';
 
 interface Props {
+  gameId: string;
+  locked: boolean;
   loading: boolean;
   error: string | null;
   game: GameSession | null;
@@ -30,6 +34,8 @@ const StillTrying = () =>
   );
 
 export const GameGuard = ({
+  gameId,
+  locked,
   loading,
   error,
   game,
@@ -39,6 +45,18 @@ export const GameGuard = ({
   errorBackLabel = 'Back to Home',
   children,
 }: Props) => {
+  if (locked) {
+    return (
+      <main className="game-guard-centered">
+        <PageTitle title="Locked game" />
+        <Heading as="h1" size="md">
+          Locked game
+        </Heading>
+        <LockedGame app={app} gameId={gameId} />
+      </main>
+    );
+  }
+
   if (loading) {
     return (
       <main className="game-guard-centered" aria-live="polite" aria-busy={true}>

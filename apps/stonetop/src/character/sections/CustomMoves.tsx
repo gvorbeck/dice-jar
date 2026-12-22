@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useCharacterField } from '@/lib/useCharacterField';
-import { Collapse, Heading, Stack, Text, Icon } from '@/ui';
-import { Modal, Button, Field } from '@dice-jar/browser';
+import { Collapse, Stack, Text, Icon } from '@/ui';
+import { ConfirmDialog, Button, Field } from '@dice-jar/browser';
 import { generateId } from '@/lib/id';
 import { Move } from '../Move';
 import type { CharacterData } from '@/model';
@@ -38,7 +38,6 @@ export const CustomMoves = ({ data, onSave }: CustomMovesProps) => {
   const handleConfirmRemove = useCallback(() => {
     if (!pendingRemove) return;
     save((current) => current.filter((m) => m.id !== pendingRemove.id));
-    setPendingRemove(null);
   }, [pendingRemove, save]);
 
   return (
@@ -85,22 +84,15 @@ export const CustomMoves = ({ data, onSave }: CustomMovesProps) => {
           </Button>
         </Stack>
       </form>
-      <Modal open={pendingRemove !== null} onClose={handleCancelRemove} aria-labelledby="remove-custom-move-title">
-        <Stack gap={4}>
-          <Heading as="h3" size="md" id="remove-custom-move-title">
-            Remove {pendingRemove?.name}?
-          </Heading>
-          <Text color="muted">This deletes the move from your sheet.</Text>
-          <Stack gap={2}>
-            <Button size="md" variant="danger" onPress={handleConfirmRemove}>
-              Remove move
-            </Button>
-            <Button size="md" variant="secondary" onPress={handleCancelRemove}>
-              Cancel
-            </Button>
-          </Stack>
-        </Stack>
-      </Modal>
+      <ConfirmDialog
+        open={pendingRemove !== null}
+        title={`Remove ${pendingRemove?.name ?? ''}?`}
+        confirm="Remove move"
+        onConfirm={handleConfirmRemove}
+        onClose={handleCancelRemove}
+      >
+        This deletes the move from your sheet.
+      </ConfirmDialog>
     </Collapse>
   );
 };

@@ -191,6 +191,7 @@ test('the premium section under the apps gives the price, the features and a lin
     /^Printable character sheets/,
     /^The whole roll log/,
     /^More than 5 characters/,
+    /^A password for the game/,
   ]);
   await expect(premium.getByRole('link', { name: 'Glyph Quest' })).toHaveAttribute('href', 'https://glyph.quest/');
   await expect(premium.getByRole('link', { name: 'Hearthfire' })).toHaveAttribute('href', 'https://hearthfire.camp/');

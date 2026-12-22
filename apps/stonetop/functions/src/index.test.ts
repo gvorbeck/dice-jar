@@ -17,7 +17,7 @@ vi.mock('firebase-admin/firestore', () => ({
 vi.mock('../../../../packages/supporter/server', () => ({
   supporterFunctions: (sdk: unknown, paths: unknown) => {
     Object.assign(state, { sdk, paths });
-    return { supporterActivate: 'a', supporterRevoke: 'r', supporterRefresh: 'f' };
+    return { supporterActivate: 'a', supporterRevoke: 'r', supporterRefresh: 'f', gameLock: 'l', gameUnlock: 'u', gameLockReset: 'x' };
   },
 }));
 vi.mock('firebase-functions', () => ({ logger: { warn: vi.fn() } }));
@@ -59,19 +59,32 @@ describe('premium Functions', () => {
     const paths = state.paths as {
       game: (g: string) => unknown;
       unlock: (k: string) => unknown;
+      lock: (g: string) => unknown;
+      member: (g: string, uid: string) => unknown;
+      members: (g: string) => unknown;
       unlocks: unknown;
       transaction: (fn: (t: unknown) => unknown) => unknown;
       deleteField: unknown;
     };
-    expect([paths.game('g1'), paths.unlock('k1'), paths.unlocks, paths.transaction((t) => t), paths.deleteField]).toEqual([
-      'games/g1',
-      'unlocks/k1',
-      'unlocks',
-      'tx',
-      'DELETE',
-    ]);
+    expect([
+      paths.game('g1'),
+      paths.unlock('k1'),
+      paths.lock('g1'),
+      paths.member('g1', 'u1'),
+      paths.members('g1'),
+      paths.unlocks,
+      paths.transaction((t) => t),
+      paths.deleteField,
+    ]).toEqual(['games/g1', 'unlocks/k1', 'locks/g1', 'games/g1/members/u1', 'games/g1/members', 'unlocks', 'tx', 'DELETE']);
   });
-  it('export the three Functions the shared code makes', () => {
-    expect([fns.supporterActivate, fns.supporterRevoke, fns.supporterRefresh]).toEqual(['a', 'r', 'f']);
+  it('export the six Functions the shared code makes', () => {
+    expect([fns.supporterActivate, fns.supporterRevoke, fns.supporterRefresh, fns.gameLock, fns.gameUnlock, fns.gameLockReset]).toEqual([
+      'a',
+      'r',
+      'f',
+      'l',
+      'u',
+      'x',
+    ]);
   });
 });

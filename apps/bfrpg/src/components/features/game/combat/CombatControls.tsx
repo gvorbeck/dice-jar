@@ -1,4 +1,4 @@
-import { Button } from '@dice-jar/browser';
+import { Button, Hint } from '@dice-jar/browser';
 
 import { Typography, Card } from '@/components/ui/core/display';
 import './Combat.css';
@@ -65,11 +65,7 @@ export default function CombatControls({
         )}
       </Card>
 
-      {isCombatActive && (
-        <Typography variant="bodySmall" color="muted" className="combat-hint">
-          Shortcuts: Space (Next) • E (End)
-        </Typography>
-      )}
+      {isCombatActive && <Hint className="combat-hint">Shortcuts: Space (Next) • E (End)</Hint>}
     </>
   );
 }

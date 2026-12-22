@@ -39,7 +39,7 @@ test('a character can be removed after confirming', async ({ page }) => {
   await addCharacter(page, 'The Blessed');
   await page.getByRole('button', { name: /^Remove The Blessed/ }).click();
   await page
-    .getByRole('dialog')
+    .getByRole('alertdialog')
     .getByRole('button', { name: /^Remove/ })
     .click();
   await expect(page.getByRole('link', { name: /The Blessed Playbook/ })).toBeHidden();
@@ -326,7 +326,7 @@ test('an insert is added as a tab and removed from its panel', async ({ page }) 
   await page.getByRole('tab', { name: 'Revenant' }).click();
   await page.getByRole('button', { name: 'Remove Revenant' }).click();
   await page
-    .getByRole('dialog')
+    .getByRole('alertdialog')
     .getByRole('button', { name: /^Remove/ })
     .click();
   await expect(page.getByRole('tab', { name: 'Revenant' })).toHaveCount(0);

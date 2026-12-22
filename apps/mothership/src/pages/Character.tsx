@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { saveText, useDeleteIfLeftBlank, useLoad, useSheetEdits, Loading, Button } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
-import { usePremium } from '@dice-jar/supporter';
+import { LockedGame, isLocked, usePremium } from '@dice-jar/supporter';
 import { app } from '@/lib/firebase';
 import { deleteCharacterIfBlank, loadCharacter, saveCharacter } from '@/lib/characters';
 import { logRoll, useGame, useRolls } from '@/lib/games';
@@ -22,6 +22,12 @@ export default function Character() {
       <Page>
         <Loading what="character" />
       </Page>
+    );
+  if (isLocked(s.error))
+    return (
+      <Notice title="LOCKED CREW">
+        <LockedGame app={app} gameId={gameId} />
+      </Notice>
     );
   if (s.error || !s.data)
     return (
