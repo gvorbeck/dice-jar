@@ -114,7 +114,12 @@ test('two devices that pick the same playbook at once make one character', async
   const id = await createGame(page);
   const other = await freshPage(browser);
   await other.goto(`/game/${id}`);
-  await Promise.all([addCharacter(page, 'The Fox'), addCharacter(other, 'The Fox')]);
+  // Both choose before either adds: the list drops a playbook once the party has it.
+  for (const p of [page, other]) {
+    await p.getByRole('button', { name: 'Add Character Playbook' }).click();
+    await p.getByRole('dialog').getByLabel('Playbook').selectOption({ label: 'The Fox' });
+  }
+  await Promise.all([page, other].map((p) => p.getByRole('dialog').getByRole('button', { name: /^Add/ }).click()));
   await expect.poll(async () => (await serverGame(id)).characters.map((c) => c.playbook)).toEqual(['fox']);
   await expect(other.getByRole('link', { name: /The Fox Playbook/ })).toHaveCount(1);
   await other.context().close();
