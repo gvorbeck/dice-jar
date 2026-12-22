@@ -355,3 +355,16 @@ describe('useNotesLock', () => {
     expect(result.current.othersTyping).toBe(false);
   });
 });
+
+describe('a note left before its lock arrives', () => {
+  it('is saved as typed, not as the closed editor reads', async () => {
+    const { result, unmount, release, setHtml } = setup();
+    act(() => {
+      result.current.noteChange();
+    });
+    setHtml(''); // the editor is gone
+    unmount();
+    await flush();
+    expect(release).toHaveBeenCalledWith('<p>draft</p>');
+  });
+});
