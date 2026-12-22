@@ -1,3 +1,4 @@
+import { shrinkImage } from '@/utils/image';
 import { useCallback, useState } from 'react';
 import { useLatest, useUndoToast, Button } from '@dice-jar/browser';
 import { FileUpload } from '@/components/ui/core/primitives';
@@ -54,6 +55,8 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
     [character, onCharacterChange],
   );
 
+  const latest = useLatest(character);
+
   const handleCustomUpload = useCallback(
     (file: File | null) => {
       setUploadError('');
@@ -74,25 +77,14 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
         return;
       }
 
-      // Create a data URL for the uploaded image
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const dataUrl = e.target?.result as string;
-        onCharacterChange({
-          ...character,
-          avatar: dataUrl,
-        });
-      };
-      reader.onerror = () => {
-        setUploadError('Failed to read the image file');
-      };
-      reader.readAsDataURL(file);
+      shrinkImage(file)
+        .then((avatar) => onCharacterChange({ ...latest.current, avatar }))
+        .catch(() => setUploadError('Failed to read the image file'));
     },
-    [character, onCharacterChange],
+    [latest, onCharacterChange],
   );
 
-  // Undo puts the avatar back on the character as it is when pressed, so changes made since are kept. An upload can be 2 MB.
-  const latest = useLatest(character);
+  // Undo puts the avatar back on the character as it is when pressed, so changes made since are kept.
   const undoToast = useUndoToast();
 
   const handleClearAvatar = useCallback(() => {

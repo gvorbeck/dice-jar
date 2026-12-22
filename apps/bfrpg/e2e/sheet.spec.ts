@@ -153,3 +153,21 @@ test('a custom Cleric spell is prepared, and the level-up window names the die o
   await page.getByRole('button', { name: /level up/i }).click();
   await expect(page.getByRole('dialog').getByText('Roll (1d6):')).toBeVisible();
 });
+
+test('a large profile picture is shrunk to fit in the character', async ({ page }) => {
+  await page.goto('/');
+  const size = await page.evaluate(async () => {
+    const load = (path: string) => import(/* @vite-ignore */ path);
+    const { shrinkImage } = (await load('/src/utils/image.ts')) as typeof import('../src/utils/image');
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1500;
+    const image = canvas.getContext('2d')!.createImageData(1500, 1500);
+    // Noise does not compress.
+    for (let i = 0; i < image.data.length; i++) image.data[i] = Math.random() * 256;
+    canvas.getContext('2d')!.putImageData(image, 0, 0);
+    const big = await new Promise<Blob>((done) => canvas.toBlob((blob) => done(blob!), 'image/png'));
+    return { before: big.size, after: (await shrinkImage(big)).length };
+  });
+  expect(size.before).toBeGreaterThan(1_048_576);
+  expect(size.after).toBeLessThan(200_000);
+});
