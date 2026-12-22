@@ -454,3 +454,16 @@ test('a free game holds 5 characters, keeps a sixth it already has, and premium 
   await expect(add).toBeEnabled();
   await expect(limit).toHaveCount(0);
 });
+
+test('a decimal typed in a number box saves as a whole number', async ({ page }) => {
+  await createCharacter(page);
+  const xp = page.getByRole('textbox', { name: 'XP', exact: true });
+  await xp.fill('');
+  await xp.pressSequentially('1.5'); // key by key, so a refused "." would show as 15
+  await xp.press('Tab');
+  await expect(xp).toHaveValue('2');
+  await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+  await expect(page.getByText('· Saved')).toBeVisible();
+  await page.reload();
+  await expect(xp).toHaveValue('2');
+});

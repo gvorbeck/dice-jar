@@ -171,7 +171,7 @@ export function Field({
   );
 }
 
-/** A labelled number box. A value outside `min` and `max` is clamped when the box loses focus. */
+/** A labelled box for a whole number. A value outside `min` and `max` is clamped when the box loses focus. */
 export const NumField = ({
   label,
   hint,
@@ -192,6 +192,9 @@ export const NumField = ({
     value={value}
     minValue={min}
     maxValue={max}
+    // Every number in the apps is whole, and the database rules refuse any other. A step rounds on leaving the box;
+    // a format with no decimals would instead drop the "." as it is typed, and read 1.5 as 15.
+    step={1}
     onChange={(v) => Number.isFinite(v) && onChange(v)}
     isInvalid={!!error}
     isDisabled={disabled ?? false}

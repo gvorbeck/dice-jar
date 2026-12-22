@@ -65,6 +65,15 @@ it('passes a number, clamps it to min and max, and ignores an empty box', () => 
   expect(onChange).toHaveBeenLastCalledWith(9);
 });
 
+it('takes whole numbers only, as the database rules do', () => {
+  const onChange = vi.fn();
+  render(<NumField label="XP" value={0} max={9999} onChange={onChange} />);
+  const input = screen.getByLabelText('XP') as HTMLInputElement;
+  fireEvent.change(input, { target: { value: '1.5' } });
+  fireEvent.blur(input);
+  expect(onChange).toHaveBeenLastCalledWith(2);
+});
+
 it('passes id, aria-describedby, name, disabled and required to the input', () => {
   render(
     <>
