@@ -42,14 +42,14 @@ test('an ability score is edited with its own button, by keyboard, without a rol
   await page.getByRole('link', { name: /^View Thorin/ }).click();
   const edit = page.getByRole('button', { name: 'Edit Strength' });
   const box = page.getByRole('textbox', { name: 'Strength value' });
-  const roll = page.getByRole('button', { name: /^Strength \(/ });
+  const roll = page.getByRole('button', { name: / Strength, roll ability check$/ });
 
   await edit.press('Enter');
   await box.fill('');
   await expect(box).toBeVisible();
   await box.pressSequentially('12');
   await box.press('Enter');
-  await expect(roll).toHaveAccessibleName(/^Strength \(12,/);
+  await expect(roll).toHaveAccessibleName(/^STR 12 /);
   await expect(edit).toBeFocused();
   await expect(page.getByRole('status').filter({ hasText: 'Strength' })).toHaveCount(0);
 
@@ -60,10 +60,10 @@ test('an ability score is edited with its own button, by keyboard, without a rol
   await edit.click();
   await box.fill('');
   await box.press('Tab');
-  await expect(roll).toHaveAccessibleName(/^Strength \(12,/);
+  await expect(roll).toHaveAccessibleName(/^STR 12 /);
 
   await page.reload();
-  await expect(roll).toHaveAccessibleName(/^Strength \(12,/);
+  await expect(roll).toHaveAccessibleName(/^STR 12 /);
 });
 
 test('opening an ability score and leaving it changes nothing', async ({ page }) => {
@@ -82,7 +82,7 @@ test('opening an ability score and leaving it changes nothing', async ({ page })
   await page.getByRole('link', { name: 'View Low Score' }).click();
   await page.getByRole('button', { name: 'Edit Strength' }).click();
   await page.getByRole('textbox', { name: 'Strength value' }).press('Tab');
-  await expect(page.getByRole('button', { name: /^Strength \(2,/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^STR 2 / })).toBeVisible();
 });
 
 test('a custom class with no spells gets its first one from "Create Custom"', async ({ page }) => {
