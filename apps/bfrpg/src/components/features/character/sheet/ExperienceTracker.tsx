@@ -21,28 +21,13 @@ interface ExperienceTrackerProps {
 
 // Simple math expression evaluator. A +N is XP earned, so a race's bonus goes on it (rounded down); setting a total or taking away does not.
 const evaluateExpression = (expr: string, currentValue: number, bonusPercent = 0): number => {
-  // Remove spaces and convert to lowercase
-  const cleaned = expr.trim().toLowerCase();
-
-  // Check if it's a simple addition/subtraction expression
-  if (cleaned.startsWith('+') || cleaned.startsWith('-')) {
-    const operation = cleaned[0];
-    const numberStr = cleaned.slice(1);
-    const number = parseFloat(numberStr);
-
-    if (!isNaN(number)) {
-      return operation === '+' ? currentValue + Math.floor((number * (100 + bonusPercent)) / 100) : currentValue - number;
-    }
-  }
-
-  // If it's just a number, return it
-  const directNumber = parseFloat(cleaned);
-  if (!isNaN(directNumber)) {
-    return directNumber;
-  }
-
-  // If we can't parse it, return the current value
-  return currentValue;
+  // Commas only between groups of three, so that 1,500 is not read as 1 and a mistype changes nothing.
+  const match = /^([+-]?)(\d{1,3}(?:,\d{3})+|\d+)$/.exec(expr.replace(/\s/g, ''));
+  if (!match) return currentValue;
+  const [, operation, digits = ''] = match;
+  const number = Number(digits.replaceAll(',', ''));
+  if (operation === '+') return currentValue + Math.floor((number * (100 + bonusPercent)) / 100);
+  return operation === '-' ? currentValue - number : number;
 };
 
 const ExperienceTracker: React.FC<ExperienceTrackerProps> = ({ character, classes, onChange, onCharacterChange, containerProps }) => {

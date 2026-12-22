@@ -50,6 +50,20 @@ describe('ExperienceTracker', () => {
     expect(onChange).toHaveBeenLastCalledWith(1000);
   });
 
+  it.each([
+    ['1,500', 1500],
+    ['+1,500', 2500],
+    ['1,5', 1000],
+    ['12abc', 1000],
+    ['1.500', 1000],
+  ])('reads %s as %i: a comma groups thousands, and other text changes nothing', async (typed, xp) => {
+    const user = userEvent.setup();
+    const { box, onChange } = setup();
+    await user.clear(box);
+    await user.type(box, `${typed}{Enter}`);
+    expect(onChange).toHaveBeenLastCalledWith(xp);
+  });
+
   it('saves a change on leaving the box', async () => {
     const user = userEvent.setup();
     const { box, onChange } = setup();
