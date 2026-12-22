@@ -51,7 +51,6 @@ interface TableProps<T = Record<string, unknown>> extends Omit<HTMLAttributes<HT
   };
   /** Sort change handler */
   onSort?: (key: string, direction: 'asc' | 'desc') => void;
-  /** Row click handler */
   /** Custom row key extractor */
   getRowKey?: (data: T, index: number) => string;
 }
