@@ -81,6 +81,7 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
 
     const handleNameClick = () => {
       if (isEditable && !isEditingName) {
+        setNameValue(character.name);
         setIsEditingName(true);
       }
     };

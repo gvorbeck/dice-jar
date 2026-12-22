@@ -139,6 +139,10 @@ test.describe('Character Creation Workflow', () => {
     await expect(rename).toHaveAttribute('aria-invalid', 'true');
     await rename.press('Enter');
     await expect(sheet).toBeVisible();
+    // The editor opens with the saved name, not with the refused text.
+    await page.getByRole('button', { name: 'Click to edit character name' }).click();
+    await expect(rename).toHaveValue('Zoë Test Fighter');
+    await rename.press('Escape');
   });
 
   test('handles character creation navigation', async ({ page }) => {
