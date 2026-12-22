@@ -129,6 +129,8 @@ export const TagInput = ({ label, value, onChange, suggestions = [], placeholder
         e.preventDefault();
         setActiveIndex((i) => Math.max(i - 1, -1));
       } else if (e.key === 'Escape') {
+        // The first Escape is for the list, not for the window around it.
+        if (open && filtered.length > 0) e.stopPropagation();
         dismissedRef.current = true;
         setOpen(false);
         setActiveIndex(-1);
@@ -136,7 +138,7 @@ export const TagInput = ({ label, value, onChange, suggestions = [], placeholder
         removeTag(value[value.length - 1]!);
       }
     },
-    [activeIndex, filtered, inputVal, addTag, removeTag, value],
+    [activeIndex, filtered, inputVal, addTag, removeTag, value, open],
   );
 
   const handleFocus = useCallback(() => {

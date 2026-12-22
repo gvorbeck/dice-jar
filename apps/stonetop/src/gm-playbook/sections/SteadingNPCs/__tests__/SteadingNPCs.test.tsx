@@ -222,3 +222,17 @@ describe('the NPC window', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
+
+describe('Escape on the tag list of the NPC window', () => {
+  it('closes the list and keeps the window', async () => {
+    const user = userEvent.setup();
+    render(<SteadingNPCs section="residents" npcs={[]} onSave={vi.fn<SaveFn>(async () => {})} game={game} />);
+    await user.click(screen.getByRole('button', { name: 'Add NPC' }));
+    const tags = screen.getAllByRole('combobox', { name: /trait|tag/i })[0]!;
+    await user.click(tags);
+    expect(tags).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(tags).toHaveAttribute('aria-expanded', 'false');
+  });
+});
