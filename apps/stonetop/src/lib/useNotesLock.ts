@@ -71,7 +71,7 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
       track(settled, () => {
         if (number < writesRef.current.worked) return;
         failedRef.current = true;
-        onError();
+        if (number === writesRef.current.sent) onError(); // a newer write carries the text
       });
     },
     [track],

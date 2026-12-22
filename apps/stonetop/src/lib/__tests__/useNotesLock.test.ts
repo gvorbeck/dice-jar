@@ -526,6 +526,27 @@ describe("text that another player's lock would discard", () => {
     expect(onClaimRejected).toHaveBeenCalledWith(false);
   });
 
+  it('leaves the box open to other players when an old save failed and a newer write worked', async () => {
+    const { result, release, save } = setup();
+    let refuse: (error: Error) => void = () => {};
+    let finish: () => void = () => {};
+    save.mockReturnValueOnce(new Promise<void>((_, reject) => (refuse = reject)));
+    release.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    act(() => {
+      result.current.noteBlur(); // a plain save, still on its way
+      vi.advanceTimersByTime(NOTES_IDLE_MS); // then the release
+    });
+    refuse(new Error('denied'));
+    await flush();
+    finish();
+    await flush();
+    expect(result.current.isBusy()).toBe(false);
+  });
+
   it('is not handed back for the first keys of a refused claim', async () => {
     const { result, claim, onClaimRejected } = setup();
     claim.mockResolvedValueOnce(false);
