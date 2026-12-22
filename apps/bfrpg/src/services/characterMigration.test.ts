@@ -46,3 +46,21 @@ describe('processCharacterData hp', () => {
     expect(out.hp.max).toBe(8);
   });
 });
+
+describe('processCharacterData custom names', () => {
+  const current = { schemaVersion: SCHEMA_VERSION, class: 'Scout master', race: 'Sea Elf' };
+
+  it('keeps the capitals and spaces of a custom class and race', () => {
+    expect(processCharacterData(stored(current))).toMatchObject({ class: 'Scout master', race: 'Sea Elf' });
+    // A character with a hit point record goes through the legacy rules too.
+    expect(processCharacterData(stored({ ...current, hp: { current: 4, max: 4, points: [] } }))).toMatchObject({ class: 'Scout master' });
+    expect(needsMigration(stored(current))).toBe(false);
+  });
+
+  it('still turns the class name of an old document into its id', () => {
+    expect(processCharacterData(stored({ class: 'Magic-User', race: 'Half-Elf' }))).toMatchObject({
+      class: 'magic-user',
+      race: 'half-elf',
+    });
+  });
+});

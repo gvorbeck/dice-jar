@@ -93,7 +93,7 @@ function isLegacyCharacter(data: LegacyCharacterData): boolean {
 
   const hasLegacyHp = data['hp']?.points !== undefined;
 
-  const hasLegacyClasses = hasLegacyClassNames(data);
+  const hasLegacyClasses = storedVersion(data) < VERSION_CUSTOM_CLASSES && hasLegacyClassNames(data);
 
   const hasReadMagicSpell = hasReadMagicInSpells(data);
 
@@ -223,11 +223,14 @@ function migrateLegacyCharacter(legacyData: LegacyCharacterData): LegacyCharacte
   // Ensure required fields exist
   migrated['name'] = migrated['name'] || 'Unnamed Character';
 
+  // From these versions on, a name that is not an ID is a custom one and stays as typed.
+  const version = storedVersion(legacyData);
+
   // Migrate race name to proper ID
-  if (migrated['race']) {
+  if (migrated['race'] && version < VERSION_CUSTOM_RACES) {
     migrated['race'] = convertRaceToId(migrated['race']);
   } else {
-    migrated['race'] = '';
+    migrated['race'] ||= '';
   }
 
   // Migrate class names to proper IDs
@@ -235,7 +238,7 @@ function migrateLegacyCharacter(legacyData: LegacyCharacterData): LegacyCharacte
   if (Array.isArray(migrated['class'])) {
     // Keep as array for now, will be converted in migrateCombinationClasses
     migrated['class'] = migrated['class'].map((className: string) => convertClassToId(className));
-  } else {
+  } else if (version < VERSION_CUSTOM_CLASSES || !migrated['class']) {
     const singleClass = migrated['class'] || '';
     migrated['class'] = singleClass ? convertClassToId(singleClass) : '';
   }
