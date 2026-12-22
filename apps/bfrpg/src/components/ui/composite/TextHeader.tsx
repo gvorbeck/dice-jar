@@ -5,7 +5,7 @@ import './TextHeader.css';
 
 interface TextHeaderProps {
   children: ReactNode;
-  as?: 'span'; // a title inside a button is not a heading
+  as?: 'span' | 'h1'; // a title inside a button is no heading, a page's only title is the main one
   variant?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
   size?: 'sm' | 'md' | 'lg';
   underlined?: boolean;

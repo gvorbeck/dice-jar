@@ -14,7 +14,7 @@ interface ErrorPageProps {
 export function ErrorPage({ title, message, showHomeLink = true }: ErrorPageProps) {
   return (
     <section className="error-page" role="alert">
-      <TextHeader variant="h2" size="lg">
+      <TextHeader as="h1" variant="h2" size="lg">
         {title}
       </TextHeader>
       <Typography variant="body" color="secondary">

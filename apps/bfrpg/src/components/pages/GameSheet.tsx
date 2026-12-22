@@ -183,6 +183,7 @@ export default function GameSheet() {
   if (error) {
     return (
       <div role="alert">
+        <h1 className="sr-only">Game sheet</h1>
         <Typography variant="body" color="secondary">
           Error: {getErrorMessage(error, 'Failed to load game')}
         </Typography>
@@ -193,6 +194,7 @@ export default function GameSheet() {
   if (!game) {
     return (
       <div>
+        <h1 className="sr-only">Game sheet</h1>
         <Typography variant="body" color="muted">
           {ERROR_MESSAGES.gameNotFound}
         </Typography>

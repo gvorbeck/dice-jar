@@ -25,6 +25,9 @@ function Home() {
   return (
     <PageWrapper>
       <section className="home">
+        {/* The welcome banner brings the main heading, without it the page needs its own. */}
+        {!showWelcomeContent && <h1 className="sr-only">Codex.Quest</h1>}
+
         {/* Show loading state while checking authentication */}
         {authLoading && (
           <Card variant="standard" size="compact" className="home__card">

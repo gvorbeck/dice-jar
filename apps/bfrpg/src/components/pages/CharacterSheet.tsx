@@ -172,6 +172,7 @@ export default function CharacterSheet() {
   if (error) {
     return (
       <PageWrapper>
+        <h1 className="sr-only">Character sheet</h1>
         <Callout variant="error" title="Error loading character">
           {error?.message || 'An unexpected error occurred'}
         </Callout>
@@ -182,6 +183,7 @@ export default function CharacterSheet() {
   if (!character) {
     return (
       <PageWrapper>
+        <h1 className="sr-only">Character sheet</h1>
         <Callout variant="warning" title="Character not found">
           The character you're looking for doesn't exist or has been deleted.
         </Callout>

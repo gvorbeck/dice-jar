@@ -25,7 +25,7 @@ function NotFound() {
   useSiteTitle(SITE, 'Page not found');
   return (
     <section className="not-found">
-      <TextHeader variant="h2" size="lg">
+      <TextHeader as="h1" variant="h2" size="lg">
         Page Not Found
       </TextHeader>
       <Typography variant="body" color="secondary">

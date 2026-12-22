@@ -84,7 +84,9 @@ function GameGen() {
         {/* Game Creation Form */}
         <Card variant="standard" className="new-game__form">
           <div>
-            <Typography variant="h3">Game Details</Typography>
+            <Typography variant="h3" as="h2">
+              Game Details
+            </Typography>
 
             {/* Game Name */}
             <Field

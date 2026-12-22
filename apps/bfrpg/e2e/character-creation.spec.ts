@@ -138,7 +138,7 @@ test.describe('Character Creation Workflow', () => {
     expect(await sheet.textContent()).toBe('Zoë Test Fighter');
 
     // A rename on the sheet follows the same name rule as creation.
-    await page.getByRole('button', { name: 'Click to edit character name' }).click();
+    await sheet.getByRole('button').click();
     const rename = page.getByLabel('Edit character name');
     await rename.fill('𠮷'.repeat(30));
     await expect(rename).toHaveValue('𠮷'.repeat(30));
@@ -148,7 +148,7 @@ test.describe('Character Creation Workflow', () => {
     await rename.press('Enter');
     await expect(sheet).toBeVisible();
     // The editor opens with the saved name, not with the refused text.
-    await page.getByRole('button', { name: 'Click to edit character name' }).click();
+    await sheet.getByRole('button').click();
     await expect(rename).toHaveValue('Zoë Test Fighter');
     // The clear button empties the field. It does not save and close it.
     await rename.fill('Bran');
