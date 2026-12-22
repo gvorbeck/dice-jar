@@ -1,20 +1,44 @@
-import '@/utils'; // first: validation/rules and utils import each other, and this order is the one that loads
-import '@/components';
 import { render, screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TurnUndeadTab } from './TurnUndeadTab';
 
-vi.mock('@/hooks', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  usePlayerCharacters: () => {
-    throw new Error('broken');
-  },
-}));
+const { party } = vi.hoisted(() => ({ party: vi.fn() }));
+vi.mock('@/hooks', () => ({ usePlayerCharacters: party }));
 
-it('says inside the tab, and aloud, that the tab failed', () => {
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-  render(<TurnUndeadTab game={{ id: 'g', name: 'G' }} />);
-  expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong');
-  expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
-  vi.restoreAllMocks();
+const game = { id: 'g', name: 'G' };
+const found = (playerCharacters: object[], rest: object = {}) => ({ playerCharacters, loading: false, error: null, ...rest });
+const cleric = { name: 'Marcus', level: 1, hasTurnUndead: true };
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('the Turn Undead tab', () => {
+  it('gives each Cleric a column', () => {
+    party.mockReturnValue(found([cleric, { name: 'Thorin', level: 3, hasTurnUndead: false }]));
+    render(<TurnUndeadTab game={game} />);
+    expect(screen.getByRole('columnheader', { name: /Marcus/ })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /Thorin/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('row').length).toBeGreaterThan(1);
+  });
+
+  it('explains an empty table', () => {
+    party.mockReturnValue(found([]));
+    render(<TurnUndeadTab game={game} />);
+    expect(screen.getByText('No Turn Undead Characters')).toBeInTheDocument();
+  });
+
+  it('says that characters did not load', () => {
+    party.mockReturnValue(found([], { error: 'No connection' }));
+    render(<TurnUndeadTab game={game} />);
+    expect(screen.getByText('Unable to Load Character Data')).toBeInTheDocument();
+  });
+
+  it('says inside the tab, and aloud, that the tab failed', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    party.mockImplementation(() => {
+      throw new Error('broken');
+    });
+    render(<TurnUndeadTab game={game} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+  });
 });
