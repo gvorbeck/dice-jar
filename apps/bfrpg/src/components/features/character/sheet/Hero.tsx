@@ -1,3 +1,4 @@
+import { Group } from 'react-aria-components';
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { Button, Field } from '@dice-jar/browser';
 import { forwardRef, useState, useRef, useEffect } from 'react';
@@ -108,6 +109,11 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
       setIsEditingName(false);
     };
 
+    // The clear button is part of the field, so focus on it is not a blur.
+    const handleRenameBlur = (e: React.FocusEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget)) handleNameSubmit();
+    };
+
     const handleNameKeyDown = (e: React.KeyboardEvent) => {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -130,7 +136,8 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
     return (
       <>
         <header ref={ref} className={cx} data-size={size} aria-labelledby="hero-character-name" {...props}>
-          {isEditable && (
+          {/* The gear covers the end of the rename field, and its clear button */}
+          {isEditable && !isEditingName && (
             <Button
               variant="ghost"
               size="sm"
@@ -171,12 +178,11 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
             {/* Character Info */}
             <div className="hero-card__info">
               {isEditingName ? (
-                <div className="hero-card__rename">
+                <Group className="hero-card__rename" onBlur={handleRenameBlur}>
                   <Field
                     inputRef={nameInputRef}
                     value={nameValue}
                     onChange={handleNameChange}
-                    onBlur={handleNameSubmit}
                     onKeyDown={handleNameKeyDown}
                     data-size={textInputSize}
                     error={nameError}
@@ -186,7 +192,7 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
                   <div className="hero-card__rename-hint">
                     <span>Press Enter to save, Escape to cancel</span>
                   </div>
-                </div>
+                </Group>
               ) : (
                 <div className="hero-card__name-row">
                   {isEditable ? (

@@ -142,7 +142,12 @@ test.describe('Character Creation Workflow', () => {
     // The editor opens with the saved name, not with the refused text.
     await page.getByRole('button', { name: 'Click to edit character name' }).click();
     await expect(rename).toHaveValue('Zoë Test Fighter');
+    // The clear button empties the field. It does not save and close it.
+    await rename.fill('Bran');
+    await page.getByRole('button', { name: 'Clear input' }).click();
+    await expect(rename).toHaveValue('');
     await rename.press('Escape');
+    await expect(sheet).toBeVisible();
   });
 
   test('handles character creation navigation', async ({ page }) => {
