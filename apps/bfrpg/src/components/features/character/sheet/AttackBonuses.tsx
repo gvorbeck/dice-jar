@@ -31,18 +31,12 @@ export default function AttackBonuses({ character, className = '', size = 'md' }
         if (attackBonus) {
           const conditions = attackBonus.conditions || [];
 
-          // Apply ranged weapon bonus to missile attacks
+          // A bonus with another condition, such as bright light, is not on all the time.
           if (conditions.includes('ranged weapons')) {
             missileBonus += attackBonus.value;
-          }
-          // Apply other attack bonuses to both melee and missile unless specifically conditional
-          else if (conditions.length === 0 || !conditions.some((c: string) => c.includes('ranged') || c.includes('melee'))) {
+          } else if (conditions.length === 0) {
             meleeBonus += attackBonus.value;
             missileBonus += attackBonus.value;
-          }
-          // Apply melee-specific bonuses
-          else if (conditions.some((c: string) => c.includes('melee'))) {
-            meleeBonus += attackBonus.value;
           }
         }
       });
