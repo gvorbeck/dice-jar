@@ -145,10 +145,11 @@ describe('encounter helpers', () => {
   });
 
   it('turns an encounter name into an enemy with the monster Armor Class', () => {
+    vi.mocked(roll).mockReturnValue({ total: 4 } as never);
     expect(createCombatantFromEncounter('Jelly, Green*', monsters)).toEqual({
       name: 'Jelly, Green',
       ac: monsterAC('Jelly, Green* (Green Slime)'),
-      hp: expect.anything(),
+      hp: { current: 4, max: 4 },
       initiative: 0,
       isPlayer: false,
     });
