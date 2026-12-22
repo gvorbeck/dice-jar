@@ -7,8 +7,10 @@ test('XP typed with a thousands comma is saved whole', async ({ page }) => {
   await xp.fill('1,500');
   await xp.press('Enter');
   await expect(xp).toHaveValue('1500');
-  await page.reload();
-  await expect(xp).toHaveValue('1500');
+  // A second tab reads the database, so it shows the score only after the save lands. A reload can cut the save off.
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await expect(other.getByRole('textbox', { name: 'Experience Points' })).toHaveValue('1500');
 });
 
 test('every spell picked in "Learn New Spells" is learned', async ({ page }) => {
@@ -62,8 +64,9 @@ test('an ability score is edited with its own button, by keyboard, without a rol
   await box.press('Tab');
   await expect(roll).toHaveAccessibleName(/^STR 12 /);
 
-  await page.reload();
-  await expect(roll).toHaveAccessibleName(/^STR 12 /);
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await expect(other.getByRole('button', { name: / Strength, roll ability check$/ })).toHaveAccessibleName(/^STR 12 /);
 });
 
 test('opening an ability score and leaving it changes nothing', async ({ page }) => {
