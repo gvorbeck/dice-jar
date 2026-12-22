@@ -23,7 +23,7 @@ describe('a sign-in window that does not load', () => {
       </MemoryRouter>,
     );
     await userEvent.click(screen.getAllByRole('button', { name: 'Sign In' })[0]!);
-    expect(await screen.findByText(/sign in did not load/i)).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: 'error notification' })).toHaveTextContent(/sign in did not load/i);
     expect(screen.getByText('the page')).toBeInTheDocument();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();

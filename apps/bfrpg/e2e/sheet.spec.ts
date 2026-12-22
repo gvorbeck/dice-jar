@@ -206,3 +206,15 @@ test('the game name looks clickable', async ({ page }) => {
   await page.getByRole('link', { name: /Ruins of the Ancient Temple/ }).click();
   await expect(page.getByRole('heading', { level: 1 }).getByRole('button')).toHaveCSS('cursor', 'pointer');
 });
+
+test('Sign In without a connection says so and keeps the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 }); // the phone header hides Sign In in a menu
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sign Out' }).click();
+  const signIn = page.getByRole('button', { name: 'Sign In' }).first();
+  await expect(signIn).toBeVisible();
+  await page.context().setOffline(true);
+  await signIn.click();
+  await expect(page.getByRole('group', { name: 'Notification' }).filter({ hasText: 'Sign in did not load' })).toBeInViewport();
+  await expect(page.getByRole('banner')).toBeVisible();
+});
