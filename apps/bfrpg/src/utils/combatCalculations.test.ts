@@ -54,6 +54,19 @@ describe('getSavingThrows (Core Rules p. 61)', () => {
     }
   });
 
+  // A combination class takes "the best saving throw values of their original two classes" (Core Rules p. 6).
+  it.each([
+    ['fighter-magic-user', 'fighter', 'magic-user'],
+    ['magic-user-thief', 'magic-user', 'thief'],
+  ])('%s takes the better of %s and %s for each save', (combination, first, second) => {
+    for (const level of [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20]) {
+      const saves = (cls: string) => Object.values(getSavingThrows(createMockCharacter({ class: cls, race: 'human', level })));
+      const other = saves(second);
+      const best = saves(first).map((save, i) => Math.min(save, other[i] ?? save));
+      expect(saves(combination), `${combination} level ${level}`).toEqual(best);
+    }
+  });
+
   it('holds a band until the next one starts', () => {
     const at = (level: number) => getSavingThrows(createMockCharacter({ class: 'fighter', race: 'human', level }));
     expect(at(5)).toEqual(at(4));

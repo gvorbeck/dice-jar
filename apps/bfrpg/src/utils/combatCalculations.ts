@@ -178,6 +178,12 @@ const CLASS_TO_SAVE_TABLE: Record<string, SavingThrowEntry[]> = {
   scout: THIEF_TYPE_SAVES,
 };
 
+/** A combination class takes the better value of its two classes for each save (Core Rules p. 6). */
+const COMBINATION_SAVE_TABLES: Record<string, SavingThrowEntry[][]> = {
+  'fighter-magic-user': [FIGHTER_TYPE_SAVES, MAGIC_USER_TYPE_SAVES],
+  'magic-user-thief': [MAGIC_USER_TYPE_SAVES, THIEF_TYPE_SAVES],
+};
+
 /**
  * Get base saving throws for a character before racial modifiers
  */
@@ -185,10 +191,11 @@ function getBaseSavingThrows(level: number, characterClass: string): [number, nu
   const DEFAULT_SAVES: [number, number, number, number, number] = [12, 13, 14, 15, 17];
 
   const classLower = characterClass.toLowerCase();
-  const classTable = CLASS_TO_SAVE_TABLE[classLower] || FIGHTER_TYPE_SAVES;
-  const entry = classTable.find((e) => level >= e.minLevel);
+  const tables = COMBINATION_SAVE_TABLES[classLower] ?? [CLASS_TO_SAVE_TABLE[classLower] ?? FIGHTER_TYPE_SAVES];
+  const rows = tables.map((table) => table.find((e) => level >= e.minLevel)?.saves ?? DEFAULT_SAVES);
 
-  return entry?.saves || DEFAULT_SAVES;
+  // A lower target number is the better save.
+  return DEFAULT_SAVES.map((save, i) => Math.min(...rows.map((row) => row[i] ?? save))) as typeof DEFAULT_SAVES;
 }
 
 /** The save a race's bonus applies to, in the order [Death Ray, Wands, Paralysis, Breath, Spells]. */
