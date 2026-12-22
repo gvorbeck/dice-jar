@@ -90,6 +90,11 @@ h6 {
   margin-top: 0.25rem;
 }
 
+/* A toast is light in a light system, where the lighter red does not read. */
+.notification [role='alert'] {
+  color: var(--danger);
+}
+
 /* Custom scrollbar styling for dark theme */
 /* Firefox */
 * {
