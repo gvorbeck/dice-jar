@@ -144,7 +144,7 @@ const TurnUndeadTabContent = memo(({ game, className }: TurnUndeadTabProps) => {
 
   if (error) {
     return (
-      <Callout variant="error" title="Unable to Load Character Data" className={className}>
+      <Callout variant="error" title="Unable to Load Character Data" className={className} role="alert">
         {error}. Please try refreshing the page.
       </Callout>
     );

@@ -29,7 +29,7 @@ describe('the Turn Undead tab', () => {
   it('says that characters did not load', () => {
     party.mockReturnValue(found([], { error: 'No connection' }));
     render(<TurnUndeadTab game={game} />);
-    expect(screen.getByText('Unable to Load Character Data')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Unable to Load Character Data');
   });
 
   it('says inside the tab, and aloud, that the tab failed', () => {
