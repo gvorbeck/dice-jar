@@ -1,7 +1,7 @@
 import '@/utils'; // first: validation/rules and utils import each other, and this order is the one that loads
 import '@/components'; // and the UI barrel before the component: its modules import each other too
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { createMockCharacter } from '@/test/helpers';
 import SpecialsRestrictions from './SpecialsRestrictions';
 
@@ -21,5 +21,15 @@ describe('SpecialsRestrictions', () => {
   it('gives a custom race "Elf" none of the Elf abilities (Core Rules p. 5)', () => {
     render(<SpecialsRestrictions character={createMockCharacter({ race: 'Elf' })} />);
     expect(screen.queryByRole('tab', { name: 'Elf' })).not.toBeInTheDocument();
+  });
+
+  // Dwarves may not use Large weapons over four feet; Halflings may not use any Large weapon (Core Rules pp. 5-6).
+  it.each([
+    ['dwarf', 'May not employ two-handed swords, polearms or longbows'],
+    ['halfling', 'May not employ Large weapons, and must wield Medium weapons with both hands'],
+  ])('words the weapon restriction of a %s', (race, text) => {
+    render(<SpecialsRestrictions character={createMockCharacter({ race })} />);
+    fireEvent.click(screen.getByRole('tab', { name: new RegExp(race, 'i') }));
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
 });
