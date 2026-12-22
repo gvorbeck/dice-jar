@@ -179,8 +179,8 @@ export default function Spells({
     });
     addToast(`Custom spell "${newSpell.name}" has been added to your spellbook!`, 'success');
   };
-  const handleSpellAdd = (newSpell: Spell) => {
-    const updatedSpells = [...(character.spells || []), newSpell];
+  const handleSpellsAdd = (newSpells: Spell[]) => {
+    const updatedSpells = [...(character.spells || []), ...newSpells];
     onCharacterChange!({
       ...character,
       spells: updatedSpells,
@@ -296,7 +296,7 @@ export default function Spells({
 
       {/* Magic-User Add Spell Modal */}
       {canEdit && isMagicUser && (
-        <MUAddSpellModal isOpen={addSpellModal.isOpen} onClose={addSpellModal.close} character={character} onSpellAdd={handleSpellAdd} />
+        <MUAddSpellModal isOpen={addSpellModal.isOpen} onClose={addSpellModal.close} character={character} onSpellsAdd={handleSpellsAdd} />
       )}
 
       {/* Custom Spell Modal */}

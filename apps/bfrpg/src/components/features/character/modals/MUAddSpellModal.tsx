@@ -16,10 +16,10 @@ interface MUAddSpellModalProps {
   isOpen: boolean;
   onClose: () => void;
   character: Character;
-  onSpellAdd: (spell: Spell) => void;
+  onSpellsAdd: (spells: Spell[]) => void;
 }
 
-export default function MUAddSpellModal({ isOpen, onClose, character, onSpellAdd }: MUAddSpellModalProps) {
+export default function MUAddSpellModal({ isOpen, onClose, character, onSpellsAdd }: MUAddSpellModalProps) {
   const [selectedSpells, setSelectedSpells] = useState<Record<number, string>>({});
   const [spellsState, setSpellsState] = useState({
     allSpells: [] as Spell[],
@@ -120,14 +120,13 @@ export default function MUAddSpellModal({ isOpen, onClose, character, onSpellAdd
   };
 
   const handleAddSpells = () => {
-    Object.entries(selectedSpells).forEach(([level, spellName]) => {
-      if (spellName) {
+    // One call with all of them: a save per spell starts each time from the same old list.
+    onSpellsAdd(
+      Object.entries(selectedSpells).flatMap(([level, spellName]) => {
         const spell = filteredSpellsByLevel[parseInt(level)]?.find((s) => s.name === spellName);
-        if (spell) {
-          onSpellAdd(spell);
-        }
-      }
-    });
+        return spell ? [spell] : [];
+      }),
+    );
 
     // Reset selections and close modal
     setSelectedSpells({});
