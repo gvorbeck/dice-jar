@@ -21,7 +21,7 @@ export * from './ui.ts';
 // Currency utilities (BFRPG currency conversion, weights, normalization)
 export * from './currency.ts';
 
-// Data utilities (sanitization, logging, errors, GMBinder)
+// Data utilities (logging, errors, GMBinder)
 export * from './data.ts';
 
 // Game content (monsters, treasure generation)

@@ -1,15 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getErrorMessage, getInitials, handleServiceError, sanitizeCharacterName } from './data';
-
-describe('sanitizeCharacterName', () => {
-  it('strips tags and characters a name may not hold, then trims', () => {
-    expect(sanitizeCharacterName("  <b>Thorin</b> O'Brien-Smith Jr. 3<script>  ")).toBe("Thorin O'Brien-Smith Jr.");
-  });
-
-  it('does not leave a tag behind from nested brackets', () => {
-    expect(sanitizeCharacterName('<<b>script>alert')).toBe('scriptalert');
-  });
-});
+import { getErrorMessage, getInitials, handleServiceError } from './data';
 
 describe('getInitials', () => {
   // A letter such as 𠮷 takes two code units, so name[0] would give half of it.

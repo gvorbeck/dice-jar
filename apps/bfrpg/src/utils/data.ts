@@ -1,6 +1,6 @@
 /**
  * Data utilities - consolidated from currency.ts, sanitization.ts, logger.ts, serviceErrorHandler.ts, and gmBinderUtils.ts
- * Contains currency conversion, data sanitization, error handling, and GMBinder utilities
+ * Contains currency conversion, avatar initials, error handling, and GMBinder utilities
  */
 import { SPELL_CATEGORIES, SPELL_LEVEL_THRESHOLDS, MONSTER_CATEGORIES, MONSTER_NAME_PATTERNS } from '../constants/index.ts';
 import type { Monster, Spell, ServiceErrorOptions } from '../types/index.ts';
@@ -49,27 +49,8 @@ export function getErrorMessage(error: unknown, fallbackMessage: string = 'An un
 }
 
 // ============================================================================
-// DATA SANITIZATION
+// DATA DISPLAY
 // ============================================================================
-
-function stripHtml(html: string): string {
-  // Repeat until stable so nested input like "<<b>script>" can't leave a tag behind
-  let prev: string;
-  do {
-    prev = html;
-    html = html.replace(/<[^>]*>/g, '');
-  } while (html !== prev);
-  return html;
-}
-
-export function sanitizeCharacterName(name: string): string {
-  // Remove any HTML tags first
-  const plainText = stripHtml(name);
-
-  // Allow only letters, spaces, hyphens, apostrophes, and periods
-  // This matches the validation schema pattern
-  return plainText.replace(/[^a-zA-Z\s\-'.]/g, '').trim();
-}
 
 // shortcut: a mark with no single code point is dropped, use Intl.Segmenter when old Firefox is out of support.
 // By code point, so a two-unit letter stays whole.

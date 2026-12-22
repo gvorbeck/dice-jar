@@ -9,7 +9,7 @@ import { StatGrid } from '@/components/ui/composite';
 import { LanguageSelector } from '@/components/features/character/creation';
 import { AvatarSelector } from '@/components/features/character/management';
 import { useValidation } from '@/validation';
-import { sanitizeCharacterName, getClassById, isCustomClass, isCustomRace, getRaceById, characterNameSchema } from '@/utils';
+import { getClassById, isCustomClass, isCustomRace, getRaceById, characterNameSchema } from '@/utils';
 import type { BaseStepProps } from '@/types';
 import './ReviewStep.css';
 
@@ -45,14 +45,8 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
   }, [character.class]);
 
   const handleNameChange = useCallback(
-    (name: string) => {
-      // Sanitize the input to prevent potential XSS and ensure valid characters
-      const sanitizedName = sanitizeCharacterName(name);
-      onCharacterChange({
-        ...character,
-        name: sanitizedName,
-      });
-    },
+    // Kept as typed: a filter here breaks spaces and accents. The name rule shows what is wrong.
+    (name: string) => onCharacterChange({ ...character, name }),
     [character, onCharacterChange],
   );
 
@@ -81,7 +75,6 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
             value={character.name}
             onChange={handleNameChange}
             placeholder="Enter your character's name"
-            max={50}
             required
             aria-label="Character name"
             {...(nameValidation.errors.length > 0 && {

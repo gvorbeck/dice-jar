@@ -23,11 +23,13 @@ const DIVIDER = '='.repeat(80);
  * Converts to lowercase, replaces spaces with hyphens, removes special characters
  */
 export function sanitizeFilename(name: string): string {
-  return name
+  const safe = name
+    .normalize()
     .toLowerCase()
     .trim()
     .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9-]/g, '');
+    .replace(/[^\p{L}\p{M}\p{N}-]/gu, '');
+  return safe || 'character';
 }
 
 /**

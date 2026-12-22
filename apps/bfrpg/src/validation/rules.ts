@@ -58,9 +58,17 @@ export const Rules = {
     'characterName',
     (value) => {
       const trimmed = value.trim();
-      return trimmed.length >= 2 && trimmed.length <= 50 && /^[a-zA-Z\s\-'.]+$/.test(trimmed);
+      // Counted as a player sees them: an accent or an invisible filler is not a letter of its own.
+      const length = [...trimmed.normalize().replace(/[\p{M}\p{Default_Ignorable_Code_Point}]/gu, '')].length;
+      return (
+        length >= 2 &&
+        length <= 50 &&
+        trimmed.length <= 200 &&
+        /(?!\p{Default_Ignorable_Code_Point})\p{L}/u.test(trimmed) &&
+        /^(?:[\p{L}\p{M}\s\-'’.]|\u200C|\u200D)+$/u.test(trimmed)
+      );
     },
-    'Name must be 2-50 characters and contain only letters, spaces, hyphens, apostrophes, and periods',
+    'Name must be 2-50 characters, with at least one letter, and only letters, spaces, hyphens, apostrophes and periods',
   ),
 
   // Array validation

@@ -84,18 +84,31 @@ test.describe('Character Creation Workflow', () => {
     // Enter character name
     const nameInput = page.getByLabel(/character name/i);
     await expect(nameInput).toBeVisible();
-    await nameInput.fill('Test Fighter');
+    // The name rule limits the length. The field does not cut a name short by its own count.
+    await nameInput.fill('𠮷'.repeat(30));
+    await expect(nameInput).toHaveValue('𠮷'.repeat(30));
+    await nameInput.clear();
+    // A name the rule refuses stays in the field, shows why, and cannot be saved.
+    await nameInput.pressSequentially('Zo3');
+    await expect(nameInput).toHaveValue('Zo3');
+    await expect(page.getByRole('alert').filter({ hasText: 'Name must be' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /go to next step/i })).toBeDisabled();
+    await nameInput.clear();
+    await nameInput.pressSequentially('Zoë Test Fighter ');
+    await expect(nameInput).toHaveValue('Zoë Test Fighter ');
 
     // Verify character data is shown in review - look for the complete summary
-    await expect(page.getByText('Test Fighter - Human Fighter')).toBeVisible();
+    await expect(page.getByText('Zoë Test Fighter - Human Fighter')).toBeVisible();
 
     // Complete saves the character and opens its sheet; a reload shows it was stored, not just held in the page
     await nextButton.click();
     await expect(page).toHaveURL(/\/u\/[^/]+\/c\/[^/]+$/);
-    const sheet = page.getByRole('heading', { name: 'Test Fighter' });
+    const sheet = page.getByRole('heading', { name: 'Zoë Test Fighter', exact: true });
     await expect(sheet).toBeVisible();
     await page.reload();
     await expect(sheet).toBeVisible();
+    // The space typed after the last word is not saved. A role name hides it, so read the raw text.
+    expect(await sheet.textContent()).toBe('Zoë Test Fighter');
   });
 
   test('handles character creation navigation', async ({ page }) => {

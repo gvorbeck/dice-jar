@@ -45,6 +45,28 @@ describe('Rules', () => {
     expect(names).toEqual([true, true, true, false, false, false, false]);
   });
 
+  it('accepts a name with accents, other alphabets or a curly apostrophe', () => {
+    expect(['Zoë', 'Zoe\u0308', 'Жанна', 'D’Arcy', 'می\u200Cشود'].map((n) => ok(Rules.characterName, n))).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it('counts the letters a player sees', () => {
+    expect(['𠮷', 'E\u0301', 'a\u034F', '𠮷\u3164', 'q\u0303'].map((n) => ok(Rules.characterName, n))).not.toContain(true);
+  });
+
+  it('has a ceiling on invisible characters and marks', () => {
+    expect(ok(Rules.characterName, `ab${'\u200D'.repeat(200)}`)).toBe(false);
+  });
+
+  it('wants at least one letter', () => {
+    expect(['\u200D\u200D', '\u3164\u3164', '--', "'.", '¨¨', 'Bo´'].map((n) => ok(Rules.characterName, n))).not.toContain(true);
+  });
+
   it('wants at least one item in a list', () => {
     expect([ok(Rules.nonEmptyArray, [1]), ok(Rules.nonEmptyArray, []), ok(Rules.nonEmptyArray, 'x')]).toEqual([true, false, false]);
   });

@@ -8,6 +8,10 @@ describe('sanitizeFilename', () => {
   it('lowercases, hyphenates spaces and drops other characters', () => {
     expect(sanitizeFilename('  Sir Bob  the <Bold>! ')).toBe('sir-bob-the-bold');
   });
+
+  it('keeps accents and other alphabets, and never gives an empty name', () => {
+    expect(['Zoë', 'Zoe\u0308', 'Жанна', '!?'].map(sanitizeFilename)).toEqual(['zoë', 'zoë', 'жанна', 'character']);
+  });
 });
 
 describe('formatDate', () => {

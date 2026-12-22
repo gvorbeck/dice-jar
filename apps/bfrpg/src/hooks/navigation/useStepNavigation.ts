@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { characterNameSchema } from '@/utils';
+import { validate } from '@/validation';
 import type { Character, CharacterValidationPipeline } from '@/types';
 import type { AuthUser } from '@/services';
 
@@ -19,7 +21,7 @@ export function useStepNavigation({ step, character, user, validationPipeline }:
     if (isLastStep) {
       // For the completion step, check if user is authenticated and character has a valid name
       const hasUser = !!user;
-      const hasName = !!character.name?.trim();
+      const hasName = validate(character.name ?? '', characterNameSchema).isValid;
       return !hasUser || !hasName;
     }
 
@@ -34,7 +36,7 @@ export function useStepNavigation({ step, character, user, validationPipeline }:
       if (!character.name?.trim()) {
         return 'Please enter a character name to complete creation';
       }
-      return null; // No validation message when ready to complete
+      return null; // A name the rule refuses shows its reason under the field
     }
 
     const errors = validationPipeline.validateStep(step, character).errors;
