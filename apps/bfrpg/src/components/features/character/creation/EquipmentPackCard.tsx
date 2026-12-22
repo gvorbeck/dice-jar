@@ -45,7 +45,7 @@ function EquipmentPackCard({
     >
       <div className="pack__head">
         <div>
-          <Typography variant="h6" as="h5">
+          <Typography variant="h6" as="h6">
             {pack.name}
           </Typography>
           <div className="pack__badges">

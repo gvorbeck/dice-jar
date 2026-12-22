@@ -129,7 +129,7 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
 
         <div className="cantrips__body">
           <SectionHeader
-            level={props.mode === 'creation' ? 4 : 3}
+            level={props.mode === 'creation' ? 5 : 3}
             title={
               <>
                 {props.mode === 'creation' ? `Your Starting ${spellTypeInfo.capitalized}` : title}
@@ -196,7 +196,7 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
 
       <div className="cantrips__body">
         <SectionHeader
-          level={props.mode === 'creation' ? 4 : 3}
+          level={props.mode === 'creation' ? 5 : 3}
           title={
             <>
               {props.mode === 'creation' ? `Your Starting ${spellTypeInfo.capitalized}` : title}

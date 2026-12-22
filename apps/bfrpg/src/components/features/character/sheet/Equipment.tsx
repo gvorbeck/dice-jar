@@ -316,7 +316,12 @@ export default function Equipment({
               onCheckedChange={setLooting}
               helperText="On: items are free. Off: items cost gold."
             />
-            <EquipmentSelector character={character} mode={looting ? 'loot' : 'buy'} onEquipmentAdd={handleEquipmentAdd} headingLevel={3} />
+            <EquipmentSelector
+              character={character}
+              mode={looting ? 'loot' : 'buy'}
+              onEquipmentAdd={handleEquipmentAdd}
+              headingLevel="h3"
+            />
           </div>
         )}
 

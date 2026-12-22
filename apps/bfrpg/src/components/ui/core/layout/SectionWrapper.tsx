@@ -8,7 +8,7 @@ import { store } from '@dice-jar/browser';
 interface SectionWrapperProps {
   title: React.ReactNode;
   tools?: React.ReactNode;
-  level?: 2 | 3 | 4;
+  level?: 2 | 3 | 4 | 5;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
   children: React.ReactNode;

@@ -24,7 +24,8 @@ interface EquipmentSelectorProps {
   character: Character;
   mode: ShopMode;
   onEquipmentAdd: (equipment: Equipment) => void;
-  headingLevel?: 3;
+  /** The level of the shop's own title, where the step's level 3 heading is not above it. */
+  headingLevel?: 'h3';
 }
 
 /**
@@ -114,10 +115,12 @@ function EquipmentSelector({ character, mode, onEquipmentAdd, headingLevel }: Eq
 
   return (
     <section className="step-block shop">
-      <Typography variant="sectionHeading">Available Equipment</Typography>
+      <Typography variant="sectionHeading" {...(headingLevel && { as: headingLevel })}>
+        Available Equipment
+      </Typography>
 
       <Card variant="info" className="step-card">
-        <InfoCardHeader icon="info" title={mode === 'buy' ? 'Shopping Guide' : 'Looting Guide'} level={headingLevel} />
+        <InfoCardHeader icon="info" title={mode === 'buy' ? 'Shopping Guide' : 'Looting Guide'} />
         <Typography variant="description" color="primary">
           Browse and select equipment for your character. Items are organized by category.
           <span className="shop__aside">

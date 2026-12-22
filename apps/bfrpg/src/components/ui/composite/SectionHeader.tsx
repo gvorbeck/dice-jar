@@ -8,8 +8,8 @@ interface SectionHeaderProps {
   /** The words of the heading. A tooltip or a button goes in `tools`, so it is not read as part of them. */
   title: ReactNode;
   tools?: ReactNode;
-  /** 3 or 4 for a section inside another. */
-  level?: 2 | 3 | 4 | undefined;
+  /** 3 to 5 for a section inside another. */
+  level?: 2 | 3 | 4 | 5 | undefined;
   extra?: ReactNode;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
