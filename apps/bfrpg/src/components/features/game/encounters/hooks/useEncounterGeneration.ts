@@ -1,5 +1,5 @@
-import { useState, useCallback } from 'react';
-import { useToast } from '@dice-jar/browser';
+import { useState, useCallback, useRef } from 'react';
+import { useLatest, useToast } from '@dice-jar/browser';
 import { getRandomTableResult, rollForEncounter, delay, createCombatantFromEncounter } from '@/utils';
 import type { GameCombatant, Monster } from '@/types';
 import { ENCOUNTER_CONSTANTS } from '@/constants';
@@ -18,9 +18,14 @@ export function useEncounterGeneration({ currentTable, tableDice, onAddToCombat,
 
   const { addToast } = useToast();
 
+  // The callback holds the game it was made with, so the newest one is called after the wait.
+  const latestAdd = useLatest(onAddToCombat);
+  const isAdding = useRef(false);
+
   // Function to add encounter to combat tracker
   const handleAddToCombatTracker = useCallback(async () => {
-    if (!currentEncounter || !onAddToCombat) return;
+    if (!currentEncounter || !latestAdd.current || isAdding.current) return;
+    isAdding.current = true;
 
     // Loaded on demand, as the Bestiary does: the list is large.
     let monsters: Monster[];
@@ -30,9 +35,11 @@ export function useEncounterGeneration({ currentTable, tableDice, onAddToCombat,
       console.error('Error loading monsters:', error);
       addToast(`Couldn't add ${currentEncounter}. Check your connection and try again.`, 'error');
       return;
+    } finally {
+      isAdding.current = false;
     }
     const combatant = createCombatantFromEncounter(currentEncounter, monsters);
-    onAddToCombat(combatant);
+    latestAdd.current?.(combatant);
 
     addToast(`${combatant.name} added to Combat Tracker`, 'success');
 
@@ -42,7 +49,7 @@ export function useEncounterGeneration({ currentTable, tableDice, onAddToCombat,
         onOpenCombatTracker();
       }, 500); // Small delay to let the user see the success notification
     }
-  }, [currentEncounter, onAddToCombat, onOpenCombatTracker, addToast]);
+  }, [currentEncounter, latestAdd, onOpenCombatTracker, addToast]);
 
   const generateEncounter = useCallback(async () => {
     if (!currentTable.length) {
