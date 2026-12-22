@@ -32,6 +32,7 @@ describe('monsterToCombatant', () => {
     expect(formulas()).toEqual([dice]);
   });
 
+  // A hydra has one hit die for each head, and AC of heads plus 11 (Core Rules p. 113). The AC is read at the low end too.
   it('rolls a Hydra of "5 to 12" heads at the low end', () => {
     monsterToCombatant({ name: 'Hydra', hitDice: '5 to 12 (+10)' } as unknown as Monster);
     expect(roll).toHaveBeenLastCalledWith('5d8');
