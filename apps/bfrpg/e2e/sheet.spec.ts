@@ -1,4 +1,16 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+
+/**
+ * The character of this page as the database holds it. The app's own cache already has a save that the server never got, so ask
+ * the emulator. A reload before the server has the save can cut it off.
+ */
+const stored = (page: Page) => async () => {
+  const [, user, id] = /\/u\/([^/]+)\/c\/([^/?#]+)/.exec(page.url())!;
+  const url = `http://127.0.0.1:8080/v1/projects/demo-bfrpg/databases/(default)/documents/users/${user}/characters/${id}`;
+  const answer = await page.request.get(url, { headers: { Authorization: 'Bearer owner' } });
+  return (await answer.json()).fields;
+};
 
 test('XP typed with a thousands comma is saved whole', async ({ page }) => {
   await page.goto('/');
@@ -7,10 +19,9 @@ test('XP typed with a thousands comma is saved whole', async ({ page }) => {
   await xp.fill('1,500');
   await xp.press('Enter');
   await expect(xp).toHaveValue('1500');
-  // A second tab reads the database, so it shows the score only after the save lands. A reload can cut the save off.
-  const other = await page.context().newPage();
-  await other.goto(page.url());
-  await expect(other.getByRole('textbox', { name: 'Experience Points' })).toHaveValue('1500');
+  await expect.poll(stored(page)).toMatchObject({ xp: { integerValue: '1500' } });
+  await page.reload();
+  await expect(xp).toHaveValue('1500');
 });
 
 test('every spell picked in "Learn New Spells" is learned', async ({ page }) => {
@@ -64,9 +75,10 @@ test('an ability score is edited with its own button, by keyboard, without a rol
   await box.press('Tab');
   await expect(roll).toHaveAccessibleName(/^STR 12 /);
 
-  const other = await page.context().newPage();
-  await other.goto(page.url());
-  await expect(other.getByRole('button', { name: / Strength, roll ability check$/ })).toHaveAccessibleName(/^STR 12 /);
+  const strength = { mapValue: { fields: { value: { integerValue: '12' } } } };
+  await expect.poll(stored(page)).toMatchObject({ abilities: { mapValue: { fields: { strength } } } });
+  await page.reload();
+  await expect(roll).toHaveAccessibleName(/^STR 12 /);
 });
 
 test('opening an ability score and leaving it changes nothing', async ({ page }) => {
