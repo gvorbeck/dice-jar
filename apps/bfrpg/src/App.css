@@ -85,7 +85,7 @@ h6 {
 }
 
 [role='alert'] {
-  color: var(--danger);
+  color: var(--red-400); /* --danger is too dark for small text on the page background */
   font-size: 0.875rem;
   margin-top: 0.25rem;
 }
