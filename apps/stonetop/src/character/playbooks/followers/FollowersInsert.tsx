@@ -1,4 +1,5 @@
-import { useState, useCallback, memo, useId } from 'react';
+import { useState, useCallback, memo, useId, useRef } from 'react';
+import { changedById } from '@/lib/gameMutations';
 import { useLatest } from '@dice-jar/browser';
 import { useFirestoreSync } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
@@ -10,7 +11,9 @@ import { resolvePlaybookFeatures } from '@/lib/resolvePlaybookFeatures';
 import { generateId } from '@/lib/id';
 import { useCrewSave } from '../shared/useCrewSave';
 import { StatBox, LoyaltyRow, CustomItemsGrid } from '../shared/CrewWidgets';
-import type { FollowerData, FollowerGearItem, PlaybookSectionProps } from '@/model';
+import type { CharacterData, FollowerData, FollowerGearItem, PlaybookSectionProps } from '@/model';
+
+type Identified = FollowerData & { id: string };
 
 const GEAR_SINGLE_COUNT = 3;
 const GEAR_DOUBLE_COUNT = 3;
@@ -399,7 +402,31 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
 
   const followersRef = useLatest(followers);
 
-  const { saveDebounced, saveImmediate, flushDebounce, pendingRef } = useCrewSave(data, onSave);
+  // The list this tab last read or sent. A save carries only what differs from it, so another device's edits stay.
+  const baseRef = useRef(followers);
+  const saveChanges = useCallback(
+    async (patch: Partial<CharacterData>) => {
+      const next = patch.playbookFeatures?.followers;
+      if (!next) return onSave(patch);
+      const base = baseRef.current;
+      const kept = new Set(next.map((f) => f.id));
+      const removed = base.flatMap((f) => (kept.has(f.id!) ? [] : [f.id!]));
+      baseRef.current = next;
+      try {
+        await onSave({
+          ...patch,
+          playbookFeatures: { ...patch.playbookFeatures, followers: changedById(base as Identified[], next as Identified[]) },
+          removedFollowerIds: removed,
+        });
+      } catch (error) {
+        baseRef.current = base;
+        throw error;
+      }
+    },
+    [onSave],
+  );
+
+  const { saveDebounced, saveImmediate, flushDebounce, pendingRef } = useCrewSave(data, saveChanges);
 
   // Mirrors the remote Firestore snapshot into optimistic local state, deferring
   // the echo while a save is in flight. See useFirestoreSync for the guard.
@@ -407,7 +434,9 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
     features.followers,
     (v) => {
       if (v !== undefined) {
-        setFollowers(v.map((fl) => normalizeFollower(fl, fl.id ?? generateId())));
+        const read = v.map((fl) => normalizeFollower(fl, fl.id ?? generateId()));
+        baseRef.current = read;
+        setFollowers(read);
       }
     },
     pendingRef,

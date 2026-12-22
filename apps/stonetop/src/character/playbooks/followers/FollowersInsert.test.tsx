@@ -1,0 +1,31 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { toastModuleMock } from '@/test/toastMock';
+import { FollowersInsert } from './FollowersInsert';
+import type { CharacterData } from '@/model';
+
+vi.mock('@dice-jar/browser/toast', () => toastModuleMock());
+
+const data = (bram: string) =>
+  ({
+    playbookFeatures: {
+      followers: [
+        { id: 'a', name: 'Ada' },
+        { id: 'b', name: bram },
+      ],
+    },
+  }) as unknown as CharacterData;
+
+describe('a follower edit', () => {
+  it('sends only the follower this tab changed, so another device keeps its edit', async () => {
+    const onSave = vi.fn<(patch: Partial<CharacterData>) => Promise<void>>(async () => {});
+    const user = userEvent.setup();
+    const { rerender } = render(<FollowersInsert data={data('Bram')} onSave={onSave} />);
+    await user.type(screen.getAllByDisplayValue('Ada')[0]!, '!');
+    // Another device renames Bram while this edit waits to save.
+    rerender(<FollowersInsert data={data('Bramble')} onSave={onSave} />);
+    await user.tab();
+    expect(onSave.mock.lastCall?.[0].playbookFeatures?.followers?.map((f) => f.name)).toEqual(['Ada!']);
+  });
+});

@@ -103,6 +103,13 @@ export const patchCharacterData = (c: Character, data: Partial<CharacterData>): 
     for (const key of data.deleteFeatureKeys) delete next.playbookFeatures[key];
   }
   delete next.deleteFeatureKeys;
+  // Followers id-merge like arcana. One saved before followers had ids is replaced: the save that edits it carries it.
+  const followers = data.playbookFeatures?.followers;
+  if (followers) {
+    const stored = c.data?.playbookFeatures?.followers?.filter((f) => f.id);
+    next.playbookFeatures = { ...next.playbookFeatures, followers: mergeById(stored, followers, data.removedFollowerIds) };
+  }
+  delete next.removedFollowerIds;
   // Arcana entries id-merge so a concurrent edit to another entry survives; removal uses the removedArcana*Ids sentinels.
   if (data.arcanaMinor) next.arcanaMinor = mergeById(c.data?.arcanaMinor, data.arcanaMinor, data.removedArcanaMinorIds);
   if (data.arcanaMajor) next.arcanaMajor = mergeById(c.data?.arcanaMajor, data.arcanaMajor, data.removedArcanaMajorIds);
