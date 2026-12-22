@@ -100,12 +100,8 @@ export default function SavingThrows({ character, className = '', size = 'md' }:
 
   return (
     <SectionWrapper
-      title={
-        <div className="icon__heading">
-          <span>Saving Throws</span>
-          <InfoTooltip content={tooltipContent} ariaLabel="Saving throw rules" />
-        </div>
-      }
+      title="Saving Throws"
+      tools={<InfoTooltip content={tooltipContent} ariaLabel="Saving throw rules" />}
       size={size}
       className={className}
     >

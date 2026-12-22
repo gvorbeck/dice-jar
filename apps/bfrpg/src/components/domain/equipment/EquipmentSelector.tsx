@@ -24,6 +24,7 @@ interface EquipmentSelectorProps {
   character: Character;
   mode: ShopMode;
   onEquipmentAdd: (equipment: Equipment) => void;
+  headingLevel?: 3;
 }
 
 /**
@@ -57,7 +58,7 @@ function createButtonText(canAfford: boolean, restrictionReason?: string): strin
 
 const loadEquipment = async () => (await loadAllEquipment()) as EquipmentWithIndex[];
 
-function EquipmentSelector({ character, mode, onEquipmentAdd }: EquipmentSelectorProps) {
+function EquipmentSelector({ character, mode, onEquipmentAdd, headingLevel }: EquipmentSelectorProps) {
   const { data, error } = useLoad(CACHE_KEYS.EQUIPMENT_ALL, loadEquipment);
   const isLoading = !data && !error;
   const allEquipment = data ?? [];
@@ -116,7 +117,7 @@ function EquipmentSelector({ character, mode, onEquipmentAdd }: EquipmentSelecto
       <Typography variant="sectionHeading">Available Equipment</Typography>
 
       <Card variant="info" className="step-card">
-        <InfoCardHeader icon="info" title={mode === 'buy' ? 'Shopping Guide' : 'Looting Guide'} />
+        <InfoCardHeader icon="info" title={mode === 'buy' ? 'Shopping Guide' : 'Looting Guide'} level={headingLevel} />
         <Typography variant="description" color="primary">
           Browse and select equipment for your character. Items are organized by category.
           <span className="shop__aside">

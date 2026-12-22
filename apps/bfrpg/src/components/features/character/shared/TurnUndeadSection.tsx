@@ -21,6 +21,7 @@ export default function TurnUndeadSection({ className }: TurnUndeadSectionProps)
   return (
     <section aria-labelledby="turn-undead-heading" className={cx}>
       <SectionHeader
+        level={3}
         title={
           <span className="icon__heading" id="turn-undead-heading">
             Turn Undead

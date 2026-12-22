@@ -25,7 +25,7 @@ describe('what a screen reader and a voice command get', () => {
 
   it('gives the ability scores one heading', () => {
     show(<AbilityScores character={createMockCharacter()} />);
-    expect(screen.getByRole('heading', { level: 2, name: /^Ability Scores/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Ability Scores' })).toBeInTheDocument();
   });
 
   it('keeps the skill details one level under their section', async () => {

@@ -39,13 +39,15 @@ export const ActiveScrolls = ({ projects, isOwner, onUpdateProject, onCompletePr
 
   return (
     <div className="scrolls-block">
-      <SectionHeader title="Active Scrolls" size="md" />
+      <SectionHeader level={3} title="Active Scrolls" size="md" />
       <div className="scrolls-list">
         {projects.map((project) => (
           <Card key={project.id} size="compact">
             <div className="scroll-head">
               <div>
-                <Typography variant="h5">{project.spellName}</Typography>
+                <Typography variant="h5" as="h4">
+                  {project.spellName}
+                </Typography>
                 <div className="scroll-tags">
                   <Badge>Level {project.spellLevel}</Badge>
                   <Badge variant={getStatusBadgeVariant(project.status)}>{project.status}</Badge>

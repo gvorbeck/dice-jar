@@ -76,6 +76,7 @@ const SpellSection = ({
     aria-labelledby={`${title.toLowerCase().replace(/\s+/g, '-')}-heading`}
   >
     <SectionHeader
+      level={3}
       title={
         <span className="spell-heading" id={`${title.toLowerCase().replace(/\s+/g, '-')}-heading`}>
           {title}
@@ -213,15 +214,15 @@ export default function Spells({
   };
   return (
     <SectionWrapper
-      title={
-        <div className="section-title">
-          <span>Spells & Cantrips</span>
-          {canEdit && (
+      title="Spells & Cantrips"
+      tools={
+        canEdit && (
+          <div className="section-tools">
             <Button onPress={customSpellModal.open} variant="primary" size="sm" aria-label="Create custom spell">
               Create Custom
             </Button>
-          )}
-        </div>
+          </div>
+        )
       }
       size={size}
       className={className}

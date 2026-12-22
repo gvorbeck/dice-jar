@@ -24,6 +24,8 @@
     gap: calc(var(--space) * 2);
     font-weight: 700;
     color: var(--zinc-100);
+    flex: 1;
+    flex-wrap: wrap;
   }
   .section-header__extra {
     color: var(--zinc-300);

@@ -154,15 +154,14 @@ const AbilityScores = forwardRef<HTMLDivElement, AbilityScoresProps>(
 
     const tooltip = editable ? 'Click a score to roll d20 + modifier • Use its pencil to edit it' : 'Click a score to roll d20 + modifier';
 
-    const titleWithTooltip = (
-      <div className="icon__heading">
-        <span id="ability-scores-heading">Ability Scores</span>
-        <InfoTooltip content={tooltip} />
-      </div>
-    );
-
     return (
-      <SectionWrapper ref={ref} title={titleWithTooltip} size={size} className={className}>
+      <SectionWrapper
+        ref={ref}
+        title={<span id="ability-scores-heading">Ability Scores</span>}
+        tools={<InfoTooltip content={tooltip} />}
+        size={size}
+        className={className}
+      >
         {/* Ability Scores Grid */}
         <div className="sheet-pad" data-size={size}>
           <div className="ability-grid">

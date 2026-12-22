@@ -17,15 +17,14 @@ interface ExperiencePointsProps {
 
 const ExperiencePoints = forwardRef<HTMLDivElement, ExperiencePointsProps>(
   ({ character, classes, editable = false, onChange, onCharacterChange, className = '', size = 'md' }, ref) => {
-    const titleWithTooltip = (
-      <div className="icon__heading">
-        Experience Points
-        <InfoTooltip content="Try: +100, -50, or enter a number directly" />
-      </div>
-    );
-
     return (
-      <SectionWrapper ref={ref} title={titleWithTooltip} size={size} className={className}>
+      <SectionWrapper
+        ref={ref}
+        title="Experience Points"
+        tools={<InfoTooltip content="Try: +100, -50, or enter a number directly" />}
+        size={size}
+        className={className}
+      >
         {/* Content */}
         <div className="sheet-pad" data-size={size}>
           {editable ? (

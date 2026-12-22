@@ -289,26 +289,18 @@ export default function Equipment({
 
   return (
     <SectionWrapper
-      title={
-        <div className="section-title">
-          <span>Equipment</span>
-          {editable && (
-            <div className="section-tools">
-              <Button
-                onPress={toggleSelector}
-                variant="secondary"
-                size="sm"
-                aria-expanded={showSelector}
-                aria-controls="equipment-selector"
-              >
-                {showSelector ? 'Hide Shop' : 'Add Equipment'}
-              </Button>
-              <Button onPress={openCustomModal} variant="primary" size="sm" aria-label="Create custom equipment">
-                Create Custom
-              </Button>
-            </div>
-          )}
-        </div>
+      title="Equipment"
+      tools={
+        editable && (
+          <div className="section-tools">
+            <Button onPress={toggleSelector} variant="secondary" size="sm" aria-expanded={showSelector} aria-controls="equipment-selector">
+              {showSelector ? 'Hide Shop' : 'Add Equipment'}
+            </Button>
+            <Button onPress={openCustomModal} variant="primary" size="sm" aria-label="Create custom equipment">
+              Create Custom
+            </Button>
+          </div>
+        )
       }
       size={size}
       className={className}
@@ -324,7 +316,7 @@ export default function Equipment({
               onCheckedChange={setLooting}
               helperText="On: items are free. Off: items cost gold."
             />
-            <EquipmentSelector character={character} mode={looting ? 'loot' : 'buy'} onEquipmentAdd={handleEquipmentAdd} />
+            <EquipmentSelector character={character} mode={looting ? 'loot' : 'buy'} onEquipmentAdd={handleEquipmentAdd} headingLevel={3} />
           </div>
         )}
 

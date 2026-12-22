@@ -84,15 +84,8 @@ export default function AttackBonuses({ character, className = '', size = 'md' }
     return content;
   };
 
-  const titleWithTooltip = (
-    <div className="icon__heading">
-      Attack Bonuses
-      <InfoTooltip content={getTooltipContent()} />
-    </div>
-  );
-
   return (
-    <SectionWrapper title={titleWithTooltip} size={size} className={className}>
+    <SectionWrapper title="Attack Bonuses" tools={<InfoTooltip content={getTooltipContent()} />} size={size} className={className}>
       <div className="sheet-pad" data-size={size}>
         <div className="roll-list">
           {[
