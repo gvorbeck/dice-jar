@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getErrorMessage, handleServiceError, sanitizeCharacterName } from './data';
+import { getErrorMessage, getInitials, handleServiceError, sanitizeCharacterName } from './data';
 
 describe('sanitizeCharacterName', () => {
   it('strips tags and characters a name may not hold, then trims', () => {
@@ -8,6 +8,12 @@ describe('sanitizeCharacterName', () => {
 
   it('does not leave a tag behind from nested brackets', () => {
     expect(sanitizeCharacterName('<<b>script>alert')).toBe('scriptalert');
+  });
+});
+
+describe('getInitials', () => {
+  it('takes the first letter of the first two words', () => {
+    expect([getInitials('brother marcus jr'), getInitials('')]).toEqual(['BM', '']);
   });
 });
 

@@ -71,6 +71,15 @@ export function sanitizeCharacterName(name: string): string {
   return plainText.replace(/[^a-zA-Z\s\-'.]/g, '').trim();
 }
 
+export function getInitials(name: string): string {
+  return name
+    .split(' ')
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+}
+
 // ============================================================================
 // GMBINDER UTILITIES
 // ============================================================================

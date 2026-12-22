@@ -6,7 +6,7 @@ import { Typography, Card, Badge, Image } from '@/components/ui/core/display';
 
 import { getClassById, getRaceById, getImportantAbilities } from '@/utils';
 import { ABILITY_BADGE_VARIANTS } from '@/constants';
-import { truncateText } from '@/utils';
+import { getInitials, truncateText } from '@/utils';
 import type { SpecialAbility } from '@/types';
 import './PlayerCard.css';
 
@@ -28,16 +28,6 @@ interface PlayerCardProps {
 }
 
 export const PlayerCard = memo(({ player, getResolvedData, onDelete }: PlayerCardProps) => {
-  // Generate initials for avatar fallback
-  const getInitials = (name: string) => {
-    return name
-      .split(' ')
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
   // Get resolved data from the resolver hook
   const resolved = getResolvedData(player.user, player.character);
 

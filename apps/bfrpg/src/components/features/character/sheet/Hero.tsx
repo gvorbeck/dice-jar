@@ -8,7 +8,7 @@ import { AvatarChangeModal, SettingsModal } from '@/components/modals';
 import { Details } from '@/components/ui/composite';
 import { Icon, Image, Typography } from '@/components/ui/core/display';
 import { cn } from '@dice-jar/cn';
-import { getClassName, isCustomRace, getRaceById } from '@/utils';
+import { getClassName, getInitials, isCustomRace, getRaceById } from '@/utils';
 
 import './Hero.css';
 
@@ -36,15 +36,6 @@ const getRaceDisplayName = (character: Character): string => {
 const getClassDisplayNames = (character: Character): string => {
   if (!character.class) return 'Unknown';
   return getClassName(character, character.class);
-};
-
-const getAvatarFallback = (name: string): string => {
-  return name
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
 };
 
 const getCharacterDetails = (character: Character) => [
@@ -152,10 +143,10 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
             <div className="avatar-edit">
               <div className="hero-card__avatar" aria-hidden="true">
                 {character.avatar ? (
-                  <Image variant="standard" src={character.avatar} alt="" fallback={getAvatarFallback(character.name)} />
+                  <Image variant="standard" src={character.avatar} alt="" fallback={getInitials(character.name)} />
                 ) : (
                   <div className="hero-card__initials" aria-hidden="true">
-                    {getAvatarFallback(character.name)}
+                    {getInitials(character.name)}
                   </div>
                 )}
               </div>
