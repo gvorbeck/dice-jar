@@ -216,7 +216,7 @@ describe('the turn order', () => {
     act(() => result.current.initializeCombat());
     act(() => result.current.endCombat());
     expect(result.current).toMatchObject({ isCombatActive: false, combatants: [], round: 1 });
-    expect(addToast).toHaveBeenLastCalledWith('Combat ended', 'success');
+    expect(undoToast).toHaveBeenLastCalledWith('Combat ended', expect.any(Function));
   });
 
   it('remembers the fight in this browser', () => {

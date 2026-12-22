@@ -20,7 +20,7 @@ const show = () => {
 describe('InitiativeTable', () => {
   it('marks and removes the right one of two equal monsters', async () => {
     const { onDeleteCombatant, user } = show();
-    const [first, second] = screen.getAllByRole('row').slice(1);
+    const [first, second] = document.querySelectorAll('tbody tr');
     expect(first!.querySelector('[data-current]')).toBeNull();
     expect(second!.querySelector('[data-current]')).not.toBeNull();
     await user.click(screen.getAllByRole('button', { name: 'Remove Goblin from combat' })[1]!);
