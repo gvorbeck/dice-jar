@@ -15,6 +15,10 @@ describe('getInitials', () => {
   it('gives two visible letters when capitals or invisible letters are in the way', () => {
     expect([getInitials('ßa ßb'), getInitials('\u3164 Bo'), getInitials('ßa Bo')]).toEqual(['SS', 'B', 'SB']);
   });
+
+  it('takes letters, not punctuation', () => {
+    expect([getInitials('Jo - Smith'), getInitials("Sam 'Red' Fox"), getInitials('- .')]).toEqual(['JS', 'SR', '']);
+  });
 });
 
 describe('getErrorMessage', () => {
