@@ -67,7 +67,8 @@ function EquipmentStep({ character, onCharacterChange }: EquipmentStepProps) {
     if (isMagicUser && !hasSpellbook) {
       const spellbook = {
         name: 'Spellbook (128 pages)',
-        costValue: 25,
+        // Free, so that a removal refunds no gold.
+        costValue: 0,
         costCurrency: 'gp' as const,
         weight: 1,
         category: 'general-equipment' as const,
