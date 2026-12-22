@@ -134,7 +134,7 @@ function Stepper({
       {/* Step Navigation - Hidden on mobile, visible on large screens */}
       <aside className="stepper__aside">
         <nav role="navigation" aria-label="Step navigation" className="stepper__nav">
-          <Typography variant="sectionHeading" as="h3">
+          <Typography variant="sectionHeading" as="h2">
             Steps
           </Typography>
           <List variant="steps" spacing="loose" aria-label="Progress steps">
@@ -178,7 +178,7 @@ function Stepper({
         <div className="stepper__mobile">
           <Card variant="standard">
             <div className="stepper__mobile-head">
-              <Typography variant="sectionHeading" color="zinc" as="h3">
+              <Typography variant="sectionHeading" color="zinc" as="h2">
                 Step {safeCurrentStep + 1} of {stepItems.length}
               </Typography>
               <div className="stepper__percent">{Math.round(((safeCurrentStep + 1) / stepItems.length) * 100)}%</div>
@@ -234,7 +234,7 @@ function Stepper({
         )}
 
         {/* Step Content */}
-        <section aria-labelledby="step-content-heading" role="tabpanel" aria-live="polite" className="stepper__content">
+        <section aria-labelledby="step-content-heading" className="stepper__content">
           <Typography variant="h2" as="h2" id="step-content-heading" weight="bold" color="zinc">
             {currentStepItem?.title || 'Step'}
           </Typography>

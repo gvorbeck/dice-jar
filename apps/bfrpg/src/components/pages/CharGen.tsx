@@ -236,7 +236,7 @@ function CharGen() {
       <article>
         <header className="new-char-head">
           <Breadcrumb items={breadcrumbItems} />
-          <Typography variant="h2" as="h2">
+          <Typography variant="h2" as="h1">
             Character Creation
           </Typography>
         </header>

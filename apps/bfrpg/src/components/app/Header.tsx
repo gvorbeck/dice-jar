@@ -46,7 +46,7 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
                   <Image variant="logo" src="/images/logo.webp" alt={`Codex.Quest logo`} className="site-logo" />
                   <div className="site-glow"></div>
                 </div>
-                <Typography variant="h3" as="h1" color="amber" className="site-title">
+                <Typography variant="h3" as="span" color="amber" className="site-title">
                   Codex.Quest
                 </Typography>
               </Link>
