@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { LEVEL_UP_CONSTANTS } from '@/constants';
 import type { Character, Class, TwoHPClass, HPGainResult } from '@/types';
-import { hasCustomClasses, isCustomClass, getErrorMessage } from '@/utils';
+import { calculateHitDie, hasCustomClasses, isCustomClass, getErrorMessage } from '@/utils';
 import { roll } from '@dice-jar/dice';
 
 interface UseHPGainProps {
@@ -146,7 +146,8 @@ function calculateHPGainForCustomClass(character: Character, nextLevel: number):
 }
 
 function calculateHPGain(character: Character, primaryClass: Class, nextLevel: number): HPGainResult {
-  const hitDie = primaryClass.hitDie;
+  // The race can cap or raise the class die.
+  const hitDie = calculateHitDie(character) ?? primaryClass.hitDie;
   const dieParts = hitDie.split('d');
 
   if (dieParts.length !== 2) {

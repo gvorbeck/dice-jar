@@ -54,6 +54,18 @@ describe('useHPGain', () => {
     expect(result.current.hpGainResult).toMatchObject({ total: fixed, roll: null, isFixed: true });
   });
 
+  // Elves roll no die larger than d6 (Core Rules p. 5). A Half-Ogre rolls one size larger (Half Humans Supplement p. 1).
+  it.each([
+    ['elf', '1d6'],
+    ['halfling', '1d6'],
+    ['half-ogre', '1d10'],
+  ])('rolls the die of a %s Fighter at level-up: %s', (race, die) => {
+    renderHook(() =>
+      useHPGain(props({ character: createMockCharacter({ class: 'fighter', race, level: 2 }), primaryClass: classOf('fighter') })),
+    );
+    expect(roll).toHaveBeenCalledWith(die);
+  });
+
   it('uses the character hit die for a custom class, and a fixed 1 after 9th', () => {
     const witch = (level: number) =>
       createMockCharacter({ class: 'witch', level, abilities: withCon(0), hp: { current: 5, max: 5, points: [], die: '1d8' } as never });
