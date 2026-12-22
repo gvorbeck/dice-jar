@@ -82,3 +82,24 @@ describe('useCrewSave — how a failed write reaches the caller', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 });
+
+describe('useCrewSave — a waiting write when the panel goes away', () => {
+  it.each([
+    ['the panel closes', (unmount: () => void) => unmount()],
+    ['the page is hidden', () => window.dispatchEvent(new Event('pagehide'))],
+  ])('sends it when %s', async (_, leave) => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { result, unmount } = renderHook(() => useCrewSave(undefined, onSave));
+    act(() => {
+      result.current.saveDebounced(PATCH);
+    });
+    await act(async () => {
+      leave(unmount);
+    });
+    expect(onSave).toHaveBeenCalledWith({ playbookFeatures: PATCH });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+});

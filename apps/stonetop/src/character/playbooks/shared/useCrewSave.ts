@@ -24,55 +24,67 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
     if (isMountedRef.current) setResolvedTick((t) => t + 1);
   }, []);
 
-  useEffect(
-    () => () => {
-      isMountedRef.current = false;
-      if (debounceRef.current) clearTimeout(debounceRef.current);
+  // The write that waits on the timer, so that leaving the panel can still send it.
+  const queuedRef = useRef<{ patch: Patch; onError: ((err: unknown) => void) | undefined } | null>(null);
+
+  const takeQueued = useCallback(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = null;
+    const queued = queuedRef.current;
+    queuedRef.current = null;
+    return queued;
+  }, []);
+
+  const write = useCallback(
+    (patch: Patch) => {
+      pendingRef.current = true;
+      return onSaveRef.current(featurePatch(dataRef.current, patch)).finally(clearPending);
     },
-    [],
+    [clearPending, dataRef, onSaveRef],
   );
+
+  const sendQueued = useCallback(() => {
+    const queued = takeQueued();
+    if (queued) write(queued.patch).catch((err: unknown) => queued.onError?.(err));
+  }, [takeQueued, write]);
+
+  // A timer dies with the panel (browser Back) or the tab (close, phone app switch).
+  useEffect(() => {
+    isMountedRef.current = true;
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') sendQueued();
+    };
+    window.addEventListener('pagehide', sendQueued);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      isMountedRef.current = false;
+      window.removeEventListener('pagehide', sendQueued);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      sendQueued();
+    };
+  }, [sendQueued]);
 
   const saveDebounced = useCallback(
     (patch: Patch, onError?: (err: unknown) => void) => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
+      takeQueued();
       pendingRef.current = true;
-      debounceRef.current = setTimeout(() => {
-        debounceRef.current = null;
-        onSaveRef
-          .current(featurePatch(dataRef.current, patch))
-          .catch((err: unknown) => {
-            onError?.(err);
-          })
-          .finally(clearPending);
-      }, 1000);
+      queuedRef.current = { patch, onError };
+      debounceRef.current = setTimeout(sendQueued, 1000);
     },
-    [clearPending, dataRef, onSaveRef],
+    [takeQueued, sendQueued],
   );
 
   const saveImmediate = useCallback(
     (patch: Patch) => {
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-        debounceRef.current = null;
-      }
-      pendingRef.current = true;
-      return onSaveRef.current(featurePatch(dataRef.current, patch)).finally(clearPending);
+      takeQueued();
+      return write(patch);
     },
-    [clearPending, dataRef, onSaveRef],
+    [takeQueued, write],
   );
 
   // Only writes if a debounce is actually pending — if the timer already fired,
   // this is a no-op rather than a redundant duplicate write.
-  const flushDebounce = useCallback(
-    (patch: Patch) => {
-      if (!debounceRef.current) return Promise.resolve();
-      clearTimeout(debounceRef.current);
-      debounceRef.current = null;
-      pendingRef.current = true;
-      return onSaveRef.current(featurePatch(dataRef.current, patch)).finally(clearPending);
-    },
-    [clearPending, dataRef, onSaveRef],
-  );
+  const flushDebounce = useCallback((patch: Patch) => (takeQueued() ? write(patch) : Promise.resolve()), [takeQueued, write]);
 
   return { saveDebounced, saveImmediate, flushDebounce, dataRef, onSaveRef, pendingRef, resolvedTick };
 };

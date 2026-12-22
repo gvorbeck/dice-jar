@@ -1,7 +1,7 @@
 // What a table does: start a game, build a party, come back later (or from another device) and find it as left.
 import { freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
-import { addCharacter, createGame } from './helpers';
+import { addCharacter, createGame, serverGame } from './helpers';
 
 test('a game and its party survive a visit from another device', async ({ page, browser }) => {
   const id = await createGame(page);
@@ -434,4 +434,17 @@ test('a note typed with no connection is kept, and saved when the connection ret
   await other.goto(`/game/${id}/gm`);
   await expect(other.getByRole('textbox', { name: 'Notes', exact: true })).toHaveText('The well is dry', { timeout: 30_000 });
   await other.context().close();
+});
+
+test('crew text is saved when the player leaves the page at once', async ({ page }) => {
+  const id = await createGame(page);
+  await addCharacter(page, 'The Marshal');
+  await page.getByRole('link', { name: /The Marshal Playbook/ }).click();
+  await page.getByRole('tab', { name: 'Crew' }).click();
+  await page.getByRole('textbox', { name: 'Custom tag 1' }).fill('torchbearers');
+  // Back twice: the tab, then the page. Both within the one second the save waits.
+  await page.evaluate(() => history.go(-2));
+  await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible();
+
+  await expect.poll(async () => JSON.stringify((await serverGame(id)).characters)).toContain('torchbearers');
 });
