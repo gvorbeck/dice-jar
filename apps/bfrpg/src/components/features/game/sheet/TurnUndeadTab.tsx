@@ -214,7 +214,7 @@ TurnUndeadTabContent.displayName = 'TurnUndeadTabContent';
 export const TurnUndeadTab = (props: TurnUndeadTabProps) => (
   <ErrorBoundary
     fallback={
-      <Callout variant="error" title="Something went wrong">
+      <Callout variant="error" title="Something went wrong" role="alert">
         We&apos;re sorry, but an unexpected error occurred. Please try refreshing the page.
       </Callout>
     }
