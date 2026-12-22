@@ -43,8 +43,8 @@ export default function Home() {
             Begin the descent
           </SectionTitle>
           <p>
-            A new game gets an ID to share with your table. Anyone with the ID can see its characters and rolls, so it works like an
-            unlisted link.
+            A new game gets an ID to share with your table. Anyone with the ID can see the game, and change or delete its characters, so it
+            works like an unlisted link.
           </p>
           <Button size="lg" onPress={generate} disabled={busy}>
             {busy ? 'Digging…' : 'Generate game'}

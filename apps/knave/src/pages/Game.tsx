@@ -149,8 +149,8 @@ export default function Game() {
       </h1>
       <p className="dim">
         {game.data.locked
-          ? "Only players who typed the password can see the game's characters and rolls. Share the link and the password with your table."
-          : "Anyone with this link can see the game's characters and rolls. Share it with your table."}
+          ? 'Only players who typed the password can see the game, and change or delete its characters. Share the link and the password with your table.'
+          : 'Anyone with this link can see the game, and change or delete its characters. Share it only with your table.'}
       </p>
       <div className="row">
         <code className="link">{link}</code>

@@ -199,8 +199,8 @@ export default function Game() {
       {full && <Hint>{FREE_CHARACTERS_NOTE}</Hint>}
       <p className="dim">
         {game.data.locked
-          ? "Only players who typed the password can see the crew's characters and rolls. Send the link and the password to your table."
-          : "Anyone with this link can see the crew's characters and rolls. Send it to your table."}
+          ? 'Only players who typed the password can see the crew, and change or delete its characters. Send the link and the password to your table.'
+          : 'Anyone with this link can see the crew, and change or delete its characters. Send it only to your table.'}
       </p>
       <ErrorNote>{err}</ErrorNote>
       <ErrorNote>{deleteFailed && 'Could not delete. Check your connection and try again.'}</ErrorNote>

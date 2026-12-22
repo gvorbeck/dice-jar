@@ -235,7 +235,7 @@ export default function Game() {
   return (
     <Page title={gameId}>
       <Win title={`GAME // ${gameId.toUpperCase()}`}>
-        <p className="dim">Anyone with this link can see the game's agents and rolls. Share it with your table.</p>
+        <p className="dim">Anyone with this link can see the game, and change or delete its agents. Share it only with your table.</p>
         <div className="row">
           <code className="link">{link}</code>
           <CopyButton text={() => link} label="Copy game link" />

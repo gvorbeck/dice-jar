@@ -98,8 +98,8 @@ export default function Home() {
       </Win>
       <Win title="START A NEW GAME">
         <p>
-          Get a fresh game ID to share with your table. Anyone with the ID can see the game's agents and rolls, so it works like an unlisted
-          link.
+          Get a fresh game ID to share with your table. Anyone with the ID can see the game, and change or delete its agents, so it works
+          like an unlisted link.
         </p>
         <div className="row">
           <Button className="btn--primary" onPress={generate} disabled={busy}>
