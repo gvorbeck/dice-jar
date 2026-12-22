@@ -141,7 +141,7 @@ test('a free game holds 5 characters, premium lifts the limit, and a game that l
   await expect(add).toBeDisabled();
   await page.getByRole('button', { name: /^Remove The Marshal/ }).click();
   await page
-    .getByRole('dialog')
+    .getByRole('alertdialog')
     .getByRole('button', { name: /^Remove/ })
     .click();
   await expect(page.getByRole('link', { name: /The Marshal Playbook/ })).toBeHidden();

@@ -15,6 +15,15 @@
   .sheet-pad[data-size='lg'] {
     padding: calc(var(--space) * 6);
   }
+  /* The shared Hint: a small muted note under a control. */
+  .hint {
+    font-size: var(--text-sm);
+    line-height: var(--text-sm-lh);
+    color: var(--dim);
+  }
+  .hint small {
+    font-size: inherit;
+  }
   /* A small tinted box for a figure or note on a sheet. */
   .sheet-chip {
     border: 1px solid color-mix(in oklab, var(--zinc-600) 80%, transparent);

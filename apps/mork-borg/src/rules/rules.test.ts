@@ -12,12 +12,6 @@ import {
   isScroll,
   maxCarry,
   omenDie,
-  pastAnswers,
-  pastItems,
-  pastMax,
-  pastTables,
-  rollPast,
-  withPast,
   isCarried,
   isRanged,
   isShield,
@@ -37,9 +31,7 @@ import {
 } from './index';
 import type { Item } from './index';
 import { CLASSES, classById } from './data/classes';
-import { SALT } from './data/salt';
 import { GEAR_A, GEAR_B, NAMES, WEAPONS } from './data/tables';
-import { MAX_LINE } from '@/model/character';
 
 afterEach(() => vi.restoreAllMocks());
 /** Every die lands on its lowest face. */
@@ -351,78 +343,10 @@ describe('tables', () => {
   });
 });
 
-describe('Salt, Spit and Silver', () => {
-  it('only names classes that exist, and each table has a row per face of its die', () => {
-    for (const [id, { names, tables }] of Object.entries(SALT)) {
-      expect(classById(id)).toBeDefined();
-      for (const t of [names, ...tables.map((x) => x.rows)]) {
-        expect([6, 8, 10, 12, 20]).toContain(t.length);
-        expect(new Set(t).size).toBe(t.length);
-      }
-    }
+describe('names', () => {
+  it('a name comes from the table on p. 2', () => {
+    for (const name of many(rollName)) expect(NAMES.flat()).toContain(name);
   });
-  it('a class with its own names rolls from them (Fanged Deserter, p. 7); others use p. 2', () => {
-    expect(SALT['fanged-deserter']!.names).toContain(rollName('fanged-deserter'));
-    expect(NAMES.flat()).toContain(rollName('pale-one'));
-  });
-  const scum = { classId: 'gutterborn-scum', background: [] as string[], items: [] as Item[] };
-  const table = (label: string) => pastTables('gutterborn-scum').find((t) => t.label === label)!;
-  it("keeps one line per table, in the book's order, whatever order they were answered in (pp. 8-11)", () => {
-    let c = { ...scum, ...withPast(scum, table('Stench'), ['Piss']) };
-    c = { ...c, ...withPast(c, table('You survive by'), ['Begging, badly']) };
-    expect(c.background).toEqual(['You survive by: Begging, badly', 'Stench: Piss']);
-    expect(pastAnswers(c.background, table('Stench'))).toEqual(['Piss']);
-    expect(pastAnswers(c.background, table('Enemy'))).toEqual(['']);
-    expect(withPast(c, table('Stench'), ['']).background).toEqual(['You survive by: Begging, badly']); // cleared
-    expect(withPast(c, table('Stench'), ['Piss\n and  old beer']).background).toContain('Stench: Piss and  old beer'); // one line on the sheet
-  });
-  it("a typed separator can't split an answer, and the longest answers still fit the sheet's 200 characters", () => {
-    const c = withPast(scum, table('Stench'), ['Piss · vinegar']);
-    expect(pastAnswers(c.background, table('Stench'))).toEqual(['Piss vinegar']);
-    const satchel = pastTables('occult-herbmaster').find((t) => t.count === 2)!;
-    const long = 'x'.repeat(pastMax(satchel));
-    const [line] = withPast({ classId: 'occult-herbmaster', background: [], items: [] }, satchel, [long, long]).background;
-    expect(line!.length).toBeLessThanOrEqual(200);
-  });
-  it("an answer that becomes an item's name can't be longer than the sheet allows for a name", () => {
-    const itemTables = Object.keys(SALT).flatMap((id) => pastTables(id).filter((t) => t.item));
-    expect(itemTables.length).toBeGreaterThan(0);
-    for (const t of itemTables) {
-      expect(pastMax(t), t.label).toBeLessThanOrEqual(MAX_LINE);
-      for (const row of t.rows) expect(row.length, `${t.label}: ${row}`).toBeLessThanOrEqual(pastMax(t));
-    }
-  });
-  it('an answer longer than the name allows is cut when it becomes an item, so the saved sheet still opens', () => {
-    const rags = table('Hidden in your rags');
-    const long = 'x'.repeat(MAX_LINE + 50);
-    const c = withPast(scum, rags, [long]);
-    expect(c.items[0]!.name.length).toBeLessThanOrEqual(MAX_LINE);
-  });
-  it('an answer that is a thing you carry is put in, renamed and dropped from the gear with it (p. 10)', () => {
-    const rags = table('Hidden in your rags');
-    let c = { ...scum, ...withPast(scum, rags, ['Bone whistle']) };
-    expect(c.items).toEqual([{ name: 'Bone whistle', note: '' }]);
-    c = { ...c, ...withPast(c, rags, ['Rusty spoon']) };
-    expect(c.items).toEqual([{ name: 'Rusty spoon', note: '' }]);
-    expect(pastItems('gutterborn-scum', c.background)).toEqual([{ name: 'Rusty spoon', note: '' }]);
-    expect(withPast(c, rags, ['']).items).toEqual([]);
-  });
-  it('a new item from the past is left out once the gear holds the most the sheet can save, but a rename still works', () => {
-    const rags = table('Hidden in your rags');
-    const full = Array.from({ length: 60 }, (_, i) => ({ name: `Thing ${i}`, note: '' }));
-    expect(withPast({ ...scum, items: full }, rags, ['Bone whistle'], 60).items).toHaveLength(60);
-    expect(withPast({ ...scum, items: full }, rags, ['Bone whistle'], 60).items.some((i) => i.name === 'Bone whistle')).toBe(false);
-    const withOne = [...full.slice(0, 59), { name: 'Rusty spoon', note: '' }];
-    const base = { ...scum, ...withPast({ ...scum, items: withOne }, rags, ['Rusty spoon'], 60) };
-    const renamed = withPast({ ...scum, background: base.background, items: base.items }, rags, ['Bone whistle'], 60);
-    expect(renamed.items).toHaveLength(60);
-    expect(renamed.items.some((i) => i.name === 'Bone whistle')).toBe(true);
-  });
-  it("the Herbmaster's satchel holds two different things (p. 20)", () => {
-    const satchel = pastTables('occult-herbmaster').find((t) => t.count === 2)!;
-    for (const picks of many(() => rollPast(satchel))) expect(new Set(picks).size).toBe(2);
-  });
-  it('classes the book does not cover have no past', () => expect(pastTables('pale-one')).toEqual([]));
 });
 
 describe("the sheet's rolls", () => {

@@ -4,7 +4,7 @@ import { useFirestoreSync } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
 import { Checkbox, Heading, Input, Text, Icon } from '@/ui';
 
-import { useToast, Modal, Button, EmptyState, Tooltip } from '@dice-jar/browser';
+import { useToast, ConfirmDialog, Button, EmptyState, Tooltip } from '@dice-jar/browser';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { resolvePlaybookFeatures } from '@/lib/resolvePlaybookFeatures';
 import { generateId } from '@/lib/id';
@@ -98,7 +98,6 @@ const FollowerCard = memo(
     onRemove,
   }: FollowerCardProps) => {
     const headingId = useId();
-    const confirmHeadingId = useId();
     const [confirmOpen, setConfirmOpen] = useState(false);
 
     const handleName = useCallback(
@@ -158,10 +157,7 @@ const FollowerCard = memo(
 
     const handleRequestRemove = useCallback(() => setConfirmOpen(true), []);
     const handleCancelRemove = useCallback(() => setConfirmOpen(false), []);
-    const handleConfirmRemove = useCallback(() => {
-      setConfirmOpen(false);
-      onRemove(follower.id);
-    }, [follower.id, onRemove]);
+    const handleConfirmRemove = useCallback(() => onRemove(follower.id), [follower.id, onRemove]);
 
     const singleGear = follower.gear?.slice(0, GEAR_SINGLE_COUNT) ?? [];
     const doubleGear = follower.gear?.slice(GEAR_SINGLE_COUNT) ?? [];
@@ -207,23 +203,15 @@ const FollowerCard = memo(
           </Tooltip>
         </div>
 
-        <Modal open={confirmOpen} onClose={handleCancelRemove} aria-labelledby={confirmHeadingId}>
-          <Heading as="h2" id={confirmHeadingId}>
-            Remove follower?
-          </Heading>
-          <Text
-            size="xs"
-            color="muted"
-          >{`**${followerLabel}** will be permanently removed. All follower data will be lost and cannot be recovered.`}</Text>
-          <div className="flex gap-3 end">
-            <Button variant="ghost" size="md" onPress={handleCancelRemove}>
-              Cancel
-            </Button>
-            <Button variant="danger" size="md" onPress={handleConfirmRemove}>
-              Remove follower
-            </Button>
-          </div>
-        </Modal>
+        <ConfirmDialog
+          open={confirmOpen}
+          title="Remove follower?"
+          confirm="Remove follower"
+          onConfirm={handleConfirmRemove}
+          onClose={handleCancelRemove}
+        >
+          <strong>{followerLabel}</strong> will be permanently removed. All follower data will be lost and cannot be recovered.
+        </ConfirmDialog>
 
         <div className="followers-insert-flags">
           <Checkbox

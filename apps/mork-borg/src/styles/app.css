@@ -264,21 +264,6 @@ footer p {
   background: var(--slab);
   color: var(--on-slab);
 }
-.class-notes__past {
-  display: grid;
-  gap: var(--space-3);
-  margin: var(--space-4) 0 0;
-  padding-top: var(--space-4);
-  border-top: var(--stroke-hair) solid var(--rule);
-}
-.class-notes__past dt {
-  color: var(--signal-text);
-}
-.class-notes__past dd {
-  margin: var(--space-1) 0 0;
-  font-size: 15px;
-  line-height: 22px;
-}
 .class-notes__source {
   margin: var(--space-4) 0 0;
   padding-top: var(--space-3);
@@ -833,34 +818,6 @@ ul.roster {
 }
 .strip__acts .choice {
   min-height: var(--control);
-}
-
-/* Your past: one field per table, side by side where there's room */
-.past {
-  display: grid;
-  gap: var(--space-5);
-  margin-top: var(--space-5);
-}
-@media (min-width: 52rem) {
-  .past {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-.past__table {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-}
-.past__table p {
-  margin: 0;
-}
-/* An answer grows to show all of itself instead of scrolling out of sight */
-.past__table textarea {
-  field-sizing: content;
-  min-height: 0;
-  resize: none;
-  font-size: 20px;
-  line-height: 28px;
 }
 
 /* A note under a field sits a little apart from it */
