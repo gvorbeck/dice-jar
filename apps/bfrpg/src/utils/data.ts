@@ -60,7 +60,7 @@ export function getInitials(name: string): string {
       .normalize()
       .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
       .split(/\s+/)
-      .map((word) => word.match(/\p{L}/u)?.[0])
+      .map((word) => word.match(/[\p{L}\p{N}]/u)?.[0])
       .filter((letter) => letter !== undefined)
       .slice(0, 2)
       // Capitals first, then one letter: ß becomes two letters.

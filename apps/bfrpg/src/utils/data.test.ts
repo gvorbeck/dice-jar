@@ -17,7 +17,12 @@ describe('getInitials', () => {
   });
 
   it('takes letters, not punctuation', () => {
-    expect([getInitials('Jo - Smith'), getInitials("Sam 'Red' Fox"), getInitials('- .')]).toEqual(['JS', 'SR', '']);
+    expect([getInitials('Jo - Smith'), getInitials("Sam 'Red' Fox"), getInitials('- .'), getInitials('Unit 7')]).toEqual([
+      'JS',
+      'SR',
+      '',
+      'U7',
+    ]);
   });
 });
 
