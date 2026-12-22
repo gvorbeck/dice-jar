@@ -89,16 +89,17 @@ function Stepper({
       if (!(event.target as Element).closest?.('.stepper__nav, .stepper__controls')) return;
       // Alt+Left is the browser's Back key.
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      keyTargetRef.current = event.target as Element;
 
       if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
         event.preventDefault();
         if (safeCurrentStep > 0 && !prevDisabled) {
+          keyTargetRef.current = event.target as Element;
           handleStepChange('previous');
         }
       } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
         event.preventDefault();
         if (safeCurrentStep < stepItems.length - 1 && !nextDisabled) {
+          keyTargetRef.current = event.target as Element;
           handleStepChange('next');
         }
       }
