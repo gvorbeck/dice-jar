@@ -129,8 +129,12 @@ export const TagInput = ({ label, value, onChange, suggestions = [], placeholder
         e.preventDefault();
         setActiveIndex((i) => Math.max(i - 1, -1));
       } else if (e.key === 'Escape') {
-        // The first Escape is for the list, not for the window around it.
+        // The first Escape is for the list, or for the typed text when there is no list, not for the window around them.
         if (open && filtered.length > 0) e.stopPropagation();
+        else if (inputVal) {
+          e.stopPropagation();
+          setInputVal('');
+        }
         dismissedRef.current = true;
         setOpen(false);
         setActiveIndex(-1);
