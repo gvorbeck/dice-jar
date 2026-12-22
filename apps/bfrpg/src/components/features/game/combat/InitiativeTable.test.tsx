@@ -26,4 +26,13 @@ describe('InitiativeTable', () => {
     await user.click(screen.getAllByRole('button', { name: 'Remove Goblin from combat' })[1]!);
     expect(onDeleteCombatant).toHaveBeenCalledWith(goblins[1], 1);
   });
+
+  it('sets the turn from a button of its own, so a field press does not', async () => {
+    const { onSetCurrentTurn, user } = show();
+    await user.click(screen.getAllByLabelText('Initiative for Goblin')[0]!);
+    expect(onSetCurrentTurn).not.toHaveBeenCalled();
+    expect(document.querySelector('tbody tr')).not.toHaveAttribute('role');
+    await user.click(screen.getAllByRole('button', { name: 'Give Goblin the turn' })[0]!);
+    expect(onSetCurrentTurn).toHaveBeenCalledWith(0);
+  });
 });

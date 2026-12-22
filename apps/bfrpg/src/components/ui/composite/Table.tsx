@@ -52,7 +52,6 @@ interface TableProps<T = Record<string, unknown>> extends Omit<HTMLAttributes<HT
   /** Sort change handler */
   onSort?: (key: string, direction: 'asc' | 'desc') => void;
   /** Row click handler */
-  onRowClick?: (data: T, index: number) => void;
   /** Custom row key extractor */
   getRowKey?: (data: T, index: number) => string;
 }
@@ -133,7 +132,6 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
       emptyMessage = 'No data available',
       sort,
       onSort,
-      onRowClick,
       getRowKey,
       className,
       ...props
@@ -204,28 +202,9 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
                 ))
               : data.map((row, index) => {
                   const rowKey = getDefaultRowKey(row, index);
-                  const isClickable = !!onRowClick;
 
                   return (
-                    <tr
-                      key={rowKey}
-                      data-stripe={(striped && index % 2 === 1) || undefined}
-                      data-clickable={isClickable || undefined}
-                      onClick={isClickable ? () => onRowClick(row, index) : undefined}
-                      onKeyDown={
-                        isClickable
-                          ? (e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                onRowClick?.(row, index);
-                              }
-                            }
-                          : undefined
-                      }
-                      role={isClickable ? 'button' : undefined}
-                      tabIndex={isClickable ? 0 : undefined}
-                      aria-rowindex={index + HEADER_ROW_OFFSET}
-                    >
+                    <tr key={rowKey} data-stripe={(striped && index % 2 === 1) || undefined} aria-rowindex={index + HEADER_ROW_OFFSET}>
                       {columns.map((column) => (
                         <TableCell key={`${rowKey}-${column.key}`} align={column.align ?? 'left'}>
                           {getCellContent(row, column)}

@@ -21,7 +21,7 @@ interface InitiativeTableProps {
 }
 
 // Helper: Render combatant name cell
-function renderCombatantNameCell(combatant: CombatantWithInitiative, isCurrentTurn: boolean) {
+function renderCombatantNameCell(combatant: CombatantWithInitiative, isCurrentTurn: boolean, onTakeTurn: (() => void) | undefined) {
   return (
     <div className="initiative-name" data-current={isCurrentTurn || undefined}>
       {combatant.avatar && typeof combatant.avatar === 'string' && (
@@ -36,6 +36,11 @@ function renderCombatantNameCell(combatant: CombatantWithInitiative, isCurrentTu
             AC {combatant.ac}
             {combatant.missileAc !== undefined && combatant.missileAc !== combatant.ac && ` (missile ${combatant.missileAc})`}
           </Typography>
+          {onTakeTurn && !isCurrentTurn && (
+            <Button onPress={onTakeTurn} variant="ghost" size="sm" aria-label={`Give ${combatant.name} the turn`}>
+              Turn
+            </Button>
+          )}
           {combatant.isPlayer && (
             <Badge variant="secondary" size="sm">
               PLAYER
@@ -48,7 +53,12 @@ function renderCombatantNameCell(combatant: CombatantWithInitiative, isCurrentTu
 }
 
 // Helper: Create name column
-function createNameColumn(combatants: CombatantWithInitiative[], currentTurn: number, isCombatActive: boolean): TableColumn {
+function createNameColumn(
+  combatants: CombatantWithInitiative[],
+  currentTurn: number,
+  isCombatActive: boolean,
+  onSetCurrentTurn: (index: number) => void,
+): TableColumn {
   return {
     key: 'name',
     header: 'Combatant',
@@ -56,7 +66,8 @@ function createNameColumn(combatants: CombatantWithInitiative[], currentTurn: nu
       const c = combatant as CombatantWithInitiative;
       const index = combatants.findIndex((cb) => cb.id === c.id);
       const isCurrentTurn = isCombatActive && index === currentTurn;
-      return renderCombatantNameCell(c, isCurrentTurn);
+      const takeTurn = () => onSetCurrentTurn(index);
+      return renderCombatantNameCell(c, isCurrentTurn, isCombatActive ? takeTurn : undefined);
     },
     sortable: false,
     width: '40%',
@@ -181,8 +192,12 @@ function buildColumns(
   onUpdateInitiative: (combatant: CombatantWithInitiative, newInitiative: number) => void,
   onUpdateHp: ((combatant: CombatantWithInitiative, newHp: number) => void) | undefined,
   onDeleteCombatant: ((combatant: CombatantWithInitiative, index: number) => void) | undefined,
+  onSetCurrentTurn: (index: number) => void,
 ): TableColumn[] {
-  const columns: TableColumn[] = [createNameColumn(combatants, currentTurn, isCombatActive), createInitiativeColumn(onUpdateInitiative)];
+  const columns: TableColumn[] = [
+    createNameColumn(combatants, currentTurn, isCombatActive, onSetCurrentTurn),
+    createInitiativeColumn(onUpdateInitiative),
+  ];
 
   const hasDeleteColumn = !!onDeleteCombatant;
 
@@ -211,7 +226,16 @@ export default function InitiativeTable({
   onRollInitiativeForMonsters,
   showHp = true,
 }: InitiativeTableProps) {
-  const combatColumns = buildColumns(combatants, currentTurn, isCombatActive, showHp, onUpdateInitiative, onUpdateHp, onDeleteCombatant);
+  const combatColumns = buildColumns(
+    combatants,
+    currentTurn,
+    isCombatActive,
+    showHp,
+    onUpdateInitiative,
+    onUpdateHp,
+    onDeleteCombatant,
+    onSetCurrentTurn,
+  );
 
   const hasUnrolledMonsters = isCombatActive && combatants.some((c) => !c.isPlayer && c.initiative === 0);
 
@@ -230,7 +254,6 @@ export default function InitiativeTable({
         data={combatants}
         loading={loading}
         sort={{ key: 'initiative', direction: 'desc' }}
-        onRowClick={(_combatant, index) => onSetCurrentTurn(index)}
         hoverable
         getRowKey={(combatant: Record<string, unknown>, index: number) => (combatant as CombatantWithInitiative).id ?? String(index)}
       />

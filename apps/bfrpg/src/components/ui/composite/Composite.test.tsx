@@ -37,11 +37,9 @@ describe('List', () => {
 describe('Table', () => {
   const columns = [{ key: 'name', header: 'Name' }];
 
-  it('renders rows, clicks and the empty message', () => {
-    const clicked: number[] = [];
-    const { rerender } = render(<Table columns={columns} data={[{ name: 'Orc' }]} onRowClick={(_row, i) => clicked.push(i)} />);
-    screen.getByRole('button', { name: 'Orc' }).click();
-    expect(clicked).toEqual([0]);
+  it('renders rows and the empty message', () => {
+    const { rerender } = render(<Table columns={columns} data={[{ name: 'Orc' }]} />);
+    expect(screen.getByRole('cell', { name: 'Orc' })).toBeInTheDocument();
     rerender(<Table columns={columns} data={[]} emptyMessage="Nothing here" />);
     expect(screen.getByRole('status')).toHaveTextContent('Nothing here');
     expect(screen.getByRole('status')).toHaveClass('empty-state', 'table__empty');
