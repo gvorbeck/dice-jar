@@ -94,6 +94,7 @@ const CharacterRow = memo(({ character, gameId, showGrip, canMoveUp, canMoveDown
 interface GameContentProps {
   g: GameSession;
   id: string;
+  restoreToken: string | undefined;
   showIdModal: boolean;
   showAddCharacter: boolean;
   onCloseIdModal: () => void;
@@ -106,9 +107,34 @@ interface GameContentProps {
   onReplaceGameData: ReturnType<typeof useGame>['replaceGameData'];
 }
 
+/** The newest rolls, live, and in a premium game the older ones a page at a time. */
+const RecentRolls = ({ id, rolls, premium }: { id: string; rolls: GameSession['diceRolls']; premium: boolean }) => {
+  const newestRolls = useMemo(() => [...(rolls ?? [])].reverse(), [rolls]);
+  const loadOlder = useCallback((before: number) => olderRolls(id, before), [id]);
+  const history = useOlderPages(newestRolls, loadOlder);
+  const older = useRun('Could not load older rolls. Check your connection and try again.');
+  const showOlder = () => older.run(history.more);
+  return (
+    <div className="game-section">
+      <Heading as="h2" size="label">
+        Recent Rolls
+      </Heading>
+      <RollLog rolls={history.list} />
+      {/* shortcut: only the browser holds a free game to the newest 50 rolls; the rules let anyone read the whole log (issue #135). */}
+      {import.meta.env['VITE_SUPPORTER'] && premium && !history.done && (
+        <Button variant="secondary" onPress={showOlder} disabled={older.busy}>
+          Show older rolls
+        </Button>
+      )}
+      <ErrorNote>{older.err}</ErrorNote>
+    </div>
+  );
+};
+
 const GameContent = ({
   g,
   id,
+  restoreToken,
   showIdModal,
   showAddCharacter,
   onCloseIdModal,
@@ -123,11 +149,6 @@ const GameContent = ({
   const gameName = g.name || DEFAULT_GAME_NAME;
   useSiteTitle(SITE, gameName);
   const premium = usePremium(app, id, g.supporterUntil ?? null);
-  const newestRolls = useMemo(() => [...(g.diceRolls ?? [])].reverse(), [g.diceRolls]);
-  const loadOlder = useCallback((before: number) => olderRolls(id, before), [id]);
-  const history = useOlderPages(newestRolls, loadOlder);
-  const older = useRun('Could not load older rolls. Check your connection and try again.');
-  const showOlder = () => older.run(history.more);
   // Open the new game's ID modal one render after the page: in the same render it makes the header inert before React Aria checks its buttons, which warns.
   const idModalOpen = useDeferredValue(showIdModal, false);
   const [removingCharacter, setRemovingCharacter] = useState<Character | null>(null);
@@ -311,19 +332,8 @@ const GameContent = ({
               </Link>
             </div>
 
-            <div className="game-section">
-              <Heading as="h2" size="label">
-                Recent Rolls
-              </Heading>
-              <RollLog rolls={history.list} />
-              {/* shortcut: only the browser holds a free game to the newest 50 rolls; the rules let anyone read the whole log (issue #135). */}
-              {import.meta.env['VITE_SUPPORTER'] && premium && !history.done && (
-                <Button variant="secondary" onPress={showOlder} disabled={older.busy}>
-                  Show older rolls
-                </Button>
-              )}
-              <ErrorNote>{older.err}</ErrorNote>
-            </div>
+            {/* A restore replaces the roll log, so the older rolls loaded before it go: only this part starts again. */}
+            <RecentRolls key={restoreToken} id={id} rolls={g.diceRolls} premium={premium} />
           </div>
         </div>
         {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
@@ -372,11 +382,10 @@ export const Game = () => {
       notFoundMessage={`No game with ID "${id}" exists.`}
     >
       {(g) => (
-        // A restore replaces the roll log, so the older rolls the page has loaded go with it.
         <GameContent
-          key={restoreToken}
           g={g}
           id={id}
+          restoreToken={restoreToken}
           showIdModal={showIdModal}
           showAddCharacter={showAddCharacter}
           onCloseIdModal={handleCloseIdModal}

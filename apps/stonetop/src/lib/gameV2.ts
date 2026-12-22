@@ -272,6 +272,8 @@ export const replaceGame = async (gameId: string, backup: Raw): Promise<void> =>
     split.threats.forEach((t) => tx.set(threatRef(gameId, t.id), t.data));
   });
 
+  // shortcut: a restore cut short here (a closed tab, a failed batch) leaves the older rolls missing and the old ones in place; an error
+  // toast shows, the import dialog stays open with the file, and restoring it again finishes the restore. Stage the rolls first if that is ever seen.
   for (let i = 0; i < laterRolls.length; i += MAX_BATCH) {
     const group = laterRolls.slice(i, i + MAX_BATCH);
     // A later restore wins: these rolls belong to this one only.
