@@ -209,3 +209,16 @@ describe('SteadingNPCs mutations', () => {
     expect(residentsFrom(onSave)[0]!.placeId).toBeFalsy();
   });
 });
+
+describe('the NPC window', () => {
+  it('stays open on Escape while it holds edits, and Cancel closes it', async () => {
+    const user = userEvent.setup();
+    render(<SteadingNPCs section="residents" npcs={[]} onSave={vi.fn<SaveFn>(async () => {})} game={game} />);
+    await user.click(screen.getByRole('button', { name: 'Add NPC' }));
+    await user.type(screen.getByLabelText('Name *'), 'Ada');
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
