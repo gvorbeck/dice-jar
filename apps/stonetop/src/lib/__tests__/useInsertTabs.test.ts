@@ -168,7 +168,7 @@ describe('useInsertTabs — handleConfirmRemoveInsert', () => {
     });
   });
 
-  // Error handling (toast/close/in-flight) now lives in RemoveInsertModal; the
+  // Error handling (toast/close/in-flight) now lives in the page's ConfirmDialog; the
   // hook propagates the rejection and leaves the active tab unchanged.
   it('propagates the save failure without changing the active tab', async () => {
     const onSave = vi.fn().mockRejectedValue(new Error('network'));
