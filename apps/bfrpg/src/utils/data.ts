@@ -71,13 +71,17 @@ export function sanitizeCharacterName(name: string): string {
   return plainText.replace(/[^a-zA-Z\s\-'.]/g, '').trim();
 }
 
+// shortcut: a mark with no single code point is dropped, use Intl.Segmenter when old Firefox is out of support.
+// By code point, so a two-unit letter stays whole.
 export function getInitials(name: string): string {
   return name
-    .split(' ')
-    .map((word) => word[0])
+    .normalize()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => [...word][0] ?? '')
     .join('')
-    .toUpperCase()
-    .slice(0, 2);
+    .toUpperCase();
 }
 
 // ============================================================================

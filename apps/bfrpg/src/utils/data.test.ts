@@ -12,8 +12,14 @@ describe('sanitizeCharacterName', () => {
 });
 
 describe('getInitials', () => {
-  it('takes the first letter of the first two words', () => {
-    expect([getInitials('brother marcus jr'), getInitials('')]).toEqual(['BM', '']);
+  // A letter such as 𠮷 takes two code units, so name[0] would give half of it.
+  it('takes the first letter of the first two words, whole', () => {
+    expect([getInitials('brother  marcus jr'), getInitials('𠮷田 太郎'), getInitials(''), getInitials('E\u0301mile Zola')]).toEqual([
+      'BM',
+      '𠮷太',
+      '',
+      'ÉZ',
+    ]);
   });
 });
 
