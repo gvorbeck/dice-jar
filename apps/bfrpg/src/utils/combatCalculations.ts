@@ -46,8 +46,9 @@ export function getBaseAttackBonus(level: number, characterClass: string): numbe
     return 0;
   }
 
-  // Fighter-type classes (Fighter, Barbarian, Ranger, Paladin)
-  if (classType === CHARACTER_CLASSES.FIGHTER) {
+  // Fighter-type classes (Fighter, Barbarian, Ranger, Paladin). Rangers and Paladins cast and shop as other types,
+  // but fight as Fighters (Rangers and Paladins supplement p. 1).
+  if (classType === CHARACTER_CLASSES.FIGHTER || classLower === 'ranger' || classLower === 'paladin') {
     if (level >= 18) return 10;
     if (level >= 16) return 9;
     if (level >= 13) return 8;

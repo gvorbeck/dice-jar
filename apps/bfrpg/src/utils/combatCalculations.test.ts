@@ -26,6 +26,11 @@ describe('getBaseAttackBonus (Core Rules p. 53)', () => {
     expect(getBaseAttackBonus(5, 'witch')).toBe(0);
   });
 
+  // "They have the same attack bonus and saving throws as Fighters": Rangers and Paladins supplement, p. 1.
+  it.each(['ranger', 'paladin'])('a %s attacks as a Fighter', (cls) => {
+    for (const [level, bonus] of FIGHTER_BANDS) expect(getBaseAttackBonus(level, cls), `${cls} level ${level}`).toBe(bonus);
+  });
+
   it('gives a combination class the better of its two progressions', () => {
     expect(getBaseAttackBonus(7, 'fighter-magic-user')).toBe(getBaseAttackBonus(7, 'fighter'));
     expect(getBaseAttackBonus(7, 'magic-user-thief')).toBe(getBaseAttackBonus(7, 'thief'));
