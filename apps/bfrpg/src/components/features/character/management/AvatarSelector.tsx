@@ -79,7 +79,7 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
 
       shrinkImage(file)
         .then((avatar) => onCharacterChange({ ...latest.current, avatar }))
-        .catch(() => setUploadError('Failed to read the image file'));
+        .catch(() => setUploadError('Failed to read the image. Use a PNG, JPEG, WebP or GIF file.'));
     },
     [latest, onCharacterChange],
   );
