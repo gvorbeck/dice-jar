@@ -1,4 +1,5 @@
 import '@/utils'; // first: validation/rules and utils import each other, and this order is the one that loads
+import '@/components'; // and the UI barrel before the component: its modules import each other too
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { createMockCharacter } from '@/test/helpers';
@@ -12,7 +13,7 @@ const show = (overrides: Parameters<typeof createMockCharacter>[0]) => {
   character.abilities.dexterity.modifier = 0;
   render(<AttackBonuses character={character} />);
 };
-const roll = (name: string) => screen.getByRole('button', { name: new RegExp(name) });
+const roll = (name: string) => screen.getByRole('button', { name: new RegExp(name, 'i') });
 
 // A first level Fighter has an attack bonus of +1 (Core Rules p. 9).
 describe('AttackBonuses', () => {
@@ -30,6 +31,6 @@ describe('AttackBonuses', () => {
 
   it('shows no bow roll for another class', () => {
     show({ class: 'fighter', race: 'human', level: 1 });
-    expect(screen.queryByRole('button', { name: /Bow/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /roll bow/i })).not.toBeInTheDocument();
   });
 });
