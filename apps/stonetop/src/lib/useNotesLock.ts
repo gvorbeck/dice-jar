@@ -18,7 +18,8 @@ interface UseNotesLockArgs {
 
 // Lifecycle of this tab's hold on the lock. 'claiming' covers the transaction round-trip after the first
 // keystroke; typing continues locally meanwhile and is kept only if the claim succeeds.
-type Hold = 'idle' | 'claiming' | 'held';
+// 'unlocked' is a claim that failed (offline): nobody else is known to hold the lock, so typing goes on and is saved plainly.
+type Hold = 'idle' | 'claiming' | 'held' | 'unlocked';
 
 export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onClaimRejected }: UseNotesLockArgs) => {
   const latest = useLatest({ getHtml, claim, refresh, release, save, onClaimRejected });
@@ -28,6 +29,8 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
   // Local edits not yet written. Kept true after a failed write so a remote snapshot can't wipe them.
   const dirtyRef = useRef(false);
   const inFlightRef = useRef(0);
+  // The text as last typed, for a save after the editor is gone.
+  const typedRef = useRef('');
 
   // Another tab's lock counts only until NOTES_STALE_MS after we last saw it change. Timed from when this
   // tab received it — not the holder's `at` — so clock differences between devices can't matter here.
@@ -52,19 +55,33 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
       });
   }, []);
 
+  const savePlain = useCallback(
+    (html: string) => {
+      dirtyRef.current = false;
+      track(latest.current.save(html), () => {
+        dirtyRef.current = true;
+      });
+    },
+    [latest, track],
+  );
+
   // Save the current content and give up the lock. Called by the idle timer, on page hide, and on unmount.
   const releaseNow = useCallback(() => {
     if (idleTimerRef.current) {
       clearTimeout(idleTimerRef.current);
       idleTimerRef.current = null;
     }
+    if (holdRef.current === 'unlocked') {
+      holdRef.current = 'idle';
+      savePlain(typedRef.current);
+    }
     if (holdRef.current !== 'held') return;
     holdRef.current = 'idle';
     dirtyRef.current = false;
-    track(latest.current.release(latest.current.getHtml()), () => {
-      dirtyRef.current = true;
-    });
-  }, [latest, track]);
+    const html = latest.current.getHtml();
+    // The release is a transaction, which fails offline. A plain save waits for the connection instead.
+    track(latest.current.release(html), () => savePlain(html));
+  }, [latest, track, savePlain]);
 
   const rejectClaim = useCallback(() => {
     holdRef.current = 'idle';
@@ -79,6 +96,7 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
   // Wire to the editor's content-change event (not selection changes).
   const noteChange = useCallback(() => {
     dirtyRef.current = true;
+    typedRef.current = latest.current.getHtml();
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
     idleTimerRef.current = setTimeout(() => {
       idleTimerRef.current = null;
@@ -102,7 +120,9 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
           if (idleTimerRef.current === null) releaseNow();
         })
         .catch(() => {
-          if (holdRef.current === 'claiming') rejectClaim();
+          if (holdRef.current !== 'claiming') return;
+          holdRef.current = 'unlocked';
+          if (idleTimerRef.current === null) releaseNow();
         })
         .finally(() => {
           inFlightRef.current -= 1;
@@ -115,12 +135,9 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
 
   // Save on blur without giving up the lock — it still releases NOTES_IDLE_MS after the last change.
   const noteBlur = useCallback(() => {
-    if (!dirtyRef.current || holdRef.current !== 'held') return;
-    dirtyRef.current = false;
-    track(latest.current.save(latest.current.getHtml()), () => {
-      dirtyRef.current = true;
-    });
-  }, [latest, track]);
+    if (!dirtyRef.current || (holdRef.current !== 'held' && holdRef.current !== 'unlocked')) return;
+    savePlain(latest.current.getHtml());
+  }, [latest, savePlain]);
 
   // True while applying a remote value could clobber local work: mid-edit, mid-write, or holding unsaved text.
   const isBusy = useCallback(() => holdRef.current !== 'idle' || inFlightRef.current > 0 || dirtyRef.current, []);

@@ -412,3 +412,26 @@ test('on a phone a link to the last GM tab scrolls the strip to show it whole', 
     })
     .toBe(true);
 });
+
+test('a note typed with no connection is kept, and saved when the connection returns', async ({ page, context, browser }) => {
+  test.setTimeout(90_000);
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/gm`);
+  const notes = page.getByRole('textbox', { name: 'Notes', exact: true });
+  await expect(notes).toBeVisible();
+  await page.waitForTimeout(1500); // the first load settles, so only the later writes meet the lost connection
+
+  await context.setOffline(true);
+  await notes.click();
+  await page.keyboard.type('The well is dry');
+  // The claim on the typing lock fails only after Firestore gives up. The text must still be there after that.
+  await page.waitForTimeout(20_000);
+  await expect(notes).toHaveText('The well is dry');
+  await context.setOffline(false);
+  await notes.blur();
+
+  const other = await freshPage(browser);
+  await other.goto(`/game/${id}/gm`);
+  await expect(other.getByRole('textbox', { name: 'Notes', exact: true })).toHaveText('The well is dry', { timeout: 30_000 });
+  await other.context().close();
+});

@@ -163,15 +163,58 @@ describe('useNotesLock', () => {
     expect(release).not.toHaveBeenCalled();
   });
 
-  it('treats a failed claim like a rejected one', async () => {
-    const { result, claim, onClaimRejected } = setup();
+  // Offline, the claim transaction fails. Nobody else is known to hold the lock, so the text stays and is saved plainly.
+  it('keeps and saves the text when the claim fails', async () => {
+    const { result, claim, save, release, onClaimRejected, setHtml } = setup();
     claim.mockRejectedValueOnce(new Error('offline'));
     act(() => {
       result.current.noteChange();
     });
     await flush();
-    expect(onClaimRejected).toHaveBeenCalledTimes(1);
+    expect(onClaimRejected).not.toHaveBeenCalled();
+    expect(result.current.isBusy()).toBe(true);
+
+    setHtml('<p>more</p>');
+    act(() => {
+      result.current.noteChange();
+      vi.advanceTimersByTime(NOTES_IDLE_MS);
+    });
+    await flush();
+    expect(save).toHaveBeenCalledWith('<p>more</p>');
+    expect(release).not.toHaveBeenCalled();
     expect(result.current.isBusy()).toBe(false);
+  });
+
+  it('saves the typed text when the claim fails after the editor is gone', async () => {
+    const { result, claim, save, unmount, setHtml } = setup();
+    let fail: (e: Error) => void = () => {};
+    claim.mockReturnValueOnce(
+      new Promise<boolean>((_, reject) => {
+        fail = reject;
+      }),
+    );
+    act(() => {
+      result.current.noteChange();
+    });
+    unmount();
+    setHtml('');
+    fail(new Error('offline'));
+    await flush();
+    expect(save).toHaveBeenCalledWith('<p>draft</p>');
+  });
+
+  it('saves plainly when the release fails', async () => {
+    const { result, release, save } = setup();
+    release.mockRejectedValueOnce(new Error('offline'));
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    act(() => {
+      vi.advanceTimersByTime(NOTES_IDLE_MS);
+    });
+    await flush();
+    expect(save).toHaveBeenCalledWith('<p>draft</p>');
   });
 
   it('releases as soon as a slow claim lands if the idle timer already fired', async () => {
@@ -195,9 +238,10 @@ describe('useNotesLock', () => {
     expect(release).toHaveBeenCalledTimes(1);
   });
 
-  it('stays busy after a failed release so remote content cannot overwrite the unsaved text', async () => {
-    const { result, release } = setup();
+  it('stays busy after a failed write so remote content cannot overwrite the unsaved text', async () => {
+    const { result, release, save } = setup();
     release.mockRejectedValueOnce(new Error('offline'));
+    save.mockRejectedValueOnce(new Error('offline'));
     act(() => {
       result.current.noteChange();
     });
