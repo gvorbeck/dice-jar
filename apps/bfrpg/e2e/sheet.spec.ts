@@ -84,3 +84,31 @@ test('opening an ability score and leaving it changes nothing', async ({ page })
   await page.getByRole('textbox', { name: 'Strength value' }).press('Tab');
   await expect(page.getByRole('button', { name: /^Strength \(2,/ })).toBeVisible();
 });
+
+test('a custom class with no spells gets its first one from "Create Custom"', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    const load = (path: string) => import(/* @vite-ignore */ path);
+    const { auth } = (await load('/src/lib/firebase.ts')) as typeof import('../src/lib/firebase');
+    const { saveCharacter } = (await load('/src/services/index.ts')) as typeof import('../src/services');
+    const { getAllSampleCharacters } = (await load('/src/data/sampleCharacters.ts')) as typeof import('../src/data/sampleCharacters');
+    const sample = getAllSampleCharacters()[0]!;
+    await auth.authStateReady();
+    await saveCharacter(auth.currentUser!.uid, { ...sample, name: 'Hazel Witch', class: 'Witch', spells: [], cantrips: [] });
+  });
+  await page.reload();
+  await page.getByRole('link', { name: 'View Hazel Witch' }).click();
+
+  await page.getByRole('button', { name: 'Create custom spell' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Spell Name').fill('Ward of Ash');
+  await dialog.getByLabel('Range').fill('Touch');
+  await dialog.getByLabel('Duration').fill('1 turn');
+  await dialog.getByLabel('Description').fill('A ward.');
+  await dialog.getByText('Magic-User', { exact: true }).click();
+  await dialog.getByRole('button', { name: /Create Spell|Add Spell/ }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.reload();
+  await expect(page.getByText('Ward of Ash').first()).toBeVisible();
+});

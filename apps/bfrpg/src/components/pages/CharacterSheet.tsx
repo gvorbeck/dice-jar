@@ -27,7 +27,7 @@ import { useEnhancedCharacterSheet } from '@/hooks/queries/useEnhancedQueries';
 import { useCharacterMutations } from '@/hooks/mutations/useEnhancedMutations';
 import { useDiceRoller } from '@/hooks/dice/useDiceRoller';
 import type { Character, Equipment as EquipmentItem } from '@/types';
-import { canCastSpells, hasCantrips, hasSpells, calculateModifier, getClassById } from '@/utils';
+import { canCastSpells, hasCantrips, hasSpells, calculateModifier, getClassById, hasCustomClasses } from '@/utils';
 import './CharacterSheet.css';
 
 export default function CharacterSheet() {
@@ -187,7 +187,9 @@ export default function CharacterSheet() {
     );
   }
 
-  const hasSpellsSection = hasSpells(character) || hasCantrips(character) || canCastSpells(character);
+  // The owner of a custom class keeps the section with no spells, to create the first one.
+  const canStartSpells = Boolean(isOwner) && hasCustomClasses(character);
+  const hasSpellsSection = hasSpells(character) || hasCantrips(character) || canCastSpells(character) || canStartSpells;
 
   // Development-only character logging
 
