@@ -103,7 +103,7 @@ test.describe('Character Creation Workflow', () => {
     await nameInput.pressSequentially('Zoë Test Fighter ');
     await expect(nameInput).toHaveValue('Zoë Test Fighter ');
 
-    // Arrow keys in a field move the cursor. They must not move to another step.
+    // Arrow keys in a field move the cursor, not the step.
     for (const key of ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown']) await nameInput.press(key);
     await expect(page.getByRole('heading', { name: 'Review & Finalize' })).toBeVisible();
     // Arrow keys belong to the step list and the Previous and Next buttons only.
