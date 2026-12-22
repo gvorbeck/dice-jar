@@ -112,3 +112,33 @@ test('a custom class with no spells gets its first one from "Create Custom"', as
   await page.reload();
   await expect(page.getByText('Ward of Ash').first()).toBeVisible();
 });
+
+// A level 2 Cleric has one first level slot, and an elf rolls no die larger than d6 (Core Rules pp. 5 and 7).
+test('a custom Cleric spell is prepared, and the level-up window names the die of an elf', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    const load = (path: string) => import(/* @vite-ignore */ path);
+    const { auth } = (await load('/src/lib/firebase.ts')) as typeof import('../src/lib/firebase');
+    const { saveCharacter } = (await load('/src/services/index.ts')) as typeof import('../src/services');
+    const { getAllSampleCharacters } = (await load('/src/data/sampleCharacters.ts')) as typeof import('../src/data/sampleCharacters');
+    const sample = getAllSampleCharacters()[0]!;
+    await auth.authStateReady();
+    const uid = auth.currentUser!.uid;
+    const ward = { name: 'Ward of Ash', range: 'Touch', duration: '1 turn', description: 'A ward.', level: { cleric: 1 } };
+    const base = { ...sample, level: 2, xp: 100000, cantrips: [] };
+    await saveCharacter(uid, { ...base, name: 'Mara Cleric', class: 'cleric', race: 'human', spells: [ward as never] });
+    await saveCharacter(uid, { ...base, name: 'Elin Elf', class: 'fighter', race: 'elf', spells: [] });
+  });
+  await page.reload();
+
+  await page.getByRole('link', { name: 'View Mara Cleric' }).click();
+  const slot = page.getByRole('combobox').filter({ hasText: 'Ward of Ash' });
+  await slot.selectOption('Ward of Ash');
+  await page.reload();
+  await expect(slot).toHaveValue('Ward of Ash');
+
+  await page.goto('/');
+  await page.getByRole('link', { name: 'View Elin Elf' }).click();
+  await page.getByRole('button', { name: /level up/i }).click();
+  await expect(page.getByRole('dialog').getByText('Roll (1d6):')).toBeVisible();
+});
