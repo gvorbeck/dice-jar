@@ -18,7 +18,7 @@ import SpellSlotDisplay from './spells/SpellSlotDisplay';
 import { useSpellData } from './spells/hooks/useSpellData';
 import { useClericSpells } from './spells/hooks/useClericSpells';
 import { useSpellPreparation } from './spells/hooks/useSpellPreparation';
-import { hasTurnUndeadAbility, getSpellLevel, hasCustomClasses } from '@/utils';
+import { hasTurnUndeadAbility, getSpellLevel, hasCustomClasses, canUseCantrips } from '@/utils';
 import './Spells.css';
 
 interface SpellsProps {
@@ -275,7 +275,7 @@ export default function Spells({
             )}
 
             {/* Cantrips/Orisons */}
-            {showCantrips && spellSystemInfo && (
+            {showCantrips && spellSystemInfo && canUseCantrips(character) && (
               <SpellSection
                 title={spellSystemInfo.spellType}
                 items={cantrips}

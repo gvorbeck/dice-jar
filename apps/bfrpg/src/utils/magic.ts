@@ -14,7 +14,7 @@ import { monsterToCombatant } from './content.ts';
 import { loadSpellsForClass, loadAllFirstLevelSpells, loadAllSpells } from '../services/dataLoader.ts';
 // Note: Using direct import here to avoid circular dependency with barrel file
 import { roll, shuffle } from '@dice-jar/dice';
-import { canCastSpells, getSpellcastingAbilityModifier } from './character.ts';
+import { canUseCantrips, getSpellcastingAbilityModifier } from './character.ts';
 import { allClasses } from '../data/classes/index.ts';
 
 // ============================================================================
@@ -185,7 +185,7 @@ export function assignStartingCantrips(character: Character): Cantrip[] {
   }
 
   // Check if any class can cast spells
-  const hasSpellcaster = canCastSpells(character);
+  const hasSpellcaster = canUseCantrips(character);
   if (!hasSpellcaster) {
     return [];
   }

@@ -9,7 +9,7 @@ import { TextHeader } from '@/components/ui/composite';
 import { MarkdownText } from '@/components/ui/composite';
 import { SectionHeader } from '@/components/ui/composite';
 import type { Character, Cantrip } from '@/types';
-import { getAvailableCantrips, getSpellTypeInfo, getCantripOptions, canCastSpells } from '@/utils';
+import { getAvailableCantrips, getSpellTypeInfo, getCantripOptions, canUseCantrips } from '@/utils';
 import CantripCard from '@/components/domain/spells/CantripCard';
 import { CantripModal } from '@/components/modals/LazyModals';
 import './CantripSelector.css';
@@ -79,7 +79,7 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
   }, [closeModal]);
 
   // Early return if character can't learn cantrips (after all hooks)
-  if (!canCastSpells(character)) {
+  if (!canUseCantrips(character)) {
     return null;
   }
 

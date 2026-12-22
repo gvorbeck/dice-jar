@@ -1,3 +1,4 @@
+import { canUseCantrips } from '@/utils';
 import { describe, it, expect } from 'vitest';
 import {
   calculateModifier,
@@ -424,5 +425,18 @@ describe('Character Utilities', () => {
       expect(result.class).toBe('');
       expect(result.spells).toEqual([]);
     });
+  });
+});
+
+// Paladins cast from level 10 (Rangers and Paladins p. 2). A Cleric has orisons at level 1 (0 Level Spells p. 1).
+describe('canUseCantrips', () => {
+  it.each([
+    ['paladin', 9, false],
+    ['paladin', 10, true],
+    ['cleric', 1, true],
+    ['magic-user', 1, true],
+    ['fighter', 10, false],
+  ])('%s at level %i: %s', (characterClass, level, expected) => {
+    expect(canUseCantrips(createMockCharacter({ class: characterClass, level }))).toBe(expected);
   });
 });

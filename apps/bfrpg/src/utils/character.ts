@@ -317,6 +317,14 @@ export function canCastSpells(character: Character): boolean {
   return standardClass?.spellcasting !== undefined;
 }
 
+/** Cantrips and orisons come with spellcasting, which starts late for a Paladin (Rangers and Paladins p. 2). */
+export function canUseCantrips(character: Character): boolean {
+  if (!canCastSpells(character)) return false;
+  const first = Math.min(...Object.keys(getClassById(character.class)?.spellcasting?.spellsPerLevel ?? {}).map(Number));
+  // A Cleric has no spell slot at level 1 but does have orisons (0 Level Spells p. 1).
+  return first === Infinity || first <= 2 || character.level >= first;
+}
+
 function hasClassType(character: Character, classType: string): boolean {
   if (isCustomClass(character.class)) {
     return false;
