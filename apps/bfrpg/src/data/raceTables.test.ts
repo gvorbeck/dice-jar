@@ -51,3 +51,10 @@ describe('who may be a Druid', () => {
     expect(druids).toEqual(expect.arrayContaining(['human', 'half-elf', 'half-orc', 'faun']));
   });
 });
+
+// The class is open to Dwarves, Humans, Half-Ogres and Half-Orcs (Barbarian Supplement p. 1).
+describe('who may be a Barbarian', () => {
+  it.each(['dwarf', 'human', 'half-ogre', 'half-orc'])('includes a %s', (id) => {
+    expect(allRaces.find((r) => r.id === id)!.allowedClasses).toContain('barbarian');
+  });
+});
