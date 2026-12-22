@@ -115,6 +115,7 @@ describe('two devices that add one playbook', () => {
     // Both read the party before either write lands.
     vi.mocked(getDocsFromCache).mockResolvedValue({ docs: [] } as never);
     await add();
+    await vi.waitFor(() => expect(firestoreStore.get(`${G}/characters/fox`)).toBeDefined());
     firestoreStore.set(`${G}/characters/fox`, { ...firestoreStore.get(`${G}/characters/fox`), name: 'The first' });
     await add();
     expect(firestoreStore.get(`${G}/characters/fox`)).toMatchObject({ name: 'The first' });
