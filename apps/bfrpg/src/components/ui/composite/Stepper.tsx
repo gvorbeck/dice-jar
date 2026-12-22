@@ -3,7 +3,7 @@ import { Button } from '@dice-jar/browser';
 import type { ReactNode } from 'react';
 import { useStepAnnouncements } from '@/hooks';
 import { useValidationAnnouncements } from '@/hooks';
-import { memo, useEffect, useCallback } from 'react';
+import { memo, useEffect, useCallback, useRef } from 'react';
 import { Typography, Card } from '@/components/ui/core/display';
 import { Icon } from '@/components/ui/core/display/Icon';
 import { TextHeader } from './TextHeader';
@@ -72,6 +72,16 @@ function Stepper({
     [onNext, onPrevious, safeCurrentStep, setStep],
   );
 
+  // A move by arrow key can disable the button that has the focus. The page body then gets it, and the keys stop.
+  const keyTargetRef = useRef<Element | null>(null);
+  useEffect(() => {
+    const from = keyTargetRef.current;
+    keyTargetRef.current = null;
+    if (!from?.matches(':disabled')) return;
+    const next = from.closest('.stepper__nav') ? '[aria-current="step"]' : '.stepper__controls button:not(:disabled)';
+    from.closest('.stepper')?.querySelector<HTMLElement>(next)?.focus();
+  }, [safeCurrentStep]);
+
   // Add keyboard navigation for step controls
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -79,6 +89,7 @@ function Stepper({
       if (!(event.target as Element).closest?.('.stepper__nav, .stepper__controls')) return;
       // Alt+Left is the browser's Back key.
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      keyTargetRef.current = event.target as Element;
 
       if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
         event.preventDefault();

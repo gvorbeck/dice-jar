@@ -116,6 +116,14 @@ test.describe('Character Creation Workflow', () => {
     await page.getByRole('button', { name: /go to previous step/i }).press('Alt+ArrowUp');
     await expect(page.getByRole('heading', { name: 'Review & Finalize' })).toBeVisible();
 
+    // A move that disables the focused step button keeps the focus, so the arrow keys still work.
+    const current = page.locator('.stepper__step[aria-current="step"]');
+    await current.press('ArrowUp');
+    await expect(current).toContainText('Equipment');
+    await expect(current).toBeFocused();
+    await current.press('ArrowDown');
+    await expect(current).toContainText('Review');
+
     // Verify character data is shown in review - look for the complete summary
     await expect(page.getByText('Zoë Test Fighter - Human Fighter')).toBeVisible();
 
