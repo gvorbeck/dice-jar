@@ -105,6 +105,14 @@ function EquipmentPackCard({
         size="sm"
       />
 
+      {!isSelected && isAffordable && (
+        <div className="pack__confirm">
+          <Button variant="secondary" size="sm" onPress={() => onSelect(pack)} aria-label={`Choose ${pack.name}`}>
+            Choose
+          </Button>
+        </div>
+      )}
+
       {isSelected && onConfirm && (
         <div className="pack__confirm">
           <Button
