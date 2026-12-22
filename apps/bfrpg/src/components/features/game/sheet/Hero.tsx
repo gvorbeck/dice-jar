@@ -98,7 +98,7 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
     const cx = cn('hero-card', className);
     return (
       <>
-        <div ref={ref} className={cx} data-size={size} data-theme="lime" role="banner" aria-labelledby="hero-game-name" {...props}>
+        <header ref={ref} className={cx} data-size={size} data-theme="lime" aria-labelledby="hero-game-name" {...props}>
           {/* Mobile: Stack vertically, Desktop: Horizontal layout */}
           <div className="hero-card__layout">
             {/* Game Icon */}
@@ -201,7 +201,7 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
               </div>
             )}
           </div>
-        </div>
+        </header>
       </>
     );
   },
