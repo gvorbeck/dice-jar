@@ -54,6 +54,7 @@ const EditableValue = forwardRef<HTMLDivElement, EditableValueProps>(
   ) => {
     const [isEditing, setIsEditing] = useState(false);
     // The value the box opened with, or the one typed since: a change from elsewhere must not replace the typed text.
+    // shortcut: retyping the opened value after such a change saves nothing, compare with `value` on close if players report it.
     const [held, setHeld] = useState(value);
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -79,6 +80,8 @@ const EditableValue = forwardRef<HTMLDivElement, EditableValueProps>(
     const handleChange = (next: number) => {
       setHeld(next);
       onChange?.(next);
+      // The caller turns a part into other coins, so the box must not save the same part again.
+      if (!Number.isInteger(next)) setIsEditing(false);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {

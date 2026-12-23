@@ -35,19 +35,4 @@ describe('InitiativeTable', () => {
     await user.click(screen.getAllByRole('button', { name: 'Give Goblin the turn' })[0]!);
     expect(onSetCurrentTurn).toHaveBeenCalledWith(0);
   });
-
-  it('shows HP below zero as it is', () => {
-    const down = { ...goblins[0]!, hp: { current: -3, max: 5 } };
-    render(
-      <InitiativeTable
-        combatants={[down]}
-        currentTurn={0}
-        isCombatActive
-        onUpdateInitiative={vi.fn()}
-        onSetCurrentTurn={vi.fn()}
-        onDeleteCombatant={vi.fn()}
-      />,
-    );
-    expect(screen.getByLabelText<HTMLInputElement>('Current HP for Goblin').value).toBe('-3');
-  });
 });

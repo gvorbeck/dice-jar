@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import EditableValue from './EditableValue';
 
 const edit = (to: string) => {
@@ -43,5 +43,18 @@ describe('EditableValue', () => {
     render(<EditableValue value={5} onChange={onChange} editable decimals ariaLabel="HP" />);
     edit('1.5');
     expect(onChange).toHaveBeenCalledWith(1.5);
+  });
+
+  // A paste over the whole text is saved at once, while the box is open.
+  it('closes the box after a part of a coin, which the caller turns into other coins', () => {
+    const onChange = vi.fn();
+    render(<EditableValue value={10} onChange={onChange} editable decimals ariaLabel="HP" />);
+    fireEvent.click(screen.getByRole('button', { name: /click to edit/ }));
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'HP' });
+    act(() => input.focus());
+    input.setSelectionRange(0, input.value.length);
+    fireEvent.paste(input, { clipboardData: { getData: () => '1.5' } });
+    expect(onChange).toHaveBeenCalledWith(1.5);
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 });
