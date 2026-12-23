@@ -6,6 +6,7 @@ import { SaveStatusProvider } from '@/ui/SaveStatus/SaveStatusProvider';
 import { SaveStatus } from '@/ui/SaveStatus/SaveStatus';
 import { ErrorBoundary } from '@/ui/ErrorBoundary/ErrorBoundary';
 import { Spinner } from '@/ui';
+import { PLAYBOOK_MOVE_LOADERS } from '@/rules/moves';
 
 /*
  * Each page is lazy-loaded — its JS bundle is only fetched the first time
@@ -39,6 +40,11 @@ const loadPages = () =>
     import('@/character/sections/Arcana/MinorArcanaPanel'),
     import('@/character/sections/Arcana/MajorArcanaPanel'),
     import('@/playbook/SharedNotes/NotesEditor'),
+    import('@/character/playbooks/revenant/RevenantInsert'),
+    import('@/character/playbooks/ghost/GhostInsert'),
+    import('@/character/playbooks/thrall/ThrallInsert'),
+    import('@/character/playbooks/followers/FollowersInsert'),
+    ...Object.values(PLAYBOOK_MOVE_LOADERS).map((load) => load()),
   ]);
 const Home = lazy(() => loadHome().then((m) => ({ default: m.Home })));
 const Game = lazy(() => loadGame().then((m) => ({ default: m.Game })));

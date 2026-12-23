@@ -458,7 +458,9 @@ test('a game with a typed name gets a random ending', async ({ page }) => {
 });
 
 test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
-  const later = page.waitForResponse(/pages\/(CharacterPlaybook\/)?CharacterPlaybook\.tsx/);
+  // A page, the moves of a playbook and the tab of an insert.
+  const later = [/CharacterPlaybook\/CharacterPlaybook\.tsx/, /rules\/moves\/fox\.ts/, /ghost\/GhostInsert\.tsx/];
+  const fetched = Promise.all(later.map((file) => page.waitForResponse(file)));
   await page.goto('/');
-  await later;
+  await fetched;
 });
