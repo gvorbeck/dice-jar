@@ -135,6 +135,26 @@ export function calculateTotalGoldValue(currency: CurrencyAmount): number {
   );
 }
 
+// The value of each coin in copper pieces, in the order they are spent.
+const COPPER_VALUE = { gold: 100, silver: 10, copper: 1, electrum: 50, platinum: 500 } as const;
+
+/** The coins left after paying `cost` gp with coins of any kind, with change; null when they are not enough. */
+export function payGold<T extends CurrencyAmount>(currency: T, cost: number): T | null {
+  const left: CurrencyAmount = { ...currency };
+  let due = Math.round(cost * 100);
+  if (due > Math.round(calculateTotalGoldValue(currency) * 100)) return null;
+  for (const [coin, value] of Object.entries(COPPER_VALUE) as [keyof typeof COPPER_VALUE, number][]) {
+    const used = Math.min(left[coin] || 0, Math.max(0, Math.ceil(due / value)));
+    left[coin] = (left[coin] || 0) - used;
+    due -= used * value;
+  }
+  const change = -due;
+  left.gold = (left.gold || 0) + Math.floor(change / 100);
+  left.silver = (left.silver || 0) + Math.floor((change % 100) / 10);
+  left.copper = (left.copper || 0) + (change % 10);
+  return left as T;
+}
+
 /**
  * Calculate total coin count (for weight calculations)
  */

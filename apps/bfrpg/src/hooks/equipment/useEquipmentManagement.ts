@@ -4,6 +4,8 @@ import type { Equipment, Character, CurrencyType } from '@/types';
 import { cleanEquipmentArray, ensureEquipmentAmount } from '@/utils';
 import {
   updateCharacterCurrency,
+  payGold,
+  calculateTotalGoldValue,
   calculateTotalWeight,
   convertToGoldFromAbbreviation,
   formatCurrency,
@@ -39,7 +41,8 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
     (equipment: Equipment) => {
       const costInGold = convertToGoldFromAbbreviation(equipment.costValue, equipment.costCurrency as CurrencyType);
 
-      if (character.currency.gold < costInGold) {
+      const currency = payGold(character.currency, costInGold);
+      if (!currency) {
         return;
       }
       const existingItem = cleanedEquipment.find((item) => item.name === equipment.name);
@@ -48,14 +51,14 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
         const updatedEquipment = cleanedEquipment.map((item) =>
           item.name === equipment.name ? { ...item, amount: item.amount + 1 } : item,
         );
-        const updatedCharacter = updateCharacterCurrency(character, 'gold', character.currency.gold - costInGold);
+        const updatedCharacter = { ...character, currency };
         setStartingGold(updatedCharacter.currency.gold);
         onCharacterChange({
           ...updatedCharacter,
           equipment: updatedEquipment,
         });
       } else {
-        const updatedCharacter = updateCharacterCurrency(character, 'gold', character.currency.gold - costInGold);
+        const updatedCharacter = { ...character, currency };
         setStartingGold(updatedCharacter.currency.gold);
 
         const newEquipment = ensureEquipmentAmount(equipment);
@@ -170,9 +173,10 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
   const getStatusMessage = useCallback(() => {
     const itemCount = cleanedEquipment.length;
     const formattedCurrency = formatCurrency(character.currency);
-    if (character.currency.gold > 0 && itemCount > 0) {
+    const worth = calculateTotalGoldValue(character.currency);
+    if (worth > 0 && itemCount > 0) {
       return `${itemCount} items, ${formattedCurrency} remaining`;
-    } else if (character.currency.gold > 0) {
+    } else if (worth > 0) {
       return `${formattedCurrency} available`;
     }
     return '';

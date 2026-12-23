@@ -97,6 +97,13 @@ describe('equipment packs', () => {
     expect(character.currency).toMatchObject({ gold: 37, silver: 9, copper: 0 });
   });
 
+  it('takes silver for a pack when the gold is not enough', () => {
+    const before = createMockCharacter({ currency: { gold: 11, silver: 9 }, equipment: [] });
+    const { character, result } = applyEquipmentPackToCharacter(before, { ...pack, cost: 11.8 });
+    expect(result.success).toBe(true);
+    expect(character.currency).toMatchObject({ gold: 0, silver: 1 });
+  });
+
   it('adds to an item the character already carries instead of listing it twice', () => {
     const once = applyEquipmentPackToCharacter(createMockCharacter({ currency: { gold: 100 }, equipment: [] }), pack).character;
     const twice = applyEquipmentPackToCharacter({ ...once, currency: { gold: 100 } }, pack).character;

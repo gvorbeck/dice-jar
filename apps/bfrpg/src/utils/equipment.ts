@@ -4,7 +4,7 @@
 
 import type { Character, Equipment, EquipmentPack, PackApplicationResult, RestrictionData, RestrictionResult } from '../types/index.ts';
 import { allClasses } from '../data/index.ts';
-import { convertToGoldFromAbbreviation, formatCurrency, updateCharacterCurrency } from './currency.ts';
+import { convertToGoldFromAbbreviation, formatCurrency, payGold } from './currency.ts';
 import { CURRENCY_TYPES, WEAPON_ID_MAPPING, ARMOR_ID_MAPPING } from '../constants/index.ts';
 import equipmentData from '../data/equipment/equipment.json' with { type: 'json' };
 import equipmentPacks from '../data/equipment/equipmentPacks.json' with { type: 'json' };
@@ -245,7 +245,8 @@ export function applyEquipmentPackToCharacter(
   pack: EquipmentPack,
 ): { character: Character; result: PackApplicationResult } {
   // Check if character has enough gold
-  if (character.currency.gold < pack.cost) {
+  const paid = payGold(character.currency, pack.cost);
+  if (!paid) {
     return {
       character,
       result: {
@@ -289,8 +290,7 @@ export function applyEquipmentPackToCharacter(
     }
   }
 
-  // A price can hold part of a gold piece, so the change comes back in smaller coins, as for a single item.
-  const updatedCharacter = updateCharacterCurrency({ ...character, equipment: newEquipment }, 'gold', character.currency.gold - pack.cost);
+  const updatedCharacter: Character = { ...character, equipment: newEquipment, currency: paid };
 
   return {
     character: updatedCharacter,

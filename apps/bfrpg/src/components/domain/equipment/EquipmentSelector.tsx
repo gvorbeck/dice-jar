@@ -8,7 +8,7 @@ import type { Character, Equipment } from '@/types';
 import { loadAllEquipment } from '@/services/dataLoader';
 import { CACHE_KEYS } from '@/constants';
 import { findById } from '@/utils';
-import { convertToGoldFromAbbreviation } from '@/utils/currency';
+import { calculateTotalGoldValue, convertToGoldFromAbbreviation } from '@/utils/currency';
 import { allRaces, allClasses } from '@/data';
 import { isEquipmentRestricted } from '@/utils/equipment';
 import './EquipmentSelector.css';
@@ -72,9 +72,9 @@ function EquipmentSelector({ character, mode, onEquipmentAdd, headingLevel }: Eq
     return {
       race: characterRace,
       classes: characterClass ? [characterClass] : [],
-      currency: character.currency.gold,
+      currency: calculateTotalGoldValue(character.currency),
     };
-  }, [character.race, character.class, character.currency.gold]);
+  }, [character.race, character.class, character.currency]);
 
   const renderEquipmentItem = useCallback(
     (equipment: EquipmentWithIndex) => {
