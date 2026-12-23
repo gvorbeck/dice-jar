@@ -1,15 +1,11 @@
+import { adminDb } from '@dice-jar/admin';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
-/**
- * The character of this page as the database holds it. The app's own cache already has a save that the server never got, so ask
- * the emulator. A reload before the server has the save can cut it off.
- */
+// Ask the database: the app's own cache holds a save that the server does not have yet.
 const stored = (page: Page) => async () => {
   const [, user, id] = /\/u\/([^/]+)\/c\/([^/?#]+)/.exec(page.url())!;
-  const url = `http://127.0.0.1:8080/v1/projects/demo-bfrpg/databases/(default)/documents/users/${user}/characters/${id}`;
-  const answer = await page.request.get(url, { headers: { Authorization: 'Bearer owner' } });
-  return (await answer.json()).fields;
+  return (await adminDb('demo-bfrpg').doc(`users/${user}/characters/${id}`).get()).data();
 };
 
 test('XP typed with a thousands comma is saved whole', async ({ page }) => {
@@ -19,7 +15,7 @@ test('XP typed with a thousands comma is saved whole', async ({ page }) => {
   await xp.fill('1,500');
   await xp.press('Enter');
   await expect(xp).toHaveValue('1500');
-  await expect.poll(stored(page)).toMatchObject({ xp: { integerValue: '1500' } });
+  await expect.poll(stored(page)).toMatchObject({ xp: 1500 });
   await page.reload();
   await expect(xp).toHaveValue('1500');
 });
@@ -75,8 +71,7 @@ test('an ability score is edited with its own button, by keyboard, without a rol
   await box.press('Tab');
   await expect(roll).toHaveAccessibleName(/^STR 12 /);
 
-  const strength = { mapValue: { fields: { value: { integerValue: '12' } } } };
-  await expect.poll(stored(page)).toMatchObject({ abilities: { mapValue: { fields: { strength } } } });
+  await expect.poll(stored(page)).toMatchObject({ abilities: { strength: { value: 12 } } });
   await page.reload();
   await expect(roll).toHaveAccessibleName(/^STR 12 /);
 });
