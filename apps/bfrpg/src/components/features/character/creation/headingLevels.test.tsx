@@ -24,5 +24,6 @@ it('nests the spell levels of a custom class under the list title', () => {
     level: { 'magic-user': 1, cleric: null, druid: null, illusionist: null, necromancer: null, paladin: null, spellcrafter: null },
   };
   render(<SpellChecklistSelector character={createMockCharacter()} availableSpells={[spell]} onSpellsChange={() => {}} />);
+  expect(screen.getByRole('heading', { level: 4, name: 'Available Spells' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 5, name: /Level 1 Spells/ })).toBeInTheDocument();
 });
