@@ -4,7 +4,7 @@ import { firestoreMockModule, firestoreStore } from '@/test/firestoreMock';
 vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
 vi.mock('firebase/firestore', () => firestoreMockModule());
 
-import { FieldPath, updateDoc } from 'firebase/firestore';
+import { FieldPath, runTransaction, updateDoc } from 'firebase/firestore';
 import { addThreat, editThreat, readMovedGame, removeThreat, replaceGame } from '../gameV2';
 import type { Threat } from '@/model';
 
@@ -138,5 +138,44 @@ describe('a game with threats, as a backup holds it', () => {
   it('refuses a backup that is too large to restore in one step, threats counted', async () => {
     const threatList = Array.from({ length: 451 }, (_, i) => threat(`t${i}`));
     await expect(replaceGame('g1', { name: 'Back', createdAt: 1, characters: [], threatList })).rejects.toThrow('too large');
+  });
+
+  // The log keeps every roll, so a long game's own backup holds more rolls than one batch takes (Firestore caps a batch at 500 writes).
+  it('restores a backup with more rolls than one batch takes, each batch under the cap', async () => {
+    const roll = (i: number) => ({
+      id: `r${i}`,
+      characterId: 'c1',
+      characterName: 'Ada',
+      moveName: 'Fight',
+      stat: 'STR',
+      dice: [3, 4],
+      mod: 1,
+      total: 8,
+      mode: 'normal',
+      createdAt: 1000 + i,
+    });
+    const diceRolls = Array.from({ length: 1000 }, (_, i) => roll(i));
+    const writes: number[] = [];
+    const real = vi.mocked(runTransaction).getMockImplementation()!;
+    vi.mocked(runTransaction).mockImplementation(
+      (db, updater) =>
+        real(db, async (tx) => {
+          let n = 0;
+          const counted = {
+            ...tx,
+            set: (...a: Parameters<typeof tx.set>) => (n++, tx.set(...a)),
+            delete: (r: Parameters<typeof tx.delete>[0]) => (n++, tx.delete(r)),
+          };
+          await updater(counted as typeof tx);
+          writes.push(n);
+        }) as never,
+    );
+    try {
+      await replaceGame('g1', { name: 'Back', createdAt: 1, characters: [], diceRolls });
+    } finally {
+      vi.mocked(runTransaction).mockImplementation(real);
+    }
+    expect(firestoreStore.list('games/g1/rolls')).toHaveLength(1000);
+    expect(Math.max(...writes)).toBeLessThanOrEqual(450);
   });
 });

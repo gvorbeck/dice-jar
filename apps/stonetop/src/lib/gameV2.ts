@@ -250,7 +250,10 @@ export const editThreat = (
 
 export const removeThreat = (gameId: string, threatId: string): Promise<void> => deleteDoc(threatRef(gameId, threatId));
 
-/** Replaces a moved game with the contents of a backup, in one batch: nothing is left of the old characters and rolls, and no half-restored game is ever visible. */
+/**
+ * Replaces a moved game with the contents of a backup, in one batch: nothing is left of the old characters and rolls, and no half-restored
+ * party is ever visible. A log longer than the batch has room for comes in later batches, oldest rolls last.
+ */
 export const replaceGame = async (gameId: string, backup: Raw): Promise<void> => {
   const gameRef = doc(db, GAMES_COLLECTION, gameId);
   // Read before the party: a restore that lands after this makes the transaction below refuse, so two restores never mix.
@@ -263,10 +266,15 @@ export const replaceGame = async (gameId: string, backup: Raw): Promise<void> =>
   const result = splitGame({ ...backup, characters: repaired });
   if (!result.ok) throw new UserFacingError(`That backup can't be restored: ${result.problems.join('; ')}`);
   const { split } = result;
-  // The game's own rolls are not in the count: the log has no cap, so the clean-up below deletes them.
-  if (characters.length + threats.length + split.characters.length + split.rolls.length + split.threats.length > MAX_BATCH) {
-    throw new UserFacingError('That backup is too large to restore in one step.');
-  }
+  // The game's own rolls are not in the count: the log has no cap, so the clean-up below deletes them. Neither are the backup's: the log
+  // has no cap, so the rolls that do not fit go in the batches after the first.
+  // The 1 is the game document itself.
+  const party = 1 + characters.length + threats.length + split.characters.length + split.threats.length;
+  if (party > MAX_BATCH) throw new UserFacingError('That backup is too large to restore in one step.');
+  // The newest rolls go first, so the log the page shows is whole once the first batch lands.
+  const rolls = [...split.rolls].sort((a, b) => Number(b.data['createdAt']) - Number(a.data['createdAt']));
+  const firstRolls = rolls.slice(0, MAX_BATCH - party);
+  const laterRolls = rolls.slice(MAX_BATCH - party);
   // Marks this restore as the latest, so the clean-up below never deletes what a later restore wrote.
   const token = generateId();
   await runTransaction(db, async (tx) => {
@@ -286,9 +294,19 @@ export const replaceGame = async (gameId: string, backup: Raw): Promise<void> =>
     characters.forEach((c) => tx.delete(characterRef(gameId, c.id)));
     threats.forEach((t) => tx.delete(threatRef(gameId, t.id)));
     split.characters.forEach((c) => tx.set(characterRef(gameId, c.id), c.data));
-    split.rolls.forEach((r) => tx.set(rollRef(gameId, r.id), r.data));
+    firstRolls.forEach((r) => tx.set(rollRef(gameId, r.id), r.data));
     split.threats.forEach((t) => tx.set(threatRef(gameId, t.id), t.data));
   });
+
+  // shortcut: a restore cut short here (a closed tab, a failed batch) leaves the older rolls missing and the old ones in place; an error
+  // toast shows, the import dialog stays open with the file, and restoring it again finishes the restore. Stage the rolls first if that is ever seen.
+  for (let i = 0; i < laterRolls.length; i += MAX_BATCH) {
+    const group = laterRolls.slice(i, i + MAX_BATCH);
+    // A later restore wins: these rolls belong to this one only.
+    await runTransaction(db, async (tx) => {
+      if ((await tx.get(gameRef)).data()?.['restoreToken'] === token) group.forEach((r) => tx.set(rollRef(gameId, r.id), r.data));
+    });
+  }
 
   // shortcut: a stray added after this read survives; upgrade with a write guard on the party if restores run during play.
   const kept = new Set([
