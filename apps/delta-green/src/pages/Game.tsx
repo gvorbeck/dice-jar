@@ -16,6 +16,7 @@ import {
   SubList,
   Button,
   GameBackup,
+  ConfirmDialog,
 } from '@dice-jar/browser';
 import {
   addCharacters,
@@ -39,8 +40,6 @@ import GmScreen from '@/GmScreen';
 import { Notice, Page } from './Page';
 import { LineForm, OutcomeText } from '@/ui/bits';
 
-// Lazy: the dialog brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
-const ConfirmDialog = lazy(() => import('@dice-jar/browser').then((m) => ({ default: m.ConfirmDialog })));
 // Lazy too: it needs the rules to read each sheet.
 const HandlerPanels = lazy(() => import('@/HandlerPanels'));
 
@@ -222,6 +221,10 @@ export default function Game() {
     );
   }
 
+  const handleAdvance = () => {
+    setNotice('');
+    setAdvancing(cards ?? []);
+  };
   const handleStart = () => {
     setBad('');
     setAdded('');
@@ -262,17 +265,7 @@ export default function Game() {
                       <span className="dim">Creation incomplete</span>
                     )}
                   </div>
-                  <Button
-                    className="btn--danger"
-                    onPress={() =>
-                      run(async () => {
-                        await import('@/ui');
-                        setDoomed(a);
-                      })
-                    }
-                    disabled={busy}
-                    aria-label={`Delete ${a.label}`}
-                  >
+                  <Button className="btn--danger" onPress={() => setDoomed(a)} disabled={busy} aria-label={`Delete ${a.label}`}>
                     Delete
                   </Button>
                 </li>
@@ -290,16 +283,7 @@ export default function Game() {
             </Button>
           )}
           {!!cards?.length && (
-            <Button
-              onPress={() =>
-                run(async () => {
-                  await import('@/ui');
-                  setNotice('');
-                  setAdvancing(cards);
-                })
-              }
-              disabled={busy}
-            >
+            <Button onPress={handleAdvance} disabled={busy}>
               End session: advance all checked skills
             </Button>
           )}
@@ -308,30 +292,20 @@ export default function Game() {
         <ErrorNote>{err}</ErrorNote>
         <ErrorNote>{deleteFailed && 'Could not delete the agent. Check your connection and try again.'}</ErrorNote>
         {doomed && (
-          <Suspense>
-            <ConfirmDialog
-              open
-              title="Delete this agent?"
-              confirm="Delete"
-              onClose={() => setDoomed(null)}
-              onConfirm={() => remove(doomed)}
-            >
-              Delete {doomed.label} for everyone in this game? This cannot be undone. Their past rolls stay in the log.
-            </ConfirmDialog>
-          </Suspense>
+          <ConfirmDialog open title="Delete this agent?" confirm="Delete" onClose={() => setDoomed(null)} onConfirm={() => remove(doomed)}>
+            Delete {doomed.label} for everyone in this game? This cannot be undone. Their past rolls stay in the log.
+          </ConfirmDialog>
         )}
         {advancing && (
-          <Suspense>
-            <ConfirmDialog
-              open
-              title="End the session?"
-              confirm="Advance all"
-              onClose={() => setAdvancing(null)}
-              onConfirm={() => advance(advancing)}
-            >
-              Every agent in this game gains 1D4 in each checked skill, and the checks are cleared (p. 28). This cannot be undone.
-            </ConfirmDialog>
-          </Suspense>
+          <ConfirmDialog
+            open
+            title="End the session?"
+            confirm="Advance all"
+            onClose={() => setAdvancing(null)}
+            onConfirm={() => advance(advancing)}
+          >
+            Every agent in this game gains 1D4 in each checked skill, and the checks are cleared (p. 28). This cannot be undone.
+          </ConfirmDialog>
         )}
       </Win>
 

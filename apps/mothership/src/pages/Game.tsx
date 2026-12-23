@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   CopyButton,
@@ -16,6 +16,7 @@ import {
   SubList,
   Button,
   Select,
+  ConfirmDialog,
 } from '@dice-jar/browser';
 import {
   FREE_CHARACTERS,
@@ -51,9 +52,6 @@ import { designation } from '@/rules/ships';
 import { LogText, Panel } from '@/ui/bits';
 import { Monitor } from '@/ui/Monitor';
 import { crewStatus, Notice, Page } from './Page';
-
-// Lazy: the dialog brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
-const ConfirmDialog = lazy(() => import('@dice-jar/browser').then((m) => ({ default: m.ConfirmDialog })));
 
 const FAILED = 'Something went wrong. Check your connection and try again.';
 
@@ -101,11 +99,7 @@ export default function Game() {
     setDeleteFailed(false);
     (d.kind === 'ship' ? deleteShip : deleteCharacter)(gameId, d.card.id).catch(() => setDeleteFailed(true));
   };
-  const confirmDelete = (d: NonNullable<typeof doomed>) =>
-    run(async () => {
-      await import('@/ui');
-      setDoomed(d);
-    });
+  const confirmDelete = (d: NonNullable<typeof doomed>) => setDoomed(d);
   const showOlder = () => older.run(history.more);
   // The sheet model is loaded on demand so this page stays small.
   const add = () =>
@@ -293,17 +287,15 @@ export default function Game() {
         </SubList>
       </section>
       {doomed && (
-        <Suspense>
-          <ConfirmDialog
-            title={`Delete this ${doomed.kind}?`}
-            confirm="Delete"
-            onClose={() => setDoomed(null)}
-            onConfirm={() => remove(doomed)}
-          >
-            Delete {doomed.card.name.trim() || `this ${doomed.kind}`} for everyone in this crew? This cannot be undone.{' '}
-            {doomed.kind === 'ship' ? 'Its' : 'Their'} past rolls stay in the log.
-          </ConfirmDialog>
-        </Suspense>
+        <ConfirmDialog
+          title={`Delete this ${doomed.kind}?`}
+          confirm="Delete"
+          onClose={() => setDoomed(null)}
+          onConfirm={() => remove(doomed)}
+        >
+          Delete {doomed.card.name.trim() || `this ${doomed.kind}`} for everyone in this crew? This cannot be undone.{' '}
+          {doomed.kind === 'ship' ? 'Its' : 'Their'} past rolls stay in the log.
+        </ConfirmDialog>
       )}
 
       <Panel title="TERMINAL" code="NEWEST FIRST" titleId="log">

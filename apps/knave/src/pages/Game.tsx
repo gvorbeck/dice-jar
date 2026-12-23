@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   CopyButton,
@@ -15,6 +15,7 @@ import {
   useSlow,
   SubList,
   Button,
+  ConfirmDialog,
 } from '@dice-jar/browser';
 import {
   FREE_CHARACTERS,
@@ -41,9 +42,6 @@ import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID, withRandomEnding } fr
 import { RECENT_GAMES } from '@/lib/gameId';
 import { TableTitle } from '@/ui/bits';
 import { Notice, Page } from './Page';
-
-// Lazy: the dialog brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
-const ConfirmDialog = lazy(() => import('@dice-jar/browser').then((m) => ({ default: m.ConfirmDialog })));
 
 const FAILED = 'Something went wrong. Check your connection and try again.';
 
@@ -176,16 +174,7 @@ export default function Game() {
                       </span>
                     )}
                   </div>
-                  <Button
-                    onPress={() =>
-                      run(async () => {
-                        await import('@/ui');
-                        setDoomed(c);
-                      })
-                    }
-                    disabled={busy}
-                    aria-label={`Delete ${c.name || 'unnamed character'}`}
-                  >
+                  <Button onPress={() => setDoomed(c)} disabled={busy} aria-label={`Delete ${c.name || 'unnamed character'}`}>
                     Delete
                   </Button>
                 </li>
@@ -200,11 +189,9 @@ export default function Game() {
         <ErrorNote>{err}</ErrorNote>
         <ErrorNote>{deleteFailed && 'Could not delete the character. Check your connection and try again.'}</ErrorNote>
         {doomed && (
-          <Suspense>
-            <ConfirmDialog title="Delete this character?" confirm="Delete" onClose={() => setDoomed(null)} onConfirm={() => remove(doomed)}>
-              Delete {doomed.name || 'this character'} for everyone in this game? This cannot be undone. Their past rolls stay in the log.
-            </ConfirmDialog>
-          </Suspense>
+          <ConfirmDialog title="Delete this character?" confirm="Delete" onClose={() => setDoomed(null)} onConfirm={() => remove(doomed)}>
+            Delete {doomed.name || 'this character'} for everyone in this game? This cannot be undone. Their past rolls stay in the log.
+          </ConfirmDialog>
         )}
       </section>
 
