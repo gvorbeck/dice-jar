@@ -333,6 +333,22 @@ describe('useGame mutations', () => {
     expect(stored[0]!.data?.playbookFeatures?.followers?.map((f) => f.id)).toEqual(['f1', 'f2']);
   });
 
+  it('updateCharacterData queues a follower save on the device when the server cannot be reached', async () => {
+    firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [char('a')] });
+    const { result } = renderGame();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    // The browser says it is online, but the connection is gone: the transaction fails.
+    vi.mocked(runTransaction).mockRejectedValueOnce(Object.assign(new Error('offline'), { code: 'unavailable' }));
+    await act(async () => {
+      await result.current.updateCharacterData('a', { playbookFeatures: { followers: [{ id: 'f1', name: 'Mine' }] } } as never);
+    });
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Array<{
+      data?: { playbookFeatures?: { followers?: Array<{ id: string }> } };
+    }>;
+    expect(stored[0]!.data?.playbookFeatures?.followers?.map((f) => f.id)).toEqual(['f1']);
+    expect(addToastSpy).not.toHaveBeenCalled();
+  });
+
   it('updateCharacterData id-merges arcanaMinor so a concurrently-added entry survives (#244)', async () => {
     firestoreStore.setGame(GAME_PATH, {
       name: '',

@@ -262,16 +262,25 @@ export const useGame = (gameId: string): UseGameResult => {
 
   const updateCharacterData = useCallback(
     async (characterId: string, data: Partial<CharacterData>, onlyMissing = false) => {
-      // Arcana lists and followers id-merge, so they must merge into the server's copy, not a stale cached one. So must defaults (`onlyMissing`),
+      // Arcana lists id-merge, so they must merge into the server's copy, not a stale cached one. So must defaults (`onlyMissing`),
       // or a sheet opened from a copy that predates another device's save would reset what that save wrote.
       // shortcut: a default is written online only, so a new sheet opened offline shows a save error and is filled when it reopens online, upgrade: queue it if that proves noisy.
-      const confirmed = onlyMissing || !!(data.arcanaMinor || data.arcanaMajor || data.customArcana || data.playbookFeatures?.followers);
+      const confirmed = onlyMissing || !!(data.arcanaMinor || data.arcanaMajor || data.customArcana);
       const patch = (c: Character) =>
         patchCharacterData(
           c,
           onlyMissing ? Object.fromEntries(Object.entries(data).filter(([key]) => !c.data?.[key as keyof CharacterData])) : data,
         );
-      await reportSave(() => editCharacter(characterId, patch, confirmed));
+      // Followers merge into the server's copy too, but a follower edit must not be lost offline, so offline it queues on the cached copy.
+      // shortcut: two devices that edit different followers while one is offline can undo each other's edit, upgrade: keep a queue of follower changes.
+      const queued = () => editCharacter(characterId, patch);
+      const followers = () =>
+        navigator.onLine
+          ? editCharacter(characterId, patch, true).catch((error: { code?: string }) =>
+              error.code === 'unavailable' ? queued() : Promise.reject(error),
+            )
+          : queued();
+      await reportSave(() => (!confirmed && data.playbookFeatures?.followers ? followers() : editCharacter(characterId, patch, confirmed)));
     },
     [editCharacter, reportSave],
   );
