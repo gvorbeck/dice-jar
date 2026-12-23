@@ -57,6 +57,15 @@ describe('Spells', () => {
     expect(onCharacterChange.mock.lastCall![0].spells).toEqual([]);
   });
 
+  it('removes the spell whose Remove button was pressed when two custom spells share a name', async () => {
+    const first = { ...ward, level: { 'magic-user': 1 } } as unknown as Spell;
+    const second = { ...first, description: 'Another ward.' } as unknown as Spell;
+    const { user } = show({ class: 'magic-user', level: 2, spells: [first, second] });
+    for (const button of screen.getAllByRole('button', { name: /^Ward of Ash/i })) await user.click(button);
+    await user.click(screen.getAllByRole('button', { name: 'Remove Ward of Ash' })[1]!);
+    expect(remove).toHaveBeenCalledWith(expect.objectContaining({ index: 1, item: second }));
+  });
+
   it('keeps a removed spell in the slot it was prepared in', async () => {
     const prepared = { ...ward, preparation: { slotLevel: 1, slotIndex: 0 } } as unknown as Spell;
     show({ class: 'cleric', level: 2, spells: [prepared] });

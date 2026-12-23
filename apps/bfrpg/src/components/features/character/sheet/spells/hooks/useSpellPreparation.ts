@@ -12,7 +12,8 @@ interface UseSpellPreparationResult {
   preparedSpells: Spell[];
   handleSpellPreparation: (slotLevel: number, slotIndex: number, spellName: string) => void;
   clearSpellPreparation: (slotLevel: number, slotIndex: number) => void;
-  removeSpell: (name: string) => void;
+  /** Removes a known or custom spell by its place in the character's spells. */
+  removeSpell: (index: number) => void;
   getPreparedSpellForSlot: (slotLevel: number, slotIndex: number) => Spell | null;
 }
 
@@ -95,11 +96,9 @@ export function useSpellPreparation({
 
   // A known or custom spell, not a copy of it in a slot.
   const removeSpell = useCallback(
-    (name: string) => {
-      const currentSpells = character?.spells || [];
-      const index = currentSpells.findIndex((spell) => !spell.preparation && spell.name === name);
-      const item = currentSpells[index];
-      if (!item || !onCharacterChange) return;
+    (index: number) => {
+      const item = character?.spells?.[index];
+      if (!item || item.preparation || !onCharacterChange) return;
 
       removeWithUndo({
         label: item.name,
