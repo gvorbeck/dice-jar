@@ -55,6 +55,12 @@ function EquipmentStep({ character, onCharacterChange }: EquipmentStepProps) {
     // Note: We don't remove the equipment here - user can remove items individually if needed
   };
 
+  // A new roll takes back the items, so no pack is equipped after it.
+  const handleNewRoll = (value: number | undefined) => {
+    handleGoldRoll(value);
+    handleRemovePack();
+  };
+
   // Auto-add spellbook for magic-users
   const spellSystemType = useMemo(() => getCharacterSpellSystemType(character), [character]);
 
@@ -107,7 +113,7 @@ function EquipmentStep({ character, onCharacterChange }: EquipmentStepProps) {
             {...(startingGold !== undefined && {
               initialValue: startingGold,
             })}
-            onChange={handleGoldRoll}
+            onChange={handleNewRoll}
           />
 
           {startingGold !== undefined && (

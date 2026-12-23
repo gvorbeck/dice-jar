@@ -169,4 +169,13 @@ describe('useEquipmentManagement', () => {
     undo();
     expect(last().currency).toMatchObject({ gold: 10, silver: 0, copper: 0 });
   });
+
+  // Core Rules, p. 10: the items are bought with the money of the roll, so a new roll takes them back.
+  it('removes the bought items on a new roll, and keeps the spellbook', () => {
+    const spellbook = createMockEquipment({ name: 'Spellbook (128 pages)', costValue: 0, amount: 1 });
+    const { result, last } = setup({ equipment: [spellbook, rope] });
+    act(() => result.current.handleGoldRoll(100));
+    expect(last().equipment).toEqual([spellbook]);
+    expect(last().currency.gold).toBe(100);
+  });
 });

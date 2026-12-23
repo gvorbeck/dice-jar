@@ -28,12 +28,13 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
   // Memoize cleaned equipment to avoid recalculation
   const cleanedEquipment = useMemo(() => cleanEquipmentArray(character.equipment), [character.equipment]);
 
-  // shortcut: a new roll keeps what was bought with the old one, upgrade when the book's one roll must be enforced.
   const handleGoldRoll = useCallback(
     (value: number | undefined) => {
       setStartingGold(value);
       onCharacterChange({
         ...character,
+        // What the old money bought goes back with it. The spellbook was free.
+        equipment: character.equipment.filter((item) => item.name === SPELLBOOK),
         // A new roll replaces the whole purse.
         currency: { platinum: 0, gold: value || 0, electrum: 0, silver: 0, copper: 0 },
       });
