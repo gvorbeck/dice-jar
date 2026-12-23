@@ -1,0 +1,651 @@
+/* ── gm-playbook/sections/ImprovementList ── */
+.improvement-list-fixed-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+.improvement-list-info-icon {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+/* Matches RepeaterField's .removeBtn treatment: borderless, dim-until-hover so it
+   doesn't visually compete with the fixed-item text at rest. */
+.improvement-list-remove-fixed-btn {
+  padding: 0;
+  border: none;
+  color: var(--text-tertiary);
+  opacity: 0.2;
+  transition: opacity 0.1s ease;
+}
+
+.improvement-list-fixed-item:hover .improvement-list-remove-fixed-btn,
+.improvement-list-fixed-item:focus-within .improvement-list-remove-fixed-btn {
+  opacity: 1;
+}
+
+.improvement-list-remove-fixed-btn:focus-visible {
+  opacity: 1;
+}
+
+/* Align the editable custom-item rows with the static fixed items above them,
+   which render through Text (sans body font, 1.6 leading, spacing-1 row gap).
+   RepeaterField defaults to the serif inventory styling, so override it here. */
+.improvement-list-custom-list {
+  gap: var(--spacing-1);
+}
+
+.improvement-list-custom-list input[type='text'] {
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+/* The remove button is a bordered icon box (icon + spacing-2 padding + border),
+   which makes each editable row ~34px tall — far taller than a ~21px fixed text
+   row, opening the uneven gaps. Collapse it to a borderless box no taller than
+   the text line so rows line up. The doubled class outranks the Button's own
+   `.iconOnly.sm` padding rule. */
+.improvement-list-custom-list.improvement-list-custom-list button {
+  padding: 0;
+  border: none;
+}
+
+/* ── gm-playbook/sections/SteadingStats ── */
+/* ── Size ─────────────────────────────────────────────── */
+.steading-stats-size-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-2) var(--spacing-4);
+}
+
+.steading-stats-size-label {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* ── Stats grid ───────────────────────────────────────── */
+.steading-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--spacing-4);
+}
+
+@media (max-width: 1279px) {
+  .steading-stats-grid .steading-stats-stat__top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .steading-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.steading-stats-stat,
+.steading-stats-surplus-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-3) var(--spacing-4);
+}
+
+.steading-stats-surplus-row {
+  background: none;
+  border: none;
+  padding: 0;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--spacing-4);
+}
+
+.steading-stats-stat__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+}
+
+.steading-stats-stat__meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+}
+
+.steading-stats-stat__label {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+/* ── Stepper control ──────────────────────────────────── */
+.steading-stats-stat__control {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  flex-shrink: 0;
+}
+
+.steading-stats-stat__value {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  color: var(--text-primary);
+  min-width: 2.5rem;
+  text-align: center;
+  line-height: 1;
+}
+
+.steading-stats-stat__value[data-sign='positive'] {
+  color: var(--text-accent);
+}
+
+.steading-stats-stat__value[data-sign='negative'] {
+  color: var(--text-danger);
+}
+
+/* ── Debilities ───────────────────────────────────────── */
+.steading-stats-debilities {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--spacing-4);
+}
+
+/* ── gm-playbook/sections/improvementCard ── */
+@media (min-width: 768px) {
+  .improvement-card-item {
+    break-inside: avoid;
+    margin-bottom: var(--spacing-4);
+  }
+}
+
+.improvement-card-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  transition: border-color 0.15s ease;
+}
+
+.improvement-card-item[data-completed] {
+  border-color: var(--border-accent);
+}
+
+/* ── Header row ───────────────────────────────────────── */
+.improvement-card-item__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+}
+
+.improvement-card-item__checkbox {
+  gap: var(--spacing-2);
+}
+
+.improvement-card-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-2);
+}
+
+/* ── gm-playbook/sections/PredefinedImprovementsList ── */
+/* ── Improvement list ─────────────────────────────────── */
+.predefined-improvements-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+@media (min-width: 768px) {
+  .predefined-improvements-list {
+    display: block;
+    columns: 2;
+    column-gap: var(--spacing-4);
+  }
+}
+
+/* ── Shared card rules → improvementCard.css ──── */
+
+/* ── Requirements / Benefits sections ────────────────── */
+/* ── Checkbox list within a requirement block ─────────── */
+.predefined-improvements-list__check-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-2);
+}
+
+.predefined-improvements-list__multi-boxes {
+  display: flex;
+  gap: var(--spacing-1);
+  flex-shrink: 0;
+}
+
+.predefined-improvements-list__check-row-label {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* ── gm-playbook/sections/GmImprovementSlots ── */
+/* ── Shared card rules → improvementCard.css ──── */
+
+/* ── GM improvement category radios ──────────────────── */
+.gm-improvement-slots-category-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-4);
+  padding: var(--spacing-3) 0;
+}
+
+.gm-improvement-slots-category-radio {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  gap: var(--spacing-2);
+}
+
+/* ── GM slots ─────────────────────────────────────────── */
+.gm-improvement-slots-gm-slots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--spacing-4);
+}
+
+.gm-improvement-slots-gm-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-3);
+}
+
+@media (min-width: 768px) {
+  .gm-improvement-slots-gm-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.gm-improvement-slots-gm-item {
+  background: none;
+  border-style: dashed;
+}
+
+.gm-improvement-slots-gm-title-input {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 0 0 2px;
+  width: 100%;
+  color: var(--text-primary);
+}
+
+.gm-improvement-slots-gm-title-input:focus {
+  outline: none;
+  border-bottom-color: var(--border-accent);
+}
+
+.gm-improvement-slots-gm-textarea {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 2px 0;
+  width: 100%;
+  resize: none;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.gm-improvement-slots-gm-textarea:focus {
+  outline: none;
+  border-bottom-color: var(--border-accent);
+}
+
+/* ── gm-playbook/sections/SteadingImprovements ── */
+/* ── gm-playbook/sections/SteadingAssets ── */
+.steading-assets-description {
+  margin-bottom: var(--spacing-3);
+}
+
+/* ── Currency ─────────────────────────────────────────── */
+.steading-assets-currency {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  border-top: 1px solid var(--border-subtle);
+  margin-top: var(--spacing-4);
+  padding-top: var(--spacing-4);
+}
+
+.steading-assets-currency__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-3);
+}
+
+.steading-assets-currency__input input {
+  text-align: center;
+}
+
+/* ── gm-playbook/sections/SteadingNPCs/RelationshipRepeater ── */
+/* label-free cells keep equal heights — do not add labels inside .relRow */
+.relationship-repeater-rel-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.relationship-repeater-rel-add-btn {
+  align-self: flex-start;
+}
+
+/* ── gm-playbook/sections/SteadingNPCs/NpcModal ── */
+.npc-modal-dice-btn {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.npc-modal-form,
+.place-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-4);
+}
+
+.npc-modal-form__actions,
+.place-modal-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-2);
+}
+
+/* ── gm-playbook/sections/SteadingNPCs/NpcRow ── */
+.npc-row,
+.place-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-2) var(--spacing-3);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.npc-row__info,
+.place-row__info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+}
+
+.npc-row__name,
+.place-row__name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.npc-row__pronouns {
+  font-weight: 400;
+  color: var(--text-secondary);
+  margin-left: var(--spacing-1);
+}
+
+.npc-row__pill,
+.place-row__pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--spacing-2);
+  height: 1.375rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.npc-row__trait,
+.npc-row__tag,
+.place-row__tag {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.npc-row__rel-trait,
+.npc-row__place {
+  background: color-mix(in srgb, var(--color-gold-500) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-gold-500) 35%, transparent);
+  color: var(--text-accent);
+}
+
+.npc-row__actions,
+.place-row__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  flex-shrink: 0;
+}
+
+.npc-row[data-dead] {
+  opacity: 0.55;
+}
+
+.npc-row__name-text[data-dead] {
+  text-decoration: line-through;
+  text-decoration-color: var(--text-secondary);
+}
+
+.npc-row__dead-label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-left: var(--spacing-2);
+  letter-spacing: 0.04em;
+}
+
+.npc-row__tombstone[data-dead] {
+  color: var(--text-secondary);
+}
+
+/* ── gm-playbook/sections/SteadingNPCs/SteadingNPCs ── */
+.steading-npcs-add-row,
+.steading-places-add-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+}
+
+/* ── gm-playbook/sections/SteadingNPCs/RelationshipGraph ── */
+.relationship-graph-wrap {
+  position: relative;
+  width: 100%;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-panel);
+  overflow: hidden;
+}
+
+.relationship-graph-svg {
+  display: block;
+  width: 100%;
+  /* Fixed height band; the fitted viewBox scales to fit inside it (the SVG's
+     default preserveAspectRatio centers and letterboxes), so the whole graph
+     always shows — never cropped — and never collapses to a sliver or dominates
+     the page. */
+  height: clamp(320px, 50vh, 560px);
+  touch-action: none; /* let pointer drag work without the page panning */
+  cursor: grab; /* empty canvas pans; nodes set their own grab cursor */
+}
+
+.relationship-graph-svg:active {
+  cursor: grabbing;
+}
+
+/* Floating zoom/reset cluster, top-right over the canvas. */
+.relationship-graph-controls {
+  position: absolute;
+  top: var(--spacing-2);
+  right: var(--spacing-2);
+  display: flex;
+  gap: var(--spacing-1);
+}
+
+.relationship-graph-empty {
+  padding: var(--spacing-6);
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+/* ---- Edges ---- */
+
+.relationship-graph-edge__line {
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+
+.relationship-graph-arrow-head {
+  fill: var(--border-strong);
+}
+
+.relationship-graph-edge__label {
+  fill: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+/* ---- Nodes ----
+ * The graph is a read-only visualization: the whole SVG is exposed as a single
+ * labeled image, and the keyboard-accessible source of truth is the NPC editor
+ * lists below it. Dragging a node is a pointer-only enhancement, so nodes are
+ * intentionally not focusable and carry no focus ring. */
+
+.relationship-graph-node {
+  cursor: grab;
+}
+
+.relationship-graph-node[data-dragging] {
+  cursor: grabbing;
+}
+
+.relationship-graph-node__circle {
+  stroke: var(--surface-panel);
+  stroke-width: 2;
+}
+
+.relationship-graph-node__label {
+  fill: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--surface-panel);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+/* PCs read as the accent (the party); residents and neighbors as cooler tiers. */
+.relationship-graph-node[data-kind='pc'] .relationship-graph-node__circle {
+  fill: var(--color-gold-400);
+}
+
+.relationship-graph-node[data-kind='resident'] .relationship-graph-node__circle {
+  fill: var(--color-navy-700);
+}
+
+.relationship-graph-node[data-kind='neighbor'] .relationship-graph-node__circle {
+  fill: var(--color-stone-500);
+}
+
+.relationship-graph-node[data-dead] .relationship-graph-node__circle {
+  fill: var(--color-stone-600);
+  opacity: 0.55;
+}
+
+.relationship-graph-node[data-dead] .relationship-graph-node__label {
+  fill: var(--text-tertiary);
+}
+
+/* ── gm-playbook/sections/SteadingReference ── */
+/* ── Traits grid ──────────────────────────────────────── */
+.steading-reference-traits-grid {
+  /* Tighter row gap than the shared default; the shared rule sets the columns
+     and the narrow-screen collapse. */
+  gap: var(--spacing-2) var(--spacing-6);
+  margin-top: var(--spacing-2);
+}
+
+.steading-reference-traits-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.steading-reference-trait {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  line-height: 1.6;
+  padding: var(--spacing-1) 0;
+  border-bottom: 1px dotted var(--border-subtle);
+}
+
+/* ── pages/SteadingPlaybook/SteadingPlaybook ── */
+.steading-playbook-tabs {
+  margin-top: 0;
+}
+
+.steading-playbook-npc-filter-dropdown {
+  max-width: 18rem;
+}
+
+.steading-playbook-npc-filter-clear {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.steading-playbook-npc-filter-clear:focus-visible {
+  outline: 2px solid var(--color-gold-500);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}

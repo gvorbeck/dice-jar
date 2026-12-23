@@ -1,0 +1,564 @@
+/* ── character/sections/Arcana/ArcanaCardHeader ── */
+.arcana-card__header-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.arcana-card__header-provisions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.arcana-card__header-remove-btn {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-md);
+  line-height: 1;
+  padding: 0;
+  min-width: 32px;
+  min-height: 32px;
+}
+
+.arcana-card__header-remove-btn:hover {
+  color: var(--text-primary);
+}
+
+/* ── character/sections/Arcana/ArcanaTrackerRow ── */
+.arcana-tracker-row-tracker-label {
+  min-width: 4rem;
+}
+
+/* ── character/sections/Arcana/CustomArcanaList and CustomArcanaForm ── */
+.custom-arcanum {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.custom-arcana-form__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding-top: var(--spacing-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ── character/sections/Arcana/ArcanaFollowerBlock ── */
+.arcana-follower-block-follower {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3);
+  background: var(--surface-page);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+/* A follower not yet gained (its activating consequence is unmarked): dimmed and read as pending. The
+   tracker is separately disabled, so this is purely the visual cue. */
+.arcana-follower-block-follower[data-inactive] {
+  opacity: 0.55;
+}
+
+.arcana-follower-block-follower__header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.arcana-follower-block-follower__hp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.arcana-follower-block-follower__hp-input {
+  width: 2.5rem;
+  padding: 2px var(--spacing-1);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: var(--font-serif);
+  font-size: var(--text-xs);
+  text-align: center;
+  outline: none;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Drop the native number spinner: it pads the box on the right and reads as clutter. */
+.arcana-follower-block-follower__hp-input::-webkit-outer-spin-button,
+.arcana-follower-block-follower__hp-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.arcana-follower-block-follower__hp-input:focus-visible {
+  border-color: var(--border-accent);
+  outline: 2px solid var(--border-accent);
+  outline-offset: 1px;
+}
+
+.arcana-follower-block-follower__instinct {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.arcana-follower-block-follower__cost {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+/* ── Rolled aspects (Servant of Daagon's d4 assignments) ── */
+.arcana-follower-block-aspect-die {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  line-height: 1;
+  text-align: center;
+  outline: none;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Drop the native number spinner: it makes the focused box grow and reads as clutter for a d4 field. */
+.arcana-follower-block-aspect-die::-webkit-outer-spin-button,
+.arcana-follower-block-aspect-die::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.arcana-follower-block-aspect-die:focus-visible {
+  border-color: var(--border-accent);
+  outline: 2px solid var(--border-accent);
+  outline-offset: 1px;
+}
+
+.arcana-follower-block-aspect-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+/* Vertically center the row's label against the input box (single-line rows read as aligned; rows
+   whose label is followed by a checklist keep the label centered on the die, list flowing below). */
+.arcana-follower-block-aspect-label {
+  min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+}
+
+/* ── character/sections/Arcana/MinorArcanaCard ── */
+.minor-arcana-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  transition: border-color 150ms ease;
+}
+
+.minor-arcana-card[data-unlocked] {
+  border-color: var(--border-accent);
+}
+
+.minor-arcana-card__req-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  cursor: pointer;
+}
+
+.minor-arcana-card__req-row > span:last-child {
+  flex: 1;
+}
+
+.minor-arcana-card__req-boxes {
+  display: flex;
+  gap: var(--spacing-1);
+  flex-shrink: 0;
+}
+
+.minor-arcana-card__requirements-note {
+  font-family: var(--font-serif);
+}
+
+.minor-arcana-card__move-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding-top: var(--spacing-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ── character/sections/Arcana/AddArcanaModal ── */
+.add-arcana-modal {
+  width: min(480px, 90vw);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.add-arcana-modal__list {
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+}
+
+.add-arcana-modal__list[data-empty] {
+  border: none;
+}
+
+.add-arcana-modal__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  padding: var(--spacing-2) var(--spacing-3);
+  text-align: left;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: background 100ms ease;
+}
+
+.add-arcana-modal__item:last-child {
+  border-bottom: none;
+}
+
+.add-arcana-modal__item[data-hovered] {
+  background: var(--surface-raised);
+}
+
+.add-arcana-modal__list[data-focus-visible] {
+  outline: 2px solid var(--border-accent);
+  outline-offset: -2px;
+}
+
+.add-arcana-modal__item[data-selected] {
+  background: var(--surface-overlay);
+}
+
+.add-arcana-modal__item[data-selected][data-hovered] {
+  background: var(--surface-overlay);
+}
+
+.add-arcana-modal__empty {
+  padding: var(--spacing-4);
+  text-align: center;
+}
+
+.add-arcana-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+}
+
+.add-arcana-modal__item[data-focus-visible] {
+  outline: 2px solid var(--border-accent);
+  outline-offset: -2px;
+}
+
+/* ── character/sections/Arcana/ArcanaPanel ── */
+.arcana-panel-empty > .text {
+  color: var(--text-secondary);
+}
+
+/* ── character/sections/Arcana/arcanaCard ── */
+.arcana-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.arcana-card[data-unlocked] {
+  border-color: var(--border-accent);
+  /* Gold ring plus the shared glow token, so an unlocked arcanum reads as
+     charged with magic rather than merely outlined. */
+  box-shadow:
+    0 0 0 1px var(--color-gold-500),
+    var(--glow-gold);
+}
+
+.arcana-card__base-moves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.arcana-card__front-move {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.arcana-card__move-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.arcana-card__move-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.arcana-card__marks-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-2) 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.arcana-card__task-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.arcana-card__task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-2);
+  cursor: pointer;
+}
+
+.arcana-card__task-row > span {
+  flex: 1;
+  padding-top: 2px;
+}
+
+.arcana-card__mysteries {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding-top: var(--spacing-1);
+}
+
+.arcana-card__mysteries-label {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.arcana-card__mystery-moves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.arcana-card__mystery-move-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-2);
+}
+
+/* Only the selectable (checkbox) header is clickable; granted moves render a static header. */
+label.arcana-card__mystery-move-header {
+  cursor: pointer;
+}
+
+.arcana-card__mystery-move-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.arcana-card__consequences-label {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+/* A moves-only section lays its moves out masonry-style — two columns on desktop, one below —
+   matching the PC Playbook's move grid (columns: 2 280px + break-inside: avoid on children). */
+.arcana-card__move-grid {
+  columns: 2 280px;
+  column-gap: var(--spacing-3);
+}
+
+.arcana-card__move-grid > * {
+  break-inside: avoid;
+  margin-bottom: var(--spacing-3);
+}
+
+.arcana-card__move-grid > *:last-child {
+  margin-bottom: 0;
+}
+
+.arcana-card__consequence-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-2);
+  /* A transparent spine holds the padding steady so a row doesn't shift when it gains its border on
+     marking; only a marked consequence shows the danger-tinted spine + wash. */
+  padding: var(--spacing-1) var(--spacing-2);
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.arcana-card__consequence-row[data-marked] {
+  border-left-color: var(--color-danger);
+  background-color: color-mix(in srgb, var(--color-danger) 8%, transparent);
+}
+
+.arcana-card__consequence-row > span {
+  flex: 1;
+  padding-top: 2px;
+}
+
+/* The mark boxes sit at the row's start as a tight group, not a growing text column. */
+.arcana-card__consequence-row > .arcana-card__consequence-marks {
+  flex: 0 0 auto;
+  display: flex;
+  gap: var(--spacing-1);
+  padding-top: 0;
+}
+
+.arcana-card__consequence-children {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding-left: var(--spacing-6);
+}
+
+.arcana-card__consequence-table {
+  padding-left: var(--spacing-6);
+}
+
+/* ── Layout helpers: put them on the element next to its own class ── */
+.col {
+  display: flex;
+  flex-direction: column;
+}
+
+.end {
+  justify-content: flex-end;
+}
+
+.flex {
+  display: flex;
+}
+
+.gap-1 {
+  gap: var(--spacing-1);
+}
+
+.gap-2 {
+  gap: var(--spacing-2);
+}
+
+.gap-3 {
+  gap: var(--spacing-3);
+}
+
+.gap-4 {
+  gap: var(--spacing-4);
+}
+
+.gap-6 {
+  gap: var(--spacing-6);
+}
+
+.grow {
+  flex: 1;
+}
+
+.mt-1 {
+  margin-top: var(--spacing-1);
+}
+
+.mt-2 {
+  margin-top: var(--spacing-2);
+}
+
+.mt-3 {
+  margin-top: var(--spacing-3);
+}
+
+.mt-4 {
+  margin-top: var(--spacing-4);
+}
+
+.mt-6 {
+  margin-top: var(--spacing-6);
+}
+
+.mt-8 {
+  margin-top: var(--spacing-8);
+}
+
+.no-shrink {
+  flex-shrink: 0;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.start {
+  align-items: flex-start;
+}
+
+.w-full {
+  width: 100%;
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+/* The Arrange sections toggle (and Reset layout while arranging), right-aligned above the tabs. */
+.character-playbook-arrange {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-8);
+}
