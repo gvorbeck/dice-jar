@@ -45,9 +45,7 @@ function EquipmentPackCard({
     >
       <div className="pack__head">
         <div>
-          <Typography variant="h6" as="h6">
-            {pack.name}
-          </Typography>
+          <Typography variant="h6">{pack.name}</Typography>
           <div className="pack__badges">
             {isRecommended && (
               <Badge variant="success" size="sm">

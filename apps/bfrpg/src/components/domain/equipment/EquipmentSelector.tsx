@@ -24,8 +24,8 @@ interface EquipmentSelectorProps {
   character: Character;
   mode: ShopMode;
   onEquipmentAdd: (equipment: Equipment) => void;
-  /** The level of the shop's own title, where the step's level 3 heading is not above it. */
-  headingLevel?: 'h3';
+  /** One level under the section that holds the shop. */
+  headingLevel: 'h3' | 'h5';
 }
 
 /**
@@ -115,7 +115,7 @@ function EquipmentSelector({ character, mode, onEquipmentAdd, headingLevel }: Eq
 
   return (
     <section className="step-block shop">
-      <Typography variant="sectionHeading" {...(headingLevel && { as: headingLevel })}>
+      <Typography variant="sectionHeading" as={headingLevel}>
         Available Equipment
       </Typography>
 

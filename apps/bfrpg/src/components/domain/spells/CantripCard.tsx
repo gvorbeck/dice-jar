@@ -8,13 +8,15 @@ import './CantripCard.css';
 
 interface CantripCardProps {
   cantrip: Cantrip;
+  /** One level under the section that lists the card. */
+  headingLevel: 'h4' | 'h6';
   spellTypeInfo: SpellTypeInfo;
   onRemove?: (cantripName: string) => void;
   showRemove?: boolean;
   className?: string;
 }
 
-export default function CantripCard({ cantrip, spellTypeInfo, onRemove, showRemove = true, className }: CantripCardProps) {
+export default function CantripCard({ cantrip, headingLevel, spellTypeInfo, onRemove, showRemove = true, className }: CantripCardProps) {
   return (
     <Card
       className={className}
@@ -26,7 +28,7 @@ export default function CantripCard({ cantrip, spellTypeInfo, onRemove, showRemo
         <div className="cantrip-card-main">
           <div className="cantrip-card-title">
             <Icon name="lightning" size="md" aria-hidden={true} />
-            <Typography variant="subHeading" id={`cantrip-${cantrip.name.replace(/\s+/g, '-').toLowerCase()}-title`}>
+            <Typography variant="subHeading" as={headingLevel} id={`cantrip-${cantrip.name.replace(/\s+/g, '-').toLowerCase()}-title`}>
               {cantrip.name}
             </Typography>
             <Badge variant="status" aria-label={`This is a ${spellTypeInfo.singular}`}>

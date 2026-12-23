@@ -225,7 +225,13 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
         <div className="cantrips__list" role="list" aria-label={`Known ${spellTypeInfo.type}`}>
           {knownCantrips.map((cantrip, cantripIndex) => (
             <div key={`known-${cantrip.name}-${cantripIndex}`} role="listitem">
-              <CantripCard cantrip={cantrip} spellTypeInfo={spellTypeInfo} onRemove={handleRemoveCantrip} showRemove={true} />
+              <CantripCard
+                cantrip={cantrip}
+                headingLevel={props.mode === 'creation' ? 'h6' : 'h4'}
+                spellTypeInfo={spellTypeInfo}
+                onRemove={handleRemoveCantrip}
+                showRemove={true}
+              />
             </div>
           ))}
         </div>
