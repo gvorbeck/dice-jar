@@ -8,6 +8,37 @@ import { getClassById, getRaceById } from '@/utils/character';
 import { getProtectionBonus } from '@/utils/equipment';
 import { CHARACTER_CLASSES } from '@/constants';
 
+// A racial bonus with another condition, such as bright light, is not on all the time.
+function getRacialAttackBonuses(character: Character) {
+  const bonuses = { melee: 0, missile: 0 };
+  for (const ability of getRaceById(character.race)?.specialAbilities ?? []) {
+    const bonus = ability.effects?.attackBonus;
+    if (!bonus) continue;
+    const conditions = bonus.conditions ?? [];
+    if (conditions.includes('ranged weapons')) bonuses.missile += bonus.value;
+    else if (conditions.length === 0) {
+      bonuses.melee += bonus.value;
+      bonuses.missile += bonus.value;
+    }
+  }
+  return bonuses;
+}
+
+/** Every attack bonus of a character, as the sheet and the text export show them. */
+export function getAttackBonuses(character: Character) {
+  const base = getBaseAttackBonus(character.level, character.class || '');
+  const racial = getRacialAttackBonuses(character);
+  const missile = base + (character.abilities.dexterity?.modifier ?? 0) + racial.missile;
+  return {
+    base,
+    melee: base + (character.abilities.strength?.modifier ?? 0) + racial.melee,
+    missile,
+    // Shortbow and longbow only, so it is its own roll (Rangers and Paladins p. 1).
+    bow: character.class === 'ranger' ? missile + 2 : undefined,
+    racial,
+  };
+}
+
 /**
  * Calculate base attack bonus from level and class
  * Based on BFRPG attack bonus progression tables

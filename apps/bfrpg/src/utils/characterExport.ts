@@ -14,7 +14,7 @@ import {
   getSpellLevel,
 } from '@/utils/character';
 import { isWeaponItem, isWearableItem } from '@/utils/equipment';
-import { getBaseAttackBonus, getSavingThrows } from '@/utils/combatCalculations';
+import { getAttackBonuses, getSavingThrows } from '@/utils/combatCalculations';
 
 // Constants
 const DIVIDER = '='.repeat(80);
@@ -127,16 +127,12 @@ export function generateCharacterSheetText(character: Character): string {
   sections.push('');
 
   // Attack Bonuses
-  const baseAttack = getBaseAttackBonus(character.level, character.class);
-  const strMod = character.abilities.strength.modifier;
-  const dexMod = character.abilities.dexterity.modifier;
-  const meleeAttack = baseAttack + strMod;
-  const missileAttack = baseAttack + dexMod;
-
+  const attack = getAttackBonuses(character);
   sections.push('Attack Bonuses:');
-  sections.push(`  Base:        ${formatModifier(baseAttack)}`);
-  sections.push(`  Melee:       ${formatModifier(meleeAttack)}`);
-  sections.push(`  Missile:     ${formatModifier(missileAttack)}`);
+  sections.push(`  Base:        ${formatModifier(attack.base)}`);
+  sections.push(`  Melee:       ${formatModifier(attack.melee)}`);
+  sections.push(`  Missile:     ${formatModifier(attack.missile)}`);
+  if (attack.bow !== undefined) sections.push(`  Bow:         ${formatModifier(attack.bow)}`);
   sections.push('');
 
   // Saving Throws

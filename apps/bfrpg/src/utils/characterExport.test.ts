@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { sanitizeFilename, formatDate, generateCharacterSheetText } from './characterExport';
+import { getAttackBonuses } from './combatCalculations';
 import { createMockCharacter, createMockEquipment } from '@/test/helpers';
 
 afterEach(() => vi.useRealTimers());
@@ -98,4 +99,14 @@ describe('spell levels in the text export', () => {
     const text = generateCharacterSheetText(createMockCharacter({ class: 'fighter-magic-user', spells: [spell] }));
     expect(text).toMatch(/Level 3:\n\s+• Clairvoyance/);
   });
+});
+
+// Core Rules p. 5: Halflings get +1 on attacks with ranged weapons. Rangers and Paladins p. 1: a Ranger gets +2 with bows.
+it('prints the same attack bonuses as the sheet, racial and bow ones included', () => {
+  const text = generateCharacterSheetText(createMockCharacter({ race: 'halfling', class: 'ranger', level: 1 }));
+  const sheet = getAttackBonuses(createMockCharacter({ race: 'halfling', class: 'ranger', level: 1 }));
+  // The mock character has +1 Strength and +1 Dexterity.
+  expect(sheet).toMatchObject({ base: 1, melee: 2, missile: 3, bow: 5 });
+  expect(text).toMatch(/Missile:\s+\+3\b/);
+  expect(text).toMatch(/Bow:\s+\+5\b/);
 });

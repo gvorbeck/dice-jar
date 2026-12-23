@@ -2,10 +2,10 @@ import { useMemo } from 'react';
 import { InfoTooltip } from '@/components/ui/core/feedback';
 import { SectionWrapper } from '@/components/ui/core/layout';
 import RollableButton from '@/components/domain/dice/RollableButton';
-import { formatModifier, getRaceById } from '@/utils';
-import { getBaseAttackBonus } from '@/utils/combatCalculations';
+import { formatModifier } from '@/utils';
+import { getAttackBonuses } from '@/utils/combatCalculations';
 import { useDiceRoll } from '@/hooks/dice/useDiceRoll';
-import type { Character, SpecialAbility } from '@/types';
+import type { Character } from '@/types';
 
 interface AttackBonusesProps {
   character: Character;
@@ -16,61 +16,7 @@ interface AttackBonusesProps {
 export default function AttackBonuses({ character, className = '', size = 'md' }: AttackBonusesProps) {
   const { rollAttack } = useDiceRoll();
 
-  const attackBonuses = useMemo(() => {
-    // Extract racial attack bonuses from special abilities
-    const getRacialAttackBonuses = () => {
-      // Find the race object from the races data
-      const raceData = getRaceById(character.race);
-      if (!raceData?.specialAbilities) return { melee: 0, missile: 0 };
-
-      let meleeBonus = 0;
-      let missileBonus = 0;
-
-      raceData.specialAbilities.forEach((ability: SpecialAbility) => {
-        const attackBonus = ability.effects?.attackBonus;
-        if (attackBonus) {
-          const conditions = attackBonus.conditions || [];
-
-          // A bonus with another condition, such as bright light, is not on all the time.
-          if (conditions.includes('ranged weapons')) {
-            missileBonus += attackBonus.value;
-          } else if (conditions.length === 0) {
-            meleeBonus += attackBonus.value;
-            missileBonus += attackBonus.value;
-          }
-        }
-      });
-
-      return { melee: meleeBonus, missile: missileBonus };
-    };
-
-    // Get the character's class
-    const characterClass = character.class || '';
-
-    // Calculate base attack bonus
-    const baseAttackBonus = getBaseAttackBonus(character.level, characterClass);
-
-    // Get racial attack bonuses
-    const racialBonuses = getRacialAttackBonuses();
-
-    const strModifier = character.abilities.strength?.modifier ?? 0;
-    const dexModifier = character.abilities.dexterity?.modifier ?? 0;
-
-    // Calculate melee attack bonus (base + strength modifier + racial bonuses)
-    const meleeAttackBonus = baseAttackBonus + strModifier + racialBonuses.melee;
-
-    // Calculate missile attack bonus (base + dexterity modifier + racial bonuses)
-    const missileAttackBonus = baseAttackBonus + dexModifier + racialBonuses.missile;
-
-    return {
-      base: baseAttackBonus,
-      melee: meleeAttackBonus,
-      missile: missileAttackBonus,
-      // Shortbow and longbow only, so it is its own roll (Rangers and Paladins p. 1).
-      bow: characterClass === 'ranger' ? missileAttackBonus + 2 : undefined,
-      racial: racialBonuses,
-    };
-  }, [character.level, character.class, character.abilities.strength?.modifier, character.abilities.dexterity?.modifier, character.race]);
+  const attackBonuses = useMemo(() => getAttackBonuses(character), [character]);
 
   const getTooltipContent = () => {
     let content = 'Base: from level and class • Melee: base + STR modifier';
