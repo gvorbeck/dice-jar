@@ -1,7 +1,7 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
-import { Button, Field } from '@dice-jar/browser';
+import { Button, Field, NumField } from '@dice-jar/browser';
+import { MAX_SPELL_LEVEL } from '@/constants';
 import { useFormValidation } from '@/hooks';
-import { NumberInput } from '@/components/ui/core/primitives';
 import { Modal } from '@/components/modals';
 import './../ScrollCreation.css';
 
@@ -54,14 +54,13 @@ export const ScrollCreationModal = ({
           clearable={CLEAR}
         />
 
-        <Field label="Spell Level">
-          <NumberInput
-            value={newProject.spellLevel}
-            onChange={(value) => handleProjectFieldChange('spellLevel', value || 1)}
-            minValue={1}
-            maxValue={9}
-          />
-        </Field>
+        <NumField
+          label="Spell Level"
+          value={newProject.spellLevel}
+          onChange={(value) => handleProjectFieldChange('spellLevel', value)}
+          min={1}
+          max={MAX_SPELL_LEVEL}
+        />
 
         <div className="scroll-estimate">
           <div>

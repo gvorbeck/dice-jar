@@ -431,3 +431,6 @@ export const WILDERNESS_ENCOUNTERS = {
     'Unicorn',
   ],
 } as const;
+
+/** The highest spell level of the game (Core Rules pp. 15-16). */
+export const MAX_SPELL_LEVEL = 6;
