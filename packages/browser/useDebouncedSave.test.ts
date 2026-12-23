@@ -503,3 +503,22 @@ it('does not send a failed value after the edit goes back to the saved one', asy
   });
   expect(onSave.mock.calls).toEqual([['a'], ['b']]);
 });
+
+it('adds a failed value to the next one with `merge`, even when the next one already waits', async () => {
+  let fail!: (e: Error) => void;
+  const onSave = vi
+    .fn()
+    .mockImplementationOnce(() => new Promise<void>((_, reject) => (fail = reject)))
+    .mockResolvedValue(undefined);
+  const merge = (a: object, b: object) => ({ ...a, ...b });
+  const { result } = renderHook(() => useDebouncedSave<object>(onSave, 1000, () => {}, undefined, merge));
+  await act(async () => {
+    result.current.onChange({ hp: 1 });
+    await vi.advanceTimersByTimeAsync(1000);
+    result.current.onChange({ armor: 2 });
+    await vi.advanceTimersByTimeAsync(1000);
+    fail(new Error('offline'));
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+  expect(onSave.mock.lastCall).toEqual([{ hp: 1, armor: 2 }]);
+});
