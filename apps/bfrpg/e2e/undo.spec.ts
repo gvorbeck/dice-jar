@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, stored, test } from './fixtures';
 
 // Equipment is grouped by category, and a closed group hides its buttons.
 const openGroups = async (page: Page) => {
@@ -31,6 +31,7 @@ test('removed equipment can be brought back with Undo, and it is saved', async (
   await openGroups(page);
   await expect(page.getByRole('button', { name: label })).toHaveCount(before);
 
+  await expect.poll(stored(page)).toMatchObject({ equipment: expect.arrayContaining([expect.objectContaining({ name })]) });
   // Reload to see what was saved, not what the page remembers.
   await page.reload();
   await openGroups(page);
@@ -65,6 +66,10 @@ test('Undo after a purchase keeps the gold that was spent', async ({ page }) => 
   await expect(page.getByRole('button', { name: label })).toHaveCount(count);
   await expect(gold).toHaveText(String(before - 5));
 
+  await expect.poll(stored(page)).toMatchObject({
+    currency: { gold: before - 5 },
+    equipment: expect.arrayContaining([expect.objectContaining({ name: label.replace('Remove ', '') })]),
+  });
   // Reload to see what was saved, not what the page remembers.
   await page.reload();
   await openGroups(page);

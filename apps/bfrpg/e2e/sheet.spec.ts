@@ -1,12 +1,4 @@
-import { adminDb } from '@dice-jar/admin';
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
-
-// Ask the database: the app's own cache holds a save that the server does not have yet.
-const stored = (page: Page) => async () => {
-  const [, user, id] = /\/u\/([^/]+)\/c\/([^/?#]+)/.exec(page.url())!;
-  return (await adminDb('demo-bfrpg').doc(`users/${user}/characters/${id}`).get()).data();
-};
+import { expect, stored, test } from './fixtures';
 
 test('XP typed with a thousands comma is saved whole', async ({ page }) => {
   await page.goto('/');
