@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseAlerts } from '@dice-jar/browser';
 
@@ -15,7 +15,7 @@ describe('public/alerts.json', () => {
   });
 
   it('names only apps that exist', () => {
-    const known = ['delta-green', 'stonetop', 'bfrpg'];
+    const known = readdirSync('..');
     for (const a of json.alerts) for (const app of a.apps ?? []) expect(known).toContain(app);
   });
 });
