@@ -64,6 +64,7 @@ export default function CoinPurse({ character, className = '', size = 'md', edit
                     editable={editable}
                     minValue={0}
                     maxValue={999999}
+                    decimals
                     size="sm"
                     ariaLabel={`${label} pieces`}
                     showEditIcon={false}

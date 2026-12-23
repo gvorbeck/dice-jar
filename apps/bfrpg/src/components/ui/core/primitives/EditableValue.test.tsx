@@ -24,4 +24,24 @@ describe('EditableValue', () => {
     edit('10');
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(10));
   });
+
+  it('keeps the typed text while the box is open, when the value changes elsewhere', () => {
+    const onChange = vi.fn();
+    const ui = (value: number) => <EditableValue value={value} onChange={onChange} editable ariaLabel="HP" />;
+    const { rerender } = render(ui(5));
+    fireEvent.click(screen.getByRole('button', { name: /click to edit/ }));
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'HP' });
+    fireEvent.change(input, { target: { value: '12' } });
+    rerender(ui(8));
+    expect(input.value).toBe('12');
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledWith(12);
+  });
+
+  it('takes a part of a coin with `decimals`, for the caller to change into smaller coins', () => {
+    const onChange = vi.fn();
+    render(<EditableValue value={5} onChange={onChange} editable decimals ariaLabel="HP" />);
+    edit('1.5');
+    expect(onChange).toHaveBeenCalledWith(1.5);
+  });
 });

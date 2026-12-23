@@ -13,6 +13,8 @@ interface EditableValueProps {
   minValue?: number;
   /** Maximum allowed value */
   maxValue?: number;
+  /** Takes a fraction */
+  decimals?: boolean;
   /** Whether editing is enabled */
   editable?: boolean;
   /** Display format when not editing */
@@ -38,6 +40,7 @@ const EditableValue = forwardRef<HTMLDivElement, EditableValueProps>(
       onChange,
       minValue = 0,
       maxValue = 999999,
+      decimals = false,
       editable = false,
       displayValue,
       displayClassName,
@@ -50,6 +53,8 @@ const EditableValue = forwardRef<HTMLDivElement, EditableValueProps>(
     ref,
   ) => {
     const [isEditing, setIsEditing] = useState(false);
+    // The value the box opened with, or the one typed since: a change from elsewhere must not replace the typed text.
+    const [held, setHeld] = useState(value);
     const inputRef = useRef<HTMLInputElement>(null);
 
     // Auto-focus and select when entering edit mode
@@ -60,16 +65,26 @@ const EditableValue = forwardRef<HTMLDivElement, EditableValueProps>(
       }
     }, [isEditing]);
 
+    const startEditing = () => {
+      setHeld(value);
+      setIsEditing(true);
+    };
+
     const handleClick = () => {
       if (editable) {
-        setIsEditing(true);
+        startEditing();
       }
+    };
+
+    const handleChange = (next: number) => {
+      setHeld(next);
+      onChange?.(next);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
       if (editable && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
-        setIsEditing(true);
+        startEditing();
       }
     };
 
@@ -84,8 +99,9 @@ const EditableValue = forwardRef<HTMLDivElement, EditableValueProps>(
       return (
         <NumField
           inputRef={inputRef}
-          value={value}
-          onChange={(next) => onChange?.(next)}
+          value={held}
+          onChange={handleChange}
+          decimals={decimals}
           onBlur={() => setIsEditing(false)}
           onKeyDown={handleInputKeyDown}
           min={minValue}

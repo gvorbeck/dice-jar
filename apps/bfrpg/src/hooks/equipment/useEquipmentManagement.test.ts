@@ -143,6 +143,7 @@ describe('useEquipmentManagement', () => {
     expect(setup({ currency: { gold: 0 } }).result.current.getStatusMessage()).toBe('');
   });
 
+  // Core Rules, p. 8: a Magic-User's first spells are written in a spellbook from their master.
   it('keeps the automatic spellbook of a Magic-User, which would come back and double on Undo', () => {
     const spellbook = createMockEquipment({ name: 'Spellbook (128 pages)', costValue: 0, amount: 1 });
     const { result, onCharacterChange } = setup({ class: 'magic-user', equipment: [spellbook] });
