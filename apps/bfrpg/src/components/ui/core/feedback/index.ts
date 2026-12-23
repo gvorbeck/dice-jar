@@ -6,6 +6,4 @@ export { default as ErrorDisplay } from './ErrorDisplay';
 export { Notification } from './Notification';
 export { LoadingState } from './LoadingState';
 export { ErrorPage } from './ErrorPage';
-
-// Export types
 export { SkeletonTableRow, SkeletonStatBlock, SkeletonList } from './Skeleton';

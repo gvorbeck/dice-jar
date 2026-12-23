@@ -99,7 +99,6 @@ export default function Game() {
     setDeleteFailed(false);
     (d.kind === 'ship' ? deleteShip : deleteCharacter)(gameId, d.card.id).catch(() => setDeleteFailed(true));
   };
-  const confirmDelete = (d: NonNullable<typeof doomed>) => setDoomed(d);
   const showOlder = () => older.run(history.more);
   // The sheet model is loaded on demand so this page stays small.
   const add = () =>
@@ -228,7 +227,7 @@ export default function Game() {
                         </span>
                         <Button
                           variant="link"
-                          onPress={() => confirmDelete({ kind: 'character', card: c })}
+                          onPress={() => setDoomed({ kind: 'character', card: c })}
                           disabled={busy}
                           aria-label={`Delete ${c.name.trim() || 'unnamed character'}`}
                         >
@@ -272,7 +271,7 @@ export default function Game() {
                       <span data-alert={x.megadamage > 0 || undefined}>MDMG {pad(x.megadamage, 2)}</span>
                       <Button
                         variant="link"
-                        onPress={() => confirmDelete({ kind: 'ship', card: x })}
+                        onPress={() => setDoomed({ kind: 'ship', card: x })}
                         disabled={busy}
                         aria-label={`Delete ${x.name.trim() || 'unnamed ship'}`}
                       >
