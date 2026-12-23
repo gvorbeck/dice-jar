@@ -59,10 +59,13 @@ const readParty = async (gameId: string): Promise<{ game: Raw; characters: Store
   return game.exists() ? { game: game.data() as Raw, characters, threats } : undefined;
 };
 
-// Rolls made since the first read are play, not a restore, so they do not count.
+// A restore removes rolls, or adds ones from the past. A roll just made is play, also from a clock up to an hour slow.
+const CLOCK_SKEW_MS = 3_600_000;
 const sameLog = (first: Stored[], second: Stored[]) => {
   const newest = first.reduce((max, r) => Math.max(max, Number(r.data['createdAt'])), -Infinity);
-  return JSON.stringify(first) === JSON.stringify(second.filter((r) => !(Number(r.data['createdAt']) > newest)));
+  const kept = new Set(first.map((r) => r.id));
+  const old = second.filter((r) => kept.has(r.id) || !(Number(r.data['createdAt']) > newest - CLOCK_SKEW_MS));
+  return JSON.stringify(first) === JSON.stringify(old);
 };
 
 /** The game as the one-document shape, for exports, read again until a restore running meanwhile cannot have left a mix of old and new. */

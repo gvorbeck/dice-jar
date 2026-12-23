@@ -435,7 +435,7 @@ describe('exporting a moved game', () => {
     vi.mocked(getDocs).mockImplementation(async (ref) => {
       const out = await real(ref);
       if ((ref as unknown as { path: string }).path.endsWith('/rolls') && !reads++)
-        firestoreStore.setQuietly(`${V2}/rolls/late`, { id: 'late', characterId: 'a', createdAt: 0, order: 9 });
+        firestoreStore.setQuietly(`${V2}/rolls/late`, { id: 'late', characterId: 'a', createdAt: -1e8, order: 9 });
       return out;
     });
     const out = await readMovedGame('new');
@@ -443,15 +443,17 @@ describe('exporting a moved game', () => {
     expect((out['diceRolls'] as { id: string }[]).map((r) => r.id)).toContain('late');
   });
 
-  it('exports a restored game while the table rolls', async () => {
+  it('exports a restored game while the table rolls, one player with a slow clock', async () => {
     seed();
+    const now = Date.now();
+    firestoreStore.setQuietly(`${V2}/rolls/fast`, { id: 'fast', characterId: 'a', createdAt: now, order: now });
     firestoreStore.setQuietly(V2, { ...firestoreStore.get(V2)!, restoreToken: 't1' });
     const { readMovedGame } = await import('../gameV2');
     const { getDocs } = await import('firebase/firestore');
     const real = vi.mocked(getDocs).getMockImplementation()!;
     let n = 0;
     vi.mocked(getDocs).mockImplementation(async (ref) => {
-      const at = Date.now() + ++n;
+      const at = now - 60_000 + ++n;
       firestoreStore.setQuietly(`${V2}/rolls/new${n}`, { id: `new${n}`, characterId: 'a', createdAt: at, order: at });
       return real(ref);
     });
