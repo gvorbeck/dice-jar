@@ -1,6 +1,6 @@
 import { PROFESSIONS } from '@/rules/data/professions';
 import { BASE_RATINGS, BONUS_PICKS, makeKey } from '@/rules/data/skills';
-import { CUSTOM_SKILLS, DETAIL_FIELDS, MAX_LINE, MAX_NAME, newCharacter, type Character } from './character';
+import { CUSTOM_SKILLS, DETAIL_FIELDS, MAX_LINE, MAX_NAME, newCharacter, parseCharacter, type Character } from './character';
 import { clamp, slotsOf } from '@/rules';
 
 // Importer for the JSON exported by greenagentcreator.github.io/charactercreator.
@@ -36,7 +36,7 @@ interface GAgent {
   profChoiceSkillSelections?: Record<string, boolean>;
 }
 
-export const isGreenAgent = (r: unknown): r is GAgent =>
+const isGreenAgent = (r: unknown): r is GAgent =>
   !!r && typeof r === 'object' && 'professionKey' in r && Array.isArray((r as GAgent).skills);
 
 const skillKey = (s: GSkill) => {
@@ -94,3 +94,8 @@ export function fromGreenAgent(r: GAgent): Character {
   }
   return c;
 }
+
+/** An Agent as this app exports it, or as the Green Agent creator does. */
+export const characterFrom = (raw: unknown): Character => parseCharacter(isGreenAgent(raw) ? fromGreenAgent(raw) : raw);
+
+export const importJson = async (file: File): Promise<Character> => characterFrom(JSON.parse(await file.text()));
