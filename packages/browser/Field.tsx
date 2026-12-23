@@ -171,7 +171,10 @@ export function Field({
   );
 }
 
-/** A labelled box for a whole number. A value outside `min` and `max` is clamped when the box loses focus. */
+/**
+ * A box for a number, whole unless `decimals`. A value outside `min` and `max` is clamped when the box loses focus.
+ * `onChange` runs then too, or on Enter. With no `label` it is `field--bare`, so an app can lay out the input alone.
+ */
 export const NumField = ({
   label,
   hint,
@@ -182,26 +185,63 @@ export const NumField = ({
   onChange,
   min = 0,
   max,
+  decimals,
+  size,
+  inputClassName,
+  inputRef,
+  onBlur,
+  onKeyDown,
+  id,
+  'aria-label': ariaLabel,
+  'aria-describedby': describedBy,
   placeholder,
   disabled,
   required,
   name,
-}: Common & { value: number; onChange: (v: number) => void; min?: number; max: number }) => (
+}: Common & {
+  /** `undefined` shows an empty box. */
+  value: number | undefined;
+  onChange: (v: number) => void;
+  min?: number;
+  max?: number | undefined;
+  decimals?: boolean;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  inputClassName?: string | undefined;
+  inputRef?: Ref<HTMLInputElement> | undefined;
+  onBlur?: (() => void) | undefined;
+  onKeyDown?: ((e: React.KeyboardEvent) => void) | undefined;
+  id?: string | undefined;
+  'aria-label'?: string | undefined;
+  'aria-describedby'?: string | undefined;
+}) => (
   <AriaNumberField
-    className={className ? `field ${className}` : 'field'}
-    value={value}
+    className={['field', !label && 'field--bare', className].filter(Boolean).join(' ')}
+    value={value ?? NaN}
     minValue={min}
-    maxValue={max}
-    // Every number in the apps is whole, and the database rules refuse any other. A step rounds on leaving the box;
-    // a format with no decimals would instead drop the "." as it is typed, and read 1.5 as 15.
-    step={1}
+    {...(max !== undefined && { maxValue: max })}
+    // A step rounds on leaving the box; a format with no decimals would instead drop the "." as it is typed, and
+    // read 1.5 as 15. The database rules refuse a fraction where a whole number belongs.
+    {...(!decimals && { step: 1 })}
     onChange={(v) => Number.isFinite(v) && onChange(v)}
     isInvalid={!!error}
     isDisabled={disabled ?? false}
     isRequired={required ?? false}
     validationBehavior="aria"
     {...(name !== undefined && { name })}
+    {...(id !== undefined && { id })}
+    {...(ariaLabel !== undefined && { 'aria-label': ariaLabel })}
+    {...(describedBy !== undefined && { 'aria-describedby': describedBy })}
   >
-    {parts({ label, hint, error, slot }, <Input {...(placeholder !== undefined && { placeholder })} />)}
+    {parts(
+      { label, hint, error, slot },
+      <Input
+        {...(placeholder !== undefined && { placeholder })}
+        {...(inputClassName !== undefined && { className: inputClassName })}
+        {...(size !== undefined && { 'data-size': size })}
+        {...(inputRef !== undefined && { ref: inputRef })}
+        {...(onBlur !== undefined && { onBlur })}
+        {...(onKeyDown !== undefined && { onKeyDown })}
+      />,
+    )}
   </AriaNumberField>
 );

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { createRef } from 'react';
 import { Input } from 'react-aria-components';
 import { afterEach, expect, it, vi } from 'vitest';
+import { createRef } from 'react';
 import { Field, NumField } from './Field';
 
 afterEach(cleanup);
@@ -184,4 +184,27 @@ it('puts the label, hint and error around a React Aria Input passed as children'
   const input = screen.getByLabelText('Level');
   expect(input.getAttribute('type')).toBe('number');
   expect(input.getAttribute('aria-describedby')).toBeTruthy();
+});
+
+it('keeps a fraction with `decimals`', () => {
+  const onChange = vi.fn();
+  render(<NumField label="Weight" value={0} decimals onChange={onChange} />);
+  const input = screen.getByLabelText('Weight');
+  fireEvent.change(input, { target: { value: '1.25' } });
+  fireEvent.blur(input);
+  expect(onChange).toHaveBeenLastCalledWith(1.25);
+});
+
+it('takes a name, a class and a size for a box with no visible label', () => {
+  const onKeyDown = vi.fn();
+  const inputRef = createRef<HTMLInputElement>();
+  const box = { inputClassName: 'hp', size: 'sm' as const, inputRef, onKeyDown };
+  render(<NumField value={3} aria-label="Hit points" onChange={vi.fn()} {...box} />);
+  const input = screen.getByRole('textbox', { name: 'Hit points' });
+  expect(input).toBe(inputRef.current);
+  expect(input.getAttribute('data-size')).toBe('sm');
+  expect(input.className).toBe('hp');
+  expect(input.parentElement?.className).toBe('field field--bare');
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onKeyDown).toHaveBeenCalled();
 });
