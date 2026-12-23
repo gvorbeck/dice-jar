@@ -167,7 +167,7 @@ const HitPointsStep: React.FC<HitPointsStepProps> = ({ character, onCharacterCha
 
             <div className="hit-summary">
               <Card variant="success">
-                <Typography variant="subHeading" color="lime">
+                <Typography variant="subHeading" as="h5" color="lime">
                   <Icon name="heart" size="sm" />
                   Hit Points
                 </Typography>
@@ -178,7 +178,7 @@ const HitPointsStep: React.FC<HitPointsStepProps> = ({ character, onCharacterCha
 
               {constitutionBonus !== 0 && (
                 <Card variant="success">
-                  <Typography variant="subHeading" color="lime">
+                  <Typography variant="subHeading" as="h5" color="lime">
                     <Icon name="clock" size="sm" />
                     Breakdown
                   </Typography>

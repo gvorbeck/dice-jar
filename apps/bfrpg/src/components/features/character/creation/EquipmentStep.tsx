@@ -228,7 +228,9 @@ function EquipmentStep({ character, onCharacterChange }: EquipmentStepProps) {
                       <div>
                         <div className="kit-pack__title">
                           <Icon name="check" size="sm" />
-                          <Typography variant="h6">{selectedPack.name}</Typography>
+                          <Typography variant="h6" as="h5">
+                            {selectedPack.name}
+                          </Typography>
                         </div>
                         <Typography variant="bodySmall" color="secondary">
                           {selectedPack.description}

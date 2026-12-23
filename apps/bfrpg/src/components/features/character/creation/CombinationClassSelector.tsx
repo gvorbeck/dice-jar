@@ -65,7 +65,7 @@ function CombinationClassSelectorComponent({ character, onCombinationChange, rac
             </div>
 
             <Card variant="nested" className="combo-nested">
-              <Typography variant="subHeading">
+              <Typography variant="subHeading" as="h5">
                 <Icon name="briefcase" size="sm" />
                 Base Classes Combined
               </Typography>
@@ -80,7 +80,7 @@ function CombinationClassSelectorComponent({ character, onCombinationChange, rac
 
             {selectedClassData.specialAbilities && selectedClassData.specialAbilities.length > 0 && (
               <Card variant="nested">
-                <Typography variant="subHeading">
+                <Typography variant="subHeading" as="h5">
                   <Icon name="star" size="sm" />
                   Special Abilities
                 </Typography>
