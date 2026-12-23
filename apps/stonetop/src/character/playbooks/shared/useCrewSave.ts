@@ -19,6 +19,8 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
   // The write that waits on the timer. One waits at a time, so the next one carries its fields.
   const waitingRef = useRef<Write | null>(null);
   const idRef = useRef(0);
+  // The fields of a failed delayed write. A later field cancels its retry, so that field carries them.
+  const unsentRef = useRef<Patch>({});
   const addToast = useToastOptional()?.addToast;
   const failed = useCallback(() => {
     addToast?.('Failed to save.', 'error');
@@ -28,10 +30,13 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
     if (waitingRef.current?.id === write.id) waitingRef.current = null;
     try {
       await onSaveRef.current(featurePatch(dataRef.current, write.patch));
+      unsentRef.current = {};
       write.done?.resolve();
     } catch (error) {
-      if (write.done) write.done.reject(error);
-      else failed();
+      // The caller rolls this one back, so it must not be sent again.
+      if (write.done) return write.done.reject(error);
+      unsentRef.current = write.patch;
+      failed();
       throw error;
     }
   };
@@ -41,7 +46,10 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
   // A failed write is not sent again over a newer character.
   useEffect(() => noteRemoteValue({ id: 0, patch: {} }), [data, noteRemoteValue]);
 
-  const merged = useCallback((patch: Patch) => ({ id: (idRef.current += 1), patch: { ...waitingRef.current?.patch, ...patch } }), []);
+  const merged = useCallback(
+    (patch: Patch) => ({ id: (idRef.current += 1), patch: { ...unsentRef.current, ...waitingRef.current?.patch, ...patch } }),
+    [],
+  );
 
   const saveDebounced = useCallback(
     (patch: Patch) => {
@@ -62,8 +70,13 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
 
   // Only writes if a write waits, so it never sends the same text twice.
   const flushDebounce = useCallback(
-    (patch: Patch) => (waitingRef.current ? saveImmediate(patch).catch(failed) : Promise.resolve()),
-    [saveImmediate, failed],
+    (patch: Patch) => {
+      if (!waitingRef.current) return Promise.resolve();
+      const write = merged(patch);
+      waitingRef.current = null;
+      return flush(write);
+    },
+    [merged, flush],
   );
 
   return { saveDebounced, saveImmediate, flushDebounce, dataRef, onSaveRef, pendingRef: isPendingRef };

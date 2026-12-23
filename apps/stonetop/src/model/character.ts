@@ -286,6 +286,7 @@ export interface CharacterData {
   // doc's entry for that id survives the merge and reappears.
   removedArcanaMinorIds?: string[];
   removedFollowerIds?: string[];
+  followerOrder?: string[];
   removedArcanaMajorIds?: string[];
   // Same for customArcana: its merge is by arcanum id, then by part id.
   removedCustomArcanaIds?: string[];

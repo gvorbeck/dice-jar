@@ -406,6 +406,7 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
           ...patch,
           playbookFeatures: { ...patch.playbookFeatures, followers: changedById(base as Identified[], next as Identified[]) },
           removedFollowerIds: removed,
+          followerOrder: next.map((f) => f.id!),
         });
       } catch (error) {
         baseRef.current = base;

@@ -23,4 +23,10 @@ describe('a follower save', () => {
     const patch = { playbookFeatures: { followers: [follower('new', 'Ada')] } };
     expect(names(patchCharacterData(old, patch))).toEqual(['Ada']);
   });
+
+  it('keeps the order this tab sends, so an Undo returns a follower to its place', () => {
+    const patch = { playbookFeatures: { followers: [follower('c', 'Cato')] }, followerOrder: ['c', 'a'] };
+    expect(names(patchCharacterData(stored, patch))).toEqual(['Cato', 'Ada', 'Bram']);
+    expect(patchCharacterData(stored, patch).data).not.toHaveProperty('followerOrder');
+  });
 });
