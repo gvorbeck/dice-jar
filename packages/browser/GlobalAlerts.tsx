@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from 'react-aria-components';
-import { store } from './index';
+import { store } from './store';
 import './GlobalAlerts.css';
 
 /** Where the messages live: one file on the landing page, so a message goes out with a landing-page deploy only. */
