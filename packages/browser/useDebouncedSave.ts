@@ -40,8 +40,6 @@ export const useDebouncedSave = <T>(
   // dedup against an already-saved value). Lets callers release per-field
   // ownership so stale local state can't ride along on a later multi-field save.
   onSuccess?: (value: T) => void,
-  // For values that hold many fields: adds a failed value to the one that replaces it, so no field is lost.
-  merge?: (failed: T, next: T) => T,
 ): UseDebouncedSaveReturn<T> => {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSavedRef = useRef<string | null>(null);
@@ -61,7 +59,6 @@ export const useDebouncedSave = <T>(
   const onSaveRef = useLatest(onSave);
   const onErrorRef = useLatest(onError);
   const onSuccessRef = useLatest(onSuccess);
-  const mergeRef = useLatest(merge);
 
   const addToast = useToastOptional()?.addToast;
 
@@ -77,7 +74,7 @@ export const useDebouncedSave = <T>(
   const saveRef = useRef<(value: T) => Promise<void>>(() => Promise.resolve());
 
   const save = useCallback(
-    (next: T): Promise<void> => {
+    (value: T): Promise<void> => {
       queuedRef.current = null;
       // Any new save supersedes a scheduled retry — its payload reflects newer state.
       if (retryTimerRef.current) {
@@ -89,9 +86,6 @@ export const useDebouncedSave = <T>(
       const mine = latestSaveRef.current;
       const run = chainRef.current
         .then(async () => {
-          // Read here, after the earlier save on the chain has settled.
-          const older = failedRef.current;
-          const value = older && mergeRef.current ? mergeRef.current(older.value, next) : next;
           const key = JSON.stringify(value);
           // Already persisted — skip the write, but still report success so callers
           // can release ownership of fields a redundant flush re-submitted.
@@ -116,7 +110,7 @@ export const useDebouncedSave = <T>(
           } catch (error) {
             const isFirstFailure = failedKeyRef.current !== key;
             failedKeyRef.current = key;
-            if (mine === latestSaveRef.current || mergeRef.current) failedRef.current = { value };
+            if (mine === latestSaveRef.current) failedRef.current = { value };
             if (onErrorRef.current) onErrorRef.current(error);
             // invalid-argument gets its own line; every other failure uses the generic message. Both
             // strings match the ones an app's own save wrapper emits, so the toast dedupe collapses the
@@ -139,7 +133,7 @@ export const useDebouncedSave = <T>(
       chainRef.current = run;
       return run;
     },
-    [setPending, addToast, onErrorRef, onSaveRef, onSuccessRef, mergeRef],
+    [setPending, addToast, onErrorRef, onSaveRef, onSuccessRef],
   );
   // Mirror the latest `save` into a ref so the retry timer can call it without a
   // circular useCallback dependency. Written in an insertion effect (not during
