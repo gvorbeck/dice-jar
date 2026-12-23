@@ -8,8 +8,10 @@ test('the headings of character creation nest', async ({ page }) => {
   const next = page.getByRole('button', { name: /next/i });
   await next.click();
   await page.getByLabel('Race*').selectOption('human');
+  await expect(page.getByRole('heading', { level: 5, name: 'Lifespan' })).toBeVisible();
   await next.click();
   await page.getByLabel('Class*').selectOption('magic-user');
+  await expect(page.getByRole('heading', { level: 5, name: 'Hit Die' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 5, name: /Your Starting Cantrips/ })).toBeVisible();
   await expect(page.getByRole('heading', { level: 6, name: 'Flare' })).toBeVisible();
   await page.getByLabel('Choose your starting spell').selectOption({ index: 1 });
