@@ -6,7 +6,6 @@ vi.mock('firebase/firestore', () => firestoreMockModule());
 
 import { deleteDoc, getDocsFromCache, runTransaction, setDoc, writeBatch } from 'firebase/firestore';
 import { addCharacter, logRoll, reorderCharacters } from '../gameV2';
-import { ROLL_LOG_CAP } from '../gameParsing';
 import type { Character, LoggedRoll } from '@/model';
 
 const G = 'games/g1';
@@ -102,26 +101,40 @@ describe('writes that queue while offline', () => {
     expect(runTransaction).not.toHaveBeenCalled();
   });
 
-  it('does not trim the log for a roll the server refused', async () => {
-    for (let i = 0; i < ROLL_LOG_CAP; i++) firestoreStore.set(`${G}/rolls/old${i}`, { ...roll(`old${i}`, i + 1), order: i });
-    // As the real client does: the roll shows in the local copy at once, and is taken back when the server refuses it.
-    vi.mocked(setDoc).mockImplementationOnce(async (ref, data) => {
-      firestoreStore.set((ref as unknown as { path: string }).path, data as never);
-      await new Promise((resolve) => setTimeout(resolve, 5));
-      firestoreStore.delete((ref as unknown as { path: string }).path);
-      throw Object.assign(new Error('denied'), { code: 'permission-denied' });
-    });
-    await logRoll('g1', roll('new', 1000), rejected);
-    await vi.waitFor(() => expect(rejected).toHaveBeenCalled());
+  it('keeps every roll in the log', async () => {
+    for (let i = 0; i < 53; i++) await logRoll('g1', roll(`r${i}`, i + 1), rejected);
+    await vi.waitFor(() => expect(firestoreStore.list(`${G}/rolls`)).toHaveLength(53));
     expect(deleteDoc).not.toHaveBeenCalled();
-    expect(firestoreStore.list(`${G}/rolls`)).toHaveLength(ROLL_LOG_CAP);
+  });
+});
+
+describe('two devices that add one playbook', () => {
+  const add = () => addCharacter('g1', { id: 'fox', name: 'Fox', playbook: 'fox', level: 1 } as Character, rejected);
+
+  it('leaves one character', async () => {
+    // Both read the party before either write lands.
+    vi.mocked(getDocsFromCache).mockResolvedValue({ docs: [] } as never);
+    await add();
+    await vi.waitFor(() => expect(firestoreStore.get(`${G}/characters/fox`)).toBeDefined());
+    firestoreStore.set(`${G}/characters/fox`, { ...firestoreStore.get(`${G}/characters/fox`), name: 'The first' });
+    await add();
+    expect(firestoreStore.get(`${G}/characters/fox`)).toMatchObject({ name: 'The first' });
+    expect(runTransaction).toHaveBeenCalledTimes(2);
+    vi.mocked(getDocsFromCache).mockReset();
   });
 
-  it('trims the log to the newest rolls', async () => {
-    for (let i = 0; i < ROLL_LOG_CAP + 3; i++) await logRoll('g1', roll(`r${i}`, i + 1), rejected);
-    await vi.waitFor(() => expect(firestoreStore.list(`${G}/rolls`)).toHaveLength(ROLL_LOG_CAP));
-    const ids = firestoreStore.list(`${G}/rolls`).map((r) => r.id);
-    expect(ids).not.toContain('r0');
-    expect(ids).toContain(`r${ROLL_LOG_CAP + 2}`);
+  it('queues under a new id offline, where no transaction can run', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValueOnce(false);
+    await add();
+    expect(runTransaction).not.toHaveBeenCalled();
+    expect(firestoreStore.get(`${G}/characters/fox`)).toBeUndefined();
+    expect(setDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not hand a new character the notes of a removed one', async () => {
+    firestoreStore.set(G, { notes: { fox: 'old', steading: 'kept' }, notesLocks: { fox: null } });
+    await add();
+    await vi.waitFor(() => expect(firestoreStore.get(`${G}/characters/fox`)).toBeDefined());
+    expect(firestoreStore.get(G)).toEqual({ notes: { steading: 'kept' }, notesLocks: {} });
   });
 });

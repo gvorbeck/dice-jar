@@ -25,12 +25,14 @@ import CharacterDescription from '@/components/features/character/sheet/Characte
 import ScrollCreation from '@/components/features/character/sheet/scroll-creation/ScrollCreation';
 import { useEnhancedCharacterSheet } from '@/hooks/queries/useEnhancedQueries';
 import { useCharacterMutations } from '@/hooks/mutations/useEnhancedMutations';
-import { useDiceRoller } from '@/hooks/dice/useDiceRoller';
+import DiceRoller from '@/components/domain/dice/DiceRoller';
+import { useAppData } from '@/hooks/data/useAppData';
 import type { Character, Equipment as EquipmentItem } from '@/types';
-import { canCastSpells, hasCantrips, hasSpells, calculateModifier, getClassById } from '@/utils';
+import { canCastSpells, hasCantrips, hasSpells, calculateModifier, getClassById, hasCustomClasses } from '@/utils';
 import './CharacterSheet.css';
 
 export default function CharacterSheet() {
+  useAppData();
   const params = useParams<{ userId: string; characterId: string }>();
 
   // Use the enhanced character sheet hook and mutations
@@ -42,9 +44,6 @@ export default function CharacterSheet() {
   const loading = characterQuery.isLoading;
   useSiteTitle(SITE, character?.name || 'Character');
   const error = characterQuery.error;
-
-  // Use the dice roller hook
-  const { DiceRollerFAB, DiceRollerModal } = useDiceRoller();
 
   const breadcrumbItems = useMemo(
     () => [
@@ -170,6 +169,7 @@ export default function CharacterSheet() {
   if (error) {
     return (
       <PageWrapper>
+        <h1 className="sr-only">Character sheet</h1>
         <Callout variant="error" title="Error loading character">
           {error?.message || 'An unexpected error occurred'}
         </Callout>
@@ -180,6 +180,7 @@ export default function CharacterSheet() {
   if (!character) {
     return (
       <PageWrapper>
+        <h1 className="sr-only">Character sheet</h1>
         <Callout variant="warning" title="Character not found">
           The character you're looking for doesn't exist or has been deleted.
         </Callout>
@@ -187,7 +188,9 @@ export default function CharacterSheet() {
     );
   }
 
-  const hasSpellsSection = hasSpells(character) || hasCantrips(character) || canCastSpells(character);
+  // The owner of a custom class keeps the section with no spells, to create the first one.
+  const canStartSpells = Boolean(isOwner) && hasCustomClasses(character);
+  const hasSpellsSection = hasSpells(character) || hasCantrips(character) || canCastSpells(character) || canStartSpells;
 
   // Development-only character logging
 
@@ -298,13 +301,10 @@ export default function CharacterSheet() {
           {/* Character Description Section */}
           <CharacterDescription character={character} editable={!!isOwner} onDescriptionChange={handleDescriptionChange} size="lg" />
         </div>
-
-        {/* Dice Roller Modal */}
-        <DiceRollerModal />
       </PageWrapper>
 
-      {/* Dice Roller FAB */}
-      <DiceRollerFAB />
+      {/* Dice button and its window */}
+      <DiceRoller />
     </>
   );
 }

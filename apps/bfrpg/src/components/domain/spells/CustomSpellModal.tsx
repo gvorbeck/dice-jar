@@ -22,9 +22,6 @@ const SPELL_LEVELS = [
   { value: '4', label: '4th Level' },
   { value: '5', label: '5th Level' },
   { value: '6', label: '6th Level' },
-  { value: '7', label: '7th Level' },
-  { value: '8', label: '8th Level' },
-  { value: '9', label: '9th Level' },
 ];
 
 const SPELL_CLASSES = [

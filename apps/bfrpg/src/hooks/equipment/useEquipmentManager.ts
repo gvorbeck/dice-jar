@@ -10,7 +10,7 @@ import {
   formatWeight,
   formatCost,
 } from '@/utils/equipment';
-import { convertToGoldFromAbbreviation, updateCharacterCurrency } from '@/utils/currency';
+import { convertToGoldFromAbbreviation, payGold } from '@/utils/currency';
 
 /**
  * Core hook for equipment operations on existing characters
@@ -60,14 +60,13 @@ function useEquipmentManagerCore(
     [withItem, onEquipmentChange, character],
   );
 
-  // Buy: the cost comes out of gold, as in character creation, and item and gold save together.
-  // shortcut: only gold pays, so a character with silver and no gold cannot buy; upgrade when a player asks to pay with any coin.
+  // Buy: the cost comes out of the coins, as in character creation, and item and gold save together.
   const buyEquipment = useCallback(
     (newEquipment: Equipment) => {
       if (!onEquipmentChange || !character) return;
       const cost = convertToGoldFromAbbreviation(newEquipment.costValue * newEquipment.amount, newEquipment.costCurrency as CurrencyType);
-      if (character.currency.gold < cost) return;
-      const { currency } = updateCharacterCurrency(character, 'gold', character.currency.gold - cost);
+      const currency = payGold(character.currency, cost);
+      if (!currency) return;
       onEquipmentChange(withItem(newEquipment), currency);
     },
     [withItem, onEquipmentChange, character],

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { toastModuleMock } from '@/test/toastMock';
+import { addToastSpy, toastModuleMock } from '@/test/toastMock';
 
 vi.mock('@dice-jar/browser/toast', () => toastModuleMock());
 
@@ -80,29 +80,18 @@ describe('CustomMoves', () => {
     expect(screen.getByText('Second line')).toBeInTheDocument();
   });
 
-  it('asks for confirmation before removing, and cancel keeps the move', async () => {
+  it('removes a move at once, and Undo puts it back', async () => {
     const user = userEvent.setup();
     const onSave = renderMoves(SEEDED);
     await openCollapse(user);
     await user.click(screen.getByRole('button', { name: 'Remove Placeholder Move' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onSave).toHaveBeenLastCalledWith({ customMoves: [] });
 
-    const dialog = screen.getByRole('dialog');
-    expect(onSave).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(onSave).not.toHaveBeenCalled();
+    const [message, , , action] = addToastSpy.mock.lastCall!;
+    expect(message).toBe('Removed Placeholder Move');
+    await act(async () => action.onPress());
+    expect(onSave).toHaveBeenLastCalledWith({ customMoves: SEEDED.customMoves });
     expect(screen.getByText('Placeholder Move')).toBeInTheDocument();
-  });
-
-  it('removes only the confirmed move', async () => {
-    const user = userEvent.setup();
-    const onSave = renderMoves(SEEDED);
-    await openCollapse(user);
-    await user.click(screen.getByRole('button', { name: 'Remove Placeholder Move' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove move' }));
-
-    expect(onSave).toHaveBeenCalledWith({ customMoves: [] });
-    expect(screen.getByText('No custom moves yet.')).toBeInTheDocument();
   });
 });

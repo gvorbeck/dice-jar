@@ -2,16 +2,16 @@ import { useState, useCallback, useMemo, useEffect, useRef, memo, useDeferredVal
 import { Button as AriaButton, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 import { cn } from '@dice-jar/cn';
 import { useParams, Link, useLocation } from 'react-router-dom';
-import { useSiteTitle, Button } from '@dice-jar/browser';
-import { SupporterSection, usePremium } from '@dice-jar/supporter';
+import { useSiteTitle, Button, ConfirmDialog, ErrorNote, useOlderPages, useRun, useToast } from '@dice-jar/browser';
+import { FREE_CHARACTERS, FREE_CHARACTERS_NOTE, GameLockSection, SupporterSection, usePremium } from '@dice-jar/supporter';
 import { SITE } from '@/lib/site';
 import { app } from '@/lib/firebase';
 import { useGame } from '@/lib/useGame';
+import { olderRolls } from '@/lib/gameV2';
 import { DEFAULT_GAME_NAME, getPlaybook, PLAYBOOKS } from '@/lib/constants';
 import { Heading, Icon, Text } from '@/ui';
 import { GameIdModal } from './modals/GameIdModal';
 import { AddCharacterModal } from './modals/AddCharacterModal';
-import { RemoveCharacterModal } from './modals/RemoveCharacterModal';
 import { GameGuard } from '@/ui/GameGuard/GameGuard';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
 import { RollLog } from '@/character/RollLog/RollLog';
@@ -32,11 +32,14 @@ interface CharacterRowProps {
   onMove: (id: string, direction: -1 | 1) => void;
 }
 
-const CharacterRow = memo(({ character, gameId, showGrip, canMoveUp, canMoveDown, onRemove, onMove }: CharacterRowProps) => {
-  const playbookOption = getPlaybook(character.playbook);
-  const playbookLabel = `${playbookOption?.label ?? character.playbook} Playbook`;
+const characterLabel = (character: Character) => {
+  const playbookLabel = `${getPlaybook(character.playbook)?.label ?? character.playbook} Playbook`;
   const characterName = character.name?.trim();
-  const buttonLabel = characterName ? `${characterName} — ${playbookLabel}` : playbookLabel;
+  return characterName ? `${characterName} — ${playbookLabel}` : playbookLabel;
+};
+
+const CharacterRow = memo(({ character, gameId, showGrip, canMoveUp, canMoveDown, onRemove, onMove }: CharacterRowProps) => {
+  const buttonLabel = characterLabel(character);
   const handleRemove = useCallback(() => onRemove(character), [onRemove, character]);
   const handleMoveUp = useCallback(() => onMove(character.id, -1), [onMove, character.id]);
   const handleMoveDown = useCallback(() => onMove(character.id, 1), [onMove, character.id]);
@@ -91,6 +94,7 @@ const CharacterRow = memo(({ character, gameId, showGrip, canMoveUp, canMoveDown
 interface GameContentProps {
   g: GameSession;
   id: string;
+  restoreToken: string | undefined;
   showIdModal: boolean;
   showAddCharacter: boolean;
   onCloseIdModal: () => void;
@@ -103,9 +107,34 @@ interface GameContentProps {
   onReplaceGameData: ReturnType<typeof useGame>['replaceGameData'];
 }
 
+/** The newest rolls, live, and in a premium game the older ones a page at a time. */
+const RecentRolls = ({ id, rolls, premium }: { id: string; rolls: GameSession['diceRolls']; premium: boolean }) => {
+  const newestRolls = useMemo(() => [...(rolls ?? [])].reverse(), [rolls]);
+  const loadOlder = useCallback((before: number) => olderRolls(id, before), [id]);
+  const history = useOlderPages(newestRolls, loadOlder);
+  const older = useRun('Could not load older rolls. Check your connection and try again.');
+  const showOlder = () => older.run(history.more);
+  return (
+    <div className="game-section">
+      <Heading as="h2" size="label">
+        Recent Rolls
+      </Heading>
+      <RollLog rolls={history.list} />
+      {/* shortcut: only the browser holds a free game to the newest 50 rolls; the rules let anyone read the whole log (issue #135). */}
+      {import.meta.env['VITE_SUPPORTER'] && premium && !history.done && (
+        <Button variant="secondary" onPress={showOlder} disabled={older.busy}>
+          Show older rolls
+        </Button>
+      )}
+      <ErrorNote>{older.err}</ErrorNote>
+    </div>
+  );
+};
+
 const GameContent = ({
   g,
   id,
+  restoreToken,
   showIdModal,
   showAddCharacter,
   onCloseIdModal,
@@ -123,6 +152,8 @@ const GameContent = ({
   // Open the new game's ID modal one render after the page: in the same render it makes the header inert before React Aria checks its buttons, which warns.
   const idModalOpen = useDeferredValue(showIdModal, false);
   const [removingCharacter, setRemovingCharacter] = useState<Character | null>(null);
+  const removal = useRun();
+  const { addToast } = useToast();
   const [orderedCharacters, setOrderedCharacters] = useState<Character[]>(g.characters);
   const [moveAnnouncement, setMoveAnnouncement] = useState('');
   const orderedCharactersRef = useRef<Character[]>(g.characters);
@@ -156,12 +187,17 @@ const GameContent = ({
 
   const handleRemoveCharacter = useCallback((character: Character) => setRemovingCharacter(character), []);
   const handleCloseRemoveModal = useCallback(() => setRemovingCharacter(null), []);
-  const handleConfirmRemove = useCallback(() => {
-    if (!removingCharacter) return Promise.resolve();
-    return onRemoveCharacter(removingCharacter.id);
-  }, [onRemoveCharacter, removingCharacter]);
+  const handleConfirmRemove = async () => {
+    if (!removingCharacter) return;
+    const removed = await removal.run(() => onRemoveCharacter(removingCharacter.id));
+    if (removed) setRemovingCharacter(null);
+    else addToast('Failed to remove character. Please try again.', 'error');
+  };
 
   const existingPlaybooks = useMemo(() => g.characters.map((c) => c.playbook), [g.characters]);
+  // shortcut: the character limit is checked in the browser only, so a determined player can get around it (issue #297).
+  const full = !!import.meta.env['VITE_SUPPORTER'] && !premium && g.characters.length >= FREE_CHARACTERS;
+  const cannotAdd = full || existingPlaybooks.length >= PLAYBOOKS.length;
 
   // Keyboard-accessible reordering: move a character one slot up (-1) or down (1).
   const handleMoveCharacter = useCallback(
@@ -213,12 +249,17 @@ const GameContent = ({
         />
       )}
       {!!removingCharacter && (
-        <RemoveCharacterModal
-          open={!!removingCharacter}
-          character={removingCharacter}
-          onClose={handleCloseRemoveModal}
+        <ConfirmDialog
+          title="Remove character?"
+          confirm={removal.busy ? 'Removing…' : 'Remove character'}
+          keepOpen
+          pending={removal.busy}
           onConfirm={handleConfirmRemove}
-        />
+          onClose={handleCloseRemoveModal}
+        >
+          <strong>{characterLabel(removingCharacter)}</strong> will be permanently removed from this game. All character data will be lost
+          and cannot be recovered.
+        </ConfirmDialog>
       )}
       <PageLayout
         title={gameName}
@@ -240,7 +281,7 @@ const GameContent = ({
             <Heading as="h2" size="label">
               Characters
             </Heading>
-            <div className="game-sr-only field-sr-only" role="status" aria-live="polite" aria-atomic="true">
+            <div className="game-sr-only sr-only" role="status" aria-live="polite" aria-atomic="true">
               {moveAnnouncement}
             </div>
             {orderedCharacters.length === 0 ? (
@@ -262,15 +303,14 @@ const GameContent = ({
                 )}
               </GridList>
             )}
-            <Button
-              variant="secondary"
-              size="xl"
-              fullWidth
-              onPress={onOpenAddCharacter}
-              disabled={existingPlaybooks.length >= PLAYBOOKS.length}
-            >
+            <Button variant="secondary" size="xl" fullWidth onPress={onOpenAddCharacter} disabled={cannotAdd}>
               Add Character Playbook
             </Button>
+            {full && (
+              <Text color="muted" size="sm">
+                {FREE_CHARACTERS_NOTE}
+              </Text>
+            )}
           </div>
 
           <div className="game-section__right">
@@ -292,17 +332,27 @@ const GameContent = ({
               </Link>
             </div>
 
-            <div className="game-section">
-              <Heading as="h2" size="label">
-                Recent Rolls
-              </Heading>
-              <RollLog rolls={g.diceRolls ?? []} />
-            </div>
+            {/* A restore replaces the roll log, so the older rolls loaded before it go: only this part starts again. */}
+            <RecentRolls key={restoreToken} id={id} rolls={g.diceRolls} premium={premium} />
           </div>
         </div>
         {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
         {import.meta.env['VITE_SUPPORTER'] && (
-          <SupporterSection app={app} gameId={id} premium={premium} features="game export, import and printable sheets" />
+          <>
+            {premium && <GameLockSection app={app} gameId={id} locked={!!g.locked} />}
+            <SupporterSection
+              app={app}
+              gameId={id}
+              premium={premium}
+              features={[
+                'Game backups',
+                'Printable character sheets',
+                'The whole roll log',
+                'More than 5 characters',
+                'A password for the game',
+              ]}
+            />
+          </>
         )}
       </PageLayout>
     </>
@@ -312,7 +362,8 @@ const GameContent = ({
 export const Game = () => {
   const { id = '' } = useParams<{ id: string }>();
   const { state } = useLocation();
-  const { game, loading, error, updateGameName, addCharacter, removeCharacter, reorderCharacters, replaceGameData } = useGame(id);
+  const { game, loading, locked, error, restoreToken, updateGameName, addCharacter, removeCharacter, reorderCharacters, replaceGameData } =
+    useGame(id);
   const [showIdModal, setShowIdModal] = useState((state as LocationState | null)?.isNew === true);
   const [showAddCharacter, setShowAddCharacter] = useState(false);
 
@@ -321,11 +372,20 @@ export const Game = () => {
   const handleOpenAddCharacter = useCallback(() => setShowAddCharacter(true), []);
 
   return (
-    <GameGuard loading={loading} error={error} game={game} loadingText="Loading game…" notFoundMessage={`No game with ID "${id}" exists.`}>
+    <GameGuard
+      gameId={id}
+      locked={locked}
+      loading={loading}
+      error={error}
+      game={game}
+      loadingText="Loading game…"
+      notFoundMessage={`No game with ID "${id}" exists.`}
+    >
       {(g) => (
         <GameContent
           g={g}
           id={id}
+          restoreToken={restoreToken}
           showIdModal={showIdModal}
           showAddCharacter={showAddCharacter}
           onCloseIdModal={handleCloseIdModal}

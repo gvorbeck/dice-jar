@@ -9,7 +9,7 @@ import { ErrorDisplay } from '@/components/ui/core/feedback';
 import type { BaseStepProps } from '@/types';
 import type { EquipmentPack } from '@/types';
 import { EquipmentSelector } from '@/components/domain/equipment';
-import { useEquipmentManagement } from '@/hooks';
+import { SPELLBOOK, useEquipmentManagement } from '@/hooks';
 import { useCharacterMutations } from '@/hooks/mutations/useEnhancedMutations';
 import { formatCurrency } from '@/utils/currency';
 import { getCharacterSpellSystemType } from '@/utils/character';
@@ -55,19 +55,31 @@ function EquipmentStep({ character, onCharacterChange }: EquipmentStepProps) {
     // Note: We don't remove the equipment here - user can remove items individually if needed
   };
 
+  // A new roll takes back the items, so no pack is equipped after it.
+  const handleNewRoll = (value: number | undefined) => {
+    if (!value) return;
+    const restorePack = () => {
+      setSelectedPack(selectedPack);
+      setShowPackSelector(showPackSelector);
+    };
+    handleGoldRoll(value, restorePack);
+    handleRemovePack();
+  };
+
   // Auto-add spellbook for magic-users
   const spellSystemType = useMemo(() => getCharacterSpellSystemType(character), [character]);
 
   const isMagicUser = spellSystemType === 'magic-user';
 
-  const hasSpellbook = useMemo(() => character.equipment.some((item) => item.name === 'Spellbook (128 pages)'), [character.equipment]);
+  const hasSpellbook = useMemo(() => character.equipment.some((item) => item.name === SPELLBOOK), [character.equipment]);
 
   // Initialize character with spellbook if they're a magic-user and don't have one
   useEffect(() => {
     if (isMagicUser && !hasSpellbook) {
       const spellbook = {
-        name: 'Spellbook (128 pages)',
-        costValue: 25,
+        name: SPELLBOOK,
+        // Free, so that a removal refunds no gold.
+        costValue: 0,
         costCurrency: 'gp' as const,
         weight: 1,
         category: 'general-equipment' as const,
@@ -106,7 +118,7 @@ function EquipmentStep({ character, onCharacterChange }: EquipmentStepProps) {
             {...(startingGold !== undefined && {
               initialValue: startingGold,
             })}
-            onChange={handleGoldRoll}
+            onChange={handleNewRoll}
           />
 
           {startingGold !== undefined && (
@@ -143,7 +155,7 @@ function EquipmentStep({ character, onCharacterChange }: EquipmentStepProps) {
           <Card variant="success" className="kit-inventory">
             <div className="kit-title">
               <Icon name="clipboard" size="md" />
-              <Typography variant="h5" as="h4" color="zinc" weight="semibold">
+              <Typography variant="h5" as="h5" color="zinc" weight="semibold">
                 Equipment Inventory
               </Typography>
             </div>
@@ -259,7 +271,7 @@ function EquipmentStep({ character, onCharacterChange }: EquipmentStepProps) {
             </TabPanel>
 
             <TabPanel value="individual-items">
-              <EquipmentSelector character={character} mode="buy" onEquipmentAdd={handleEquipmentAdd} />
+              <EquipmentSelector character={character} mode="buy" onEquipmentAdd={handleEquipmentAdd} headingLevel="h5" />
             </TabPanel>
           </TabPanels>
         </Tabs>

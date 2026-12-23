@@ -1,7 +1,9 @@
 import { Button } from '@dice-jar/browser';
-import { Card, Typography } from '@/components/ui/core/display';
+import Card from '@/components/ui/core/display/Card';
+import Typography from '@/components/ui/core/display/Typography';
 
-import { SectionHeader, Icon } from '@/components/ui';
+import SectionHeader from '@/components/ui/composite/SectionHeader';
+import { Icon } from '@/components/ui/core/display/Icon';
 import { useDiceRoll } from '@/hooks/dice/useDiceRoll';
 import { cn } from '@dice-jar/cn';
 import './TurnUndeadSection.css';
@@ -21,6 +23,7 @@ export default function TurnUndeadSection({ className }: TurnUndeadSectionProps)
   return (
     <section aria-labelledby="turn-undead-heading" className={cx}>
       <SectionHeader
+        level={3}
         title={
           <span className="icon__heading" id="turn-undead-heading">
             Turn Undead

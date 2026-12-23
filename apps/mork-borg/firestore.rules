@@ -2,7 +2,7 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // No auth: a game is gated by its hard-to-guess ID. Anyone with the ID can
+    // No accounts: a game is gated by its hard-to-guess ID, and a locked game also by its password. Anyone who can enter it can
     // read and write that game and delete its characters, but cannot list games or
     // delete anything else (cleanup goes through admin scripts). Writes are shape-checked: only the
     // fields below, with bounded strings and numbers, so a document can't be stuffed with
@@ -39,8 +39,23 @@ service cloud.firestore {
         && c.notes is string && c.notes.size() <= 4000;
     }
 
+    // A locked game (`locked`, set by a premium Function) lets in only the browsers in its members list. Members and locks/{gameId}
+    // (the password) have no match here, so no browser reads or writes them.
+    function isMember(gameId) {
+      return request.auth != null && exists(/databases/$(database)/documents/games/$(gameId)/members/$(request.auth.uid));
+    }
+    function canEnter(gameId) {
+      let game = /databases/$(database)/documents/games/$(gameId);
+      return !exists(game) || !get(game).data.get('locked', false) || isMember(gameId);
+    }
+
+    // A page makes the game before anything in it. Without this, anyone could write under an ID that has no game.
+    function gameExists(gameId) {
+      return exists(/databases/$(database)/documents/games/$(gameId));
+    }
+
     match /games/{gameId} {
-      allow get: if true;
+      allow get: if resource == null || !resource.data.get('locked', false) || isMember(gameId);
       allow list: if false;
       allow create: if request.resource.data.keys().hasOnly(['createdAt', 'schemaVersion'])
         && request.resource.data.createdAt is number
@@ -48,8 +63,8 @@ service cloud.firestore {
       allow update, delete: if false;
 
       match /characters/{characterId} {
-        allow read: if true;
-        allow create, update: if request.resource.data.keys().hasOnly(['name', 'className', 'hp', 'hpMax', 'character', 'createdAt', 'updatedAt'])
+        allow read: if canEnter(gameId);
+        allow create, update: if canEnter(gameId) && gameExists(gameId) && request.resource.data.keys().hasOnly(['name', 'className', 'hp', 'hpMax', 'character', 'createdAt', 'updatedAt'])
           && request.resource.data.name is string && request.resource.data.name.size() <= 100
           && request.resource.data.className is string && request.resource.data.className.size() <= 100
           && request.resource.data.hp is int && request.resource.data.hp >= -99 && request.resource.data.hp <= 999
@@ -57,14 +72,14 @@ service cloud.firestore {
           && validCharacter(request.resource.data.character)
           && request.resource.data.createdAt is number
           && request.resource.data.updatedAt is number;
-        // Anyone with the ID can already overwrite a character, so deleting adds no new power.
-        allow delete: if true;
+        // Anyone who can enter the game can already overwrite a character, so deleting adds no new power.
+        allow delete: if canEnter(gameId);
       }
 
       // Append-only roll log.
       match /rolls/{rollId} {
-        allow read: if true;
-        allow create: if request.resource.data.keys().hasOnly(['characterId', 'characterName', 'label', 'detail', 'total', 'createdAt'])
+        allow read: if canEnter(gameId);
+        allow create: if canEnter(gameId) && gameExists(gameId) && request.resource.data.keys().hasOnly(['characterId', 'characterName', 'label', 'detail', 'total', 'createdAt'])
           && request.resource.data.characterId is string && request.resource.data.characterId.size() > 0 && request.resource.data.characterId.size() <= 40
           && request.resource.data.characterName is string && request.resource.data.characterName.size() <= 100
           && request.resource.data.label is string && request.resource.data.label.size() > 0 && request.resource.data.label.size() <= 120

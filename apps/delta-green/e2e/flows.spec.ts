@@ -490,3 +490,89 @@ test('the editor and the live sheet say when a change is still being saved', asy
   await expect(page.getByText(/· Saving…/)).toBeVisible();
   await expect(page.getByText(/· Saved/)).toBeVisible();
 });
+
+test('a new profession, a bonus package and an imported agent can each be undone', async ({ page }) => {
+  await startAgent(page);
+  await page.getByRole('button', { name: /Profession.*skills/ }).click();
+  const undo = () => page.getByRole('button', { name: 'Undo', exact: true }).last().click();
+  const chosen = (name: RegExp) => page.locator('label.choice', { hasText: name }).first().locator('input');
+
+  await page
+    .locator('label.choice', { hasText: /^Scientist/ })
+    .first()
+    .click();
+  await undo();
+  await expect(chosen(/^Physician/)).toBeChecked();
+  await expect(chosen(/^Forensics/)).toBeChecked();
+
+  const pack = page.getByLabel('Package (p. 27)');
+  const skills = () => page.getByLabel(/^Bonus \d/).evaluateAll((all) => all.map((e) => (e as HTMLSelectElement).value));
+  const before = await skills();
+  await pack.selectOption({ label: 'Gangster or Deep Cover' });
+  await expect.poll(skills).not.toEqual(before);
+  await undo();
+  await expect.poll(skills).toEqual(before);
+
+  await page.getByRole('button', { name: /Import agent/ }).click();
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  const body = JSON.stringify({ ...newCharacter(), details: { ...newCharacter().details, name: 'Imported Person' } });
+  await page.locator('input[type=file]').setInputFiles({ name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(body) });
+  await expect(page.getByText('Agent: Imported Person')).toBeVisible();
+  await undo();
+  await expect(page.getByText('Agent: Imported Person')).toBeHidden();
+  await page.getByRole('button', { name: /Profession.*skills/ }).click();
+  await expect(chosen(/^Physician/)).toBeChecked();
+});
+
+test('a game that does not exist is created with a random ending', async ({ page }) => {
+  await page.goto('/g/brand-new-game');
+  await page.getByRole('button', { name: 'Create game brand-new-game' }).click();
+  await expect(page).toHaveURL(/\/g\/brand-new-game-[a-z0-9]{4}$/);
+  await expect(page.getByRole('button', { name: 'New agent' })).toBeVisible();
+});
+
+// Agent's Handbook p. 14: the player assigns the six scores to the stats as they like.
+test('two scores can trade places in one step', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New agent' }).click();
+  await page.locator('label.choice', { hasText: 'Assignable set' }).first().click();
+  await page.getByRole('button', { name: /Focused/ }).click();
+  const str = page.getByRole('textbox', { name: /^STR/ });
+  const cha = page.getByRole('textbox', { name: /^CHA/ });
+  const [first, last] = [await str.inputValue(), await cha.inputValue()];
+
+  // Choosing does nothing until the button: arrow keys change a closed list on some systems.
+  await page.getByRole('combobox', { name: 'Swap', exact: true }).selectOption('STR');
+  await page.getByRole('combobox', { name: 'With', exact: true }).selectOption('CHA');
+  await expect(str).toHaveValue(first);
+  await page.getByRole('button', { name: 'Swap scores' }).click();
+  await expect(str).toHaveValue(last);
+  await expect(cha).toHaveValue(first);
+  // The new scores are in the message, so the same swap made again is read again.
+  await expect(page.getByRole('status').filter({ hasText: `STR and CHA swapped: STR ${last}, CHA ${first}.` })).toBeAttached();
+  await expect(page.getByText(/Scores must be exactly/)).toBeHidden();
+});
+
+// Agent's Handbook p. 38: an experienced Agent may carry more than one past experience.
+test('an agent can have two past experiences, and drop one', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New agent' }).click();
+  await page.getByRole('button', { name: /Final details/ }).click();
+  const violence = page.locator('label.choice', { hasText: 'Extreme Violence' });
+  const captivity = page.locator('label.choice', { hasText: 'Captivity' });
+  await violence.click();
+  await captivity.click();
+  await expect(violence).toHaveAttribute('data-selected', 'true');
+  await expect(captivity).toHaveAttribute('data-selected', 'true');
+  await violence.click();
+  await expect(violence).not.toHaveAttribute('data-selected');
+  await expect(captivity).toHaveAttribute('data-selected', 'true');
+});
+
+test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
+  const later = page.waitForResponse(/pages\/(Agent\/)?Agent\.tsx/);
+  await page.goto('/');
+  await later;
+});

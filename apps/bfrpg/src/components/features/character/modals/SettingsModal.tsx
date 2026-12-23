@@ -1,6 +1,6 @@
-import { Modal } from '@/components/modals';
-import { Switch } from '@/components/ui/core/primitives';
-import { Typography } from '@/components/ui/core/display';
+import Modal from '@/components/modals/base/Modal';
+import Switch from '@/components/ui/core/primitives/Switch';
+import Typography from '@/components/ui/core/display/Typography';
 import type { Character } from '@/types';
 import './SettingsModal.css';
 

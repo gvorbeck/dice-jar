@@ -77,10 +77,6 @@
   .table[data-hoverable] tbody tr:hover {
     background: color-mix(in oklab, var(--zinc-700) 30%, transparent);
   }
-  .table tr[data-clickable] {
-    cursor: pointer;
-    transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
-  }
   .table__empty {
     padding: calc(var(--space) * 8);
     border-radius: var(--radius-xl);

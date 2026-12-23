@@ -58,7 +58,6 @@ export default function DiceRollerModal({ isOpen, onClose }: DiceRollerModalProp
           onChange={setDiceNotation}
           onKeyDown={handleKeyPress}
           placeholder="e.g., 3d6, 1d20+5, 4d6dl1"
-          aria-label="Enter dice notation"
           clearable={CLEAR}
         />
 

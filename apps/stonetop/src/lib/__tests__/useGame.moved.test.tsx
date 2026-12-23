@@ -9,7 +9,6 @@ vi.mock('@dice-jar/browser/toast', () => toastModuleMock());
 
 import { useGame } from '../useGame';
 import { assembleGame, splitGame } from '../gameShape';
-import { ROLL_LOG_CAP } from '../gameParsing';
 import type { Character, LoggedRoll } from '@/model';
 
 // Saves on a game kept in subcollections: what lands in which document, and what happens when two players act at once.
@@ -174,14 +173,21 @@ describe('saves', () => {
     expect((movedAsOneDocument()['diceRolls'] as { id: string }[]).map((r) => r.id)).toEqual(['r2', 'r1']);
   });
 
-  it('keeps only the newest rolls', async () => {
+  it('keeps every roll', async () => {
     const { moved } = await renderBoth();
-    for (let i = 0; i < ROLL_LOG_CAP + 5; i++) {
+    const before = stored(`${V2}/rolls`).length;
+    for (let i = 0; i < 55; i++) {
       await save(moved, (api) => api.logRoll(roll(`n${i}`, 100 + i) as unknown as LoggedRoll));
     }
-    expect(stored(`${V2}/rolls`)).toHaveLength(ROLL_LOG_CAP);
-    expect(stored(`${V2}/rolls`).some((r) => r.id === 'r1')).toBe(false);
-    expect(stored(`${V2}/rolls`).some((r) => r.id === `n${ROLL_LOG_CAP + 4}`)).toBe(true);
+    expect(stored(`${V2}/rolls`)).toHaveLength(before + 55);
+  });
+
+  it('restores a backup over a game with a long roll log, leaving none of its rolls', async () => {
+    for (let i = 0; i < 600; i++) firestoreStore.set(`${V2}/rolls/old${i}`, { ...roll(`old${i}`, i + 1), order: i });
+    const { moved } = await renderBoth();
+    const backup = { name: 'Restored', createdAt: 9, characters: [char('x')], diceRolls: [roll('q1', 1)] };
+    await save(moved, (api) => api.replaceGameData(structuredClone(backup)));
+    expect(stored(`${V2}/rolls`).map((c) => c.id)).toEqual(['q1']);
   });
 
   it('restores a backup over the game, leaving nothing of what was there', async () => {
@@ -196,11 +202,11 @@ describe('saves', () => {
     expect(stored(`${V2}/rolls`).map((c) => c.id)).toEqual(['q1']);
   });
 
-  it('keeps premium on a game it restores over', async () => {
+  it('keeps premium and the password on a game it restores over', async () => {
     const { moved } = await renderBoth();
-    firestoreStore.set(V2, { ...firestoreStore.get(V2)!, supporterUntil: 5 });
+    firestoreStore.set(V2, { ...firestoreStore.get(V2)!, supporterUntil: 5, locked: true });
     await save(moved, (api) => api.replaceGameData({ name: 'Restored', createdAt: 9, characters: [char('x')] }));
-    expect(firestoreStore.get(V2)).toMatchObject({ name: 'Restored', supporterUntil: 5 });
+    expect(firestoreStore.get(V2)).toMatchObject({ name: 'Restored', supporterUntil: 5, locked: true });
   });
 });
 
@@ -244,8 +250,8 @@ describe('a game never saves into the arrays', () => {
 });
 
 describe('two players at once', () => {
-  it('two rolls logged together on a full log still leave the log at its cap', async () => {
-    const full = Array.from({ length: ROLL_LOG_CAP }, (_, i) => roll(`f${i}`, 1000 + i));
+  it('two rolls logged together on a long log both land, and nothing is deleted', async () => {
+    const full = Array.from({ length: 50 }, (_, i) => roll(`f${i}`, 1000 + i));
     const r = splitGame({ ...game(), diceRolls: full });
     if (!r.ok) throw new Error('fixture does not split');
     r.split.rolls.forEach((c) => firestoreStore.set(`${V2}/rolls/${c.id}`, c.data));
@@ -258,7 +264,7 @@ describe('two players at once', () => {
       ]);
     });
     const ids = stored(`${V2}/rolls`).map((x) => x.id);
-    expect(ids).toHaveLength(ROLL_LOG_CAP);
+    expect(ids).toHaveLength(52);
     expect(ids).toEqual(expect.arrayContaining(['p1', 'p2']));
   });
 
@@ -400,6 +406,61 @@ describe('exporting a moved game', () => {
     expect((out['characters'] as { id: string }[]).map((c) => c.id)).toContain('mid');
   });
 
+  // Firebase bills for each document read, and the roll log is by far the longest part of a game.
+  it('reads the roll log one time, even while the table rolls', async () => {
+    seed();
+    const { readMovedGame } = await import('../gameV2');
+    const { getDocs } = await import('firebase/firestore');
+    const real = vi.mocked(getDocs).getMockImplementation()!;
+    const read: string[] = [];
+    let n = 0;
+    vi.mocked(getDocs).mockImplementation(async (ref) => {
+      read.push((ref as unknown as { path: string }).path);
+      firestoreStore.setQuietly(`${V2}/rolls/churn${n++}`, { id: `churn${n}`, characterId: 'a', createdAt: n, order: n });
+      return real(ref);
+    });
+    await readMovedGame('new');
+    vi.mocked(getDocs).mockImplementation(real);
+    expect(read.filter((path) => path.endsWith('/rolls'))).toHaveLength(1);
+  });
+
+  // A restore changes the party first and deletes the old rolls later, so only the log itself shows that it has not finished.
+  it('reads a restored game again until the roll log agrees too', async () => {
+    seed();
+    firestoreStore.setQuietly(V2, { ...firestoreStore.get(V2)!, restoreToken: 't1' });
+    const { readMovedGame } = await import('../gameV2');
+    const { getDocs } = await import('firebase/firestore');
+    const real = vi.mocked(getDocs).getMockImplementation()!;
+    let reads = 0;
+    vi.mocked(getDocs).mockImplementation(async (ref) => {
+      const out = await real(ref);
+      if ((ref as unknown as { path: string }).path.endsWith('/rolls') && !reads++)
+        firestoreStore.setQuietly(`${V2}/rolls/late`, { id: 'late', characterId: 'a', createdAt: -1e8, order: 9 });
+      return out;
+    });
+    const out = await readMovedGame('new');
+    vi.mocked(getDocs).mockImplementation(real);
+    expect((out['diceRolls'] as { id: string }[]).map((r) => r.id)).toContain('late');
+  });
+
+  it('exports a restored game while the table rolls, one player with a slow clock', async () => {
+    seed();
+    const now = Date.now();
+    firestoreStore.setQuietly(`${V2}/rolls/fast`, { id: 'fast', characterId: 'a', createdAt: now, order: now });
+    firestoreStore.setQuietly(V2, { ...firestoreStore.get(V2)!, restoreToken: 't1' });
+    const { readMovedGame } = await import('../gameV2');
+    const { getDocs } = await import('firebase/firestore');
+    const real = vi.mocked(getDocs).getMockImplementation()!;
+    let n = 0;
+    vi.mocked(getDocs).mockImplementation(async (ref) => {
+      const at = now - 60_000 + ++n;
+      firestoreStore.setQuietly(`${V2}/rolls/new${n}`, { id: `new${n}`, characterId: 'a', createdAt: at, order: at });
+      return real(ref);
+    });
+    await expect(readMovedGame('new')).resolves.toBeDefined();
+    vi.mocked(getDocs).mockImplementation(real);
+  });
+
   it('gives up with a clear message if the game never stops changing', async () => {
     seed();
     const { readMovedGame } = await import('../gameV2');
@@ -407,7 +468,7 @@ describe('exporting a moved game', () => {
     const real = vi.mocked(getDocs).getMockImplementation()!;
     let n = 0;
     vi.mocked(getDocs).mockImplementation(async (ref) => {
-      firestoreStore.setQuietly(`${V2}/rolls/churn${n++}`, { id: `churn${n}`, characterId: 'a', createdAt: n, order: n });
+      firestoreStore.setQuietly(`${V2}/characters/churn`, { id: 'churn', name: `Churn ${n++}`, playbook: 'heavy', order: 9 });
       return real(ref);
     });
     await expect(readMovedGame('new')).rejects.toThrow('kept changing');

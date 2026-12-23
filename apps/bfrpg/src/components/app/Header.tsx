@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { SkipLink, Button } from '@dice-jar/browser';
-import { Image, Icon } from '@/components/ui';
-import { Typography } from '@/components/ui/core/display';
-import { useAuth } from '@/hooks';
-import { signOut } from '@/services';
+import Image from '@/components/ui/core/display/Image';
+import { Icon } from '@/components/ui/core/display/Icon';
+import Typography from '@/components/ui/core/display/Typography';
+import { useAuth } from '@/hooks/auth';
+import { signOut } from '@/services/auth';
 import { CSS_CLASSES, HTML_ROLES } from '@/constants';
 import './Header.css';
 
@@ -46,7 +47,7 @@ export function Header({ setIsSignInModalOpen }: HeaderProps) {
                   <Image variant="logo" src="/images/logo.webp" alt={`Codex.Quest logo`} className="site-logo" />
                   <div className="site-glow"></div>
                 </div>
-                <Typography variant="h3" as="h1" color="amber" className="site-title">
+                <Typography variant="h3" as="span" color="amber" className="site-title">
                   Codex.Quest
                 </Typography>
               </Link>

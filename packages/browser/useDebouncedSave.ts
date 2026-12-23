@@ -90,6 +90,9 @@ export const useDebouncedSave = <T>(
           // Already persisted — skip the write, but still report success so callers
           // can release ownership of fields a redundant flush re-submitted.
           if (key === lastSavedRef.current) {
+            // The player went back to the saved value, so an older failed one must not be sent.
+            failedRef.current = null;
+            failedKeyRef.current = null;
             onSuccessRef.current?.(value);
             return;
           }
@@ -156,6 +159,8 @@ export const useDebouncedSave = <T>(
     (value: T) => {
       if (JSON.stringify(value) !== lastSavedRef.current) setPending(true);
       queuedRef.current = { value };
+      // The retry of an older value would take this one off the queue, and a closed page would lose it.
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = setTimeout(() => save(value), delay);
     },
@@ -186,9 +191,11 @@ export const useDebouncedSave = <T>(
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') flushQueued();
     };
+    window.addEventListener('beforeunload', flushQueued);
     window.addEventListener('pagehide', flushQueued);
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
+      window.removeEventListener('beforeunload', flushQueued);
       window.removeEventListener('pagehide', flushQueued);
       document.removeEventListener('visibilitychange', handleVisibility);
       flushQueued();

@@ -7,6 +7,7 @@ import { characterSchema, problemWith, SCHEMA_VERSION } from './documentSchemas'
 import { processCharacterData, needsMigration } from './characterMigration';
 import { createSaver, watchDoc } from '@dice-jar/firebase';
 import { handleServiceError } from '@/utils';
+import { queuedWrite } from './queuedWrite';
 
 // Simple interface for listing characters - we don't need the full Character type
 export interface CharacterListItem {
@@ -106,7 +107,7 @@ export const saveCharacter = async (userId: string, character: Character, charac
       ...(characterId ? {} : { createdAt: Date.now() }),
     };
     const ref = characterId ? characterRef(userId, characterId) : doc(charactersRef(userId));
-    await saver.saveDoc(ref, slot(userId, ref.id), dataToSave as unknown as Record<string, unknown>, Boolean(characterId));
+    await queuedWrite(saver.saveDoc(ref, slot(userId, ref.id), dataToSave as unknown as Record<string, unknown>, Boolean(characterId)));
     return ref.id;
   } catch (error) {
     handleServiceError(error, { action: 'saving character', context: { userId, characterId, characterName: character.name } });
@@ -116,7 +117,7 @@ export const saveCharacter = async (userId: string, character: Character, charac
 /** Delete a character from Firebase */
 export const deleteCharacter = async (userId: string, characterId: string): Promise<void> => {
   try {
-    await deleteDoc(characterRef(userId, characterId));
+    await queuedWrite(deleteDoc(characterRef(userId, characterId)));
     saver.read(slot(userId, characterId), undefined);
   } catch (error) {
     handleServiceError(error, { action: 'deleting character', context: { userId, characterId } });

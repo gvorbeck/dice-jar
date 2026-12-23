@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   CopyButton,
@@ -10,21 +10,38 @@ import {
   rememberId,
   rollTime,
   useFocusAfterRemoval,
+  useOlderPages,
   useRun,
   useSlow,
   SubList,
   Button,
+  ConfirmDialog,
 } from '@dice-jar/browser';
-import { SupporterSection, usePremium } from '@dice-jar/supporter';
+import {
+  FREE_CHARACTERS,
+  FREE_CHARACTERS_NOTE,
+  GameLockSection,
+  LockedGame,
+  SupporterSection,
+  isLocked,
+  usePremium,
+} from '@dice-jar/supporter';
 import { app } from '@/lib/firebase';
-import { addCharacters, createGame, deleteCharacter, exportGame, useCharacters, useGame, useRolls, type CharacterCard } from '@/lib/games';
-import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
+import {
+  addCharacters,
+  createGame,
+  deleteCharacter,
+  exportGame,
+  olderRolls,
+  useCharacters,
+  useGame,
+  useRolls,
+  type CharacterCard,
+} from '@/lib/games';
+import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID, withRandomEnding } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
 import { TableTitle } from '@/ui/bits';
 import { Notice, Page } from './Page';
-
-// Lazy: the dialog brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
-const ConfirmDialog = lazy(() => import('@dice-jar/browser').then((m) => ({ default: m.ConfirmDialog })));
 
 const FAILED = 'Something went wrong. Check your connection and try again.';
 
@@ -35,6 +52,11 @@ export default function Game() {
   const premium = usePremium(app, gameId, game.data?.supporterUntil ?? null);
   const characters = useCharacters(gameId);
   const rolls = useRolls(gameId);
+  // shortcut: the character limit is checked in the browser only, so a determined player can get around it (issue #297).
+  const full = !!import.meta.env['VITE_SUPPORTER'] && !premium && (characters.data?.length ?? 0) >= FREE_CHARACTERS;
+  const loadOlder = useCallback((before: number) => olderRolls(gameId, before), [gameId]);
+  const history = useOlderPages(rolls.data ?? [], loadOlder);
+  const older = useRun('Could not load older rolls. Check your connection and try again.');
   const slow = useSlow(gameId);
   const { busy, err, run } = useRun(FAILED);
   const [doomed, setDoomed] = useState<CharacterCard | null>(null);
@@ -52,6 +74,7 @@ export default function Game() {
     setDeleteFailed(false);
     deleteCharacter(gameId, c.id).catch(() => setDeleteFailed(true));
   };
+  const showOlder = () => older.run(history.more);
   // The sheet model is loaded on demand so this page stays small.
   const add = () =>
     run(async () => {
@@ -59,6 +82,12 @@ export default function Game() {
       nav(characterUrl(gameId, createCharacter(gameId)));
     });
 
+  if (isLocked(game.error))
+    return (
+      <Notice page={gameId} title="Locked game">
+        <LockedGame app={app} gameId={gameId} />
+      </Notice>
+    );
   if (game.error)
     return (
       <Notice page={gameId} title="Cannot reach game">
@@ -74,20 +103,31 @@ export default function Game() {
     );
   if (!game.data) {
     const valid = isOpenableId(gameId);
+    // A typed ID gets a random ending, so that the game cannot be found by guessing its name.
+    const create = () =>
+      run(async () => {
+        const id = withRandomEnding(gameId);
+        await createGame(id);
+        nav(gameUrl(id), { replace: true });
+      });
     return (
       <Notice page={gameId} title="No such game">
         <p>
           No game has the ID <b>{gameId}</b>.
         </p>
         <div className="row">
-          <Button className="btn--primary" onPress={() => run(() => createGame(gameId))} disabled={busy || !valid}>
+          <Button className="btn--primary" onPress={create} disabled={busy || !valid}>
             Create game {gameId}
           </Button>
           <Link className="btn" to="/">
             Back
           </Link>
         </div>
-        {!valid && <Hint>IDs use lowercase letters, numbers and dashes, at least {MIN_GAME_ID} characters.</Hint>}
+        <Hint>
+          {valid
+            ? 'The new game ID gets a short random ending, so that it is hard to guess.'
+            : `IDs use lowercase letters, numbers and dashes, at least ${MIN_GAME_ID} characters.`}
+        </Hint>
         <ErrorNote>{err}</ErrorNote>
       </Notice>
     );
@@ -105,7 +145,11 @@ export default function Game() {
           <span className="premium-mark" role="img" aria-label="Premium game" title="Premium game" />
         )}
       </h1>
-      <p className="dim">Anyone with this link can see the game's characters and rolls. Share it with your table.</p>
+      <p className="dim">
+        {game.data.locked
+          ? 'Only players who typed the password can see the game, and change or delete its characters. Share the link and the password with your table.'
+          : 'Anyone with this link can see the game, and change or delete its characters. Share it only with your table.'}
+      </p>
       <div className="row">
         <code className="link">{link}</code>
         <CopyButton text={() => link} label="Copy game link" />
@@ -130,16 +174,7 @@ export default function Game() {
                       </span>
                     )}
                   </div>
-                  <Button
-                    onPress={() =>
-                      run(async () => {
-                        await import('@/ui');
-                        setDoomed(c);
-                      })
-                    }
-                    disabled={busy}
-                    aria-label={`Delete ${c.name || 'unnamed character'}`}
-                  >
+                  <Button onPress={() => setDoomed(c)} disabled={busy} aria-label={`Delete ${c.name || 'unnamed character'}`}>
                     Delete
                   </Button>
                 </li>
@@ -147,17 +182,16 @@ export default function Game() {
             </ul>
           )}
         </SubList>
-        <Button ref={newCharacter} className="btn--primary" onPress={add} disabled={busy}>
+        <Button ref={newCharacter} className="btn--primary" onPress={add} disabled={busy || full}>
           New character
         </Button>
+        {full && <Hint>{FREE_CHARACTERS_NOTE}</Hint>}
         <ErrorNote>{err}</ErrorNote>
         <ErrorNote>{deleteFailed && 'Could not delete the character. Check your connection and try again.'}</ErrorNote>
         {doomed && (
-          <Suspense>
-            <ConfirmDialog title="Delete this character?" confirm="Delete" onClose={() => setDoomed(null)} onConfirm={() => remove(doomed)}>
-              Delete {doomed.name || 'this character'} for everyone in this game? This cannot be undone. Their past rolls stay in the log.
-            </ConfirmDialog>
-          </Suspense>
+          <ConfirmDialog title="Delete this character?" confirm="Delete" onClose={() => setDoomed(null)} onConfirm={() => remove(doomed)}>
+            Delete {doomed.name || 'this character'} for everyone in this game? This cannot be undone. Their past rolls stay in the log.
+          </ConfirmDialog>
         )}
       </section>
 
@@ -170,7 +204,7 @@ export default function Game() {
           error="Could not load the roll log. Reload to retry."
           empty="No rolls yet. Rolls made on a sheet appear here for everyone."
         >
-          {(list) => (
+          {() => (
             <div>
               <table>
                 <thead>
@@ -182,7 +216,7 @@ export default function Game() {
                   </tr>
                 </thead>
                 <tbody>
-                  {list.map((r) => (
+                  {history.list.map((r) => (
                     <tr key={r.id}>
                       <td className="dim">{rollTime(r.createdAt)}</td>
                       <td>
@@ -207,6 +241,13 @@ export default function Game() {
                   ))}
                 </tbody>
               </table>
+              {/* shortcut: only the browser holds a free game to the newest 50 rolls; the rules let anyone read the whole log (issue #135). */}
+              {import.meta.env['VITE_SUPPORTER'] && premium && !history.done && (
+                <Button onPress={showOlder} disabled={older.busy}>
+                  Show older rolls
+                </Button>
+              )}
+              <ErrorNote>{older.err}</ErrorNote>
             </div>
           )}
         </SubList>
@@ -235,7 +276,21 @@ export default function Game() {
       )}
       {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
       {import.meta.env['VITE_SUPPORTER'] && (
-        <SupporterSection app={app} gameId={gameId} premium={premium} features="game backups and printable sheets" />
+        <>
+          {premium && <GameLockSection app={app} gameId={gameId} locked={game.data.locked} />}
+          <SupporterSection
+            app={app}
+            gameId={gameId}
+            premium={premium}
+            features={[
+              'Game backups',
+              'Printable character sheets',
+              'The whole roll log',
+              'More than 5 characters',
+              'A password for the game',
+            ]}
+          />
+        </>
       )}
     </Page>
   );

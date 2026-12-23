@@ -48,7 +48,7 @@ export async function loadAllSpells(): Promise<Spell[]> {
   return (await spells()).filter((spell) => spell.name !== READ_MAGIC);
 }
 
-/** Fetches the data files early, so the first list opens without a wait. */
+/** Fetches the data files on the pages that use them, so their lists open at once, also without a connection. */
 export async function preloadCriticalData(): Promise<void> {
   await Promise.all([loadAllEquipment(), spells()]);
 }

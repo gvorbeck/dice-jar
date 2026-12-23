@@ -40,7 +40,7 @@
   .combat-bar__status .typography[data-variant='body'] {
     font-weight: 600;
   }
-  .combat-hint.typography {
+  .combat-hint {
     margin-top: var(--space);
   }
   .combatants-list {

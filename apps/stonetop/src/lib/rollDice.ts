@@ -1,4 +1,4 @@
-import type { RollMode } from '@dice-jar/dice';
+import { roll, type RollMode } from '@dice-jar/dice';
 import type { CharacterData, RollBand, RollStat } from '@/model';
 import { STATS } from './constants';
 
@@ -10,7 +10,7 @@ export interface RollResult {
   mode: RollMode;
 }
 
-const d6 = (): number => Math.floor(Math.random() * 6) + 1;
+const d6 = () => roll('d6').total;
 
 // Read a set of already-rolled dice under a mode. Normal is a plain 2d6; advantage keeps the two highest
 // (drop lowest), disadvantage keeps the two lowest (drop highest).

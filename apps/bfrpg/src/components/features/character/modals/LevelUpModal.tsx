@@ -24,24 +24,8 @@ interface LevelUpModalProps {
 export default function LevelUpModal({ isOpen, onClose, character, classes, onLevelUp }: LevelUpModalProps) {
   const { busy: isProcessing, err: levelUpError, run, clear: clearLevelUpError } = useRun('Level up failed. Please try again.');
 
-  // Get the character's class for level up calculations
-  const getPrimaryClass = () => {
-    if (!character.class) return null;
-
-    // Try exact match first, then case-insensitive match for legacy data
-    let primaryClass = getClassById(character.class, classes);
-
-    if (!primaryClass) {
-      // Try case-insensitive match (for migrated data)
-      primaryClass = classes.find(
-        (c) => c.id.toLowerCase() === character.class.toLowerCase() || c.name.toLowerCase() === character.class.toLowerCase(),
-      );
-    }
-
-    return primaryClass;
-  };
-
-  const primaryClass = getPrimaryClass();
+  // The exact ID: a custom class can have the name of a built-in one.
+  const primaryClass = getClassById(character.class, classes);
   const currentLevel = character.level;
   const nextLevel = currentLevel + 1;
   const requiredXP = primaryClass?.experienceTable[nextLevel];
@@ -126,7 +110,6 @@ export default function LevelUpModal({ isOpen, onClose, character, classes, onLe
             character={character}
             hpGainResult={hpGainResult}
             nextLevel={nextLevel}
-            availableClasses={classes}
             onReroll={rerollHP}
             onSetCustomHP={setCustomHP}
           />

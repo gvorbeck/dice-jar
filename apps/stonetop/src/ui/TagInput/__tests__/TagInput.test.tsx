@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { TagInput } from '../TagInput';
 
 const getInput = () => screen.getByRole('combobox');
@@ -123,4 +124,13 @@ describe('TagInput', () => {
     expect(screen.queryByRole('option', { name: 'cautious' })).not.toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'curious' })).toBeInTheDocument();
   });
+});
+
+it('keeps a typed tag when focus leaves the field, such as for Save', async () => {
+  const onChange = vi.fn();
+  const user = userEvent.setup();
+  render(<TagInput value={['one']} onChange={onChange} />);
+  await user.type(screen.getByRole('combobox'), ' two ');
+  await user.tab();
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(['one', 'two']);
 });

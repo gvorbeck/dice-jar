@@ -1,6 +1,5 @@
-import { Button } from '@dice-jar/browser';
-import { ItemGrid } from '@/components/ui/composite';
-import { DeletionModal } from '@/components/modals/base/ConfirmationModal';
+import { Button, ConfirmDialog } from '@dice-jar/browser';
+import { ItemGrid } from '@/components/ui/composite/ItemGrid';
 import { CharacterCard } from './CharacterCard';
 import ImportCharacterModal from './ImportCharacterModal';
 import ExportCharacterModal from './ExportCharacterModal';
@@ -9,7 +8,7 @@ import { useEnhancedCharacters } from '@/hooks/queries/useEnhancedQueries';
 import { useCharacterMutations } from '@/hooks/mutations/useEnhancedMutations';
 import { useState, useMemo } from 'react';
 import { Select } from '@dice-jar/browser';
-import { Icon } from '@/components/ui';
+import { Icon } from '@/components/ui/core/display/Icon';
 import type { CharacterListItem } from '@/services';
 import './CharactersList.css';
 
@@ -136,14 +135,16 @@ export function CharactersList() {
       />
 
       {/* Delete Confirmation Modal */}
-      <DeletionModal
-        isOpen={deleteState.isOpen}
-        onClose={handleCloseDeleteModal}
+      <ConfirmDialog
+        open={deleteState.isOpen}
+        title="Delete this character?"
+        confirm="Delete"
+        typed="DELETE"
         onConfirm={handleConfirmDelete}
-        entityType="character"
-        entityName={deleteState.character?.name || ''}
-        isDeleting={isDeleting}
-      />
+        onClose={handleCloseDeleteModal}
+      >
+        {deleteState.character?.name} and all their adventures, equipment and memories will be lost. This cannot be undone.
+      </ConfirmDialog>
 
       {/* Import Character Modal */}
       <ImportCharacterModal isOpen={importModalOpen} onClose={() => setImportModalOpen(false)} userId={user?.uid || ''} />

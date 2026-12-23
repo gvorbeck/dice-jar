@@ -1,12 +1,11 @@
-import { Button } from '@dice-jar/browser';
+import { Button, NumField } from '@dice-jar/browser';
 import { useState } from 'react';
 import Card from '@/components/ui/core/display/Card';
 import Typography from '@/components/ui/core/display/Typography';
 import { TextHeader } from '@/components/ui/composite/TextHeader';
 import { Icon } from '@/components/ui/core/display';
-import { NumberInput } from '@/components/ui/core/primitives';
-import { getPrimaryClassInfo } from '@/utils';
-import type { Character, Class } from '@/types';
+import { calculateHitDie } from '@/utils';
+import type { Character } from '@/types';
 import type { HPGainResult } from '@/types';
 import './LevelUp.css';
 
@@ -14,25 +13,16 @@ interface HPGainPreviewProps {
   character: Character;
   hpGainResult: HPGainResult;
   nextLevel: number;
-  availableClasses: Class[];
   onReroll?: () => void;
   onSetCustomHP?: (hp: number) => void;
 }
 
-export default function HPGainPreview({
-  character,
-  hpGainResult,
-  nextLevel,
-  availableClasses,
-  onReroll,
-  onSetCustomHP,
-}: HPGainPreviewProps) {
+export default function HPGainPreview({ character, hpGainResult, nextLevel, onReroll, onSetCustomHP }: HPGainPreviewProps) {
   const [showManualInput, setShowManualInput] = useState(false);
   const [manualHP, setManualHP] = useState<number>(hpGainResult.total);
 
-  // Get hit die using utility function
-  const primaryClassInfo = getPrimaryClassInfo(character, availableClasses);
-  const hitDie = primaryClassInfo?.hitDie || '1d6';
+  // The die rolled, which the race can change.
+  const hitDie = calculateHitDie(character) ?? '1d6';
 
   const handleManualSubmit = () => {
     if (onSetCustomHP && manualHP >= 1) {
@@ -54,7 +44,7 @@ export default function HPGainPreview({
   };
   return (
     <Card variant="success" size="default" className="levelup-ready">
-      <TextHeader variant="h4" size="md">
+      <TextHeader variant="h4" as="h3" size="md">
         <div className="icon__heading">
           <Icon name="star" size="sm" />
           Ready to Level Up!
@@ -125,12 +115,13 @@ export default function HPGainPreview({
               <div className="levelup-options">
                 {showManualInput ? (
                   <div className="levelup-choices">
-                    <NumberInput
+                    <NumField
                       value={manualHP}
-                      onChange={(value) => setManualHP(value ?? 1)}
-                      minValue={1}
-                      maxValue={hpGainResult.max ?? 20}
-                      className="levelup-manual"
+                      onChange={setManualHP}
+                      min={1}
+                      max={hpGainResult.max ?? 20}
+                      inputClassName="text-input text-input--number levelup-manual"
+                      size="md"
                       aria-label="Manual HP gain"
                     />
                     <Button variant="primary" size="sm" onPress={handleManualSubmit}>

@@ -1,16 +1,19 @@
-import { useState, useCallback, memo, useId } from 'react';
+import { useState, useCallback, memo, useId, useRef } from 'react';
+import { changedById } from '@/lib/gameMutations';
 import { useLatest } from '@dice-jar/browser';
 import { useFirestoreSync } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
 import { Checkbox, Heading, Input, Text, Icon } from '@/ui';
 
-import { useToast, Modal, Button, EmptyState, Tooltip } from '@dice-jar/browser';
+import { useToast, useUndoToast, Button, EmptyState, Tooltip } from '@dice-jar/browser';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { resolvePlaybookFeatures } from '@/lib/resolvePlaybookFeatures';
 import { generateId } from '@/lib/id';
 import { useCrewSave } from '../shared/useCrewSave';
 import { StatBox, LoyaltyRow, CustomItemsGrid } from '../shared/CrewWidgets';
-import type { FollowerData, FollowerGearItem, PlaybookSectionProps } from '@/model';
+import type { CharacterData, FollowerData, FollowerGearItem, PlaybookSectionProps } from '@/model';
+
+type Identified = FollowerData & { id: string };
 
 const GEAR_SINGLE_COUNT = 3;
 const GEAR_DOUBLE_COUNT = 3;
@@ -98,8 +101,6 @@ const FollowerCard = memo(
     onRemove,
   }: FollowerCardProps) => {
     const headingId = useId();
-    const confirmHeadingId = useId();
-    const [confirmOpen, setConfirmOpen] = useState(false);
 
     const handleName = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => onFieldChange(index, 'name', e.target.value),
@@ -156,12 +157,7 @@ const FollowerCard = memo(
     );
     const handleWheel = useCallback((e: React.WheelEvent<HTMLInputElement>) => e.currentTarget.blur(), []);
 
-    const handleRequestRemove = useCallback(() => setConfirmOpen(true), []);
-    const handleCancelRemove = useCallback(() => setConfirmOpen(false), []);
-    const handleConfirmRemove = useCallback(() => {
-      setConfirmOpen(false);
-      onRemove(follower.id);
-    }, [follower.id, onRemove]);
+    const handleRemove = useCallback(() => onRemove(follower.id), [follower.id, onRemove]);
 
     const singleGear = follower.gear?.slice(0, GEAR_SINGLE_COUNT) ?? [];
     const doubleGear = follower.gear?.slice(GEAR_SINGLE_COUNT) ?? [];
@@ -171,7 +167,7 @@ const FollowerCard = memo(
 
     return (
       <section className="followers-insert-card" aria-labelledby={headingId}>
-        <Heading as="h3" id={headingId} className="followers-insert-sr-only field-sr-only">
+        <Heading as="h3" id={headingId} className="followers-insert-sr-only sr-only">
           {followerLabel}
         </Heading>
         <div className="flex start gap-2">
@@ -201,29 +197,11 @@ const FollowerCard = memo(
               variant="ghost"
 
               icon={<Icon name="close" size="small" />}
-              onPress={handleRequestRemove}
+              onPress={handleRemove}
               aria-label={`Remove ${followerLabel}`}
             />
           </Tooltip>
         </div>
-
-        <Modal open={confirmOpen} onClose={handleCancelRemove} aria-labelledby={confirmHeadingId}>
-          <Heading as="h2" id={confirmHeadingId}>
-            Remove follower?
-          </Heading>
-          <Text
-            size="xs"
-            color="muted"
-          >{`**${followerLabel}** will be permanently removed. All follower data will be lost and cannot be recovered.`}</Text>
-          <div className="flex gap-3 end">
-            <Button variant="ghost" size="md" onPress={handleCancelRemove}>
-              Cancel
-            </Button>
-            <Button variant="danger" size="md" onPress={handleConfirmRemove}>
-              Remove follower
-            </Button>
-          </div>
-        </Modal>
 
         <div className="followers-insert-flags">
           <Checkbox
@@ -411,7 +389,34 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
 
   const followersRef = useLatest(followers);
 
-  const { saveDebounced, saveImmediate, flushDebounce, pendingRef } = useCrewSave(data, onSave);
+  // The list this tab last read or sent. A save carries only what differs from it, so another device's edits stay.
+  // A follower stored with no id is left out, so that every save carries it.
+  // shortcut: two devices that edit such a list at once can double it, upgrade: give stored followers ids if that shows up.
+  const baseRef = useRef(followers.filter((_, i) => features.followers?.[i]?.id));
+  const saveChanges = useCallback(
+    async (patch: Partial<CharacterData>) => {
+      const next = patch.playbookFeatures?.followers;
+      if (!next) return onSave(patch);
+      const base = baseRef.current;
+      const kept = new Set(next.map((f) => f.id));
+      const removed = base.flatMap((f) => (kept.has(f.id!) ? [] : [f.id!]));
+      baseRef.current = next;
+      try {
+        await onSave({
+          ...patch,
+          playbookFeatures: { ...patch.playbookFeatures, followers: changedById(base as Identified[], next as Identified[]) },
+          removedFollowerIds: removed,
+          followerOrder: next.map((f) => f.id!),
+        });
+      } catch (error) {
+        baseRef.current = base;
+        throw error;
+      }
+    },
+    [onSave],
+  );
+
+  const { saveDebounced, saveImmediate, flushDebounce, pendingRef } = useCrewSave(data, saveChanges);
 
   // Mirrors the remote Firestore snapshot into optimistic local state, deferring
   // the echo while a save is in flight. See useFirestoreSync for the guard.
@@ -419,7 +424,9 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
     features.followers,
     (v) => {
       if (v !== undefined) {
-        setFollowers(v.map((fl) => normalizeFollower(fl, fl.id ?? generateId())));
+        const read = v.map((fl) => normalizeFollower(fl, fl.id ?? generateId()));
+        baseRef.current = read.filter((_, i) => v[i]!.id);
+        setFollowers(read);
       }
     },
     pendingRef,
@@ -437,14 +444,14 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
 
   const saveFollowersDebounced = useCallback(
     (next: FollowerData[]) => {
-      saveDebounced({ followers: next }, () => addToast('Failed to save.', 'error'));
+      saveDebounced({ followers: next });
     },
-    [saveDebounced, addToast],
+    [saveDebounced],
   );
 
   const flushFollowers = useCallback(() => {
-    flushDebounce({ followers: followersRef.current }).catch(() => addToast('Failed to save.', 'error'));
-  }, [flushDebounce, addToast, followersRef]);
+    flushDebounce({ followers: followersRef.current });
+  }, [flushDebounce, followersRef]);
 
   const handleAdd = useCallback(() => {
     const prev = followersRef.current;
@@ -453,14 +460,25 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
     saveFollowers(next, prev);
   }, [saveFollowers, followersRef]);
 
+  const undoToast = useUndoToast();
   const handleRemove = useCallback(
     (id: string) => {
       const prev = followersRef.current;
+      const at = prev.findIndex((f) => f.id === id);
+      const gone = prev[at]!;
       const next = prev.filter((f) => f.id !== id);
       setFollowers(next);
       saveFollowers(next, prev);
+      undoToast(`Removed ${gone.name || `Follower ${at + 1}`}`, () => {
+        const current = followersRef.current;
+        // A failed removal, or another device, can bring it back before the press.
+        if (current.some((f) => f.id === id)) return;
+        const back = [...current.slice(0, at), gone, ...current.slice(at)];
+        setFollowers(back);
+        saveFollowers(back, current);
+      });
     },
-    [saveFollowers, followersRef],
+    [saveFollowers, followersRef, undoToast],
   );
 
   const handleFieldChange = useCallback(

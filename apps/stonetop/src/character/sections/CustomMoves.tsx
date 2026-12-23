@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useCharacterField } from '@/lib/useCharacterField';
-import { Collapse, Heading, Stack, Text, Icon } from '@/ui';
-import { Modal, Button, Field } from '@dice-jar/browser';
+import { Collapse, Stack, Text, Icon } from '@/ui';
+import { useUndoToast, Button, Field } from '@dice-jar/browser';
 import { generateId } from '@/lib/id';
 import { Move } from '../Move';
 import type { CharacterData } from '@/model';
@@ -15,8 +15,7 @@ export const CustomMoves = ({ data, onSave }: CustomMovesProps) => {
   const { value: moves, save } = useCharacterField('customMoves', data?.customMoves ?? [], onSave, 'Failed to save custom move.');
   const [name, setName] = useState('');
   const [text, setText] = useState('');
-  // Move awaiting delete confirmation; null while the modal is closed.
-  const [pendingRemove, setPendingRemove] = useState<{ id: string; name: string } | null>(null);
+  const undoToast = useUndoToast();
 
   const trimmedName = name.trim();
   const trimmedText = text.trim();
@@ -33,13 +32,11 @@ export const CustomMoves = ({ data, onSave }: CustomMovesProps) => {
     [canAdd, save, trimmedName, trimmedText],
   );
 
-  const handleCancelRemove = useCallback(() => setPendingRemove(null), []);
-
-  const handleConfirmRemove = useCallback(() => {
-    if (!pendingRemove) return;
-    save((current) => current.filter((m) => m.id !== pendingRemove.id));
-    setPendingRemove(null);
-  }, [pendingRemove, save]);
+  const remove = (move: (typeof moves)[number]) => {
+    const at = moves.indexOf(move);
+    save((current) => current.filter((m) => m.id !== move.id));
+    undoToast(`Removed ${move.name}`, () => save((current) => [...current.slice(0, at), move, ...current.slice(at)]));
+  };
 
   return (
     <Collapse label="Custom Moves">
@@ -67,7 +64,7 @@ export const CustomMoves = ({ data, onSave }: CustomMovesProps) => {
                   size="sm"
                   icon={<Icon name="trash" size="small" />}
                   aria-label={`Remove ${m.name}`}
-                  onPress={() => setPendingRemove({ id: m.id, name: m.name })}
+                  onPress={() => remove(m)}
                 />
               }
             />
@@ -85,22 +82,6 @@ export const CustomMoves = ({ data, onSave }: CustomMovesProps) => {
           </Button>
         </Stack>
       </form>
-      <Modal open={pendingRemove !== null} onClose={handleCancelRemove} aria-labelledby="remove-custom-move-title">
-        <Stack gap={4}>
-          <Heading as="h3" size="md" id="remove-custom-move-title">
-            Remove {pendingRemove?.name}?
-          </Heading>
-          <Text color="muted">This deletes the move from your sheet.</Text>
-          <Stack gap={2}>
-            <Button size="md" variant="danger" onPress={handleConfirmRemove}>
-              Remove move
-            </Button>
-            <Button size="md" variant="secondary" onPress={handleCancelRemove}>
-              Cancel
-            </Button>
-          </Stack>
-        </Stack>
-      </Modal>
     </Collapse>
   );
 };

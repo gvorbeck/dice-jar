@@ -1,4 +1,3 @@
-import '@/utils'; // first: validation/rules and utils import each other, and this order is the one that loads
 import { describe, it, expect } from 'vitest';
 import { createMockCharacter, createMockEquipment } from '@/test/helpers';
 import { getBaseAttackBonus, getSavingThrows } from './combatCalculations';
@@ -26,6 +25,11 @@ describe('getBaseAttackBonus (Core Rules p. 53)', () => {
     expect(getBaseAttackBonus(5, 'witch')).toBe(0);
   });
 
+  // "They have the same attack bonus and saving throws as Fighters": Rangers and Paladins supplement, p. 1.
+  it.each(['ranger', 'paladin'])('a %s attacks as a Fighter', (cls) => {
+    for (const [level, bonus] of FIGHTER_BANDS) expect(getBaseAttackBonus(level, cls), `${cls} level ${level}`).toBe(bonus);
+  });
+
   it('gives a combination class the better of its two progressions', () => {
     expect(getBaseAttackBonus(7, 'fighter-magic-user')).toBe(getBaseAttackBonus(7, 'fighter'));
     expect(getBaseAttackBonus(7, 'magic-user-thief')).toBe(getBaseAttackBonus(7, 'thief'));
@@ -46,6 +50,19 @@ describe('getSavingThrows (Core Rules p. 61)', () => {
     for (const [level, deathRay, magicWands, paralysis, dragonBreath] of rows) {
       const saves = getSavingThrows(createMockCharacter({ class: cls, race: 'human', level }));
       expect(saves, `${cls} level ${level}`).toMatchObject({ deathRay, magicWands, paralysis, dragonBreath });
+    }
+  });
+
+  // A combination class takes "the best saving throw values of their original two classes" (Core Rules p. 6).
+  it.each([
+    ['fighter-magic-user', 'fighter', 'magic-user'],
+    ['magic-user-thief', 'magic-user', 'thief'],
+  ])('%s takes the better of %s and %s for each save', (combination, first, second) => {
+    for (const level of [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20]) {
+      const saves = (cls: string) => Object.values(getSavingThrows(createMockCharacter({ class: cls, race: 'human', level })));
+      const other = saves(second);
+      const best = saves(first).map((save, i) => Math.min(save, other[i] ?? save));
+      expect(saves(combination), `${combination} level ${level}`).toEqual(best);
     }
   });
 

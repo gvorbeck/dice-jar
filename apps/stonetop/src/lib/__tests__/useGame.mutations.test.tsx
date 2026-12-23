@@ -9,7 +9,7 @@ vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
 vi.mock('firebase/firestore', () => firestoreMockModule());
 vi.mock('@dice-jar/browser/toast', () => toastModuleMock());
 
-import { onSnapshot, runTransaction } from 'firebase/firestore';
+import { getDocFromCache, onSnapshot, runTransaction } from 'firebase/firestore';
 
 import { createElement, type ReactNode } from 'react';
 import { SaveStatusContext } from '@/ui/SaveStatus/SaveStatusContext';
@@ -149,6 +149,23 @@ describe('useGame mutations', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.game).toBeNull();
     expect(result.current.error).toBeNull();
+    expect(result.current.locked).toBe(false);
+  });
+
+  it('reports a locked game when the rules refuse its read', async () => {
+    const real = vi.mocked(onSnapshot).getMockImplementation()!;
+    vi.mocked(onSnapshot).mockImplementation(((...args: unknown[]) => {
+      const [, refuse] = args.filter((a): a is (e: unknown) => void => typeof a === 'function');
+      refuse!(Object.assign(new Error('denied'), { code: 'permission-denied' }));
+      return () => {};
+    }) as never);
+    try {
+      const { result } = renderGame();
+      await waitFor(() => expect(result.current.locked).toBe(true));
+      expect(result.current.loading).toBe(false);
+    } finally {
+      vi.mocked(onSnapshot).mockImplementation(real);
+    }
   });
 
   it('addCharacter appends without dropping existing characters', async () => {
@@ -294,6 +311,42 @@ describe('useGame mutations', () => {
     }>;
     // The concurrently-written `keep` key survives the merge.
     expect(stored[0]!.data?.typeMoves).toEqual({ keep: true, old: true });
+  });
+
+  it('updateCharacterData merges followers into the server copy, so a follower another device added survives a stale cache', async () => {
+    const follower = (id: string, name: string) => ({ id, name });
+    const stale = { data: { playbookFeatures: { followers: [follower('f1', 'Old')] } } } as Partial<Character>;
+    firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [char('a', stale)] });
+    const { result } = renderGame();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    // The server has f2 from another device; this tab's cache still holds only f1.
+    const cached = char('a', stale);
+    const fresh = { data: { playbookFeatures: { followers: [follower('f1', 'Old'), follower('f2', 'Theirs')] } } } as Partial<Character>;
+    firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [char('a', fresh)] });
+    vi.mocked(getDocFromCache).mockImplementationOnce(async () => ({ exists: () => true, data: () => ({ ...cached }) }) as never);
+    await act(async () => {
+      await result.current.updateCharacterData('a', { playbookFeatures: { followers: [follower('f1', 'Mine')] } } as never);
+    });
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Array<{
+      data?: { playbookFeatures?: { followers?: Array<{ id: string }> } };
+    }>;
+    expect(stored[0]!.data?.playbookFeatures?.followers?.map((f) => f.id)).toEqual(['f1', 'f2']);
+  });
+
+  it('updateCharacterData queues a follower save on the device when the server cannot be reached', async () => {
+    firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [char('a')] });
+    const { result } = renderGame();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    // The browser says it is online, but the connection is gone: the transaction fails.
+    vi.mocked(runTransaction).mockRejectedValueOnce(Object.assign(new Error('offline'), { code: 'unavailable' }));
+    await act(async () => {
+      await result.current.updateCharacterData('a', { playbookFeatures: { followers: [{ id: 'f1', name: 'Mine' }] } } as never);
+    });
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Array<{
+      data?: { playbookFeatures?: { followers?: Array<{ id: string }> } };
+    }>;
+    expect(stored[0]!.data?.playbookFeatures?.followers?.map((f) => f.id)).toEqual(['f1']);
+    expect(addToastSpy).not.toHaveBeenCalled();
   });
 
   it('updateCharacterData id-merges arcanaMinor so a concurrently-added entry survives (#244)', async () => {
@@ -847,7 +900,7 @@ describe('useGame mutations', () => {
     expect(stored.map((r) => r.id)).toEqual(['theirs', 'mine']);
   });
 
-  it('logRoll trims the oldest rolls once the log is full', async () => {
+  it('logRoll keeps every roll once the log passes 50', async () => {
     const full = Array.from({ length: 50 }, (_, i) => roll(`r${i}`, { createdAt: i }));
     firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [char('a')], diceRolls: full });
     const { result } = renderGame();
@@ -858,9 +911,9 @@ describe('useGame mutations', () => {
     });
 
     const stored = firestoreStore.getGame(GAME_PATH)!['diceRolls'] as LoggedRoll[];
-    expect(stored).toHaveLength(50);
-    expect(stored[0]!.id).toBe('r1');
-    expect(stored[49]!.id).toBe('newest');
+    expect(stored).toHaveLength(51);
+    expect(stored[0]!.id).toBe('r0');
+    expect(stored[50]!.id).toBe('newest');
   });
 
   it('drops a malformed persisted roll instead of failing the whole game parse', async () => {
@@ -924,6 +977,15 @@ describe('useGame mutations', () => {
       });
       expect(claimed).toBe(true);
       expect(locks()?.['gm']?.clientId).toBe(NOTES_CLIENT_ID);
+    });
+
+    it('reports a failed claim, and says nothing about a failed retry', async () => {
+      const result = await loaded();
+      vi.mocked(runTransaction).mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'));
+      await act(async () => void (await result.current.claimNotesLock('gm', true).catch(() => {})));
+      expect(addToastSpy).not.toHaveBeenCalled();
+      await act(async () => void (await result.current.claimNotesLock('gm').catch(() => {})));
+      expect(addToastSpy).toHaveBeenCalled();
     });
 
     it('locks are per key', async () => {

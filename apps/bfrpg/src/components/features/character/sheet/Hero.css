@@ -109,23 +109,31 @@
   .hero-card__name {
     overflow-wrap: break-word;
   }
-  .hero-card[data-size='sm'] .hero-card__name.typography:not([data-editable]) {
+  .hero-card__name-button {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .hero-card[data-size='sm'] .hero-card__name.typography {
     font-size: var(--text-xl);
     line-height: var(--text-xl-lh);
   }
-  .hero-card[data-size='md'] .hero-card__name.typography:not([data-editable]) {
+  .hero-card[data-size='md'] .hero-card__name.typography {
     font-size: var(--text-2xl);
     line-height: var(--text-2xl-lh);
   }
-  .hero-card[data-size='lg'] .hero-card__name.typography:not([data-editable]) {
+  .hero-card[data-size='lg'] .hero-card__name.typography {
     font-size: var(--text-3xl);
     line-height: var(--text-3xl-lh);
   }
-  .hero-card__name[data-editable] {
+  .hero-card__name-button[data-clickable] {
+    cursor: pointer;
+  }
+  .hero-card__name-button[data-editable] {
     cursor: pointer;
     border-radius: var(--radius);
   }
-  .hero-card__name[data-editable]:focus {
+  .hero-card__name-button[data-editable]:focus {
     box-shadow:
       0 0 0 2px var(--amber-400),
       0 0 0 4px var(--amber-600);
@@ -227,15 +235,15 @@
     .hero-card__details-wide {
       display: block;
     }
-    .hero-card[data-size='sm'] .hero-card__name.typography:not([data-editable]) {
+    .hero-card[data-size='sm'] .hero-card__name.typography {
       font-size: var(--text-2xl);
       line-height: var(--text-2xl-lh);
     }
-    .hero-card[data-size='md'] .hero-card__name.typography:not([data-editable]) {
+    .hero-card[data-size='md'] .hero-card__name.typography {
       font-size: var(--text-3xl);
       line-height: var(--text-3xl-lh);
     }
-    .hero-card[data-size='lg'] .hero-card__name.typography:not([data-editable]) {
+    .hero-card[data-size='lg'] .hero-card__name.typography {
       font-size: var(--text-4xl);
       line-height: var(--text-4xl-lh);
     }
@@ -305,7 +313,7 @@
   .hero-card[data-theme='lime'] .hero-card__name-row[data-clickable] {
     cursor: pointer;
   }
-  .hero-card[data-theme='lime'] .hero-card__name[data-clickable]:focus {
+  .hero-card[data-theme='lime'] .hero-card__name-button[data-clickable]:focus {
     border-radius: var(--radius);
     box-shadow:
       0 0 0 2px var(--lime-400),

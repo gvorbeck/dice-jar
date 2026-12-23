@@ -52,7 +52,7 @@ To start the emulator with one game marked as premium, run the script below. It 
 npm run ms:local-sub
 ```
 
-The game page's premium section shows only when `VITE_SUPPORTER` is set. `.env.production` and `.env.emulator` set it, so production builds and both emulator scripts show it. `npm run ms` hides it. The emulator scripts start no Functions emulator, so Turn on and Revoke fail locally.
+The game page's premium section shows only when `VITE_SUPPORTER` is set. `.env.production` and `.env.emulator` set it, so production builds and both emulator scripts show it. `npm run ms` hides it. The emulator scripts start no Functions emulator, so Turn on, Revoke and the password buttons fail locally. They start the Auth emulator, for the anonymous sign-in of a game password (`VITE_AUTH_EMULATOR`).
 
 To use a real Firebase project, copy `.env.example` to `.env` and put the project's values in it:
 
@@ -96,11 +96,14 @@ The look is a ship's terminal: green on black, pixel headings, bracketed panels 
 
 ## Data
 
-Firestore, no auth. Knowing a crew's ID is the only thing that gets you into it.
+Firestore, no accounts. Knowing a crew's ID gets you into it, unless the crew has a password.
 
 ```
 games/{gameId}                      { createdAt, schemaVersion }                      never changes from a browser
                                     supporterUntil (optional)                         Admin SDK only
+                                    locked (optional)                                 Admin SDK only
+games/{gameId}/members/{uid}        { at }                                            Admin SDK only
+locks/{gameId}                      { salt, hash, failures, failedSince }             Admin SDK only
 unlocks/{polarKeyId}                { gameId }                                        Admin SDK only
 games/{gameId}/characters/{id}      { name, className, health, healthMax, stress,     create, update, delete
                                       wounds, woundsMax, character, createdAt,
@@ -111,9 +114,11 @@ games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,
                                       total, createdAt }
 ```
 
+A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. In a premium game, the game page shows the shared `GameLockSection` (`packages/supporter/browser.tsx`) above the premium section: it sets, changes or removes the password through the `gameLock` Function, which signs the browser in anonymously first and makes it the only member. A read that the rules refuse shows the shared `LockedGame` in place of the page: the password goes to `gameUnlock`, which adds the browser to `members`, and "Forgot the password?" sends the supporter code (or the owner code) that holds the game's premium and a new password to `gameLockReset`. Ten wrong passwords in 15 minutes stop the tries on that game until the 15 minutes end. When premium ends, `supporterRefresh` and `supporterRevoke` remove `locked`, `members` and the lock, so the game opens again. `LockedGame` calls `supporterRefresh` once, so a locked game opens as soon as someone visits after premium ended. The app styles both components in `styles/app.css`. `src/lib/firebase.ts` starts Firebase Auth at load (`startAuth` in `@dice-jar/supporter/auth`), so a member's reads carry its sign-in.
+
 The first seven fields of a character are a copy of what the crew page lists, so listing never parses a sheet. `character` is the sheet itself (`src/model/character.ts`). The rules don't let anyone list crews or delete a crew or a roll. Anyone with the link can delete a character, and that can't be undone. A character left within the app before anything was rolled, chosen or written is deleted, so the crew doesn't fill with empty cards. The delete checks the stored sheet is still blank, so one that another tab has filled in since is kept. Every write is checked against an allowed set of keys, string lengths and number ranges.
 
-Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). Premium features show only in builds with `VITE_SUPPORTER`, and only while the game's `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/app.css`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A star after the crew in the header bar marks a premium game. While premium is on, the game page also shows the shared `GameBackup`: a backup file of every character and the roll log (`exportGame` in `@dice-jar/firebase`), and a way to add characters back from one. A character the game already has, by its ID, is not added again. A backup of another game adds its characters with new IDs. Ships are not in the backup yet. The character page also shows a "PRINT / PDF" button that opens the browser's print dialog; `styles/print.css` gives the printed sheet light paper and hides the page chrome, the roller and the terminal. The browser's own Print menu still works without premium.
+Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). Premium features show only in builds with `VITE_SUPPORTER`, and only while the game's `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/app.css`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A star after the crew in the header bar marks a premium game. While premium is on, the game page also shows the shared `GameBackup`: a backup file of every character and the roll log (`exportGame` in `@dice-jar/firebase`), and a way to add characters back from one. A character the game already has, by its ID, is not added again. A backup of another game adds its characters with new IDs. Ships are not in the backup yet. The character page also shows a "PRINT / PDF" button that opens the browser's print dialog; `styles/print.css` gives the printed sheet light paper and hides the page chrome, the roller and the terminal. The browser's own Print menu still works without premium. The roll log shows the newest 50 rolls. In a premium game, a "Show older rolls" button under it reads 50 more each time (`olderRolls` in `@dice-jar/firebase`, joined to the live list by `useOlderPages` in `@dice-jar/browser`). Only the browser holds a free game to 50: the rules let anyone read every roll. A free game holds 5 characters (`FREE_CHARACTERS` in `@dice-jar/supporter`): at 5 or more, "New character" is off and a note says why. A game that already has more keeps them. Premium lifts the limit. The browser alone checks it (issue #297).
 
 A ship works the same way: its first five fields are a copy of what the crew page lists, and `ship` is the manifest from the Shipbreaker's Toolkit (`src/model/ship.ts`). Anyone with the link can delete a ship, and that can't be undone. A roll from a ship keeps the ship's ID and name in `characterId` and `characterName`, so the log links to it.
 
@@ -127,12 +132,15 @@ Rules go out before the new build, and tabs that are already open keep running t
 
 The workflow needs these repository secrets: `MOTHERSHIP_FIREBASE_API_KEY`, `MOTHERSHIP_FIREBASE_AUTH_DOMAIN`, `MOTHERSHIP_FIREBASE_PROJECT_ID`, `MOTHERSHIP_FIREBASE_STORAGE_BUCKET`, `MOTHERSHIP_FIREBASE_MESSAGING_SENDER_ID`, `MOTHERSHIP_FIREBASE_APP_ID`, `MOTHERSHIP_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_FLATLINE_CAC94`. The premium Functions also need the Firebase secrets `POLAR_TOKEN` and `OWNER_CODE` (docs/firebase-project.md, step 6b). They must be stored before the first deploy with the premium Functions, or the Functions deploy fails. The service account's roles, and the other one-time setup of the `flatline-cac94` project, are in [docs/firebase-project.md](../../docs/firebase-project.md). The `firebase-tools` version and the hosting action are pinned and have to be bumped by hand. Dependabot does the other Actions.
 
-| Function            | Region   | Does                                                     |
-| ------------------- | -------- | -------------------------------------------------------- |
-| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                       |
-| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code            |
-| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code          |
-| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active |
+| Function            | Region   | Does                                                            |
+| ------------------- | -------- | --------------------------------------------------------------- |
+| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                              |
+| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code                   |
+| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code                 |
+| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active        |
+| `gameLock`          | us-east1 | Sets, changes or removes a premium game's password              |
+| `gameUnlock`        | us-east1 | Lets a browser into a locked game with its password             |
+| `gameLockReset`     | us-east1 | Sets a new password with the code that holds the game's premium |
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 

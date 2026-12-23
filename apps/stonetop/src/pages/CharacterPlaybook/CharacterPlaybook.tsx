@@ -1,7 +1,7 @@
 import { useRef, useCallback, useMemo, useInsertionEffect, useState, lazy } from 'react';
 import { useHashTabs } from '@/lib/useHashTabs';
 import { useParams, Link } from 'react-router-dom';
-import { useSiteTitle, Button } from '@dice-jar/browser';
+import { useSiteTitle, Button, ConfirmDialog, useRun, useToast } from '@dice-jar/browser';
 import { useSectionLayout } from '@/lib/useSectionLayout';
 import { SITE } from '@/lib/site';
 import { app } from '@/lib/firebase';
@@ -12,7 +12,6 @@ import { SharedNotes, type NotesActions } from '@/playbook/SharedNotes/SharedNot
 import { PLAYBOOKS, getPlaybook } from '@/lib/constants';
 import { Heading, ScrollToTop, PageTabs, tabBadgeClass, Icon, Text, ArrangeContext } from '@/ui';
 import { AddInsertModal } from './modals/AddInsertModal';
-import { RemoveInsertModal } from './modals/RemoveInsertModal';
 import { GameGuard } from '@/ui/GameGuard/GameGuard';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
 import { buildGameNav, type GameNav } from '@/ui/PageHeader/gameNav';
@@ -252,6 +251,18 @@ const CharacterSheet = ({
     useCallback((i: number) => setActiveIndexRef.current(i), []),
   );
 
+  const removal = useRun();
+  const { addToast } = useToast();
+  // Show the insert's label, not the id saved in CharacterData.inserts: only the label is meant to be read by a player.
+  const removeDefinition = removeInsert === null ? undefined : getInsertTab(removeInsert);
+  const removeLabel = removeDefinition?.label ?? removeInsert ?? '';
+  const removeWarning = removeDefinition?.removeWarning ?? '';
+  const handleRemoveInsert = async () => {
+    const removed = await removal.run(handleConfirmRemoveInsert);
+    if (removed) handleCloseRemoveInsert();
+    else addToast('Failed to remove insert. Try again.', 'error');
+  };
+
   const tabs = useMemo(
     () => [
       ...nonInsertTabs,
@@ -339,7 +350,7 @@ const CharacterSheet = ({
             </Button>
           )}
         </div>
-        <div className="field-sr-only" role="status" aria-live="polite" aria-atomic="true">
+        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
           {arrangeStatus}
         </div>
         <ArrangeContext.Provider value={arrange}>
@@ -363,12 +374,16 @@ const CharacterSheet = ({
           />
         )}
         {removeInsert !== null && (
-          <RemoveInsertModal
-            open={removeInsert !== null}
-            insert={removeInsert}
+          <ConfirmDialog
+            title={`Remove ${removeLabel}?`}
+            confirm={removal.busy ? 'Removing…' : 'Remove'}
+            keepOpen
+            pending={removal.busy}
+            onConfirm={handleRemoveInsert}
             onClose={handleCloseRemoveInsert}
-            onConfirm={handleConfirmRemoveInsert}
-          />
+          >
+            This will remove the <strong>{removeLabel}</strong> tab from this character sheet. {removeWarning}
+          </ConfirmDialog>
         )}
       </PageLayout>
     </CharacterRollContext.Provider>
@@ -469,6 +484,7 @@ export const CharacterPlaybook = () => {
   const {
     game,
     loading,
+    locked,
     error,
     updateCharacterName,
     updateCharacterData,
@@ -482,7 +498,15 @@ export const CharacterPlaybook = () => {
   const notesActions = useNotesActions({ updateNotes, claimNotesLock, refreshNotesLock, releaseNotesLock });
 
   return (
-    <GameGuard loading={loading} error={error} game={game} errorBackTo={`/game/${id}`} errorBackLabel="Back to Game">
+    <GameGuard
+      gameId={id}
+      locked={locked}
+      loading={loading}
+      error={error}
+      game={game}
+      errorBackTo={`/game/${id}`}
+      errorBackLabel="Back to Game"
+    >
       {(g) => (
         <CharacterPlaybookContent
           g={g}

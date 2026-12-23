@@ -47,8 +47,8 @@ export default function Home() {
               <span id="start">START A NEW GAME</span>
             </TableTitle>
             <p>
-              Get a fresh game ID to share with your table. Anyone with the ID can see the game's characters and rolls, so it works like an
-              unlisted link.
+              Get a fresh game ID to share with your table. Anyone with the ID can see the game, and change or delete its characters, so it
+              works like an unlisted link.
             </p>
             <Button className="btn--primary" onPress={generate} disabled={busy}>
               {busy ? 'Creating…' : 'Generate game'}

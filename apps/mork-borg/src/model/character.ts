@@ -34,7 +34,7 @@ const schema = z.object({
   armorTier: whole(3),
   infected: z.boolean(),
   features: z.array(z.string().max(MAX_LINE)).max(8),
-  /** Salt, Spit and Silver's tables, one line each (rules/data/salt.ts). */
+  // shortcut: unused, kept because firestore.rules requires it; delete from both after the next release.
   background: z.array(z.string().max(200)).max(8),
   items: z.array(item).max(MAX_ITEMS),
   notes: z.string().max(MAX_PROSE),

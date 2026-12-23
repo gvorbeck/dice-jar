@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getClassById } from '@/utils';
+import { getClassById, getSpellLevel } from '@/utils';
 import { loadSpellsForClass } from '@/services/dataLoader';
 import type { Character, Spell } from '@/types';
 import { CHARACTER_CLASSES } from '@/constants';
@@ -39,7 +39,11 @@ export function useClericSpells(
           for (const levelStr of Object.keys(spellSlots)) {
             const level = parseInt(levelStr);
             const spellsForLevel = await loadSpellsForClass(clericClassId, level);
-            spellsByLevel[level] = spellsForLevel;
+            // Custom spells are offered too, and a prepared one stays in its slot after it is removed.
+            const own = (character.spells ?? []).filter((spell) => getSpellLevel(spell, clericClassId) === level);
+            const spells = [...spellsForLevel, ...own];
+            // A slot stores the name, so each name is offered once.
+            spellsByLevel[level] = spells.filter((spell, index) => spells.findIndex((other) => other.name === spell.name) === index);
           }
         }
 

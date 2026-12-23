@@ -44,19 +44,12 @@ type Parsed<T> = { [K in keyof T as object extends Pick<T, K> ? never : K]: T[K]
 const defined = <T extends object>(fields: Parsed<T>): T =>
   Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as T;
 
-// Derived from the canonical PLAYBOOKS list, not hand-copied: a character whose
-// playbook isn't recognized gets filtered out of the array we write back (see
-// withCharacters), so a set that drifted behind a newly-added playbook would
-// silently delete every character of that playbook. Sourcing it here keeps them
-// in lockstep.
+// From PLAYBOOKS, not a hand copy: a character with an unknown playbook is not shown at all.
 const VALID_PLAYBOOKS = new Set<string>(PLAYBOOKS.map((p) => p.value));
 
 const num = (v: unknown): number | undefined => (isNumber(v) ? v : undefined);
 
-// `level` is deliberately not checked here: a character with a non-numeric level is repaired (see
-// parseCharacters), not dropped. `withCharacters` writes the parsed array back, so anything filtered out
-// here is permanently deleted on the next edit — we only filter on fields with no safe default (id, name,
-// an unrenderable playbook).
+// `level` is not checked: parseCharacters repairs it. Only a field with no safe default hides a character.
 const isCharacter = (v: unknown): v is Omit<Character, 'level'> & { level?: unknown } =>
   isRecord(v) && isString(v['id']) && isString(v['name']) && VALID_PLAYBOOKS.has(v['playbook'] as string);
 
@@ -343,10 +336,6 @@ export const parseSteading = (raw: unknown): SteadingData | undefined => {
   });
 };
 
-// How many rolls the shared log keeps; older rolls fall off on the next write. Keeps the game doc well
-// under Firestore's 1 MiB ceiling and the GM's view scannable.
-export const ROLL_LOG_CAP = 50;
-
 const ROLL_STATS = new Set<string>([...STAT_ABBRS, 'nothing']);
 const ROLL_MODES = new Set<string>(['normal', 'adv', 'dis']);
 
@@ -438,5 +427,6 @@ export const parseGameSession = (raw: Record<string, unknown>, id: string): Game
     // A released lock is written as null, so it drops out here along with any malformed entry.
     notesLocks: filterRecordByType(raw['notesLocks'], (v): v is NotesLock => isRecord(v) && isString(v['clientId']) && isNumber(v['at'])),
     supporterUntil: isNumber(raw['supporterUntil']) ? raw['supporterUntil'] : undefined,
+    locked: raw['locked'] === true || undefined,
   });
 };

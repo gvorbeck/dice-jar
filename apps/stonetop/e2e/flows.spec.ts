@@ -1,7 +1,7 @@
 // What a table does: start a game, build a party, come back later (or from another device) and find it as left.
 import { freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
-import { addCharacter, createGame } from './helpers';
+import { addCharacter, createGame, serverGame } from './helpers';
 
 test('a game and its party survive a visit from another device', async ({ page, browser }) => {
   const id = await createGame(page);
@@ -39,7 +39,7 @@ test('a character can be removed after confirming', async ({ page }) => {
   await addCharacter(page, 'The Blessed');
   await page.getByRole('button', { name: /^Remove The Blessed/ }).click();
   await page
-    .getByRole('dialog')
+    .getByRole('alertdialog')
     .getByRole('button', { name: /^Remove/ })
     .click();
   await expect(page.getByRole('link', { name: /The Blessed Playbook/ })).toBeHidden();
@@ -326,7 +326,7 @@ test('an insert is added as a tab and removed from its panel', async ({ page }) 
   await page.getByRole('tab', { name: 'Revenant' }).click();
   await page.getByRole('button', { name: 'Remove Revenant' }).click();
   await page
-    .getByRole('dialog')
+    .getByRole('alertdialog')
     .getByRole('button', { name: /^Remove/ })
     .click();
   await expect(page.getByRole('tab', { name: 'Revenant' })).toHaveCount(0);
@@ -411,4 +411,56 @@ test('on a phone a link to the last GM tab scrolls the strip to show it whole', 
       return box!.x >= strip!.x && box!.x + box!.width <= strip!.x + strip!.width + 1;
     })
     .toBe(true);
+});
+
+test('a note typed with no connection is kept, and saved when the connection returns', async ({ page, context, browser }) => {
+  test.setTimeout(90_000);
+  const id = await createGame(page);
+  await page.goto(`/game/${id}/gm`);
+  const notes = page.getByRole('textbox', { name: 'Notes', exact: true });
+  await expect(notes).toBeVisible();
+  await page.waitForTimeout(1500); // the first load settles, so only the later writes meet the lost connection
+
+  await context.setOffline(true);
+  await notes.click();
+  await page.keyboard.type('The well is dry');
+  // The claim on the typing lock fails only after Firestore gives up. The text must still be there after that.
+  await page.waitForTimeout(20_000);
+  await expect(notes).toHaveText('The well is dry');
+  await context.setOffline(false);
+  await notes.blur();
+
+  const other = await freshPage(browser);
+  await other.goto(`/game/${id}/gm`);
+  await expect(other.getByRole('textbox', { name: 'Notes', exact: true })).toHaveText('The well is dry', { timeout: 30_000 });
+  await other.context().close();
+});
+
+test('crew text is saved when the player leaves the page at once', async ({ page }) => {
+  const id = await createGame(page);
+  await addCharacter(page, 'The Marshal');
+  await page.getByRole('link', { name: /The Marshal Playbook/ }).click();
+  await page.getByRole('tab', { name: 'Crew' }).click();
+  await page.getByRole('textbox', { name: 'Custom tag 1' }).fill('torchbearers');
+  // Back twice: the tab, then the page. Both within the one second the save waits.
+  await page.evaluate(() => history.go(-2));
+  await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible();
+
+  await expect.poll(async () => JSON.stringify((await serverGame(id)).characters)).toContain('torchbearers');
+});
+
+test('a game with a typed name gets a random ending', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel(/custom game name/i).fill('Barrow Friends');
+  await expect(page.getByText(/a short random ending is added/i)).toBeVisible();
+  await page.getByRole('button', { name: /create game/i }).click();
+  await expect(page).toHaveURL(/\/game\/barrow-friends-[a-z0-9]{4}$/);
+});
+
+test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
+  // A page, the moves of a playbook and the tab of an insert.
+  const later = [/CharacterPlaybook\/CharacterPlaybook\.tsx/, /rules\/moves\/fox\.ts/, /ghost\/GhostInsert\.tsx/];
+  const fetched = Promise.all(later.map((file) => page.waitForResponse(file)));
+  await page.goto('/');
+  await fetched;
 });

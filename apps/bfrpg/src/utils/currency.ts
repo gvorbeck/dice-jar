@@ -135,6 +135,30 @@ export function calculateTotalGoldValue(currency: CurrencyAmount): number {
   );
 }
 
+// The value of each coin in copper pieces, largest first.
+const COPPER_VALUE = [['platinum', 500], ['gold', 100], ['electrum', 50], ['silver', 10], ['copper', 1]] as const; // prettier-ignore
+
+/** The coins left after paying `cost` gp with coins of any kind, with change; null when they are not enough. */
+export function payGold<T extends CurrencyAmount>(currency: T, cost: number): T | null {
+  // Whole coins first, so that no part of a coin turns into a negative count.
+  const left: CurrencyAmount = { ...currency, ...normalizeCurrency(currency) };
+  let due = Math.round(cost * 100);
+  if (due > Math.round(calculateTotalGoldValue(left) * 100)) return null;
+  const spend = (coin: keyof CurrencyAmount, value: number, count: number) => {
+    const used = Math.min(left[coin] || 0, count);
+    left[coin] = (left[coin] || 0) - used;
+    due -= used * value;
+  };
+  for (const [coin, value] of COPPER_VALUE) spend(coin, value, Math.floor(due / value));
+  // What is left is smaller than every coin still held, so the smallest of them is broken.
+  for (const [coin, value] of [...COPPER_VALUE].reverse()) if (due > 0) spend(coin, value, 1);
+  const change = -due;
+  left.gold = (left.gold || 0) + Math.floor(change / 100);
+  left.silver = (left.silver || 0) + Math.floor((change % 100) / 10);
+  left.copper = (left.copper || 0) + (change % 10);
+  return left as T;
+}
+
 /**
  * Calculate total coin count (for weight calculations)
  */
@@ -201,7 +225,8 @@ export function normalizeCurrency(currency: CurrencyAmount): CurrencyAmount {
     const currencyOrder = CURRENCY_ORDER;
 
     for (const currencyType of currencyOrder) {
-      const amount = result[currencyType] || 0;
+      // 100 - 62.1 is 37.89999999999999, which would read as 8 silver and 10 copper.
+      const amount = Math.round((result[currencyType] || 0) * 1e6) / 1e6;
       const wholePart = Math.floor(amount);
       const fractionalPart = amount - wholePart;
 

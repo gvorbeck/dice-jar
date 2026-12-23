@@ -6,14 +6,15 @@ Rules MCP server: `stonetop-rules`.
 
 ## What's in it
 
-- Shared games. You create a game and share its ID. Anyone with the link can join. It's unlisted, not secret, so don't put anything in there you'd mind losing.
+- Shared games. You create a game and share its ID. A name you choose gets a short random ending, so that nobody can guess it. Anyone with the link can join. It's unlisted, not secret, so don't put anything in there you'd mind losing.
 - Character sheets: one digital playbook for each playbook the app supports. The fields save as you type. Each player can arrange the order of a sheet's sections, and that order is kept in their own browser only.
 - Custom arcana. A player writes their own minor or major arcanum with a name, tags, a description, and any mix of text boxes, checkbox lists and checkbox tracks. It saves in the character's `data.customArcana`, marks included.
 - A GM playbook and a steading playbook for quick reference during play. The GM playbook has a Threats tab: write up each threat with its type, tracker, instinct, grim portents, impending doom and stakes, tick portents as they happen, move a threat between trackers, and cross it off when it ends.
 - Places and NPCs on the steading playbook. A place has a name, tags and notes. An NPC has tags and can link to a place. Both show their tags and notes in a list.
 - Live sync. Firestore keeps every player's view up to date without a page refresh.
-- A roll log for each game.
-- Premium, from a Polar subscription: game export and import, and a print button on the character sheet, for everyone in a premium game.
+- A roll log for each game. The server keeps every roll, and the game page shows the newest 50. A premium game pages back through older rolls, 50 at a time (`olderRolls` in `src/lib/gameV2.ts`). Only the browser holds a free game to 50: the rules let anyone read every roll.
+- A free game holds 5 characters (`FREE_CHARACTERS` in `@dice-jar/supporter`). A game that already has more keeps them, but adds no more. Premium lifts the limit. The browser alone checks it (issue #297).
+- Premium, from a Polar subscription: game export and import, a print button on the character sheet, the whole roll log, and more than 5 characters, for everyone in a premium game.
 
 ## Routes
 
@@ -51,7 +52,7 @@ To start the emulator with one game marked as premium, run the script below. It 
 npm run st:local-sub
 ```
 
-The game page's premium section shows only when `VITE_SUPPORTER` is set. `.env.emulator` and `.env.production` set it. The emulator scripts start no Functions emulator, so Turn on and Revoke fail locally.
+The game page's premium section shows only when `VITE_SUPPORTER` is set. `.env.emulator` and `.env.production` set it. The emulator scripts start no Functions emulator, so Turn on, Revoke and the password buttons fail locally. They start the Auth emulator, for the anonymous sign-in of a game password (`VITE_AUTH_EMULATOR`).
 
 To use the real Firebase project, copy `.env.example` to `.env` and put the project's values in it:
 
@@ -74,7 +75,7 @@ Other scripts (run with `-w apps/stonetop`):
 | `npm test`           | Run the tests once (Firebase is mocked, no `.env` needed)               |
 | `npm run check`      | Lint, typecheck, unused code (knip), unit tests with the coverage floor |
 | `npm run test:rules` | `firestore.rules` against the emulator (needs Java 21)                  |
-| `npm run test:e2e`   | Playwright against the emulator, with an axe scan of every page         |
+| `npm run test:e2e`   | Playwright and the emulator; axe scan of each page, desktop and phone   |
 
 The admin scripts (`backup`, `restore`, `audit-backup`, `migrate-games`, `delete-game` and others) are described in [MIGRATION.md](MIGRATION.md).
 
@@ -90,7 +91,7 @@ src/
   lib/        non-visual code: hooks (useGame, useOptimisticField, ...), Firestore access, dice, parsing
   model/      shared TypeScript types
   rules/      game data: moves, arcana, character creation
-  styles/     tokens.css and app.css, imported once from main.tsx
+  styles/     tokens.css and app.css (it imports parts/, in cascade order), imported once from main.tsx
 firestore.rules
 functions/    the budget kill switch, and the premium Functions (made in packages/supporter/server.ts)
 scripts/      admin scripts (backup, restore, migration), and local-sub.ts (seeds a premium game in the emulator)
@@ -98,12 +99,14 @@ scripts/      admin scripts (backup, restore, migration), and local-sub.ts (seed
 
 ## Data
 
-Firestore, no auth. Knowing a game's ID is the only thing that gets you into it. A game keeps its characters and dice rolls in their own documents ([MIGRATION.md](MIGRATION.md) has the history):
+Firestore, no accounts. Knowing a game's ID gets you into it, unless the game has a password. A game keeps its characters and dice rolls in their own documents ([MIGRATION.md](MIGRATION.md) has the history):
 
 ```
 games/{gameId}                    name, createdAt, schemaVersion: 2, content, iWonder, steading, notes, notesLocks, restoreToken
                                   characters: []   (kept empty)
-                                  supporterUntil (optional, Admin SDK only)
+                                  supporterUntil, locked (optional, Admin SDK only)
+games/{gameId}/members/{uid}      at   (Admin SDK only)
+locks/{gameId}                    salt, hash, failures, failedSince   (Admin SDK only)
 games/{gameId}/characters/{id}    id, name, playbook, level, data, order
 games/{gameId}/threats/{id}       id, name, type, tracker, order, and optionally instinct, description, portents, impendingDoom, stakes, crossedOff
 games/{gameId}/rolls/{id}         id, characterId, characterName, moveName, stat, dice, mod, total, mode, band, createdAt, order, and optionally resource, dropped, burned, notation, breakdown
@@ -111,6 +114,10 @@ unlocks/{polarKeyId}              gameId   (Admin SDK only)
 ```
 
 Browsers cannot list games or delete a game. They can create, change and delete that game's characters, rolls and threats (deleting is how a character is removed), and the rules do not cap the party size.
+
+The `id` of a character added online is its playbook name, so the server holds one character of each playbook. A character added offline gets a random `id`.
+
+A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. In a premium game, the game page shows the shared `GameLockSection` (`packages/supporter/browser.tsx`) above the premium section: it sets, changes or removes the password through the `gameLock` Function, which signs the browser in anonymously first and makes it the only member. A read that the rules refuse shows the shared `LockedGame` in place of the page: the password goes to `gameUnlock`, which adds the browser to `members`, and "Forgot the password?" sends the supporter code (or the owner code) that holds the game's premium and a new password to `gameLockReset`. Ten wrong passwords in 15 minutes stop the tries on that game until the 15 minutes end. When premium ends, `supporterRefresh` and `supporterRevoke` remove `locked`, `members` and the lock, so the game opens again. `LockedGame` calls `supporterRefresh` once, so a locked game opens as soon as someone visits after premium ended. The app styles both components in `styles/parts/`. `src/lib/firebase.ts` starts Firebase Auth at load (`startAuth` in `@dice-jar/supporter/auth`), so a member's reads carry its sign-in.
 
 A threat is one document of the GM playbook's threat manager. `type` is one of the eight threat types of the book: `affliction`, `beast`, `institution`, `macguffin`, `magical-entity`, `rabble`, `villain` or `wildcard`. `tracker` is `homefront`, `nearby` or `distant`. A threat holds at most 10 portents.
 
@@ -128,14 +135,17 @@ Rules go out before the new build, and tabs that are already open keep running t
 
 The workflow needs these repository secrets: `STONETOP_FIREBASE_API_KEY`, `STONETOP_FIREBASE_AUTH_DOMAIN`, `STONETOP_FIREBASE_PROJECT_ID`, `STONETOP_FIREBASE_STORAGE_BUCKET`, `STONETOP_FIREBASE_MESSAGING_SENDER_ID`, `STONETOP_FIREBASE_APP_ID`, `STONETOP_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_STONETOP_D76FB`. Without `STONETOP_APPCHECK_SITE_KEY`, App Check stays off. The premium Functions also need the Firebase secrets `POLAR_TOKEN` and `OWNER_CODE` (docs/firebase-project.md, step 6b). They must be stored before the first deploy with the premium Functions, or the Functions deploy fails. The service account's roles are in [docs/firebase-project.md](../../docs/firebase-project.md).
 
-| Function            | Region   | Does                                                     |
-| ------------------- | -------- | -------------------------------------------------------- |
-| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                       |
-| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code            |
-| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code          |
-| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active |
+| Function            | Region   | Does                                                            |
+| ------------------- | -------- | --------------------------------------------------------------- |
+| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                              |
+| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code                   |
+| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code                 |
+| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active        |
+| `gameLock`          | us-east1 | Sets, changes or removes a premium game's password              |
+| `gameUnlock`        | us-east1 | Lets a browser into a locked game with its password             |
+| `gameLockReset`     | us-east1 | Sets a new password with the code that holds the game's premium |
 
-Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). A browser cannot write `supporterUntil`: it is not in the rules' list of game fields. Premium features show only in builds with `VITE_SUPPORTER`, and only while `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/app.css`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A hearth flame after the game's name marks a premium game. While premium is on, the page header shows Export and Import. Export leaves `supporterUntil` out of the file, and Import keeps the value the game has, so premium stays with the game. The character sheet shows Print / PDF, which prints the open tab with `styles/print.css`.
+Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). A browser cannot write `supporterUntil`: it is not in the rules' list of game fields. Premium features show only in builds with `VITE_SUPPORTER`, and only while `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/parts/`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A hearth flame after the game's name marks a premium game. While premium is on, the page header shows Export and Import. Export leaves `supporterUntil` out of the file, and Import keeps the value the game has, so premium stays with the game. The character sheet shows Print / PDF, which prints the open tab with `styles/print.css`.
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 

@@ -1,10 +1,10 @@
+import { ConfirmDialog } from '@dice-jar/browser';
 import { memo, useState, useCallback } from 'react';
 import type { GamePlayer } from '@/types';
 import { LOADING_MESSAGES } from '@/constants';
 import { HorizontalRule } from '@/components/ui/composite';
 import { SectionWrapper } from '@/components/ui/core/layout';
 import { LoadingState } from '@/components/ui/core/feedback';
-import { DeletionModal } from '@/components/modals/base/ConfirmationModal';
 import { useDataResolver } from '@/hooks';
 import { PlayerCard } from './PlayerCard';
 import './PlayersSection.css';
@@ -23,7 +23,6 @@ export const PlayersSection = memo(({ players, showDivider = false, onDeletePlay
       characterId: player.character,
     })) || [];
 
-  // Use TanStack Query to resolve player data with automatic caching
   const { getResolvedData, isLoading } = useDataResolver(playerRequests);
 
   // Player deletion confirmation state
@@ -55,8 +54,6 @@ export const PlayersSection = memo(({ players, showDivider = false, onDeletePlay
     return resolved?.characterName || player.character;
   };
 
-  // TanStack Query handles data resolution automatically
-
   if (!players || players.length === 0) {
     return null;
   }
@@ -82,14 +79,17 @@ export const PlayersSection = memo(({ players, showDivider = false, onDeletePlay
       </SectionWrapper>
 
       {/* Delete Player Confirmation Modal */}
-      <DeletionModal
-        isOpen={deleteModalOpen}
-        onClose={handleCloseDeleteModal}
+      <ConfirmDialog
+        open={deleteModalOpen}
+        title="Remove this player?"
+        confirm="Remove"
+        typed="REMOVE"
         onConfirm={handleConfirmDelete}
-        entityType="player"
-        entityName={playerToDelete ? getPlayerName(playerToDelete) : ''}
-        isDeleting={false}
-      />
+        onClose={handleCloseDeleteModal}
+      >
+        {playerToDelete ? getPlayerName(playerToDelete) : ''} will be removed from this game and lose access to it. You can add them again
+        later.
+      </ConfirmDialog>
     </>
   );
 });

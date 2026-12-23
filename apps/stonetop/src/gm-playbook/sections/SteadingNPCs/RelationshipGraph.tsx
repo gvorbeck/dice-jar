@@ -276,6 +276,8 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
     const svg = svgRef.current;
     if (!svg) return;
     const onWheel = (e: WheelEvent) => {
+      // A plain wheel scrolls the page. A trackpad pinch arrives with ctrlKey.
+      if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       const focal = toRootCoords(e.clientX, e.clientY);
       zoomAt(e.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP, focal.x, focal.y);
@@ -392,6 +394,18 @@ export const RelationshipGraph = ({ game, focusId }: RelationshipGraphProps) => 
           </g>
         </g>
       </svg>
+
+      {!mobile && (
+        <Text as="p" size="xs" color="muted">
+          Hold Ctrl (⌘ on a Mac) and scroll to zoom.
+        </Text>
+      )}
+
+      <ul className="sr-only" aria-label="Relationships">
+        {graph.edges.map((edge) => (
+          <li key={edge.id}>{`${nodeById.get(edge.sourceId)?.label}, ${edge.type || 'linked'}: ${nodeById.get(edge.targetId)?.label}`}</li>
+        ))}
+      </ul>
 
       <div className="relationship-graph-controls">
         <Button

@@ -29,15 +29,3 @@ export const truncateText = (text: string, maxLength: number = 150): string => {
   if (text.length <= maxLength) return text;
   return text.slice(0, maxLength).trim() + '...';
 };
-
-export function getEntityDeletionDescription(variant: 'error' | 'warning', _entityName: string, title: string): string {
-  if (variant === 'error') {
-    return `and all their adventures, equipment, and memories will be lost to the void. This action cannot be undone, reversed, or recovered by any magic known to mortals.`;
-  }
-
-  if (variant === 'warning' && title.includes('Player')) {
-    return `will be removed from this game session. They will no longer appear in the player list or have access to game features. This action can be reversed by re-adding them to the game.`;
-  }
-
-  return `and all its campaigns, player data, and battle records will be lost to the void. This action cannot be undone, reversed, or recovered by any magic known to mortals.`;
-}

@@ -15,6 +15,15 @@
   .sheet-pad[data-size='lg'] {
     padding: calc(var(--space) * 6);
   }
+  /* The shared Hint: a small muted note under a control. */
+  .hint {
+    font-size: var(--text-sm);
+    line-height: var(--text-sm-lh);
+    color: var(--dim);
+  }
+  .hint small {
+    font-size: inherit;
+  }
   /* A small tinted box for a figure or note on a sheet. */
   .sheet-chip {
     border: 1px solid color-mix(in oklab, var(--zinc-600) 80%, transparent);
@@ -48,12 +57,6 @@
     border-top: 1px solid var(--zinc-600);
   }
   /* A sheet section's title with its buttons: stacked on a phone, side by side from 640px. */
-  .section-title {
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--space) * 2);
-    width: 100%;
-  }
   .section-tools {
     display: flex;
     flex-direction: column;
@@ -67,13 +70,8 @@
     border-top: 1px solid var(--zinc-700);
   }
   @media (min-width: 40rem) {
-    .section-title,
     .section-tools {
       flex-direction: row;
-    }
-    .section-title {
-      align-items: center;
-      justify-content: space-between;
     }
     .section-tools {
       margin-left: auto;

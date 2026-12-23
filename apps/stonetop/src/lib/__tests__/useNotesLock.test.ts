@@ -163,15 +163,98 @@ describe('useNotesLock', () => {
     expect(release).not.toHaveBeenCalled();
   });
 
-  it('treats a failed claim like a rejected one', async () => {
-    const { result, claim, onClaimRejected } = setup();
+  // Offline, the claim transaction fails. Nobody else is known to hold the lock, so the text stays and is saved plainly.
+  it('keeps and saves the text when the claim fails', async () => {
+    const { result, claim, save, release, onClaimRejected, setHtml } = setup();
+    claim.mockRejectedValue(new Error('offline')); // the connection stays away
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    expect(onClaimRejected).not.toHaveBeenCalled();
+    expect(result.current.isBusy()).toBe(true);
+
+    setHtml('<p>more</p>');
+    act(() => {
+      result.current.noteChange();
+      vi.advanceTimersByTime(NOTES_IDLE_MS);
+    });
+    await flush();
+    expect(save).toHaveBeenCalledWith('<p>more</p>');
+    expect(release).not.toHaveBeenCalled();
+    expect(result.current.isBusy()).toBe(false);
+  });
+
+  it('does not write again at idle what a blur already saved without the lock', async () => {
+    const { result, claim, save } = setup();
     claim.mockRejectedValueOnce(new Error('offline'));
     act(() => {
       result.current.noteChange();
     });
     await flush();
-    expect(onClaimRejected).toHaveBeenCalledTimes(1);
-    expect(result.current.isBusy()).toBe(false);
+    act(() => {
+      result.current.noteBlur();
+      vi.advanceTimersByTime(NOTES_IDLE_MS);
+    });
+    await flush();
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves the typed text when the claim fails after the editor is gone', async () => {
+    const { result, claim, save, unmount, setHtml } = setup();
+    let fail: (e: Error) => void = () => {};
+    claim.mockReturnValueOnce(
+      new Promise<boolean>((_, reject) => {
+        fail = reject;
+      }),
+    );
+    act(() => {
+      result.current.noteChange();
+    });
+    unmount();
+    setHtml('');
+    fail(new Error('offline'));
+    await flush();
+    expect(save).toHaveBeenCalledWith('<p>draft</p>');
+  });
+
+  it('saves plainly when the release fails', async () => {
+    const { result, release, save } = setup();
+    release.mockRejectedValueOnce(new Error('offline'));
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    act(() => {
+      vi.advanceTimersByTime(NOTES_IDLE_MS);
+    });
+    await flush();
+    expect(save).toHaveBeenCalledWith('<p>draft</p>');
+  });
+
+  it('writes nothing when an old release fails after the player typed more', async () => {
+    const { result, claim, release, save, setHtml } = setup();
+    let fail: (e: Error) => void = () => {};
+    release.mockReturnValueOnce(
+      new Promise<void>((_, reject) => {
+        fail = reject;
+      }),
+    );
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    act(() => {
+      vi.advanceTimersByTime(NOTES_IDLE_MS);
+    });
+    setHtml('<p>refused</p>');
+    claim.mockResolvedValueOnce(false);
+    act(() => {
+      result.current.noteChange();
+    });
+    fail(new Error('offline'));
+    await flush();
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('releases as soon as a slow claim lands if the idle timer already fired', async () => {
@@ -195,9 +278,10 @@ describe('useNotesLock', () => {
     expect(release).toHaveBeenCalledTimes(1);
   });
 
-  it('stays busy after a failed release so remote content cannot overwrite the unsaved text', async () => {
-    const { result, release } = setup();
+  it('stays busy after a failed write so remote content cannot overwrite the unsaved text', async () => {
+    const { result, release, save } = setup();
     release.mockRejectedValueOnce(new Error('offline'));
+    save.mockRejectedValueOnce(new Error('offline'));
     act(() => {
       result.current.noteChange();
     });
@@ -270,4 +354,282 @@ describe('useNotesLock', () => {
     const { result } = setup({ clientId: NOTES_CLIENT_ID, at: 1 });
     expect(result.current.othersTyping).toBe(false);
   });
+});
+
+describe('a note left before its lock arrives', () => {
+  it('is saved as typed, not as the closed editor reads', async () => {
+    const { result, unmount, release, setHtml } = setup();
+    act(() => {
+      result.current.noteChange();
+    });
+    setHtml(''); // the editor is gone
+    unmount();
+    await flush();
+    expect(release).toHaveBeenCalledWith('<p>draft</p>');
+  });
+});
+
+describe('after a failed lock step', () => {
+  it('does not save over a player who has since taken the lock', async () => {
+    const { result, rerender, claim, save, release, onClaimRejected } = setup();
+    claim.mockRejectedValueOnce(new Error('offline'));
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    rerender({ lock: { clientId: 'another-tab', at: 1 } });
+    act(() => {
+      vi.advanceTimersByTime(NOTES_IDLE_MS);
+    });
+    await flush();
+    expect(save).not.toHaveBeenCalled();
+    expect(release).not.toHaveBeenCalled();
+    expect(onClaimRejected).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a claim that fails after another player took the lock', () => {
+  it('writes nothing', async () => {
+    const { result, rerender, claim, save, onClaimRejected } = setup();
+    let fail: (error: Error) => void = () => {};
+    claim.mockReturnValueOnce(new Promise<boolean>((_, reject) => (fail = reject)));
+    act(() => {
+      result.current.noteChange();
+    });
+    rerender({ lock: { clientId: 'another-tab', at: 1 } });
+    fail(new Error('contention'));
+    await flush();
+    act(() => {
+      vi.advanceTimersByTime(NOTES_IDLE_MS);
+    });
+    await flush();
+    expect(save).not.toHaveBeenCalled();
+    expect(onClaimRejected).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("text that another player's lock would discard", () => {
+  it('is handed back when it could not be saved earlier', async () => {
+    const { result, rerender, claim, onClaimRejected, setHtml } = setup();
+    claim.mockRejectedValueOnce(new Error('offline'));
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    setHtml('<p>much typing</p>');
+    act(() => {
+      result.current.noteChange();
+    });
+    rerender({ lock: { clientId: 'another-tab', at: 1 } });
+    expect(onClaimRejected).toHaveBeenCalledWith(true);
+  });
+
+  it('is not handed back once a later turn saved it', async () => {
+    const { result, claim, save, onClaimRejected } = setup();
+    claim.mockRejectedValueOnce(new Error('offline'));
+    save.mockRejectedValueOnce(new Error('denied'));
+    const turn = async () => {
+      act(() => {
+        result.current.noteChange();
+      });
+      await flush();
+      act(() => {
+        vi.advanceTimersByTime(NOTES_IDLE_MS);
+      });
+      await flush();
+    };
+    await turn(); // the plain save fails
+    await turn(); // the claim and the release work
+    claim.mockResolvedValueOnce(false);
+    await turn();
+    expect(onClaimRejected).toHaveBeenCalledWith(false);
+  });
+
+  it('is not handed back when a later release worked after an earlier one failed late', async () => {
+    const { result, claim, release, onClaimRejected, setHtml } = setup();
+    let fail: (error: Error) => void = () => {};
+    release.mockReturnValueOnce(new Promise<void>((_, reject) => (fail = reject)));
+    const turn = async (html: string) => {
+      setHtml(html);
+      act(() => {
+        result.current.noteChange();
+      });
+      await flush();
+    };
+    const idle = async () => {
+      act(() => {
+        vi.advanceTimersByTime(NOTES_IDLE_MS);
+      });
+      await flush();
+    };
+    await turn('<p>one</p>');
+    await idle(); // its release is still on its way
+    await turn('<p>two</p>');
+    fail(new Error('contention'));
+    await flush();
+    await idle(); // this release works
+    claim.mockResolvedValueOnce(false);
+    await turn('<p>three</p>');
+    expect(onClaimRejected).toHaveBeenCalledWith(false);
+  });
+
+  it('is handed back when newer text failed to save before an old release worked', async () => {
+    const { result, claim, release, save, onClaimRejected, setHtml } = setup();
+    let finish: () => void = () => {};
+    release.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    act(() => {
+      vi.advanceTimersByTime(NOTES_IDLE_MS); // its release is still on its way
+    });
+    let refuse: (claimed: boolean) => void = () => {};
+    claim.mockReturnValueOnce(new Promise<boolean>((resolve) => (refuse = resolve)));
+    save.mockRejectedValueOnce(new Error('denied'));
+    setHtml('<p>newer text</p>');
+    act(() => {
+      result.current.noteChange();
+    });
+    act(() => {
+      window.dispatchEvent(new Event('pagehide')); // saves the newer text, and fails
+    });
+    await flush();
+    finish();
+    await flush();
+    refuse(false);
+    await flush();
+    expect(onClaimRejected).toHaveBeenCalledWith(true);
+  });
+
+  it('is not handed back when an old release failed after a newer one worked', async () => {
+    const { result, claim, release, onClaimRejected, setHtml } = setup();
+    let fail: (error: Error) => void = () => {};
+    release.mockReturnValueOnce(new Promise<void>((_, reject) => (fail = reject)));
+    const turn = async (html: string) => {
+      setHtml(html);
+      act(() => {
+        result.current.noteChange();
+      });
+      await flush();
+      act(() => {
+        vi.advanceTimersByTime(NOTES_IDLE_MS);
+      });
+      await flush();
+    };
+    await turn('<p>one</p>');
+    await turn('<p>two</p>');
+    fail(new Error('contention'));
+    await flush();
+    claim.mockResolvedValueOnce(false);
+    await turn('<p>three</p>');
+    expect(onClaimRejected).toHaveBeenCalledWith(false);
+  });
+
+  it('leaves the box open to other players when an old save failed and a newer write worked', async () => {
+    const { result, release, save } = setup();
+    let refuse: (error: Error) => void = () => {};
+    let finish: () => void = () => {};
+    save.mockReturnValueOnce(new Promise<void>((_, reject) => (refuse = reject)));
+    release.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    act(() => {
+      result.current.noteBlur(); // a plain save, still on its way
+      vi.advanceTimersByTime(NOTES_IDLE_MS); // then the release
+    });
+    refuse(new Error('denied'));
+    await flush();
+    finish();
+    await flush();
+    expect(result.current.isBusy()).toBe(false);
+  });
+
+  it('is not handed back for the first keys of a refused claim', async () => {
+    const { result, claim, onClaimRejected } = setup();
+    claim.mockResolvedValueOnce(false);
+    act(() => {
+      result.current.noteChange();
+    });
+    await flush();
+    expect(onClaimRejected).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('a page that is hidden while the lock step waits', () => {
+  it('saves what is typed', () => {
+    const { result, claim, save, setHtml } = setup();
+    claim.mockReturnValueOnce(new Promise<boolean>(() => {}));
+    setHtml('<p>last words</p>');
+    act(() => {
+      result.current.noteChange();
+    });
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    expect(save).toHaveBeenCalledWith('<p>last words</p>');
+  });
+});
+
+describe('a tab that saves without the lock, because its claim failed', () => {
+  const unlocked = async () => {
+    const tab = setup();
+    tab.claim.mockRejectedValueOnce(new Error('offline'));
+    act(() => tab.result.current.noteChange());
+    await flush();
+    return tab;
+  };
+
+  it('claims again while the player types, and hands the text back when another tab has the lock', async () => {
+    const tab = await unlocked();
+    tab.claim.mockResolvedValueOnce(false);
+    act(() => tab.result.current.noteChange());
+    await flush();
+    expect(tab.claim).toHaveBeenCalledTimes(2);
+    expect(tab.claim).toHaveBeenLastCalledWith(true); // quiet: no toast for each retry
+    expect(tab.onClaimRejected).toHaveBeenCalledWith(true);
+    await act(async () => void vi.advanceTimersByTime(NOTES_IDLE_MS));
+    expect(tab.save).not.toHaveBeenCalled();
+  });
+
+  it('holds the lock once a later claim works', async () => {
+    const tab = await unlocked();
+    act(() => tab.result.current.noteChange());
+    await flush();
+    await act(async () => void vi.advanceTimersByTime(NOTES_IDLE_MS));
+    expect(tab.release).toHaveBeenCalledWith('<p>draft</p>');
+  });
+
+  it('gives up a lock that lands after it saved and left', async () => {
+    const tab = await unlocked();
+    let land!: (claimed: boolean) => void;
+    tab.claim.mockImplementationOnce(() => new Promise<boolean>((resolve) => (land = resolve)));
+    act(() => tab.result.current.noteChange());
+    await act(async () => void vi.advanceTimersByTime(NOTES_IDLE_MS));
+    land(true);
+    await flush();
+    expect(tab.release).toHaveBeenCalledWith('<p>draft</p>');
+  });
+});
+
+it('saves what is typed when the page starts to unload during a claim', () => {
+  const tab = setup();
+  tab.claim.mockImplementation(() => new Promise<boolean>(() => {}));
+  act(() => tab.result.current.noteChange());
+  act(() => void window.dispatchEvent(new Event('beforeunload')));
+  expect(tab.save).toHaveBeenCalledWith('<p>draft</p>');
+});
+
+it('hands the text back when a claim is refused while an earlier release has no answer', async () => {
+  const tab = setup();
+  act(() => tab.result.current.noteChange());
+  await flush();
+  tab.release.mockImplementationOnce(() => new Promise<void>(() => {}));
+  await act(async () => void vi.advanceTimersByTime(NOTES_IDLE_MS));
+  tab.claim.mockResolvedValueOnce(false);
+  act(() => tab.result.current.noteChange());
+  await flush();
+  expect(tab.onClaimRejected).toHaveBeenCalledWith(true);
 });

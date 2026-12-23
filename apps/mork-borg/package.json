@@ -6,8 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:local": "firebase emulators:exec --only firestore --ui --project demo-mork-borg 'vite --mode emulator --open'",
-    "dev:local-sub": "firebase emulators:exec --only firestore --ui --project demo-mork-borg 'node scripts/local-sub.ts && vite --mode emulator --open /g/supporter-demo'",
+    "dev:local": "firebase emulators:exec --only firestore,auth --ui --project demo-mork-borg 'vite --mode emulator --open'",
+    "dev:local-sub": "firebase emulators:exec --only firestore,auth --ui --project demo-mork-borg 'node scripts/local-sub.ts && vite --mode emulator --open /g/supporter-demo'",
     "build": "tsc --noEmit && vite build && npm --prefix functions run build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && npm --prefix functions run typecheck",
     "knip": "knip",
     "test:rules": "firebase emulators:exec --only firestore --project demo-mork-borg 'vitest run --config vitest.rules.config.ts'",
-    "test:e2e": "firebase emulators:exec --only firestore --project demo-mork-borg 'playwright test'",
+    "test:e2e": "firebase emulators:exec --only firestore,auth --project demo-mork-borg 'playwright test'",
     "test:coverage": "vitest run --coverage",
     "check": "npm run lint && npm run typecheck && npm run knip && npm run test:coverage"
   },
@@ -26,7 +26,7 @@
     "@fontsource/grenze-gotisch": "^5.3.1",
     "@fontsource/jacquard-24": "^5.3.1",
     "@fontsource/rubik-wet-paint": "^5.3.1",
-    "firebase": "^13.4.0",
+    "firebase": "^13.5.0",
     "react": "^19.3.1",
     "react-aria-components": "^1.23.0",
     "react-dom": "^19.3.1",

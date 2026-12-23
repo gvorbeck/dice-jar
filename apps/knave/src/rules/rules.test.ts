@@ -85,7 +85,14 @@ describe('leveling (p. 6)', () => {
     expect(raiseScores(s, ['str', 'dex', 'dex', 'con'])).toEqual({ str: 10, dex: 1, con: 1, int: 0, wis: 0, cha: 0 });
   });
   it('picks three different scores at random', () => {
-    for (let i = 0; i < 50; i++) expect(new Set(rollPicks()).size).toBe(3);
+    const s = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+    for (let i = 0; i < 50; i++) expect(new Set(rollPicks(s)).size).toBe(3);
+  });
+  it('picks only scores below 10, and fewer when fewer than three are left', () => {
+    const s = { str: 10, dex: 0, con: 10, int: 0, wis: 0, cha: 10 };
+    expect(rollPicks(s).sort()).toEqual(['dex', 'int', 'wis']);
+    expect(rollPicks({ ...s, dex: 10 }).sort()).toEqual(['int', 'wis']);
+    expect(rollPicks({ ...s, dex: 10, int: 10 })).toEqual(['wis']);
   });
 });
 

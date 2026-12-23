@@ -1,13 +1,17 @@
+import { shrinkImage } from '@/utils/image';
 import { useCallback, useState } from 'react';
 import { useLatest, useUndoToast, Button } from '@dice-jar/browser';
-import { FileUpload } from '@/components/ui/core/primitives';
-import { Icon, Image } from '@/components/ui';
-import { Card, Typography } from '@/components/ui/core/display';
+import FileUpload from '@/components/ui/core/primitives/FileUpload';
+import { Icon } from '@/components/ui/core/display/Icon';
+import Image from '@/components/ui/core/display/Image';
+import Card from '@/components/ui/core/display/Card';
+import Typography from '@/components/ui/core/display/Typography';
 import type { Character } from '@/types';
 import { FILE_UPLOAD } from '@/constants';
 import './AvatarSelector.css';
 
 interface AvatarSelectorProps {
+  inModal?: boolean;
   character: Character;
   onCharacterChange: (character: Character) => void;
 }
@@ -36,7 +40,9 @@ const STOCK_AVATARS = [
   'wizard-woman-3.webp',
 ];
 
-function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
+function AvatarSelector({ character, onCharacterChange, inModal }: AvatarSelectorProps) {
+  // A popup's title is level 2, so what is in it starts one level higher than on a page.
+  const [top, sub] = inModal ? (['h3', 'h4'] as const) : (['h4', 'h5'] as const);
   const [uploadError, setUploadError] = useState<string>('');
 
   // Determine if current avatar is a stock avatar or custom upload
@@ -53,6 +59,8 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
     },
     [character, onCharacterChange],
   );
+
+  const latest = useLatest(character);
 
   const handleCustomUpload = useCallback(
     (file: File | null) => {
@@ -74,25 +82,14 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
         return;
       }
 
-      // Create a data URL for the uploaded image
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const dataUrl = e.target?.result as string;
-        onCharacterChange({
-          ...character,
-          avatar: dataUrl,
-        });
-      };
-      reader.onerror = () => {
-        setUploadError('Failed to read the image file');
-      };
-      reader.readAsDataURL(file);
+      shrinkImage(file)
+        .then((avatar) => onCharacterChange({ ...latest.current, avatar }))
+        .catch(() => setUploadError('Failed to read the image file'));
     },
-    [character, onCharacterChange],
+    [latest, onCharacterChange],
   );
 
-  // Undo puts the avatar back on the character as it is when pressed, so changes made since are kept. An upload can be 2 MB.
-  const latest = useLatest(character);
+  // Undo puts the avatar back on the character as it is when pressed, so changes made since are kept.
   const undoToast = useUndoToast();
 
   const handleClearAvatar = useCallback(() => {
@@ -113,7 +110,7 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
   return (
     <div className="avatar-picker">
       <header>
-        <Typography variant="sectionHeading" className="icon__heading">
+        <Typography variant="sectionHeading" as={top} className="icon__heading">
           <Icon name="user" size="md" />
           Avatar
         </Typography>
@@ -127,7 +124,7 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
       {/* Current Avatar Preview */}
       {character.avatar && (
         <Card variant="success" className="avatar-current">
-          <Typography variant="baseSectionHeading" className="icon__heading">
+          <Typography variant="baseSectionHeading" as={sub} className="icon__heading">
             <Icon name="check-circle" size="sm" />
             Current Avatar
           </Typography>
@@ -147,7 +144,7 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
 
       {/* Stock Avatars */}
       <Card variant="standard">
-        <Typography variant="baseSectionHeading" className="icon__heading">
+        <Typography variant="baseSectionHeading" as={sub} className="icon__heading">
           <Icon name="photo" size="sm" />
           Stock Avatars
         </Typography>
@@ -189,7 +186,7 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
 
       {/* Custom Upload */}
       <Card variant="standard">
-        <Typography variant="baseSectionHeading" className="icon__heading">
+        <Typography variant="baseSectionHeading" as={sub} className="icon__heading">
           <Icon name="upload" size="sm" />
           Upload Custom Avatar
         </Typography>

@@ -13,8 +13,8 @@ interface DetailSectionProps {
 export default function DetailSection({ icon, title, children, variant = 'nested', className }: DetailSectionProps) {
   return (
     <Card variant={variant} className={className}>
-      <Typography variant="subHeadingSpaced">
-        <div className="detail-icon">{icon}</div>
+      <Typography variant="subHeadingSpaced" as="h5">
+        <span className="detail-icon">{icon}</span>
         {title}
       </Typography>
       {children}

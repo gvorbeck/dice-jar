@@ -9,13 +9,42 @@ vi.mock('@dice-jar/dice', () => ({ roll: vi.fn() }));
 const rolls = (percent: number, amount = 7) =>
   vi.mocked(roll).mockImplementation(((formula: string) => ({ total: formula === '1d100' ? percent : amount })) as never);
 const formulas = () => vi.mocked(roll).mock.calls.map((c) => c[0]);
-beforeEach(() => vi.mocked(roll).mockReset());
+beforeEach(() => {
+  vi.mocked(roll).mockReset();
+  rolls(1);
+});
 
 describe('monsterToCombatant', () => {
   const orc = { name: 'Orc', ac: '14 [6]', hitDice: '1' } as unknown as Monster;
 
+  // Monsters roll d8 for each hit die, plus the bonus. ½ hit die is 1d4 (Core Rules p. 62).
+  it.each([
+    ['1', '1d8'],
+    ['3+2', '3d8+2'],
+    ['1-1', '1d8-1'],
+    ['4**', '4d8'],
+    ['11* (+9) to\n15* (+11)', '11d8'],
+    ['½ (1d4 hit points)', '1d4'],
+    ['1d2 hit points', '1d2'],
+  ])('rolls the hit points of hit dice %s as %s', (hitDice, dice) => {
+    rolls(1, 5);
+    monsterToCombatant({ name: 'Foe', hitDice } as unknown as Monster);
+    expect(formulas()).toEqual([dice]);
+  });
+
+  // A hydra has one hit die for each head, and AC of heads plus 11 (Core Rules p. 113). The AC is read at the low end too.
+  it('rolls a Hydra of "5 to 12" heads at the low end', () => {
+    monsterToCombatant({ name: 'Hydra', hitDice: '5 to 12 (+10)' } as unknown as Monster);
+    expect(roll).toHaveBeenLastCalledWith('5d8');
+  });
+
+  it.each(['1 hp', '1 Hit Point', '1 to 4'])('gives a monster of "%s" one hit point', (hitDice) => {
+    expect(monsterToCombatant({ name: 'Bug', hitDice } as unknown as Monster).hp).toEqual({ current: 1, max: 1 });
+  });
+
   it('takes the armor class from the first number in the stat', () => {
-    expect(monsterToCombatant(orc)).toEqual({ name: 'Orc', ac: 14, initiative: 0 });
+    rolls(1);
+    expect(monsterToCombatant(orc)).toEqual({ name: 'Orc', ac: 14, initiative: 0, hp: { current: 7, max: 7 } });
   });
 
   it('falls back to AC 11 for a missing or unreadable one', () => {
@@ -294,5 +323,16 @@ describe('generateTreasure, Type H (dragon)', () => {
       gemsAndJewelry: [],
       magicItems: [],
     });
+  });
+});
+
+describe('generateTreasure types J and K', () => {
+  it.each([
+    ['J', ['3d8*100', '1d8*100']],
+    ['K', ['2d10*100', '1d8*100']],
+  ] as const)('rolls Type %s coins in hundreds (Core Rules p. 164)', (type, dice) => {
+    rolls(1, 3);
+    generateTreasure('lair', type);
+    expect(formulas().filter((f) => f !== '1d100')).toEqual(dice);
   });
 });

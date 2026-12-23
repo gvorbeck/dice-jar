@@ -1,5 +1,5 @@
 import { DiceJarFooter } from '@dice-jar/browser';
-import { Typography } from '@/components/ui';
+import Typography from '@/components/ui/core/display/Typography';
 import './Footer.css';
 
 export function Footer() {

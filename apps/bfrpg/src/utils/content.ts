@@ -28,6 +28,16 @@ function parseArmorClass(acString: string): number {
   return match ? parseInt(match[0], 10) : 11; // Default to AC 11 if parsing fails
 }
 
+// d8 for each hit die, plus the bonus. ½ hit die is 1d4; "1 hp" and "1 to 4" creatures get 1 (Core Rules p. 62).
+function rollMonsterHitPoints(hitDice: string): number {
+  const own = hitDice.match(/\d+d\d+/);
+  if (own) return roll(own[0]).total;
+  if (/^1 (hp|hit|to)/i.test(hitDice)) return 1;
+  // A range, such as "5 to 12", takes its low end.
+  const match = hitDice.match(/^(\d+)([+-]\d+)?/);
+  return match ? Math.max(1, roll(`${match[1]}d8${match[2] ?? ''}`).total) : 1;
+}
+
 export function monsterToCombatant(monster: Monster, variantIndex: number = 0): GameCombatant {
   let stats: MonsterStats;
   let name = monster.name;
@@ -83,10 +93,12 @@ export function monsterToCombatant(monster: Monster, variantIndex: number = 0): 
     };
   }
 
+  const hp = rollMonsterHitPoints(stats.hitDice ?? '1');
   return {
     name,
     ac: parseArmorClass(stats.ac),
     initiative: 0, // Will be rolled when combat starts
+    hp: { current: hp, max: hp },
   };
 }
 
@@ -226,8 +238,8 @@ const LAIR_TREASURE_CONFIGS: Record<LairTreasureType, TreasureConfig> = {
     magic: { chance: 15, count: 1 },
   },
   J: {
-    copper: { chance: 45, amount: '3d8' },
-    silver: { chance: 45, amount: '1d8' },
+    copper: { chance: 45, amount: '3d8*100' },
+    silver: { chance: 45, amount: '1d8*100' },
     electrum: { chance: 0, amount: '0' },
     gold: { chance: 0, amount: '0' },
     platinum: { chance: 0, amount: '0' },
@@ -237,8 +249,8 @@ const LAIR_TREASURE_CONFIGS: Record<LairTreasureType, TreasureConfig> = {
   },
   K: {
     copper: { chance: 0, amount: '0' },
-    silver: { chance: 90, amount: '2d10' },
-    electrum: { chance: 35, amount: '1d8' },
+    silver: { chance: 90, amount: '2d10*100' },
+    electrum: { chance: 35, amount: '1d8*100' },
     gold: { chance: 0, amount: '0' },
     platinum: { chance: 0, amount: '0' },
     gems: { chance: 0, amount: '0' },

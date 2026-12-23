@@ -1,13 +1,8 @@
-import '@/utils'; // first: validation/rules and utils import each other, and this order is the one that loads
 import { describe, it, expect } from 'vitest';
 import { createMockCharacter, createMockAbilityScores, createMockEquipment } from '@/test/helpers';
-import {
-  calculateArmorClass,
-  calculateMissileArmorClass,
-  calculateMovementRate,
-  calculateHitDie,
-  getExperienceBonusPercent,
-} from './character';
+import { calculateArmorClass, calculateMissileArmorClass, calculateMovementRate, getCharacterLoad } from './characterLoad';
+import { calculateHitDie } from './hitDice';
+import { getExperienceBonusPercent } from './character';
 
 const withDex = (modifier: number, equipment = [] as ReturnType<typeof createMockEquipment>[]) =>
   createMockCharacter({ abilities: createMockAbilityScores({ dexterity: { value: 10, modifier } }), equipment });
@@ -178,5 +173,30 @@ describe('shields against melee and missiles', () => {
     const character = withDex(2, [chain, tower, ring]);
     expect(calculateArmorClass(character)).toBe(19);
     expect(calculateMissileArmorClass(character)).toBe(21);
+  });
+});
+
+// A Chelonian has a base AC of 13 unless worn armor is better, and a shield still counts (New Races Supplement p. 2).
+describe('calculateArmorClass with natural armor', () => {
+  const chelonian = (equipment: ReturnType<typeof createMockEquipment>[]) => ({ ...withDex(0, equipment), race: 'chelonian' });
+
+  it('starts a Chelonian at 13, plus a shield', () => {
+    expect(calculateArmorClass(chelonian([]))).toBe(13);
+    expect(calculateArmorClass(chelonian([shield]))).toBe(14);
+    expect(calculateMissileArmorClass(chelonian([]))).toBe(13);
+  });
+
+  it('uses better armor instead of the shell', () => {
+    expect(calculateArmorClass(chelonian([chain]))).toBe(15);
+  });
+});
+
+// A beast of burden carries its own load (Core Rules p. 42); the custom form saved it as 'animal' before.
+describe('getCharacterLoad with a custom animal', () => {
+  it.each(['beasts-of-burden', 'animal'])('adds the capacity of a %s and does not carry it', (category) => {
+    const mule = createMockEquipment({ name: 'Old Mule', category, weight: 600, lowCapacity: 150, capacity: 300 });
+    const load = getCharacterLoad(withDex(0, [mule]));
+    expect(load.beasts).toEqual({ light: 150, heavy: 300 });
+    expect(load.equipmentWeight).toBe(0);
   });
 });

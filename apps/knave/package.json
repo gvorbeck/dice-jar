@@ -6,8 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:local": "firebase emulators:exec --only firestore --ui --project demo-knave 'vite --mode emulator --open'",
-    "dev:local-sub": "firebase emulators:exec --only firestore --ui --project demo-knave 'node scripts/local-sub.ts && vite --mode emulator --open /g/supporter-demo'",
+    "dev:local": "firebase emulators:exec --only firestore,auth --ui --project demo-knave 'vite --mode emulator --open'",
+    "dev:local-sub": "firebase emulators:exec --only firestore,auth --ui --project demo-knave 'node scripts/local-sub.ts && vite --mode emulator --open /g/supporter-demo'",
     "build": "tsc --noEmit && vite build && npm --prefix functions run build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && npm --prefix functions run typecheck",
     "knip": "knip",
     "test:rules": "firebase emulators:exec --only firestore --project demo-knave 'vitest run --config vitest.rules.config.ts'",
-    "test:e2e": "firebase emulators:exec --only firestore --project demo-knave 'playwright test'",
+    "test:e2e": "firebase emulators:exec --only firestore,auth --project demo-knave 'playwright test'",
     "test:coverage": "vitest run --coverage",
     "check": "npm run lint && npm run typecheck && npm run knip && npm run test:coverage"
   },
@@ -23,7 +23,7 @@
     "@fontsource/alegreya-sc": "^5.3.1",
     "@fontsource/crimson-text": "^5.3.1",
     "@fontsource/unifrakturcook": "^5.3.1",
-    "firebase": "^13.4.0",
+    "firebase": "^13.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",

@@ -1,4 +1,3 @@
-import '@/utils'; // first: validation/rules and utils import each other, and this order is the one that loads
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { roll } from '@dice-jar/dice';
@@ -50,6 +49,11 @@ describe('who is in the fight', () => {
     expect(goblin).toMatchObject({ name: 'Goblin', ac: 13, dexModifier: 0, hp: { current: 10, max: 10 }, isPlayer: false });
     expect(player).toMatchObject({ name: 'Brom', isPlayer: true, dexModifier: 1 });
     expect(player!.hp).toMatchObject({ current: 8, max: 8 });
+  });
+
+  it('keeps the hit points a monster was added with', () => {
+    const { result } = setup(makeGame([{ name: 'Ogre', ac: 15, hp: { current: 22, max: 22 } }]));
+    expect(result.current.currentCombatants[0]!.hp).toEqual({ current: 22, max: 22 });
   });
 
   it('gives a player a missile AC from a worn shield, and a monster none', () => {
@@ -211,7 +215,7 @@ describe('the turn order', () => {
     act(() => result.current.initializeCombat());
     act(() => result.current.endCombat());
     expect(result.current).toMatchObject({ isCombatActive: false, combatants: [], round: 1 });
-    expect(addToast).toHaveBeenLastCalledWith('Combat ended', 'success');
+    expect(undoToast).toHaveBeenLastCalledWith('Combat ended', expect.any(Function));
   });
 
   it('remembers the fight in this browser', () => {
@@ -222,5 +226,17 @@ describe('the turn order', () => {
     const again = renderHook(() => useCombatLogic(game, vi.fn()));
     expect(again.result.current.isCombatActive).toBe(true);
     expect(again.result.current.combatants).toHaveLength(2);
+  });
+});
+
+describe('the end of a fight', () => {
+  it('can be undone, since one key ends it', () => {
+    const { result } = setup();
+    act(() => result.current.initializeCombat());
+    const before = result.current.combatState;
+    act(() => result.current.endCombat());
+    expect(result.current.isCombatActive).toBe(false);
+    act(() => undoToast.mock.lastCall![1]());
+    expect(result.current.combatState).toEqual(before);
   });
 });

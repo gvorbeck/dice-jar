@@ -18,7 +18,7 @@ import SpellSlotDisplay from './spells/SpellSlotDisplay';
 import { useSpellData } from './spells/hooks/useSpellData';
 import { useClericSpells } from './spells/hooks/useClericSpells';
 import { useSpellPreparation } from './spells/hooks/useSpellPreparation';
-import { hasTurnUndeadAbility } from '@/utils';
+import { hasTurnUndeadAbility, getSpellLevel, hasCustomClasses, canUseCantrips } from '@/utils';
 import './Spells.css';
 
 interface SpellsProps {
@@ -76,6 +76,7 @@ const SpellSection = ({
     aria-labelledby={`${title.toLowerCase().replace(/\s+/g, '-')}-heading`}
   >
     <SectionHeader
+      level={3}
       title={
         <span className="spell-heading" id={`${title.toLowerCase().replace(/\s+/g, '-')}-heading`}>
           {title}
@@ -139,7 +140,7 @@ export default function Spells({
   const { availableSpells, loadingSpells } = useClericSpells(character, spellSystemType, spellSlots);
 
   // Handle spell preparation for clerics
-  const { preparedSpells, handleSpellPreparation, clearSpellPreparation, getPreparedSpellForSlot } = useSpellPreparation({
+  const { preparedSpells, handleSpellPreparation, clearSpellPreparation, removeSpell, getPreparedSpellForSlot } = useSpellPreparation({
     character,
     onCharacterChange,
     availableSpells,
@@ -154,8 +155,9 @@ export default function Spells({
     );
   }
 
-  // Don't render if character can't cast spells and doesn't have Turn Undead
-  if (!canCast && !hasTurnUndeadAbility(character)) {
+  // A custom class casts once it has a spell, so its owner keeps the panel to create the first one.
+  const canEdit = Boolean(isOwner && onCharacterChange);
+  if (!canCast && !hasTurnUndeadAbility(character) && !(hasCustomClasses(character) && canEdit)) {
     return null;
   }
 
@@ -167,9 +169,31 @@ export default function Spells({
     knownSpells.length > 0 || (showCantrips && cantrips.length > 0) || preparedSpells.length > 0 || hasSpellSlots || hasTurnUndead;
   const isMagicUser = spellSystemType === 'magic-user' || spellSystemType === 'custom';
   const isClericType = spellSystemType === 'cleric';
-  const canEdit = Boolean(isOwner && onCharacterChange);
 
   const renderSpell = (spell: DisplayableSpell) => <SpellDetails spell={spell} />;
+  // Read Magic is given by the class, so it is not on the character and has no Remove button.
+  const storedSpells = (character.spells ?? [])
+    .map((spell, index) => ({
+      ...spell,
+      spellLevel: getSpellLevel(spell, character.class),
+      uniqueKey: `${spell.name}-${index}`,
+      storedIndex: index,
+    }))
+    .filter((spell) => !spell.preparation);
+  const renderOwnSpell = (spell: DisplayableSpell) => {
+    const at = typeof spell['storedIndex'] === 'number' ? spell['storedIndex'] : undefined;
+    const handleRemove = () => at !== undefined && removeSpell(at);
+    return (
+      <>
+        <SpellDetails spell={spell} />
+        {canEdit && at !== undefined && (
+          <Button onPress={handleRemove} variant="secondary" size="sm" aria-label={`Remove ${spell.name}`}>
+            Remove
+          </Button>
+        )}
+      </>
+    );
+  };
 
   const handleCustomSpellAdd = (newSpell: Spell) => {
     const updatedSpells = [...(character.spells || []), newSpell];
@@ -177,10 +201,17 @@ export default function Spells({
       ...character,
       spells: updatedSpells,
     });
-    addToast(`Custom spell "${newSpell.name}" has been added to your spellbook!`, 'success');
+    const level = getSpellLevel(newSpell, character.class);
+    if (level === 0) {
+      addToast(`Custom spell "${newSpell.name}" is saved. It does not show, because it is not a spell for this class.`, 'info');
+    } else if (isClericType && !spellSlots[level]) {
+      addToast(`Custom spell "${newSpell.name}" is saved. It shows when this class has a level ${level} spell slot.`, 'info');
+    } else {
+      addToast(`Custom spell "${newSpell.name}" has been added to your spellbook!`, 'success');
+    }
   };
-  const handleSpellAdd = (newSpell: Spell) => {
-    const updatedSpells = [...(character.spells || []), newSpell];
+  const handleSpellsAdd = (newSpells: Spell[]) => {
+    const updatedSpells = [...(character.spells || []), ...newSpells];
     onCharacterChange!({
       ...character,
       spells: updatedSpells,
@@ -188,15 +219,15 @@ export default function Spells({
   };
   return (
     <SectionWrapper
-      title={
-        <div className="section-title">
-          <span>Spells & Cantrips</span>
-          {canEdit && (
+      title="Spells & Cantrips"
+      tools={
+        canEdit && (
+          <div className="section-tools">
             <Button onPress={customSpellModal.open} variant="primary" size="sm" aria-label="Create custom spell">
               Create Custom
             </Button>
-          )}
-        </div>
+          </div>
+        )
       }
       size={size}
       className={className}
@@ -218,7 +249,7 @@ export default function Spells({
                 onEditClick={canEdit ? addSpellModal.open : undefined}
                 canEdit={!!canEdit}
                 showSearch={false}
-                renderItem={renderSpell}
+                renderItem={renderOwnSpell}
               />
             )}
 
@@ -237,8 +268,20 @@ export default function Spells({
               />
             )}
 
+            {/* A Cleric prepares from slots, so custom spells need their own list */}
+            {isClericType && storedSpells.length > 0 && (
+              <SpellSection
+                title="Custom Spells"
+                items={storedSpells}
+                emptyStateMessage=""
+                canEdit={canEdit}
+                showSearch={false}
+                renderItem={renderOwnSpell}
+              />
+            )}
+
             {/* Cantrips/Orisons */}
-            {showCantrips && spellSystemInfo && (
+            {showCantrips && spellSystemInfo && canUseCantrips(character) && (
               <SpellSection
                 title={spellSystemInfo.spellType}
                 items={cantrips}
@@ -296,7 +339,7 @@ export default function Spells({
 
       {/* Magic-User Add Spell Modal */}
       {canEdit && isMagicUser && (
-        <MUAddSpellModal isOpen={addSpellModal.isOpen} onClose={addSpellModal.close} character={character} onSpellAdd={handleSpellAdd} />
+        <MUAddSpellModal isOpen={addSpellModal.isOpen} onClose={addSpellModal.close} character={character} onSpellsAdd={handleSpellsAdd} />
       )}
 
       {/* Custom Spell Modal */}

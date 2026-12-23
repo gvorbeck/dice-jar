@@ -1,4 +1,3 @@
-import '@/utils'; // first: validation/rules and utils import each other, and this order is the one that loads
 import { describe, it, expect } from 'vitest';
 import { allRaces, allClasses } from '@/data';
 import { Rules, ABILITY_NAMES } from './rules';
@@ -43,6 +42,28 @@ describe('Rules', () => {
   it('accepts a name of 2 to 50 letters, spaces, hyphens, apostrophes and periods', () => {
     const names = ['Bo', "D'Arcy-Smith Jr.", ' Brom ', 'B', 'R2D2', 'x'.repeat(51), 'Brom<script>'].map((n) => ok(Rules.characterName, n));
     expect(names).toEqual([true, true, true, false, false, false, false]);
+  });
+
+  it('accepts a name with accents, other alphabets or a curly apostrophe', () => {
+    expect(['Zoë', 'Zoe\u0308', 'Жанна', 'D’Arcy', 'می\u200Cشود'].map((n) => ok(Rules.characterName, n))).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it('counts the letters a player sees', () => {
+    expect(['𠮷', 'E\u0301', 'a\u034F', '𠮷\u3164', 'q\u0303'].map((n) => ok(Rules.characterName, n))).not.toContain(true);
+  });
+
+  it('has a ceiling on invisible characters and marks', () => {
+    expect(ok(Rules.characterName, `ab${'\u200D'.repeat(200)}`)).toBe(false);
+  });
+
+  it('wants at least one letter', () => {
+    expect(['\u200D\u200D', '\u3164\u3164', '--', "'.", '¨¨', 'Bo´'].map((n) => ok(Rules.characterName, n))).not.toContain(true);
   });
 
   it('wants at least one item in a list', () => {

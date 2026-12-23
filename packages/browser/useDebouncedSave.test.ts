@@ -474,3 +474,40 @@ describe('useDebouncedSave', () => {
     expect(onError).toHaveBeenCalledWith(error);
   });
 });
+
+it('keeps a waiting edit for the page close when an older retry is due first', async () => {
+  const onSave = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+  const { result, unmount } = renderHook(() => useDebouncedSave(onSave, 1000));
+  await act(async () => {
+    result.current.onChange('old');
+    await vi.advanceTimersByTimeAsync(1000); // fails; the retry is due at 5000
+    await vi.advanceTimersByTimeAsync(3500);
+    result.current.onChange('new');
+    await vi.advanceTimersByTimeAsync(700);
+    unmount();
+  });
+  expect(onSave.mock.lastCall).toEqual(['new']);
+});
+
+it('does not send a failed value after the edit goes back to the saved one', async () => {
+  const onSave = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+  const { result, unmount } = renderHook(() => useDebouncedSave(onSave, 1000));
+  await act(async () => {
+    result.current.onChange('a');
+    await vi.advanceTimersByTimeAsync(1000);
+    result.current.onChange('b');
+    await vi.advanceTimersByTimeAsync(1000);
+    result.current.onChange('a');
+    await vi.advanceTimersByTimeAsync(1000);
+    unmount();
+  });
+  expect(onSave.mock.calls).toEqual([['a'], ['b']]);
+});
+
+it('writes a waiting value when the browser starts to leave the page', async () => {
+  const onSave = vi.fn(() => Promise.resolve());
+  const { result } = renderHook(() => useDebouncedSave<string>(onSave, 1000));
+  act(() => result.current.onChange('typed'));
+  await act(async () => void window.dispatchEvent(new Event('beforeunload')));
+  expect(onSave).toHaveBeenCalledWith('typed');
+});

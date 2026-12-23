@@ -1,8 +1,7 @@
-import { Button, Field } from '@dice-jar/browser';
+import { Button, NumField } from '@dice-jar/browser';
 import { Icon } from '@/components/ui';
 import type { ScrollCreationProject } from '@/types';
 import { Badge, Card, Typography } from '@/components/ui/core/display';
-import { NumberInput } from '@/components/ui/core/primitives';
 import { SectionHeader } from '@/components/ui/composite';
 import './../ScrollCreation.css';
 
@@ -39,13 +38,15 @@ export const ActiveScrolls = ({ projects, isOwner, onUpdateProject, onCompletePr
 
   return (
     <div className="scrolls-block">
-      <SectionHeader title="Active Scrolls" size="md" />
+      <SectionHeader level={3} title="Active Scrolls" size="md" />
       <div className="scrolls-list">
         {projects.map((project) => (
           <Card key={project.id} size="compact">
             <div className="scroll-head">
               <div>
-                <Typography variant="h5">{project.spellName}</Typography>
+                <Typography variant="h5" as="h4">
+                  {project.spellName}
+                </Typography>
                 <div className="scroll-tags">
                   <Badge>Level {project.spellLevel}</Badge>
                   <Badge variant={getStatusBadgeVariant(project.status)}>{project.status}</Badge>
@@ -91,30 +92,22 @@ export const ActiveScrolls = ({ projects, isOwner, onUpdateProject, onCompletePr
 
             {isOwner && (
               <div className="scroll-fields">
-                <Field label="Days completed">
-                  <NumberInput
-                    value={project.daysCompleted}
-                    onChange={(value) =>
-                      onUpdateProject(project.id, {
-                        daysCompleted: value || 0,
-                      })
-                    }
-                    minValue={0}
-                    maxValue={project.daysRequired}
-                  />
-                </Field>
-                <Field label="Cost paid (gp)">
-                  <NumberInput
-                    value={project.costPaid}
-                    onChange={(value) =>
-                      onUpdateProject(project.id, {
-                        costPaid: value || 0,
-                      })
-                    }
-                    minValue={0}
-                    maxValue={project.costTotal}
-                  />
-                </Field>
+                <NumField
+                  label="Days completed"
+                  value={project.daysCompleted}
+                  onChange={(value) => onUpdateProject(project.id, { daysCompleted: value })}
+                  max={project.daysRequired}
+                  inputClassName="text-input text-input--number"
+                  size="md"
+                />
+                <NumField
+                  label="Cost paid (gp)"
+                  value={project.costPaid}
+                  onChange={(value) => onUpdateProject(project.id, { costPaid: value })}
+                  max={project.costTotal}
+                  inputClassName="text-input text-input--number"
+                  size="md"
+                />
               </div>
             )}
           </Card>

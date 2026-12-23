@@ -91,7 +91,7 @@ export default function ClassSkills({
 
   const detailsContent = (
     <Card id={detailsContentId} className="skill-details" variant="nested" size="compact">
-      <Typography variant="h4" weight="semibold">
+      <Typography variant="h4" as="h3" weight="semibold">
         {abilityType} Descriptions:
       </Typography>
       <div className="skill-descriptions">

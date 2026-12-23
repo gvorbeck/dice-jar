@@ -69,7 +69,7 @@ export const CreatureCard = memo(({ creature, onFieldChange, onBlur, className }
 
   return (
     <section className={cx} aria-labelledby={headingId}>
-      <Heading as="h3" id={headingId} className="creature-card__sr-only field-sr-only">
+      <Heading as="h3" id={headingId} className="creature-card__sr-only sr-only">
         {creatureLabel}
       </Heading>
       <div className="creature-card__body">

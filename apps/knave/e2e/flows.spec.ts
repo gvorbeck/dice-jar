@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { adminDb, seedSupporterGame } from '@dice-jar/admin';
-import { freshPage } from '@dice-jar/e2e-helpers';
+import { answerCall, freshPage } from '@dice-jar/e2e-helpers';
 import { newGame } from '@dice-jar/firebase';
 import { expect, test } from '@playwright/test';
 import { createCharacter, finishCharacter, hp, startCharacter } from './helpers';
@@ -137,7 +137,7 @@ test('a game that does not exist offers to create it', async ({ page }) => {
   await page.goto('/g/brand-new-game');
   await expect(page.getByRole('heading', { name: 'No such game' })).toBeVisible();
   await page.getByRole('button', { name: 'Create game brand-new-game' }).click();
-  await expect(page.getByRole('heading', { name: 'brand-new-game', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^brand-new-game-[a-z0-9]{4}$/ })).toBeVisible();
 });
 
 test('the home page opens a game by ID and remembers it', async ({ page }) => {
@@ -370,7 +370,7 @@ test('the footer names Glyph Quest as the independent production', async ({ page
 
 test('the footer links the premium section of dicejar.games, and the game premium section links Polar', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Support Dice Jar' })).toHaveAttribute(
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Subscribe to premium' })).toHaveAttribute(
     'href',
     'https://dicejar.games/#premium',
   );
@@ -378,4 +378,158 @@ test('the footer links the premium section of dicejar.games, and the game premiu
   const premium = page.getByRole('region', { name: 'Premium', exact: true });
   await expect(premium.getByRole('link', { name: 'Get a supporter code' })).toHaveAttribute('href', /^https:\/\/buy\.polar\.sh\/polar_cl_/);
   await expect(premium.getByRole('link', { name: 'Manage subscription' })).toHaveAttribute('href', 'https://polar.sh/dice-jar/portal');
+});
+
+// Rolls already in a game's log, oldest first, in the shape the rules allow.
+const seedRolls = async (gameId: string, count: number) => {
+  const rolls = adminDb('demo-knave').collection(`games/${gameId}/rolls`);
+  const start = Date.now() - 60 * 60 * 1000;
+  await Promise.all(
+    Array.from({ length: count }, (_, i) =>
+      rolls.doc(`seed-${i}`).set({
+        characterId: 'nobody',
+        characterName: `Seed ${i}`,
+        label: 'Check',
+        detail: '',
+        total: 1,
+        createdAt: new Date(start + i * 1000),
+      }),
+    ),
+  );
+};
+
+test('the roll log shows the newest 50, and a game with premium pages back through every older roll', async ({ page }) => {
+  const free = `free-log-${Date.now()}`; // a retry gets new games
+  const long = `long-log-${Date.now()}`;
+  await adminDb('demo-knave').doc(`games/${free}`).set(newGame());
+  await seedRolls(free, 55);
+  await page.goto(`/g/${free}`);
+  const log = page.getByRole('region', { name: 'ROLL LOG' });
+  await expect(log.getByRole('row')).toHaveCount(51); // the header and the newest 50
+  await expect(log.getByRole('button', { name: 'Show older rolls' })).toHaveCount(0);
+
+  await seedSupporterGame(adminDb('demo-knave').doc(`games/${long}`), newGame());
+  await seedRolls(long, 105);
+  await page.goto(`/g/${long}`);
+  await expect(log.getByRole('row')).toHaveCount(51);
+  await log.getByRole('button', { name: 'Show older rolls' }).click();
+  await expect(log.getByRole('row')).toHaveCount(101);
+  await log.getByRole('button', { name: 'Show older rolls' }).click();
+  await expect(log.getByRole('row')).toHaveCount(106);
+  await expect(log.getByRole('row').last()).toContainText('Seed 0');
+  await expect(log.getByRole('button', { name: 'Show older rolls' })).toHaveCount(0);
+});
+
+// Characters already in a game, written past the rules as an older game could have them.
+const seedCharacters = async (gameId: string, count: number) => {
+  const characters = adminDb('demo-knave').collection(`games/${gameId}/characters`);
+  await Promise.all(
+    Array.from({ length: count }, (_, i) => characters.doc(`seed-${i}`).set({ name: `Seed ${i}`, createdAt: Date.now() + i })),
+  );
+};
+
+test('a free game holds 5 characters, keeps a sixth it already has, and premium lifts the limit', async ({ page }) => {
+  const add = page.getByRole('button', { name: 'New character' });
+  const limit = page.getByText('A free game holds 5 characters. Premium removes the limit.');
+  const free = `free-cap-${Date.now()}`; // a retry gets new games
+  await adminDb('demo-knave').doc(`games/${free}`).set(newGame());
+  await seedCharacters(free, 4);
+  await page.goto(`/g/${free}`);
+  await expect(add).toBeEnabled();
+  await expect(limit).toHaveCount(0);
+  await seedCharacters(free, 6); // over the limit, as a game from before it
+  await expect(page.getByRole('link', { name: 'Seed 5' })).toBeVisible();
+  await expect(add).toBeDisabled();
+  await expect(limit).toBeVisible();
+  await page.getByRole('button', { name: 'Delete Seed 5' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Seed 5' })).toHaveCount(0);
+  await expect(add).toBeDisabled(); // the freed slot is past the limit
+
+  const premium = `premium-cap-${Date.now()}`;
+  await seedSupporterGame(adminDb('demo-knave').doc(`games/${premium}`), newGame());
+  await seedCharacters(premium, 6);
+  await page.goto(`/g/${premium}`);
+  await expect(page.getByRole('link', { name: 'Seed 5' })).toBeVisible();
+  await expect(add).toBeEnabled();
+  await expect(limit).toHaveCount(0);
+});
+
+test('a decimal typed in a number box saves as a whole number', async ({ page }) => {
+  await createCharacter(page);
+  const xp = page.getByRole('textbox', { name: 'XP', exact: true });
+  await xp.fill('');
+  await xp.pressSequentially('1.5'); // key by key, so a refused "." would show as 15
+  await xp.press('Tab');
+  await expect(xp).toHaveValue('2');
+  await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+  await expect(page.getByText('· Saved')).toBeVisible();
+  await page.reload();
+  await expect(xp).toHaveValue('2');
+});
+
+test('a locked game asks for its password, and the right one lets this browser in', async ({ page }) => {
+  const gameId = `e2e-locked-${Date.now()}`;
+  const game = adminDb('demo-knave').doc(`games/${gameId}`);
+  await seedSupporterGame(game, newGame());
+  await game.update({ locked: true });
+  await answerCall(page, 'supporterRefresh', async () => ({ until: Date.now() + 60 * 60 * 1000 }));
+  await answerCall(page, 'gameUnlock', async (uid) => {
+    await game.collection('members').doc(uid).set({ at: Date.now() });
+    return { locked: true };
+  });
+  await page.goto(`/g/${gameId}/c/someone`);
+  await expect(page.getByRole('button', { name: 'Unlock' })).toBeVisible(); // a sheet in the game is locked too
+  await page.goto(`/g/${gameId}`);
+  await expect(page.getByRole('heading', { name: 'Locked game' })).toBeVisible();
+  await page.getByLabel('Password', { exact: true }).fill('open sesame');
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await expect(page.getByRole('heading', { name: gameId })).toBeVisible();
+  await expect(page.getByText(/^Only players who typed the password/)).toBeVisible();
+});
+
+test('a premium game sets a password, and the browser that set it stays in', async ({ page }) => {
+  const gameId = `e2e-lock-${Date.now()}`;
+  const game = adminDb('demo-knave').doc(`games/${gameId}`);
+  await seedSupporterGame(game, newGame());
+  await answerCall(page, 'gameLock', async (uid) => {
+    await game.collection('members').doc(uid).set({ at: Date.now() });
+    await game.update({ locked: true });
+    return { locked: true };
+  });
+  await page.goto(`/g/${gameId}`);
+  const lock = page.getByRole('region', { name: 'Password' });
+  await expect(lock.getByText(/^With a password, only players who type it/)).toBeVisible();
+  await lock.getByLabel('New password').fill('open sesame');
+  await lock.getByRole('button', { name: 'Set password' }).click();
+  await expect(lock.getByRole('button', { name: 'Remove password' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: gameId })).toBeVisible();
+});
+
+// p. 6: a level raises three different scores, and 10 is the most a score can be.
+test('a level-up cannot spend a point on a score that is already 10', async ({ page }) => {
+  await createCharacter(page);
+  const [, gameId, id] = /\/g\/([^/]+)\/c\/([^/?#]+)/.exec(page.url())!;
+  // Only level-ups raise a score on the sheet, so set one up in the database.
+  const doc = adminDb('demo-knave').doc(`games/${gameId}/characters/${id}`);
+  await expect.poll(async () => (await doc.get()).data()).toMatchObject({ character: { created: true, name: 'Wren' } }); // the last creation save
+  await doc.update({ 'character.abilities.str': 10, 'character.xp': 2000 });
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: /^STR 10/ })).toBeDisabled();
+
+  // With fewer than three scores left to raise, the panel asks for that many.
+  await doc.update({ 'character.abilities': { str: 10, dex: 10, con: 10, int: 10, wis: 1, cha: 1 } });
+  await page.reload();
+  await expect(page.getByText(/Add 1 to two different abilities/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pick two at random and level up' })).toBeVisible();
+  await doc.update({ 'character.abilities.wis': 10 });
+  await page.reload();
+  await expect(page.getByText(/Add 1 to one ability/)).toBeVisible();
+});
+
+test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
+  const later = page.waitForResponse(/pages\/(Character\/)?Character\.tsx/);
+  await page.goto('/');
+  await later;
 });

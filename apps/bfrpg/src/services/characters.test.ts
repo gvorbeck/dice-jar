@@ -12,8 +12,8 @@ vi.mock('firebase/firestore', () => ({
   collection: (_p: unknown, ...segs: string[]) => ({ path: segs.join('/') }),
   doc: (parent: { path: string }, id: string) => ({ id, path: `${parent.path}/${id}` }),
   getDoc: vi.fn(),
-  setDoc: vi.fn(),
-  deleteDoc: vi.fn(),
+  setDoc: vi.fn(() => Promise.resolve()),
+  deleteDoc: vi.fn(() => Promise.resolve()),
   onSnapshot: (_ref: unknown, ...args: unknown[]) =>
     void snapshots.push(args.find((a) => typeof a === 'function') as (snap: unknown) => void),
 }));
@@ -133,5 +133,16 @@ describe('deleteCharacter', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(deleteDoc).mockRejectedValueOnce(new Error('denied'));
     await expect(deleteCharacter('alice', 'c1')).rejects.toThrow();
+  });
+});
+
+describe('offline', () => {
+  it('gives a new character its id without waiting for the server', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    saveDoc.mockImplementationOnce(() => new Promise<void>(() => {}));
+    vi.mocked(deleteDoc).mockImplementationOnce(() => new Promise<void>(() => {}));
+    await expect(saveCharacter('alice', mockBasicCharacter, 'c1')).resolves.toBe('c1');
+    await expect(deleteCharacter('alice', 'c1')).resolves.toBeUndefined();
+    vi.restoreAllMocks();
   });
 });

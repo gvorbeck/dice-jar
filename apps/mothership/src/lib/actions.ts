@@ -85,6 +85,9 @@ const failed = (c: Character, head: string, critical: boolean, label: string, r:
   return { line: `${head}FAILURE. ${note}${critical ? ' MAKE A PANIC CHECK.' : ''}`, label, total: r, set: { stress } };
 };
 
+/** Marks a command that changes nothing, which the crew log does not need. */
+const same = (unchanged: boolean) => unchanged && { error: true as const };
+
 /** pp. 18-19: a Stat Check or Save on 1d100. */
 // shortcut: no Skill bonus is added (p. 19.1), so the player adds a relevant Skill to the target by hand, upgrade when ROLL can name a Skill.
 export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, mode: RollMode = 'normal'): Outcome => {
@@ -222,7 +225,14 @@ export const panicCheck = (c: Character, rng: Rng = Math.random, mode: RollMode 
 export const setStress = (c: Character, to: number): Outcome => {
   const stress = clampStress(c, to);
   const over = to > 20 ? ` STRESS OVER 20: LOWER THE MOST RELEVANT STAT OR SAVE BY ${to - 20}.` : '';
-  return { line: `STRESS SET TO ${stress}.${over}`, label: 'STRESS', total: stress, set: { stress }, quiet: true };
+  return {
+    line: `STRESS SET TO ${stress}.${over}`,
+    label: 'STRESS',
+    total: stress,
+    set: { stress },
+    quiet: true,
+    ...same(!over && stress === c.stress),
+  };
 };
 
 /** pp. 19-20, 21, 29: Minimum Stress starts at 2, and Panic results and Wounds change it. Stress never sits under it. */
@@ -234,6 +244,7 @@ export const setMinStress = (c: Character, to: number): Outcome => {
     total: minStress,
     set: { minStress, stress: Math.max(c.stress, minStress) },
     quiet: true,
+    ...same(minStress === c.minStress && c.stress >= minStress),
   };
 };
 
@@ -261,7 +272,7 @@ export const rollInjury = (c: Character, type: InjuryType, rng: Rng = Math.rando
 /** The injury list loses the first entry the text matches. */
 export const healInjury = (c: Character, what: string): Outcome => {
   const at = c.injuries.findIndex((i) => i.toLowerCase().includes(what.toLowerCase()));
-  if (at < 0) return { line: `NO INJURY MATCHES ${what.toUpperCase()}.`, label: 'WOUND TABLE', total: c.injuries.length };
+  if (at < 0) return { line: `NO INJURY MATCHES ${what.toUpperCase()}.`, label: 'WOUND TABLE', total: c.injuries.length, error: true };
   const injuries = c.injuries.filter((_, i) => i !== at);
   return {
     line: `HEALED ${c.injuries[at]!.toUpperCase()}${c.injuries[at]!.includes('+1 Minimum Stress') ? ' MINIMUM STRESS STAYS. USE MIN -1.' : ''}`,
@@ -275,7 +286,8 @@ export const healInjury = (c: Character, what: string): Outcome => {
 /** p. 28.2: Health at zero gives a Wound. */
 export const setHealth = (c: Character, to: number): Outcome => {
   const { health, wounds, wounded } = takeHealth(c, to);
-  if (!wounded) return { line: `HEALTH SET TO ${health}.`, label: 'HEALTH', total: health, set: { health }, quiet: true };
+  if (!wounded)
+    return { line: `HEALTH SET TO ${health}.`, label: 'HEALTH', total: health, set: { health }, quiet: true, ...same(health === c.health) };
   const max = maxWounds(c);
   return {
     line: `HEALTH AT ZERO. WOUND ${wounds} OF ${max}.${deathOr(wounds >= max, ' ROLL ON WOUND TABLE. HEALTH RESET.')}`,
@@ -303,7 +315,7 @@ export const setWounds = (c: Character, to: number): Outcome => {
   const line = `WOUNDS SET TO ${wounds} OF ${max}.${deathOr(wounds >= max, '')}`;
   return wounds >= max
     ? { line, label: 'WOUND', total: wounds, set: { wounds } }
-    : { line, label: 'WOUND', total: wounds, set: { wounds }, quiet: true };
+    : { line, label: 'WOUND', total: wounds, set: { wounds }, quiet: true, ...same(wounds === c.wounds) };
 };
 
 /** p. 2: the weapon's damage dice. */
@@ -334,10 +346,17 @@ export const addItem = (c: Character, what: string): Outcome => {
   const s = STIMPAK.exec(what);
   if (s) {
     const stimpaks = Math.min(99, c.stimpaks + Number(s[1] ?? 1));
-    return { line: `STIMPAKS ${stimpaks}.`, label: 'KIT', total: stimpaks, set: { stimpaks }, quiet: true };
+    return {
+      line: `STIMPAKS ${stimpaks}.`,
+      label: 'KIT',
+      total: stimpaks,
+      set: { stimpaks },
+      quiet: true,
+      ...same(stimpaks === c.stimpaks),
+    };
   }
-  if (c.gear.length >= MAX_GEAR) return { line: 'KIT FULL. DROP SOMETHING FIRST.', label: 'KIT', total: c.gear.length };
-  if (what.length > MAX_LINE) return { line: 'ITEM TOO LONG.', label: 'KIT', total: c.gear.length };
+  if (c.gear.length >= MAX_GEAR) return { line: 'KIT FULL. DROP SOMETHING FIRST.', label: 'KIT', total: c.gear.length, error: true };
+  if (what.length > MAX_LINE) return { line: 'ITEM TOO LONG.', label: 'KIT', total: c.gear.length, error: true };
   const gear = [...c.gear, what];
   return { line: `ADDED ${what.toUpperCase()}.`, label: 'KIT', total: gear.length, set: { gear }, quiet: true };
 };
@@ -346,12 +365,19 @@ export const addItem = (c: Character, what: string): Outcome => {
 export const dropItem = (c: Character, what: string): Outcome => {
   const s = STIMPAK.exec(what);
   if (s) {
-    if (!c.stimpaks) return { line: 'NO STIMPAKS TO DROP.', label: 'KIT', total: 0 };
+    if (!c.stimpaks) return { line: 'NO STIMPAKS TO DROP.', label: 'KIT', total: 0, error: true };
     const stimpaks = Math.max(0, c.stimpaks - Number(s[1] ?? 1));
-    return { line: `STIMPAKS ${stimpaks}.`, label: 'KIT', total: stimpaks, set: { stimpaks }, quiet: true };
+    return {
+      line: `STIMPAKS ${stimpaks}.`,
+      label: 'KIT',
+      total: stimpaks,
+      set: { stimpaks },
+      quiet: true,
+      ...same(stimpaks === c.stimpaks),
+    };
   }
   const at = c.gear.findIndex((i) => i.toLowerCase().includes(what.toLowerCase()));
-  if (at < 0) return { line: `NOTHING IN YOUR KIT MATCHES ${what.toUpperCase()}.`, label: 'KIT', total: c.gear.length };
+  if (at < 0) return { line: `NOTHING IN YOUR KIT MATCHES ${what.toUpperCase()}.`, label: 'KIT', total: c.gear.length, error: true };
   const gear = c.gear.filter((_, i) => i !== at);
   return { line: `DROPPED ${c.gear[at]!.toUpperCase()}.`, label: 'KIT', total: gear.length, set: { gear }, quiet: true };
 };
@@ -394,6 +420,7 @@ const setCredits = (c: Character, to: number): Outcome => {
     total: credits,
     set: { credits },
     quiet: true,
+    ...same(!change && !cap),
   };
 };
 
@@ -450,7 +477,7 @@ export const setMegadamage = (s: Ship, to: number, rng: Rng = Math.random): Ship
   const line = `MEGADAMAGE SET TO ${pad(megadamage, 2)}: ${name.endsWith('!') ? name : `${name}.`}`;
   const o2 = lifeSupport(s, megadamage, rng);
   if (o2) return { line: `${line} ${o2.note}`, label: 'MDMG', total: megadamage, set: { megadamage, oxygen: o2.oxygen } };
-  return { line, label: 'MDMG', total: megadamage, set: { megadamage }, quiet: true };
+  return { line, label: 'MDMG', total: megadamage, set: { megadamage }, quiet: true, ...same(megadamage === s.megadamage) };
 };
 
 /** Shipbreaker's Toolkit: a typed ship command, run with the same rules as the manifest's buttons. */
@@ -467,33 +494,42 @@ export const runShipCommand = (cmd: Extract<ShipCommand, { do: string }>, s: Shi
       return setMegadamage(s, to(cmd.n, cmd.relative, s.megadamage), rng);
     case 'hull': {
       const hull = clamp(to(cmd.n, cmd.relative, s.hull), 0, s.hullMax);
-      return { line: `HULL ${hull} OF ${s.hullMax}.`, label: 'HULL', total: hull, set: { hull }, quiet: true };
+      return { line: `HULL ${hull} OF ${s.hullMax}.`, label: 'HULL', total: hull, set: { hull }, quiet: true, ...same(hull === s.hull) };
     }
     case 'fuel': {
       // p. 35: with an Emergency fuel leak, every time fuel is spent, 1 more is spent.
       const leak = cmd.relative && cmd.n < 0 && s.megadamage >= 1;
       const fuel = clamp(to(cmd.n - (leak ? 1 : 0), cmd.relative, s.fuel), 0, s.fuelMax);
       const note = leak ? ' EMERGENCY FUEL LEAK: 1 MORE SPENT.' : '';
-      return { line: `FUEL ${fuel} OF ${s.fuelMax}.${note}`, label: 'FUEL', total: fuel, set: { fuel }, quiet: true };
+      return {
+        line: `FUEL ${fuel} OF ${s.fuelMax}.${note}`,
+        label: 'FUEL',
+        total: fuel,
+        set: { fuel },
+        quiet: true,
+        ...same(fuel === s.fuel),
+      };
     }
     case 'crew': {
       const crew = clamp(to(cmd.n, cmd.relative, s.crew), 0, s.crewMax);
-      return { line: `CREW ${crew} OF ${s.crewMax}.`, label: 'CREW', total: crew, set: { crew }, quiet: true };
+      return { line: `CREW ${crew} OF ${s.crewMax}.`, label: 'CREW', total: crew, set: { crew }, quiet: true, ...same(crew === s.crew) };
     }
     case 'o2': {
       if (s.oxygen < 0) return { line: 'LIFE SUPPORT IS ONLINE: NO O2 TO TRACK.', label: 'O2', total: 0, error: true };
       const oxygen = clamp(to(cmd.n, cmd.relative, s.oxygen), 0, 99_999);
-      return { line: `O2 ${oxygen}.`, label: 'O2', total: oxygen, set: { oxygen }, quiet: true };
+      return { line: `O2 ${oxygen}.`, label: 'O2', total: oxygen, set: { oxygen }, quiet: true, ...same(oxygen === s.oxygen) };
     }
     case 'add': {
-      if (s.cargo.length >= MAX_LIST) return { line: 'CARGO FULL. DROP SOMETHING FIRST.', label: 'CARGO', total: s.cargo.length };
-      if (cmd.what.length > MAX_LINE) return { line: 'CARGO LINE TOO LONG.', label: 'CARGO', total: s.cargo.length };
+      if (s.cargo.length >= MAX_LIST)
+        return { line: 'CARGO FULL. DROP SOMETHING FIRST.', label: 'CARGO', total: s.cargo.length, error: true };
+      if (cmd.what.length > MAX_LINE) return { line: 'CARGO LINE TOO LONG.', label: 'CARGO', total: s.cargo.length, error: true };
       const cargo = [...s.cargo, cmd.what];
       return { line: `ADDED ${cmd.what.toUpperCase()} TO CARGO.`, label: 'CARGO', total: cargo.length, set: { cargo }, quiet: true };
     }
     case 'drop': {
       const at = s.cargo.findIndex((c) => c.toLowerCase().includes(cmd.what.toLowerCase()));
-      if (at < 0) return { line: `NOTHING IN THE CARGO MATCHES ${cmd.what.toUpperCase()}.`, label: 'CARGO', total: s.cargo.length };
+      if (at < 0)
+        return { line: `NOTHING IN THE CARGO MATCHES ${cmd.what.toUpperCase()}.`, label: 'CARGO', total: s.cargo.length, error: true };
       const cargo = s.cargo.filter((_, i) => i !== at);
       return {
         line: `DROPPED ${s.cargo[at]!.toUpperCase()} FROM CARGO.`,

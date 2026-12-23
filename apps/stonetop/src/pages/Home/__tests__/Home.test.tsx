@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '@/test/renderWithProviders';
-import { gameIdExists } from '@/lib/game';
+import { createGameWithId, gameIdExists } from '@/lib/game';
 import { Home } from '../Home';
 
 const mockNavigate = vi.fn();
@@ -16,6 +16,7 @@ vi.mock('@/lib/game', async (importOriginal) => {
   return {
     ...actual,
     createGame: vi.fn().mockResolvedValue('abc123'),
+    createGameWithId: vi.fn(),
     gameIdExists: vi.fn(),
   };
 });
@@ -32,6 +33,22 @@ describe('Home', () => {
     renderWithProviders(<Home />);
     await userEvent.click(screen.getByRole('button', { name: /create game/i }));
     expect(mockNavigate).toHaveBeenCalledWith('/game/abc123', { state: { isNew: true } });
+  });
+
+  it('gives a typed name a random ending, and says so first', async () => {
+    renderWithProviders(<Home />);
+    await userEvent.type(screen.getByLabelText(/custom game name/i), 'Goblins');
+    expect(screen.getByText(/a short random ending is added/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /create game/i }));
+    const [id] = vi.mocked(createGameWithId).mock.calls[0]!;
+    expect(id).toMatch(/^goblins-[a-z0-9]{4}$/);
+    expect(mockNavigate).toHaveBeenCalledWith(`/game/${id}`, { state: { isNew: true } });
+  });
+
+  it('refuses a name that is too short', async () => {
+    renderWithProviders(<Home />);
+    await userEvent.type(screen.getByLabelText(/custom game name/i), 'ab');
+    expect(screen.getByRole('button', { name: /create game/i })).toBeDisabled();
   });
 
   it('shows "Game found" once the live check resolves, then submitting navigates to /game/:id', async () => {

@@ -1,7 +1,8 @@
 import { collection, doc, onSnapshot, runTransaction, updateDoc, type FirestoreError } from 'firebase/firestore';
 import { useCallback, useMemo, useRef } from 'react';
 import { useSub, type Sub } from '@dice-jar/browser';
-import { watchDoc } from '@dice-jar/firebase';
+import { isLocked } from '@dice-jar/supporter';
+import { watchDoc, watchNewest } from '@dice-jar/firebase';
 import { useLatest } from '@dice-jar/browser';
 import { db } from '@/lib/firebase';
 import { useSaveStatusOptional } from '@/ui/SaveStatus/SaveStatusContext';
@@ -30,6 +31,10 @@ export interface UseGameResult {
   game: GameSession | null;
   loading: boolean;
   error: string | null;
+  /** The game has a password this browser has not given: the page asks for it. */
+  locked: boolean;
+  /** Changes with every restore of a backup, so a page can drop what it kept of the game before. */
+  restoreToken: string | undefined;
   updateGameName: (name: string) => Promise<void>;
   updateCharacterName: (characterId: string, name: string) => Promise<void>;
   updateCharacterData: (characterId: string, data: Partial<CharacterData>, onlyMissing?: boolean) => Promise<void>;
@@ -45,7 +50,7 @@ export interface UseGameResult {
   updateThreat: (threatId: string, transform: (t: Threat) => Threat) => Promise<void>;
   removeThreat: (threatId: string) => Promise<void>;
   updateNotes: (key: string, html: string) => Promise<void>;
-  claimNotesLock: (key: string) => Promise<boolean>;
+  claimNotesLock: (key: string, quiet?: boolean) => Promise<boolean>;
   refreshNotesLock: (key: string) => Promise<void>;
   releaseNotesLock: (key: string, html: string) => Promise<void>;
   replaceGameData: (game: Record<string, unknown>) => Promise<void>;
@@ -94,8 +99,9 @@ const nothing = () => () => {};
 const MERGED_STEADING_FIELDS = new Set<string>([...Object.keys(STEADING_ID_ARRAY_FIELDS), 'removedFixedItems']);
 const subCharacters: Sub<Stored[]> = (id, ok, bad) =>
   id ? onSnapshot(collection(db, GAMES_COLLECTION, id, 'characters'), (snap) => ok(stored(snap)), bad) : nothing();
+// The log keeps every roll; the page listens to the newest 50 only.
 const subRolls: Sub<Stored[]> = (id, ok, bad) =>
-  id ? onSnapshot(collection(db, GAMES_COLLECTION, id, 'rolls'), (snap) => ok(stored(snap)), bad) : nothing();
+  id ? watchNewest(collection(db, GAMES_COLLECTION, id, 'rolls'), (rid, data) => ({ id: rid, data }), ok, bad) : nothing();
 const subThreats: Sub<Stored[]> = (id, ok, bad) =>
   id ? onSnapshot(collection(db, GAMES_COLLECTION, id, 'threats'), (snap) => ok(stored(snap)), bad) : nothing();
 
@@ -265,7 +271,16 @@ export const useGame = (gameId: string): UseGameResult => {
           c,
           onlyMissing ? Object.fromEntries(Object.entries(data).filter(([key]) => !c.data?.[key as keyof CharacterData])) : data,
         );
-      await reportSave(() => editCharacter(characterId, patch, confirmed));
+      // Followers merge into the server's copy too, but a follower edit must not be lost offline, so offline it queues on the cached copy.
+      // shortcut: two devices that edit different followers while one is offline can undo each other's edit, upgrade: keep a queue of follower changes.
+      const queued = () => editCharacter(characterId, patch);
+      const followers = () =>
+        navigator.onLine
+          ? editCharacter(characterId, patch, true).catch((error: { code?: string }) =>
+              error.code === 'unavailable' ? queued() : Promise.reject(error),
+            )
+          : queued();
+      await reportSave(() => (!confirmed && data.playbookFeatures?.followers ? followers() : editCharacter(characterId, patch, confirmed)));
     },
     [editCharacter, reportSave],
   );
@@ -346,7 +361,7 @@ export const useGame = (gameId: string): UseGameResult => {
     [gameRef, reportSave, queueGameWrite],
   );
 
-  // Append a roll to the shared log: a discrete event, written straight through (not debounced), then the log is trimmed to the newest ROLL_LOG_CAP.
+  // Append a roll to the shared log: a discrete event, written straight through (not debounced).
   const logRoll = useCallback(
     async (roll: LoggedRoll) => {
       await reportSave(() => v2.logRoll(gameId, roll, refused));
@@ -368,9 +383,9 @@ export const useGame = (gameId: string): UseGameResult => {
   // cross can't both win. The staleness check compares the holder's clock to ours — a skew of a few
   // seconds only shortens or lengthens the abandoned-lock window, it can't break a live lock.
   const claimNotesLock = useCallback(
-    async (key: string): Promise<boolean> => {
+    async (key: string, quiet = false): Promise<boolean> => {
       let claimed = false;
-      await reportSave(() =>
+      const claim = () =>
         runTransaction(db, async (tx) => {
           // Reset per attempt — Firestore re-runs the updater when a concurrent write lands.
           claimed = false;
@@ -383,8 +398,8 @@ export const useGame = (gameId: string): UseGameResult => {
           if (heldByOther) return;
           tx.update(gameRef, { [`notesLocks.${key}`]: { clientId: NOTES_CLIENT_ID, at: Date.now() } });
           claimed = true;
-        }),
-      );
+        });
+      await (quiet ? claim() : reportSave(claim));
       return claimed;
     },
     [gameRef, reportSave],
@@ -443,6 +458,8 @@ export const useGame = (gameId: string): UseGameResult => {
     game,
     loading,
     error,
+    locked: isLocked(gameError),
+    restoreToken: typeof docRaw?.['restoreToken'] === 'string' ? docRaw['restoreToken'] : undefined,
     updateGameName,
     updateCharacterName,
     updateCharacterData,

@@ -24,6 +24,19 @@
     gap: calc(var(--space) * 2);
     font-weight: 700;
     color: var(--zinc-100);
+    flex: 1;
+  }
+  /* On a phone, the buttons of a section go below its title. A title with no buttons stays beside its dot. */
+  .section-header__title:has(> .section-tools) {
+    flex-wrap: wrap;
+  }
+  .section-header__title > .section-tools {
+    flex-basis: 100%;
+  }
+  @media (min-width: 40rem) {
+    .section-header__title > .section-tools {
+      flex-basis: auto;
+    }
   }
   .section-header__extra {
     color: var(--zinc-300);

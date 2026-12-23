@@ -8,7 +8,7 @@ import type { ValidationResult, ValidationSchema } from '../types/validation.ts'
 import { validate } from './core.ts';
 import type { Character, Race, Class } from '../types/index.ts';
 import { allRaces, allClasses } from '../data/index.ts';
-import { cascadeValidateCharacter } from '../utils/index.ts';
+import { cascadeValidateCharacter } from '../utils/character.ts';
 
 /**
  * Enhanced validation hook with type safety and detailed feedback

@@ -6,8 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:local": "firebase emulators:exec --only firestore --ui --project demo-stonetop 'vite --mode emulator --open'",
-    "dev:local-sub": "firebase emulators:exec --only firestore --ui --project demo-stonetop 'node scripts/local-sub.ts && vite --mode emulator --open /game/supporter-demo'",
+    "dev:local": "firebase emulators:exec --only firestore,auth --ui --project demo-stonetop 'vite --mode emulator --open'",
+    "dev:local-sub": "firebase emulators:exec --only firestore,auth --ui --project demo-stonetop 'node scripts/local-sub.ts && vite --mode emulator --open /game/supporter-demo'",
     "build": "tsc --noEmit && vite build && npm --prefix functions run build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && npm --prefix functions run typecheck",
     "knip": "knip",
     "test:rules": "firebase emulators:exec --only firestore --project demo-stonetop 'vitest run --config vitest.rules.config.ts'",
-    "test:e2e": "firebase emulators:exec --only firestore --project demo-stonetop 'playwright test'",
+    "test:e2e": "firebase emulators:exec --only firestore,auth --project demo-stonetop 'playwright test'",
     "test:coverage": "vitest run --coverage",
     "check": "npm run lint && npm run typecheck && npm run knip && npm run test:coverage",
     "audit-backup": "node scripts/audit-backup.ts",
@@ -31,11 +31,11 @@
   },
   "dependencies": {
     "@fontsource/im-fell-english": "^5.3.1",
-    "@fontsource/inter": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
     "@tiptap/pm": "^3.35.2",
     "@tiptap/react": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
-    "firebase": "^13.4.0",
+    "firebase": "^13.5.0",
     "react": "^19.3.1",
     "react-aria-components": "^1.23.0",
     "react-dom": "^19.3.1",
@@ -52,7 +52,7 @@
     "@dice-jar/firebase": "*",
     "@dice-jar/game-id": "*",
     "@dice-jar/stale-build": "*",
-    "firebase-admin": "^14.5.1",
+    "firebase-admin": "^14.6.0",
     "@dice-jar/supporter": "*"
   }
 }

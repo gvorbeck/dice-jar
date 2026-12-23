@@ -73,10 +73,15 @@ export const NpcModal = ({ open, onClose, onSave, initial = EMPTY_FORM, title, r
     [form, onSave, onClose, placeOptions],
   );
 
+  // Escape and a press outside would drop edits with no way back, so only Cancel closes a changed form.
+  const keepOrClose = () => {
+    if (JSON.stringify(form) === JSON.stringify(initial)) onClose();
+  };
+
   if (!open) return null;
 
   return (
-    <Modal open={open} onClose={onClose} aria-labelledby={headingId}>
+    <Modal open={open} onClose={keepOrClose} aria-labelledby={headingId}>
       <Heading as="h2" size="sm" id={headingId}>
         {title}
       </Heading>

@@ -14,6 +14,8 @@ interface IntroductionsProps {
 
 interface StepAnswerProps {
   stepId: string;
+  // The step's number in the list, which names its answer box.
+  number: number;
   value: string;
   onChange: (stepId: string, value: string) => void;
   onBlur: (stepId: string, value: string) => void;
@@ -21,14 +23,14 @@ interface StepAnswerProps {
 
 // One answer box per introductions step, so players can write out their
 // response right under the prompt.
-const StepAnswer = ({ stepId, value, onChange, onBlur }: StepAnswerProps) => (
+const StepAnswer = ({ stepId, number, value, onChange, onBlur }: StepAnswerProps) => (
   <Input
     multiline
     rows={2}
     className="mt-1"
     value={value}
     placeholder="Write your answer…"
-    aria-label="Your answer"
+    aria-label={`Your answer to introduction ${number}`}
     onChange={(e) => onChange(stepId, e.target.value)}
     onBlur={(e) => onBlur(stepId, e.target.value)}
   />
@@ -97,27 +99,30 @@ export const Introductions = ({ config, data, onSave }: IntroductionsProps = {})
   const items = useMemo(() => {
     if (!config) return [];
     const { step3, step4Questions, step6Questions } = config;
-    const answerFor = (stepId: string) => (
-      <StepAnswer stepId={stepId} value={answers[stepId] ?? ''} onChange={handleAnswerChange} onBlur={handleAnswerBlur} />
-    );
+    const answerFor = (number: number) => {
+      const stepId = `step-${number}`;
+      return (
+        <StepAnswer stepId={stepId} number={number} value={answers[stepId] ?? ''} onChange={handleAnswerChange} onBlur={handleAnswerBlur} />
+      );
+    };
     return [
       <div key="step-1" className="col gap-2">
         <Text font="serif" color="muted" leading="tight">
           On your first turn, **introduce yourself** by name, pronouns, background, origin, and appearance.
         </Text>
-        {answerFor('step-1')}
+        {answerFor(1)}
       </div>,
       <div key="step-2" className="col gap-2">
         <Text font="serif" color="muted" leading="tight">
           On your second turn, **describe your special possessions** and how you contribute to the village (beyond working the fields).
         </Text>
-        {answerFor('step-2')}
+        {answerFor(2)}
       </div>,
       <div key="step-3" className="col gap-2">
         <Text font="serif" color="muted" leading="tight">
           {step3}
         </Text>
-        {answerFor('step-3')}
+        {answerFor(3)}
       </div>,
       <div key="step-4" className="col gap-2">
         <Text font="serif" color="muted" leading="tight">
@@ -130,7 +135,7 @@ export const Introductions = ({ config, data, onSave }: IntroductionsProps = {})
             onChange={handleQuestion}
           />
         </div>
-        {answerFor('step-4')}
+        {answerFor(4)}
       </div>,
       <Text key="step-5" font="serif" color="muted" leading="tight">
         Go around again. Answer another question from 4, or pass. When everyone has passed, go on.
@@ -146,7 +151,7 @@ export const Introductions = ({ config, data, onSave }: IntroductionsProps = {})
             onChange={handleQuestion}
           />
         </div>
-        {answerFor('step-6')}
+        {answerFor(6)}
       </div>,
       <Text key="step-7" font="serif" color="muted" leading="tight">
         Go around again. Ask another question from 6, or pass. When everyone has passed, go on.

@@ -112,9 +112,10 @@ export function featureOf(stat: Stat, score: number): string | null {
   return score <= 4 ? a : score <= 8 ? b : score <= 16 ? c : d;
 }
 
-export const veteranOf = (c: Character) => VETERANS.find((v) => v.id === c.veteran);
+/** The Damaged Veteran experiences (p. 38) of the Agent, in the book's order. */
+export const veteransOf = (c: Character) => VETERANS.filter((v) => v.id === c.veteran || c.moreVeterans.includes(v.id));
 /** The disorder only counts while its veteran option is selected (imports can carry a stale one). */
-export const disorderOf = (c: Character) => (c.veteran === 'unnatural' ? c.disorder.trim() : '');
+export const disorderOf = (c: Character) => (veteransOf(c).some((v) => v.id === 'unnatural') ? c.disorder.trim() : '');
 export const CUSTOM_ID = 'custom';
 export const CUSTOM_MAX_RATING = 60;
 /** p. 26: 400 points at 3 Bonds; ±50 per Bond removed/added. */
@@ -147,23 +148,26 @@ export function professionOf(c: Character): ProfessionDef | undefined {
 
 /** Derived attributes (p. 18) with Damaged Veteran adjustments (p. 38) applied. SAN starts at the pre-veteran POW × 5. */
 export function derived(c: Character) {
-  const v = veteranOf(c);
+  const all = veteransOf(c);
+  const total = (of: (v: (typeof all)[number]) => number | undefined) => sum(all.map((v) => of(v) ?? 0));
   const { STR, CON, POW, CHA } = c.stats;
-  const pow = POW - (v?.pow ?? 0);
+  // Several experiences together can cost more than a low POW gives.
+  const floor = (n: number) => Math.max(0, n);
+  const pow = floor(POW - total((v) => v.pow));
   const baseSan = POW * 5;
-  const san = baseSan - (v ? (v.san === 'POW' ? pow : v.san) : 0);
-  const unnatural = v?.unnatural ?? 0;
+  const san = floor(baseSan - total((v) => (v.san === 'POW' ? pow : v.san)));
+  const unnatural = total((v) => v.unnatural);
   return {
     hp: Math.ceil((STR + CON) / 2),
     wp: pow,
     pow,
-    cha: CHA - (v?.cha ?? 0),
+    cha: CHA - total((v) => v.cha),
     san,
     // p. 38: only Things Man Was Not Meant to Know resets BP to the reduced SAN. Captivity also lowers POW and the book
     // doesn't say which POW to subtract; ruling: the reduced one (60 − 9 = 51, not 48), matching how loseSan resets BP.
-    bp: (unnatural ? san : baseSan) - pow,
+    bp: floor((unnatural ? san : baseSan) - pow),
     maxSan: 99 - unnatural,
-    bondScore: CHA - (v?.bonds ?? 0),
+    bondScore: CHA - total((v) => v.bonds),
   };
 }
 
@@ -251,11 +255,12 @@ export function skillsOf(c: Character, advance: Record<string, number> = {}): Sk
   const bonus = new Map<string, number>();
   for (const k of c.bonus) if (k) bonus.set(k, (bonus.get(k) ?? 0) + BONUS_POINTS);
   const vet = new Map<string, number>();
-  const v = veteranOf(c);
-  if (v?.occult) vet.set('Occult', v.occult);
-  if (v?.unnatural) vet.set('Unnatural', v.unnatural);
-  if (v?.extraSkills)
-    for (const k of c.veteranSkills.slice(0, v.extraSkills.count)) if (k) vet.set(k, (vet.get(k) ?? 0) + v.extraSkills.amount);
+  const raise = (k: string, n: number) => vet.set(k, (vet.get(k) ?? 0) + n);
+  for (const v of veteransOf(c)) {
+    if (v.occult) raise('Occult', v.occult);
+    if (v.unnatural) raise('Unnatural', v.unnatural);
+    if (v.extraSkills) for (const k of c.veteranSkills.slice(0, v.extraSkills.count)) if (k) raise(k, v.extraSkills.amount);
+  }
 
   const keys = new Set([
     ...Object.keys(BASE_RATINGS).filter((k) => !TYPED_SKILLS.includes(k)),
@@ -297,7 +302,7 @@ export interface Issue {
 export const blocking = (issues: Issue[]) => issues.filter((i) => !i.warn);
 
 export function bondCount(c: Character) {
-  return Math.max(1, (professionOf(c)?.bonds ?? 0) - (veteranOf(c)?.removeBond ? 1 : 0));
+  return Math.max(1, (professionOf(c)?.bonds ?? 0) - veteransOf(c).filter((v) => v.removeBond).length);
 }
 /** The Bonds that count: within the profession's number and named. `i` is the Bond's slot (its index in Live.bonds). */
 export const activeBonds = (c: Character) =>
@@ -365,14 +370,13 @@ export function validate(c: Character): Issue[] {
   if (p && named !== need) add('bonds', `Name ${plural(need, 'bond')} (${named} named).`);
 
   if (!c.details.name.trim()) add('details', 'Give the Agent a name.');
-  const v = veteranOf(c);
-  if (v?.id === 'unnatural' && !disorderOf(c)) add('details', `${v.name}: choose a new disorder.`);
-  if (v?.extraSkills && c.veteranSkills.filter(Boolean).length !== v.extraSkills.count)
-    add('details', `${v.name}: pick ${v.extraSkills.count} skills for +${v.extraSkills.amount}%.`);
-  if (v?.extraSkills) {
-    const { cap } = v.extraSkills;
+  for (const v of veteransOf(c)) {
+    if (v.id === 'unnatural' && !disorderOf(c)) add('details', `${v.name}: choose a new disorder.`);
+    if (!v.extraSkills) continue;
+    const { count, amount, cap } = v.extraSkills;
     const picked = c.veteranSkills.filter(Boolean);
-    if (new Set(picked).size !== picked.length) add('details', `${v.name}: pick ${v.extraSkills.count} different skills.`);
+    if (picked.length !== count) add('details', `${v.name}: pick ${count} skills for +${amount}%.`);
+    if (new Set(picked).size !== picked.length) add('details', `${v.name}: pick ${count} different skills.`);
     for (const s of skillsOf(c))
       if ((picked.includes(s.key) || s.key === 'Occult') && s.total > cap)
         add('details', `${s.key} exceeds ${cap}% — ${v.name} can't raise a skill past ${cap}%.`);

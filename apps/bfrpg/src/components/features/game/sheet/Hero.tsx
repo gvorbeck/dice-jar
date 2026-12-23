@@ -1,5 +1,6 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { Button, Field } from '@dice-jar/browser';
+import { useReturnFocus } from '@/hooks/ui/useReturnFocus';
 import { forwardRef, useState, useRef, useEffect } from 'react';
 import type { HTMLAttributes } from 'react';
 import type { Game } from '@/types';
@@ -39,6 +40,7 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
     const [nameValue, setNameValue] = useState(game.name);
     const [prevGameName, setPrevGameName] = useState(game.name);
     const nameInputRef = useRef<HTMLInputElement>(null);
+    const { buttonRef: nameButtonRef, returnFocus } = useReturnFocus(isEditingName);
 
     // Sync local name value when game prop changes during render
     if (game.name !== prevGameName) {
@@ -80,25 +82,23 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
     };
 
     const handleNameKeyDown = (e: React.KeyboardEvent) => {
+      // Enter and Escape also end an input method composition, as for Japanese text.
+      if (e.nativeEvent.isComposing) return;
       if (e.key === 'Enter') {
         e.preventDefault();
+        returnFocus();
         handleNameSubmit();
       } else if (e.key === 'Escape') {
         e.preventDefault();
+        returnFocus();
         handleNameCancel();
       }
     };
 
-    const handleDisplayKeyDown = (e: React.KeyboardEvent) => {
-      if ((e.key === 'Enter' || e.key === ' ') && editable && onGameChange) {
-        e.preventDefault();
-        handleNameClick();
-      }
-    };
     const cx = cn('hero-card', className);
     return (
       <>
-        <div ref={ref} className={cx} data-size={size} data-theme="lime" role="banner" aria-labelledby="hero-game-name" {...props}>
+        <header ref={ref} className={cx} data-size={size} data-theme="lime" {...props}>
           {/* Mobile: Stack vertically, Desktop: Horizontal layout */}
           <div className="hero-card__layout">
             {/* Game Icon */}
@@ -128,22 +128,27 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
                 </div>
               ) : (
                 <div className="hero-card__name-row" data-clickable={(editable && onGameChange) || undefined}>
-                  <Typography
-                    as="h1"
-                    variant="h1"
-                    color="primary"
-                    weight="bold"
-                    id="hero-game-name"
-                    className="hero-card__name"
-                    data-clickable={(editable && onGameChange) || undefined}
-                    onClick={handleNameClick}
-                    onKeyDown={handleDisplayKeyDown}
-                    tabIndex={editable && onGameChange ? 0 : undefined}
-                    role={editable && onGameChange ? 'button' : undefined}
-                    aria-label={editable && onGameChange ? 'Click to edit game name' : undefined}
-                  >
-                    {game.name}
+                  <Typography as="h1" variant="h1" color="primary" weight="bold" id="hero-game-name" className="hero-card__name">
+                    {editable && onGameChange ? (
+                      <button
+                        ref={nameButtonRef}
+                        type="button"
+                        onClick={handleNameClick}
+                        className="hero-card__name-button"
+                        data-clickable
+                        aria-describedby="hero-game-name-hint"
+                      >
+                        {game.name}
+                      </button>
+                    ) : (
+                      game.name
+                    )}
                   </Typography>
+                  {editable && onGameChange && (
+                    <span id="hero-game-name-hint" className="sr-only">
+                      Edit game name
+                    </span>
+                  )}
 
                   {/* Edit icon - shows on hover when editable */}
                   {editable && onGameChange && (
@@ -196,7 +201,7 @@ const GameHero = forwardRef<HTMLDivElement, GameHeroProps>(
               </div>
             )}
           </div>
-        </div>
+        </header>
       </>
     );
   },

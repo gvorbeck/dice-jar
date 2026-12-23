@@ -4,6 +4,8 @@ import { normalizeCurrency } from '../utils/currency.ts';
 import type { Character } from '../types/index.ts';
 
 import { SCHEMA_VERSION } from './documentSchemas.ts';
+import { allClasses } from '../data/classes/index.ts';
+import { allRaces } from '../data/races/index.ts';
 
 // Migration step versions - keep these for historical migration logic
 const VERSION_CUSTOM_CLASSES = 2.4; // Version when custom classes were refactored
@@ -75,6 +77,10 @@ interface LegacyCharacterData {
 
 const storedVersion = (data: LegacyCharacterData): number => data.schemaVersion ?? data.settings?.version ?? 0;
 
+// From `since` on, other names are custom and stay as typed, and on the current schema so do all of them.
+const isNameToConvert = (name: string, version: number, since: number, builtIn: readonly { id: string }[]) =>
+  version < since || (version < SCHEMA_VERSION && builtIn.some((entry) => entry.id === convertClassToId(name)));
+
 /** Whether a stored character differs from what is saved today: an old format, or only the version bookkeeping. */
 export const needsMigration = (data: LegacyCharacterData): boolean =>
   isLegacyCharacter(data) ||
@@ -93,7 +99,8 @@ function isLegacyCharacter(data: LegacyCharacterData): boolean {
 
   const hasLegacyHp = data['hp']?.points !== undefined;
 
-  const hasLegacyClasses = hasLegacyClassNames(data);
+  const hasLegacyClasses =
+    hasLegacyClassNames(data) && isNameToConvert(String(data['class']), storedVersion(data), VERSION_CUSTOM_CLASSES, allClasses);
 
   const hasReadMagicSpell = hasReadMagicInSpells(data);
 
@@ -223,11 +230,13 @@ function migrateLegacyCharacter(legacyData: LegacyCharacterData): LegacyCharacte
   // Ensure required fields exist
   migrated['name'] = migrated['name'] || 'Unnamed Character';
 
+  const version = storedVersion(legacyData);
+
   // Migrate race name to proper ID
-  if (migrated['race']) {
+  if (migrated['race'] && isNameToConvert(migrated['race'], version, VERSION_CUSTOM_RACES, allRaces)) {
     migrated['race'] = convertRaceToId(migrated['race']);
   } else {
-    migrated['race'] = '';
+    migrated['race'] ||= '';
   }
 
   // Migrate class names to proper IDs
@@ -235,7 +244,7 @@ function migrateLegacyCharacter(legacyData: LegacyCharacterData): LegacyCharacte
   if (Array.isArray(migrated['class'])) {
     // Keep as array for now, will be converted in migrateCombinationClasses
     migrated['class'] = migrated['class'].map((className: string) => convertClassToId(className));
-  } else {
+  } else if (!migrated['class'] || isNameToConvert(migrated['class'], version, VERSION_CUSTOM_CLASSES, allClasses)) {
     const singleClass = migrated['class'] || '';
     migrated['class'] = singleClass ? convertClassToId(singleClass) : '';
   }

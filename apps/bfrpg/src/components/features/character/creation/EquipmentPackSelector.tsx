@@ -30,7 +30,7 @@ function EquipmentPackSelector({ character, onPackSelected, isLoading = false }:
   };
 
   return (
-    <SectionWrapper title="Equipment Packs" className="step-block">
+    <SectionWrapper title="Equipment Packs" level={5} className="step-block">
       <div className="packs-body">
         <Card variant="info">
           <InfoCardHeader icon={<Icon name="briefcase" size="md" aria-hidden={true} />} title="Quick Equipment Setup" spacing="normal" />

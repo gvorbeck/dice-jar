@@ -1,28 +1,45 @@
-import { useState, useCallback } from 'react';
-import { useToast } from '@dice-jar/browser';
+import { useState, useCallback, useRef } from 'react';
+import { useLatest, useToast } from '@dice-jar/browser';
 import { getRandomTableResult, rollForEncounter, delay, createCombatantFromEncounter } from '@/utils';
-import type { GameCombatant } from '@/types';
+import type { GameCombatant, Monster } from '@/types';
 import { ENCOUNTER_CONSTANTS } from '@/constants';
 
 interface UseEncounterGenerationProps {
   currentTable: readonly string[];
+  tableDice: string;
   onAddToCombat: ((combatant: GameCombatant) => void) | undefined;
   onOpenCombatTracker: (() => void) | undefined;
 }
 
-export function useEncounterGeneration({ currentTable, onAddToCombat, onOpenCombatTracker }: UseEncounterGenerationProps) {
+export function useEncounterGeneration({ currentTable, tableDice, onAddToCombat, onOpenCombatTracker }: UseEncounterGenerationProps) {
   const [currentEncounter, setCurrentEncounter] = useState<string | null>(null);
   const [encounterOccurs, setEncounterOccurs] = useState<boolean | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
 
   const { addToast } = useToast();
 
-  // Function to add encounter to combat tracker
-  const handleAddToCombatTracker = useCallback(() => {
-    if (!currentEncounter || !onAddToCombat) return;
+  // The callback holds the game it was made with, so the newest one is called after the wait.
+  const latestAdd = useLatest(onAddToCombat);
+  const isAdding = useRef(false);
 
-    const combatant = createCombatantFromEncounter(currentEncounter);
-    onAddToCombat(combatant);
+  // Function to add encounter to combat tracker
+  const handleAddToCombatTracker = useCallback(async () => {
+    if (!currentEncounter || !latestAdd.current || isAdding.current) return;
+    isAdding.current = true;
+
+    // Loaded on demand, as the Bestiary does: the list is large.
+    let monsters: Monster[];
+    try {
+      monsters = (await import('@/data/monsters.json')).default as unknown as Monster[];
+    } catch (error) {
+      console.error('Error loading monsters:', error);
+      addToast(`Couldn't add ${currentEncounter}. Check your connection and try again.`, 'error');
+      return;
+    } finally {
+      isAdding.current = false;
+    }
+    const combatant = createCombatantFromEncounter(currentEncounter, monsters);
+    latestAdd.current?.(combatant);
 
     addToast(`${combatant.name} added to Combat Tracker`, 'success');
 
@@ -32,7 +49,7 @@ export function useEncounterGeneration({ currentTable, onAddToCombat, onOpenComb
         onOpenCombatTracker();
       }, 500); // Small delay to let the user see the success notification
     }
-  }, [currentEncounter, onAddToCombat, onOpenCombatTracker, addToast]);
+  }, [currentEncounter, latestAdd, onOpenCombatTracker, addToast]);
 
   const generateEncounter = useCallback(async () => {
     if (!currentTable.length) {
@@ -55,7 +72,7 @@ export function useEncounterGeneration({ currentTable, onAddToCombat, onOpenComb
 
       if (encounterHappens) {
         // Get a random encounter from the table
-        const encounter = getRandomTableResult(currentTable);
+        const encounter = getRandomTableResult(currentTable, tableDice);
 
         // Add a small delay for UX
         await delay(ENCOUNTER_CONSTANTS.RESULT_DELAY);
@@ -77,7 +94,7 @@ export function useEncounterGeneration({ currentTable, onAddToCombat, onOpenComb
     } finally {
       setIsGenerating(false);
     }
-  }, [currentTable, addToast]);
+  }, [currentTable, tableDice, addToast]);
 
   const resetEncounter = useCallback(() => {
     setCurrentEncounter(null);

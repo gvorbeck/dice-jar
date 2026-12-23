@@ -16,3 +16,14 @@ describe('CustomSpellModal class choices', () => {
     expect(boxes[1]).not.toBeChecked();
   });
 });
+
+// The game's spells stop at level 6 (Core Rules pp. 15-16).
+describe('CustomSpellModal spell levels', () => {
+  it('stop at 6', async () => {
+    render(<CustomSpellModal isOpen onClose={() => {}} onSpellAdd={() => {}} />);
+    const names = within(screen.getByRole('combobox', { name: 'Spell Level' }))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
+    expect(names).toEqual(['1st Level', '2nd Level', '3rd Level', '4th Level', '5th Level', '6th Level']);
+  });
+});

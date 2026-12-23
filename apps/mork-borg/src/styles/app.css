@@ -264,21 +264,6 @@ footer p {
   background: var(--slab);
   color: var(--on-slab);
 }
-.class-notes__past {
-  display: grid;
-  gap: var(--space-3);
-  margin: var(--space-4) 0 0;
-  padding-top: var(--space-4);
-  border-top: var(--stroke-hair) solid var(--rule);
-}
-.class-notes__past dt {
-  color: var(--signal-text);
-}
-.class-notes__past dd {
-  margin: var(--space-1) 0 0;
-  font-size: 15px;
-  line-height: 22px;
-}
 .class-notes__source {
   margin: var(--space-4) 0 0;
   padding-top: var(--space-3);
@@ -835,34 +820,6 @@ ul.roster {
   min-height: var(--control);
 }
 
-/* Your past: one field per table, side by side where there's room */
-.past {
-  display: grid;
-  gap: var(--space-5);
-  margin-top: var(--space-5);
-}
-@media (min-width: 52rem) {
-  .past {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-.past__table {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-}
-.past__table p {
-  margin: 0;
-}
-/* An answer grows to show all of itself instead of scrolling out of sight */
-.past__table textarea {
-  field-sizing: content;
-  min-height: 0;
-  resize: none;
-  font-size: 20px;
-  line-height: 28px;
-}
-
 /* A note under a field sits a little apart from it */
 .field + p {
   margin-top: var(--space-4);
@@ -995,11 +952,23 @@ ul.roster {
 }
 
 /* Premium: the shared SupporterSection, titled like a SectionTitle */
-.supporter__title {
+.supporter__title,
+.game-lock__title {
   position: relative;
   margin-top: var(--space-7);
   padding-bottom: var(--space-4);
   border-bottom: var(--stroke-slab) solid var(--rule-strong);
+}
+.game-lock__title {
+  font-family: var(--font-gothic);
+  font-weight: 900;
+  font-size: clamp(36px, 7vw, 52px);
+  line-height: 0.9;
+  transform: rotate(var(--tilt-lean));
+  text-shadow: 3px 3px 0 var(--ground);
+}
+.game-lock__form {
+  margin-top: var(--space-5);
 }
 .supporter__toggle {
   all: unset;
@@ -1025,21 +994,38 @@ ul.roster {
 .supporter__toggle[aria-expanded='true']::before {
   content: '\2212  ' / '';
 }
-.supporter__form {
+.supporter__form,
+.game-lock__form,
+.locked-game__form,
+.locked-game__reset-form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: var(--space-3) var(--space-5);
   margin-top: var(--space-5);
 }
-.supporter__status {
+.supporter__status,
+.game-lock__status,
+.locked-game__text,
+.locked-game__reset-text {
   flex: 1 1 100%;
   margin: 0;
 }
-.supporter__code {
+.supporter__features {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.supporter__code,
+.game-lock__password,
+.locked-game__password,
+.locked-game__code,
+.locked-game__new-password {
   flex: 1 1 16rem;
 }
-.supporter__form :is(.error-note, .supporter__links) {
+.supporter__form :is(.error-note, .supporter__links),
+.game-lock__form .error-note,
+.locked-game__form .error-note,
+.locked-game__reset-form .error-note {
   flex-basis: 100%;
 }
 .supporter__links {
@@ -1047,6 +1033,21 @@ ul.roster {
   flex-wrap: wrap;
   gap: var(--space-3) var(--space-5);
   margin: 0;
+}
+
+/* The game password: the shared GameLockSection and LockedGame, drawn like the premium section */
+.locked-game {
+  display: grid;
+  gap: var(--space-5);
+}
+.locked-game__reset-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 /* A thorned crown after the title of a premium game */

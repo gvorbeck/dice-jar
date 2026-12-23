@@ -21,6 +21,7 @@ import { SteadingNPCs } from '@/gm-playbook/sections/SteadingNPCs/SteadingNPCs';
 import { RelationshipGraph } from '@/gm-playbook/sections/SteadingNPCs/RelationshipGraph';
 import { ReferenceNames, NpcTraits } from '@/gm-playbook/sections/SteadingReference';
 import { SteadingPlaces } from '@/gm-playbook/sections/SteadingPlaces/SteadingPlaces';
+import { activeFilter } from '@/gm-playbook/sections/SteadingNPCs/npcData';
 import { placesOf } from '@/gm-playbook/sections/SteadingPlaces/placeData';
 import type { GameSession, LoggedRoll, SteadingData, SteadingNPC } from '@/model';
 import { Select, type SelectGroup } from '@dice-jar/browser';
@@ -194,7 +195,8 @@ const SteadingContent = ({ g, id, updateSteading, logRoll, notesActions }: Stead
   const gameName = g.name || DEFAULT_GAME_NAME;
   useSiteTitle(SITE, `Steading Playbook — ${gameName}`);
   const steading = useMemo(() => g.steading ?? {}, [g.steading]);
-  const [npcFilter, setNpcFilter] = useState('');
+  const [chosenFilter, setNpcFilter] = useState('');
+  const npcFilter = activeFilter(buildFilterGroups(g), chosenFilter);
 
   const tabs = useMemo(
     () => [
@@ -248,11 +250,20 @@ const SteadingContent = ({ g, id, updateSteading, logRoll, notesActions }: Stead
 
 export const SteadingPlaybook = () => {
   const { id = '' } = useParams<{ id: string }>();
-  const { game, loading, error, updateSteading, logRoll, updateNotes, claimNotesLock, refreshNotesLock, releaseNotesLock } = useGame(id);
+  const { game, loading, locked, error, updateSteading, logRoll, updateNotes, claimNotesLock, refreshNotesLock, releaseNotesLock } =
+    useGame(id);
   const notesActions = useNotesActions({ updateNotes, claimNotesLock, refreshNotesLock, releaseNotesLock });
 
   return (
-    <GameGuard loading={loading} error={error} game={game} errorBackTo={`/game/${id}`} errorBackLabel="Back to Game">
+    <GameGuard
+      gameId={id}
+      locked={locked}
+      loading={loading}
+      error={error}
+      game={game}
+      errorBackTo={`/game/${id}`}
+      errorBackLabel="Back to Game"
+    >
       {(g) => <SteadingContent g={g} id={id} updateSteading={updateSteading} logRoll={logRoll} notesActions={notesActions} />}
     </GameGuard>
   );

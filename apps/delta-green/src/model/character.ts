@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { STATS } from '@/rules/data/creation';
 import { BONUS_PICKS } from '@/rules/data/skills';
-import { fromGreenAgent, isGreenAgent } from './greenagent';
 
 const CHARACTER_VERSION = 1;
 
@@ -56,6 +55,13 @@ const characterSchema = z.object({
     .max(20)
     .default(() => []),
   veteran: line,
+  // shortcut: each experience of p. 38 counts once, a second copy of one needs a list of picks per copy.
+  // Apart from `veteran`, so an old open tab still reads the character.
+  // shortcut: such a tab cannot remove an entry here, and its choice clears the picks and disorder; a reload puts that right.
+  moreVeterans: z
+    .array(line)
+    .max(3)
+    .default(() => []),
   veteranSkills: z
     .array(skill)
     .max(10)
@@ -128,8 +134,3 @@ export function parseCharacter(raw: unknown): Character {
   }
   return characterSchema.parse(c);
 }
-
-/** An Agent as this app exports it, or as the Green Agent creator does. */
-export const characterFrom = (raw: unknown): Character => parseCharacter(isGreenAgent(raw) ? fromGreenAgent(raw) : raw);
-
-export const importJson = async (file: File): Promise<Character> => characterFrom(JSON.parse(await file.text()));

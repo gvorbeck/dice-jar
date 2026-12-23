@@ -1,5 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { characterUrl, gameUrl, isGameId, isOpenableId, MAX_ID, MIN_GAME_ID, newGameId, randomInt, slugifyGameId } from './index';
+import {
+  characterUrl,
+  gameUrl,
+  isGameId,
+  isOpenableId,
+  MAX_ID,
+  MIN_GAME_ID,
+  newGameId,
+  randomInt,
+  slugifyGameId,
+  withRandomEnding,
+} from './index';
 
 describe('newGameId', () => {
   it('is two lowercase words and six characters, safe as a URL segment', () => {
@@ -62,5 +73,14 @@ describe('isGameId', () => {
     expect(isGameId('a'.repeat(MAX_ID + 1))).toBe(false);
     expect(isGameId('Bad/ID')).toBe(false);
     expect(isGameId('')).toBe(false);
+  });
+});
+
+describe('withRandomEnding', () => {
+  it('adds four random characters to a typed ID, so that it cannot be guessed', () => {
+    expect(withRandomEnding('goblins')).toMatch(/^goblins-[a-z0-9]{4}$/);
+  });
+  it('keeps the result an ID that opens, however long the typed one was', () => {
+    for (const typed of ['a'.repeat(MAX_ID), `${'a'.repeat(MAX_ID - 6)}-bbbbb`]) expect(isOpenableId(withRandomEnding(typed))).toBe(true);
   });
 });

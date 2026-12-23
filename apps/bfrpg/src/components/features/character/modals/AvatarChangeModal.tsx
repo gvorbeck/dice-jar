@@ -1,5 +1,5 @@
-import { Modal } from '@/components/modals';
-import { AvatarSelector } from '@/components/features/character/management';
+import Modal from '@/components/modals/base/Modal';
+import AvatarSelector from '@/components/features/character/management/AvatarSelector';
 import type { Character } from '@/types';
 
 interface AvatarChangeModalProps {
@@ -12,7 +12,7 @@ interface AvatarChangeModalProps {
 export default function AvatarChangeModal({ isOpen, onClose, character, onCharacterChange }: AvatarChangeModalProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Change Avatar" size="lg">
-      <AvatarSelector character={character} onCharacterChange={onCharacterChange} />
+      <AvatarSelector inModal character={character} onCharacterChange={onCharacterChange} />
     </Modal>
   );
 }

@@ -19,6 +19,11 @@ h6 {
   font-family: var(--font-title);
 }
 
+/* A section title is a heading for screen readers, and keeps the look of the header it sits in. */
+.section-header__name {
+  font-family: inherit;
+}
+
 /* Custom accessibility and focus styles */
 
 /* Screen reader only content */
@@ -84,10 +89,17 @@ h6 {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 20%, transparent) !important;
 }
 
-[role='alert'] {
-  color: var(--danger);
+[role='alert']:not(.callout) {
+  color: var(--red-400); /* --danger is too dark for small text on the page background */
   font-size: 0.875rem;
   margin-top: 0.25rem;
+}
+
+/* A toast is light in a light system, where the lighter red does not read. */
+@media (prefers-color-scheme: light) {
+  .notification [role='alert'] {
+    color: var(--red-700);
+  }
 }
 
 /* Custom scrollbar styling for dark theme */

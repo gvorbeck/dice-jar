@@ -361,3 +361,63 @@ describe('threats subcollection', () => {
     await assertFails(deleteDoc(doc(db(), 'games/old/threats/t1')));
   });
 });
+
+describe('a locked game', () => {
+  const L = 'games/locked';
+  const as = (uid: string) => env.authenticatedContext(uid).firestore();
+  const character = (id: string) => ({ id, name: 'Ada', playbook: 'blessed', level: 1, order: 0 });
+  const roll = (id: string) => ({ id, characterId: 'c1', createdAt: 1, order: 0 });
+  const threat = (id: string) => ({ id, name: 'Wolves', type: 'beast', tracker: 'nearby', order: 0 });
+  beforeEach(() =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      const d = ctx.firestore();
+      await setDoc(doc(d, L), game({ supporterUntil: 2, locked: true }));
+      await setDoc(doc(d, `${L}/characters/c1`), character('c1'));
+      await setDoc(doc(d, `${L}/rolls/r1`), roll('r1'));
+      await setDoc(doc(d, `${L}/threats/t1`), threat('t1'));
+      await setDoc(doc(d, `${L}/members/m1`), { at: 1 });
+      await setDoc(doc(d, 'locks/locked'), { salt: 's', hash: 'h' });
+    }),
+  );
+
+  it('shows nothing to a stranger, signed in or not', async () => {
+    for (const d of [db(), as('stranger')]) {
+      await assertFails(getDoc(doc(d, L)));
+      for (const sub of ['characters', 'rolls', 'threats']) await assertFails(getDocs(collection(d, `${L}/${sub}`)));
+    }
+  });
+  it('takes no writes from a stranger', async () => {
+    const d = as('stranger');
+    await assertFails(updateDoc(doc(d, L), { name: 'Taken' }));
+    await assertFails(setDoc(doc(d, `${L}/characters/c2`), character('c2')));
+    await assertFails(deleteDoc(doc(d, `${L}/characters/c1`)));
+    await assertFails(setDoc(doc(d, `${L}/rolls/r2`), roll('r2')));
+    await assertFails(setDoc(doc(d, `${L}/threats/t2`), threat('t2')));
+  });
+  it('lets a member read and write as in any game', async () => {
+    const d = as('m1');
+    await assertSucceeds(getDoc(doc(d, L)));
+    for (const sub of ['characters', 'rolls', 'threats']) await assertSucceeds(getDocs(collection(d, `${L}/${sub}`)));
+    await assertSucceeds(updateDoc(doc(d, L), { name: 'Ours' }));
+    await assertSucceeds(setDoc(doc(d, `${L}/characters/c2`), character('c2')));
+    await assertSucceeds(setDoc(doc(d, `${L}/rolls/r2`), roll('r2')));
+    await assertSucceeds(setDoc(doc(d, `${L}/threats/t2`), threat('t2')));
+    await assertSucceeds(deleteDoc(doc(d, `${L}/characters/c1`)));
+  });
+  it('keeps its members and its password closed to every browser', async () => {
+    const d = as('m1');
+    await assertFails(getDoc(doc(d, `${L}/members/m1`)));
+    await assertFails(setDoc(doc(d, `${L}/members/m2`), { at: 1 }));
+    await assertFails(setDoc(doc(as('stranger'), `${L}/members/stranger`), { at: 1 }));
+    await assertFails(getDoc(doc(d, 'locks/locked')));
+    await assertFails(setDoc(doc(d, 'locks/locked'), { salt: 's', hash: 'x' }));
+  });
+  it('cannot be locked or unlocked by a browser', async () => {
+    await assertFails(setDoc(doc(db(), 'games/g5'), game({ locked: true })));
+    await assertFails(updateDoc(doc(as('m1'), L), { locked: false }));
+    await assertFails(updateDoc(doc(db(), G), { locked: true }));
+  });
+  it('still says a missing game is missing', async () => {
+    await assertSucceeds(getDoc(doc(db(), 'games/nothing-here')));
+  });
+});

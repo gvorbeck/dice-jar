@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { blurOnLeave } from '@dice-jar/browser';
 import { reloadOnMissingChunk } from '@dice-jar/stale-build';
 import { App } from './App';
 import '@fontsource/im-fell-english/latin-400.css';
@@ -14,6 +15,7 @@ import './styles/app.css';
 import './styles/print.css';
 
 reloadOnMissingChunk();
+blurOnLeave();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element not found');

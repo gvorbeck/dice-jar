@@ -8,6 +8,37 @@ import { getClassById, getRaceById } from '@/utils/character';
 import { getProtectionBonus } from '@/utils/equipment';
 import { CHARACTER_CLASSES } from '@/constants';
 
+// A racial bonus with another condition, such as bright light, is not on all the time.
+function getRacialAttackBonuses(character: Character) {
+  const bonuses = { melee: 0, missile: 0 };
+  for (const ability of getRaceById(character.race)?.specialAbilities ?? []) {
+    const bonus = ability.effects?.attackBonus;
+    if (!bonus) continue;
+    const conditions = bonus.conditions ?? [];
+    if (conditions.includes('ranged weapons')) bonuses.missile += bonus.value;
+    else if (conditions.length === 0) {
+      bonuses.melee += bonus.value;
+      bonuses.missile += bonus.value;
+    }
+  }
+  return bonuses;
+}
+
+/** Every attack bonus of a character, as the sheet and the text export show them. */
+export function getAttackBonuses(character: Character) {
+  const base = getBaseAttackBonus(character.level, character.class || '');
+  const racial = getRacialAttackBonuses(character);
+  const missile = base + (character.abilities.dexterity?.modifier ?? 0) + racial.missile;
+  return {
+    base,
+    melee: base + (character.abilities.strength?.modifier ?? 0) + racial.melee,
+    missile,
+    // Shortbow and longbow only, so it is its own roll (Rangers and Paladins p. 1).
+    bow: character.class === 'ranger' ? missile + 2 : undefined,
+    racial,
+  };
+}
+
 /**
  * Calculate base attack bonus from level and class
  * Based on BFRPG attack bonus progression tables
@@ -46,8 +77,9 @@ export function getBaseAttackBonus(level: number, characterClass: string): numbe
     return 0;
   }
 
-  // Fighter-type classes (Fighter, Barbarian, Ranger, Paladin)
-  if (classType === CHARACTER_CLASSES.FIGHTER) {
+  // Fighter-type classes (Fighter, Barbarian, Ranger, Paladin). Rangers and Paladins cast and shop as other types,
+  // but fight as Fighters (Rangers and Paladins supplement p. 1).
+  if (classType === CHARACTER_CLASSES.FIGHTER || classLower === 'ranger' || classLower === 'paladin') {
     if (level >= 18) return 10;
     if (level >= 16) return 9;
     if (level >= 13) return 8;
@@ -177,6 +209,12 @@ const CLASS_TO_SAVE_TABLE: Record<string, SavingThrowEntry[]> = {
   scout: THIEF_TYPE_SAVES,
 };
 
+/** A combination class takes the better value of its two classes for each save (Core Rules p. 6). */
+const COMBINATION_SAVE_TABLES: Record<string, SavingThrowEntry[][]> = {
+  'fighter-magic-user': [FIGHTER_TYPE_SAVES, MAGIC_USER_TYPE_SAVES],
+  'magic-user-thief': [MAGIC_USER_TYPE_SAVES, THIEF_TYPE_SAVES],
+};
+
 /**
  * Get base saving throws for a character before racial modifiers
  */
@@ -184,10 +222,11 @@ function getBaseSavingThrows(level: number, characterClass: string): [number, nu
   const DEFAULT_SAVES: [number, number, number, number, number] = [12, 13, 14, 15, 17];
 
   const classLower = characterClass.toLowerCase();
-  const classTable = CLASS_TO_SAVE_TABLE[classLower] || FIGHTER_TYPE_SAVES;
-  const entry = classTable.find((e) => level >= e.minLevel);
+  const tables = COMBINATION_SAVE_TABLES[classLower] ?? [CLASS_TO_SAVE_TABLE[classLower] ?? FIGHTER_TYPE_SAVES];
+  const rows = tables.map((table) => table.find((e) => level >= e.minLevel)?.saves ?? DEFAULT_SAVES);
 
-  return entry?.saves || DEFAULT_SAVES;
+  // A lower target number is the better save.
+  return DEFAULT_SAVES.map((save, i) => Math.min(...rows.map((row) => row[i] ?? save))) as typeof DEFAULT_SAVES;
 }
 
 /** The save a race's bonus applies to, in the order [Death Ray, Wands, Paralysis, Breath, Spells]. */

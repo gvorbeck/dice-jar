@@ -67,6 +67,13 @@ describe('StandardClassSelector', () => {
       expect(onClassChange).toHaveBeenCalledWith('Warlock');
     });
 
+    // "scout master" is typed through "scout", the id of a built-in class.
+    it('keeps a typed name that matches a built-in class id as a custom name', () => {
+      const { onClassChange } = setup(witch);
+      fireEvent.change(screen.getByDisplayValue('Witch'), { target: { value: 'scout' } });
+      expect(onClassChange).toHaveBeenCalledWith('Scout');
+    });
+
     it('flips the spellcasting toggle', async () => {
       const { onCustomClassMagicToggle, user } = setup(witch, false);
       await user.click(screen.getByRole('switch'));

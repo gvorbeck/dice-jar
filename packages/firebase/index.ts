@@ -21,6 +21,8 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
+  startAfter,
+  Timestamp,
   updateDoc,
   writeBatch,
   type CollectionReference,
@@ -230,6 +232,13 @@ export const watchNewest = <T>(
     bad,
   );
 
+/**
+ * The next 50 documents older than `before` (by `createdAt`), newest first, read from the server. `before` has the type the documents store:
+ * a number, or a Timestamp for a time the server set.
+ */
+export const readOlder = async <T>(col: CollectionReference, before: unknown, read: (id: string, data: DocumentData) => T) =>
+  (await getDocsFromServer(query(col, orderBy('createdAt', 'desc'), startAfter(before), limit(50)))).docs.map((d) => read(d.id, d.data()));
+
 /** Live view of every document, oldest first (by `createdAt`). */
 export const watchAll = <T>(
   col: CollectionReference,
@@ -362,6 +371,8 @@ export const toRoll = <R>(id: string, d: DocumentData) =>
 /** What the game page reads from the game document. */
 export interface GameInfo {
   supporterUntil: number | null;
+  /** Whether the game has a password. Written only by the password Functions. */
+  locked: boolean;
 }
 
 /** A game, its characters and its roll log, at the paths the app gives. */
@@ -375,7 +386,16 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
 }: GameStore<Card>) {
   // null: no such game. supporterUntil: when the game's premium ends (milliseconds), written only by the premium Functions.
   const subGame = (g: string, ok: (v: GameInfo | null) => void, bad: (e: Error) => void) =>
-    watchDoc(game(g), (s) => ok(s.exists() ? { supporterUntil: (s.data()['supporterUntil'] as number | undefined) ?? null } : null), bad);
+    watchDoc(
+      game(g),
+      (s) =>
+        ok(
+          s.exists()
+            ? { supporterUntil: (s.data()['supporterUntil'] as number | undefined) ?? null, locked: s.data()['locked'] === true }
+            : null,
+        ),
+      bad,
+    );
   const subCharacters = (g: string, ok: (v: Card[]) => void, bad: (e: Error) => void) => watchAll(characters(g), toCard, ok, bad);
   const subRolls = (g: string, ok: (v: (R & { id: string; createdAt: number })[]) => void, bad: (e: Error) => void) =>
     watchNewest(rolls(g), toRoll<R>, ok, bad);
@@ -395,6 +415,9 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
     subGame,
     subCharacters,
     subRolls,
+    /** The 50 rolls before `before` (milliseconds), newest first. */
+    // shortcut: the server stamps microseconds, so a roll in the same millisecond as the oldest one shown is skipped; page by document if that ever matters.
+    olderRolls: (g: string, before: number) => readOlder(rolls(g), Timestamp.fromMillis(before), toRoll<R>),
     /**
      * The whole game as a backup file, read from the server so an offline tab fails instead of saving only what it cached.
      * shortcut: reads every roll, fine at table size; page it or leave the rolls out if logs grow past a few thousand.

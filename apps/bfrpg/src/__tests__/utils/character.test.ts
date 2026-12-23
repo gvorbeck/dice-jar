@@ -1,8 +1,11 @@
+import { createMockCharacter } from '@/test/helpers';
+import { canUseCantrips } from '@/utils';
 import { describe, it, expect } from 'vitest';
 import {
   calculateModifier,
   formatModifier,
   calculateArmorClass,
+  fitEarlierChoices,
   calculateMovementRate,
   createEmptyCharacter,
   isCustomClass,
@@ -170,6 +173,58 @@ describe('Character Utilities', () => {
         ],
       };
       expect(calculateMovementRate(character)).toBe(GAME_MECHANICS.METAL_ARMOR_MOVEMENT);
+    });
+  });
+
+  // The custom equipment form saves "+1" as the number 1.
+  it('counts a custom shield whose bonus is a number', () => {
+    const shield = { name: 'Oak Shield', AC: 1, wearing: true, category: 'shield' } as Equipment;
+    const character = { ...createEmptyCharacter(), equipment: [shield] };
+    expect(calculateArmorClass(character)).toBe(GAME_MECHANICS.DEFAULT_UNARMORED_AC + 1);
+  });
+
+  // Core Rules p. 42: magic leather moves as no armor, magic metal as leather. Hide and Brigandine are light armor, as Leather.
+  it.each([
+    ['Hide Armor', "30'"],
+    ['Brigandine Armor', "30'"],
+    ['Padded/Quilted Armor', "30'"],
+    ['Studded Leather Armor', "30'"],
+    ['Ring Mail', "20'"],
+    ['Banded Mail', "20'"],
+    ['Magic Leather Armor', "40'"],
+    ['Leather Armor +1', "40'"],
+    ['Magic Chain Mail', "30'"],
+    ['Plate Mail +2', "30'"],
+  ])('moves in %s at %s', (name, speed) => {
+    const armor = { name, AC: 13, wearing: true, category: 'armor' } as Equipment;
+    expect(calculateMovementRate({ ...createEmptyCharacter(), equipment: [armor] })).toBe(speed);
+  });
+
+  // A Magic-User rolls d4 and wears no armor (Core Rules pp. 7-8).
+  describe('a choice changed during creation', () => {
+    const mail = { name: 'Chain Mail', AC: 15, category: 'armor', costValue: 60, costCurrency: 'gp', amount: 1, wearing: true };
+    const rope = { name: 'Rope', category: 'general-equipment', costValue: 1, costCurrency: 'gp', amount: 1 };
+    const fighter = {
+      ...createEmptyCharacter(),
+      race: 'human',
+      class: 'fighter',
+      hp: { current: 8, max: 8 },
+      currency: { gold: 10 },
+      equipment: [mail, rope] as Equipment[],
+    };
+
+    it('clears the rolled hit points and refunds what the new class cannot use', () => {
+      const { character, refunded } = fitEarlierChoices(fighter, { ...fighter, class: 'magic-user' });
+      expect(character.hp).toMatchObject({ current: 0, max: 0 });
+      expect(character.equipment).toEqual([rope]);
+      expect(character.currency.gold).toBe(70);
+      expect(refunded).toEqual(['Chain Mail']);
+    });
+
+    it('keeps the roll and the gear when the die and the rules do not change', () => {
+      const { character, refunded } = fitEarlierChoices(fighter, { ...fighter, name: 'Brom' });
+      expect(character).toEqual({ ...fighter, name: 'Brom' });
+      expect(refunded).toEqual([]);
     });
   });
 
@@ -371,5 +426,18 @@ describe('Character Utilities', () => {
       expect(result.class).toBe('');
       expect(result.spells).toEqual([]);
     });
+  });
+});
+
+// Paladins cast from level 10 (Rangers and Paladins p. 2). A Cleric has orisons at level 1 (0 Level Spells p. 1).
+describe('canUseCantrips', () => {
+  it.each([
+    ['paladin', 9, false],
+    ['paladin', 10, true],
+    ['cleric', 1, true],
+    ['magic-user', 1, true],
+    ['fighter', 10, false],
+  ])('%s at level %i: %s', (characterClass, level, expected) => {
+    expect(canUseCantrips(createMockCharacter({ class: characterClass, level }))).toBe(expected);
   });
 });

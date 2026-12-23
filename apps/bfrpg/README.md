@@ -8,7 +8,7 @@ Rules MCP server: `basic-fantasy-rules`.
 
 - A step-by-step character creation wizard.
 - Races and classes from the Core Rules and the supplements, plus custom races and classes.
-- Character sheets you can edit while you play. The equipment shop on the sheet has two modes: Buy takes the cost from gold, and Loot adds items for free.
+- Character sheets you can edit while you play. The equipment shop on the sheet has two modes: Buy takes the cost from coins of any kind, and Loot adds items for free.
 - Dice rolling.
 - Games for a Game Master, with the players' characters, encounters and initiative tracking, and encounter and treasure generators.
 - Saves that sync across your devices. A save sends only the fields that changed.
@@ -68,7 +68,7 @@ Other scripts (run with `-w apps/bfrpg`):
 | `npm run test:coverage`                                           | Run the tests with a coverage report                                    |
 | `npm run check`                                                   | Lint, typecheck, unused code (knip), unit tests with the coverage floor |
 | `npm run test:rules`                                              | `firestore.rules` against the emulator (needs Java 21)                  |
-| `npm run test:e2e`                                                | Click-through tests and the accessibility scan (needs Java 21)          |
+| `npm run test:e2e`                                                | Click-through tests, axe scan on desktop and phone (needs Java 21)      |
 | `npm run backup`, `audit-backup`, `migrate`, `rehearse-migration` | The data migration. See [MIGRATION.md](MIGRATION.md)                    |
 
 ## Where things are

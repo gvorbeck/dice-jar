@@ -17,7 +17,7 @@ export const CompletedScrolls = ({ projects, isOwner, onDeleteProject }: Complet
 
   return (
     <div className="scrolls-done">
-      <SectionHeader title="Completed Scrolls" size="md" />
+      <SectionHeader level={3} title="Completed Scrolls" size="md" />
       <div className="scrolls-list">
         {projects.map((project) => (
           <Card key={project.id} className="scroll-done">

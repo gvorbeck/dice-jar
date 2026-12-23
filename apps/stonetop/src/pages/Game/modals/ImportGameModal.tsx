@@ -24,7 +24,7 @@ const formatExportedAt = (iso: string): string => {
 export const ImportGameModal = ({ open, gameId, currentName, envelope, summary, onClose, onConfirm }: ImportGameModalProps) => {
   const headingId = useId();
   // The parent mounts this modal only while open, so `importing` resets naturally on
-  // each open — no reset effect needed (same pattern as RemoveCharacterModal).
+  // each open — no reset effect needed.
   const [importing, setImporting] = useState(false);
 
   const handleConfirm = useCallback(async () => {

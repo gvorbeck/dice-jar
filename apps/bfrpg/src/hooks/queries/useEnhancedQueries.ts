@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useSub, useToast, type Sub } from '@dice-jar/browser';
 import { useAuth } from '@/hooks';
+import { isPermissionDenied } from '@/utils/data';
 import { watchUserCharacters, watchCharacter, watchUserGames, watchGame } from '@/services';
 import type { Character, Game } from '@/types';
 import type { CharacterListItem } from '@/services/characters';
@@ -28,7 +29,7 @@ function useReportError(error: Error | undefined, entityType: string) {
   const { addToast } = useToast();
   useEffect(() => {
     if (!error) return;
-    const denied = (error as { code?: string }).code === 'permission-denied';
+    const denied = isPermissionDenied(error);
     addToast(denied ? "You don't have permission to see this." : `Failed to load ${entityType}. Please try again.`, 'error');
   }, [error, entityType, addToast]);
 }
@@ -64,7 +65,8 @@ export function useEnhancedGames() {
 /** One game, live, with whether the signed-in user owns it. */
 export function useEnhancedGame(userId: string, gameId: string) {
   const { user } = useAuth();
-  const { data, error } = useSub(`${userId}/${gameId}`, subGame);
+  // The reader is part of the key: the refusal that a signed-out read gets must not outlive a sign-in.
+  const { data, error } = useSub(`${userId}/${gameId}/${user?.uid ?? ''}`, subGame);
   useReportError(error, 'game');
   return {
     data: data === undefined ? undefined : { game: data, isOwner: Boolean(user && userId === user.uid) },

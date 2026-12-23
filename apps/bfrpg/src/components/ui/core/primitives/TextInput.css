@@ -36,13 +36,11 @@
   .text-input--number[data-focused] {
     border-color: var(--amber-300);
   }
-  :where(.text-input)[data-error],
   :where(.field input)[data-invalid] {
     --depth-color: var(--red-700);
     border-color: var(--red-500);
     background: color-mix(in oklab, var(--red-950) 20%, transparent);
   }
-  :where(.text-input)[data-error][data-focused],
   :where(.field input)[data-invalid][data-focused] {
     border-color: var(--red-400);
     background: color-mix(in oklab, var(--red-950) 30%, transparent);
@@ -50,6 +48,11 @@
       0 0 0 2px var(--bg),
       0 0 0 4px var(--red-400),
       0 4px 0 0 var(--amber-700);
+  }
+
+  /* A bare number box marks a fault with its border only. */
+  :where(.field--bare) .text-input--number[data-invalid] {
+    background: var(--zinc-700);
   }
 
   :where(.text-input)[data-size='sm'],
@@ -79,6 +82,10 @@
     padding-right: calc(var(--space) * 10);
   }
 
+  /* A number box with no label is laid out as the input alone. */
+  .field.field--bare {
+    display: contents;
+  }
   .field__control {
     position: relative;
   }

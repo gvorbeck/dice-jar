@@ -76,12 +76,12 @@
   }
   :where(.btn)[data-variant='secondary'][data-hovered] {
     background: var(--amber-400);
-    color: var(--white);
+    color: var(--black); /* white on amber-400 is 1.7:1 */
     border-color: var(--amber-500);
   }
   :where(.btn)[data-variant='secondary'][data-pressed] {
     background: var(--amber-500);
-    color: var(--white);
+    color: var(--black);
   }
 
   :where(.btn)[data-variant='ghost'] {
@@ -111,15 +111,6 @@
   }
   :where(.btn)[data-variant='destructive'][data-pressed] {
     background: var(--red-600);
-  }
-
-  :where(.btn)[data-variant='accent'] {
-    background: linear-gradient(to bottom right, var(--amber-500), var(--amber-600));
-    color: var(--white);
-    border-color: var(--amber-700);
-  }
-  :where(.btn)[data-variant='accent'][data-hovered] {
-    background: linear-gradient(to bottom right, var(--amber-600), var(--amber-700));
   }
 
   .btn__spinner {

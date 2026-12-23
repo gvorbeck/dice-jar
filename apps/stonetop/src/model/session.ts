@@ -128,7 +128,7 @@ export interface SteadingData {
 }
 
 // A dice roll made from a move card, appended to the shared game doc so the GM sees the party's rolls
-// live. Ephemeral by nature: the log is capped and old rolls fall off (see useGame.logRoll).
+// live. The server keeps every roll; the page listens to the newest 50 (see useGame.subRolls).
 export interface LoggedRoll {
   id: string; // `${characterId}-${rollId}` — stable across an advantage/disadvantage change to the roll
   characterId: string;
@@ -173,7 +173,7 @@ export interface GameSession {
   threatList?: Threat[];
   iWonder?: string;
   steading?: SteadingData;
-  // Shared roll log, newest-last, capped to the most recent rolls. Id-merged like the steading arrays;
+  // Shared roll log, newest-last: the newest 50 rolls. Id-merged like the steading arrays;
   // `removedDiceRollIds` is the explicit-removal sentinel (a trimmed-off id must not resurrect on merge).
   diceRolls?: LoggedRoll[];
   removedDiceRollIds?: string[];
@@ -183,4 +183,6 @@ export interface GameSession {
   notesLocks?: Record<string, NotesLock>;
   // Premium lasts until this time (ms). Only a Function writes it (issue #135).
   supporterUntil?: number;
+  // The game has a password. Only a Function writes it.
+  locked?: boolean;
 }

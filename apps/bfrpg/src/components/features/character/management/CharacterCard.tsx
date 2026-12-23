@@ -1,5 +1,8 @@
-import { Typography, Badge } from '@/components/ui';
-import { BaseCard, StatusDot, StatCard } from '@/components/ui/composite';
+import Typography from '@/components/ui/core/display/Typography';
+import Badge from '@/components/ui/core/display/Badge';
+import { BaseCard } from '@/components/ui/composite/BaseCard';
+import StatusDot from '@/components/ui/composite/StatusDot';
+import StatCard from '@/components/ui/composite/StatCard';
 import type { CharacterListItem } from '@/services';
 import { memo } from 'react';
 import { useCharacterCard } from '@/hooks';

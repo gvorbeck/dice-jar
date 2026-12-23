@@ -27,26 +27,6 @@ vi.mock('./GameCard', () => ({
     <button onClick={() => onDelete(game.id, game.name)}>{game.name}</button>
   ),
 }));
-vi.mock('@/components/modals/base/ConfirmationModal', () => ({
-  DeletionModal: ({
-    isOpen,
-    entityName,
-    onConfirm,
-    onClose,
-  }: {
-    isOpen: boolean;
-    entityName: string;
-    onConfirm: () => void;
-    onClose: () => void;
-  }) =>
-    isOpen ? (
-      <div>
-        <span>delete {entityName}?</span>
-        <button onClick={onConfirm}>confirm</button>
-        <button onClick={onClose}>cancel</button>
-      </div>
-    ) : null,
-}));
 
 const renderList = () =>
   render(
@@ -92,18 +72,21 @@ describe('GamesList', () => {
     const user = userEvent.setup();
     renderList();
     await user.click(screen.getByRole('button', { name: 'Zed Campaign' }));
-    expect(screen.getByText('delete Zed Campaign?')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'confirm' }));
+    expect(screen.getByRole('alertdialog', { name: 'Delete this game?' })).toHaveTextContent('Zed Campaign');
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
+    await user.type(screen.getByRole('textbox', { name: 'Type DELETE to confirm' }), 'DELETE');
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(deleteGame).toHaveBeenCalledWith({ userId: 'u1', gameId: 'b', gameName: 'Zed Campaign' });
-    expect(screen.queryByText('delete Zed Campaign?')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   it('closes the dialog without deleting on cancel', async () => {
     const user = userEvent.setup();
     renderList();
     await user.click(screen.getByRole('button', { name: 'Alpha Campaign' }));
-    await user.click(screen.getByRole('button', { name: 'cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(deleteGame).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   it('does nothing about a delete when nobody is signed in', async () => {
@@ -111,6 +94,6 @@ describe('GamesList', () => {
     const user = userEvent.setup();
     renderList();
     await user.click(screen.getByRole('button', { name: 'Alpha Campaign' }));
-    expect(screen.queryByText(/delete Alpha/)).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 });

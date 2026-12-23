@@ -5,6 +5,9 @@ import userEvent from '@testing-library/user-event';
 import { createMockCharacter, ToastWrapper } from '@/test/helpers';
 import AvatarSelector from './AvatarSelector';
 
+// jsdom draws nothing; e2e/sheet.spec.ts shrinks a real picture.
+vi.mock('@/utils/image', () => ({ shrinkImage: async () => 'data:image/webp;base64,SMALL' }));
+
 const setup = (overrides = {}) => {
   const onCharacterChange = vi.fn();
   const character = createMockCharacter({ name: 'Brom', ...overrides });
@@ -51,12 +54,12 @@ describe('AvatarSelector', () => {
     expect(screen.getByText('Custom Upload')).toBeInTheDocument();
   });
 
-  it('stores an uploaded image as a data URL', async () => {
+  it('stores an uploaded image shrunk, so that it fits in the character', async () => {
     const { onCharacterChange, user } = setup();
     const file = new File([new Uint8Array(10)], 'me.png', { type: 'image/png' });
     await user.upload(screen.getByLabelText(/Upload Avatar Image/), file);
     await waitFor(() => expect(onCharacterChange).toHaveBeenCalled());
-    expect(lastAvatar(onCharacterChange)).toMatch(/^data:image\/png;base64,/);
+    expect(lastAvatar(onCharacterChange)).toBe('data:image/webp;base64,SMALL');
   });
 
   it('refuses an image over 1 MB', async () => {

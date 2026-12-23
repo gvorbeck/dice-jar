@@ -16,7 +16,7 @@ export default function LevelUpRequirements({ character, requiredXP, nextLevel }
 
   return (
     <Card variant="standard" size="default">
-      <TextHeader variant="h4" size="md">
+      <TextHeader variant="h4" as="h3" size="md">
         Level Up Requirements
       </TextHeader>
       <Typography variant="body" color="secondary">

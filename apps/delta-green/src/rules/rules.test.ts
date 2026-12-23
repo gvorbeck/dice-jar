@@ -21,6 +21,7 @@ import {
   validate,
 } from './index';
 import { asciiSheet } from '@/model/sheet';
+import { freshLive } from '@/model/live';
 import { asLoss, bpNote, diceDetail, diceLabel, hpNote, hurtNote, okWarn, outcomeAttrs, wpNote } from './outcome';
 import { PROFESSIONS } from './data/professions';
 import { PACKAGES } from './data/creation';
@@ -468,5 +469,56 @@ describe('rollExpression', () => {
   it('rejects anything else, so test names still reach the test lookup', () => {
     for (const bad of ['', 'alertness', 'stat:STR', 'skill:Firearms', '0d6', '99d6', '2d6+1000'])
       expect(rollExpression(bad, fixed(1))).toBeNull();
+  });
+});
+
+// Agent's Handbook p. 38: "For more experienced characters, the Handler may ask you do this more than once."
+describe('a veteran with more than one past experience', () => {
+  const veteran = (first: string, ...rest: string[]) => {
+    const c = newCharacter();
+    c.professionId = 'police-officer';
+    c.stats = { ...c.stats, POW: 12, CHA: 12 };
+    c.veteran = first;
+    c.moreVeterans = rest;
+    return c;
+  };
+
+  it('adds up the costs of each one', () => {
+    // SAN 60 − 5 − 5 − 9, with POW 12 − 3 = 9 lost to the last one. CHA 12 − 3, and Unnatural 10 caps SAN at 89.
+    expect(derived(veteran('violence', 'captivity', 'unnatural'))).toMatchObject({ pow: 9, san: 41, cha: 9, bondScore: 9, maxSan: 89 });
+    expect(skillsOf(veteran('violence', 'captivity')).find((s) => s.key === 'Occult')?.veteran).toBe(20);
+  });
+
+  it('asks for what each one needs, and prints all of them', () => {
+    const c = veteran('violence', 'hard', 'unnatural');
+    expect(bondCount(c)).toBe(bondCount(veteran('')) - 1);
+    const messages = validate(c)
+      .map((i) => i.msg)
+      .join('\n');
+    expect(messages).toContain('pick 5 skills');
+    expect(messages).toContain('choose a new disorder');
+    c.disorder = 'Amnesia';
+    expect(asciiSheet(c).replaceAll('\n', ' ')).toContain('Veteran: Extreme Violence, Hard');
+    expect(asciiSheet(c)).toContain('Disorder: Amnesia');
+    const l = freshLive(c);
+    expect(l.adapt).toEqual({ v: 3, h: 0 });
+    expect(l.disorders).toEqual(['Amnesia']);
+  });
+
+  it('never takes Sanity or the Breaking Point below zero', () => {
+    const c = veteran('violence', 'hard', 'unnatural');
+    c.stats.POW = 3;
+    expect(derived(c)).toMatchObject({ san: 2, bp: 0 });
+    c.moreVeterans.push('captivity');
+    expect(derived(c)).toMatchObject({ pow: 0, san: 0, bp: 0 });
+  });
+
+  it('adapts to both kinds when the experiences give both', () => {
+    expect(freshLive(veteran('violence', 'captivity')).adapt).toEqual({ v: 3, h: 3 });
+  });
+
+  it('opens a character saved before the list existed', () => {
+    const { moreVeterans: _, ...old } = veteran('violence');
+    expect(parseCharacter(old).moreVeterans).toEqual([]);
   });
 });
