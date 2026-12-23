@@ -1,6 +1,5 @@
 import { Button as AriaButton, Radio, RadioGroup } from 'react-aria-components';
 import { type Character } from '@/model/character';
-import { Field } from '@dice-jar/browser';
 
 // The design system's components (Button, TextField, ClassTile...) rebuilt on react-aria, styled by the classes in corpseroll.css.
 
@@ -12,27 +11,6 @@ export const RollButton = ({ label, onRoll }: { label: string; onRoll: () => voi
     Roll
   </AriaButton>
 );
-
-/** Digits only: "1.5" or "-2" is refused rather than read as 15 or 2. */
-export const readAmount = (v: string, max: number) => (/^\d*$/.test(v) ? Math.min(max, Number(v)) : null);
-
-// Takes every keystroke and holds a high number at `max` at once, which `NumField asTyped` does not.
-export const Amount = ({ label, value, onChange, max }: { label: string; value: number; onChange: (v: number) => void; max: number }) => {
-  const handleChange = (v: string) => {
-    const n = readAmount(v, max);
-    if (n !== null) onChange(n);
-  };
-  return (
-    <Field
-      className="field--num"
-      label={label}
-      inputMode="numeric"
-      placeholder="0"
-      value={value ? String(value) : ''}
-      onChange={handleChange}
-    />
-  );
-};
 
 /** The class picker: one tile per choice, a radio group underneath (ClassTile). */
 export const Tiles = ({

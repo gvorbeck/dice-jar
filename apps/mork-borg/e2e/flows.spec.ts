@@ -192,6 +192,7 @@ test('a dropped item can be put back, and silver cannot go below nothing', async
   await expect(page.getByRole('button', { name: 'Not that much silver' })).toBeDisabled();
   await page.getByRole('textbox', { name: 'Amount' }).fill('5');
   await page.getByRole('button', { name: 'Gain' }).click();
+  await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('');
 });
 
 test('the name is changed from the top of the sheet', async ({ page }) => {

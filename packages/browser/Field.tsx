@@ -269,6 +269,8 @@ export const NumField = ({
       // A step rounds on leaving the box; a format with no decimals would instead drop the "." as it is typed, and
       // read 1.5 as 15. The database rules refuse a fraction where a whole number belongs.
       {...(!decimals && { step: 1 })}
+      // A separator put in while the player types would stop `report` from reading the next digits.
+      {...(asTyped && { formatOptions: { useGrouping: false } })}
       onChange={handleRead}
       isInvalid={!!error}
       isDisabled={disabled ?? false}

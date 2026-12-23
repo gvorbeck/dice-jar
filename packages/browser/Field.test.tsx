@@ -254,3 +254,9 @@ it('NumField `asTyped` also reports a number in range while it is typed', () => 
   fireEvent.input(input, { target: { value: '15' } });
   expect(onChange).toHaveBeenCalledWith(15);
 });
+
+// A group separator put in while the player types would stop the next digits from being read.
+it('NumField `asTyped` shows no group separator', () => {
+  render(<NumField label="Silver" value={1000} asTyped onChange={vi.fn()} />);
+  expect(screen.getByLabelText<HTMLInputElement>('Silver').value).toBe('1000');
+});
