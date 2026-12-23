@@ -4,15 +4,9 @@
  */
 
 import type { Character } from '@/types';
-import {
-  getClassById,
-  getRaceById,
-  formatModifier,
-  calculateArmorClass,
-  calculateMissileArmorClass,
-  calculateMovementRate,
-  getSpellLevel,
-} from '@/utils/character';
+import { getClassById, getRaceById, getSpellLevel } from '@/utils/character';
+import { formatModifier } from '@/utils/abilityScores';
+import { calculateArmorClass, calculateMissileArmorClass, calculateMovementRate } from '@/utils/characterLoad';
 import { isWeaponItem, isWearableItem } from '@/utils/equipment';
 import { getAttackBonuses, getSavingThrows } from '@/utils/combatCalculations';
 

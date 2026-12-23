@@ -13,12 +13,12 @@ import {
   hasCustomRace,
   hasCustomClasses,
   hasValidHitPoints,
-  getAbilityScoreCategory,
   hasTurnUndeadAbility,
   getSpellLevel,
   getSpellcastingAbilityModifier,
   getEffectiveSpellcastingClass,
 } from './character';
+import { getAbilityScoreCategory } from './abilityScores';
 
 describe('lookups', () => {
   it('finds by id, or nothing', () => {

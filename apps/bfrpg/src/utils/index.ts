@@ -5,6 +5,10 @@
 
 // Character utilities
 export * from './character.ts';
+export * from './characterLoad.ts';
+export * from './abilityScores.ts';
+export * from './hitDice.ts';
+export * from './creationChoices.ts';
 
 // Equipment utilities (type checking, packs, calculations)
 export * from './equipment.ts';

@@ -1,6 +1,6 @@
 import { SectionWrapper } from '@/components/ui/core/layout';
 import { StatusIndicator } from '@/components/ui/composite';
-import { getCharacterLoad, isBeast } from '@/utils/character';
+import { getCharacterLoad, isBeast } from '@/utils/characterLoad';
 import type { Character } from '@/types';
 import type { StatusThreshold } from '@/components/ui/composite/StatusIndicator';
 import './Weight.css';

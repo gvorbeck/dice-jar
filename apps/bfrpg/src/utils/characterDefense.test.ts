@@ -1,13 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { createMockCharacter, createMockAbilityScores, createMockEquipment } from '@/test/helpers';
-import {
-  calculateArmorClass,
-  calculateMissileArmorClass,
-  calculateMovementRate,
-  calculateHitDie,
-  getExperienceBonusPercent,
-  getCharacterLoad,
-} from './character';
+import { calculateArmorClass, calculateMissileArmorClass, calculateMovementRate, getCharacterLoad } from './characterLoad';
+import { calculateHitDie } from './hitDice';
+import { getExperienceBonusPercent } from './character';
 
 const withDex = (modifier: number, equipment = [] as ReturnType<typeof createMockEquipment>[]) =>
   createMockCharacter({ abilities: createMockAbilityScores({ dexterity: { value: 10, modifier } }), equipment });
