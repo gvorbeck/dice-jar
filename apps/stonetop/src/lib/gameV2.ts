@@ -68,6 +68,7 @@ const sameLog = (first: Stored[], second: Stored[]) => {
   return JSON.stringify(first) === JSON.stringify(old);
 };
 
+// shortcut: an export between a restore's first batch and its clean-up still holds the old rolls, upgrade when a game field can mark the end.
 /** The game as the one-document shape, for exports, read again until a restore running meanwhile cannot have left a mix of old and new. */
 export const readMovedGame = async (gameId: string): Promise<Raw> => {
   for (let attempt = 0; attempt < 3; attempt++) {
