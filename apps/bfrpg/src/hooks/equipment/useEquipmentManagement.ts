@@ -26,6 +26,7 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
   // Memoize cleaned equipment to avoid recalculation
   const cleanedEquipment = useMemo(() => cleanEquipmentArray(character.equipment), [character.equipment]);
 
+  // shortcut: a new roll keeps what was bought with the old one, upgrade when the book's one roll must be enforced.
   const handleGoldRoll = useCallback(
     (value: number | undefined) => {
       setStartingGold(value);
@@ -91,14 +92,16 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
         const offerUndo = () =>
           undoToast(`Removed ${equipmentName}`, () => {
             const current = latest.current;
-            const key = refundCurrencyType as keyof CurrencyAmount;
-            const held = current.currency[key as keyof typeof current.currency] || 0;
-            if (held < existingItem.costValue) {
-              addToast(`Not enough ${key} to undo removing ${equipmentName}.`, 'error');
+            const currency = payGold(
+              current.currency,
+              convertToGoldFromAbbreviation(existingItem.costValue, existingItem.costCurrency as CurrencyType),
+            );
+            if (!currency) {
+              addToast(`Not enough money to undo removing ${equipmentName}.`, 'error');
               return;
             }
-            const charged = updateCharacterCurrency(current, key, held - existingItem.costValue);
-            if (refundCurrencyType === 'gold') setStartingGold(charged.currency.gold);
+            const charged = { ...current, currency };
+            setStartingGold(currency.gold);
 
             const equipment = [...current.equipment];
             const at = equipment.findIndex((item) => item.name === equipmentName);

@@ -97,6 +97,15 @@ describe('useEquipmentManagement', () => {
     expect(result.current.startingGold).toBe(10);
   });
 
+  it('Undo takes the refund from any coins when a later purchase used the ones refunded', () => {
+    const silverRing = createMockEquipment({ name: 'Ring', costValue: 5, costCurrency: 'sp', amount: 1 });
+    const { result, last, listen, undo } = setup({ currency: { gold: 3 }, equipment: [silverRing] });
+    act(() => result.current.handleEquipmentRemove('Ring'));
+    listen({ currency: { gold: 3, silver: 1 }, equipment: [] }); // 4 of the 5 refunded silver are spent since
+    undo();
+    expect(last().currency).toMatchObject({ gold: 2, silver: 6 });
+  });
+
   it('Undo does nothing, and says so, when the purse can no longer cover the refund', () => {
     const { result, onCharacterChange, listen, undo } = setup({ equipment: [rope] });
     act(() => result.current.handleEquipmentRemove('Rope'));
@@ -104,7 +113,7 @@ describe('useEquipmentManagement', () => {
     onCharacterChange.mockClear();
     undo();
     expect(onCharacterChange).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent('Not enough gold to undo removing Rope.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Not enough money to undo removing Rope.');
   });
 
   it('ignores removing something not carried', () => {
