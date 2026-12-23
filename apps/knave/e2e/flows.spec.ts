@@ -506,3 +506,15 @@ test('a premium game sets a password, and the browser that set it stays in', asy
   await page.reload();
   await expect(page.getByRole('heading', { name: gameId })).toBeVisible();
 });
+
+// p. 6: a level raises three different scores, and 10 is the most a score can be.
+test('a level-up cannot spend a point on a score that is already 10', async ({ page }) => {
+  await createCharacter(page);
+  const [, gameId, id] = /\/g\/([^/]+)\/c\/([^/?#]+)/.exec(page.url())!;
+  // Only level-ups raise a score on the sheet, so set one up in the database.
+  const doc = adminDb('demo-knave').doc(`games/${gameId}/characters/${id}`);
+  await expect.poll(async () => (await doc.get()).data()).toMatchObject({ character: { created: true, name: 'Wren' } }); // the last creation save
+  await doc.update({ 'character.abilities.str': 10, 'character.xp': 2000 });
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: /^STR 10/ })).toBeDisabled();
+});

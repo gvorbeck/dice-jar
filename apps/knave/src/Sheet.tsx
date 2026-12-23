@@ -1,6 +1,19 @@
 import { useState } from 'react';
 import { MAX_XP, type Character, MAX_PROSE } from '@/model/character';
-import { ABILITIES, LEVELS, armorClass, levelFor, raiseScores, rerolledHp, rollPicks, slotCount, slotsUsed, type Ability } from '@/rules';
+import {
+  ABILITIES,
+  LEVELS,
+  armorClass,
+  levelFor,
+  raisable,
+  raiseCount,
+  raiseScores,
+  rerolledHp,
+  rollPicks,
+  slotCount,
+  slotsUsed,
+  type Ability,
+} from '@/rules';
 import { DetailFields, type Up } from '@/ui';
 import { TableTitle } from '@/ui/bits';
 import { Check, Counter, Hint, Button, Field, NumField, saveText, type SaveState } from '@dice-jar/browser';
@@ -10,14 +23,18 @@ import { Roller } from './Roller';
 
 /** A level raises three different scores and rerolls hit points (p. 6). XP is never reset. */
 function LevelUp({ c, up }: { c: Character; up: Up }) {
-  const [picks, setPicks] = useState<Ability[]>([]);
-  const go = (chosen: Ability[]) => {
+  const [chosen, setChosen] = useState<Ability[]>([]);
+  const open = raisable(c.abilities);
+  // A score can reach 10 elsewhere while it is picked here.
+  const picks = chosen.filter((a) => open.includes(a));
+  const count = raiseCount(c.abilities);
+  const go = (raised: Ability[]) => {
     up((d) => {
       d.level++;
-      d.abilities = raiseScores(d.abilities, chosen);
+      d.abilities = raiseScores(d.abilities, raised);
       d.hpMax = rerolledHp(d.level, d.hpMax);
     });
-    setPicks([]);
+    setChosen([]);
   };
   return (
     <section aria-labelledby="level-up">
@@ -25,23 +42,24 @@ function LevelUp({ c, up }: { c: Character; up: Up }) {
         <span id="level-up">LEVEL UP</span>
       </TableTitle>
       <p>
-        You have the XP for level {c.level + 1}. Add 1 to three different abilities and reroll your hit points with {c.level + 1}d6 (a total
-        not above your last maximum adds 1 to it instead).
+        You have the XP for level {c.level + 1}. Add 1 to three different abilities (10 is the most) and reroll your hit points with{' '}
+        {c.level + 1}d6 (a total not above your last maximum adds 1 to it instead).
       </p>
       {ABILITIES.map((a) => (
         <Check
           key={a}
           selected={picks.includes(a)}
-          onChange={(on) => setPicks((p) => (on ? (p.length < 3 ? [...p, a] : p) : p.filter((x) => x !== a)))}
+          disabled={!open.includes(a)}
+          onChange={(on) => setChosen(on ? (picks.length < count ? [...picks, a] : picks) : picks.filter((x) => x !== a))}
         >
           {a.toUpperCase()} {c.abilities[a]}
         </Check>
       ))}
       <div className="row">
-        <Button className="btn--primary" disabled={picks.length !== 3} onPress={() => go(picks)}>
+        <Button className="btn--primary" disabled={picks.length !== count} onPress={() => go(picks)}>
           Level up
         </Button>
-        <Button onPress={() => go(rollPicks())}>Pick three at random and level up</Button>
+        <Button onPress={() => go(rollPicks(c.abilities))}>Pick three at random and level up</Button>
       </div>
     </section>
   );

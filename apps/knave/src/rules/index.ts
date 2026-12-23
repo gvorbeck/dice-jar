@@ -71,10 +71,17 @@ export const raiseScores = (s: Scores, picks: readonly Ability[]): Scores => {
   return out;
 };
 
-/** p. 6: the three scores a level raises may be picked or random; this picks three different ones. */
-export const rollPicks = () => {
+/** The scores a level can still raise. */
+export const raisable = (s: Scores) => ABILITIES.filter((a) => s[a] < MAX_SCORE);
+/** How many scores this level raises: three, or all that are still below 10. */
+export const raiseCount = (s: Scores) => Math.min(3, raisable(s).length);
+
+/** p. 6: the scores a level raises may be picked or random; this picks different ones. */
+export const rollPicks = (s: Scores) => {
+  const open = raisable(s);
+  const count = raiseCount(s);
   const picks = new Set<Ability>();
-  while (picks.size < 3) picks.add(ABILITIES[roll('d6').total - 1]!);
+  while (picks.size < count) picks.add(open[roll(`d${open.length}`).total - 1]!);
   return [...picks];
 };
 
