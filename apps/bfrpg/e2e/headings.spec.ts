@@ -52,6 +52,8 @@ const expectNested = async (page: Page) => {
     .getByRole('heading', { includeHidden: true })
     .evaluateAll((all) => all.map((h) => Number(h.getAttribute('aria-level') ?? h.tagName[1])));
   levels.forEach((level, i) => expect(level, `heading ${i} of ${levels.join(' ')}`).toBeLessThanOrEqual((levels[i - 1] ?? 6) + 1));
+  // Escape reaches the popup only with the focus in it, and focus comes back a moment after a popup above closes.
+  await expect.poll(() => dialog.evaluate((d) => d.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(open - 1);
 };
