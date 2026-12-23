@@ -122,7 +122,7 @@ function createHpColumn(
           <NumField
             value={currentHp}
             onChange={handleHpChange}
-            max={maxHp}
+            max={Math.max(maxHp, currentHp)}
             aria-label={`Current HP for ${c.name}`}
             inputClassName="text-input text-input--number initiative-hp__input"
             size="md"

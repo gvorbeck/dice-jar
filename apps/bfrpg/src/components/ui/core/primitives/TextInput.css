@@ -36,13 +36,11 @@
   .text-input--number[data-focused] {
     border-color: var(--amber-300);
   }
-  :where(.text-input)[data-error],
   :where(.field input)[data-invalid] {
     --depth-color: var(--red-700);
     border-color: var(--red-500);
     background: color-mix(in oklab, var(--red-950) 20%, transparent);
   }
-  :where(.text-input)[data-error][data-focused],
   :where(.field input)[data-invalid][data-focused] {
     border-color: var(--red-400);
     background: color-mix(in oklab, var(--red-950) 30%, transparent);
