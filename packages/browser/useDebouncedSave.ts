@@ -156,6 +156,8 @@ export const useDebouncedSave = <T>(
     (value: T) => {
       if (JSON.stringify(value) !== lastSavedRef.current) setPending(true);
       queuedRef.current = { value };
+      // The retry of an older value would take this one off the queue, and a closed page would lose it.
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = setTimeout(() => save(value), delay);
     },

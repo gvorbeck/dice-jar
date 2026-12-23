@@ -474,3 +474,17 @@ describe('useDebouncedSave', () => {
     expect(onError).toHaveBeenCalledWith(error);
   });
 });
+
+it('keeps a waiting edit for the page close when an older retry is due first', async () => {
+  const onSave = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+  const { result, unmount } = renderHook(() => useDebouncedSave(onSave, 1000));
+  await act(async () => {
+    result.current.onChange('old');
+    await vi.advanceTimersByTimeAsync(1000); // fails; the retry is due at 5000
+    await vi.advanceTimersByTimeAsync(3500);
+    result.current.onChange('new');
+    await vi.advanceTimersByTimeAsync(700);
+    unmount();
+  });
+  expect(onSave.mock.lastCall).toEqual(['new']);
+});
