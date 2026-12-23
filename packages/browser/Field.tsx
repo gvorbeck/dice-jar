@@ -218,6 +218,7 @@ export const NumField = ({
   min = 0,
   max,
   decimals,
+  asTyped,
   size,
   inputClassName,
   inputRef,
@@ -237,6 +238,8 @@ export const NumField = ({
   min?: number;
   max?: number | undefined;
   decimals?: boolean;
+  /** Also runs `onChange` on each keystroke that makes a whole number in range, for a number that a button waits for. */
+  asTyped?: boolean;
   size?: 'sm' | 'md' | 'lg' | undefined;
   inputClassName?: string | undefined;
   inputRef?: Ref<HTMLInputElement> | undefined;
@@ -247,6 +250,11 @@ export const NumField = ({
   'aria-describedby'?: string | undefined;
 }) => {
   const typed = useRef(false);
+  const report = (text: string) => {
+    typed.current = true;
+    const n = Number(text);
+    if (asTyped && /^\d+$/.test(text) && n >= min && (max === undefined || n <= max)) onChange(n);
+  };
   return (
     <AriaNumberField
       className={['field', !label && 'field--bare', className].filter(Boolean).join(' ')}
@@ -269,7 +277,7 @@ export const NumField = ({
       {parts(
         { label, hint, error, slot },
         <Input
-          onChange={() => (typed.current = true)}
+          onChange={(e) => report(e.target.value)}
           {...(placeholder !== undefined && { placeholder })}
           {...(inputClassName !== undefined && { className: inputClassName })}
           {...(size !== undefined && { 'data-size': size })}

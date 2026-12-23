@@ -242,3 +242,15 @@ it.each(['pagehide', 'popstate'])('saves a typed number of an edited sheet on %s
   await Promise.resolve();
   expect(write).toHaveBeenCalledWith({ hp: 4 });
 });
+
+// A button that waits for the number is off while the box has focus, and the first press on it would be lost.
+it('NumField `asTyped` also reports a number in range while it is typed', () => {
+  const onChange = vi.fn();
+  render(<NumField label="Score" value={undefined} min={3} max={18} asTyped onChange={onChange} />);
+  const input = screen.getByLabelText('Score');
+  act(() => input.focus());
+  fireEvent.input(input, { target: { value: '1' } });
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.input(input, { target: { value: '15' } });
+  expect(onChange).toHaveBeenCalledWith(15);
+});
