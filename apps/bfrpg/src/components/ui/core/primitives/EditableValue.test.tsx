@@ -52,9 +52,11 @@ describe('EditableValue', () => {
     fireEvent.click(screen.getByRole('button', { name: /click to edit/ }));
     const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'HP' });
     act(() => input.focus());
+    // Typed first: the typed number must not be saved over the pasted one as the box goes away.
+    fireEvent.change(input, { target: { value: '12' } });
     input.setSelectionRange(0, input.value.length);
     fireEvent.paste(input, { clipboardData: { getData: () => '1.5' } });
-    expect(onChange).toHaveBeenCalledWith(1.5);
+    expect(onChange.mock.calls).toEqual([[1.5]]);
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 });

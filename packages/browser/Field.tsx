@@ -255,6 +255,11 @@ export const NumField = ({
     const n = Number(text);
     if (asTyped && /^\d+$/.test(text) && n >= min && (max === undefined || n <= max)) onChange(n);
   };
+  const handleRead = (v: number) => {
+    // React Aria has read the text, so there is nothing left to keep when the box goes away.
+    typed.current = false;
+    if (Number.isFinite(v)) onChange(v);
+  };
   return (
     <AriaNumberField
       className={['field', !label && 'field--bare', className].filter(Boolean).join(' ')}
@@ -264,7 +269,7 @@ export const NumField = ({
       // A step rounds on leaving the box; a format with no decimals would instead drop the "." as it is typed, and
       // read 1.5 as 15. The database rules refuse a fraction where a whole number belongs.
       {...(!decimals && { step: 1 })}
-      onChange={(v) => Number.isFinite(v) && onChange(v)}
+      onChange={handleRead}
       isInvalid={!!error}
       isDisabled={disabled ?? false}
       isRequired={required ?? false}
