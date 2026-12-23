@@ -1,6 +1,6 @@
-import { Button, NumField, Choice, RadioGroup } from '@dice-jar/browser';
+import { Button, NumField, Choice, RadioGroup, Select } from '@dice-jar/browser';
 import { useState } from 'react';
-import { STATS, STAT_NAMES, STAT_SETS, POINT_BUY_TOTAL } from '@/rules/data/creation';
+import { STATS, STAT_NAMES, STAT_SETS, POINT_BUY_TOTAL, type Stat } from '@/rules/data/creation';
 import { featureOf, roll4d6dl, sum } from '@/rules';
 import { okWarn } from '@/rules/outcome';
 import { DerivedTable } from './DerivedTable';
@@ -10,12 +10,21 @@ export function StatsStep({ c, up }: StepProps) {
   const total = sum(STATS.map((s) => c.stats[s]));
   // Scores from before the last roll, so a re-roll can be undone; cleared by any other edit.
   const [before, setBefore] = useState<typeof c.stats | null>(null);
+  const [swapped, setSwapped] = useState('');
   /** Any edit but a roll ends the chance to undo the roll. */
   const edit: typeof up = (fn) => {
     setBefore(null);
+    setSwapped('');
     up(fn);
   };
+  const swap = (a: Stat, b: Stat) => {
+    edit((d) => {
+      [d.stats[a], d.stats[b]] = [d.stats[b], d.stats[a]];
+    });
+    setSwapped(`${a} and ${b} swapped.`);
+  };
   const handleRerollStats = () => {
+    setSwapped('');
     setBefore((b) => b ?? { ...c.stats });
     up((d) => {
       STATS.forEach((s) => {
@@ -76,7 +85,7 @@ export function StatsStep({ c, up }: StepProps) {
             </Button>
           ))}
         <span className="sr-only" role="status">
-          {before ? 'Scores rolled. Undo roll is available.' : ''}
+          {swapped || (before ? 'Scores rolled. Undo roll is available.' : '')}
         </span>
         {c.statMethod === 'points' && (
           <span {...okWarn(total === POINT_BUY_TOTAL)}>
@@ -100,6 +109,13 @@ export function StatsStep({ c, up }: StepProps) {
                   })
                 }
               />
+              <Select<Stat>
+                label={`Swap ${s} with`}
+                value=""
+                placeholder="Swap with…"
+                onChange={(other) => swap(s, other)}
+                options={STATS.filter((o) => o !== s).map((o) => ({ value: o, label: o }))}
+              />
               <span className="dim">
                 Test {c.stats[s] * 5}%{f ? ` · ${f}` : ''}
               </span>
@@ -108,7 +124,9 @@ export function StatsStep({ c, up }: StepProps) {
           );
         })}
       </div>
-      {c.statMethod === 'set' && <p className="dim mt-s">Reorder by editing scores; the set must keep the same values.</p>}
+      {c.statMethod === 'set' && (
+        <p className="dim mt-s">Use “Swap with” to move a score to another stat. The set must keep the same values.</p>
+      )}
       <Rule />
       <h3>Derived attributes</h3>
       <DerivedTable c={c} />

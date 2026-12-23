@@ -530,3 +530,21 @@ test('a game that does not exist is created with a random ending', async ({ page
   await expect(page).toHaveURL(/\/g\/brand-new-game-[a-z0-9]{4}$/);
   await expect(page.getByRole('button', { name: 'New agent' })).toBeVisible();
 });
+
+// Agent's Handbook p. 14: the player assigns the six scores to the stats as they like.
+test('two scores can trade places in one step', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New agent' }).click();
+  await page.locator('label.choice', { hasText: 'Assignable set' }).first().click();
+  await page.getByRole('button', { name: /Focused/ }).click();
+  const str = page.getByRole('textbox', { name: /^STR/ });
+  const cha = page.getByRole('textbox', { name: /^CHA/ });
+  const [first, last] = [await str.inputValue(), await cha.inputValue()];
+
+  await page.getByRole('combobox', { name: 'Swap STR with' }).selectOption('CHA');
+  await expect(str).toHaveValue(last);
+  await expect(cha).toHaveValue(first);
+  await expect(page.getByRole('status').filter({ hasText: 'STR and CHA swapped' })).toBeAttached();
+  await expect(page.getByText(/Scores must be exactly/)).toBeHidden();
+});
