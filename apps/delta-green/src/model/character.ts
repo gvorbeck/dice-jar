@@ -58,6 +58,7 @@ const characterSchema = z.object({
   veteran: line,
   // shortcut: each experience of p. 38 counts once, a second copy of one needs a list of picks per copy.
   // Apart from `veteran`, so an old open tab still reads the character.
+  // shortcut: such a tab cannot remove an entry here, a reload puts that right.
   moreVeterans: z
     .array(line)
     .max(3)
