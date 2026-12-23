@@ -1,83 +1,95 @@
-import { useRef, useCallback, useEffect } from 'react';
-import { useDebouncedSave, useLatest, useToastOptional } from '@dice-jar/browser';
+import { useRef, useCallback, useEffect, useState } from 'react';
+import { useLatest, useToastOptional } from '@dice-jar/browser';
 import { featurePatch } from '@/lib/resolvePlaybookFeatures';
 import type { CharacterData } from '@/model';
 
 type Patch = Parameters<typeof featurePatch>[1];
 
-interface Write {
-  // The shared hook skips a value equal to the last one saved. Another device can change a field between two equal edits.
-  id: number;
-  patch: Patch;
-  done?: { resolve: () => void; reject: (err: unknown) => void };
-}
-
-/** The shared debounced save, for panels that save several fields of one character. */
 export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Partial<CharacterData>) => Promise<void>) => {
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onSaveRef = useLatest(onSave);
   const dataRef = useLatest(data);
-  // The write that waits on the timer. One waits at a time, so the next one carries its fields.
-  const waitingRef = useRef<Write | null>(null);
-  const idRef = useRef(0);
-  // The fields of a failed delayed write. A later field cancels its retry, so that field carries them.
-  const unsentRef = useRef<Patch>({});
+  // Tracks whether a write is in flight (debounce timer set or an immediate/flush
+  // save not yet resolved) so callers can gate their Firestore-snapshot sync
+  // effect and avoid clobbering optimistic local state with our own echo.
+  const pendingRef = useRef(false);
+  // Bumped whenever a save resolves, to force consumers' sync effects to
+  // re-run and pick up a remote snapshot that arrived (and was skipped)
+  // while the save was pending — otherwise that snapshot would never be
+  // applied until some unrelated data change.
+  const [resolvedTick, setResolvedTick] = useState(0);
+  const isMountedRef = useRef(true);
   const addToast = useToastOptional()?.addToast;
   const failed = useCallback(() => {
     addToast?.('Failed to save.', 'error');
   }, [addToast]);
+  const clearPending = useCallback(() => {
+    pendingRef.current = false;
+    if (isMountedRef.current) setResolvedTick((t) => t + 1);
+  }, []);
 
-  const send = async (write: Write) => {
-    if (waitingRef.current?.id === write.id) waitingRef.current = null;
-    try {
-      await onSaveRef.current(featurePatch(dataRef.current, write.patch));
-      unsentRef.current = {};
-      write.done?.resolve();
-    } catch (error) {
-      // The caller rolls this one back, so it must not be sent again.
-      if (write.done) return write.done.reject(error);
-      unsentRef.current = write.patch;
-      failed();
-      throw error;
-    }
-  };
-  // This hook and its callers say what failed, so the shared message stays quiet.
-  const { onChange, flush, isPendingRef, noteRemoteValue } = useDebouncedSave<Write>(send, 1000, () => {});
+  // The write that waits on the timer, so that leaving the panel can still send it.
+  const queuedRef = useRef<Patch | null>(null);
 
-  // A failed write is not sent again over a newer character.
-  useEffect(() => noteRemoteValue({ id: 0, patch: {} }), [data, noteRemoteValue]);
+  const takeQueued = useCallback(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = null;
+    const queued = queuedRef.current;
+    queuedRef.current = null;
+    return queued;
+  }, []);
 
-  const merged = useCallback(
-    (patch: Patch) => ({ id: (idRef.current += 1), patch: { ...unsentRef.current, ...waitingRef.current?.patch, ...patch } }),
-    [],
+  const write = useCallback(
+    (patch: Patch) => {
+      pendingRef.current = true;
+      return onSaveRef.current(featurePatch(dataRef.current, patch)).finally(clearPending);
+    },
+    [clearPending, dataRef, onSaveRef],
   );
+
+  const sendQueued = useCallback(() => {
+    const queued = takeQueued();
+    if (queued) write(queued).catch(failed);
+  }, [takeQueued, write, failed]);
+
+  // A timer dies with the panel (browser Back) or the tab (close, phone app switch).
+  useEffect(() => {
+    isMountedRef.current = true;
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') sendQueued();
+    };
+    window.addEventListener('pagehide', sendQueued);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      isMountedRef.current = false;
+      window.removeEventListener('pagehide', sendQueued);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      sendQueued();
+    };
+  }, [sendQueued]);
 
   const saveDebounced = useCallback(
     (patch: Patch) => {
-      waitingRef.current = merged(patch);
-      onChange(waitingRef.current);
+      // One save waits at a time, so it carries the fields of the one it replaces.
+      const waiting = takeQueued();
+      pendingRef.current = true;
+      queuedRef.current = { ...waiting, ...patch };
+      debounceRef.current = setTimeout(sendQueued, 1000);
     },
-    [merged, onChange],
+    [takeQueued, sendQueued],
   );
 
-  const saveImmediate = useCallback(
-    (patch: Patch) => {
-      const write = merged(patch);
-      waitingRef.current = null;
-      return new Promise<void>((resolve, reject) => void flush({ ...write, done: { resolve, reject } }));
-    },
-    [merged, flush],
-  );
+  const saveImmediate = useCallback((patch: Patch) => write({ ...takeQueued(), ...patch }), [takeQueued, write]);
 
-  // Only writes if a write waits, so it never sends the same text twice.
+  // Only writes if a debounce is actually pending — if the timer already fired,
+  // this is a no-op rather than a redundant duplicate write.
   const flushDebounce = useCallback(
     (patch: Patch) => {
-      if (!waitingRef.current) return Promise.resolve();
-      const write = merged(patch);
-      waitingRef.current = null;
-      return flush(write);
+      const waiting = takeQueued();
+      return waiting ? write({ ...waiting, ...patch }).catch(failed) : Promise.resolve();
     },
-    [merged, flush],
+    [takeQueued, write, failed],
   );
 
-  return { saveDebounced, saveImmediate, flushDebounce, dataRef, onSaveRef, pendingRef: isPendingRef };
+  return { saveDebounced, saveImmediate, flushDebounce, dataRef, onSaveRef, pendingRef, resolvedTick };
 };
