@@ -12,7 +12,7 @@ export interface NotesEditorProps {
   lock: NotesLock | undefined;
   label: string;
   onSave: (html: string) => Promise<void>;
-  onClaim: () => Promise<boolean>;
+  onClaim: (quiet?: boolean) => Promise<boolean>;
   onRefresh: () => Promise<void>;
   onRelease: (html: string) => Promise<void>;
 }

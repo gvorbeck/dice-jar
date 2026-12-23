@@ -23,7 +23,7 @@ interface SharedNotesProps {
 export const SharedNotes = ({ notesKey, html, lock, actions, warning }: SharedNotesProps) => {
   const { updateNotes, claimNotesLock, refreshNotesLock, releaseNotesLock } = actions;
   const handleSave = useCallback((value: string) => updateNotes(notesKey, value), [updateNotes, notesKey]);
-  const handleClaim = useCallback(() => claimNotesLock(notesKey), [claimNotesLock, notesKey]);
+  const handleClaim = useCallback((quiet?: boolean) => claimNotesLock(notesKey, quiet), [claimNotesLock, notesKey]);
   const handleRefresh = useCallback(() => refreshNotesLock(notesKey), [refreshNotesLock, notesKey]);
   const handleRelease = useCallback((value: string) => releaseNotesLock(notesKey, value), [releaseNotesLock, notesKey]);
 

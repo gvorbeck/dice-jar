@@ -50,7 +50,7 @@ export interface UseGameResult {
   updateThreat: (threatId: string, transform: (t: Threat) => Threat) => Promise<void>;
   removeThreat: (threatId: string) => Promise<void>;
   updateNotes: (key: string, html: string) => Promise<void>;
-  claimNotesLock: (key: string) => Promise<boolean>;
+  claimNotesLock: (key: string, quiet?: boolean) => Promise<boolean>;
   refreshNotesLock: (key: string) => Promise<void>;
   releaseNotesLock: (key: string, html: string) => Promise<void>;
   replaceGameData: (game: Record<string, unknown>) => Promise<void>;
@@ -374,9 +374,9 @@ export const useGame = (gameId: string): UseGameResult => {
   // cross can't both win. The staleness check compares the holder's clock to ours — a skew of a few
   // seconds only shortens or lengthens the abandoned-lock window, it can't break a live lock.
   const claimNotesLock = useCallback(
-    async (key: string): Promise<boolean> => {
+    async (key: string, quiet = false): Promise<boolean> => {
       let claimed = false;
-      await reportSave(() =>
+      const claim = () =>
         runTransaction(db, async (tx) => {
           // Reset per attempt — Firestore re-runs the updater when a concurrent write lands.
           claimed = false;
@@ -389,8 +389,8 @@ export const useGame = (gameId: string): UseGameResult => {
           if (heldByOther) return;
           tx.update(gameRef, { [`notesLocks.${key}`]: { clientId: NOTES_CLIENT_ID, at: Date.now() } });
           claimed = true;
-        }),
-      );
+        });
+      await (quiet ? claim() : reportSave(claim));
       return claimed;
     },
     [gameRef, reportSave],

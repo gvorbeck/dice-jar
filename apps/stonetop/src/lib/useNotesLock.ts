@@ -8,7 +8,8 @@ interface UseNotesLockArgs {
   lock: NotesLock | undefined;
   // Reads the editor's current content at the moment a save goes out.
   getHtml: () => string;
-  claim: () => Promise<boolean>;
+  // `quiet` for a retry, which must not report a failure on every try.
+  claim: (quiet?: boolean) => Promise<boolean>;
   refresh: () => Promise<void>;
   release: (html: string) => Promise<void>;
   save: (html: string) => Promise<void>;
@@ -132,7 +133,7 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
   // A tab with no lock asks again as the player types, so it learns of another tab before it replaces that text.
   const claimAgain = useCallback(() => {
     latest.current
-      .claim()
+      .claim(true)
       .then((claimed) => {
         // A newer claim is under way, or the lock is held.
         if (holdRef.current !== 'unlocked' && holdRef.current !== 'idle') return;
