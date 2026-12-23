@@ -1,14 +1,16 @@
-import { useRef, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useContext, useEffect, useRef, type InputHTMLAttributes, type ReactNode, type Ref, type RefObject } from 'react';
 import {
   Button as AriaButton,
   FieldError,
   Input,
   Label,
   NumberField as AriaNumberField,
+  NumberFieldStateContext,
   Text,
   TextArea,
   TextField as AriaTextField,
 } from 'react-aria-components';
+import { useLatest } from './useLatest';
 
 type Common = {
   /** The visible label. Leave it out for a field that has an `aria-label`. */
@@ -171,6 +173,28 @@ export function Field({
   );
 }
 
+// React Aria reads a typed number on blur, and no blur comes when the page or the box goes away.
+function KeepTyped({ typed }: { typed: RefObject<boolean> }) {
+  const state = useLatest(useContext(NumberFieldStateContext)!);
+  useEffect(() => {
+    // Only after typing: a commit also clamps a stored value that the player did not touch.
+    const keep = () => {
+      if (typed.current) state.current.commit();
+    };
+    const hide = () => {
+      if (document.visibilityState === 'hidden') keep();
+    };
+    window.addEventListener('pagehide', keep);
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      window.removeEventListener('pagehide', keep);
+      document.removeEventListener('visibilitychange', hide);
+      keep();
+    };
+  }, [state, typed]);
+  return null;
+}
+
 /**
  * A box for a number, whole unless `decimals`. A value outside `min` and `max` is clamped when the box loses focus.
  * `onChange` runs then too, or on Enter. With no `label` it is `field--bare`, so an app can lay out the input alone.
@@ -213,35 +237,40 @@ export const NumField = ({
   id?: string | undefined;
   'aria-label'?: string | undefined;
   'aria-describedby'?: string | undefined;
-}) => (
-  <AriaNumberField
-    className={['field', !label && 'field--bare', className].filter(Boolean).join(' ')}
-    value={value ?? NaN}
-    minValue={min}
-    {...(max !== undefined && { maxValue: max })}
-    // A step rounds on leaving the box; a format with no decimals would instead drop the "." as it is typed, and
-    // read 1.5 as 15. The database rules refuse a fraction where a whole number belongs.
-    {...(!decimals && { step: 1 })}
-    onChange={(v) => Number.isFinite(v) && onChange(v)}
-    isInvalid={!!error}
-    isDisabled={disabled ?? false}
-    isRequired={required ?? false}
-    validationBehavior="aria"
-    {...(name !== undefined && { name })}
-    {...(id !== undefined && { id })}
-    {...(ariaLabel !== undefined && { 'aria-label': ariaLabel })}
-    {...(describedBy !== undefined && { 'aria-describedby': describedBy })}
-  >
-    {parts(
-      { label, hint, error, slot },
-      <Input
-        {...(placeholder !== undefined && { placeholder })}
-        {...(inputClassName !== undefined && { className: inputClassName })}
-        {...(size !== undefined && { 'data-size': size })}
-        {...(inputRef !== undefined && { ref: inputRef })}
-        {...(onBlur !== undefined && { onBlur })}
-        {...(onKeyDown !== undefined && { onKeyDown })}
-      />,
-    )}
-  </AriaNumberField>
-);
+}) => {
+  const typed = useRef(false);
+  return (
+    <AriaNumberField
+      className={['field', !label && 'field--bare', className].filter(Boolean).join(' ')}
+      value={value ?? NaN}
+      minValue={min}
+      {...(max !== undefined && { maxValue: max })}
+      // A step rounds on leaving the box; a format with no decimals would instead drop the "." as it is typed, and
+      // read 1.5 as 15. The database rules refuse a fraction where a whole number belongs.
+      {...(!decimals && { step: 1 })}
+      onChange={(v) => Number.isFinite(v) && onChange(v)}
+      isInvalid={!!error}
+      isDisabled={disabled ?? false}
+      isRequired={required ?? false}
+      validationBehavior="aria"
+      {...(name !== undefined && { name })}
+      {...(id !== undefined && { id })}
+      {...(ariaLabel !== undefined && { 'aria-label': ariaLabel })}
+      {...(describedBy !== undefined && { 'aria-describedby': describedBy })}
+    >
+      {parts(
+        { label, hint, error, slot },
+        <Input
+          onChange={() => (typed.current = true)}
+          {...(placeholder !== undefined && { placeholder })}
+          {...(inputClassName !== undefined && { className: inputClassName })}
+          {...(size !== undefined && { 'data-size': size })}
+          {...(inputRef !== undefined && { ref: inputRef })}
+          {...(onBlur !== undefined && { onBlur })}
+          {...(onKeyDown !== undefined && { onKeyDown })}
+        />,
+      )}
+      <KeepTyped typed={typed} />
+    </AriaNumberField>
+  );
+};

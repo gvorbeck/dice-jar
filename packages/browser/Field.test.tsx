@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Input } from 'react-aria-components';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createRef } from 'react';
@@ -207,4 +207,17 @@ it('takes a name, a class and a size for a box with no visible label', () => {
   expect(input.parentElement?.className).toBe('field field--bare');
   fireEvent.keyDown(input, { key: 'Enter' });
   expect(onKeyDown).toHaveBeenCalled();
+});
+
+it.each([
+  ['the page is hidden', () => window.dispatchEvent(new Event('pagehide'))],
+  ['the box goes away', (unmount: () => void) => unmount()],
+])('keeps a typed number when %s before the box loses focus', (_, leave) => {
+  const onChange = vi.fn();
+  const { unmount } = render(<NumField label="HP" value={12} onChange={onChange} />);
+  const input = screen.getByLabelText('HP');
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: '4' } });
+  act(() => void leave(unmount));
+  expect(onChange).toHaveBeenCalledWith(4);
 });
