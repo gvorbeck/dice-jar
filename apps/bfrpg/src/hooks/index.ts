@@ -25,7 +25,7 @@ export { useGameNavigation, useStepNavigation, useFocusManagement } from './navi
 // Accessibility hooks
 export { useStepAnnouncements } from './a11y';
 
-// TanStack Query hooks (enhanced with error handling)
+// Data hooks
 export { useDataResolver } from './queries';
 
 // Direct access to enhanced hooks (for explicit usage)

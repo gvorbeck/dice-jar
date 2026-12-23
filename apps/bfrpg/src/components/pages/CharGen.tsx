@@ -155,7 +155,6 @@ function CharGen() {
         return;
       }
 
-      // Use TanStack Query mutation - handles optimistic updates and error handling
       // The mutation's onSuccess callback will clear the draft and navigate
       saveCharacter({
         userId: user.uid,
