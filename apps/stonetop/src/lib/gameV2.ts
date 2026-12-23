@@ -59,6 +59,12 @@ const readParty = async (gameId: string): Promise<{ game: Raw; characters: Store
   return game.exists() ? { game: game.data() as Raw, characters, threats } : undefined;
 };
 
+// Rolls made since the first read are play, not a restore, so they do not count.
+const sameLog = (first: Stored[], second: Stored[]) => {
+  const newest = first.reduce((max, r) => Math.max(max, Number(r.data['createdAt'])), -Infinity);
+  return JSON.stringify(first) === JSON.stringify(second.filter((r) => !(Number(r.data['createdAt']) > newest)));
+};
+
 /** The game as the one-document shape, for exports, read again until a restore running meanwhile cannot have left a mix of old and new. */
 export const readMovedGame = async (gameId: string): Promise<Raw> => {
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -68,7 +74,7 @@ export const readMovedGame = async (gameId: string): Promise<Raw> => {
     if (!before || !after) throw new Error('Game not found — it may have been deleted.');
     if (JSON.stringify(before) !== JSON.stringify(after)) continue;
     // A restore changes the party first and deletes old rolls later, so a game that had one gets its log compared too.
-    if (after.game['restoreToken'] && JSON.stringify(rolls) !== JSON.stringify(await storedDocs(rollsCol(gameId)))) continue;
+    if (after.game['restoreToken'] && !sameLog(rolls, await storedDocs(rollsCol(gameId)))) continue;
     return assembleGame(after.game, after.characters, rolls, after.threats);
   }
   throw new Error('The game kept changing while it was being read. Try again in a moment.');
