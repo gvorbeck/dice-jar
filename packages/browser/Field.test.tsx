@@ -260,3 +260,13 @@ it('NumField `asTyped` shows no group separator', () => {
   render(<NumField label="Silver" value={1000} asTyped onChange={vi.fn()} />);
   expect(screen.getByLabelText<HTMLInputElement>('Silver').value).toBe('1000');
 });
+
+// A button must not act on a number that is no longer in the box.
+it('NumField `asTyped` reports 0 for an emptied box that allows 0', () => {
+  const onChange = vi.fn();
+  render(<NumField label="Damage" value={5} asTyped onChange={onChange} />);
+  const input = screen.getByLabelText('Damage');
+  act(() => input.focus());
+  fireEvent.input(input, { target: { value: '' } });
+  expect(onChange).toHaveBeenCalledWith(0);
+});

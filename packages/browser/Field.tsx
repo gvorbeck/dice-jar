@@ -238,7 +238,7 @@ export const NumField = ({
   min?: number;
   max?: number | undefined;
   decimals?: boolean;
-  /** Also runs `onChange` on each keystroke that makes a whole number in range, for a number that a button waits for. */
+  /** Also runs `onChange` on each keystroke that makes a whole number in range, or 0 for an emptied box, for a number that a button waits for. */
   asTyped?: boolean;
   size?: 'sm' | 'md' | 'lg' | undefined;
   inputClassName?: string | undefined;
@@ -252,8 +252,8 @@ export const NumField = ({
   const typed = useRef(false);
   const report = (text: string) => {
     typed.current = true;
-    const n = Number(text);
-    if (asTyped && /^\d+$/.test(text) && n >= min && (max === undefined || n <= max)) onChange(n);
+    const n = Number(text); // 0 for an empty box
+    if (asTyped && /^\d*$/.test(text) && n >= min && (max === undefined || n <= max)) onChange(n);
   };
   const handleRead = (v: number) => {
     // React Aria has read the text, so there is nothing left to keep when the box goes away.
