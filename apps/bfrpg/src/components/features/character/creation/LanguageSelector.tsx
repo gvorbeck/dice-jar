@@ -163,7 +163,7 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
 
       {/* Automatic Languages */}
       <Card variant="standard">
-        <Typography variant="baseSectionHeading" className="icon__heading">
+        <Typography variant="baseSectionHeading" as="h5" className="icon__heading">
           <Icon name="check-circle" size="sm" />
           Automatic Languages
         </Typography>
@@ -180,7 +180,7 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
       {/* Bonus Languages */}
       {maxBonusLanguages > 0 && (
         <Card variant="standard">
-          <Typography variant="baseSectionHeading" className="icon__heading" color="zinc">
+          <Typography variant="baseSectionHeading" as="h5" className="icon__heading" color="zinc">
             <Icon name="plus" size="sm" aria-hidden={true} />
             Bonus Languages
             {maxBonusLanguages > 0 && (
@@ -227,7 +227,7 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
 
       {maxBonusLanguages === 0 && (
         <Card variant="standard">
-          <Typography variant="baseSectionHeading" className="icon__heading" color="zinc">
+          <Typography variant="baseSectionHeading" as="h5" className="icon__heading" color="zinc">
             <Icon name="plus" size="sm" aria-hidden={true} />
             Additional Languages
             <Typography variant="helper" className="lang__used">
@@ -269,7 +269,7 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
       {/* Common bonus languages suggestion */}
       {maxBonusLanguages > 0 && (
         <Card variant="info">
-          <Typography variant="baseSectionHeading" className="icon__heading info-tip__heading" color="amber">
+          <Typography variant="baseSectionHeading" as="h5" className="icon__heading info-tip__heading" color="amber">
             <Icon name="info" size="sm" />
             Common Languages to Consider
           </Typography>

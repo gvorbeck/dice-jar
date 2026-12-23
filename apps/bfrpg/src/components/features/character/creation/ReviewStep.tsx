@@ -109,14 +109,14 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
             <div className="review-overview">
               <div className="review-name">
                 <Icon name="user" size="lg" />
-                <Typography variant="infoHeading" color="zinc">
+                <Typography variant="infoHeading" as="h5" color="zinc">
                   {character.name || 'Unnamed Character'}
                 </Typography>
               </div>
 
               <div className="review-facts">
                 <Card variant="success" size="compact">
-                  <Typography variant="subHeadingLime" color="lime">
+                  <Typography variant="subHeadingLime" as="h6" color="lime">
                     <Icon name="eye" size="sm" />
                     Race
                   </Typography>
@@ -126,7 +126,7 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
                 </Card>
 
                 <Card variant="success" size="compact">
-                  <Typography variant="subHeadingLime" color="lime">
+                  <Typography variant="subHeadingLime" as="h6" color="lime">
                     <Icon name="briefcase" size="sm" />
                     Class
                   </Typography>
@@ -136,7 +136,7 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
                 </Card>
 
                 <Card variant="success" size="compact">
-                  <Typography variant="subHeadingLime" color="lime">
+                  <Typography variant="subHeadingLime" as="h6" color="lime">
                     <Icon name="heart" size="sm" />
                     Hit Points
                   </Typography>
@@ -147,7 +147,7 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
 
                 {character.currency.gold > 0 && (
                   <Card variant="success" size="compact">
-                    <Typography variant="subHeadingLime" color="lime">
+                    <Typography variant="subHeadingLime" as="h6" color="lime">
                       <Icon name="coin" size="sm" />
                       Gold
                     </Typography>
@@ -162,7 +162,7 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
 
           {/* Ability Scores */}
           <div className="review-block">
-            <Typography variant="subHeading" color="lime">
+            <Typography variant="subHeading" as="h5" color="lime">
               <Icon name="lightning" size="sm" />
               Ability Scores
             </Typography>
@@ -179,7 +179,7 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
           {/* Equipment Summary */}
           {character.equipment.length > 0 && (
             <div className="review-block">
-              <Typography variant="subHeading" color="lime">
+              <Typography variant="subHeading" as="h5" color="lime">
                 <Icon name="clipboard" size="sm" />
                 Equipment ({character.equipment.reduce((total, item) => total + item.amount, 0)} items)
               </Typography>
@@ -223,7 +223,7 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
           {/* Spells */}
           {character.spells && character.spells.length > 0 && (
             <div>
-              <Typography variant="subHeading" color="lime">
+              <Typography variant="subHeading" as="h5" color="lime">
                 <Icon name="star" size="sm" />
                 Spells
               </Typography>

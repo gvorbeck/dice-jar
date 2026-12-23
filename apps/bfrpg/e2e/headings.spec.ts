@@ -12,11 +12,14 @@ test('the headings of character creation nest', async ({ page }) => {
   await page.getByLabel('Class*').selectOption('magic-user');
   await expect(page.getByRole('heading', { level: 5, name: /Your Starting Cantrips/ })).toBeVisible();
   await expect(page.getByRole('heading', { level: 6, name: 'Flare' })).toBeVisible();
+  await page.getByLabel('Choose your starting spell').selectOption({ index: 1 });
+  await expect(page.getByRole('heading', { level: 5, name: /Level 1/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 6, name: 'Range' })).toBeVisible();
 
   await page.getByLabel('Class*').selectOption('fighter');
   await next.click();
   await page.getByRole('button', { name: /roll.*d8/i }).click();
-  await expect(page.getByRole('heading', { level: 5, name: 'Breakdown' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 6, name: 'Breakdown' })).toBeVisible();
   await next.click();
   await expect(page.getByText('Gold Information')).toHaveCSS('font-family', /Wellfleet/);
   await page.getByRole('tab', { name: 'Individual Items' }).click();
@@ -28,4 +31,10 @@ test('the headings of character creation nest', async ({ page }) => {
   await page.getByRole('button', { name: 'Choose Bag Option 1' }).click();
   await page.getByRole('button', { name: /Equip This Pack/ }).click();
   await expect(page.getByRole('heading', { level: 5, name: 'Bag Option 1' })).toBeVisible();
+
+  await next.click();
+  await expect(page.getByRole('heading', { level: 5, name: 'Unnamed Character' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 6, name: 'Race' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 5, name: 'Automatic Languages' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 5, name: 'Stock Avatars' })).toBeVisible();
 });

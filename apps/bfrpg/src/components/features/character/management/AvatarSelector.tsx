@@ -119,7 +119,7 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
       {/* Current Avatar Preview */}
       {character.avatar && (
         <Card variant="success" className="avatar-current">
-          <Typography variant="baseSectionHeading" className="icon__heading">
+          <Typography variant="baseSectionHeading" as="h5" className="icon__heading">
             <Icon name="check-circle" size="sm" />
             Current Avatar
           </Typography>
@@ -139,7 +139,7 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
 
       {/* Stock Avatars */}
       <Card variant="standard">
-        <Typography variant="baseSectionHeading" className="icon__heading">
+        <Typography variant="baseSectionHeading" as="h5" className="icon__heading">
           <Icon name="photo" size="sm" />
           Stock Avatars
         </Typography>
@@ -181,7 +181,7 @@ function AvatarSelector({ character, onCharacterChange }: AvatarSelectorProps) {
 
       {/* Custom Upload */}
       <Card variant="standard">
-        <Typography variant="baseSectionHeading" className="icon__heading">
+        <Typography variant="baseSectionHeading" as="h5" className="icon__heading">
           <Icon name="upload" size="sm" />
           Upload Custom Avatar
         </Typography>

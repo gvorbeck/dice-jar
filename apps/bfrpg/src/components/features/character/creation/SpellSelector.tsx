@@ -35,7 +35,7 @@ function SpellSelectorComponent({
 
   const renderSpellDetails = (spell: Spell) => (
     <div aria-labelledby={`${detailsId}-info-heading`}>
-      <Typography variant="infoHeading" className="info-title" id={`${detailsId}-info-heading`}>
+      <Typography variant="infoHeading" as="h5" className="info-title" id={`${detailsId}-info-heading`}>
         <Icon name="star" size="md" aria-hidden={true} />
         {spell.name}
         <Badge variant="status">Level 1</Badge>
@@ -43,7 +43,7 @@ function SpellSelectorComponent({
 
       <div className="spell-facts">
         <Card variant="nested">
-          <Typography variant="subHeading">
+          <Typography variant="subHeading" as="h6">
             <Icon name="map-pin" size="sm" aria-hidden={true} />
             Range
           </Typography>
@@ -56,7 +56,7 @@ function SpellSelectorComponent({
           </Typography>
         </Card>
         <Card variant="nested">
-          <Typography variant="subHeading">
+          <Typography variant="subHeading" as="h6">
             <Icon name="clock" size="sm" aria-hidden={true} />
             Duration
           </Typography>
@@ -71,7 +71,7 @@ function SpellSelectorComponent({
       </div>
 
       <Card variant="nested">
-        <Typography variant="subHeadingSpaced">
+        <Typography variant="subHeadingSpaced" as="h6">
           <Icon name="info" size="sm" aria-hidden={true} />
           Description
         </Typography>
