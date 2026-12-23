@@ -495,3 +495,9 @@ test('a crew that does not exist is created with a random ending', async ({ page
   await expect(page).toHaveURL(/\/g\/brand-new-crew-[a-z0-9]{4}$/);
   await expect(page.getByRole('button', { name: 'COPY CREW LINK' })).toBeVisible();
 });
+
+test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
+  const later = page.waitForResponse(/pages\/(Ship\/)?Ship\.tsx/);
+  await page.goto('/');
+  await later;
+});

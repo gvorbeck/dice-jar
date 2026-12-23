@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
-import { GlobalAlerts, ToastProvider } from '@dice-jar/browser';
+import { GlobalAlerts, ToastProvider, usePreload } from '@dice-jar/browser';
 import { ToastEntry } from '@/ui/Toast/Toast';
 import { SaveStatusProvider } from '@/ui/SaveStatus/SaveStatusProvider';
 import { SaveStatus } from '@/ui/SaveStatus/SaveStatus';
@@ -11,24 +11,53 @@ import { Spinner } from '@/ui';
  * Each page is lazy-loaded — its JS bundle is only fetched the first time
  * the user navigates to that route, keeping the initial load fast.
  */
-const Home = lazy(() => import('@/pages/Home/Home').then((m) => ({ default: m.Home })));
-const Game = lazy(() => import('@/pages/Game/Game').then((m) => ({ default: m.Game })));
+const loadHome = () => import('@/pages/Home/Home');
+const loadGame = () => import('@/pages/Game/Game');
+const loadGmPlaybook = () => import('@/pages/GmPlaybook/GmPlaybook');
+const loadSteadingPlaybook = () => import('@/pages/SteadingPlaybook/SteadingPlaybook');
+const loadCharacterPlaybook = () => import('@/pages/CharacterPlaybook/CharacterPlaybook');
+const loadNotFound = () => import('@/pages/NotFound/NotFound');
+// The pages and the parts they load on first use.
+const loadPages = () =>
+  Promise.all([
+    loadHome(),
+    loadGame(),
+    loadGmPlaybook(),
+    loadSteadingPlaybook(),
+    loadCharacterPlaybook(),
+    loadNotFound(),
+    import('@/character/playbooks/blessed'),
+    import('@/character/playbooks/fox'),
+    import('@/character/playbooks/heavy'),
+    import('@/character/playbooks/judge'),
+    import('@/character/playbooks/lightbearer'),
+    import('@/character/playbooks/marshal'),
+    import('@/character/playbooks/ranger'),
+    import('@/character/playbooks/seeker'),
+    import('@/character/playbooks/would-be-hero'),
+    import('@/character/sections/Arcana/ArcanaTab'),
+    import('@/character/sections/Arcana/MinorArcanaPanel'),
+    import('@/character/sections/Arcana/MajorArcanaPanel'),
+    import('@/playbook/SharedNotes/NotesEditor'),
+  ]);
+const Home = lazy(() => loadHome().then((m) => ({ default: m.Home })));
+const Game = lazy(() => loadGame().then((m) => ({ default: m.Game })));
 const GmPlaybook = lazy(() =>
-  import('@/pages/GmPlaybook/GmPlaybook').then((m) => ({
+  loadGmPlaybook().then((m) => ({
     default: m.GmPlaybook,
   })),
 );
 const SteadingPlaybook = lazy(() =>
-  import('@/pages/SteadingPlaybook/SteadingPlaybook').then((m) => ({
+  loadSteadingPlaybook().then((m) => ({
     default: m.SteadingPlaybook,
   })),
 );
 const CharacterPlaybook = lazy(() =>
-  import('@/pages/CharacterPlaybook/CharacterPlaybook').then((m) => ({
+  loadCharacterPlaybook().then((m) => ({
     default: m.CharacterPlaybook,
   })),
 );
-const NotFound = lazy(() => import('@/pages/NotFound/NotFound').then((m) => ({ default: m.NotFound })));
+const NotFound = lazy(() => loadNotFound().then((m) => ({ default: m.NotFound })));
 
 /*
  * App — the root of the entire application.
@@ -53,6 +82,7 @@ export const App = () => {
   // Key the boundary to the route path so a render error on one page clears
   // when the user navigates elsewhere, instead of blanking the app until reload.
   const { pathname } = useLocation();
+  usePreload(loadPages);
   return (
     <ToastProvider Entry={ToastEntry}>
       <SaveStatusProvider>

@@ -502,3 +502,9 @@ test('a premium game sets a password, and the browser that set it stays in', asy
   await page.reload();
   await expect(page.getByRole('heading', { name: `Game ${gameId}` })).toBeVisible();
 });
+
+test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
+  const later = page.waitForResponse(/pages\/(Character\/)?Character\.tsx/);
+  await page.goto('/');
+  await later;
+});

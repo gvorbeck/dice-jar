@@ -570,3 +570,9 @@ test('an agent can have two past experiences, and drop one', async ({ page }) =>
   await expect(violence).not.toHaveAttribute('data-selected');
   await expect(captivity).toHaveAttribute('data-selected', 'true');
 });
+
+test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
+  const later = page.waitForResponse(/pages\/(Agent\/)?Agent\.tsx/);
+  await page.goto('/');
+  await later;
+});

@@ -229,3 +229,9 @@ test('the buttons of a section go below its title on a phone', async ({ page }) 
   const button = await page.getByRole('button', { name: 'Add Equipment' }).boundingBox();
   expect(button!.y).toBeGreaterThan(title!.y + title!.height);
 });
+
+test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
+  const later = page.waitForResponse(/pages\/(CharacterSheet\/)?CharacterSheet\.tsx/);
+  await page.goto('/');
+  await later;
+});

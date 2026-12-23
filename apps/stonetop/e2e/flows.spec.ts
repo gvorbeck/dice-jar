@@ -456,3 +456,9 @@ test('a game with a typed name gets a random ending', async ({ page }) => {
   await page.getByRole('button', { name: /create game/i }).click();
   await expect(page).toHaveURL(/\/game\/barrow-friends-[a-z0-9]{4}$/);
 });
+
+test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
+  const later = page.waitForResponse(/pages\/(CharacterPlaybook\/)?CharacterPlaybook\.tsx/);
+  await page.goto('/');
+  await later;
+});

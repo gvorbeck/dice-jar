@@ -1,5 +1,5 @@
 import { Route, Routes as RouterRoutes, useLocation } from 'react-router-dom';
-import { ErrorBoundary, useFocusMain, useSiteTitle } from '@dice-jar/browser';
+import { ErrorBoundary, useFocusMain, usePreload, useSiteTitle } from '@dice-jar/browser';
 import { SITE } from '@/lib/site';
 import { Suspense, lazy, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -8,11 +8,17 @@ import { Typography } from '@/components/ui/core/display';
 import { ErrorPage, LoadingState } from '@/components/ui/core/feedback';
 import './Routes.css';
 
-const Home = lazy(() => import('../pages/Home'));
-const CharGen = lazy(() => import('../pages/CharGen'));
-const GameGen = lazy(() => import('../pages/GameGen'));
-const CharacterSheet = lazy(() => import('../pages/CharacterSheet'));
-const GameSheet = lazy(() => import('../pages/GameSheet'));
+const loadHome = () => import('../pages/Home');
+const loadCharGen = () => import('../pages/CharGen');
+const loadGameGen = () => import('../pages/GameGen');
+const loadCharacterSheet = () => import('../pages/CharacterSheet');
+const loadGameSheet = () => import('../pages/GameSheet');
+const Home = lazy(loadHome);
+const CharGen = lazy(loadCharGen);
+const GameGen = lazy(loadGameGen);
+const CharacterSheet = lazy(loadCharacterSheet);
+const GameSheet = lazy(loadGameSheet);
+const loadPages = () => Promise.all([loadHome(), loadCharGen(), loadGameGen(), loadCharacterSheet(), loadGameSheet()]);
 
 interface GuardProps {
   title: string;
@@ -57,6 +63,7 @@ const FocusMain = () => (useFocusMain(), null);
 
 export function Routes() {
   const { pathname } = useLocation();
+  usePreload(loadPages);
   return (
     <main id="main" tabIndex={-1} className="site-main">
       <FocusMain key={pathname} />

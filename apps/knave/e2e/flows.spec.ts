@@ -527,3 +527,9 @@ test('a level-up cannot spend a point on a score that is already 10', async ({ p
   await page.reload();
   await expect(page.getByText(/Add 1 to one ability/)).toBeVisible();
 });
+
+test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
+  const later = page.waitForResponse(/pages\/(Character\/)?Character\.tsx/);
+  await page.goto('/');
+  await later;
+});
