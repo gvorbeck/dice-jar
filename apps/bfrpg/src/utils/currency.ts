@@ -135,19 +135,23 @@ export function calculateTotalGoldValue(currency: CurrencyAmount): number {
   );
 }
 
-// The value of each coin in copper pieces, in the order they are spent.
-const COPPER_VALUE = { gold: 100, silver: 10, copper: 1, electrum: 50, platinum: 500 } as const;
+// The value of each coin in copper pieces, largest first.
+const COPPER_VALUE = [['platinum', 500], ['gold', 100], ['electrum', 50], ['silver', 10], ['copper', 1]] as const; // prettier-ignore
 
 /** The coins left after paying `cost` gp with coins of any kind, with change; null when they are not enough. */
 export function payGold<T extends CurrencyAmount>(currency: T, cost: number): T | null {
-  const left: CurrencyAmount = { ...currency };
+  // Whole coins first, so that no part of a coin turns into a negative count.
+  const left: CurrencyAmount = { ...currency, ...normalizeCurrency(currency) };
   let due = Math.round(cost * 100);
-  if (due > Math.round(calculateTotalGoldValue(currency) * 100)) return null;
-  for (const [coin, value] of Object.entries(COPPER_VALUE) as [keyof typeof COPPER_VALUE, number][]) {
-    const used = Math.min(left[coin] || 0, Math.max(0, Math.ceil(due / value)));
+  if (due > Math.round(calculateTotalGoldValue(left) * 100)) return null;
+  const spend = (coin: keyof CurrencyAmount, value: number, count: number) => {
+    const used = Math.min(left[coin] || 0, count);
     left[coin] = (left[coin] || 0) - used;
     due -= used * value;
-  }
+  };
+  for (const [coin, value] of COPPER_VALUE) spend(coin, value, Math.floor(due / value));
+  // What is left is smaller than every coin still held, so the smallest of them is broken.
+  for (const [coin, value] of [...COPPER_VALUE].reverse()) if (due > 0) spend(coin, value, 1);
   const change = -due;
   left.gold = (left.gold || 0) + Math.floor(change / 100);
   left.silver = (left.silver || 0) + Math.floor((change % 100) / 10);

@@ -48,5 +48,11 @@ describe('payGold', () => {
   it('gives change in smaller coins', () => {
     expect(payGold(coins({ platinum: 1 }), 0.05)).toEqual(coins({ gold: 4, silver: 9, copper: 5 }));
   });
+  it('breaks a gold piece only when the small coins are not enough', () => {
+    expect(payGold(coins({ gold: 1, silver: 10 }), 0.3)).toEqual(coins({ gold: 1, silver: 7 }));
+  });
+  it('gives no negative coins for a purse with part of a coin', () => {
+    expect(payGold(coins({ gold: 0.29 }), 0.29)).toEqual(coins({}));
+  });
   it('takes nothing when all the coins are not enough', () => expect(payGold(coins({ gold: 1, silver: 9 }), 2)).toBeNull());
 });
