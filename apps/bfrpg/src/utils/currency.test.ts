@@ -23,6 +23,10 @@ describe('normalizeCurrency', () => {
     expect(normalizeCurrency({ gold: 69.9 })).toMatchObject({ gold: 69, silver: 9, copper: 0 });
   });
 
+  it('makes no 10 copper pieces out of a rounding error', () => {
+    expect(normalizeCurrency({ gold: 100 - 62.1 })).toMatchObject({ gold: 37, silver: 9, copper: 0 });
+  });
+
   it('adds the part of a coin to the coins of the smaller type that are already held', () => {
     expect(normalizeCurrency({ gold: 1.5, silver: 3 })).toMatchObject({ gold: 1, silver: 8 });
   });

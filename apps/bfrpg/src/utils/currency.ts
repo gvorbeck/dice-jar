@@ -201,7 +201,8 @@ export function normalizeCurrency(currency: CurrencyAmount): CurrencyAmount {
     const currencyOrder = CURRENCY_ORDER;
 
     for (const currencyType of currencyOrder) {
-      const amount = result[currencyType] || 0;
+      // 100 - 62.1 is 37.89999999999999, which would read as 8 silver and 10 copper.
+      const amount = Math.round((result[currencyType] || 0) * 1e6) / 1e6;
       const wholePart = Math.floor(amount);
       const fractionalPart = amount - wholePart;
 
