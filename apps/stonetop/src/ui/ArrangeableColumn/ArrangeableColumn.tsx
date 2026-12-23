@@ -1,5 +1,5 @@
 import { Button } from '@dice-jar/browser';
-import { Icon } from '@/ui';
+import { Icon } from '../Icon/Icon';
 import { createContext, useContext, type ReactNode } from 'react';
 import type { PressEvent } from 'react-aria-components';
 import { flushSync } from 'react-dom';
