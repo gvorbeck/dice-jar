@@ -33,6 +33,13 @@ describe('useEquipmentManagement', () => {
     expect(last().currency.gold).toBe(0);
   });
 
+  it('replaces all the coins with a new roll, so change from earlier purchases does not stay', () => {
+    const { result, last } = setup({ currency: { gold: 0, silver: 7 } });
+    expect(result.current.startingGold).toBe(0);
+    act(() => result.current.handleGoldRoll(100));
+    expect(last().currency).toMatchObject({ gold: 100, silver: 0, copper: 0 });
+  });
+
   it('buys an item, taking its price from the gold', () => {
     const { result, last } = setup();
     act(() => result.current.handleEquipmentAdd(rope));

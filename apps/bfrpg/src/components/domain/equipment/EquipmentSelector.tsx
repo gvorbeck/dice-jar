@@ -17,7 +17,7 @@ type EquipmentWithIndex = Equipment & {
   [key: string]: unknown;
 };
 
-// Buy: the item costs gold, and a class or race that cannot use it is turned away. Loot: the item is free and always added.
+// Buy: the item costs coins, and a class or race that cannot use it is turned away. Loot: the item is free and always added.
 type ShopMode = 'buy' | 'loot';
 
 interface EquipmentSelectorProps {

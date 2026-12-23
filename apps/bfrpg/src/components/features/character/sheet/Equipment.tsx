@@ -314,7 +314,7 @@ export default function Equipment({
               label="Loot mode"
               checked={looting}
               onCheckedChange={setLooting}
-              helperText="On: items are free. Off: items cost gold."
+              helperText="On: items are free. Off: items cost coins."
             />
             <EquipmentSelector
               character={character}

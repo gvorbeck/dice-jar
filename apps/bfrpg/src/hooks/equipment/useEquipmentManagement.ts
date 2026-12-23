@@ -18,7 +18,10 @@ import {
  * Used in character creation workflow to handle purchasing equipment with starting gold
  */
 export function useEquipmentManagement(character: Character, onCharacterChange: (character: Character) => void) {
-  const [startingGold, setStartingGold] = useState<number | undefined>(character.currency.gold > 0 ? character.currency.gold : undefined);
+  // Defined once coins were rolled, even when the change from purchases left no whole gold piece.
+  const [startingGold, setStartingGold] = useState<number | undefined>(
+    calculateTotalGoldValue(character.currency) > 0 ? character.currency.gold : undefined,
+  );
 
   // Memoize cleaned equipment to avoid recalculation
   const cleanedEquipment = useMemo(() => cleanEquipmentArray(character.equipment), [character.equipment]);
@@ -28,10 +31,8 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
       setStartingGold(value);
       onCharacterChange({
         ...character,
-        currency: {
-          ...character.currency,
-          gold: value || 0,
-        },
+        // A new roll replaces the whole purse.
+        currency: { platinum: 0, gold: value || 0, electrum: 0, silver: 0, copper: 0 },
       });
     },
     [character, onCharacterChange],
