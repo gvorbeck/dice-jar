@@ -52,10 +52,10 @@ export default function ScrollCreation({
   return (
     <>
       <SectionWrapper
-        title={
-          <div className="scrolls-title">
-            <span>Scroll Creation</span>
-            {isOwner && (
+        title="Scroll Creation"
+        tools={
+          isOwner && (
+            <div className="section-tools scrolls-tools">
               <Button
                 variant="primary"
                 size="sm"
@@ -66,8 +66,8 @@ export default function ScrollCreation({
               >
                 New Scroll
               </Button>
-            )}
-          </div>
+            </div>
+          )
         }
         className={className}
         size={size}

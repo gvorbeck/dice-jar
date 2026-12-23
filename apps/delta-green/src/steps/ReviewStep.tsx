@@ -1,5 +1,6 @@
 import { STATS, STAT_NAMES } from '@/rules/data/creation';
-import { activeBonds, derived, disorderOf, featureOf, motivationsOf, professionOf, veteranOf, blocking, type Issue } from '@/rules';
+import { activeBonds, derived, disorderOf, featureOf, motivationsOf, professionOf, blocking, type Issue } from '@/rules';
+import { adaptedBy } from '@/model/live';
 import { asciiSheet } from '@/model/sheet';
 import { exportJson } from '@/lib/savedAgent';
 import { DETAIL_FIELDS } from '@/model/character';
@@ -121,7 +122,7 @@ export function ReviewStep({ c, issues }: StepProps & { issues: Issue[] }) {
           ] as const
         ).map(([label, kind]) => (
           <p key={label} className="boxes">
-            {label} ☐ ☐ ☐ · adapted {veteranOf(c)?.adapts === kind ? '☒' : '☐'}
+            {label} ☐ ☐ ☐ · adapted {adaptedBy(c, kind) ? '☒' : '☐'}
           </p>
         ))}
       </div>

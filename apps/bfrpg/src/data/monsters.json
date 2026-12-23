@@ -99,7 +99,7 @@
         "",
         {
           "ac": "15 (11)",
-          "hitDice": "1/4 (1d4 hit points)",
+          "hitDice": "½ (1d4 hit points)",
           "numAttacks": "1 bite or 1 weapon",
           "damage": "1d4 bite, 1d4 or by weapon",
           "movement": "20' Unarmored 40'",
@@ -120,7 +120,7 @@
         "Common",
         {
           "ac": "16",
-          "hitDice": "6",
+          "hitDice": "6**",
           "numAttacks": "1 bite, 1 gaze",
           "damage": "1d10 bite, petrification gaze",
           "movement": "20'",
@@ -135,9 +135,9 @@
         "Greater",
         {
           "ac": "17",
-          "hitDice": "8",
+          "hitDice": "8***",
           "numAttacks": "1 bite, 1 gaze",
-          "damage": "1d12+2 poison bite, petrification gaze",
+          "damage": "1d12 + poison bite, petrification gaze",
           "movement": "20'",
           "numAppear": "1d4, Wild 1d4, Lair 1d4",
           "saveAs": "Fighter: 8",
@@ -486,7 +486,7 @@
         "Cattle",
         {
           "ac": "14",
-          "hitDice": "2",
+          "hitDice": "2+2",
           "numAttacks": "1 horn/head butt or trample",
           "damage": "1d4 butt or 2d4 trample",
           "movement": "50' (10')",
@@ -506,7 +506,7 @@
           "damage": "1d6 butt or 2d6 trample",
           "movement": "50' (10')",
           "numAppear": "Wild 1d12",
-          "saveAs": "Fighter: 4",
+          "saveAs": "Fighter: 3",
           "morale": "7 (9)",
           "treasure": "None",
           "xp": "145"
@@ -537,10 +537,10 @@
         "",
         {
           "ac": "16",
-          "hitDice": "2*",
+          "hitDice": "2**",
           "numAttacks": "1 bite or 1 bump or 1 spit",
           "damage": "1d2 bite or 1d4* bump or special",
-          "movement": "20' Fly (60')",
+          "movement": "20' Fly 60' (15')",
           "numAppear": "2d10, Wild 1d10",
           "saveAs": "Fighter: 2",
           "morale": "5",
@@ -579,7 +579,7 @@
         "",
         {
           "ac": "11",
-          "hitDice": "1* (1d4 hit points)",
+          "hitDice": "½* (1d4 hit points)",
           "numAttacks": "1 bite",
           "damage": "poison bite",
           "movement": "40'",
@@ -699,7 +699,7 @@
         "Large",
         {
           "ac": "17",
-          "hitDice": "5 (+11)",
+          "hitDice": "6",
           "numAttacks": "1 bite",
           "damage": "2d8 bite",
           "movement": "10' Swim 30'",
@@ -714,12 +714,12 @@
         "Giant",
         {
           "ac": "19",
-          "hitDice": "7",
+          "hitDice": "15 (+11)",
           "numAttacks": "1 bite",
           "damage": "3d8 bite",
           "movement": "10' Swim 30'",
           "numAppear": "Wild 1d3",
-          "saveAs": "Fighter: 9",
+          "saveAs": "Fighter: 15",
           "morale": "9",
           "treasure": "None",
           "xp": "2,850"
@@ -743,16 +743,16 @@
           "saveAs": "Fighter: 6",
           "morale": "8",
           "treasure": "D",
-          "xp": "450"
+          "xp": "555"
         }
       ],
       [
         "Greater",
         {
           "ac": "16",
-          "hitDice": "7+*",
+          "hitDice": "7**",
           "numAttacks": "3 bites",
-          "damage": "1d6 snake bite, 2d6 panther bite",
+          "damage": "1d6 + poison snake bite, 2d6 panther bite",
           "movement": "40'",
           "numAppear": "1d4, Wild 1d4",
           "saveAs": "Fighter: 7",
@@ -951,7 +951,7 @@
           "hitDice": "4*",
           "numAttacks": "1 fist or by weapon",
           "damage": "1d12 fist, 1d6 or by weapon",
-          "movement": "30' Fly 80'",
+          "movement": "30'",
           "numAppear": "1d6, Wild 1d6, Lair 1d6",
           "saveAs": "Fighter: 4",
           "morale": 10,
@@ -1143,7 +1143,7 @@
           "ac": "22",
           "hitDice": "30** (AB +15)",
           "numAttacks": "2 claws, 1 bite or breath",
-          "damage": "2d8 claw, 1d6 bite or 30d8 breath",
+          "damage": "2d8 claw, 10d6 bite or 30d8 breath",
           "movement": "10' (10') Swim 30' (15')",
           "numAppear": "Wild 1",
           "saveAs": "Fighter: 20 (as Hit Dice)",
@@ -1899,7 +1899,7 @@
         {
           "ac": "14",
           "hitDice": "2*",
-          "numAttacks": "-",
+          "numAttacks": "2 claws, 1 bite",
           "damage": "1d4 claw, 1d4 bite, all plus paralysis",
           "movement": "30'",
           "numAppear": "1d6, Wild 2d8, Lair 2d8",
@@ -1914,7 +1914,7 @@
         {
           "ac": "15",
           "hitDice": "2**",
-          "numAttacks": "-",
+          "numAttacks": "2 claws, 1 bite",
           "damage": "1d4 claw, 1d4 bite, + paralysis + stench",
           "movement": "30'",
           "numAppear": "1d4, Wild 1d8, Lair 1d8",
@@ -2991,8 +2991,8 @@
         {
           "ac": "12",
           "hitDice": "3*",
-          "numAttacks": "-",
-          "damage": "1 bite",
+          "numAttacks": "1 bite",
+          "damage": "1d4 + poison bite",
           "movement": "40' (special)",
           "numAppear": "1d4, Wild 1d6",
           "saveAs": "Fighter: 3",
@@ -3007,9 +3007,9 @@
           "ac": "14",
           "hitDice": "5*",
           "numAttacks": "1 bite",
-          "damage": "1d6 bite",
+          "damage": "1d6 + poison bite",
           "movement": "40' (special)",
-          "numAppear": "1d6",
+          "numAppear": "1d4, Wild 1d6",
           "saveAs": "Fighter: 5",
           "morale": "8",
           "treasure": "None",
@@ -3021,10 +3021,10 @@
         {
           "ac": "16",
           "hitDice": "7*",
-          "numAttacks": "-",
-          "damage": "1 bite",
+          "numAttacks": "1 bite",
+          "damage": "1d8 + poison bite",
           "movement": "40' (special)",
-          "numAppear": "1d6",
+          "numAppear": "1d4, Wild 1d6",
           "saveAs": "Fighter: 7",
           "morale": "9",
           "treasure": "None",
@@ -3187,7 +3187,7 @@
         {
           "ac": "17",
           "hitDice": "15 (+11)",
-          "numAttacks": "-",
+          "numAttacks": "2 tusks, 1 trunk grab, 2 tramples",
           "damage": "3d6 tusk, 2d6 trunk, 2d8 trample",
           "movement": "40' (15')",
           "numAppear": "Wild 1d12",
@@ -3397,7 +3397,7 @@
           "numAppear": "1d6, Wild 2d6, Lair 2d6",
           "saveAs": "Fighter: 4",
           "morale": "10",
-          "treasure": "C",
+          "treasure": "C + 1d20x100 gp",
           "xp": "240"
         }
       ]
@@ -3574,9 +3574,9 @@
         {
           "ac": "16",
           "hitDice": "11* (+9) to\n15* (+11)",
-          "numAttacks": "-",
+          "numAttacks": "1 bite, 1 sting",
           "damage": "2d8 bite, 1d8+poison sting",
-          "movement": "-",
+          "movement": "20' (15') Burrow 20' (15')",
           "numAppear": "1d2, Wild 1d4",
           "saveAs": "Fighter: 6 to 10 (½ of Hit Dice)",
           "morale": "10",
@@ -3589,10 +3589,10 @@
         {
           "ac": "17",
           "hitDice": "16* (+12) to\n20* (+13)",
-          "numAttacks": "-",
+          "numAttacks": "1 bite, 1 sting",
           "damage": "3d8 bite, 1d10+poison sting",
-          "movement": "-",
-          "numAppear": "1d4",
+          "movement": "20' (15') Burrow 20' (15')",
+          "numAppear": "1d2, Wild 1d4",
           "saveAs": "Fighter: 6 to 10 (½ of Hit Dice)",
           "morale": "10",
           "treasure": "None",
@@ -3718,8 +3718,8 @@
         {
           "ac": "18",
           "hitDice": "12 (+10)",
-          "numAttacks": "1d8 claw, 2d10 bite",
-          "damage": "3d6 claw, 6d6 bite",
+          "numAttacks": "2 claws, 1 bite",
+          "damage": "1d8 claw, 2d10 bite",
           "movement": "20' Fly 160' (10')",
           "numAppear": "Wild 1d8",
           "saveAs": "Fighter: 12",
@@ -3733,7 +3733,7 @@
         {
           "ac": "18",
           "hitDice": "32 (+16)",
-          "numAttacks": "3d6 claw, 6d6 bite",
+          "numAttacks": "2 claws, 1 bite",
           "damage": "3d6 claw, 6d6 bite",
           "movement": "20' Fly 160' (10')",
           "numAppear": "Wild 1",
@@ -3773,7 +3773,7 @@
       [
         "",
         {
-          "ac": "10",
+          "ac": "11",
           "hitDice": "1 hp",
           "numAttacks": "1 bite",
           "damage": "special",
@@ -3792,6 +3792,7 @@
     "name": "Rust Monster*",
     "variants": [
       [
+        "",
         {
           "ac": "18",
           "hitDice": "5*",
@@ -4054,7 +4055,7 @@
           "numAttacks": "2 bites",
           "damage": "1d6 bite",
           "movement": "60'",
-          "numAppear": "–",
+          "numAppear": "1d4, Wild 1d8, Lair 1d8",
           "saveAs": "Fighter: 2",
           "morale": "10",
           "treasure": "None",
@@ -4065,11 +4066,11 @@
         "Venomous",
         {
           "ac": "16",
-          "hitDice": "1",
+          "hitDice": "1*",
           "numAttacks": "2 bites",
           "damage": "1d6 bite + poison",
           "movement": "60'",
-          "numAppear": "–",
+          "numAppear": "1d4, Wild 1d8, Lair 1d8",
           "saveAs": "Fighter: 2",
           "morale": "10",
           "treasure": "None",
@@ -4333,8 +4334,8 @@
         {
           "ac": "16",
           "hitDice": "6",
-          "numAttacks": "–",
-          "damage": "8 tentacles, 1 bite",
+          "numAttacks": "8 tentacles, 1 bite",
+          "damage": "1d4 tentacle, 1d10 bite",
           "movement": "Swim 40'",
           "numAppear": "Wild 1d4 (see below)",
           "saveAs": "Fighter: 6",
@@ -4348,8 +4349,8 @@
         {
           "ac": "17",
           "hitDice": "7",
-          "numAttacks": "–",
-          "damage": "8 tentacles, 1 bite",
+          "numAttacks": "8 tentacles, 1 bite",
+          "damage": "1d4 tentacle, 1d12 bite",
           "movement": "Swim 40'",
           "numAppear": "Wild 1d4 (see below)",
           "saveAs": "Fighter: 7",
@@ -4495,7 +4496,7 @@
         {
           "ac": "16",
           "hitDice": "6*",
-          "numAttacks": "–",
+          "numAttacks": "2 claws, 1 bite",
           "damage": "1d6 claw, 1d10 bite",
           "movement": "40'",
           "numAppear": "1d8, Wild 1d8, Lair 1d8",
@@ -4531,12 +4532,12 @@
         {
           "ac": "14",
           "hitDice": "1*-2*",
-          "numAttacks": "–",
+          "numAttacks": "2 claws, 1 bite",
           "damage": "1d4 claw, 1d4 bite",
           "movement": "30'",
           "numAppear": "special, see below",
           "saveAs": "Fighter: 1-2",
-          "morale": "–",
+          "morale": "9 (7)",
           "treasure": "None",
           "xp": "37"
         }
@@ -4566,7 +4567,7 @@
           "movement": "40'",
           "numAppear": "special, see below",
           "saveAs": "Fighter: 5-6",
-          "morale": "–",
+          "morale": "9 (7)",
           "treasure": "None",
           "xp": "175"
         }

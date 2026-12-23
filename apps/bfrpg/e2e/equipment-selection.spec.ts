@@ -19,7 +19,9 @@ test.describe('Equipment Selection Workflow', () => {
     await next.click();
     await expect(page.locator('#step-content-heading').filter({ hasText: 'Equipment' })).toBeVisible();
 
-    await page.getByRole('spinbutton', { name: /Result of 3d6\*10 roll/ }).fill('100');
+    const gold = page.getByRole('textbox', { name: /Result of 3d6\*10 roll/ });
+    await gold.fill('100');
+    await gold.press('Enter');
     await expect(page.getByText('Current: 100 gp')).toBeVisible();
 
     await page.getByRole('tab', { name: 'Individual Items' }).click();
@@ -59,7 +61,7 @@ test.describe('Shop on the character sheet', () => {
     await page.locator('#equipment-selector').getByLabel('Filter accordion items').fill('Lantern');
 
     // A lantern costs 5 gp (equipment.json), and no class is barred from one. Buying is the default.
-    await expect(page.getByText('Buying takes the cost from your gold')).toBeVisible();
+    await expect(page.getByText('Buying takes the cost from your coins')).toBeVisible();
     await lantern().click();
     await expect(gold).toHaveText(String(before - 5));
 

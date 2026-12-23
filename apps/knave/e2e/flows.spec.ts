@@ -137,7 +137,7 @@ test('a game that does not exist offers to create it', async ({ page }) => {
   await page.goto('/g/brand-new-game');
   await expect(page.getByRole('heading', { name: 'No such game' })).toBeVisible();
   await page.getByRole('button', { name: 'Create game brand-new-game' }).click();
-  await expect(page.getByRole('heading', { name: 'brand-new-game', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^brand-new-game-[a-z0-9]{4}$/ })).toBeVisible();
 });
 
 test('the home page opens a game by ID and remembers it', async ({ page }) => {
@@ -455,6 +455,19 @@ test('a free game holds 5 characters, keeps a sixth it already has, and premium 
   await expect(limit).toHaveCount(0);
 });
 
+test('a decimal typed in a number box saves as a whole number', async ({ page }) => {
+  await createCharacter(page);
+  const xp = page.getByRole('textbox', { name: 'XP', exact: true });
+  await xp.fill('');
+  await xp.pressSequentially('1.5'); // key by key, so a refused "." would show as 15
+  await xp.press('Tab');
+  await expect(xp).toHaveValue('2');
+  await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+  await expect(page.getByText('· Saved')).toBeVisible();
+  await page.reload();
+  await expect(xp).toHaveValue('2');
+});
+
 test('a locked game asks for its password, and the right one lets this browser in', async ({ page }) => {
   const gameId = `e2e-locked-${Date.now()}`;
   const game = adminDb('demo-knave').doc(`games/${gameId}`);
@@ -492,4 +505,31 @@ test('a premium game sets a password, and the browser that set it stays in', asy
   await expect(lock.getByRole('button', { name: 'Remove password' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: gameId })).toBeVisible();
+});
+
+// p. 6: a level raises three different scores, and 10 is the most a score can be.
+test('a level-up cannot spend a point on a score that is already 10', async ({ page }) => {
+  await createCharacter(page);
+  const [, gameId, id] = /\/g\/([^/]+)\/c\/([^/?#]+)/.exec(page.url())!;
+  // Only level-ups raise a score on the sheet, so set one up in the database.
+  const doc = adminDb('demo-knave').doc(`games/${gameId}/characters/${id}`);
+  await expect.poll(async () => (await doc.get()).data()).toMatchObject({ character: { created: true, name: 'Wren' } }); // the last creation save
+  await doc.update({ 'character.abilities.str': 10, 'character.xp': 2000 });
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: /^STR 10/ })).toBeDisabled();
+
+  // With fewer than three scores left to raise, the panel asks for that many.
+  await doc.update({ 'character.abilities': { str: 10, dex: 10, con: 10, int: 10, wis: 1, cha: 1 } });
+  await page.reload();
+  await expect(page.getByText(/Add 1 to two different abilities/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pick two at random and level up' })).toBeVisible();
+  await doc.update({ 'character.abilities.wis': 10 });
+  await page.reload();
+  await expect(page.getByText(/Add 1 to one ability/)).toBeVisible();
+});
+
+test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
+  const later = page.waitForResponse(/pages\/(Character\/)?Character\.tsx/);
+  await page.goto('/');
+  await later;
 });

@@ -1,4 +1,3 @@
-import '@/utils'; // first: validation/rules and utils import each other, and this order is the one that loads
 import { describe, it, expect } from 'vitest';
 import { allClasses, allRaces } from '@/data';
 import equipmentData from '@/data/equipment/equipment.json';
@@ -101,5 +100,21 @@ describe('isEquipmentRestricted', () => {
   it('lets a combination class use what either class allows', () => {
     const fighterMage = allClasses.find((c) => c.id === 'fighter-magic-user')!;
     expect(isEquipmentRestricted(item('Chain Mail'), { race: undefined, classes: [fighterMage], currency: 0 }).restricted).toBe(false);
+  });
+
+  // Druids use clubs, sickles, darts, spears, daggers, scimitars, slings, staves and shortbows (Druid Supplement p. 1).
+  it.each(['Sickle', 'Spear', 'Boar Spear', 'Dart/Throwing Blade', 'Longsword/Scimitar', 'Club/Cudgel/Walking Staff', 'Dagger'])(
+    'lets a Druid use a %s',
+    (name) => {
+      expect(restricted('druid', name)).toBe(false);
+    },
+  );
+
+  it('does not treat a ring or cloak of protection as armor', () => {
+    const ring = { name: 'Ring of Protection +1', category: 'general-equipment', acBonus: 1 } as unknown as Equipment;
+    for (const id of ['magic-user', 'thief']) {
+      const data = { race: undefined, classes: [allClasses.find((c) => c.id === id)!], currency: 0 };
+      expect(isEquipmentRestricted(ring, data).restricted).toBe(false);
+    }
   });
 });

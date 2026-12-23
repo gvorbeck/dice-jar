@@ -25,8 +25,8 @@
     "id": "bag-option-2",
     "name": "Bag Option 2",
     "description": "Premium storage solution with multiple pouches",
-    "cost": 19,
-    "weight": 3.4,
+    "cost": 11.8,
+    "weight": 3.3,
     "items": [
       {
         "equipmentId": "satchel-oilskin-079",
@@ -120,7 +120,7 @@
     "name": "Fighter Pack - Camp and battle basics",
     "description": "Essential gear for warriors and front-line fighters",
     "cost": 21,
-    "weight": 22.8,
+    "weight": 23.3,
     "items": [
       {
         "equipmentId": "bandages-081",
@@ -165,7 +165,7 @@
     "id": "magic-user-pack",
     "name": "Magic-User Pack - Scholar & Spellcaster",
     "description": "Scholarly supplies and spellcasting materials",
-    "cost": 37,
+    "cost": 62.1,
     "weight": 18.7,
     "items": [
       {
@@ -215,8 +215,8 @@
     "id": "cleric-pack",
     "name": "Cleric Pack - Protect and spread the faith",
     "description": "Divine implements and healing supplies",
-    "cost": 60,
-    "weight": 18.3,
+    "cost": 60.1,
+    "weight": 17.7,
     "items": [
       {
         "equipmentId": "bandages-081",
@@ -262,7 +262,7 @@
     "name": "Thief Pack - Tools of the trade",
     "description": "Specialized equipment for stealth and infiltration",
     "cost": 58,
-    "weight": 31.2,
+    "weight": 36.3,
     "items": [
       {
         "equipmentId": "candles-12-025",
@@ -319,8 +319,8 @@
     "id": "dungeon-mapper",
     "name": "Dungeon Mapper",
     "description": "Perfect for the party cartographer",
-    "cost": 17,
-    "weight": 1.2,
+    "cost": 36.1,
+    "weight": 1.7,
     "items": [
       {
         "equipmentId": "paper-or-parchment-per-sheet-063",
@@ -353,8 +353,8 @@
     "id": "camp-cook",
     "name": "Camp Cook",
     "description": "Keep the party fed and happy",
-    "cost": 24,
-    "weight": 23,
+    "cost": 20.1,
+    "weight": 36,
     "items": [
       {
         "equipmentId": "iron-pan-frying-004",

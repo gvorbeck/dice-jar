@@ -27,11 +27,11 @@ export default function SpecialsRestrictions({
 }: SpecialsRestrictionsProps) {
   const [isLanguageModalOpen, setIsLanguageModalOpen] = useState(false);
   const race = useMemo(() => {
-    return getRaceById(character.race?.toLowerCase() || '');
+    return getRaceById(character.race);
   }, [character.race]);
 
   const classes = useMemo(() => {
-    const classData = getClassById(character.class?.toLowerCase() || '');
+    const classData = getClassById(character.class);
     return classData ? [classData] : [];
   }, [character.class]);
 
@@ -50,7 +50,9 @@ export default function SpecialsRestrictions({
     if (race?.prohibitedWeapons?.length) {
       items.push({
         label: 'Weapon Restrictions',
-        children: `May not employ ${race.prohibitedWeapons.join(', ')} more than four feet in length`,
+        children: race.prohibitedWeapons.includes('large')
+          ? 'May not employ Large weapons, and must wield Medium weapons with both hands'
+          : 'May not employ two-handed swords, polearms or longbows',
       });
     }
 

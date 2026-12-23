@@ -4,7 +4,7 @@
 
 import type { Character, Equipment, EquipmentPack, PackApplicationResult, RestrictionData, RestrictionResult } from '../types/index.ts';
 import { allClasses } from '../data/index.ts';
-import { convertToGoldFromAbbreviation, formatCurrency } from './currency.ts';
+import { convertToGoldFromAbbreviation, formatCurrency, payGold } from './currency.ts';
 import { CURRENCY_TYPES, WEAPON_ID_MAPPING, ARMOR_ID_MAPPING } from '../constants/index.ts';
 import equipmentData from '../data/equipment/equipment.json' with { type: 'json' };
 import equipmentPacks from '../data/equipment/equipmentPacks.json' with { type: 'json' };
@@ -37,8 +37,9 @@ export const isWearableItem = (item: Equipment): boolean => isArmorItem(item) ||
 export const isWornArmor = (item: Equipment): item is Equipment & { AC: number } =>
   Boolean(item.wearing && typeof item.AC === 'number' && item.category && !item.category.toLowerCase().includes('shield'));
 
-export const isWornShield = (item: Equipment): item is Equipment & { AC: string } =>
-  Boolean(item.wearing && typeof item.AC === 'string' && item.category?.toLowerCase().includes('shield'));
+// The data holds a bonus as "+1"; the custom equipment form saves it as a number.
+export const isWornShield = (item: Equipment): item is Equipment & { AC: string | number } =>
+  Boolean(item.wearing && item.AC !== undefined && item.category?.toLowerCase().includes('shield'));
 
 /** Core Rules, p. 174: of worn items with the same effect only the strongest works. A penalty counts apart from a bonus. */
 export const getProtectionBonus = (equipment: readonly Equipment[]): number => {
@@ -244,7 +245,8 @@ export function applyEquipmentPackToCharacter(
   pack: EquipmentPack,
 ): { character: Character; result: PackApplicationResult } {
   // Check if character has enough gold
-  if (character.currency.gold < pack.cost) {
+  const paid = payGold(character.currency, pack.cost);
+  if (!paid) {
     return {
       character,
       result: {
@@ -288,15 +290,7 @@ export function applyEquipmentPackToCharacter(
     }
   }
 
-  // Deduct gold from character
-  const updatedCharacter: Character = {
-    ...character,
-    equipment: newEquipment,
-    currency: {
-      ...character.currency,
-      gold: character.currency.gold - pack.cost,
-    },
-  };
+  const updatedCharacter: Character = { ...character, equipment: newEquipment, currency: paid };
 
   return {
     character: updatedCharacter,
@@ -499,7 +493,7 @@ export function isEquipmentRestricted(equipment: Equipment, restrictionData: Res
   // Ammunition is not restricted - only the weapon that fires it is restricted
   // (e.g., clerics can use stones because they can use slings)
   const isWeapon = isWeaponItem(equipment);
-  const isArmor = isWearableItem(equipment); // shields too: Magic-Users and Thieves may not use them
+  const isArmor = isArmorItem(equipment) || isShieldItem(equipment); // a ring or cloak of protection is neither
 
   // Check weapon restrictions
   if (isWeapon) {

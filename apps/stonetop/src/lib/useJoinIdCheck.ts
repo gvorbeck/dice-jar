@@ -5,7 +5,7 @@ export type JoinIdStatus = 'idle' | 'checking' | 'found' | 'notfound' | 'error';
 
 const DEBOUNCE_MS = 1000;
 
-// Live existence check for the Join form. Unlike useGameIdCheck (create), the
+// Live existence check for the Join form. The
 // pasted ID is used verbatim — never slugified — and "found" is the good state.
 export const useJoinIdCheck = (raw: string) => {
   const [status, setStatus] = useState<JoinIdStatus>('idle');

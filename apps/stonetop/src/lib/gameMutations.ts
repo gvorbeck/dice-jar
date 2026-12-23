@@ -103,6 +103,18 @@ export const patchCharacterData = (c: Character, data: Partial<CharacterData>): 
     for (const key of data.deleteFeatureKeys) delete next.playbookFeatures[key];
   }
   delete next.deleteFeatureKeys;
+  // Followers id-merge like arcana. One saved before followers had ids is replaced: the save that edits it carries it.
+  const followers = data.playbookFeatures?.followers;
+  if (followers) {
+    const stored = c.data?.playbookFeatures?.followers?.filter((f) => f.id);
+    const merged = mergeById(stored, followers, data.removedFollowerIds);
+    // The order of this tab, so an Undo returns a follower to its place. A follower it does not know stays last.
+    const order = data.followerOrder;
+    const at = (id: string) => (order!.indexOf(id) + 1 || order!.length + 1) - 1;
+    next.playbookFeatures = { ...next.playbookFeatures, followers: order ? [...merged].sort((a, b) => at(a.id!) - at(b.id!)) : merged };
+  }
+  delete next.removedFollowerIds;
+  delete next.followerOrder;
   // Arcana entries id-merge so a concurrent edit to another entry survives; removal uses the removedArcana*Ids sentinels.
   if (data.arcanaMinor) next.arcanaMinor = mergeById(c.data?.arcanaMinor, data.arcanaMinor, data.removedArcanaMinorIds);
   if (data.arcanaMajor) next.arcanaMajor = mergeById(c.data?.arcanaMajor, data.arcanaMajor, data.removedArcanaMajorIds);

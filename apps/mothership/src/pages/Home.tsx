@@ -57,7 +57,7 @@ export default function Home() {
           </Hint>
         </Panel>
         <Panel title="NEW CREW" titleId="start">
-          <p>Start a crew and send the link to your table. Anyone with the link can see its characters and rolls.</p>
+          <p>Start a crew and send the link to your table. Anyone with the link can see the crew, and change or delete its characters.</p>
           <Button variant="primary" onPress={generate} disabled={busy}>
             {busy ? 'CREATING…' : 'CREATE CREW'}
           </Button>

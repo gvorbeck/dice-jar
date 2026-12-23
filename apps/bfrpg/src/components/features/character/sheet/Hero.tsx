@@ -1,5 +1,7 @@
+import { Group } from 'react-aria-components';
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { Button, Field } from '@dice-jar/browser';
+import { useReturnFocus } from '@/hooks/ui/useReturnFocus';
 import { forwardRef, useState, useRef, useEffect } from 'react';
 import type { HTMLAttributes } from 'react';
 import type { Character } from '@/types';
@@ -8,7 +10,8 @@ import { AvatarChangeModal, SettingsModal } from '@/components/modals';
 import { Details } from '@/components/ui/composite';
 import { Icon, Image, Typography } from '@/components/ui/core/display';
 import { cn } from '@dice-jar/cn';
-import { getClassName, isCustomRace, getRaceById } from '@/utils';
+import { characterNameSchema, getClassName, getInitials, isCustomRace, getRaceById } from '@/utils';
+import { validate } from '@/validation';
 
 import './Hero.css';
 
@@ -38,15 +41,6 @@ const getClassDisplayNames = (character: Character): string => {
   return getClassName(character, character.class);
 };
 
-const getAvatarFallback = (name: string): string => {
-  return name
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
-};
-
 const getCharacterDetails = (character: Character) => [
   {
     label: 'Race',
@@ -70,6 +64,7 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
     const [nameValue, setNameValue] = useState(character.name);
     const [prevCharacterName, setPrevCharacterName] = useState(character.name);
     const nameInputRef = useRef<HTMLInputElement>(null);
+    const { buttonRef: nameButtonRef, returnFocus } = useReturnFocus(isEditingName);
 
     const isEditable = editable && onCharacterChange;
 
@@ -89,6 +84,7 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
 
     const handleNameClick = () => {
       if (isEditable && !isEditingName) {
+        setNameValue(character.name);
         setIsEditingName(true);
       }
     };
@@ -97,8 +93,11 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
       setNameValue(newName);
     };
 
+    const nameError = validate(nameValue, characterNameSchema).errors[0];
+
     const handleNameSubmit = () => {
-      if (nameValue.trim() && nameValue.trim() !== character.name && onCharacterChange) {
+      // A refused name is dropped, and the old one stays.
+      if (!nameError && nameValue.trim() !== character.name && onCharacterChange) {
         onCharacterChange({
           ...character,
           name: nameValue.trim(),
@@ -112,12 +111,28 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
       setIsEditingName(false);
     };
 
+    // The clear button is part of the field, so focus on it is not a blur.
+    const handleRenameBlur = (e: React.FocusEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget)) handleNameSubmit();
+    };
+
+    // The input cancels on Escape itself. This is for the clear button beside it.
+    const handleRenameKeyDown = (e: React.KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.nativeEvent.isComposing) return;
+      returnFocus();
+      handleNameCancel();
+    };
+
     const handleNameKeyDown = (e: React.KeyboardEvent) => {
+      // Enter and Escape also end an input method composition, as for Japanese text.
+      if (e.nativeEvent.isComposing) return;
       if (e.key === 'Enter') {
         e.preventDefault();
+        returnFocus();
         handleNameSubmit();
       } else if (e.key === 'Escape') {
         e.preventDefault();
+        returnFocus();
         handleNameCancel();
       }
     };
@@ -133,8 +148,9 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
     const cx = cn('hero-card', className);
     return (
       <>
-        <header ref={ref} className={cx} data-size={size} aria-labelledby="hero-character-name" {...props}>
-          {isEditable && (
+        <header ref={ref} className={cx} data-size={size} {...props}>
+          {/* The gear covers the end of the rename field, and its clear button */}
+          {isEditable && !isEditingName && (
             <Button
               variant="ghost"
               size="sm"
@@ -152,10 +168,10 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
             <div className="avatar-edit">
               <div className="hero-card__avatar" aria-hidden="true">
                 {character.avatar ? (
-                  <Image variant="standard" src={character.avatar} alt="" fallback={getAvatarFallback(character.name)} />
+                  <Image variant="standard" src={character.avatar} alt="" fallback={getInitials(character.name)} />
                 ) : (
                   <div className="hero-card__initials" aria-hidden="true">
-                    {getAvatarFallback(character.name)}
+                    {getInitials(character.name)}
                   </div>
                 )}
               </div>
@@ -175,30 +191,41 @@ const Hero = forwardRef<HTMLDivElement, HeroProps>(
             {/* Character Info */}
             <div className="hero-card__info">
               {isEditingName ? (
-                <div className="hero-card__rename">
+                <Group className="hero-card__rename" onBlur={handleRenameBlur} onKeyDown={handleRenameKeyDown}>
                   <Field
                     inputRef={nameInputRef}
                     value={nameValue}
                     onChange={handleNameChange}
-                    onBlur={handleNameSubmit}
                     onKeyDown={handleNameKeyDown}
-                    max={50}
                     data-size={textInputSize}
+                    error={nameError}
                     aria-label="Edit character name"
                     clearable={CLEAR}
                   />
                   <div className="hero-card__rename-hint">
                     <span>Press Enter to save, Escape to cancel</span>
                   </div>
-                </div>
+                </Group>
               ) : (
                 <div className="hero-card__name-row">
                   {isEditable ? (
-                    <button onClick={handleNameClick} className="hero-card__name" data-editable aria-label="Click to edit character name">
+                    <>
                       <Typography as="h1" variant="h1" color="primary" weight="bold" id="hero-character-name">
-                        {character.name}
+                        <button
+                          ref={nameButtonRef}
+                          type="button"
+                          onClick={handleNameClick}
+                          className="hero-card__name-button"
+                          data-editable
+                          aria-describedby="hero-character-name-hint"
+                        >
+                          {character.name}
+                        </button>
                       </Typography>
-                    </button>
+                      <span id="hero-character-name-hint" className="sr-only">
+                        Edit character name
+                      </span>
+                    </>
                   ) : (
                     <Typography as="h1" variant="h1" color="primary" weight="bold" id="hero-character-name" className="hero-card__name">
                       {character.name}

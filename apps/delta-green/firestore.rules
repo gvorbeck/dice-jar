@@ -28,6 +28,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // A page makes the game before anything in it. Without this, anyone could write under an ID that has no game.
+    function gameExists(gameId) {
+      return exists(/databases/$(database)/documents/games/$(gameId));
+    }
+
     match /games/{gameId} {
       allow get: if true;
       allow list: if false;
@@ -38,7 +43,7 @@ service cloud.firestore {
 
       match /agents/{agentId} {
         allow read: if true;
-        allow create, update: if request.resource.data.keys().hasOnly(['name', 'codename', 'profession', 'character', 'live', 'createdAt', 'updatedAt'])
+        allow create, update: if gameExists(gameId) && request.resource.data.keys().hasOnly(['name', 'codename', 'profession', 'character', 'live', 'createdAt', 'updatedAt'])
           && request.resource.data.name is string && request.resource.data.name.size() <= 100
           && request.resource.data.codename is string && request.resource.data.codename.size() <= 100
           && request.resource.data.profession is string && request.resource.data.profession.size() <= 100
@@ -71,7 +76,7 @@ service cloud.firestore {
       // Append-only roll log.
       match /rolls/{rollId} {
         allow read: if true;
-        allow create: if request.resource.data.keys().hasOnly(['agentId', 'agentName', 'label', 'chance', 'penalty', 'roll', 'outcome', 'createdAt'])
+        allow create: if gameExists(gameId) && request.resource.data.keys().hasOnly(['agentId', 'agentName', 'label', 'chance', 'penalty', 'roll', 'outcome', 'createdAt'])
           && request.resource.data.agentId is string && request.resource.data.agentId.size() > 0 && request.resource.data.agentId.size() <= 40
           && request.resource.data.agentName is string && request.resource.data.agentName.size() <= 100
           && request.resource.data.label is string && request.resource.data.label.size() > 0 && request.resource.data.label.size() <= 120

@@ -11,7 +11,7 @@ interface UsePlayerCharactersReturn {
 
 /**
  * Custom hook to fetch player character data for a game
- * Uses TanStack Query-based useDataResolver for caching and batch fetching
+ * Loads the characters of all players together, with useDataResolver.
  */
 export const usePlayerCharacters = (game: Game): UsePlayerCharactersReturn => {
   // Prepare data requests for all players
@@ -21,7 +21,6 @@ export const usePlayerCharacters = (game: Game): UsePlayerCharactersReturn => {
       characterId: player.character,
     })) || [];
 
-  // Use TanStack Query to resolve player data
   const { getResolvedData, isLoading, hasError } = useDataResolver(playerRequests);
 
   // Transform resolved data to match CharacterListItem interface

@@ -23,7 +23,6 @@ export const PlayersSection = memo(({ players, showDivider = false, onDeletePlay
       characterId: player.character,
     })) || [];
 
-  // Use TanStack Query to resolve player data with automatic caching
   const { getResolvedData, isLoading } = useDataResolver(playerRequests);
 
   // Player deletion confirmation state
@@ -54,8 +53,6 @@ export const PlayersSection = memo(({ players, showDivider = false, onDeletePlay
     const resolved = getResolvedData(player.user, player.character);
     return resolved?.characterName || player.character;
   };
-
-  // TanStack Query handles data resolution automatically
 
   if (!players || players.length === 0) {
     return null;

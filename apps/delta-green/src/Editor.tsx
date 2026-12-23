@@ -1,7 +1,20 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Link } from 'react-router-dom';
-import { importJson, nameOf, type Character } from './model/character';
-import { store, ErrorNote, Button, ConfirmDialog, StepMark, StepNav, saveText, useJsonPicker, type SaveState } from '@dice-jar/browser';
+import { nameOf, type Character } from './model/character';
+import { importJson } from './model/greenagent';
+import {
+  store,
+  ErrorNote,
+  Button,
+  ConfirmDialog,
+  StepMark,
+  StepNav,
+  saveText,
+  useJsonPicker,
+  useLatest,
+  useUndoToast,
+  type SaveState,
+} from '@dice-jar/browser';
 import { gameUrl } from '@dice-jar/game-id';
 import { blocking, clamp, plural, type validate } from './rules';
 import { okWarn } from './rules/outcome';
@@ -49,12 +62,20 @@ export function Editor({ agentId, c, issues, setC, gameId, saved, failed, onLive
   const [askImport, setAskImport] = useState(false);
   const [importError, setImportError] = useState(false);
   const [imports, setImports] = useState(0); // keys the step so its local state (e.g. roll undo) resets on import
+  const latest = useLatest(c);
+  const undoToast = useUndoToast();
+  const replace = (agent: Character) => {
+    setC(agent);
+    setStep(0);
+    setImports((n) => n + 1);
+  };
   const picker = useJsonPicker(async (f) => {
     try {
-      setC(await importJson(f));
-      setStep(0);
-      setImports((n) => n + 1);
+      const imported = await importJson(f);
+      const before = latest.current;
+      replace(imported);
       setImportError(false);
+      undoToast('Imported an agent', () => replace(before));
     } catch {
       setImportError(true);
     }

@@ -209,3 +209,43 @@ describe('SteadingNPCs mutations', () => {
     expect(residentsFrom(onSave)[0]!.placeId).toBeFalsy();
   });
 });
+
+describe('the NPC window', () => {
+  it('stays open on Escape while it holds edits, and Cancel closes it', async () => {
+    const user = userEvent.setup();
+    render(<SteadingNPCs section="residents" npcs={[]} onSave={vi.fn<SaveFn>(async () => {})} game={game} />);
+    await user.click(screen.getByRole('button', { name: 'Add NPC' }));
+    await user.type(screen.getByLabelText('Name *'), 'Ada');
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('Escape on the tag list of the NPC window', () => {
+  it('closes the list and keeps the window', async () => {
+    const user = userEvent.setup();
+    render(<SteadingNPCs section="residents" npcs={[]} onSave={vi.fn<SaveFn>(async () => {})} game={game} />);
+    await user.click(screen.getByRole('button', { name: 'Add NPC' }));
+    const tags = screen.getAllByRole('combobox', { name: /trait|tag/i })[0]!;
+    await user.click(tags);
+    expect(tags).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(tags).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+describe('Escape with a typed tag and no list', () => {
+  it('drops the text and keeps the window', async () => {
+    const user = userEvent.setup();
+    render(<SteadingNPCs section="residents" npcs={[]} onSave={vi.fn<SaveFn>(async () => {})} game={game} />);
+    await user.click(screen.getByRole('button', { name: 'Add NPC' }));
+    const tags = screen.getAllByRole('combobox', { name: /trait|tag/i })[1]!;
+    await user.type(tags, 'sly');
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(tags).toHaveValue('');
+  });
+});

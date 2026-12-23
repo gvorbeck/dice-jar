@@ -155,3 +155,10 @@ describe('rolls', () => {
     await assertFails(add({ createdAt: 1 })); // a roll's time is the server's, never a client number
   });
 });
+
+describe('a game that does not exist', () => {
+  it('takes no documents, so nobody can fill the database under made-up IDs', async () => {
+    await assertFails(setDoc(doc(db(), 'games/ghost/agents/a1'), agent()));
+    await assertFails(setDoc(doc(db(), 'games/ghost/rolls/r1'), roll()));
+  });
+});

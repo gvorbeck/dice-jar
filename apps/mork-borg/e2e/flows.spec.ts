@@ -123,7 +123,7 @@ test('a game that does not exist offers to create it', async ({ page }) => {
   await page.goto('/g/brand-new-game');
   await expect(page.getByRole('heading', { name: 'No such game' })).toBeVisible();
   await page.getByRole('button', { name: 'Create game brand-new-game' }).click();
-  await expect(page.getByRole('heading', { name: 'Game brand-new-game' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Game brand-new-game-[a-z0-9]{4}$/ })).toBeVisible();
 });
 
 test('the home page opens a game by ID and remembers it', async ({ page }) => {
@@ -192,6 +192,7 @@ test('a dropped item can be put back, and silver cannot go below nothing', async
   await expect(page.getByRole('button', { name: 'Not that much silver' })).toBeDisabled();
   await page.getByRole('textbox', { name: 'Amount' }).fill('5');
   await page.getByRole('button', { name: 'Gain' }).click();
+  await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('');
 });
 
 test('the name is changed from the top of the sheet', async ({ page }) => {
@@ -501,4 +502,10 @@ test('a premium game sets a password, and the browser that set it stays in', asy
   await expect(lock.getByRole('button', { name: 'Remove password' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: `Game ${gameId}` })).toBeVisible();
+});
+
+test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
+  const later = page.waitForResponse(/pages\/(Character\/)?Character\.tsx/);
+  await page.goto('/');
+  await later;
 });

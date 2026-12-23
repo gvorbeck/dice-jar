@@ -5,6 +5,7 @@ import { FIREBASE_COLLECTIONS } from '@/constants';
 import type { Game } from '@/types';
 import { createSaver, watchDoc } from '@dice-jar/firebase';
 import { handleServiceError } from '@/utils';
+import { queuedWrite } from './queuedWrite';
 import { gameSchema, problemWith, SCHEMA_VERSION } from './documentSchemas';
 
 export type { Game };
@@ -46,7 +47,7 @@ export const saveGame = async (userId: string, game: Omit<Game, 'id'>, gameId?: 
     const ref = gameId ? gameRef(userId, gameId) : doc(gamesRef(userId));
     // Only a new game gets createdAt; an existing one keeps its own, or gets it from the migration script.
     const next = { ...game, schemaVersion: SCHEMA_VERSION, ...(gameId ? {} : { createdAt: Date.now() }) };
-    await saver.saveDoc(ref, slot(userId, ref.id), next, Boolean(gameId));
+    await queuedWrite(saver.saveDoc(ref, slot(userId, ref.id), next, Boolean(gameId)));
     return ref.id;
   } catch (error) {
     handleServiceError(error, { action: 'saving game', context: { userId, gameId, gameName: game['name'] } });
@@ -56,7 +57,7 @@ export const saveGame = async (userId: string, game: Omit<Game, 'id'>, gameId?: 
 /** Delete a game for a specific user */
 export const deleteGame = async (userId: string, gameId: string): Promise<void> => {
   try {
-    await deleteDoc(gameRef(userId, gameId));
+    await queuedWrite(deleteDoc(gameRef(userId, gameId)));
     saver.read(slot(userId, gameId), undefined);
   } catch (error) {
     handleServiceError(error, { action: 'deleting game', context: { userId, gameId } });

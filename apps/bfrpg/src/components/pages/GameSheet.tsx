@@ -5,6 +5,7 @@ import { useMemo, useCallback, useState, Suspense } from 'react';
 import { Breadcrumb } from '@/components/ui/composite';
 import { PageWrapper } from '@/components/ui/core/layout';
 import { LoadingState } from '@/components/ui/core/feedback';
+import Callout from '@/components/ui/core/feedback/Callout';
 import { Typography } from '@/components/ui/core/display';
 import GameHero from '@/components/features/game/sheet/Hero';
 import { PlayersSection } from '@/components/features/game/sheet/PlayersSection';
@@ -15,15 +16,18 @@ import { GMBinder } from '@/components/features/game/sheet/GMBinder';
 import { TreasureGeneratorModal, CombatTrackerModal, EncounterGeneratorModal } from '@/components/modals/LazyModals';
 import { useEnhancedGame } from '@/hooks/queries/useEnhancedQueries';
 import { useGameMutations } from '@/hooks/mutations/useEnhancedMutations';
-import { useDiceRoller } from '@/hooks/dice/useDiceRoller';
+import DiceRoller from '@/components/domain/dice/DiceRoller';
 import { useToast } from '@dice-jar/browser';
 import { useAuth } from '@/hooks';
+import { useAppData } from '@/hooks/data/useAppData';
 import { getErrorMessage } from '@/utils';
+import { isPermissionDenied } from '@/utils/data';
 import { ERROR_MESSAGES, LOADING_MESSAGES } from '@/constants';
 import type { Game, GamePlayer, GameCombatant } from '@/types';
 import './GameSheet.css';
 
 export default function GameSheet() {
+  useAppData();
   const { user } = useAuth();
   const params = useParams<{ userId: string; gameId: string }>();
   const [isTreasureModalOpen, setIsTreasureModalOpen] = useState(false);
@@ -39,9 +43,6 @@ export default function GameSheet() {
 
   // Use enhanced game mutations
   const { saveGame, isSaving } = useGameMutations();
-
-  // Use the dice roller hook
-  const { DiceRollerFAB, DiceRollerModal } = useDiceRoller();
 
   const { addToast } = useToast();
 
@@ -180,17 +181,19 @@ export default function GameSheet() {
 
   if (error) {
     return (
-      <div role="alert">
-        <Typography variant="body" color="secondary">
-          Error: {getErrorMessage(error, 'Failed to load game')}
-        </Typography>
-      </div>
+      <PageWrapper>
+        <h1 className="sr-only">Game sheet</h1>
+        <Callout variant="error" title="Error loading game">
+          {isPermissionDenied(error) ? 'Only its owner can open a game.' : getErrorMessage(error, 'Failed to load game')}
+        </Callout>
+      </PageWrapper>
     );
   }
 
   if (!game) {
     return (
       <div>
+        <h1 className="sr-only">Game sheet</h1>
         <Typography variant="body" color="muted">
           {ERROR_MESSAGES.gameNotFound}
         </Typography>
@@ -240,9 +243,6 @@ export default function GameSheet() {
           {!hasContent && <GameSheetEmptyState gameName={game.name} />}
         </div>
 
-        {/* Dice Roller Modal */}
-        <DiceRollerModal />
-
         {/* Lazy-loaded Modals with Suspense */}
         <Suspense fallback={<LoadingState message="Loading treasure generator..." />}>
           <TreasureGeneratorModal isOpen={isTreasureModalOpen} onClose={handleTreasureModalClose} />
@@ -270,8 +270,8 @@ export default function GameSheet() {
       {/* Update loading indicator */}
       {isSaving && <LoadingState message={LOADING_MESSAGES.updatingGame} variant="overlay" />}
 
-      {/* Dice Roller FAB */}
-      <DiceRollerFAB disabled={isSaving} />
+      {/* Dice button and its window */}
+      <DiceRoller disabled={isSaving} />
     </>
   );
 }

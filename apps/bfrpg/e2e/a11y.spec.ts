@@ -26,8 +26,12 @@ test('every page has no accessibility violations', async ({ page }) => {
   await page.goto(await hrefOf(page, '/g/', 'Games'));
   await expectAccessible(page);
 
-  await page.goto('/no/such/page');
-  await expectAccessible(page);
+  for (const missing of ['/no/such/page', '/u/nobody/c/none', '/u/nobody/g/none']) {
+    await page.goto(missing);
+    await expectAccessible(page);
+  }
+  // The last one is another owner's game, which the database refuses.
+  await expect(page.getByText('Only its owner can open a game.')).toBeVisible();
 });
 
 test('each character creation step has no accessibility violations', async ({ page }) => {

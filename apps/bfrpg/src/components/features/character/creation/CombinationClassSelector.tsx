@@ -1,6 +1,8 @@
 import { Select } from '@dice-jar/browser';
-import { Card, Typography, Badge } from '@/components/ui/core/display';
-import { Icon } from '@/components/ui';
+import Card from '@/components/ui/core/display/Card';
+import Typography from '@/components/ui/core/display/Typography';
+import Badge from '@/components/ui/core/display/Badge';
+import { Icon } from '@/components/ui/core/display/Icon';
 import type { Character } from '@/types';
 import { COMBINATION_CLASSES } from '@/constants';
 import { memo } from 'react';
@@ -50,7 +52,7 @@ function CombinationClassSelectorComponent({ character, onCombinationChange, rac
       {selectedCombination && selectedClassData && (
         <Card variant="info" id="combination-class-details">
           <div aria-labelledby="combination-class-info-heading">
-            <Typography variant="infoHeading" className="info-title" id="combination-class-info-heading">
+            <Typography variant="infoHeading" as="h5" className="info-title" id="combination-class-info-heading">
               <Icon name="star" size="md" aria-hidden={true} />
               {selectedCombination.name}
               <Badge variant="combination">Combination</Badge>
@@ -65,7 +67,7 @@ function CombinationClassSelectorComponent({ character, onCombinationChange, rac
             </div>
 
             <Card variant="nested" className="combo-nested">
-              <Typography variant="subHeading">
+              <Typography variant="subHeading" as="h6">
                 <Icon name="briefcase" size="sm" />
                 Base Classes Combined
               </Typography>
@@ -80,7 +82,7 @@ function CombinationClassSelectorComponent({ character, onCombinationChange, rac
 
             {selectedClassData.specialAbilities && selectedClassData.specialAbilities.length > 0 && (
               <Card variant="nested">
-                <Typography variant="subHeading">
+                <Typography variant="subHeading" as="h6">
                   <Icon name="star" size="sm" />
                   Special Abilities
                 </Typography>

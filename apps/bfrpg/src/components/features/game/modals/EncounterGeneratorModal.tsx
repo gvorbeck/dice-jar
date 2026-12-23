@@ -8,6 +8,7 @@ import EncounterResults from '../encounters/EncounterResults';
 import EncounterInstructions from '../encounters/EncounterInstructions';
 import { useEncounterData } from '../encounters/hooks/useEncounterData';
 import { useEncounterGeneration } from '../encounters/hooks/useEncounterGeneration';
+import { ENCOUNTER_CONSTANTS } from '@/constants';
 import type { GameCombatant } from '@/types';
 import './GameModals.css';
 
@@ -45,6 +46,7 @@ export default function EncounterGeneratorModal({ isOpen, onClose, onAddToCombat
   const { currentEncounter, encounterOccurs, isGenerating, generateEncounter, handleAddToCombatTracker, resetEncounter } =
     useEncounterGeneration({
       currentTable,
+      tableDice: ENCOUNTER_CONSTANTS.DICE[encounterType],
       onAddToCombat: onAddToCombat || undefined,
       onOpenCombatTracker: onOpenCombatTracker || undefined,
     });

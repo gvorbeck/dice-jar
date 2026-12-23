@@ -34,28 +34,39 @@ const errorText = (e: unknown) =>
 export const FREE_CHARACTERS = 5;
 export const FREE_CHARACTERS_NOTE = `A free game holds ${FREE_CHARACTERS} characters. Premium removes the limit.`;
 
+// A device clock a day ahead sees every renewed date as passed, so renewals are spaced out.
+const RENEW_GAP = 60 * 60 * 1000;
+
 /**
  * Whether the game has premium now. The game page calls it once and passes the answer to SupporterSection and to each premium feature. `until` comes live from the game document.
- * When it passes, the page asks the server once to renew it: the date is a one-day lease that only the server can move.
+ * When it passes, the page asks the server to renew it, at most once an hour: the date is a one-day lease that only the server can move.
  */
 export function usePremium(app: FirebaseApp, gameId: string, until: number | null) {
   const [opened] = useState(Date.now);
   const [passed, setPassed] = useState<number | null>(null); // the last date seen to pass
+  const asked = useRef({ gameId, at: -Infinity });
   useEffect(() => {
     if (until === null) return undefined;
-    const expire = () => {
-      setPassed(until);
+    let renewal: ReturnType<typeof setTimeout> | undefined;
+    const renew = () => {
+      asked.current = { gameId, at: Date.now() };
       // A failed renewal leaves premium off until the page loads again; a renewed date arrives through the game document.
       call(app, 'supporterRefresh', { gameId }).catch(() => {});
     };
+    const expire = () => {
+      setPassed(until);
+      const gap = asked.current.gameId === gameId ? asked.current.at + RENEW_GAP - Date.now() : 0;
+      if (gap <= 0) renew();
+      else renewal = setTimeout(renew, Math.min(gap, RENEW_GAP));
+    };
     const wait = until - Date.now();
-    if (wait <= 0) {
-      expire();
-      return undefined;
-    }
     // shortcut: setTimeout waits at most about 24 days, so a page open that long turns a longer premium off early; check the date again when the timer fires if a lease ever runs that long.
-    const t = setTimeout(expire, Math.min(wait, 2 ** 31 - 1));
-    return () => clearTimeout(t);
+    const t = wait > 0 ? setTimeout(expire, Math.min(wait, 2 ** 31 - 1)) : undefined;
+    if (wait <= 0) expire();
+    return () => {
+      clearTimeout(t);
+      clearTimeout(renewal);
+    };
   }, [app, gameId, until]);
   return until !== null && until > opened && passed !== until;
 }

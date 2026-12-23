@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { sanitizeFilename, formatDate, generateCharacterSheetText } from './characterExport';
+import { getAttackBonuses } from './combatCalculations';
 import { createMockCharacter, createMockEquipment } from '@/test/helpers';
 
 afterEach(() => vi.useRealTimers());
@@ -7,6 +8,10 @@ afterEach(() => vi.useRealTimers());
 describe('sanitizeFilename', () => {
   it('lowercases, hyphenates spaces and drops other characters', () => {
     expect(sanitizeFilename('  Sir Bob  the <Bold>! ')).toBe('sir-bob-the-bold');
+  });
+
+  it('keeps accents and other alphabets, and never gives an empty name', () => {
+    expect(['Zoë', 'Zoe\u0308', 'Жанна', '!?'].map(sanitizeFilename)).toEqual(['zoë', 'zoë', 'жанна', 'character']);
   });
 });
 
@@ -85,4 +90,23 @@ describe('generateCharacterSheetText', () => {
     expect(text).toContain('Level 2:\n  • Web');
     expect(text).toContain('Cantrips/Orisons:\n  • Light');
   });
+});
+
+describe('spell levels in the text export', () => {
+  // Clairvoyance is a third level Magic-User spell (Core Rules p. 40).
+  it('uses the Magic-User level for a combination class', () => {
+    const spell = { name: 'Clairvoyance', level: { 'magic-user': 3 } } as never;
+    const text = generateCharacterSheetText(createMockCharacter({ class: 'fighter-magic-user', spells: [spell] }));
+    expect(text).toMatch(/Level 3:\n\s+• Clairvoyance/);
+  });
+});
+
+// Core Rules p. 5: Halflings get +1 on attacks with ranged weapons. Rangers and Paladins p. 1: a Ranger gets +2 with bows.
+it('prints the same attack bonuses as the sheet, racial and bow ones included', () => {
+  const text = generateCharacterSheetText(createMockCharacter({ race: 'halfling', class: 'ranger', level: 1 }));
+  const sheet = getAttackBonuses(createMockCharacter({ race: 'halfling', class: 'ranger', level: 1 }));
+  // The mock character has +1 Strength and +1 Dexterity.
+  expect(sheet).toMatchObject({ base: 1, melee: 2, missile: 3, bow: 5 });
+  expect(text).toMatch(/Missile:\s+\+3\b/);
+  expect(text).toMatch(/Bow:\s+\+5\b/);
 });

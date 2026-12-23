@@ -370,57 +370,10 @@ export function GameSession({ game }: GameSessionProps) {
 
 ## State Management Patterns
 
-### TanStack Query (Server State)
+### Server State
 
-```typescript
-// ✅ Centralized query keys with factory pattern
-export const queryKeys = {
-  characters: {
-    all: (userId: string) => ['characters', userId] as const,
-    detail: (userId: string, charId: string) => ['characters', userId, charId] as const,
-    summary: (userId: string, charId: string) => ['characters', userId, charId, 'summary'] as const,
-  },
-  games: {
-    all: (userId: string) => ['games', userId] as const,
-    detail: (userId: string, gameId: string) => ['games', userId, gameId] as const,
-  },
-} as const;
-
-// ✅ Optimistic updates for character modifications
-function useCharacterMutations(userId: string) {
-  const queryClient = useQueryClient();
-
-  const updateCharacter = useMutation({
-    mutationFn: async ({ characterId, updates }: UpdateCharacterParams) => {
-      return await updateCharacterInFirebase(userId, characterId, updates);
-    },
-
-    onMutate: async ({ characterId, updates }) => {
-      // Cancel outgoing refetches
-      await queryClient.cancelQueries({
-        queryKey: queryKeys.characters.detail(userId, characterId),
-      });
-
-      // Snapshot previous value
-      const previousCharacter = queryClient.getQueryData(queryKeys.characters.detail(userId, characterId));
-
-      // Optimistically update
-      queryClient.setQueryData(queryKeys.characters.detail(userId, characterId), (old: Character | undefined) =>
-        old ? { ...old, ...updates } : undefined,
-      );
-
-      return { previousCharacter };
-    },
-
-    onError: (_err, { characterId }, context) => {
-      // Rollback on error
-      queryClient.setQueryData(queryKeys.characters.detail(userId, characterId), context?.previousCharacter);
-    },
-  });
-
-  return { updateCharacter };
-}
-```
+- `useLoad` from `@dice-jar/browser` reads a document one time. `useSub` from `@dice-jar/firebase` follows it live.
+- The mutation hooks are in `src/hooks/mutations`. They save through `src/services` and report a failure as a toast.
 
 ### Client State
 
@@ -549,7 +502,7 @@ src/
 │   ├── character/             # Character-specific business logic
 │   ├── data/                  # Data fetching and caching
 │   ├── forms/                 # Form validation and handling
-│   └── mutations/             # TanStack Query mutations
+│   └── mutations/             # Save hooks
 ├── services/                  # Firebase and external API services
 ├── types/                     # TypeScript type definitions
 ├── utils/                     # Pure utility functions
@@ -637,7 +590,7 @@ export default defineConfig({
 
 ---
 
-_This style guide reflects the current Codex.Quest architecture using React 19, TypeScript 5.9, plain CSS, TanStack Query, and Firebase. Always prioritize maintainability, performance, and accessibility in your implementations._
+_This style guide reflects the current Codex.Quest architecture using React 19, TypeScript 5.9, plain CSS, and Firebase. Always prioritize maintainability, performance, and accessibility in your implementations._
 
 ### 2. Performance Optimization
 
@@ -842,7 +795,7 @@ const MUAddSpellModal = lazy(() =>
 src/components/
   ui/
     design-system/     # Core design tokens (Card, Typography, Badge)
-    inputs/           # Form controls (Button, TextInput, NumberInput, TextArea, Switch,
+    inputs/           # Form controls (Button, TextInput, TextArea, Switch,
                       # Checkbox, OptionToggle, FileUpload, EditableValue, FloatingActionButton, FormField)
     feedback/         # User feedback (Notification, Tooltip, LoadingState, Callout, InfoTooltip,
                       # TooltipWrapper, Skeleton, ErrorBoundary, NotificationContainer)

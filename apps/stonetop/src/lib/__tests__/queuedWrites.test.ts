@@ -107,3 +107,34 @@ describe('writes that queue while offline', () => {
     expect(deleteDoc).not.toHaveBeenCalled();
   });
 });
+
+describe('two devices that add one playbook', () => {
+  const add = () => addCharacter('g1', { id: 'fox', name: 'Fox', playbook: 'fox', level: 1 } as Character, rejected);
+
+  it('leaves one character', async () => {
+    // Both read the party before either write lands.
+    vi.mocked(getDocsFromCache).mockResolvedValue({ docs: [] } as never);
+    await add();
+    await vi.waitFor(() => expect(firestoreStore.get(`${G}/characters/fox`)).toBeDefined());
+    firestoreStore.set(`${G}/characters/fox`, { ...firestoreStore.get(`${G}/characters/fox`), name: 'The first' });
+    await add();
+    expect(firestoreStore.get(`${G}/characters/fox`)).toMatchObject({ name: 'The first' });
+    expect(runTransaction).toHaveBeenCalledTimes(2);
+    vi.mocked(getDocsFromCache).mockReset();
+  });
+
+  it('queues under a new id offline, where no transaction can run', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValueOnce(false);
+    await add();
+    expect(runTransaction).not.toHaveBeenCalled();
+    expect(firestoreStore.get(`${G}/characters/fox`)).toBeUndefined();
+    expect(setDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not hand a new character the notes of a removed one', async () => {
+    firestoreStore.set(G, { notes: { fox: 'old', steading: 'kept' }, notesLocks: { fox: null } });
+    await add();
+    await vi.waitFor(() => expect(firestoreStore.get(`${G}/characters/fox`)).toBeDefined());
+    expect(firestoreStore.get(G)).toEqual({ notes: { steading: 'kept' }, notesLocks: {} });
+  });
+});

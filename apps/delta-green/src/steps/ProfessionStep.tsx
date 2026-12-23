@@ -47,6 +47,29 @@ export function ProfessionStep({ c, up }: StepProps) {
     });
   };
 
+  // Both throw away choices the player made, so each offers them back.
+  const changeProfession = (v: string) => {
+    const { professionId, orPicks, picks, types } = c;
+    up((d) => {
+      d.professionId = v;
+      d.orPicks = {};
+      d.picks = [];
+      d.types = {};
+    });
+    if (!picks.length && !Object.keys(orPicks).length && !Object.keys(types).length) return;
+    undoToast('Changed profession', () => up((d) => void Object.assign(d, { professionId, orPicks, picks, types })));
+  };
+  const choosePackage = (v: string) => {
+    const { bonusPackage, bonus } = c;
+    const pack = PACKAGES.find((k) => k.id === v);
+    up((d) => {
+      d.bonusPackage = v;
+      if (pack) d.bonus = pack.skills.map((s) => (s === '?' ? '' : s.replaceAll('*', '')));
+    });
+    if (!pack || !bonus.some(Boolean)) return;
+    undoToast('Replaced bonus skills', () => up((d) => void Object.assign(d, { bonusPackage, bonus })));
+  };
+
   const typeInput = (slot: string, alt: Alt) =>
     alt.askType ? (
       <TypeInput
@@ -101,17 +124,7 @@ export function ProfessionStep({ c, up }: StepProps) {
       </p>
       <Rule />
       <div className="grid grid--split">
-        <RadioGroup
-          value={c.professionId}
-          onChange={(v) =>
-            up((d) => {
-              d.professionId = v;
-              d.orPicks = {};
-              d.picks = [];
-              d.types = {};
-            })
-          }
-        >
+        <RadioGroup value={c.professionId} onChange={changeProfession}>
           <Label className="lbl">Profession ({PROFESSIONS.length})</Label>
           <div className="group-list">
             {(['core', 'additional', 'agency'] as Group[]).map((g) => (
@@ -255,13 +268,7 @@ export function ProfessionStep({ c, up }: StepProps) {
           label="Package (p. 27)"
           className="auto-width"
           value={c.bonusPackage}
-          onChange={(v) =>
-            up((d) => {
-              d.bonusPackage = v;
-              const pk = PACKAGES.find((k) => k.id === v);
-              if (pk) d.bonus = pk.skills.map((s) => (s === '?' ? '' : s.replaceAll('*', '')));
-            })
-          }
+          onChange={choosePackage}
           options={[{ value: '', label: '— custom —' }, ...PACKAGES.map((k) => ({ value: k.id, label: k.name }))]}
         />
         <span className="dim">Pick {BONUS_PICKS}; repeats stack. Not Unnatural.</span>

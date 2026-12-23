@@ -1,28 +1,6 @@
-/** localStorage that never throws (private mode, storage blocked): reads give null and `set` says whether it stuck. */
-export const store = {
-  get: (k: string) => {
-    try {
-      return localStorage.getItem(k);
-    } catch {
-      return null;
-    }
-  },
-  set: (k: string, v: string) => {
-    try {
-      localStorage.setItem(k, v);
-      return true;
-    } catch {
-      return false;
-    }
-  },
-  remove: (k: string) => {
-    try {
-      localStorage.removeItem(k);
-    } catch {
-      /* storage blocked */
-    }
-  },
-};
+import { store } from './store';
+
+export { store };
 
 /** Saves `data` to the visitor's downloads as a JSON file. */
 export const downloadJson = (name: string, data: unknown) => downloadText(name, JSON.stringify(data, null, 2), 'application/json');
@@ -76,6 +54,8 @@ export { useDebouncedSave, SAVE_ERROR_MESSAGE, INVALID_WRITE_MESSAGE } from './u
 export { useDebouncedTextField } from './useDebouncedTextField';
 export { useFirestoreSync } from './useFirestoreSync';
 export { useLatest } from './useLatest';
+export { usePreload } from './usePreload';
+export { blurOnLeave } from './blurOnLeave';
 export { useDeleteIfLeftBlank } from './useDeleteIfLeftBlank';
 export { useOlderPages } from './useOlderPages';
 export {

@@ -45,9 +45,7 @@ function EquipmentPackCard({
     >
       <div className="pack__head">
         <div>
-          <Typography variant="h6" as="h4">
-            {pack.name}
-          </Typography>
+          <Typography variant="h6">{pack.name}</Typography>
           <div className="pack__badges">
             {isRecommended && (
               <Badge variant="success" size="sm">
@@ -104,6 +102,14 @@ function EquipmentPackCard({
         layout="cards"
         size="sm"
       />
+
+      {!isSelected && isAffordable && (
+        <div className="pack__confirm">
+          <Button variant="secondary" size="sm" onPress={() => onSelect(pack)} aria-label={`Choose ${pack.name}`}>
+            Choose
+          </Button>
+        </div>
+      )}
 
       {isSelected && onConfirm && (
         <div className="pack__confirm">

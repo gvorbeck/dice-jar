@@ -1,7 +1,7 @@
 import Card from '@/components/ui/core/display/Card';
 import Typography from '@/components/ui/core/display/Typography';
 import { TextHeader } from '@/components/ui/composite/TextHeader';
-import { getPrimaryClassInfo } from '@/utils';
+import { calculateHitDie, getPrimaryClassInfo } from '@/utils';
 import type { Character, Class } from '@/types';
 import './LevelUp.css';
 
@@ -17,11 +17,11 @@ export default function CurrentStatusCard({ character, currentLevel, requiredXP,
   const primaryClassInfo = getPrimaryClassInfo(character, availableClasses);
 
   const className = primaryClassInfo?.name || 'Unknown';
-  const hitDie = primaryClassInfo?.hitDie || 'N/A';
+  const hitDie = calculateHitDie(character) ?? 'N/A';
   const isCustomClass = primaryClassInfo?.isCustom || false;
   return (
     <Card variant="standard" size="default">
-      <TextHeader variant="h4" size="md">
+      <TextHeader variant="h4" as="h3" size="md">
         Current Status
       </TextHeader>
       <div className="levelup-status">

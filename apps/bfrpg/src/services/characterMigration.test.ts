@@ -46,3 +46,29 @@ describe('processCharacterData hp', () => {
     expect(out.hp.max).toBe(8);
   });
 });
+
+describe('processCharacterData custom names', () => {
+  const current = { schemaVersion: SCHEMA_VERSION, class: 'Scout master', race: 'Sea Elf' };
+
+  it('keeps the capitals and spaces of a custom class and race', () => {
+    expect(processCharacterData(stored(current))).toMatchObject({ class: 'Scout master', race: 'Sea Elf' });
+    // A character with a hit point record goes through the legacy rules too.
+    expect(processCharacterData(stored({ ...current, hp: { current: 4, max: 4, points: [] } }))).toMatchObject({ class: 'Scout master' });
+    expect(needsMigration(stored(current))).toBe(false);
+  });
+
+  // Schema 2.4 and 2.5 documents can still hold the name of a built-in class or race.
+  it('turns a built-in name into its id until the document is on the current schema', () => {
+    const old = stored({ settings: { version: 2.5 }, class: 'Fighter', race: 'Half-Elf' });
+    expect(processCharacterData(old)).toMatchObject({ class: 'fighter', race: 'half-elf' });
+    const current = stored({ schemaVersion: SCHEMA_VERSION, class: 'Fighter' });
+    expect(processCharacterData(current).class).toBe('Fighter');
+  });
+
+  it('still turns the class name of an old document into its id', () => {
+    expect(processCharacterData(stored({ class: 'Magic-User', race: 'Half-Elf' }))).toMatchObject({
+      class: 'magic-user',
+      race: 'half-elf',
+    });
+  });
+});

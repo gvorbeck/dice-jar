@@ -21,7 +21,9 @@ export const WEAPON_ID_MAPPING: Record<string, string[]> = {
   shortbow: ['shortbow'],
   sickle: ['sickle'],
   spade: ['spade'],
-  scimitar: ['scimitar'],
+  scimitar: ['longsword/scimitar'],
+  spear: ['spear', 'boar-spear'],
+  dart: ['dart/throwing-blade'],
   scythe: ['scythe'],
   greatsword: ['two-handed-sword'],
   polearm: [

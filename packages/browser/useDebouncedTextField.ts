@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useDebouncedSave } from './useDebouncedSave';
 import { useFirestoreSync } from './useFirestoreSync';
 import { useLatest } from './useLatest';
@@ -8,6 +8,8 @@ import { useLatest } from './useLatest';
 // pending guard so remote echoes don't clobber in-flight edits.
 export const useDebouncedTextField = (firestoreValue: string, save: (value: string) => Promise<void>, delay = 1500) => {
   const [value, setValue] = useState(firestoreValue);
+  // Only typed text is written on blur: an untouched field must not send back what it holds.
+  const typedRef = useRef(false);
   const { onChange: debouncedChange, flush, isPending, isPendingRef, noteRemoteValue } = useDebouncedSave(save, delay);
 
   // Shares the app's one remote-sync gate, which also *defers* a value that lands
@@ -20,6 +22,7 @@ export const useDebouncedTextField = (firestoreValue: string, save: (value: stri
       // Tell the debounce hook so a value another client overwrote can be re-saved
       // if the user types it again, instead of being deduped away.
       noteRemoteValue(remote);
+      typedRef.current = false;
       setValue(remote);
     },
     isPendingRef,
@@ -27,6 +30,7 @@ export const useDebouncedTextField = (firestoreValue: string, save: (value: stri
 
   const onChange = useCallback(
     (next: string) => {
+      typedRef.current = true;
       setValue(next);
       debouncedChange(next);
     },
@@ -35,7 +39,9 @@ export const useDebouncedTextField = (firestoreValue: string, save: (value: stri
 
   // Blur writes what is in the field now instead of waiting out the delay.
   const latest = useLatest(value);
-  const onBlur = useCallback(() => void flush(latest.current), [flush, latest]);
+  const onBlur = useCallback(() => {
+    if (typedRef.current) void flush(latest.current);
+  }, [flush, latest]);
 
   return { value, onChange, onBlur, isPending };
 };

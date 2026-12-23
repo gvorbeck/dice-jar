@@ -22,6 +22,14 @@ describe('useDebouncedTextField', () => {
     expect(save).toHaveBeenLastCalledWith('ab');
   });
 
+  // A blur with no typing must not write: it could put an old value over one another player saved.
+  it('saves nothing when the field is left untouched', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useDebouncedTextField('old', save));
+    await act(async () => result.current.onBlur());
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it('takes a new value from the server when nothing is waiting to save', () => {
     const { result, rerender } = renderHook(({ v }) => useDebouncedTextField(v, vi.fn().mockResolvedValue(undefined)), {
       initialProps: { v: 'old' },

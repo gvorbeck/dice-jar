@@ -425,7 +425,7 @@ describe('adding and losing equipment', () => {
   });
   it('refuses an item when the kit is full', () => {
     const full = { ...c, gear: Array.from({ length: 30 }, (_, i) => `Item ${i}`) };
-    expect(addItem(full, 'Rope')).toEqual({ line: 'KIT FULL. DROP SOMETHING FIRST.', label: 'KIT', total: 30 });
+    expect(addItem(full, 'Rope')).toEqual({ line: 'KIT FULL. DROP SOMETHING FIRST.', label: 'KIT', total: 30, error: true });
   });
   it('refuses an item longer than a line, which the saved sheet would reject', () => {
     const out = addItem(c, 'x'.repeat(101));
@@ -440,10 +440,10 @@ describe('adding and losing equipment', () => {
   it('loses Stimpaks from the count, not under zero', () => {
     expect(dropItem(c, 'stimpak').set).toEqual({ stimpaks: 1 });
     expect(dropItem(c, 'stimpak 5').set).toEqual({ stimpaks: 0 });
-    expect(dropItem({ ...c, stimpaks: 0 }, 'stimpak')).toEqual({ line: 'NO STIMPAKS TO DROP.', label: 'KIT', total: 0 });
+    expect(dropItem({ ...c, stimpaks: 0 }, 'stimpak')).toEqual({ line: 'NO STIMPAKS TO DROP.', label: 'KIT', total: 0, error: true });
   });
   it('says when nothing matches', () => {
-    expect(dropItem(c, 'rope')).toEqual({ line: 'NOTHING IN YOUR KIT MATCHES ROPE.', label: 'KIT', total: 3 });
+    expect(dropItem(c, 'rope')).toEqual({ line: 'NOTHING IN YOUR KIT MATCHES ROPE.', label: 'KIT', total: 3, error: true });
   });
 });
 
@@ -600,4 +600,48 @@ describe('ship commands (SBT pp. 6, 35)', () => {
     expect(runShipCommand({ do: 'drop', what: 'ore' }, ship)).toMatchObject({ line: 'DROPPED ORE FROM CARGO.', set: { cargo: [] } });
     expect(runShipCommand({ do: 'drop', what: 'gold' }, ship)?.line).toBe('NOTHING IN THE CARGO MATCHES GOLD.');
   });
+});
+
+describe('a typed command that changes nothing', () => {
+  const full = { ...newCharacter(), gear: Array(99).fill('Rope') };
+  const hold: Ship = { ...newShip(), cargo: Array(99).fill('Ore') };
+  const long = 'x'.repeat(999);
+  it.each([
+    ['add to a full kit', () => addItem(full, 'Rope')],
+    ['add too long an item', () => addItem(newCharacter(), long)],
+    ['drop an item not held', () => runCommand({ do: 'drop', what: 'sword' }, newCharacter())!],
+    ['drop a Stimpak with none', () => runCommand({ do: 'drop', what: 'stimpak' }, newCharacter())!],
+    ['heal an injury not held', () => healInjury(newCharacter(), 'leg')],
+    ['add to a full cargo hold', () => runShipCommand({ do: 'add', what: 'Ore' }, hold)!],
+    ['add too long a cargo line', () => runShipCommand({ do: 'add', what: long }, newShip())!],
+    ['drop cargo not held', () => runShipCommand({ do: 'drop', what: 'gold' }, newShip())!],
+  ])('stays off the crew log: %s', (_, run) => expect(run()).toMatchObject({ error: true }));
+});
+
+describe('a typed number that changes nothing', () => {
+  const n = newCharacter();
+  it.each([
+    ['wounds under zero', { do: 'wound', n: -1 } as const, n],
+    ['Stimpaks over the most', { do: 'add', what: 'stimpak' } as const, { ...n, stimpaks: 99 }],
+    ['the same Stress', { do: 'stress', n: 0, relative: true } as const, n],
+    ['the same Minimum Stress', { do: 'min', n: 0, relative: true } as const, n],
+    ['the same Health', { do: 'hp', n: 0, relative: true } as const, { ...n, health: 5, healthMax: 10 }],
+    ['the same credits', { do: 'credits', n: 0, relative: true } as const, n],
+  ])('stays off the crew log: %s', (_, cmd, c) => expect(runCommand(cmd, c)).toMatchObject({ error: true }));
+
+  // p. 20: Stress over 20 lowers a stat or save instead, so the table must see it.
+  it('keeps Stress over 20 on the crew log', () => expect(setStress({ ...n, stress: 20 }, 21).error).toBeUndefined());
+});
+
+describe('a typed ship number that changes nothing', () => {
+  const s: Ship = { ...newShip(), hull: 2, hullMax: 2, fuel: 6, fuelMax: 6, crew: 4, crewMax: 4, oxygen: 10 };
+  it.each([
+    { do: 'hull', n: 1, relative: true },
+    { do: 'fuel', n: 1, relative: true },
+    { do: 'crew', n: 1, relative: true },
+    { do: 'o2', n: 0, relative: true },
+    { do: 'mdmg', n: 0, relative: true },
+  ] as const)('stays off the crew log: $do', (cmd) => expect(runShipCommand(cmd, s)).toMatchObject({ error: true }));
+
+  it('includes dropping no Stimpaks', () => expect(dropItem({ ...newCharacter(), stimpaks: 1 }, 'stimpak 0').error).toBe(true));
 });

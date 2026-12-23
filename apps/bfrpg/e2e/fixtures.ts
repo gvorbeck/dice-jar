@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test as base, type Page } from '@playwright/test';
+import { adminDb } from '@dice-jar/admin';
 import { serveAlerts } from '@dice-jar/e2e-helpers';
 import { initializeApp } from 'firebase/app';
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from 'firebase/auth';
@@ -68,5 +69,11 @@ export const rollHigh = (page: Page) =>
   page.evaluate(() => {
     Math.random = () => 0.999;
   });
+
+// Ask the database: the app's own cache holds a save that the server does not have yet, and a reload can cut that save off.
+export const stored = (page: Page) => async () => {
+  const [, user, id] = /\/u\/([^/]+)\/c\/([^/?#]+)/.exec(page.url())!;
+  return (await adminDb('demo-bfrpg').doc(`users/${user}/characters/${id}`).get()).data();
+};
 
 export { expect } from '@playwright/test';

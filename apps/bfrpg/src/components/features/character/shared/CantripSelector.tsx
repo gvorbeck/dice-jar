@@ -1,15 +1,16 @@
-import { Icon } from '@/components/ui';
+import { Icon } from '@/components/ui/core/display/Icon';
 import { useState, useMemo, useCallback, memo, forwardRef } from 'react';
 import { cn } from '@dice-jar/cn';
 import { useLatest, useUndoableRemove, Button, EmptyState } from '@dice-jar/browser';
 import { useModal } from '@/hooks';
-import { Card, Typography } from '@/components/ui/core/display';
+import Card from '@/components/ui/core/display/Card';
+import Typography from '@/components/ui/core/display/Typography';
 
-import { TextHeader } from '@/components/ui/composite';
-import { MarkdownText } from '@/components/ui/composite';
-import { SectionHeader } from '@/components/ui/composite';
+import { TextHeader } from '@/components/ui/composite/TextHeader';
+import { MarkdownText } from '@/components/ui/composite/MarkdownText';
+import SectionHeader from '@/components/ui/composite/SectionHeader';
 import type { Character, Cantrip } from '@/types';
-import { getAvailableCantrips, getSpellTypeInfo, getCantripOptions, canCastSpells } from '@/utils';
+import { getAvailableCantrips, getSpellTypeInfo, getCantripOptions, canUseCantrips } from '@/utils';
 import CantripCard from '@/components/domain/spells/CantripCard';
 import { CantripModal } from '@/components/modals/LazyModals';
 import './CantripSelector.css';
@@ -79,7 +80,7 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
   }, [closeModal]);
 
   // Early return if character can't learn cantrips (after all hooks)
-  if (!canCastSpells(character)) {
+  if (!canUseCantrips(character)) {
     return null;
   }
 
@@ -129,6 +130,7 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
 
         <div className="cantrips__body">
           <SectionHeader
+            level={props.mode === 'creation' ? 5 : 3}
             title={
               <>
                 {props.mode === 'creation' ? `Your Starting ${spellTypeInfo.capitalized}` : title}
@@ -195,6 +197,7 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
 
       <div className="cantrips__body">
         <SectionHeader
+          level={props.mode === 'creation' ? 5 : 3}
           title={
             <>
               {props.mode === 'creation' ? `Your Starting ${spellTypeInfo.capitalized}` : title}
@@ -223,7 +226,13 @@ const CantripSelector = forwardRef<HTMLElement, CantripSelectorProps>((props, re
         <div className="cantrips__list" role="list" aria-label={`Known ${spellTypeInfo.type}`}>
           {knownCantrips.map((cantrip, cantripIndex) => (
             <div key={`known-${cantrip.name}-${cantripIndex}`} role="listitem">
-              <CantripCard cantrip={cantrip} spellTypeInfo={spellTypeInfo} onRemove={handleRemoveCantrip} showRemove={true} />
+              <CantripCard
+                cantrip={cantrip}
+                headingLevel={props.mode === 'creation' ? 'h6' : 'h4'}
+                spellTypeInfo={spellTypeInfo}
+                onRemove={handleRemoveCantrip}
+                showRemove={true}
+              />
             </div>
           ))}
         </div>

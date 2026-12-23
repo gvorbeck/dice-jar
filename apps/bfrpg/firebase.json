@@ -62,6 +62,15 @@
         ]
       },
       {
+        "source": "/u/*/c/**",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex"
+          }
+        ]
+      },
+      {
         "source": "/u/*/g/**",
         "headers": [
           {

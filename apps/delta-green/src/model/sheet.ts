@@ -1,5 +1,6 @@
 import { STATS } from '@/rules/data/creation';
-import { activeBonds, derived, disorderOf, featureOf, motivationsOf, professionOf, skillsOf, veteranOf } from '@/rules';
+import { activeBonds, derived, disorderOf, featureOf, motivationsOf, professionOf, skillsOf, veteransOf } from '@/rules';
+import { adaptedBy } from './live';
 import type { Character } from './character';
 import { pad2 } from '@/rules/outcome';
 
@@ -44,7 +45,7 @@ export function asciiSheet(c: Character): string {
   const det = c.details,
     d = derived(c),
     p = professionOf(c),
-    v = veteranOf(c);
+    veterans = veteransOf(c);
   const field = (label: string, val: string) => (val.trim() ? [`${label}: ${val.trim()}`] : []);
   const section = (title: string, ...body: string[]) => (body.length ? ['', title, '---', ...body] : []);
   const prose = (title: string, val: string) => (val.trim() ? section(title, val.trim()) : []);
@@ -57,7 +58,7 @@ export function asciiSheet(c: Character): string {
     ...field('Age', det.age),
     ...field('Sex', det.sex),
     ...field('Nationality', det.nationality),
-    ...(v ? [`Veteran: ${v.name}`] : []),
+    ...field('Veteran', veterans.map((v) => v.name).join(', ')),
     ...field('Disorder', disorderOf(c)),
 
     ...section(
@@ -104,8 +105,8 @@ export function asciiSheet(c: Character): string {
 
     ...section(
       'INCIDENTS OF SAN LOSS',
-      `Violence:  [ ] [ ] [ ] Adapted${v?.adapts === 'v' ? ' [x]' : ' [ ]'}`.replace(' Adapted [', '\n           Adapted ['),
-      `Helpless:  [ ] [ ] [ ] Adapted${v?.adapts === 'h' ? ' [x]' : ' [ ]'}`.replace(' Adapted [', '\n           Adapted ['),
+      `Violence:  [ ] [ ] [ ] Adapted${adaptedBy(c, 'v') ? ' [x]' : ' [ ]'}`.replace(' Adapted [', '\n           Adapted ['),
+      `Helpless:  [ ] [ ] [ ] Adapted${adaptedBy(c, 'h') ? ' [x]' : ' [ ]'}`.replace(' Adapted [', '\n           Adapted ['),
     ),
   ];
   return lines.flatMap((l) => l.split('\n').flatMap(wrap)).join('\n') + '\n';

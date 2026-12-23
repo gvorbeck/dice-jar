@@ -8,11 +8,12 @@ export const randomInt = (n: number) => {
 };
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
+const randomChars = (n: number) => Array.from({ length: n }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
 
 /** Like `kestrel-lantern-7f3k2a`: two words from the app's list and 6 random characters, ~40 bits. An unlisted link, not a secret (the rules deny listing games). */
 export const newGameId = (words: readonly string[]) => {
   const word = () => words[randomInt(words.length)]!.toLowerCase();
-  return `${word()}-${word()}-${Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')}`;
+  return `${word()}-${word()}-${randomChars(6)}`;
 };
 
 /** The longest game ID: the Open box (slugifyGameId, isOpenableId) and the Functions (isGameId) hold to it; the rules do not check it. */
@@ -38,3 +39,6 @@ export const MIN_GAME_ID = 3;
 
 /** An ID an app would create or open: already in slug form (so at most MAX_ID long) and at least MIN_GAME_ID long. */
 export const isOpenableId = (id: string) => id.length >= MIN_GAME_ID && slugifyGameId(id) === id;
+
+/** A player's own ID for a new game, like `goblins-k3f9`: a name alone is easy to guess, and the ID is what keeps a game private. */
+export const withRandomEnding = (id: string) => `${id.slice(0, MAX_ID - 5).replace(/-+$/, '')}-${randomChars(4)}`;

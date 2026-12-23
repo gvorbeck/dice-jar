@@ -1,9 +1,10 @@
 import { Button } from '@dice-jar/browser';
 import { Link } from 'react-router-dom';
-import { Typography } from '@/components/ui';
-import { Icon } from '@/components/ui/core/display';
-import type { IconName } from '@/components/ui/core/display';
-import { SkeletonCard, LoadingState } from '@/components/ui/core/feedback';
+import Typography from '@/components/ui/core/display/Typography';
+import { Icon } from '@/components/ui/core/display/Icon';
+import type { IconName } from '@/components/ui/core/display/Icon';
+import { SkeletonCard } from '@/components/ui/core/feedback/Skeleton';
+import { LoadingState } from '@/components/ui/core/feedback/LoadingState';
 import type { ReactNode } from 'react';
 import './ItemGrid.css';
 

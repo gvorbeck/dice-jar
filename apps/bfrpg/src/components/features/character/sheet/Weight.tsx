@@ -1,6 +1,6 @@
 import { SectionWrapper } from '@/components/ui/core/layout';
 import { StatusIndicator } from '@/components/ui/composite';
-import { getCharacterLoad } from '@/utils/character';
+import { getCharacterLoad, isBeast } from '@/utils/characterLoad';
 import type { Character } from '@/types';
 import type { StatusThreshold } from '@/components/ui/composite/StatusIndicator';
 import './Weight.css';
@@ -50,7 +50,7 @@ export default function Weight({ character, className = '', size = 'md' }: Weigh
   const weightThresholds = createWeightThresholds(light, heavy);
 
   // Check if character has any beasts of burden
-  const hasBeasts = character.equipment.some((item) => item.category === 'beasts-of-burden' && item.amount > 0);
+  const hasBeasts = character.equipment.some((item) => isBeast(item) && item.amount > 0);
 
   return (
     <SectionWrapper title="Weight" size={size} className={className}>

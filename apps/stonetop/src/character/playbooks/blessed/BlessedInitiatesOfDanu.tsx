@@ -362,14 +362,14 @@ export const BlessedInitiatesOfDanu = ({ data, onSave }: BlessedInitiatesOfDanuP
     (initiateValue: string, value: string) => {
       const next = { ...hpRef.current, [initiateValue]: value };
       setHp(next);
-      saveDebounced({ initiateHp: next }, () => addToast('Failed to save.', 'error'));
+      saveDebounced({ initiateHp: next });
     },
-    [saveDebounced, addToast, hpRef],
+    [saveDebounced, hpRef],
   );
 
   const handleHpBlur = useCallback(() => {
-    flushDebounce({ initiateHp: hpRef.current }).catch(() => addToast('Failed to save.', 'error'));
-  }, [flushDebounce, addToast, hpRef]);
+    flushDebounce({ initiateHp: hpRef.current });
+  }, [flushDebounce, hpRef]);
 
   const handleLoyaltyChange = useCallback(
     (initiateValue: string, n: number) => {

@@ -1,2 +1,2 @@
-// TanStack Query hooks for data fetching
+// Data hooks
 export { useDataResolver } from './useDataResolver';

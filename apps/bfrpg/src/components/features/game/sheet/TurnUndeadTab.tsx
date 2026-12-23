@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react';
 import { Card, Typography } from '@/components/ui/core/display';
 import { ErrorBoundary } from '@dice-jar/browser';
-import { LoadingState, Callout, ErrorPage } from '@/components/ui/core/feedback';
+import { LoadingState, Callout } from '@/components/ui/core/feedback';
 import Table from '@/components/ui/composite/Table';
 import type { TableColumn } from '@/components/ui/composite/Table';
 import { TURN_UNDEAD_TABLE, formatTurnUndeadResult } from '@/data/turnUndead';
@@ -144,7 +144,7 @@ const TurnUndeadTabContent = memo(({ game, className }: TurnUndeadTabProps) => {
 
   if (error) {
     return (
-      <Callout variant="error" title="Unable to Load Character Data" className={className}>
+      <Callout variant="error" title="Unable to Load Character Data" className={className} role="alert">
         {error}. Please try refreshing the page.
       </Callout>
     );
@@ -214,11 +214,9 @@ TurnUndeadTabContent.displayName = 'TurnUndeadTabContent';
 export const TurnUndeadTab = (props: TurnUndeadTabProps) => (
   <ErrorBoundary
     fallback={
-      <ErrorPage
-        title="Something went wrong"
-        message="We're sorry, but an unexpected error occurred. Please try refreshing the page."
-        showHomeLink={false}
-      />
+      <Callout variant="error" title="Something went wrong" role="alert">
+        We&apos;re sorry, but an unexpected error occurred. Please try refreshing the page.
+      </Callout>
     }
   >
     <TurnUndeadTabContent {...props} />

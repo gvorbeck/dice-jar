@@ -1,14 +1,17 @@
-import { useRef, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useContext, useEffect, useRef, type InputHTMLAttributes, type ReactNode, type Ref, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import {
   Button as AriaButton,
   FieldError,
   Input,
   Label,
   NumberField as AriaNumberField,
+  NumberFieldStateContext,
   Text,
   TextArea,
   TextField as AriaTextField,
 } from 'react-aria-components';
+import { useLatest } from './useLatest';
 
 type Common = {
   /** The visible label. Leave it out for a field that has an `aria-label`. */
@@ -171,7 +174,39 @@ export function Field({
   );
 }
 
-/** A labelled number box. A value outside `min` and `max` is clamped when the box loses focus. */
+// React Aria reads a typed number on blur, and no blur comes when the page or the box goes away.
+function KeepTyped({ typed }: { typed: RefObject<boolean> }) {
+  const state = useLatest(useContext(NumberFieldStateContext)!);
+  useEffect(() => {
+    // Only after typing: a commit also clamps a stored value that the player did not touch.
+    // Rendered at once, so a sheet that saves from an effect has the number queued before its own listener runs.
+    const commitTyped = () => {
+      if (typed.current) state.current.commit();
+    };
+    const keep = () => flushSync(commitTyped);
+    const hide = () => {
+      if (document.visibilityState === 'hidden') keep();
+    };
+    // Capture, to run before the listeners that flush a save, and before the router leaves the page on Back.
+    const events = [
+      ['pagehide', keep],
+      ['popstate', keep],
+      ['visibilitychange', hide],
+    ] as const;
+    for (const [event, run] of events) window.addEventListener(event, run, true);
+    return () => {
+      for (const [event, run] of events) window.removeEventListener(event, run, true);
+      // A layout or a row can go while the page stays. A render is under way then, so no `flushSync`.
+      commitTyped();
+    };
+  }, [state, typed]);
+  return null;
+}
+
+/**
+ * A box for a number, whole unless `decimals`. A value outside `min` and `max` is clamped when the box loses focus.
+ * `onChange` runs then too, or on Enter. With no `label` it is `field--bare`, so an app can lay out the input alone.
+ */
 export const NumField = ({
   label,
   hint,
@@ -182,23 +217,83 @@ export const NumField = ({
   onChange,
   min = 0,
   max,
+  decimals,
+  asTyped,
+  size,
+  inputClassName,
+  inputRef,
+  onBlur,
+  onKeyDown,
+  id,
+  'aria-label': ariaLabel,
+  'aria-describedby': describedBy,
   placeholder,
   disabled,
   required,
   name,
-}: Common & { value: number; onChange: (v: number) => void; min?: number; max: number }) => (
-  <AriaNumberField
-    className={className ? `field ${className}` : 'field'}
-    value={value}
-    minValue={min}
-    maxValue={max}
-    onChange={(v) => Number.isFinite(v) && onChange(v)}
-    isInvalid={!!error}
-    isDisabled={disabled ?? false}
-    isRequired={required ?? false}
-    validationBehavior="aria"
-    {...(name !== undefined && { name })}
-  >
-    {parts({ label, hint, error, slot }, <Input {...(placeholder !== undefined && { placeholder })} />)}
-  </AriaNumberField>
-);
+}: Common & {
+  /** `undefined` shows an empty box. */
+  value: number | undefined;
+  onChange: (v: number) => void;
+  min?: number;
+  max?: number | undefined;
+  decimals?: boolean;
+  /** Also runs `onChange` on each keystroke that makes a whole number in range, or 0 for an emptied box, for a number that a button waits for. */
+  asTyped?: boolean;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  inputClassName?: string | undefined;
+  inputRef?: Ref<HTMLInputElement> | undefined;
+  onBlur?: (() => void) | undefined;
+  onKeyDown?: ((e: React.KeyboardEvent) => void) | undefined;
+  id?: string | undefined;
+  'aria-label'?: string | undefined;
+  'aria-describedby'?: string | undefined;
+}) => {
+  const typed = useRef(false);
+  const report = (text: string) => {
+    typed.current = true;
+    const n = Number(text); // 0 for an empty box
+    if (asTyped && /^\d*$/.test(text) && n >= min && (max === undefined || n <= max)) onChange(n);
+  };
+  const handleRead = (v: number) => {
+    // React Aria has read the text, so there is nothing left to keep when the box goes away.
+    typed.current = false;
+    if (Number.isFinite(v)) onChange(v);
+  };
+  return (
+    <AriaNumberField
+      className={['field', !label && 'field--bare', className].filter(Boolean).join(' ')}
+      value={value ?? NaN}
+      minValue={min}
+      {...(max !== undefined && { maxValue: max })}
+      // A step rounds on leaving the box; a format with no decimals would instead drop the "." as it is typed, and
+      // read 1.5 as 15. The database rules refuse a fraction where a whole number belongs.
+      {...(!decimals && { step: 1 })}
+      // A separator put in while the player types would stop `report` from reading the next digits.
+      {...(asTyped && { formatOptions: { useGrouping: false } })}
+      onChange={handleRead}
+      isInvalid={!!error}
+      isDisabled={disabled ?? false}
+      isRequired={required ?? false}
+      validationBehavior="aria"
+      {...(name !== undefined && { name })}
+      {...(id !== undefined && { id })}
+      {...(ariaLabel !== undefined && { 'aria-label': ariaLabel })}
+      {...(describedBy !== undefined && { 'aria-describedby': describedBy })}
+    >
+      {parts(
+        { label, hint, error, slot },
+        <Input
+          onChange={(e) => report(e.target.value)}
+          {...(placeholder !== undefined && { placeholder })}
+          {...(inputClassName !== undefined && { className: inputClassName })}
+          {...(size !== undefined && { 'data-size': size })}
+          {...(inputRef !== undefined && { ref: inputRef })}
+          {...(onBlur !== undefined && { onBlur })}
+          {...(onKeyDown !== undefined && { onKeyDown })}
+        />,
+      )}
+      <KeepTyped typed={typed} />
+    </AriaNumberField>
+  );
+};

@@ -1,9 +1,8 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
-import { Button, Field } from '@dice-jar/browser';
-import { useCallback } from 'react';
+import { Button, Field, NumField } from '@dice-jar/browser';
+import { useCallback, useState } from 'react';
 import { Modal } from '@/components/modals';
 import { Select } from '@dice-jar/browser';
-import { NumberInput } from '@/components/ui/core/primitives';
 import { Typography } from '@/components/ui/core/display';
 import { useFormValidation } from '@/hooks';
 import type { Equipment } from '@/types';
@@ -22,7 +21,7 @@ const EQUIPMENT_CATEGORIES = [
   { value: 'gear', label: 'Adventuring Gear' },
   { value: 'container', label: 'Container' },
   { value: 'trade-good', label: 'Trade Good' },
-  { value: 'animal', label: 'Animal/Mount' },
+  { value: 'beasts-of-burden', label: 'Animal/Mount' },
   { value: 'other', label: 'Other' },
 ];
 
@@ -57,10 +56,18 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
 
   const {
     formData,
+    setFormData,
     handleFieldChange,
     resetForm,
     isValid: baseIsValid,
   } = useFormValidation(initialFormData, (data) => Boolean(data.name && data.category), onClose);
+
+  // Each opening starts empty: a number box keeps what was typed even when the closing window reset the form.
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setFormData(initialFormData);
+  }
 
   const handleFieldChangeTyped = useCallback(
     (field: keyof Equipment, value: string | number | [number, number, number] | string[]) => {
@@ -160,7 +167,7 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
 
   const isWeapon = formData.category === 'weapon';
   const isArmor = formData.category === 'armor' || formData.category === 'shield';
-  const isAnimal = formData.category === 'animal';
+  const isAnimal = formData.category === 'beasts-of-burden';
   const isValid = baseIsValid;
 
   const handleArmorClassChange = (value: string) => {
@@ -168,18 +175,15 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
     const numValue = parseInt(value);
     handleFieldChangeTyped('AC', isNaN(numValue) ? value : numValue);
   };
-  const handleLongRangeChange = (value: number | undefined) => {
-    const numValue = value || 0;
+  const handleLongRangeChange = (numValue: number) => {
     const currentRange = formData.range || [0, 0, 0];
     handleFieldChangeTyped('range', [currentRange[0], currentRange[1], numValue] as [number, number, number]);
   };
-  const handleMediumRangeChange = (value: number | undefined) => {
-    const numValue = value || 0;
+  const handleMediumRangeChange = (numValue: number) => {
     const currentRange = formData.range || [0, 0, 0];
     handleFieldChangeTyped('range', [currentRange[0], numValue, currentRange[2]] as [number, number, number]);
   };
-  const handleShortRangeChange = (value: number | undefined) => {
-    const numValue = value || 0;
+  const handleShortRangeChange = (numValue: number) => {
     const currentRange = formData.range || [0, 0, 0];
     handleFieldChangeTyped('range', [numValue, currentRange[1], currentRange[2]] as [number, number, number]);
   };
@@ -240,26 +244,25 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
           </Typography>
 
           {/* Amount */}
-          <Field label="Amount">
-            <NumberInput
-              value={formData.amount || 1}
-              onChange={(value) => handleFieldChangeTyped('amount', value || 1)}
-              placeholder="1"
-              minValue={1}
-            />
-          </Field>
+          <NumField
+            label="Amount"
+            value={formData.amount || 1}
+            onChange={(value) => handleFieldChangeTyped('amount', value)}
+            min={1}
+            inputClassName="text-input text-input--number"
+            size="md"
+          />
 
           {/* Cost */}
           <div className="custom-grid">
-            <Field label="Cost Value">
-              <NumberInput
-                value={formData.costValue || 0}
-                onChange={(value) => handleFieldChangeTyped('costValue', value || 0)}
-                placeholder="0"
-                minValue={0}
-                step={1}
-              />
-            </Field>
+            <NumField
+              label="Cost Value"
+              value={formData.costValue || 0}
+              onChange={(value) => handleFieldChangeTyped('costValue', value)}
+              decimals
+              inputClassName="text-input text-input--number"
+              size="md"
+            />
             <Select
               visible
               label="Currency"
@@ -270,24 +273,24 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
           </div>
 
           {/* Weight */}
-          <Field label="Weight (lbs)">
-            <NumberInput
-              value={formData.weight || 0}
-              onChange={(value) => handleFieldChangeTyped('weight', value || 0)}
-              placeholder="0"
-              minValue={0}
-              step={0.1}
-            />
-          </Field>
+          <NumField
+            label="Weight (lbs)"
+            value={formData.weight || 0}
+            onChange={(value) => handleFieldChangeTyped('weight', value)}
+            decimals
+            inputClassName="text-input text-input--number"
+            size="md"
+          />
 
           {/* AC bonus */}
-          <Field label="AC Bonus (Optional)">
-            <NumberInput
-              value={formData.acBonus || 0}
-              onChange={(value) => handleFieldChangeTyped('acBonus', value || 0)}
-              placeholder="0"
-            />
-          </Field>
+          <NumField
+            label="AC Bonus (Optional)"
+            value={formData.acBonus || 0}
+            onChange={(value) => handleFieldChangeTyped('acBonus', value)}
+            min={-99}
+            inputClassName="text-input text-input--number"
+            size="md"
+          />
         </div>
 
         {/* Weapon-specific fields */}
@@ -341,32 +344,32 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
                 <div className="custom-grid" data-cols="3">
                   <div>
                     <span className="custom-sub">Short</span>
-                    <NumberInput
+                    <NumField
                       aria-label="Short range"
                       value={formData.range?.[0] || 0}
                       onChange={handleShortRangeChange}
-                      placeholder="0"
-                      minValue={0}
+                      inputClassName="text-input text-input--number"
+                      size="md"
                     />
                   </div>
                   <div>
                     <span className="custom-sub">Medium</span>
-                    <NumberInput
+                    <NumField
                       aria-label="Medium range"
                       value={formData.range?.[1] || 0}
                       onChange={handleMediumRangeChange}
-                      placeholder="0"
-                      minValue={0}
+                      inputClassName="text-input text-input--number"
+                      size="md"
                     />
                   </div>
                   <div>
                     <span className="custom-sub">Long</span>
-                    <NumberInput
+                    <NumField
                       aria-label="Long range"
                       value={formData.range?.[2] || 0}
                       onChange={handleLongRangeChange}
-                      placeholder="0"
-                      minValue={0}
+                      inputClassName="text-input text-input--number"
+                      size="md"
                     />
                   </div>
                 </div>
@@ -422,33 +425,30 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
             </Typography>
 
             {/* Animal Weight */}
-            <Field label="Animal Weight (lbs)">
-              <NumberInput
-                value={formData.animalWeight || 0}
-                onChange={(value) => handleFieldChangeTyped('animalWeight', value || 0)}
-                placeholder="0"
-                minValue={0}
-              />
-            </Field>
+            <NumField
+              label="Animal Weight (lbs)"
+              value={formData.animalWeight || 0}
+              onChange={(value) => handleFieldChangeTyped('animalWeight', value)}
+              inputClassName="text-input text-input--number"
+              size="md"
+            />
 
             {/* Load Capacities */}
             <div className="custom-grid">
-              <Field label="Low Capacity (lbs)">
-                <NumberInput
-                  value={formData.lowCapacity || 0}
-                  onChange={(value) => handleFieldChangeTyped('lowCapacity', value || 0)}
-                  placeholder="0"
-                  minValue={0}
-                />
-              </Field>
-              <Field label="Max Capacity (lbs)">
-                <NumberInput
-                  value={formData.capacity || 0}
-                  onChange={(value) => handleFieldChangeTyped('capacity', value || 0)}
-                  placeholder="0"
-                  minValue={0}
-                />
-              </Field>
+              <NumField
+                label="Low Capacity (lbs)"
+                value={formData.lowCapacity || 0}
+                onChange={(value) => handleFieldChangeTyped('lowCapacity', value)}
+                inputClassName="text-input text-input--number"
+                size="md"
+              />
+              <NumField
+                label="Max Capacity (lbs)"
+                value={formData.capacity || 0}
+                onChange={(value) => handleFieldChangeTyped('capacity', value)}
+                inputClassName="text-input text-input--number"
+                size="md"
+              />
             </div>
           </div>
         )}
@@ -460,14 +460,15 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
               Trade Good Properties
             </Typography>
 
-            <Field label="Gold Value (if applicable)">
-              <NumberInput
-                value={formData.gold || 0}
-                onChange={(value) => handleFieldChangeTyped('gold', value || 0)}
-                placeholder="Gold pieces value"
-                minValue={0}
-              />
-            </Field>
+            <NumField
+              label="Gold Value (if applicable)"
+              value={formData.gold || 0}
+              onChange={(value) => handleFieldChangeTyped('gold', value)}
+              decimals
+              placeholder="Gold pieces value"
+              inputClassName="text-input text-input--number"
+              size="md"
+            />
           </div>
         )}
       </div>

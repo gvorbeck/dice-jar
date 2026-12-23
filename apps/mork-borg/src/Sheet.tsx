@@ -30,7 +30,7 @@ import {
 } from '@/rules';
 import { classById } from '@/rules/data/classes';
 import { ARMOR } from '@/rules/data/tables';
-import { Amount, type Up } from '@/ui';
+import { type Up } from '@/ui';
 import { Outcome, SectionTitle, Tag } from '@/ui/bits';
 import { Abilities, ClassNotes } from './Abilities';
 import { Inventory } from './Inventory';
@@ -188,7 +188,15 @@ function Vitals({ c, up, act }: { c: Character; up: Up; act: Act }) {
           Damage
         </span>
         <div className="vitals__val">
-          <Amount label="Damage" value={damage} max={999} onChange={setDamage} />
+          <NumField
+            className="field--num"
+            label="Damage"
+            value={damage || undefined}
+            placeholder="0"
+            max={999}
+            asTyped
+            onChange={setDamage}
+          />
           <Button type="submit" variant="signal" size="sm" disabled={damage < 1 || dead}>
             {dead ? 'Already dead' : 'Take damage'}
           </Button>
@@ -289,7 +297,15 @@ function Silver({ c, up }: { c: Character; up: Up }) {
         <span className="micro-label">Silver</span>
         <output className="stat__value">{c.silver}</output>
       </div>
-      <Amount label="Amount" value={amount} max={MAX_SILVER} onChange={setAmount} />
+      <NumField
+        className="field--num"
+        label="Amount"
+        value={amount || undefined}
+        placeholder="0"
+        max={MAX_SILVER}
+        asTyped
+        onChange={setAmount}
+      />
       <div className="strip__acts">
         <Button variant="ghost" size="sm" disabled={amount < 1} onPress={() => change(amount)}>
           Gain

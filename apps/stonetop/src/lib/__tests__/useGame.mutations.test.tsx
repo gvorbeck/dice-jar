@@ -943,6 +943,15 @@ describe('useGame mutations', () => {
       expect(locks()?.['gm']?.clientId).toBe(NOTES_CLIENT_ID);
     });
 
+    it('reports a failed claim, and says nothing about a failed retry', async () => {
+      const result = await loaded();
+      vi.mocked(runTransaction).mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'));
+      await act(async () => void (await result.current.claimNotesLock('gm', true).catch(() => {})));
+      expect(addToastSpy).not.toHaveBeenCalled();
+      await act(async () => void (await result.current.claimNotesLock('gm').catch(() => {})));
+      expect(addToastSpy).toHaveBeenCalled();
+    });
+
     it('locks are per key', async () => {
       const result = await loaded({ notesLocks: { gm: { clientId: 'other-tab', at: Date.now() } } });
       let claimed = false;

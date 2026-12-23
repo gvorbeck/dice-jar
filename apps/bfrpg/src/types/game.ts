@@ -3,6 +3,7 @@ import type { Equipment } from './equipment.ts';
 export interface GameCombatant {
   ac: number;
   avatar?: string;
+  hp?: { current: number; max: number };
   initiative: number;
   name: string;
   [key: string]: unknown;

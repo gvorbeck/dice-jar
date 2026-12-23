@@ -1,14 +1,19 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { GlobalAlerts, ToastEntry, ToastProvider, Loading } from '@dice-jar/browser';
+import { GlobalAlerts, ToastEntry, ToastProvider, Loading, usePreload } from '@dice-jar/browser';
 import { ErrorBoundary } from './ErrorBoundary';
 
-// Each page is its own chunk, so the landing page doesn't download the sheet and react-aria it never shows.
-const Home = lazy(() => import('./pages/Home'));
-const Game = lazy(() => import('./pages/Game'));
-const Character = lazy(() => import('./pages/Character'));
+// Each page is its own chunk. All are fetched after the first render, so that one not opened yet also opens offline.
+const loadHome = () => import('./pages/Home');
+const loadGame = () => import('./pages/Game');
+const loadCharacter = () => import('./pages/Character');
+const Home = lazy(loadHome);
+const Game = lazy(loadGame);
+const Character = lazy(loadCharacter);
+const loadPages = () => Promise.all([loadHome(), loadGame(), loadCharacter()]);
 
 export const App = () => {
+  usePreload(loadPages);
   const { pathname } = useLocation();
   return (
     <ToastProvider Entry={ToastEntry}>

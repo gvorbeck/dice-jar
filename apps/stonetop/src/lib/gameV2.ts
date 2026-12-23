@@ -1,4 +1,5 @@
 import {
+  deleteField,
   collection,
   deleteDoc,
   doc,
@@ -48,22 +49,37 @@ const isNotFound = (error: unknown) => (error as { code?: string } | null)?.code
 
 const nextOrder = (items: Stored[]) => Math.max(-1, ...items.map((i) => Number(i.data['order']) || 0)) + 1;
 
-const readOnce = async (gameId: string): Promise<{ game: Raw; characters: Stored[]; rolls: Stored[]; threats: Stored[] } | undefined> => {
-  const [game, characters, rolls, threats] = await Promise.all([
+// Everything but the roll log, which is long and billed by the document.
+const readParty = async (gameId: string): Promise<{ game: Raw; characters: Stored[]; threats: Stored[] } | undefined> => {
+  const [game, characters, threats] = await Promise.all([
     getDoc(doc(db, GAMES_COLLECTION, gameId)),
     storedDocs(charactersCol(gameId)),
-    storedDocs(rollsCol(gameId)),
     storedDocs(threatsCol(gameId)),
   ]);
-  return game.exists() ? { game: game.data() as Raw, characters, rolls, threats } : undefined;
+  return game.exists() ? { game: game.data() as Raw, characters, threats } : undefined;
 };
 
-/** The game as the one-document shape, for exports. Reads until two passes agree, so a restore running meanwhile cannot give a mix of old and new. */
+// A restore removes rolls, or adds ones from the past. A roll just made is play, also from a clock up to an hour slow.
+const CLOCK_SKEW_MS = 3_600_000;
+const sameLog = (first: Stored[], second: Stored[]) => {
+  const newest = first.reduce((max, r) => Math.max(max, Number(r.data['createdAt'])), -Infinity);
+  const kept = new Set(first.map((r) => r.id));
+  const old = second.filter((r) => kept.has(r.id) || !(Number(r.data['createdAt']) > newest - CLOCK_SKEW_MS));
+  return JSON.stringify(first) === JSON.stringify(old);
+};
+
+// shortcut: an export between a restore's first batch and its clean-up still holds the old rolls, upgrade when a game field can mark the end.
+/** The game as the one-document shape, for exports, read again until a restore running meanwhile cannot have left a mix of old and new. */
 export const readMovedGame = async (gameId: string): Promise<Raw> => {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const [first, second] = [await readOnce(gameId), await readOnce(gameId)];
-    if (!first || !second) throw new Error('Game not found — it may have been deleted.');
-    if (JSON.stringify(first) === JSON.stringify(second)) return assembleGame(first.game, first.characters, first.rolls, first.threats);
+    const before = await readParty(gameId);
+    const rolls = await storedDocs(rollsCol(gameId));
+    const after = await readParty(gameId);
+    if (!before || !after) throw new Error('Game not found — it may have been deleted.');
+    if (JSON.stringify(before) !== JSON.stringify(after)) continue;
+    // A restore changes the party first and deletes old rolls later, so a game that had one gets its log compared too.
+    if (after.game['restoreToken'] && !sameLog(rolls, await storedDocs(rollsCol(gameId)))) continue;
+    return assembleGame(after.game, after.characters, rolls, after.threats);
   }
   throw new Error('The game kept changing while it was being read. Try again in a moment.');
 };
@@ -129,12 +145,37 @@ export const editCharacter = async (
 
 /**
  * Adds a character unless that id is already there, so a double-tap or a retry after a dropped connection cannot add it twice.
- * Like `editCharacter`, it resolves once the write is queued, so it works offline, and `onRejected` hears of a refusal.
+ * Like `editCharacter`, it resolves once the write starts, so it works offline, and `onRejected` hears of a refusal.
+ * A character with its playbook as id takes that document in a transaction, so two devices cannot both add the playbook.
+ * Offline there is no transaction, so it queues under a new id.
  */
 export const addCharacter = async (gameId: string, character: Character, onRejected: (error: unknown) => void): Promise<void> => {
   const current = await cachedDocs(charactersCol(gameId));
-  if (current.some((c) => c.id === character.id)) return;
-  setDoc(characterRef(gameId, character.id), stripUndefined({ ...character, order: nextOrder(current) })).catch(onRejected);
+  const takesSlot = character.id === character.playbook;
+  if (current.some((c) => c.id === character.id || (takesSlot && c.data['playbook'] === character.playbook))) return;
+  const data = stripUndefined({ ...character, order: nextOrder(current) });
+  const queue = (id: string) => setDoc(characterRef(gameId, id), { ...data, id });
+  if (!takesSlot) {
+    queue(character.id).catch(onRejected);
+    return;
+  }
+  if (!navigator.onLine) {
+    queue(generateId()).catch(onRejected);
+    return;
+  }
+  const slot = characterRef(gameId, character.id);
+  const game = doc(db, GAMES_COLLECTION, gameId);
+  runTransaction(db, async (tx) => {
+    const stored = (await tx.get(game)).data();
+    if ((await tx.get(slot)).exists()) return;
+    // A removed character of this playbook left its notes under the same id.
+    const left = ['notes', 'notesLocks'].filter((field) => stored?.[field]?.[character.id] !== undefined);
+    if (left.length > 0) tx.update(game, Object.fromEntries(left.map((field) => [`${field}.${character.id}`, deleteField()])));
+    tx.set(slot, data);
+  })
+    // The connection can be gone while the browser still says it is there.
+    .catch((error: { code?: string }) => (error.code === 'unavailable' ? queue(generateId()) : Promise.reject(error)))
+    .catch(onRejected);
 };
 
 export const removeCharacter = (gameId: string, characterId: string): Promise<void> => deleteDoc(characterRef(gameId, characterId));

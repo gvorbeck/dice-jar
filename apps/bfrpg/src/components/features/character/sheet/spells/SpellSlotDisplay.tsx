@@ -15,7 +15,7 @@ export default function SpellSlotDisplay({ spellSlots }: SpellSlotDisplayProps) 
 
   return (
     <section aria-labelledby="spell-slots-heading">
-      <SectionHeader title="Spell Slots per Day" dotColor="purple" className="slots-head" />
+      <SectionHeader level={3} title="Spell Slots per Day" dotColor="purple" className="slots-head" />
       <Card variant="nested" size="compact" className="slots-card">
         <div className="slots-list">
           {Object.entries(spellSlots)

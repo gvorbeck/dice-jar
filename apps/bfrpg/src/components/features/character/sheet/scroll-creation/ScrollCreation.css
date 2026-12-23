@@ -1,12 +1,5 @@
 @layer components {
-  .scrolls-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: calc(var(--space) * 4);
-    width: 100%;
-  }
-  .scrolls-title .btn {
+  .scrolls-tools .btn {
     font-size: var(--text-xs);
     line-height: var(--text-xs-lh);
   }

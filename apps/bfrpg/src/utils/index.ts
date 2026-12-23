@@ -5,6 +5,10 @@
 
 // Character utilities
 export * from './character.ts';
+export * from './characterLoad.ts';
+export * from './abilityScores.ts';
+export * from './hitDice.ts';
+export * from './creationChoices.ts';
 
 // Equipment utilities (type checking, packs, calculations)
 export * from './equipment.ts';
@@ -21,11 +25,11 @@ export * from './ui.ts';
 // Currency utilities (BFRPG currency conversion, weights, normalization)
 export * from './currency.ts';
 
-// Data utilities (sanitization, logging, errors, GMBinder)
+// Data utilities (logging, errors, GMBinder)
 export * from './data.ts';
 
 // Game content (monsters, treasure generation)
 export * from './content.ts';
 
 // Re-export validation utilities from validation module
-export { Rules, ABILITY_NAMES } from '../validation/index.ts';
+export { Rules, ABILITY_NAMES, abilityScoreSchema, characterNameSchema } from '../validation/index.ts';

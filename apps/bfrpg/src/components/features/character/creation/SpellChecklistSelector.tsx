@@ -130,7 +130,7 @@ export function SpellChecklistSelector({
             .sort(([a], [b]) => parseInt(a) - parseInt(b))
             .map(([level, spells]) => (
               <div key={level}>
-                <Typography variant="subHeading">
+                <Typography variant="subHeading" as="h5">
                   <Icon name="lightning" size="sm" />
                   Level {level} Spells ({spells.length})
                 </Typography>

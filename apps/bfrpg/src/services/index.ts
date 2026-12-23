@@ -1,7 +1,7 @@
 /** The app's data and auth services, under the names the rest of the app imports. */
 export { watchUserCharacters, watchCharacter, getCharacterById, saveCharacter, deleteCharacter } from './characters';
 export { watchUserGames, watchGame, saveGame, deleteGame } from './games';
-export { signInWithEmail, signUpWithEmail, signInWithGoogle, sendPasswordReset, signOut, onAuthStateChange } from './auth';
+export { signInWithEmail, signUpWithEmail, signInWithGoogle, sendPasswordReset } from './auth';
 
 // Export migration and data utilities
 export * from './characterMigration';

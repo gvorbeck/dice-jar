@@ -1,15 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { saveDoc } = vi.hoisted(() => ({ saveDoc: vi.fn() }));
+const { saveDoc } = vi.hoisted(() => ({ saveDoc: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@dice-jar/firebase', async (actual) => ({ ...(await actual<object>()), createSaver: () => ({ saveDoc, read: vi.fn() }) }));
 vi.mock('@/lib/firebase', () => ({ db: {} }));
 vi.mock('firebase/firestore', () => ({
   collection: (_p: unknown, ...segs: string[]) => ({ path: segs.join('/') }),
   doc: (parent: { path: string }, id?: string) => ({ id: id ?? 'fresh', path: `${parent.path}/${id ?? 'fresh'}` }),
   getDoc: vi.fn(),
-  setDoc: vi.fn(),
+  setDoc: vi.fn(() => Promise.resolve()),
   onSnapshot: vi.fn(),
-  deleteDoc: vi.fn(),
+  deleteDoc: vi.fn(() => Promise.resolve()),
 }));
 
 import { saveCharacter } from './characters';

@@ -8,6 +8,8 @@
 - [Hearthfire](https://hearthfire.camp/): Stonetop
 - [Codex.Quest](https://codex.quest/): Basic Fantasy RPG
 - [Glyph Quest](https://glyph.quest/): Knave
+- [Corpseroll](https://corpseroll.dicejar.games/): Mörk Borg
+- [Flatline](https://flatline.dicejar.games/): Mothership
 
 ## Source
 

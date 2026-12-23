@@ -41,13 +41,10 @@ beforeEach(() => {
 });
 
 describe('CombatTrackerModal shortcuts', () => {
-  it('E ends combat from the page, but not while typing in a field', () => {
+  // One stray key must not end a fight; the End Combat button does that.
+  it('does not end combat on E', () => {
     render(<CombatTrackerModal isOpen onClose={() => {}} game={game} />);
-    const field = document.body.appendChild(document.createElement('input'));
-    fireEvent.keyDown(field, { key: 'e' });
-    expect(isActive()).toBe(true);
-
     fireEvent.keyDown(document.body, { key: 'e' });
-    expect(isActive()).toBe(false);
+    expect(isActive()).toBe(true);
   });
 });

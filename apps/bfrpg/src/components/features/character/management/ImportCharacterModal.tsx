@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import Modal from '@/components/modals/base/Modal';
-import { FileUpload, Accordion, Icon } from '@/components/ui';
-import { Callout } from '@/components/ui/core/feedback';
+import FileUpload from '@/components/ui/core/primitives/FileUpload';
+import Accordion from '@/components/ui/core/layout/Accordion';
+import { Icon } from '@/components/ui/core/display/Icon';
+import Callout from '@/components/ui/core/feedback/Callout';
 import { useCharacterMutations } from '@/hooks/mutations/useEnhancedMutations';
 import { useRun, useToast, Button } from '@dice-jar/browser';
 import { getErrorMessage } from '@/utils';

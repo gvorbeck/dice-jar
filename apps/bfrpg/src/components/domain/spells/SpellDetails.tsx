@@ -5,6 +5,7 @@ import type { Spell, Cantrip } from '@/types';
 import './SpellDetails.css';
 
 interface SpellDetailsProps {
+  inModal?: boolean;
   spell: (Spell | Cantrip) & {
     spellLevel?: number;
     uniqueKey?: string;
@@ -14,7 +15,15 @@ interface SpellDetailsProps {
   className?: string;
 }
 
-export default function SpellDetails({ spell, showFullDescription = true, showAccessibilityLabels = true, className }: SpellDetailsProps) {
+export default function SpellDetails({
+  spell,
+  showFullDescription = true,
+  showAccessibilityLabels = true,
+  className,
+  inModal,
+}: SpellDetailsProps) {
+  // The name is level 4, so a popup needs its parts at 5.
+  const partHeading = inModal ? 'h5' : 'h6';
   const spellLevel = spell.spellLevel ?? ('level' in spell ? 1 : 0);
   const uniqueKey = spell.uniqueKey ?? spell.name.toLowerCase().replace(/\s+/g, '-');
   const hasRangeAndDuration = 'range' in spell && 'duration' in spell;
@@ -39,6 +48,7 @@ export default function SpellDetails({ spell, showFullDescription = true, showAc
         <Card variant="nested" className="spell-detail">
           <TextHeader
             variant="h6"
+            as={partHeading}
             size="sm"
             underlined={false}
             {...(showAccessibilityLabels && {
@@ -59,6 +69,7 @@ export default function SpellDetails({ spell, showFullDescription = true, showAc
             <Card variant="nested" className="spell-detail">
               <TextHeader
                 variant="h6"
+                as={partHeading}
                 size="sm"
                 underlined={false}
                 {...(showAccessibilityLabels && {
@@ -75,6 +86,7 @@ export default function SpellDetails({ spell, showFullDescription = true, showAc
             <Card variant="nested" className="spell-detail">
               <TextHeader
                 variant="h6"
+                as={partHeading}
                 size="sm"
                 underlined={false}
                 {...(showAccessibilityLabels && {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Heading, Text } from '@/ui';
 import { useOptimisticField } from '@/lib/useOptimisticField';
-import { useLatest, Field } from '@dice-jar/browser';
+import { Field, useDebouncedSave } from '@dice-jar/browser';
 import { ImprovementList } from './ImprovementList';
 import { useRemovedFixedItems } from './useRemovedFixedItems';
 import type { SteadingData } from '@/model';
@@ -29,31 +29,22 @@ interface CurrencyFieldProps {
 const CurrencyField = ({ label, fieldKey, savedValue, onSave }: CurrencyFieldProps) => {
   const [local, setLocal] = useState(String(savedValue));
   const isFocusedRef = useRef(false);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const onSaveRef = useLatest(onSave);
+  // The shared save sends a waiting value when the field goes away.
+  const { onChange: queueSave, flush, noteRemoteValue } = useDebouncedSave<number>(async (v) => onSave(fieldKey, v), 600);
 
   useEffect(() => {
+    noteRemoteValue(savedValue);
     if (!isFocusedRef.current) setLocal(String(savedValue));
-  }, [savedValue]);
-
-  useEffect(
-    () => () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    },
-    [],
-  );
+  }, [savedValue, noteRemoteValue]);
 
   const handleChange = useCallback(
     (value: string) => {
-      const raw = value;
-      setLocal(raw);
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(() => {
-        const parsed = parseInt(raw, 10);
-        if (!isNaN(parsed) && parsed >= 0) onSaveRef.current(fieldKey, parsed);
-      }, 600);
+      setLocal(value);
+      const parsed = parseInt(value, 10);
+      // An empty field puts the saved value back in the queue, in place of what was typed before.
+      queueSave(!isNaN(parsed) && parsed >= 0 ? parsed : savedValue);
     },
-    [fieldKey, onSaveRef],
+    [queueSave, savedValue],
   );
 
   const handleFocus = useCallback(() => {
@@ -62,12 +53,11 @@ const CurrencyField = ({ label, fieldKey, savedValue, onSave }: CurrencyFieldPro
 
   const handleBlur = useCallback(() => {
     isFocusedRef.current = false;
-    if (debounceRef.current) clearTimeout(debounceRef.current);
     const parsed = parseInt(local, 10);
     const clamped = isNaN(parsed) || parsed < 0 ? 0 : parsed;
     setLocal(String(clamped));
-    onSaveRef.current(fieldKey, clamped);
-  }, [local, fieldKey, onSaveRef]);
+    void flush(clamped);
+  }, [local, flush]);
 
   return (
     <div className="col">

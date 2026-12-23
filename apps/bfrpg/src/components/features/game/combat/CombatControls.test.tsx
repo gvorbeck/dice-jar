@@ -13,7 +13,7 @@ const props = {
 describe('CombatControls', () => {
   it('shows the keyboard shortcuts as a hint while combat runs', () => {
     render(<CombatControls {...props} isCombatActive />);
-    expect(screen.getByText('Shortcuts: Space (Next) • E (End)').closest('p')).toHaveClass('hint');
+    expect(screen.getByText('Shortcuts: Space or right arrow (next turn)').closest('p')).toHaveClass('hint');
   });
 
   it('shows no shortcuts before combat starts', () => {

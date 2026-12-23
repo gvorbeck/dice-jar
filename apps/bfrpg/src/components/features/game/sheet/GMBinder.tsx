@@ -26,7 +26,6 @@ export const GMBinder = memo(({ className, game, onAddToCombat }: GMBinderProps)
       characterId: player.character,
     })) || [];
 
-  // Use TanStack Query to resolve player data
   const { getResolvedData } = useDataResolver(playerRequests);
 
   // Extract players to match compiler's inferred dependencies

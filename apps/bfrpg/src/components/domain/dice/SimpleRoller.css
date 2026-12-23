@@ -1,5 +1,8 @@
 @layer components {
   .roller-input.text-input {
     flex: 1 1 0%;
+    /* A text box is wider than a number box by itself, which widens a row sized to its content. */
+    width: 6.9rem;
+    min-width: 0;
   }
 }

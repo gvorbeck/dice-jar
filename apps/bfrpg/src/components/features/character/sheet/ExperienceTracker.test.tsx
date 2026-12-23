@@ -50,6 +50,22 @@ describe('ExperienceTracker', () => {
     expect(onChange).toHaveBeenLastCalledWith(1000);
   });
 
+  it.each([
+    ['1,500', 1500],
+    ['+250 XP', 1250],
+    ['1,500xp', 1500],
+    ['+1,500', 2500],
+    ['1,5', 1000],
+    ['12abc', 1000],
+    ['1.500', 1000],
+  ])('reads %s as %i: a comma groups thousands, and other text changes nothing', async (typed, xp) => {
+    const user = userEvent.setup();
+    const { box, onChange } = setup();
+    await user.clear(box);
+    await user.type(box, `${typed}{Enter}`);
+    expect(onChange).toHaveBeenLastCalledWith(xp);
+  });
+
   it('saves a change on leaving the box', async () => {
     const user = userEvent.setup();
     const { box, onChange } = setup();
@@ -111,5 +127,18 @@ describe('ExperienceTracker', () => {
       expect(onChange).toHaveBeenLastCalledWith(1100);
       expect(screen.queryByText(/experience bonus is added/)).toBeNull();
     });
+  });
+});
+
+describe('ExperienceTracker with text that is not XP', () => {
+  it('says why, keeps the XP, and clears the message on the next edit', async () => {
+    const user = userEvent.setup();
+    const { box } = setup();
+    await user.clear(box);
+    await user.type(box, '1,50{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('Type a number, +number or -number.');
+    expect(box.value).toBe('1000');
+    await user.type(box, '2');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

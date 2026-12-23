@@ -49,6 +49,7 @@ export default function CombatTrackerModal({ isOpen, onClose, game, onUpdateGame
     if (!isOpen || !isCombatActive) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat) return; // a held key is one press
       // Keys typed or pressed in a field or button belong to it: E types an "e", Space presses the button, arrows move the cursor
       if ((event.target as Element | null)?.closest('input, textarea, select, button, a, [contenteditable]')) return;
       // Use Space and Arrow keys instead of Cmd/Ctrl shortcuts to avoid browser conflicts
@@ -59,10 +60,6 @@ export default function CombatTrackerModal({ isOpen, onClose, game, onUpdateGame
             if (allCombatantsHaveInitiative) {
               nextTurn();
             }
-            break;
-          case 'e': // E key for end combat
-            event.preventDefault();
-            endCombat();
             break;
           case 'arrowright': // Right arrow for next turn (alternative)
             event.preventDefault();
@@ -76,7 +73,7 @@ export default function CombatTrackerModal({ isOpen, onClose, game, onUpdateGame
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isCombatActive, allCombatantsHaveInitiative, nextTurn, endCombat]);
+  }, [isOpen, isCombatActive, allCombatantsHaveInitiative, nextTurn]);
 
   if (!game) {
     return (
@@ -100,7 +97,7 @@ export default function CombatTrackerModal({ isOpen, onClose, game, onUpdateGame
   };
   const handleDeleteCombatant = (combatant: CombatantWithInitiative) => {
     // Find the actual index in currentCombatants based on the combatant from the sorted list
-    const actualIndex = currentCombatants.findIndex((c) => c.name === combatant.name);
+    const actualIndex = currentCombatants.findIndex((c) => c.id === combatant.id);
     if (actualIndex !== -1) {
       removeCombatant(actualIndex);
     }

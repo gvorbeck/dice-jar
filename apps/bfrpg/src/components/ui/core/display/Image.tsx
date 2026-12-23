@@ -32,11 +32,13 @@ interface ImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'size'> {
  */
 const Image = forwardRef<HTMLImageElement, ImageProps>(
   ({ src, alt, variant = 'standard', size, fallback, onError, className, loading, ...props }, ref) => {
-    const [hasError, setHasError] = useState(false);
+    // The source that failed, so that a new one gets its own try.
+    const [failed, setFailed] = useState<string | null>(null);
+    const hasError = !src || failed === src;
 
     // Handle image load errors
     const handleError = (e: React.SyntheticEvent<HTMLImageElement>) => {
-      setHasError(true);
+      setFailed(src);
       onError?.(e);
     };
 

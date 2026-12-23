@@ -1,5 +1,6 @@
 import { doc, getDoc, onSnapshot, setDoc, type Unsubscribe } from 'firebase/firestore';
-import { characterFrom, newCharacter, parseCharacter, type Character } from '@/model/character';
+import { newCharacter, parseCharacter, type Character } from '@/model/character';
+import { characterFrom } from '@/model/greenagent';
 import { advanceSkills, parseLive, type Live } from '@/model/live';
 import { professionOf } from '@/rules';
 import { diffPaths } from '@dice-jar/diff';

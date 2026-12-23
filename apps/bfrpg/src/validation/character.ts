@@ -15,7 +15,7 @@ import {
   isCurrentClassStillValid,
   isCustomClass,
   isRaceEligible,
-} from '../utils/index.ts';
+} from '../utils/character.ts';
 
 /**
  * Character validation steps

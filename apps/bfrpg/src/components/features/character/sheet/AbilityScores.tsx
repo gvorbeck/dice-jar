@@ -1,8 +1,9 @@
 import { forwardRef, useState, useRef, useEffect } from 'react';
+import { Button as AriaButton } from 'react-aria-components';
+import { Field } from '@dice-jar/browser';
 import type { Character } from '@/types';
 import { SectionWrapper } from '@/components/ui/core/layout';
 import { Icon } from '@/components/ui/core/display';
-import { NumberInput } from '@/components/ui/core/primitives';
 import { InfoTooltip, SkeletonStatBlock } from '@/components/ui/core/feedback';
 import { Typography } from '@/components/ui/core/display';
 import { formatModifier, getAbilityScoreCategory } from '@/utils';
@@ -31,68 +32,57 @@ interface AbilityScoreCardProps {
   onRoll: () => void;
 }
 
+const MIN_SCORE = 3;
+const MAX_SCORE = 25;
+
+/** The score typed, kept in range; null for an empty box or anything that is not a whole number. */
+const readScore = (text: string) => (/^\d+$/.test(text) ? Math.min(MAX_SCORE, Math.max(MIN_SCORE, Number(text))) : null);
+
 const AbilityScoreCard = forwardRef<HTMLDivElement, AbilityScoreCardProps>(
   ({ label, fullName, value, modifier, rank, size = 'md', editable = false, onChange, onRoll }, ref) => {
-    const [isEditing, setIsEditing] = useState(false);
-    const inputRef = useRef<HTMLInputElement>(null);
-
-    // Auto-focus and select when entering edit mode
+    // The text in the box while the score is edited; null shows the score.
+    const [draft, setDraft] = useState<string | null>(null);
+    const openedWith = useRef('');
+    const open = () => {
+      openedWith.current = String(value);
+      setDraft(openedWith.current);
+    };
+    const editing = draft !== null;
+    const box = useRef<HTMLInputElement>(null);
     useEffect(() => {
-      if (isEditing && inputRef.current) {
-        inputRef.current.focus();
-        inputRef.current.select();
-      }
-    }, [isEditing]);
-
-    const handleClick = () => {
-      onRoll();
-    };
-
-    const handleDoubleClick = () => {
-      if (editable && onChange) {
-        setIsEditing(true);
+      if (editing) box.current?.focus();
+    }, [editing]);
+    // Enter and Escape hand the keyboard back to the edit button; leaving the box another way does not.
+    const refocus = useRef(false);
+    const editRef = (button: HTMLButtonElement | null) => {
+      if (button && refocus.current) {
+        refocus.current = false;
+        button.focus();
       }
     };
 
-    const handleKeyDown = (e: React.KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        onRoll();
-      }
-    };
-
-    const handleValueChange = (newValue: number | undefined) => {
-      if (newValue !== undefined && onChange) {
-        onChange(newValue);
-      }
-      setIsEditing(false);
-    };
-
-    const handleInputBlur = () => {
-      setIsEditing(false);
+    const finish = (save: boolean) => {
+      // Text left as it was saves nothing, or it would undo a change from another device.
+      const score = save && draft !== null && draft !== openedWith.current ? readScore(draft) : null;
+      if (score !== null && score !== value) onChange?.(score);
+      setDraft(null);
     };
 
     const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === 'Enter' || event.key === 'Escape') {
-        setIsEditing(false);
-      }
+      if (event.key !== 'Enter' && event.key !== 'Escape') return;
+      event.preventDefault();
+      refocus.current = true;
+      finish(event.key === 'Enter');
     };
 
+    const rollLabel = `${label} ${value} ${formatModifier(modifier)} ${fullName}, roll ability check`; // the words on the card come first
+    const rollTitle = `${fullName} - Click to roll d20${modifier >= 0 ? '+' : ''}${modifier}`;
+
     return (
-      <div
-        ref={ref}
-        className="stat-card ability-card"
-        data-size={size}
-        data-rank={rank}
-        title={`${fullName} - Click to roll d20${modifier >= 0 ? '+' : ''}${modifier}${editable ? ' • Double-click to edit' : ''}`}
-        onClick={handleClick}
-        onDoubleClick={handleDoubleClick}
-        role="button"
-        tabIndex={0}
-        aria-label={`${fullName} (${value}, modifier ${formatModifier(modifier)}) - Click to roll ability check`}
-        onKeyDown={handleKeyDown}
-      >
-        {/* Content */}
+      <div ref={ref} className="stat-card ability-card" data-size={size} data-rank={rank} title={rollTitle}>
+        {/* Lies over the whole card, so a press anywhere else on it rolls. */}
+        <AriaButton className="ability-card__roll" aria-label={rollLabel} onPress={onRoll} />
+
         <div className="stat-card__body">
           {/* Label */}
           <Typography variant="bodySmall" color="amber" weight="medium" as="h3" className="stat-card__label">
@@ -100,30 +90,31 @@ const AbilityScoreCard = forwardRef<HTMLDivElement, AbilityScoreCardProps>(
           </Typography>
 
           {/* Primary Value - with editing support */}
-          {isEditing && onChange ? (
-            <div className="ability-input">
-              <NumberInput
-                ref={inputRef}
-                value={value}
-                onChange={handleValueChange}
-                onBlur={handleInputBlur}
-                onKeyDown={handleInputKeyDown}
-                minValue={3}
-                maxValue={25}
-                size={size}
-                aria-label={`${fullName} value`}
-              />
-            </div>
+          {draft !== null ? (
+            <Field
+              className="ability-input"
+              aria-label={`${fullName} value`}
+              inputMode="numeric"
+              inputRef={box}
+              value={draft}
+              onChange={setDraft}
+              onFocus={(e) => e.target.select()}
+              onBlur={() => finish(true)}
+              onKeyDown={handleInputKeyDown}
+            />
           ) : (
-            <div className="stat-card__value">
-              {value}
-              {editable && <Icon name="edit" size="xs" className="ability-edit" aria-hidden={true} />}
-            </div>
+            <div className="stat-card__value">{value}</div>
           )}
 
           {/* Secondary Value (modifier) */}
           <div className="ability-mod">{formatModifier(modifier)}</div>
         </div>
+
+        {editable && draft === null && (
+          <AriaButton ref={editRef} className="ability-card__edit" aria-label={`Edit ${fullName}`} onPress={open}>
+            <Icon name="edit" size="xs" aria-hidden={true} />
+          </AriaButton>
+        )}
       </div>
     );
   },
@@ -161,15 +152,16 @@ const AbilityScores = forwardRef<HTMLDivElement, AbilityScoresProps>(
       }
     };
 
-    const titleWithTooltip = (
-      <div className="icon__heading">
-        Ability Scores
-        <InfoTooltip content="Single click to roll d20 + modifier • Double click to edit value" />
-      </div>
-    );
+    const tooltip = editable ? 'Click a score to roll d20 + modifier • Use its pencil to edit it' : 'Click a score to roll d20 + modifier';
 
     return (
-      <SectionWrapper ref={ref} title={titleWithTooltip} size={size} className={className}>
+      <SectionWrapper
+        ref={ref}
+        title={<span id="ability-scores-heading">Ability Scores</span>}
+        tools={<InfoTooltip content={tooltip} />}
+        size={size}
+        className={className}
+      >
         {/* Ability Scores Grid */}
         <div className="sheet-pad" data-size={size}>
           <div className="ability-grid">

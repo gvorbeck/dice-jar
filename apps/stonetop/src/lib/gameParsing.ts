@@ -44,19 +44,12 @@ type Parsed<T> = { [K in keyof T as object extends Pick<T, K> ? never : K]: T[K]
 const defined = <T extends object>(fields: Parsed<T>): T =>
   Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as T;
 
-// Derived from the canonical PLAYBOOKS list, not hand-copied: a character whose
-// playbook isn't recognized gets filtered out of the array we write back (see
-// withCharacters), so a set that drifted behind a newly-added playbook would
-// silently delete every character of that playbook. Sourcing it here keeps them
-// in lockstep.
+// From PLAYBOOKS, not a hand copy: a character with an unknown playbook is not shown at all.
 const VALID_PLAYBOOKS = new Set<string>(PLAYBOOKS.map((p) => p.value));
 
 const num = (v: unknown): number | undefined => (isNumber(v) ? v : undefined);
 
-// `level` is deliberately not checked here: a character with a non-numeric level is repaired (see
-// parseCharacters), not dropped. `withCharacters` writes the parsed array back, so anything filtered out
-// here is permanently deleted on the next edit — we only filter on fields with no safe default (id, name,
-// an unrenderable playbook).
+// `level` is not checked: parseCharacters repairs it. Only a field with no safe default hides a character.
 const isCharacter = (v: unknown): v is Omit<Character, 'level'> & { level?: unknown } =>
   isRecord(v) && isString(v['id']) && isString(v['name']) && VALID_PLAYBOOKS.has(v['playbook'] as string);
 

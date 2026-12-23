@@ -1,13 +1,18 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { GlobalAlerts, Loading, ToastEntry, ToastProvider } from '@dice-jar/browser';
+import { GlobalAlerts, Loading, ToastEntry, ToastProvider, usePreload } from '@dice-jar/browser';
 import { ErrorBoundary } from './ErrorBoundary';
 
-// Each page is its own chunk, so the landing page doesn't download the sheet editor (and react-aria) it never shows.
-const Home = lazy(() => import('./pages/Home'));
-const Game = lazy(() => import('./pages/Game'));
-const Agent = lazy(() => import('./pages/Agent'));
-const Shared = lazy(() => import('./pages/Shared'));
+// Each page is its own chunk. All are fetched after the first render, so that one not opened yet also opens offline.
+const loadHome = () => import('./pages/Home');
+const loadGame = () => import('./pages/Game');
+const loadAgent = () => import('./pages/Agent');
+const loadShared = () => import('./pages/Shared');
+const Home = lazy(loadHome);
+const Game = lazy(loadGame);
+const Agent = lazy(loadAgent);
+const Shared = lazy(loadShared);
+const loadPages = () => Promise.all([loadHome(), loadGame(), loadAgent(), loadShared(), import('./HandlerPanels')]);
 
 const useHash = () => {
   const [hash, setHash] = useState(location.hash);
@@ -26,6 +31,7 @@ const Root = () => {
 };
 
 export const App = () => {
+  usePreload(loadPages);
   const { pathname } = useLocation();
   return (
     <ToastProvider Entry={ToastEntry}>

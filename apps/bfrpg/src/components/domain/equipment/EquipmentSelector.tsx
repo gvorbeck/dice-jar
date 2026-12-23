@@ -1,14 +1,17 @@
 import { useCallback, useMemo, memo } from 'react';
 import { useLoad, Button } from '@dice-jar/browser';
-import { Accordion, Card, InfoCardHeader, Typography } from '@/components/ui';
+import Accordion from '@/components/ui/core/layout/Accordion';
+import Card from '@/components/ui/core/display/Card';
+import InfoCardHeader from '@/components/ui/composite/InfoCardHeader';
+import Typography from '@/components/ui/core/display/Typography';
 
 import { Icon, type IconName } from '@/components/ui/core/display/Icon';
-import { LoadingState } from '@/components/ui/core/feedback';
+import { LoadingState } from '@/components/ui/core/feedback/LoadingState';
 import type { Character, Equipment } from '@/types';
 import { loadAllEquipment } from '@/services/dataLoader';
 import { CACHE_KEYS } from '@/constants';
 import { findById } from '@/utils';
-import { convertToGoldFromAbbreviation } from '@/utils/currency';
+import { calculateTotalGoldValue, convertToGoldFromAbbreviation, payGold } from '@/utils/currency';
 import { allRaces, allClasses } from '@/data';
 import { isEquipmentRestricted } from '@/utils/equipment';
 import './EquipmentSelector.css';
@@ -17,13 +20,15 @@ type EquipmentWithIndex = Equipment & {
   [key: string]: unknown;
 };
 
-// Buy: the item costs gold, and a class or race that cannot use it is turned away. Loot: the item is free and always added.
+// Buy: the item costs coins, and a class or race that cannot use it is turned away. Loot: the item is free and always added.
 type ShopMode = 'buy' | 'loot';
 
 interface EquipmentSelectorProps {
   character: Character;
   mode: ShopMode;
   onEquipmentAdd: (equipment: Equipment) => void;
+  /** One level under the section that holds the shop. */
+  headingLevel: 'h3' | 'h5';
 }
 
 /**
@@ -57,7 +62,7 @@ function createButtonText(canAfford: boolean, restrictionReason?: string): strin
 
 const loadEquipment = async () => (await loadAllEquipment()) as EquipmentWithIndex[];
 
-function EquipmentSelector({ character, mode, onEquipmentAdd }: EquipmentSelectorProps) {
+function EquipmentSelector({ character, mode, onEquipmentAdd, headingLevel }: EquipmentSelectorProps) {
   const { data, error } = useLoad(CACHE_KEYS.EQUIPMENT_ALL, loadEquipment);
   const isLoading = !data && !error;
   const allEquipment = data ?? [];
@@ -70,9 +75,9 @@ function EquipmentSelector({ character, mode, onEquipmentAdd }: EquipmentSelecto
     return {
       race: characterRace,
       classes: characterClass ? [characterClass] : [],
-      currency: character.currency.gold,
+      currency: calculateTotalGoldValue(character.currency),
     };
-  }, [character.race, character.class, character.currency.gold]);
+  }, [character.race, character.class, character.currency]);
 
   const renderEquipmentItem = useCallback(
     (equipment: EquipmentWithIndex) => {
@@ -84,7 +89,7 @@ function EquipmentSelector({ character, mode, onEquipmentAdd }: EquipmentSelecto
 
       // Looting is free, and a character can carry what it cannot use.
       const looting = mode === 'loot';
-      const canAfford = looting || characterRestrictionData.currency >= costInGold;
+      const canAfford = looting || payGold(character.currency, costInGold) !== null;
       const restriction = isEquipmentRestricted(equipment, characterRestrictionData);
       const canUse = looting || !restriction.restricted;
       const canAdd = canAfford && canUse;
@@ -108,12 +113,14 @@ function EquipmentSelector({ character, mode, onEquipmentAdd }: EquipmentSelecto
         </Card>
       );
     },
-    [characterRestrictionData, mode, onEquipmentAdd],
+    [character.currency, characterRestrictionData, mode, onEquipmentAdd],
   );
 
   return (
     <section className="step-block shop">
-      <Typography variant="sectionHeading">Available Equipment</Typography>
+      <Typography variant="sectionHeading" as={headingLevel}>
+        Available Equipment
+      </Typography>
 
       <Card variant="info" className="step-card">
         <InfoCardHeader icon="info" title={mode === 'buy' ? 'Shopping Guide' : 'Looting Guide'} />
@@ -121,7 +128,7 @@ function EquipmentSelector({ character, mode, onEquipmentAdd }: EquipmentSelecto
           Browse and select equipment for your character. Items are organized by category.
           <span className="shop__aside">
             {mode === 'buy'
-              ? ' Buying takes the cost from your gold. You can only buy items you can afford.'
+              ? ' Buying takes the cost from your coins. You can only buy items you can afford.'
               : ' Looting adds items for free. Your gold does not change.'}
           </span>
         </Typography>

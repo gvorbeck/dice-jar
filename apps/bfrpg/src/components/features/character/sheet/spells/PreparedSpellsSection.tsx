@@ -40,6 +40,7 @@ export default function PreparedSpellsSection({
   return (
     <section className="prepared" aria-labelledby="prepared-spells-heading">
       <SectionHeader
+        level={3}
         title="Daily Spell Preparation"
         extra={
           preparedSpells.length > 0 && (

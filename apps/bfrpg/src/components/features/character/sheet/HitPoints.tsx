@@ -1,8 +1,7 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
-import { NumberInput } from '@/components/ui/core/primitives';
 import { SectionWrapper } from '@/components/ui/core/layout';
 import { StatusIndicator } from '@/components/ui/composite';
-import { useDebouncedTextField, Field } from '@dice-jar/browser';
+import { useDebouncedTextField, Field, NumField } from '@dice-jar/browser';
 import type { Character } from '@/types';
 import './HitPoints.css';
 
@@ -26,8 +25,8 @@ export default function HitPoints({
   // Saves after typing pauses, and at once on blur
   const debouncedHPNotes = useDebouncedTextField(character.hp.desc || '', async (value) => onHPNotesChange?.(value), 500);
 
-  const handleCurrentHPChange = (value: number | undefined) => {
-    if (value !== undefined && onCurrentHPChange) {
+  const handleCurrentHPChange = (value: number) => {
+    if (onCurrentHPChange) {
       onCurrentHPChange(value);
     }
   };
@@ -43,13 +42,13 @@ export default function HitPoints({
               {editable && (
                 <div className="hp__edit">
                   <div>
-                    <NumberInput
+                    <NumField
                       value={character.hp.current}
                       onChange={handleCurrentHPChange}
-                      minValue={-99}
-                      maxValue={999}
+                      min={-99}
+                      max={999}
                       size="sm"
-                      className="hp__current"
+                      inputClassName="text-input text-input--number hp__current"
                       aria-label="Current hit points"
                       placeholder="0"
                     />

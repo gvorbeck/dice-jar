@@ -14,7 +14,7 @@ interface SpellcrafterBonusesProps {
 export const SpellcrafterBonuses = ({ bonuses }: SpellcrafterBonusesProps) => {
   return (
     <div className="scrolls-block">
-      <SectionHeader title="Spellcrafter Bonuses" size="md" />
+      <SectionHeader level={3} title="Spellcrafter Bonuses" size="md" />
       <Card size="compact">
         <div className="scroll-bonuses">
           <div>

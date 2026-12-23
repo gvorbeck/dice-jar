@@ -4,16 +4,11 @@
  */
 
 import type { Character } from '@/types';
-import {
-  getClassById,
-  getRaceById,
-  formatModifier,
-  calculateArmorClass,
-  calculateMissileArmorClass,
-  calculateMovementRate,
-} from '@/utils/character';
+import { getClassById, getRaceById, getSpellLevel } from '@/utils/character';
+import { formatModifier } from '@/utils/abilityScores';
+import { calculateArmorClass, calculateMissileArmorClass, calculateMovementRate } from '@/utils/characterLoad';
 import { isWeaponItem, isWearableItem } from '@/utils/equipment';
-import { getBaseAttackBonus, getSavingThrows } from '@/utils/combatCalculations';
+import { getAttackBonuses, getSavingThrows } from '@/utils/combatCalculations';
 
 // Constants
 const DIVIDER = '='.repeat(80);
@@ -23,11 +18,13 @@ const DIVIDER = '='.repeat(80);
  * Converts to lowercase, replaces spaces with hyphens, removes special characters
  */
 export function sanitizeFilename(name: string): string {
-  return name
+  const safe = name
+    .normalize()
     .toLowerCase()
     .trim()
     .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9-]/g, '');
+    .replace(/[^\p{L}\p{M}\p{N}-]/gu, '');
+  return safe || 'character';
 }
 
 /**
@@ -124,16 +121,12 @@ export function generateCharacterSheetText(character: Character): string {
   sections.push('');
 
   // Attack Bonuses
-  const baseAttack = getBaseAttackBonus(character.level, character.class);
-  const strMod = character.abilities.strength.modifier;
-  const dexMod = character.abilities.dexterity.modifier;
-  const meleeAttack = baseAttack + strMod;
-  const missileAttack = baseAttack + dexMod;
-
+  const attack = getAttackBonuses(character);
   sections.push('Attack Bonuses:');
-  sections.push(`  Base:        ${formatModifier(baseAttack)}`);
-  sections.push(`  Melee:       ${formatModifier(meleeAttack)}`);
-  sections.push(`  Missile:     ${formatModifier(missileAttack)}`);
+  sections.push(`  Base:        ${formatModifier(attack.base)}`);
+  sections.push(`  Melee:       ${formatModifier(attack.melee)}`);
+  sections.push(`  Missile:     ${formatModifier(attack.missile)}`);
+  if (attack.bow !== undefined) sections.push(`  Bow:         ${formatModifier(attack.bow)}`);
   sections.push('');
 
   // Saving Throws
@@ -233,8 +226,7 @@ export function generateCharacterSheetText(character: Character): string {
     // Group spells by level
     const spellsByLevel: Record<number, typeof character.spells> = {};
     character.spells.forEach((spell) => {
-      const classLower = character.class.toLowerCase() as keyof typeof spell.level;
-      const level = spell.level[classLower] ?? 1;
+      const level = getSpellLevel(spell, character.class) || 1;
       if (!spellsByLevel[level]) {
         spellsByLevel[level] = [];
       }

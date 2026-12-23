@@ -1,12 +1,14 @@
 import { forwardRef, useState } from 'react';
 import { Button as AriaButton, Disclosure, DisclosurePanel } from 'react-aria-components';
-import { SectionHeader } from '@/components';
+import SectionHeader from '@/components/ui/composite/SectionHeader';
 import { cn } from '@dice-jar/cn';
 import './SectionWrapper.css';
 import { store } from '@dice-jar/browser';
 
 interface SectionWrapperProps {
   title: React.ReactNode;
+  tools?: React.ReactNode;
+  level?: 2 | 3 | 4 | 5;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
   children: React.ReactNode;
@@ -15,7 +17,7 @@ interface SectionWrapperProps {
 }
 
 const SectionWrapper = forwardRef<HTMLDivElement, SectionWrapperProps>(
-  ({ title, className, size = 'md', children, collapsible = false, collapsibleKey }, ref) => {
+  ({ title, tools, level, className, size = 'md', children, collapsible = false, collapsibleKey }, ref) => {
     // With a key, the choice is remembered across visits.
     const storageKey = collapsibleKey && `section-collapsed:${collapsibleKey}`;
     const [isExpanded, setIsExpanded] = useState(() => !(storageKey && store.get(storageKey) === '1'));
@@ -24,7 +26,7 @@ const SectionWrapper = forwardRef<HTMLDivElement, SectionWrapperProps>(
     if (!collapsible)
       return (
         <div ref={ref} className={cx}>
-          <SectionHeader title={title} size={size} />
+          <SectionHeader title={title} tools={tools} level={level} size={size} />
           {children}
         </div>
       );
@@ -38,6 +40,8 @@ const SectionWrapper = forwardRef<HTMLDivElement, SectionWrapperProps>(
       <Disclosure ref={ref} className={cx} isExpanded={isExpanded} onExpandedChange={handleExpandedChange}>
         <SectionHeader
           title={title}
+          tools={tools}
+          level={level}
           size={size}
           extra={
             <AriaButton

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Heading } from 'react-aria-components';
 import { Modal as BaseModal, Button } from '@dice-jar/browser';
-import { Icon } from '@/components/ui';
+import { Icon } from '@/components/ui/core/display/Icon';
 import './Modal.css';
 
 interface ModalProps {

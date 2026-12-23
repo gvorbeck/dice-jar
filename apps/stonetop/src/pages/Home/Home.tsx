@@ -4,17 +4,9 @@ import { useSiteTitle, Button, Field } from '@dice-jar/browser';
 import { SITE } from '@/lib/site';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
 import { createGame, createGameWithId } from '@/lib/game';
-import { useGameIdCheck } from '@/lib/useGameIdCheck';
+import { isOpenableId, slugifyGameId, withRandomEnding } from '@dice-jar/game-id';
 import { useJoinIdCheck } from '@/lib/useJoinIdCheck';
 import { Heading, Icon, RuleDivider, Stack, Text } from '@/ui';
-
-const STATUS_MESSAGES = {
-  idle: '',
-  checking: 'Checking availability…',
-  available: 'Available',
-  taken: 'Already taken — choose a different name.',
-  invalid: 'Must be at least 3 characters.',
-} as const;
 
 const JOIN_STATUS_MESSAGES = {
   idle: '',
@@ -34,7 +26,8 @@ export const Home = () => {
   const [createError, setCreateError] = useState('');
   const [customIdRaw, setCustomIdRaw] = useState('');
 
-  const { slug, status } = useGameIdCheck(customIdRaw);
+  const slug = slugifyGameId(customIdRaw);
+  const tooShort = !!customIdRaw.trim() && !isOpenableId(slug);
   const { status: joinStatus } = useJoinIdCheck(joinId);
 
   const handleCreate = useCallback(
@@ -43,19 +36,12 @@ export const Home = () => {
       setCreating(true);
       setCreateError('');
       try {
-        if (slug) {
-          await createGameWithId(slug);
-          navigate(`/game/${slug}`, { state: { isNew: true } });
-        } else {
-          const id = await createGame();
-          navigate(`/game/${id}`, { state: { isNew: true } });
-        }
-      } catch (err) {
-        const msg =
-          err instanceof Error && err.message === 'Game ID already taken.'
-            ? 'That name was just taken — choose another.'
-            : 'Failed to create game. Please try again.';
-        setCreateError(msg);
+        // A typed name gets a random ending, so that the game cannot be found by guessing it.
+        const id = slug ? withRandomEnding(slug) : await createGame();
+        if (slug) await createGameWithId(id);
+        navigate(`/game/${id}`, { state: { isNew: true } });
+      } catch {
+        setCreateError('Failed to create game. Please try again.');
       } finally {
         setCreating(false);
       }
@@ -82,8 +68,7 @@ export const Home = () => {
     setJoinId(value);
   }, []);
 
-  const isCreateDisabled = creating || status === 'taken' || status === 'invalid' || status === 'checking';
-  const showSlugPreview = status === 'available' || status === 'checking';
+  const isCreateDisabled = creating || tooShort;
 
   const isJoinDisabled = joinStatus !== 'found';
 
@@ -122,22 +107,17 @@ export const Home = () => {
                   placeholder="e.g. tuesdays-at-the-hearth"
                   value={customIdRaw}
                   onChange={handleCustomIdChange}
-                  aria-describedby={status !== 'idle' ? customIdHintId : undefined}
+                  aria-describedby={customIdRaw.trim() ? customIdHintId : undefined}
                   autoComplete="off"
                   autoCapitalize="none"
                   spellCheck={false}
                 />
                 <div id={customIdHintId} aria-live="polite" aria-atomic="true">
-                  {status !== 'idle' && (
+                  {!!customIdRaw.trim() && (
                     <>
-                      {showSlugPreview && <Text as="span" className="home-id-slug-preview">{`hearthfire.camp/game/**${slug}**`}</Text>}
-                      <Text
-                        as="span"
-                        size="xs"
-                        className="home-id-hint"
-                        data-status={status === 'available' || status === 'checking' ? status : 'taken'}
-                      >
-                        {STATUS_MESSAGES[status]}
+                      {!tooShort && <Text as="span" className="home-id-slug-preview">{`hearthfire.camp/game/**${slug}-····**`}</Text>}
+                      <Text as="span" size="xs" className="home-id-hint" data-status={tooShort ? 'taken' : undefined}>
+                        {tooShort ? 'Use at least 3 letters or numbers.' : 'A short random ending is added, so the game is hard to guess.'}
                       </Text>
                     </>
                   )}

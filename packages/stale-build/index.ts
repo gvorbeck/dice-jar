@@ -11,6 +11,8 @@ export const isStaleChunk = (e: unknown) => e instanceof Error && STALE_CHUNK.te
  * deploy shows its error instead of looping.
  */
 export function reloadForNewBuild(reload = () => location.reload(), now = Date.now()): boolean {
+  // Without a connection a reload loses the page, and the file did not come because of the connection.
+  if (!navigator.onLine) return false;
   // window.name survives a reload and, unlike sessionStorage, can't be blocked or full, so the cooldown always holds.
   const last = window.name.startsWith(`${KEY}=`) ? Number(window.name.slice(KEY.length + 1)) : 0;
   if (now - last < WINDOW_MS) return false;

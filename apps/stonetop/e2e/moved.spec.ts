@@ -109,3 +109,41 @@ test('sheet edits made offline are kept, and the last one is saved when the conn
   await page.context().setOffline(false);
   await expect.poll(async () => (await serverGame(id)).characters[0]?.data?.statXp, { timeout: 45_000 }).toBe('5');
 });
+
+test('two devices that pick the same playbook at once make one character', async ({ page, browser }) => {
+  const id = await createGame(page);
+  const other = await freshPage(browser);
+  await other.goto(`/game/${id}`);
+  // Both choose before either adds: the list drops a playbook once the party has it.
+  for (const p of [page, other]) {
+    await p.getByRole('button', { name: 'Add Character Playbook' }).click();
+    await p.getByRole('dialog').getByLabel('Playbook').selectOption({ label: 'The Fox' });
+  }
+  await Promise.all([page, other].map((p) => p.getByRole('dialog').getByRole('button', { name: /^Add/ }).click()));
+  await expect.poll(async () => (await serverGame(id)).characters.map((c) => c.playbook)).toEqual(['fox']);
+  await expect(other.getByRole('link', { name: /The Fox Playbook/ })).toHaveCount(1);
+  await other.context().close();
+});
+
+test('a playbook that is added again starts with no notes of the removed character', async ({ page }) => {
+  test.setTimeout(90_000);
+  const id = await createGame(page);
+  await addCharacter(page, 'The Fox');
+  await page.getByRole('link', { name: /The Fox Playbook/ }).click();
+  const notes = page.getByRole('textbox', { name: 'Notes', exact: true });
+  await notes.click();
+  await page.keyboard.type('Owes the miller');
+  await notes.blur();
+  // A note saves on blur only once its typing lock is taken, and else when typing has paused a while.
+  await expect.poll(async () => JSON.stringify((await serverGame(id)).game?.['notes']), { timeout: 30_000 }).toContain('Owes the miller');
+
+  await page.goto(`/game/${id}`);
+  await page.getByRole('button', { name: /^Remove The Fox/ }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: /^Remove/ })
+    .click();
+  await expect.poll(async () => (await serverGame(id)).characters.length).toBe(0);
+  await addCharacter(page, 'The Fox');
+  expect((await serverGame(id)).game?.['notes']).toEqual({});
+});

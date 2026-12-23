@@ -49,6 +49,11 @@ service cloud.firestore {
       return !exists(game) || !get(game).data.get('locked', false) || isMember(gameId);
     }
 
+    // A page makes the game before anything in it. Without this, anyone could write under an ID that has no game.
+    function gameExists(gameId) {
+      return exists(/databases/$(database)/documents/games/$(gameId));
+    }
+
     match /games/{gameId} {
       allow get: if resource == null || !resource.data.get('locked', false) || isMember(gameId);
       allow list: if false;
@@ -59,7 +64,7 @@ service cloud.firestore {
 
       match /characters/{characterId} {
         allow read: if canEnter(gameId);
-        allow create, update: if canEnter(gameId) && request.resource.data.keys().hasOnly(['name', 'className', 'hp', 'hpMax', 'character', 'createdAt', 'updatedAt'])
+        allow create, update: if canEnter(gameId) && gameExists(gameId) && request.resource.data.keys().hasOnly(['name', 'className', 'hp', 'hpMax', 'character', 'createdAt', 'updatedAt'])
           && request.resource.data.name is string && request.resource.data.name.size() <= 100
           && request.resource.data.className is string && request.resource.data.className.size() <= 100
           && request.resource.data.hp is int && request.resource.data.hp >= -99 && request.resource.data.hp <= 999
@@ -74,7 +79,7 @@ service cloud.firestore {
       // Append-only roll log.
       match /rolls/{rollId} {
         allow read: if canEnter(gameId);
-        allow create: if canEnter(gameId) && request.resource.data.keys().hasOnly(['characterId', 'characterName', 'label', 'detail', 'total', 'createdAt'])
+        allow create: if canEnter(gameId) && gameExists(gameId) && request.resource.data.keys().hasOnly(['characterId', 'characterName', 'label', 'detail', 'total', 'createdAt'])
           && request.resource.data.characterId is string && request.resource.data.characterId.size() > 0 && request.resource.data.characterId.size() <= 40
           && request.resource.data.characterName is string && request.resource.data.characterName.size() <= 100
           && request.resource.data.label is string && request.resource.data.label.size() > 0 && request.resource.data.label.size() <= 120

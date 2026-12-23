@@ -296,3 +296,11 @@ describe('a locked game', () => {
     await assertSucceeds(getDoc(doc(db(), 'games/nothing-here')));
   });
 });
+
+describe('a game that does not exist', () => {
+  it('takes no documents, so nobody can fill the database under made-up IDs', async () => {
+    await assertFails(setDoc(doc(db(), 'games/ghost/characters/c1'), character()));
+    await assertFails(setDoc(doc(db(), 'games/ghost/ships/s1'), ship()));
+    await assertFails(setDoc(doc(db(), 'games/ghost/rolls/r1'), roll()));
+  });
+});

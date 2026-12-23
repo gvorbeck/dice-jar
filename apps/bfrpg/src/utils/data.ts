@@ -1,6 +1,6 @@
 /**
  * Data utilities - consolidated from currency.ts, sanitization.ts, logger.ts, serviceErrorHandler.ts, and gmBinderUtils.ts
- * Contains currency conversion, data sanitization, error handling, and GMBinder utilities
+ * Contains currency conversion, avatar initials, error handling, and GMBinder utilities
  */
 import { SPELL_CATEGORIES, SPELL_LEVEL_THRESHOLDS, MONSTER_CATEGORIES, MONSTER_NAME_PATTERNS } from '../constants/index.ts';
 import type { Monster, Spell, ServiceErrorOptions } from '../types/index.ts';
@@ -32,6 +32,9 @@ export function handleServiceError(error: unknown, options: ServiceErrorOptions)
   throw new ServiceError(action, error, context, fallbackMessage);
 }
 
+/** The database refused the read or the write. */
+export const isPermissionDenied = (error: unknown) => (error as { code?: string }).code === 'permission-denied';
+
 /**
  * Extracts error message from unknown error type
  * Always returns a string for consistent error handling across components
@@ -49,26 +52,23 @@ export function getErrorMessage(error: unknown, fallbackMessage: string = 'An un
 }
 
 // ============================================================================
-// DATA SANITIZATION
+// DATA DISPLAY
 // ============================================================================
 
-function stripHtml(html: string): string {
-  // Repeat until stable so nested input like "<<b>script>" can't leave a tag behind
-  let prev: string;
-  do {
-    prev = html;
-    html = html.replace(/<[^>]*>/g, '');
-  } while (html !== prev);
-  return html;
-}
-
-export function sanitizeCharacterName(name: string): string {
-  // Remove any HTML tags first
-  const plainText = stripHtml(name);
-
-  // Allow only letters, spaces, hyphens, apostrophes, and periods
-  // This matches the validation schema pattern
-  return plainText.replace(/[^a-zA-Z\s\-'.]/g, '').trim();
+// By code point, so a two-unit letter stays whole, and with its marks: not every accented letter has one code point.
+export function getInitials(name: string): string {
+  const initials = name
+    .normalize()
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
+    .split(/\s+/)
+    .map((word) => word.match(/[\p{L}\p{N}]\p{M}*/u)?.[0])
+    .filter((letter) => letter !== undefined)
+    .slice(0, 2)
+    // Capitals first, then one letter: ß becomes two letters.
+    .map((letter) => letter.toUpperCase().match(/.\p{M}*/u)?.[0])
+    .join('');
+  // A name of only symbols must not leave the picture blank.
+  return initials || '?';
 }
 
 // ============================================================================

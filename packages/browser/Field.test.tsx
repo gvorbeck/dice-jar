@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { createRef } from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Input } from 'react-aria-components';
 import { afterEach, expect, it, vi } from 'vitest';
+import { createRef } from 'react';
 import { Field, NumField } from './Field';
+import { useSheetEdits } from './useSheetEdits';
 
 afterEach(cleanup);
 
@@ -63,6 +64,15 @@ it('passes a number, clamps it to min and max, and ignores an empty box', () => 
   fireEvent.change(input, { target: { value: '40' } });
   fireEvent.blur(input);
   expect(onChange).toHaveBeenLastCalledWith(9);
+});
+
+it('takes whole numbers only, as the database rules do', () => {
+  const onChange = vi.fn();
+  render(<NumField label="XP" value={0} max={9999} onChange={onChange} />);
+  const input = screen.getByLabelText('XP') as HTMLInputElement;
+  fireEvent.change(input, { target: { value: '1.5' } });
+  fireEvent.blur(input);
+  expect(onChange).toHaveBeenLastCalledWith(2);
 });
 
 it('passes id, aria-describedby, name, disabled and required to the input', () => {
@@ -175,4 +185,88 @@ it('puts the label, hint and error around a React Aria Input passed as children'
   const input = screen.getByLabelText('Level');
   expect(input.getAttribute('type')).toBe('number');
   expect(input.getAttribute('aria-describedby')).toBeTruthy();
+});
+
+it('keeps a fraction with `decimals`', () => {
+  const onChange = vi.fn();
+  render(<NumField label="Weight" value={0} decimals onChange={onChange} />);
+  const input = screen.getByLabelText('Weight');
+  fireEvent.change(input, { target: { value: '1.25' } });
+  fireEvent.blur(input);
+  expect(onChange).toHaveBeenLastCalledWith(1.25);
+});
+
+it('takes a name, a class and a size for a box with no visible label', () => {
+  const onKeyDown = vi.fn();
+  const inputRef = createRef<HTMLInputElement>();
+  const box = { inputClassName: 'hp', size: 'sm' as const, inputRef, onKeyDown };
+  render(<NumField value={3} aria-label="Hit points" onChange={vi.fn()} {...box} />);
+  const input = screen.getByRole('textbox', { name: 'Hit points' });
+  expect(input).toBe(inputRef.current);
+  expect(input.getAttribute('data-size')).toBe('sm');
+  expect(input.className).toBe('hp');
+  expect(input.parentElement?.className).toBe('field field--bare');
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onKeyDown).toHaveBeenCalled();
+});
+
+it.each([
+  ['the page is hidden', () => window.dispatchEvent(new Event('pagehide'))],
+  ['the box goes away', (unmount: () => void) => unmount()],
+])('keeps a typed number when %s before the box loses focus', (_, leave) => {
+  const onChange = vi.fn();
+  const { unmount } = render(<NumField label="HP" value={12} onChange={onChange} />);
+  const input = screen.getByLabelText('HP');
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: '4' } });
+  act(() => void leave(unmount));
+  expect(onChange).toHaveBeenCalledWith(4);
+});
+
+// The sheets of some apps save from an effect, so the commit must be rendered before the page's own listeners run.
+it.each(['pagehide', 'popstate'])('saves a typed number of an edited sheet on %s', async (event) => {
+  const write = vi.fn(() => Promise.resolve());
+  const Sheet = () => {
+    const { value, up } = useSheetEdits({ hp: 12 }, write, 'sheet');
+    return <NumField label="HP" value={value.hp} max={99} onChange={(hp) => up((d) => void (d.hp = hp))} />;
+  };
+  const { unmount } = render(<Sheet />);
+  const input = screen.getByLabelText('HP');
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: '4' } });
+  // Outside `act`, as a browser fires it: nothing renders unless the listener renders it.
+  window.dispatchEvent(new Event(event));
+  // Back leaves the page at once; a hidden or closed page flushes what waits.
+  if (event === 'popstate') act(() => unmount());
+  // The write starts one microtask later, far sooner than the delay that would hide a number that did not queue.
+  await Promise.resolve();
+  expect(write).toHaveBeenCalledWith({ hp: 4 });
+});
+
+// A button that waits for the number is off while the box has focus, and the first press on it would be lost.
+it('NumField `asTyped` also reports a number in range while it is typed', () => {
+  const onChange = vi.fn();
+  render(<NumField label="Score" value={undefined} min={3} max={18} asTyped onChange={onChange} />);
+  const input = screen.getByLabelText('Score');
+  act(() => input.focus());
+  fireEvent.input(input, { target: { value: '1' } });
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.input(input, { target: { value: '15' } });
+  expect(onChange).toHaveBeenCalledWith(15);
+});
+
+// A group separator put in while the player types would stop the next digits from being read.
+it('NumField `asTyped` shows no group separator', () => {
+  render(<NumField label="Silver" value={1000} asTyped onChange={vi.fn()} />);
+  expect(screen.getByLabelText<HTMLInputElement>('Silver').value).toBe('1000');
+});
+
+// A button must not act on a number that is no longer in the box.
+it('NumField `asTyped` reports 0 for an emptied box that allows 0', () => {
+  const onChange = vi.fn();
+  render(<NumField label="Damage" value={5} asTyped onChange={onChange} />);
+  const input = screen.getByLabelText('Damage');
+  act(() => input.focus());
+  fireEvent.input(input, { target: { value: '' } });
+  expect(onChange).toHaveBeenCalledWith(0);
 });

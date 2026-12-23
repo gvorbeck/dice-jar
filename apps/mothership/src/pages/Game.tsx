@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   CopyButton,
@@ -16,6 +16,7 @@ import {
   SubList,
   Button,
   Select,
+  ConfirmDialog,
 } from '@dice-jar/browser';
 import {
   FREE_CHARACTERS,
@@ -43,7 +44,7 @@ import {
   type ShipCard,
 } from '@/lib/games';
 import { pad } from '@dice-jar/pad';
-import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID } from '@dice-jar/game-id';
+import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID, withRandomEnding } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
 import { classById } from '@/rules/data/classes';
 import { BOOK_SHIPS } from '@/rules/data/ships';
@@ -51,9 +52,6 @@ import { designation } from '@/rules/ships';
 import { LogText, Panel } from '@/ui/bits';
 import { Monitor } from '@/ui/Monitor';
 import { crewStatus, Notice, Page } from './Page';
-
-// Lazy: the dialog brings in react-aria, which this page otherwise doesn't load. Delete loads it through run() first, so a failed load shows an inline error instead of crashing the page.
-const ConfirmDialog = lazy(() => import('@dice-jar/browser').then((m) => ({ default: m.ConfirmDialog })));
 
 const FAILED = 'Something went wrong. Check your connection and try again.';
 
@@ -101,11 +99,6 @@ export default function Game() {
     setDeleteFailed(false);
     (d.kind === 'ship' ? deleteShip : deleteCharacter)(gameId, d.card.id).catch(() => setDeleteFailed(true));
   };
-  const confirmDelete = (d: NonNullable<typeof doomed>) =>
-    run(async () => {
-      await import('@/ui');
-      setDoomed(d);
-    });
   const showOlder = () => older.run(history.more);
   // The sheet model is loaded on demand so this page stays small.
   const add = () =>
@@ -141,20 +134,31 @@ export default function Game() {
     );
   if (!game.data) {
     const valid = isOpenableId(gameId);
+    // A typed ID gets a random ending, so that the game cannot be found by guessing its name.
+    const create = () =>
+      run(async () => {
+        const id = withRandomEnding(gameId);
+        await createGame(id);
+        nav(gameUrl(id), { replace: true });
+      });
     return (
       <Notice page={gameId} title="NO SUCH CREW">
         <p>
           No crew has the ID <b>{gameId}</b>.
         </p>
         <div className="row">
-          <Button variant="primary" onPress={() => run(() => createGame(gameId))} disabled={busy || !valid}>
+          <Button variant="primary" onPress={create} disabled={busy || !valid}>
             CREATE CREW {gameId}
           </Button>
           <Link className="btn" to="/">
             BACK
           </Link>
         </div>
-        {!valid && <Hint>IDs use lowercase letters, numbers and dashes, at least {MIN_GAME_ID} characters.</Hint>}
+        <Hint>
+          {valid
+            ? 'The new game ID gets a short random ending, so that it is hard to guess.'
+            : `IDs use lowercase letters, numbers and dashes, at least ${MIN_GAME_ID} characters.`}
+        </Hint>
         <ErrorNote>{err}</ErrorNote>
       </Notice>
     );
@@ -188,8 +192,8 @@ export default function Game() {
       {full && <Hint>{FREE_CHARACTERS_NOTE}</Hint>}
       <p className="dim">
         {game.data.locked
-          ? "Only players who typed the password can see the crew's characters and rolls. Send the link and the password to your table."
-          : "Anyone with this link can see the crew's characters and rolls. Send it to your table."}
+          ? 'Only players who typed the password can see the crew, and change or delete its characters. Send the link and the password to your table.'
+          : 'Anyone with this link can see the crew, and change or delete its characters. Send it only to your table.'}
       </p>
       <ErrorNote>{err}</ErrorNote>
       <ErrorNote>{deleteFailed && 'Could not delete. Check your connection and try again.'}</ErrorNote>
@@ -223,7 +227,7 @@ export default function Game() {
                         </span>
                         <Button
                           variant="link"
-                          onPress={() => confirmDelete({ kind: 'character', card: c })}
+                          onPress={() => setDoomed({ kind: 'character', card: c })}
                           disabled={busy}
                           aria-label={`Delete ${c.name.trim() || 'unnamed character'}`}
                         >
@@ -267,7 +271,7 @@ export default function Game() {
                       <span data-alert={x.megadamage > 0 || undefined}>MDMG {pad(x.megadamage, 2)}</span>
                       <Button
                         variant="link"
-                        onPress={() => confirmDelete({ kind: 'ship', card: x })}
+                        onPress={() => setDoomed({ kind: 'ship', card: x })}
                         disabled={busy}
                         aria-label={`Delete ${x.name.trim() || 'unnamed ship'}`}
                       >
@@ -282,17 +286,15 @@ export default function Game() {
         </SubList>
       </section>
       {doomed && (
-        <Suspense>
-          <ConfirmDialog
-            title={`Delete this ${doomed.kind}?`}
-            confirm="Delete"
-            onClose={() => setDoomed(null)}
-            onConfirm={() => remove(doomed)}
-          >
-            Delete {doomed.card.name.trim() || `this ${doomed.kind}`} for everyone in this crew? This cannot be undone.{' '}
-            {doomed.kind === 'ship' ? 'Its' : 'Their'} past rolls stay in the log.
-          </ConfirmDialog>
-        </Suspense>
+        <ConfirmDialog
+          title={`Delete this ${doomed.kind}?`}
+          confirm="Delete"
+          onClose={() => setDoomed(null)}
+          onConfirm={() => remove(doomed)}
+        >
+          Delete {doomed.card.name.trim() || `this ${doomed.kind}`} for everyone in this crew? This cannot be undone.{' '}
+          {doomed.kind === 'ship' ? 'Its' : 'Their'} past rolls stay in the log.
+        </ConfirmDialog>
       )}
 
       <Panel title="TERMINAL" code="NEWEST FIRST" titleId="log">

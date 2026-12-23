@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { filterLinkedTargets } from '../npcData';
+import { activeFilter, filterLinkedTargets } from '../npcData';
 import type { RelTarget } from '../npcData';
 import { type SelectGroup } from '@dice-jar/browser';
 
@@ -42,5 +42,17 @@ describe('filterLinkedTargets', () => {
     const before = JSON.stringify(groups);
     filterLinkedTargets(groups, new Set(['pc::pc1']));
     expect(JSON.stringify(groups)).toBe(before);
+  });
+});
+
+describe('activeFilter', () => {
+  it('drops a filter whose target is no longer offered, so the list does not stay empty', () => {
+    expect(
+      activeFilter(
+        groups.map((g) => ({ ...g, options: g.options })),
+        'resident::r1',
+      ),
+    ).toBe('resident::r1');
+    expect(activeFilter([], 'resident::r1')).toBe('');
   });
 });

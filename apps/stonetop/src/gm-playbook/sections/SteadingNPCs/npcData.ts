@@ -183,3 +183,7 @@ export const buildNameMap = (game: GameSession): Map<string, string> => {
   for (const n of game.steading?.neighbors ?? []) map.set(n.id, n.name);
   return map;
 };
+
+/** The chosen filter while it is still offered: its last link can go away, and the control with it. */
+export const activeFilter = (groups: SelectGroup<string>[], chosen: string): string =>
+  groups.some((g) => g.options.some((o) => o.value === chosen)) ? chosen : '';

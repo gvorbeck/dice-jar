@@ -129,6 +129,12 @@ export const TagInput = ({ label, value, onChange, suggestions = [], placeholder
         e.preventDefault();
         setActiveIndex((i) => Math.max(i - 1, -1));
       } else if (e.key === 'Escape') {
+        // The first Escape is for the list, or for the typed text when there is no list, not for the window around them.
+        if (open && filtered.length > 0) e.stopPropagation();
+        else if (inputVal) {
+          e.stopPropagation();
+          setInputVal('');
+        }
         dismissedRef.current = true;
         setOpen(false);
         setActiveIndex(-1);
@@ -136,12 +142,20 @@ export const TagInput = ({ label, value, onChange, suggestions = [], placeholder
         removeTag(value[value.length - 1]!);
       }
     },
-    [activeIndex, filtered, inputVal, addTag, removeTag, value],
+    [activeIndex, filtered, inputVal, addTag, removeTag, value, open],
   );
 
   const handleFocus = useCallback(() => {
     if (!dismissedRef.current) setOpen(true);
   }, []);
+
+  // Save is a press elsewhere, and a tag still being typed would be lost with it.
+  const handleBlur = useCallback(() => {
+    const typed = inputVal.trim();
+    if (!typed) return;
+    if (!value.includes(typed)) onChange([...value, typed]);
+    setInputVal('');
+  }, [inputVal, value, onChange]);
 
   useEffect(() => {
     const handlePointerDown = (e: PointerEvent) => {
@@ -178,6 +192,7 @@ export const TagInput = ({ label, value, onChange, suggestions = [], placeholder
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             onFocus={handleFocus}
+            onBlur={handleBlur}
             autoComplete="off"
             role="combobox"
             aria-expanded={open}
