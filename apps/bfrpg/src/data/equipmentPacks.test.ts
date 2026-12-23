@@ -13,7 +13,7 @@ const BOOK: Record<string, [number, number]> = { 'adventurer-pack-1': [20, 29], 
 
 describe('equipment packs', () => {
   it.each(packs)('$id costs and weighs what the book says, else the sum of its items', (pack) => {
-    const own = [sum(pack, (e) => e.costValue / perGold[e.costCurrency]!), sum(pack, (e) => e.weight)];
+    const own = [sum(pack, (e) => e.costValue / perGold[e.costCurrency]!), sum(pack, (e) => e.weight!)];
     expect([pack.cost, pack.weight]).toEqual(BOOK[pack.id] ?? own);
   });
 });
