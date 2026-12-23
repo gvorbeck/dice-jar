@@ -228,3 +228,12 @@ test('Sign In without a connection says so and keeps the page', async ({ page })
   await expect(page.getByRole('group', { name: 'Notification' }).filter({ hasText: 'Sign in did not load' })).toBeInViewport();
   await expect(page.getByRole('banner')).toBeVisible();
 });
+
+test('the buttons of a section go below its title on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await page.getByRole('link', { name: /^View Thorin/ }).click();
+  const title = await page.getByRole('heading', { name: 'Equipment', exact: true }).boundingBox();
+  const button = await page.getByRole('button', { name: 'Add Equipment' }).boundingBox();
+  expect(button!.y).toBeGreaterThan(title!.y + title!.height);
+});
