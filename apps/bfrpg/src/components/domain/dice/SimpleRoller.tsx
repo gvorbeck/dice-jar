@@ -96,6 +96,7 @@ const SimpleRoller: React.FC<SimpleRollerProps> = ({ formula, label, initialValu
           placeholder="0"
           error={!value && !!minValue}
           onChange={handleInputChange}
+          asTyped
           min={minValue ?? 0}
           max={maxValue}
           aria-label={`Result of ${formula} roll${

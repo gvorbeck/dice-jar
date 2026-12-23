@@ -209,3 +209,12 @@ test('a class changed after the hit point roll clears the roll', async ({ page }
   await expect(page.getByRole('button', { name: /roll.*d6/i })).toBeVisible();
   await expect(next).toBeDisabled();
 });
+
+test('one click on Next works right after the last score is typed', async ({ page }) => {
+  await page.goto('/new-character');
+  const boxes = page.getByRole('textbox');
+  await expect(boxes).toHaveCount(6);
+  for (const box of await boxes.all()) await box.fill('11');
+  await page.getByRole('button', { name: /next/i }).click();
+  await expect(page.getByLabel('Race*')).toBeVisible();
+});

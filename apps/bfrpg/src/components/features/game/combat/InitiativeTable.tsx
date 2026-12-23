@@ -86,6 +86,7 @@ function createInitiativeColumn(onUpdateInitiative: (combatant: CombatantWithIni
           placeholder="0"
           error={!c.initiative}
           onChange={(value) => onUpdateInitiative(c, value)}
+          asTyped
           min={1}
           max={10}
           aria-label={`Initiative for ${c.name}`}
