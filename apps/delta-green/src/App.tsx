@@ -3,7 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { GlobalAlerts, Loading, ToastEntry, ToastProvider, usePreload } from '@dice-jar/browser';
 import { ErrorBoundary } from './ErrorBoundary';
 
-// Each page is its own chunk, so the landing page doesn't download the sheet editor (and react-aria) it never shows.
+// Each page is its own chunk. All are fetched after the first render, so that one not opened yet also opens offline.
 const loadHome = () => import('./pages/Home');
 const loadGame = () => import('./pages/Game');
 const loadAgent = () => import('./pages/Agent');

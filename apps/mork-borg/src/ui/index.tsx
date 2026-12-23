@@ -16,7 +16,7 @@ export const RollButton = ({ label, onRoll }: { label: string; onRoll: () => voi
 /** Digits only: "1.5" or "-2" is refused rather than read as 15 or 2. */
 export const readAmount = (v: string, max: number) => (/^\d*$/.test(v) ? Math.min(max, Number(v)) : null);
 
-// Takes every keystroke, unlike NumField (on blur), so the button beside it is ready while typing.
+// Takes every keystroke and holds a high number at `max` at once, which `NumField asTyped` does not.
 export const Amount = ({ label, value, onChange, max }: { label: string; value: number; onChange: (v: number) => void; max: number }) => {
   const handleChange = (v: string) => {
     const n = readAmount(v, max);

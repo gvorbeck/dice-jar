@@ -9,8 +9,8 @@ import { Spinner } from '@/ui';
 import { PLAYBOOK_MOVE_LOADERS } from '@/rules/moves';
 
 /*
- * Each page is lazy-loaded — its JS bundle is only fetched the first time
- * the user navigates to that route, keeping the initial load fast.
+ * Each page is its own chunk, so the first render does not wait for the others.
+ * All are fetched after it, so that one not opened yet also opens offline.
  */
 const loadHome = () => import('@/pages/Home/Home');
 const loadGame = () => import('@/pages/Game/Game');
