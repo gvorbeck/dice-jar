@@ -4,6 +4,7 @@
  */
 
 import type {
+  TwoHPClass,
   Character,
   Equipment,
   Class,
@@ -16,7 +17,7 @@ import type {
 import type { ValidationSchema } from '../validation/index.ts';
 import { Rules } from '../validation/index.ts';
 import { allClasses, allRaces } from '../data/index.ts';
-import { CHARACTER_CLASSES } from '../constants/index.ts';
+import { CHARACTER_CLASSES, LEVEL_UP_CONSTANTS } from '../constants/index.ts';
 import { SCHEMA_VERSION } from '../services/documentSchemas.ts';
 // Note: Using direct imports here to avoid circular dependency with barrel file
 import { GAME_MECHANICS } from './mechanics.ts';
@@ -349,6 +350,15 @@ export function hasTurnUndeadAbility(character: Character): boolean {
 // ============================================================================
 // HIT DICE CALCULATIONS
 // ============================================================================
+
+/** The sides of a hit die written as "1d8", or undefined for other text. */
+export const dieSize = (hitDie: string): number | undefined => {
+  const sides = /^\d*d(\d+)/.exec(hitDie)?.[1];
+  return sides ? Number(sides) : undefined;
+};
+
+/** The hit points each level after 9th adds: 2 for some classes, else 1, custom classes included. */
+export const fixedHPGain = (classId: string) => (LEVEL_UP_CONSTANTS.TWO_HP_CLASSES.includes(classId as TwoHPClass) ? 2 : 1);
 
 export function calculateHitDie(character: Character): string | null {
   if (!character.class) return null;

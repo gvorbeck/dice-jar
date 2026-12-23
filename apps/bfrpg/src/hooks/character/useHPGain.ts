@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { LEVEL_UP_CONSTANTS } from '@/constants';
-import type { Character, Class, TwoHPClass, HPGainResult } from '@/types';
-import { calculateHitDie, hasCustomClasses, isCustomClass, getErrorMessage } from '@/utils';
+import type { Character, Class, HPGainResult } from '@/types';
+import { calculateHitDie, dieSize, fixedHPGain, isCustomClass, getErrorMessage } from '@/utils';
 import { roll } from '@dice-jar/dice';
 
 interface UseHPGainProps {
@@ -43,9 +43,7 @@ export function useHPGain({ character, primaryClass, hasRequiredXP, isOpen, next
   if (isOpen && hasRequiredXP && !generatedHPGain && !hasGeneratedForSession && (isCustomClassCharacter || primaryClass)) {
     setHasGeneratedForSession(true);
     try {
-      const result = isCustomClassCharacter
-        ? calculateHPGainForCustomClass(character, nextLevel)
-        : calculateHPGain(character, primaryClass!, nextLevel);
+      const result = rollHPGain(character, isCustomClassCharacter ? undefined : primaryClass!, nextLevel);
       setGeneratedHPGain(result);
       setError(null);
     } catch (err) {
@@ -62,9 +60,7 @@ export function useHPGain({ character, primaryClass, hasRequiredXP, isOpen, next
     if (!isCustomClassCharacter && !primaryClass) return;
 
     try {
-      const result = isCustomClassCharacter
-        ? calculateHPGainForCustomClass(character, nextLevel)
-        : calculateHPGain(character, primaryClass!, nextLevel);
+      const result = rollHPGain(character, isCustomClassCharacter ? undefined : primaryClass!, nextLevel);
       setGeneratedHPGain(result);
       setError(null);
     } catch (err) {
@@ -102,77 +98,30 @@ export function useHPGain({ character, primaryClass, hasRequiredXP, isOpen, next
   };
 }
 
-function calculateHPGainForCustomClass(character: Character, nextLevel: number): HPGainResult {
-  // For custom classes, get the hit die from the custom class data
-
-  if (!hasCustomClasses(character)) {
-    throw new Error('Custom class data not found');
-  }
-
-  const hitDie = character.hp.die || '1d6';
-  const dieParts = hitDie.split('d');
-
-  if (dieParts.length !== 2) {
-    throw new Error(`Invalid hit die format: ${hitDie}`);
-  }
-
-  const dieType = parseInt(dieParts[1] || '6', 10);
-  const constitutionModifier = character.abilities.constitution.modifier;
-
-  // After level 9, characters get fixed HP (use conservative 1 HP for custom classes)
-  if (character.level >= LEVEL_UP_CONSTANTS.FIXED_HP_LEVEL_THRESHOLD) {
-    return {
-      roll: null,
-      constitutionBonus: null,
-      total: 1, // Conservative fixed HP gain for custom classes
-      max: null,
-      breakdown: `Fixed HP gain (level ${nextLevel}): 1`,
-      isFixed: true,
-    };
-  }
-
-  // Levels 1-9: Roll hit die and add Constitution modifier
-  const diceResult = roll(hitDie);
-  const totalGain = Math.max(1, diceResult.total + constitutionModifier);
-
-  return {
-    roll: diceResult.total,
-    constitutionBonus: constitutionModifier,
-    total: totalGain,
-    max: dieType + constitutionModifier,
-    breakdown: `${diceResult.breakdown} + ${constitutionModifier} (Con) = ${totalGain}`,
-    isFixed: false,
-  };
+/** A custom class has no class data: its die is kept on the character. The race can cap or raise a standard class die. */
+function rollHPGain(character: Character, primaryClass: Class | undefined, nextLevel: number): HPGainResult {
+  const hitDie = primaryClass ? (calculateHitDie(character) ?? primaryClass.hitDie) : character.hp.die || '1d6';
+  return calculateHPGain(character, hitDie, fixedHPGain(primaryClass?.id ?? ''), nextLevel);
 }
 
-function calculateHPGain(character: Character, primaryClass: Class, nextLevel: number): HPGainResult {
-  // The race can cap or raise the class die.
-  const hitDie = calculateHitDie(character) ?? primaryClass.hitDie;
-  const dieParts = hitDie.split('d');
-
-  if (dieParts.length !== 2) {
-    throw new Error(`Invalid hit die format: ${hitDie}`);
-  }
-
-  const dieType = parseInt(dieParts[1] || '6', 10);
-  const constitutionModifier = character.abilities.constitution.modifier;
+function calculateHPGain(character: Character, hitDie: string, fixedGain: number, nextLevel: number): HPGainResult {
+  const sides = dieSize(hitDie);
+  if (!sides) throw new Error(`Invalid hit die format: ${hitDie}`);
 
   // After level 9, characters get fixed HP
   if (character.level >= LEVEL_UP_CONSTANTS.FIXED_HP_LEVEL_THRESHOLD) {
-    const classId = primaryClass.id;
-    const fixedHpGain = LEVEL_UP_CONSTANTS.TWO_HP_CLASSES.includes(classId as TwoHPClass) ? 2 : 1;
-
     return {
       roll: null,
       constitutionBonus: null,
-      total: fixedHpGain,
+      total: fixedGain,
       max: null,
-      breakdown: `Fixed HP gain (level ${nextLevel}): ${fixedHpGain}`,
+      breakdown: `Fixed HP gain (level ${nextLevel}): ${fixedGain}`,
       isFixed: true,
     };
   }
 
   // Levels 1-9: Roll hit die and add Constitution modifier
+  const constitutionModifier = character.abilities.constitution.modifier;
   const diceResult = roll(hitDie);
   const totalGain = Math.max(1, diceResult.total + constitutionModifier);
 
@@ -180,7 +129,7 @@ function calculateHPGain(character: Character, primaryClass: Class, nextLevel: n
     roll: diceResult.total,
     constitutionBonus: constitutionModifier,
     total: totalGain,
-    max: dieType + constitutionModifier,
+    max: sides + constitutionModifier,
     breakdown: `${diceResult.breakdown} + ${constitutionModifier} (Con) = ${totalGain}`,
     isFixed: false,
   };

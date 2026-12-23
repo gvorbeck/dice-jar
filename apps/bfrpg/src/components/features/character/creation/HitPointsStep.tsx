@@ -4,7 +4,7 @@ import { SimpleRoller } from '@/components/domain/dice';
 import { Card, Typography, Icon } from '@/components/ui';
 import { StepWrapper } from '@/components/ui/core/layout';
 import { InfoCardHeader, RequirementCard } from '@/components/ui/composite';
-import { calculateHitDie, getRacialModificationInfo } from '@/utils';
+import { calculateHitDie, dieSize, getRacialModificationInfo } from '@/utils';
 import type { BaseStepProps } from '@/types';
 import './HitPointsStep.css';
 
@@ -16,20 +16,8 @@ const HitPointsStep: React.FC<HitPointsStepProps> = ({ character, onCharacterCha
 
   // Calculate maximum possible HP for the hit die
   const maxPossibleHP = useMemo(() => {
-    if (!hitDie) return 0;
-
-    try {
-      // Extract the die size from the formula (e.g., "1d8" -> 8)
-      const match = hitDie.match(/\d*d(\d+)/);
-      if (match && match[1]) {
-        const dieSize = parseInt(match[1], 10);
-        return dieSize + (character.abilities.constitution.modifier || 0);
-      }
-    } catch (error) {
-      console.error('Failed to parse hit die:', error);
-    }
-
-    return 0;
+    const sides = hitDie && dieSize(hitDie);
+    return sides ? sides + (character.abilities.constitution.modifier || 0) : 0;
   }, [hitDie, character.abilities.constitution.modifier]);
 
   // Calculate minimum possible HP (always at least 1)
