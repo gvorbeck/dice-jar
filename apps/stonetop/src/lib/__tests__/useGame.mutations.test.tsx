@@ -9,7 +9,7 @@ vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
 vi.mock('firebase/firestore', () => firestoreMockModule());
 vi.mock('@dice-jar/browser/toast', () => toastModuleMock());
 
-import { onSnapshot, runTransaction } from 'firebase/firestore';
+import { getDocFromCache, onSnapshot, runTransaction } from 'firebase/firestore';
 
 import { createElement, type ReactNode } from 'react';
 import { SaveStatusContext } from '@/ui/SaveStatus/SaveStatusContext';
@@ -311,6 +311,26 @@ describe('useGame mutations', () => {
     }>;
     // The concurrently-written `keep` key survives the merge.
     expect(stored[0]!.data?.typeMoves).toEqual({ keep: true, old: true });
+  });
+
+  it('updateCharacterData merges followers into the server copy, so a follower another device added survives a stale cache', async () => {
+    const follower = (id: string, name: string) => ({ id, name });
+    const stale = { data: { playbookFeatures: { followers: [follower('f1', 'Old')] } } } as Partial<Character>;
+    firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [char('a', stale)] });
+    const { result } = renderGame();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    // The server has f2 from another device; this tab's cache still holds only f1.
+    const cached = char('a', stale);
+    const fresh = { data: { playbookFeatures: { followers: [follower('f1', 'Old'), follower('f2', 'Theirs')] } } } as Partial<Character>;
+    firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [char('a', fresh)] });
+    vi.mocked(getDocFromCache).mockImplementationOnce(async () => ({ exists: () => true, data: () => ({ ...cached }) }) as never);
+    await act(async () => {
+      await result.current.updateCharacterData('a', { playbookFeatures: { followers: [follower('f1', 'Mine')] } } as never);
+    });
+    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Array<{
+      data?: { playbookFeatures?: { followers?: Array<{ id: string }> } };
+    }>;
+    expect(stored[0]!.data?.playbookFeatures?.followers?.map((f) => f.id)).toEqual(['f1', 'f2']);
   });
 
   it('updateCharacterData id-merges arcanaMinor so a concurrently-added entry survives (#244)', async () => {

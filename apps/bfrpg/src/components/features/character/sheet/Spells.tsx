@@ -173,15 +173,20 @@ export default function Spells({
   const renderSpell = (spell: DisplayableSpell) => <SpellDetails spell={spell} />;
   // Read Magic is given by the class, so it is not on the character and has no Remove button.
   const storedSpells = (character.spells ?? [])
-    .filter((spell) => !spell.preparation)
-    .map((spell, index) => ({ ...spell, spellLevel: getSpellLevel(spell, character.class), uniqueKey: `${spell.name}-${index}` }));
-  const storedNames = new Set(storedSpells.map((spell) => spell.name));
+    .map((spell, index) => ({
+      ...spell,
+      spellLevel: getSpellLevel(spell, character.class),
+      uniqueKey: `${spell.name}-${index}`,
+      storedIndex: index,
+    }))
+    .filter((spell) => !spell.preparation);
   const renderOwnSpell = (spell: DisplayableSpell) => {
-    const handleRemove = () => removeSpell(spell.name);
+    const at = typeof spell['storedIndex'] === 'number' ? spell['storedIndex'] : undefined;
+    const handleRemove = () => at !== undefined && removeSpell(at);
     return (
       <>
         <SpellDetails spell={spell} />
-        {canEdit && storedNames.has(spell.name) && (
+        {canEdit && at !== undefined && (
           <Button onPress={handleRemove} variant="secondary" size="sm" aria-label={`Remove ${spell.name}`}>
             Remove
           </Button>

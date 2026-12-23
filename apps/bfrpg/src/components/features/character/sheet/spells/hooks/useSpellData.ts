@@ -125,6 +125,7 @@ export function useSpellData(character?: Character): SpellDataResult {
             ...spell,
             spellLevel,
             uniqueKey: `${spell.name.toLowerCase().replace(/\s+/g, '-')}-${index}`,
+            storedIndex: index,
           });
         }
       }
