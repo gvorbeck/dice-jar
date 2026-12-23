@@ -166,7 +166,7 @@ describe('useNotesLock', () => {
   // Offline, the claim transaction fails. Nobody else is known to hold the lock, so the text stays and is saved plainly.
   it('keeps and saves the text when the claim fails', async () => {
     const { result, claim, save, release, onClaimRejected, setHtml } = setup();
-    claim.mockRejectedValueOnce(new Error('offline'));
+    claim.mockRejectedValue(new Error('offline')); // the connection stays away
     act(() => {
       result.current.noteChange();
     });
@@ -571,4 +571,64 @@ describe('a page that is hidden while the lock step waits', () => {
     });
     expect(save).toHaveBeenCalledWith('<p>last words</p>');
   });
+});
+
+describe('a tab that saves without the lock, because its claim failed', () => {
+  const unlocked = async () => {
+    const tab = setup();
+    tab.claim.mockRejectedValueOnce(new Error('offline'));
+    act(() => tab.result.current.noteChange());
+    await flush();
+    return tab;
+  };
+
+  it('claims again while the player types, and hands the text back when another tab has the lock', async () => {
+    const tab = await unlocked();
+    tab.claim.mockResolvedValueOnce(false);
+    act(() => tab.result.current.noteChange());
+    await flush();
+    expect(tab.claim).toHaveBeenCalledTimes(2);
+    expect(tab.onClaimRejected).toHaveBeenCalledWith(true);
+    await act(async () => void vi.advanceTimersByTime(NOTES_IDLE_MS));
+    expect(tab.save).not.toHaveBeenCalled();
+  });
+
+  it('holds the lock once a later claim works', async () => {
+    const tab = await unlocked();
+    act(() => tab.result.current.noteChange());
+    await flush();
+    await act(async () => void vi.advanceTimersByTime(NOTES_IDLE_MS));
+    expect(tab.release).toHaveBeenCalledWith('<p>draft</p>');
+  });
+
+  it('gives up a lock that lands after it saved and left', async () => {
+    const tab = await unlocked();
+    let land!: (claimed: boolean) => void;
+    tab.claim.mockImplementationOnce(() => new Promise<boolean>((resolve) => (land = resolve)));
+    act(() => tab.result.current.noteChange());
+    await act(async () => void vi.advanceTimersByTime(NOTES_IDLE_MS));
+    land(true);
+    await flush();
+    expect(tab.release).toHaveBeenCalledWith('<p>draft</p>');
+  });
+});
+
+it('saves what is typed when the page starts to unload during a claim', () => {
+  const tab = setup();
+  tab.claim.mockImplementation(() => new Promise<boolean>(() => {}));
+  act(() => tab.result.current.noteChange());
+  act(() => void window.dispatchEvent(new Event('beforeunload')));
+  expect(tab.save).toHaveBeenCalledWith('<p>draft</p>');
+});
+
+it('hands the text back when a claim is refused while an earlier release has no answer', async () => {
+  const tab = setup();
+  act(() => tab.result.current.noteChange());
+  await flush();
+  tab.release.mockImplementationOnce(() => new Promise<void>(() => {}));
+  await act(async () => void vi.advanceTimersByTime(NOTES_IDLE_MS));
+  tab.claim.mockResolvedValueOnce(false);
+  act(() => tab.result.current.noteChange());
+  await flush();
+  expect(tab.onClaimRejected).toHaveBeenCalledWith(true);
 });

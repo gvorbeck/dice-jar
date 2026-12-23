@@ -111,7 +111,9 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
   }, [latest, write, savePlain]);
 
   const rejectClaim = useCallback(() => {
-    const lost = failedRef.current || holdRef.current === 'unlocked';
+    // A write with no answer yet can still fail, so its text counts as lost.
+    const unanswered = writesRef.current.worked < writesRef.current.sent;
+    const lost = failedRef.current || unanswered || holdRef.current === 'unlocked';
     failedRef.current = false;
     holdRef.current = 'idle';
     dirtyRef.current = false;
@@ -127,6 +129,26 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
     if (othersTyping && holdRef.current === 'unlocked') rejectClaim();
   }, [othersTyping, rejectClaim]);
 
+  // A tab with no lock asks again as the player types, so it learns of another tab before it replaces that text.
+  const claimAgain = useCallback(() => {
+    latest.current
+      .claim()
+      .then((claimed) => {
+        // A newer claim is under way, or the lock is held.
+        if (holdRef.current !== 'unlocked' && holdRef.current !== 'idle') return;
+        if (!claimed) {
+          if (holdRef.current === 'unlocked') rejectClaim();
+          return;
+        }
+        const left = holdRef.current === 'idle';
+        holdRef.current = 'held';
+        failedRef.current = false;
+        lastBeatRef.current = Date.now();
+        if (left) releaseNow(); // the lock came after the last save, so it goes straight back
+      })
+      .catch(() => {}); // still no connection
+  }, [latest, releaseNow, rejectClaim]);
+
   // Wire to the editor's content-change event (not selection changes).
   const noteChange = useCallback(() => {
     dirtyRef.current = true;
@@ -137,7 +159,6 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
       releaseNow();
     }, NOTES_IDLE_MS);
 
-    // shortcut: no new claim until typing pauses after a failed one, so this save can replace another tab's text. Retry here when a refused retry can keep the text.
     if (holdRef.current === 'idle') {
       holdRef.current = 'claiming';
       inFlightRef.current += 1;
@@ -168,11 +189,16 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
         .finally(() => {
           inFlightRef.current -= 1;
         });
-    } else if (holdRef.current === 'held' && Date.now() - lastBeatRef.current >= NOTES_HEARTBEAT_MS) {
-      lastBeatRef.current = Date.now();
-      track(latest.current.refresh());
+    } else if (Date.now() - lastBeatRef.current >= NOTES_HEARTBEAT_MS) {
+      if (holdRef.current === 'held') {
+        lastBeatRef.current = Date.now();
+        track(latest.current.refresh());
+      } else if (holdRef.current === 'unlocked' && navigator.onLine) {
+        lastBeatRef.current = Date.now();
+        claimAgain();
+      }
     }
-  }, [latest, releaseNow, rejectClaim, track, othersTypingRef]);
+  }, [latest, releaseNow, rejectClaim, claimAgain, track, othersTypingRef]);
 
   // Save on blur without giving up the lock — it still releases NOTES_IDLE_MS after the last change.
   const noteBlur = useCallback(() => {
@@ -186,18 +212,24 @@ export const useNotesLock = ({ lock, getHtml, claim, refresh, release, save, onC
   // Timers don't survive a closed tab or a backgrounded mobile app, so save and release right away rather
   // than leaving other screens locked out until the lock goes stale.
   useEffect(() => {
-    const handleHide = () => {
-      // shortcut: saves before the claim answers, so it can overwrite a claim not seen yet. Upgrade with a server-side save queue.
+    // shortcut: saves before the claim answers, so it can overwrite a claim not seen yet. Upgrade with a server-side save queue.
+    const saveUnclaimed = () => {
       if (holdRef.current === 'claiming' && !othersTypingRef.current) savePlain(typedRef.current);
+    };
+    const handleHide = () => {
+      saveUnclaimed();
       releaseNow();
     };
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') handleHide();
     };
     goneRef.current = false;
+    // Before `pagehide`, which is too late for a write to reach the local copy.
+    window.addEventListener('beforeunload', saveUnclaimed);
     window.addEventListener('pagehide', handleHide);
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
+      window.removeEventListener('beforeunload', saveUnclaimed);
       window.removeEventListener('pagehide', handleHide);
       document.removeEventListener('visibilitychange', handleVisibility);
       releaseNow();
