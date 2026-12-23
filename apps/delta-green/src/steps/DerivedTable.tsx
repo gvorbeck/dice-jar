@@ -1,3 +1,4 @@
+import { veteransOf } from '@/rules';
 import { derived } from '@/rules';
 import type { Character } from '@/model/character';
 import { stepNo } from '.';
@@ -29,7 +30,7 @@ export function DerivedTable({ c }: { c: Character }) {
           </tr>
         </tbody>
       </table>
-      {c.veteran && <p className="dim">Includes Damaged Veteran adjustments from step {stepNo('details')}.</p>}
+      {veteransOf(c).length > 0 && <p className="dim">Includes Damaged Veteran adjustments from step {stepNo('details')}.</p>}
     </>
   );
 }

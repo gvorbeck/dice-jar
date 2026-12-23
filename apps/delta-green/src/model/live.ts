@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { parseCharacter, type Character } from './character';
-import { bondCount, canImprove, derived, disorderOf, rollExpr, skillsOf, veteranOf, wpPenalty } from '@/rules';
+import { bondCount, canImprove, derived, disorderOf, rollExpr, skillsOf, veteransOf, wpPenalty } from '@/rules';
 import { STATS, STAT_NAMES, type Stat } from '@/rules/data/creation';
 import { MAX_SKILL } from '@/rules/data/skills';
 
@@ -51,6 +51,9 @@ export function sheetOf(character: unknown, live: unknown) {
   }
 }
 
+/** A past experience (p. 38) left the Agent adapted to violence (v) or helplessness (h). */
+export const adaptedBy = (c: Character, kind: 'v' | 'h') => veteransOf(c).some((v) => v.adapts === kind);
+
 export const freshLive = (c: Character): Live => {
   const d = derived(c);
   return {
@@ -62,7 +65,7 @@ export const freshLive = (c: Character): Live => {
     notes: '',
     penalty: 0,
     exhausted: false,
-    adapt: { v: 0, h: 0, [veteranOf(c)?.adapts ?? 'v']: veteranOf(c)?.adapts ? 3 : 0 },
+    adapt: { v: adaptedBy(c, 'v') ? 3 : 0, h: adaptedBy(c, 'h') ? 3 : 0 },
     statMod: {},
     statLoss: {},
     checked: [],
@@ -118,7 +121,8 @@ const capSan = (c: Character, l: Live): Live => ({ ...l, san: Math.min(l.san, ma
 
 /** Set the Unnatural skill (never below the veteran's starting gain); SAN is pulled down to the new maximum. */
 export function setUnnatural(c: Character, l: Live, value: number): Live {
-  const adv = Math.max(0, Math.min(MAX_SKILL, value) - (veteranOf(c)?.unnatural ?? 0));
+  const gain = skillsOf(c).find((s) => s.key === 'Unnatural')?.veteran ?? 0;
+  const adv = Math.max(0, Math.min(MAX_SKILL, value) - gain);
   return capSan(c, { ...l, advance: { ...l.advance, Unnatural: adv } });
 }
 

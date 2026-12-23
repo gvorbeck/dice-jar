@@ -1,10 +1,10 @@
-import { Field, Choice, RadioGroup } from '@dice-jar/browser';
+import { Check, Field } from '@dice-jar/browser';
 import { UNNATURAL_DISORDERS, VETERANS } from '@/rules/data/creation';
-import { veteranOf, professionOf } from '@/rules';
+import { veteransOf, professionOf } from '@/rules';
 import * as R from '@/rules/data/random';
 import { randomInt } from '@dice-jar/game-id';
 import { pick } from '@/rules/data/random';
-import { Rule, Label, RollButton, SkillPicker, TypeInput, type StepProps } from '@/ui';
+import { Rule, RollButton, SkillPicker, TypeInput, type StepProps } from '@/ui';
 import { DETAIL_FIELDS, type DetailKey, MAX_LINE } from '@/model/character';
 
 /** `list` padded with '' to `len`, with item `i` set to `v`. */
@@ -12,7 +12,22 @@ const setAt = (list: string[], len: number, i: number, v: string) =>
   Array.from({ length: Math.max(len, list.length) }, (_, k) => (k === i ? v : (list[k] ?? '')));
 
 export function DetailsStep({ c, up }: StepProps) {
-  const v = veteranOf(c);
+  const veterans = veteransOf(c);
+  const extra = veterans.find((v) => v.extraSkills)?.extraSkills;
+  const toggleVeteran = (id: string, on: boolean) =>
+    up((d) => {
+      const rest = veteransOf(d)
+        .map((v) => v.id)
+        .filter((x) => x !== id);
+      const [first = '', ...more] = on ? [...rest, id] : rest;
+      d.veteran = first;
+      d.moreVeterans = more;
+      // Picks of an experience that is gone must not come back with it.
+      if (on) return;
+      const gone = VETERANS.find((v) => v.id === id);
+      if (gone?.extraSkills) d.veteranSkills = [];
+      if (id === 'unnatural') d.disorder = '';
+    });
   const p = professionOf(c);
   const roll: Partial<Record<DetailKey, () => string>> = {
     name: () => `${pick(R.FIRST)} ${pick(R.LAST)}`,
@@ -83,29 +98,21 @@ export function DetailsStep({ c, up }: StepProps) {
         ))}
       </div>
       <h3>Damaged veterans (p. 38) — optional</h3>
-      <RadioGroup
-        value={c.veteran || 'none'}
-        onChange={(x) =>
-          up((d) => {
-            d.veteran = x === 'none' ? '' : x;
-            d.veteranSkills = [];
-            d.disorder = '';
-          })
-        }
-      >
-        <Label className="lbl">Choose one or none</Label>
-        <Choice value="none">None</Choice>
+      <p className="lbl" id="veterans">
+        Choose any, or none
+      </p>
+      <div role="group" aria-labelledby="veterans">
         {VETERANS.map((o) => (
-          <Choice key={o.id} value={o.id}>
+          <Check key={o.id} selected={veterans.includes(o)} onChange={(on) => toggleVeteran(o.id, on)}>
             <span>
               {o.name}
               <br />
               <span className="dim">{o.effects.join('; ')}</span>
             </span>
-          </Choice>
+          </Check>
         ))}
-      </RadioGroup>
-      {v?.id === 'unnatural' && (
+      </div>
+      {veterans.some((v) => v.id === 'unnatural') && (
         <div className="field">
           <span className="lbl" aria-hidden>
             New disorder (p. 72)
@@ -122,16 +129,16 @@ export function DetailsStep({ c, up }: StepProps) {
           />
         </div>
       )}
-      {v?.extraSkills && (
+      {extra && (
         <div className="grid mt-s">
-          {Array.from({ length: v.extraSkills.count }, (_, i) => (
+          {Array.from({ length: extra.count }, (_, i) => (
             <SkillPicker
               key={i}
-              label={`+${v.extraSkills!.amount}% skill ${i + 1}`}
+              label={`+${extra.amount}% skill ${i + 1}`}
               value={c.veteranSkills[i] ?? ''}
               onChange={(x) =>
                 up((d) => {
-                  d.veteranSkills = setAt(d.veteranSkills, v.extraSkills!.count, i, x);
+                  d.veteranSkills = setAt(d.veteranSkills, extra.count, i, x);
                 })
               }
             />

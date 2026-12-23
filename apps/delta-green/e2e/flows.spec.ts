@@ -548,3 +548,20 @@ test('two scores can trade places in one step', async ({ page }) => {
   await expect(page.getByRole('status').filter({ hasText: 'STR and CHA swapped' })).toBeAttached();
   await expect(page.getByText(/Scores must be exactly/)).toBeHidden();
 });
+
+// Agent's Handbook p. 38: an experienced Agent may carry more than one past experience.
+test('an agent can have two past experiences, and drop one', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New agent' }).click();
+  await page.getByRole('button', { name: /Final details/ }).click();
+  const violence = page.locator('label.choice', { hasText: 'Extreme Violence' });
+  const captivity = page.locator('label.choice', { hasText: 'Captivity' });
+  await violence.click();
+  await captivity.click();
+  await expect(violence).toHaveAttribute('data-selected', 'true');
+  await expect(captivity).toHaveAttribute('data-selected', 'true');
+  await violence.click();
+  await expect(violence).not.toHaveAttribute('data-selected');
+  await expect(captivity).toHaveAttribute('data-selected', 'true');
+});

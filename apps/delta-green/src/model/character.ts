@@ -56,6 +56,12 @@ const characterSchema = z.object({
     .max(20)
     .default(() => []),
   veteran: line,
+  // shortcut: each experience of p. 38 counts once, a second copy of one needs a list of picks per copy.
+  // Apart from `veteran`, so an old open tab still reads the character.
+  moreVeterans: z
+    .array(line)
+    .max(3)
+    .default(() => []),
   veteranSkills: z
     .array(skill)
     .max(10)
