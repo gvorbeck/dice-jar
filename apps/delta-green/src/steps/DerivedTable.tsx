@@ -1,5 +1,4 @@
-import { veteransOf } from '@/rules';
-import { derived } from '@/rules';
+import { derived, veteransOf } from '@/rules';
 import type { Character } from '@/model/character';
 import { stepNo } from '.';
 

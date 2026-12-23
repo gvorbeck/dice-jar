@@ -545,7 +545,8 @@ test('two scores can trade places in one step', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Swap STR with' }).selectOption('CHA');
   await expect(str).toHaveValue(last);
   await expect(cha).toHaveValue(first);
-  await expect(page.getByRole('status').filter({ hasText: 'STR and CHA swapped' })).toBeAttached();
+  // The new scores are in the message, so the same swap made again is read again.
+  await expect(page.getByRole('status').filter({ hasText: `STR and CHA swapped: STR ${last}, CHA ${first}.` })).toBeAttached();
   await expect(page.getByText(/Scores must be exactly/)).toBeHidden();
 });
 

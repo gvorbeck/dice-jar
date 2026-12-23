@@ -21,7 +21,8 @@ export function StatsStep({ c, up }: StepProps) {
     edit((d) => {
       [d.stats[a], d.stats[b]] = [d.stats[b], d.stats[a]];
     });
-    setSwapped(`${a} and ${b} swapped.`);
+    // With the new scores, so that the same swap made again is read again.
+    setSwapped(`${a} and ${b} swapped: ${a} ${c.stats[b]}, ${b} ${c.stats[a]}.`);
   };
   const handleRerollStats = () => {
     setSwapped('');
