@@ -58,3 +58,17 @@ describe('a removed follower', () => {
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Followers', 'Ada', 'Bram']);
   });
 });
+
+describe('Undo of a follower that came back first', () => {
+  it('does not add it a second time', async () => {
+    const onSave = vi.fn<(patch: Partial<CharacterData>) => Promise<void>>(async () => {});
+    const user = userEvent.setup();
+    const { rerender } = render(<FollowersInsert data={data('Bram')} onSave={onSave} />);
+    await user.click(screen.getByRole('button', { name: 'Remove Ada' }));
+    const [, , , action] = addToastSpy.mock.lastCall!;
+    // Another device saved an edit to Ada that it made before it saw the removal.
+    rerender(<FollowersInsert data={data('Bramble')} onSave={onSave} />);
+    await act(async () => action.onPress());
+    expect(screen.getAllByRole('button', { name: 'Remove Ada' })).toHaveLength(1);
+  });
+});

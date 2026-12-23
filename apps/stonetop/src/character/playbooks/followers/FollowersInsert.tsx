@@ -471,6 +471,8 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
       saveFollowers(next, prev);
       undoToast(`Removed ${gone.name || `Follower ${at + 1}`}`, () => {
         const current = followersRef.current;
+        // A failed removal, or another device, can bring it back before the press.
+        if (current.some((f) => f.id === id)) return;
         const back = [...current.slice(0, at), gone, ...current.slice(at)];
         setFollowers(back);
         saveFollowers(back, current);
