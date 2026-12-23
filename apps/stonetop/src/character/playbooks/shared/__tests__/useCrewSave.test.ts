@@ -91,3 +91,40 @@ describe('useCrewSave — a second field saved within the wait', () => {
     expect(onSave).toHaveBeenCalledExactlyOnceWith({ playbookFeatures: { crewHp: '3', crewArmor: '1' } });
   });
 });
+
+describe('useCrewSave — a failed write', () => {
+  const failOnce = () => vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+  const sent = (patch: object) => [{ playbookFeatures: patch }];
+  const run = async (onSave: ReturnType<typeof failOnce>, steps: (save: ReturnType<typeof useCrewSave>) => Promise<void>) => {
+    const { result } = renderHook(() => useCrewSave(undefined, onSave));
+    await act(async () => {
+      await steps(result.current);
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+  };
+
+  it('is sent again when nothing was rolled back', async () => {
+    const onSave = failOnce();
+    await run(onSave, async (save) => save.saveDebounced({ crewHp: '3' }));
+    expect(onSave.mock.calls).toEqual([sent({ crewHp: '3' }), sent({ crewHp: '3' })]);
+  });
+
+  it('goes with the next field, which cancels the retry', async () => {
+    const onSave = failOnce();
+    await run(onSave, async (save) => {
+      save.saveDebounced({ crewHp: '3' });
+      await vi.advanceTimersByTimeAsync(1000);
+      save.saveDebounced({ crewArmor: '1' });
+    });
+    expect(onSave.mock.lastCall).toEqual(sent({ crewHp: '3', crewArmor: '1' }));
+  });
+
+  it('is not sent again when the caller rolls it back, but the typed field with it is', async () => {
+    const onSave = failOnce();
+    await run(onSave, async (save) => {
+      save.saveDebounced({ crewHp: '3' });
+      await save.saveImmediate({ crewLoyalty: 2 }).catch(() => {});
+    });
+    expect(onSave.mock.calls).toEqual([sent({ crewHp: '3', crewLoyalty: 2 }), sent({ crewHp: '3' })]);
+  });
+});

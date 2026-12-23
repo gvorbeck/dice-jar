@@ -1,95 +1,82 @@
-import { useRef, useCallback, useEffect, useState } from 'react';
-import { useLatest, useToastOptional } from '@dice-jar/browser';
+import { useRef, useCallback, useEffect } from 'react';
+import { useDebouncedSave, useLatest, useToastOptional } from '@dice-jar/browser';
 import { featurePatch } from '@/lib/resolvePlaybookFeatures';
 import type { CharacterData } from '@/model';
 
 type Patch = Parameters<typeof featurePatch>[1];
 
+interface Write {
+  id: number;
+  patch: Patch;
+  // Set for an immediate write: the caller rolls its own fields back when it fails, so they are not sent again.
+  done?: { keys: string[]; resolve: () => void; reject: (error: unknown) => void };
+}
+
+// A panel has many fields and one save, so a write carries the fields of the one it replaces.
+const addOlder = (older: Write, next: Write): Write => ({ ...next, patch: { ...older.patch, ...next.patch } });
+
 export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Partial<CharacterData>) => Promise<void>) => {
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onSaveRef = useLatest(onSave);
   const dataRef = useLatest(data);
-  // Tracks whether a write is in flight (debounce timer set or an immediate/flush
-  // save not yet resolved) so callers can gate their Firestore-snapshot sync
-  // effect and avoid clobbering optimistic local state with our own echo.
-  const pendingRef = useRef(false);
-  // Bumped whenever a save resolves, to force consumers' sync effects to
-  // re-run and pick up a remote snapshot that arrived (and was skipped)
-  // while the save was pending — otherwise that snapshot would never be
-  // applied until some unrelated data change.
-  const [resolvedTick, setResolvedTick] = useState(0);
-  const isMountedRef = useRef(true);
   const addToast = useToastOptional()?.addToast;
   const failed = useCallback(() => {
     addToast?.('Failed to save.', 'error');
   }, [addToast]);
-  const clearPending = useCallback(() => {
-    pendingRef.current = false;
-    if (isMountedRef.current) setResolvedTick((t) => t + 1);
-  }, []);
+  const idRef = useRef(0);
+  // The fields that wait on the timer.
+  const waitingRef = useRef<Write | null>(null);
+  const saveAgainRef = useRef<(patch: Patch) => void>(() => {});
 
-  // The write that waits on the timer, so that leaving the panel can still send it.
-  const queuedRef = useRef<Patch | null>(null);
+  const send = async (write: Write) => {
+    if (waitingRef.current && waitingRef.current.id <= write.id) waitingRef.current = null;
+    try {
+      await onSaveRef.current(featurePatch(dataRef.current, write.patch));
+      write.done?.resolve();
+    } catch (error) {
+      if (!write.done) throw error;
+      write.done.reject(error);
+      const { keys } = write.done;
+      const others = Object.entries(write.patch).filter(([key]) => !keys.includes(key));
+      if (others.length) saveAgainRef.current(Object.fromEntries(others));
+    }
+  };
+  const { onChange, flush, isPendingRef, noteRemoteValue } = useDebouncedSave<Write>(send, 1000, failed, undefined, addOlder);
+  // A failed write must not be sent over a newer character from another device.
+  useEffect(() => noteRemoteValue({ id: 0, patch: {} }), [data, noteRemoteValue]);
 
-  const takeQueued = useCallback(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = null;
-    const queued = queuedRef.current;
-    queuedRef.current = null;
-    return queued;
-  }, []);
-
-  const write = useCallback(
-    (patch: Patch) => {
-      pendingRef.current = true;
-      return onSaveRef.current(featurePatch(dataRef.current, patch)).finally(clearPending);
-    },
-    [clearPending, dataRef, onSaveRef],
-  );
-
-  const sendQueued = useCallback(() => {
-    const queued = takeQueued();
-    if (queued) write(queued).catch(failed);
-  }, [takeQueued, write, failed]);
-
-  // A timer dies with the panel (browser Back) or the tab (close, phone app switch).
-  useEffect(() => {
-    isMountedRef.current = true;
-    const handleVisibility = () => {
-      if (document.visibilityState === 'hidden') sendQueued();
-    };
-    window.addEventListener('pagehide', sendQueued);
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => {
-      isMountedRef.current = false;
-      window.removeEventListener('pagehide', sendQueued);
-      document.removeEventListener('visibilitychange', handleVisibility);
-      sendQueued();
-    };
-  }, [sendQueued]);
+  const next = useCallback((patch: Patch): Write => ({ id: ++idRef.current, patch: { ...waitingRef.current?.patch, ...patch } }), []);
 
   const saveDebounced = useCallback(
     (patch: Patch) => {
-      // One save waits at a time, so it carries the fields of the one it replaces.
-      const waiting = takeQueued();
-      pendingRef.current = true;
-      queuedRef.current = { ...waiting, ...patch };
-      debounceRef.current = setTimeout(sendQueued, 1000);
+      waitingRef.current = next(patch);
+      onChange(waitingRef.current);
     },
-    [takeQueued, sendQueued],
+    [next, onChange],
+  );
+  useEffect(() => {
+    saveAgainRef.current = saveDebounced;
+  }, [saveDebounced]);
+
+  const saveImmediate = useCallback(
+    (patch: Patch) =>
+      new Promise<void>((resolve, reject) => {
+        const write = { ...next(patch), done: { keys: Object.keys(patch), resolve, reject } };
+        waitingRef.current = null;
+        void flush(write);
+      }),
+    [next, flush],
   );
 
-  const saveImmediate = useCallback((patch: Patch) => write({ ...takeQueued(), ...patch }), [takeQueued, write]);
-
-  // Only writes if a debounce is actually pending — if the timer already fired,
-  // this is a no-op rather than a redundant duplicate write.
+  // Only writes if a write waits, so it never sends the same text twice.
   const flushDebounce = useCallback(
     (patch: Patch) => {
-      const waiting = takeQueued();
-      return waiting ? write({ ...waiting, ...patch }).catch(failed) : Promise.resolve();
+      if (!waitingRef.current) return Promise.resolve();
+      const write = next(patch);
+      waitingRef.current = null;
+      return flush(write);
     },
-    [takeQueued, write, failed],
+    [next, flush],
   );
 
-  return { saveDebounced, saveImmediate, flushDebounce, dataRef, onSaveRef, pendingRef, resolvedTick };
+  return { saveDebounced, saveImmediate, flushDebounce, dataRef, onSaveRef, pendingRef: isPendingRef };
 };
