@@ -617,3 +617,18 @@ describe('a typed command that changes nothing', () => {
     ['drop cargo not held', () => runShipCommand({ do: 'drop', what: 'gold' }, newShip())!],
   ])('stays off the crew log: %s', (_, run) => expect(run()).toMatchObject({ error: true }));
 });
+
+describe('a typed number that changes nothing', () => {
+  const n = newCharacter();
+  it.each([
+    ['wounds under zero', { do: 'wound', n: -1 } as const, n],
+    ['Stimpaks over the most', { do: 'add', what: 'stimpak' } as const, { ...n, stimpaks: 99 }],
+    ['the same Stress', { do: 'stress', n: 0, relative: true } as const, n],
+    ['the same Minimum Stress', { do: 'min', n: 0, relative: true } as const, n],
+    ['the same Health', { do: 'hp', n: 0, relative: true } as const, { ...n, health: 5, healthMax: 10 }],
+    ['the same credits', { do: 'credits', n: 0, relative: true } as const, n],
+  ])('stays off the crew log: %s', (_, cmd, c) => expect(runCommand(cmd, c)).toMatchObject({ error: true }));
+
+  // p. 20: Stress over 20 lowers a stat or save instead, so the table must see it.
+  it('keeps Stress over 20 on the crew log', () => expect(setStress({ ...n, stress: 20 }, 21).error).toBeUndefined());
+});

@@ -222,7 +222,14 @@ export const panicCheck = (c: Character, rng: Rng = Math.random, mode: RollMode 
 export const setStress = (c: Character, to: number): Outcome => {
   const stress = clampStress(c, to);
   const over = to > 20 ? ` STRESS OVER 20: LOWER THE MOST RELEVANT STAT OR SAVE BY ${to - 20}.` : '';
-  return { line: `STRESS SET TO ${stress}.${over}`, label: 'STRESS', total: stress, set: { stress }, quiet: true };
+  return {
+    line: `STRESS SET TO ${stress}.${over}`,
+    label: 'STRESS',
+    total: stress,
+    set: { stress },
+    quiet: true,
+    ...same(!over && stress === c.stress),
+  };
 };
 
 /** pp. 19-20, 21, 29: Minimum Stress starts at 2, and Panic results and Wounds change it. Stress never sits under it. */
@@ -234,6 +241,7 @@ export const setMinStress = (c: Character, to: number): Outcome => {
     total: minStress,
     set: { minStress, stress: Math.max(c.stress, minStress) },
     quiet: true,
+    ...same(minStress === c.minStress && c.stress >= minStress),
   };
 };
 
@@ -272,10 +280,14 @@ export const healInjury = (c: Character, what: string): Outcome => {
   };
 };
 
+/** Marks a command that changes nothing, which the crew log does not need. */
+const same = (unchanged: boolean) => unchanged && { error: true as const };
+
 /** p. 28.2: Health at zero gives a Wound. */
 export const setHealth = (c: Character, to: number): Outcome => {
   const { health, wounds, wounded } = takeHealth(c, to);
-  if (!wounded) return { line: `HEALTH SET TO ${health}.`, label: 'HEALTH', total: health, set: { health }, quiet: true };
+  if (!wounded)
+    return { line: `HEALTH SET TO ${health}.`, label: 'HEALTH', total: health, set: { health }, quiet: true, ...same(health === c.health) };
   const max = maxWounds(c);
   return {
     line: `HEALTH AT ZERO. WOUND ${wounds} OF ${max}.${deathOr(wounds >= max, ' ROLL ON WOUND TABLE. HEALTH RESET.')}`,
@@ -303,7 +315,7 @@ export const setWounds = (c: Character, to: number): Outcome => {
   const line = `WOUNDS SET TO ${wounds} OF ${max}.${deathOr(wounds >= max, '')}`;
   return wounds >= max
     ? { line, label: 'WOUND', total: wounds, set: { wounds } }
-    : { line, label: 'WOUND', total: wounds, set: { wounds }, quiet: true };
+    : { line, label: 'WOUND', total: wounds, set: { wounds }, quiet: true, ...same(wounds === c.wounds) };
 };
 
 /** p. 2: the weapon's damage dice. */
@@ -334,7 +346,14 @@ export const addItem = (c: Character, what: string): Outcome => {
   const s = STIMPAK.exec(what);
   if (s) {
     const stimpaks = Math.min(99, c.stimpaks + Number(s[1] ?? 1));
-    return { line: `STIMPAKS ${stimpaks}.`, label: 'KIT', total: stimpaks, set: { stimpaks }, quiet: true };
+    return {
+      line: `STIMPAKS ${stimpaks}.`,
+      label: 'KIT',
+      total: stimpaks,
+      set: { stimpaks },
+      quiet: true,
+      ...same(stimpaks === c.stimpaks),
+    };
   }
   if (c.gear.length >= MAX_GEAR) return { line: 'KIT FULL. DROP SOMETHING FIRST.', label: 'KIT', total: c.gear.length, error: true };
   if (what.length > MAX_LINE) return { line: 'ITEM TOO LONG.', label: 'KIT', total: c.gear.length, error: true };
@@ -394,6 +413,7 @@ const setCredits = (c: Character, to: number): Outcome => {
     total: credits,
     set: { credits },
     quiet: true,
+    ...same(!change && !cap),
   };
 };
 
