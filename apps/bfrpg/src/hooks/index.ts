@@ -11,7 +11,7 @@ export { useFormValidation, useDebounce, useValidationAnnouncements } from './fo
 export { useCharacterCard, usePlayerCharacters, useHPGain } from './character';
 
 // Equipment hooks
-export { useEquipmentManagement, useEquipmentManager } from './equipment';
+export { useEquipmentManagement, useEquipmentManager, SPELLBOOK } from './equipment';
 
 // Dice and combat hooks
 export { useDiceRoll, useCombatLogic } from './dice';

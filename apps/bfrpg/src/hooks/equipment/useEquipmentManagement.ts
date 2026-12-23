@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useLatest, useToast, useUndoToast } from '@dice-jar/browser';
 import type { Equipment, Character, CurrencyType } from '@/types';
-import { cleanEquipmentArray, ensureEquipmentAmount } from '@/utils';
+import { cleanEquipmentArray, ensureEquipmentAmount, getCharacterSpellSystemType } from '@/utils';
 import {
   updateCharacterCurrency,
   payGold,
@@ -12,6 +12,8 @@ import {
   getCurrencyTypeFromAbbreviation,
   type CurrencyAmount,
 } from '@/utils/currency';
+
+export const SPELLBOOK = 'Spellbook (128 pages)';
 
 /**
  * Hook for managing equipment during character creation with gold/currency management
@@ -85,6 +87,11 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
       const existingItem = character.equipment[index];
 
       if (existingItem) {
+        // It is added again at once, so a removal does nothing and its Undo would add a second one.
+        if (equipmentName === SPELLBOOK && existingItem.amount === 1 && getCharacterSpellSystemType(character) === 'magic-user') {
+          addToast('A Magic-User keeps the spellbook.', 'info');
+          return;
+        }
         // Determine the refund currency type
         const refundCurrencyType = getCurrencyTypeFromAbbreviation(existingItem.costCurrency);
 
@@ -95,8 +102,9 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
             const coin = refundCurrencyType as keyof CurrencyAmount;
             const held = current.currency[coin as keyof typeof current.currency] || 0;
             // The refunded coins go back when they are still there, else any coins pay.
+            // A part of a coin is paid as smaller coins, so that no coin count has a fraction.
             const currency =
-              held >= existingItem.costValue
+              held >= existingItem.costValue && Number.isInteger(existingItem.costValue)
                 ? { ...current.currency, [coin]: held - existingItem.costValue }
                 : payGold(
                     current.currency,
@@ -107,7 +115,8 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
               return;
             }
             const charged = { ...current, currency };
-            setStartingGold(currency.gold);
+            // A free item moves no coins, so it must not look like a roll of 0.
+            if (existingItem.costValue > 0) setStartingGold(currency.gold);
 
             const equipment = [...current.equipment];
             const at = equipment.findIndex((item) => item.name === equipmentName);
@@ -131,7 +140,7 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
           );
 
           // Only update starting gold if we're refunding gold
-          if (refundCurrencyType === 'gold') {
+          if (refundCurrencyType === 'gold' && existingItem.costValue > 0) {
             setStartingGold(updatedCharacter.currency.gold);
           }
 
@@ -152,7 +161,7 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
           );
 
           // Only update starting gold if we're refunding gold
-          if (refundCurrencyType === 'gold') {
+          if (refundCurrencyType === 'gold' && existingItem.costValue > 0) {
             setStartingGold(updatedCharacter.currency.gold);
           }
 

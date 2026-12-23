@@ -142,4 +142,30 @@ describe('useEquipmentManagement', () => {
     expect(setup().result.current.getStatusMessage()).toMatch(/ available$/);
     expect(setup({ currency: { gold: 0 } }).result.current.getStatusMessage()).toBe('');
   });
+
+  it('keeps the automatic spellbook of a Magic-User, which would come back and double on Undo', () => {
+    const spellbook = createMockEquipment({ name: 'Spellbook (128 pages)', costValue: 0, amount: 1 });
+    const { result, onCharacterChange } = setup({ class: 'magic-user', equipment: [spellbook] });
+    act(() => result.current.handleEquipmentRemove('Spellbook (128 pages)'));
+    expect(onCharacterChange).not.toHaveBeenCalled();
+    expect(screen.getAllByText('A Magic-User keeps the spellbook.').length).toBeGreaterThan(0);
+  });
+
+  it('shows no starting gold when a free item is removed before any roll', () => {
+    const free = createMockEquipment({ name: 'Map', costValue: 0, amount: 1 });
+    const { result, undo } = setup({ currency: { gold: 0 }, equipment: [free] });
+    act(() => result.current.handleEquipmentRemove('Map'));
+    expect(result.current.startingGold).toBeUndefined();
+    undo();
+    expect(result.current.startingGold).toBeUndefined();
+  });
+
+  it('leaves whole coins after the Undo of an item with a fraction of a gold piece', () => {
+    const chalk = createMockEquipment({ name: 'Chalk', costValue: 0.5, costCurrency: 'gp', amount: 1 });
+    const { result, last, listen, undo } = setup({ equipment: [chalk] });
+    act(() => result.current.handleEquipmentRemove('Chalk'));
+    listen(last());
+    undo();
+    expect(last().currency).toMatchObject({ gold: 10, silver: 0, copper: 0 });
+  });
 });

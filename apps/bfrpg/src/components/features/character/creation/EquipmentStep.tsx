@@ -9,7 +9,7 @@ import { ErrorDisplay } from '@/components/ui/core/feedback';
 import type { BaseStepProps } from '@/types';
 import type { EquipmentPack } from '@/types';
 import { EquipmentSelector } from '@/components/domain/equipment';
-import { useEquipmentManagement } from '@/hooks';
+import { SPELLBOOK, useEquipmentManagement } from '@/hooks';
 import { useCharacterMutations } from '@/hooks/mutations/useEnhancedMutations';
 import { formatCurrency } from '@/utils/currency';
 import { getCharacterSpellSystemType } from '@/utils/character';
@@ -60,13 +60,13 @@ function EquipmentStep({ character, onCharacterChange }: EquipmentStepProps) {
 
   const isMagicUser = spellSystemType === 'magic-user';
 
-  const hasSpellbook = useMemo(() => character.equipment.some((item) => item.name === 'Spellbook (128 pages)'), [character.equipment]);
+  const hasSpellbook = useMemo(() => character.equipment.some((item) => item.name === SPELLBOOK), [character.equipment]);
 
   // Initialize character with spellbook if they're a magic-user and don't have one
   useEffect(() => {
     if (isMagicUser && !hasSpellbook) {
       const spellbook = {
-        name: 'Spellbook (128 pages)',
+        name: SPELLBOOK,
         // Free, so that a removal refunds no gold.
         costValue: 0,
         costCurrency: 'gp' as const,
