@@ -1,8 +1,10 @@
 import { Select } from '@dice-jar/browser';
-import { Card, Typography, Badge } from '@/components/ui/core/display';
-import { Icon } from '@/components/ui';
-import { MarkdownText } from '@/components/ui/composite';
-import { LoadingState } from '@/components/ui/core/feedback';
+import Card from '@/components/ui/core/display/Card';
+import Typography from '@/components/ui/core/display/Typography';
+import Badge from '@/components/ui/core/display/Badge';
+import { Icon } from '@/components/ui/core/display/Icon';
+import { MarkdownText } from '@/components/ui/composite/MarkdownText';
+import { LoadingState } from '@/components/ui/core/feedback/LoadingState';
 import type { Character, Spell } from '@/types';
 import { memo } from 'react';
 import './SpellSelector.css';

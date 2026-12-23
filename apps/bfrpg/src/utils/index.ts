@@ -28,4 +28,4 @@ export * from './data.ts';
 export * from './content.ts';
 
 // Re-export validation utilities from validation module
-export { Rules, ABILITY_NAMES } from '../validation/index.ts';
+export { Rules, ABILITY_NAMES, abilityScoreSchema, characterNameSchema } from '../validation/index.ts';

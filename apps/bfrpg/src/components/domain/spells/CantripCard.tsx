@@ -1,7 +1,9 @@
 import { Button } from '@dice-jar/browser';
-import { Card, Typography, Badge } from '@/components/ui/core/display';
+import Card from '@/components/ui/core/display/Card';
+import Typography from '@/components/ui/core/display/Typography';
+import Badge from '@/components/ui/core/display/Badge';
 
-import { Icon } from '@/components/ui';
+import { Icon } from '@/components/ui/core/display/Icon';
 import type { Cantrip } from '@/types';
 import type { SpellTypeInfo } from '@/types';
 import './CantripCard.css';

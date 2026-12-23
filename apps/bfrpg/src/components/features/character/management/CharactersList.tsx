@@ -1,5 +1,5 @@
 import { Button, ConfirmDialog } from '@dice-jar/browser';
-import { ItemGrid } from '@/components/ui/composite';
+import { ItemGrid } from '@/components/ui/composite/ItemGrid';
 import { CharacterCard } from './CharacterCard';
 import ImportCharacterModal from './ImportCharacterModal';
 import ExportCharacterModal from './ExportCharacterModal';
@@ -8,7 +8,7 @@ import { useEnhancedCharacters } from '@/hooks/queries/useEnhancedQueries';
 import { useCharacterMutations } from '@/hooks/mutations/useEnhancedMutations';
 import { useState, useMemo } from 'react';
 import { Select } from '@dice-jar/browser';
-import { Icon } from '@/components/ui';
+import { Icon } from '@/components/ui/core/display/Icon';
 import type { CharacterListItem } from '@/services';
 import './CharactersList.css';
 

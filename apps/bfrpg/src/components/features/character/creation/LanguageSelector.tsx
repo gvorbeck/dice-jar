@@ -2,8 +2,10 @@ import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { useCallback, useMemo } from 'react';
 import { useLatest, useUndoableRemove, Button, Field } from '@dice-jar/browser';
 
-import { Icon } from '@/components/ui';
-import { Card, Typography, Badge } from '@/components/ui/core/display';
+import { Icon } from '@/components/ui/core/display/Icon';
+import Card from '@/components/ui/core/display/Card';
+import Typography from '@/components/ui/core/display/Typography';
+import Badge from '@/components/ui/core/display/Badge';
 import { allRaces } from '@/data';
 import { findById } from '@/utils';
 import type { Character } from '@/types';

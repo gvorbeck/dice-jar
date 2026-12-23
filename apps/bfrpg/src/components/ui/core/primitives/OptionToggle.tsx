@@ -1,5 +1,5 @@
-import { Switch } from '@/components/ui/core/primitives';
-import { Typography } from '@/components/ui/core/display';
+import Switch from '@/components/ui/core/primitives/Switch';
+import Typography from '@/components/ui/core/display/Typography';
 import { cn } from '@dice-jar/cn';
 import './OptionToggle.css';
 

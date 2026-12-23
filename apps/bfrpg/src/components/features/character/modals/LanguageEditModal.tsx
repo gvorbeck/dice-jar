@@ -1,9 +1,9 @@
 import { Button } from '@dice-jar/browser';
 import { useCallback, useState, useEffect } from 'react';
-import { Modal } from '@/components/modals';
-import { LanguageSelector } from '@/components/features/character/creation';
+import Modal from '@/components/modals/base/Modal';
+import LanguageSelector from '@/components/features/character/creation/LanguageSelector';
 
-import { HorizontalRule } from '@/components/ui/composite';
+import HorizontalRule from '@/components/ui/composite/HorizontalRule';
 import type { Character } from '@/types';
 import './LanguageEditModal.css';
 

@@ -1,6 +1,7 @@
-import { Typography } from '@/components/ui';
+import Typography from '@/components/ui/core/display/Typography';
 import { BaseCard } from '@/components/ui/composite/BaseCard';
-import { StatusDot, StatCard } from '@/components/ui/composite';
+import StatusDot from '@/components/ui/composite/StatusDot';
+import StatCard from '@/components/ui/composite/StatCard';
 import type { Game } from '@/types';
 import { useCopy } from '@dice-jar/browser';
 import { useToast } from '@dice-jar/browser';

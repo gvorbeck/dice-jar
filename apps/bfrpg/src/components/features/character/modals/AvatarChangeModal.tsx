@@ -1,5 +1,5 @@
-import { Modal } from '@/components/modals';
-import { AvatarSelector } from '@/components/features/character/management';
+import Modal from '@/components/modals/base/Modal';
+import AvatarSelector from '@/components/features/character/management/AvatarSelector';
 import type { Character } from '@/types';
 
 interface AvatarChangeModalProps {

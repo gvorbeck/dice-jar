@@ -2,7 +2,7 @@ import { Button } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
 import React, { useRef, useState, useId } from 'react';
 
-import { Icon } from '@/components/ui';
+import { Icon } from '@/components/ui/core/display/Icon';
 import './FileUpload.css';
 
 interface FileUploadProps {

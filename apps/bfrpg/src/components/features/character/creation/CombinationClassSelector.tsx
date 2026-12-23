@@ -1,6 +1,8 @@
 import { Select } from '@dice-jar/browser';
-import { Card, Typography, Badge } from '@/components/ui/core/display';
-import { Icon } from '@/components/ui';
+import Card from '@/components/ui/core/display/Card';
+import Typography from '@/components/ui/core/display/Typography';
+import Badge from '@/components/ui/core/display/Badge';
+import { Icon } from '@/components/ui/core/display/Icon';
 import type { Character } from '@/types';
 import { COMBINATION_CLASSES } from '@/constants';
 import { memo } from 'react';

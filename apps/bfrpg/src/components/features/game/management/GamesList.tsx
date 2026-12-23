@@ -1,5 +1,5 @@
 import { ConfirmDialog } from '@dice-jar/browser';
-import { ItemGrid } from '@/components/ui/composite';
+import { ItemGrid } from '@/components/ui/composite/ItemGrid';
 import { GameCard } from './GameCard';
 import { useEnhancedGames } from '@/hooks/queries/useEnhancedQueries';
 import { useGameMutations } from '@/hooks/mutations/useEnhancedMutations';

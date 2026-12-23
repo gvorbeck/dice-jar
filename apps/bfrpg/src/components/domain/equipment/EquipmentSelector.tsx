@@ -1,9 +1,12 @@
 import { useCallback, useMemo, memo } from 'react';
 import { useLoad, Button } from '@dice-jar/browser';
-import { Accordion, Card, InfoCardHeader, Typography } from '@/components/ui';
+import Accordion from '@/components/ui/core/layout/Accordion';
+import Card from '@/components/ui/core/display/Card';
+import InfoCardHeader from '@/components/ui/composite/InfoCardHeader';
+import Typography from '@/components/ui/core/display/Typography';
 
 import { Icon, type IconName } from '@/components/ui/core/display/Icon';
-import { LoadingState } from '@/components/ui/core/feedback';
+import { LoadingState } from '@/components/ui/core/feedback/LoadingState';
 import type { Character, Equipment } from '@/types';
 import { loadAllEquipment } from '@/services/dataLoader';
 import { CACHE_KEYS } from '@/constants';

@@ -1,10 +1,12 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { Field } from '@dice-jar/browser';
 import { Select } from '@dice-jar/browser';
-import { OptionToggle } from '@/components/ui/core/primitives';
-import { Card, Typography } from '@/components/ui/core/display';
-import { InfoCardHeader, DetailSection } from '@/components/ui/composite';
-import { Icon } from '@/components/ui';
+import { OptionToggle } from '@/components/ui/core/primitives/OptionToggle';
+import Card from '@/components/ui/core/display/Card';
+import Typography from '@/components/ui/core/display/Typography';
+import InfoCardHeader from '@/components/ui/composite/InfoCardHeader';
+import DetailSection from '@/components/ui/composite/DetailSection';
+import { Icon } from '@/components/ui/core/display/Icon';
 import type { Character, Class } from '@/types';
 import { getClassFromAvailable, hasCustomClasses } from '@/utils';
 import { allClasses } from '@/data';

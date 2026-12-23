@@ -3,10 +3,10 @@
  * Consolidates common validation patterns from across the codebase
  */
 
-import type { ValidationRule } from '../types/validation.ts';
+import type { ValidationRule, ValidationSchema } from '../types/validation.ts';
 import { createRule } from './core.ts';
 import type { Race, Class } from '../types/index.ts';
-import { isCustomClass, isCustomRace } from '../utils/index.ts';
+import { isCustomClass, isCustomRace } from '../utils/character.ts';
 
 // Ability score constants
 const ABILITY_SCORE_RANGE = {
@@ -97,4 +97,18 @@ export const Rules = {
         ),
       'One or more selected classes are not available',
     ),
+};
+
+// ============================================================================
+// VALIDATION SCHEMAS
+// ============================================================================
+
+export const abilityScoreSchema: ValidationSchema<number> = {
+  required: true,
+  rules: [Rules.isValidAbilityScore, Rules.isInteger],
+};
+
+export const characterNameSchema: ValidationSchema<string> = {
+  required: true,
+  rules: [Rules.characterName],
 };

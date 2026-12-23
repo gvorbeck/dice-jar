@@ -4,18 +4,19 @@
  */
 
 import { clamp } from '@dice-jar/clamp';
-import type { Character, Cantrip, Monster, Spell } from '../types/index.ts';
-import type { GameCombatant } from '../types/index.ts';
-import type { SpellTypeInfo } from '../types/index.ts';
-import { cantripData } from '../data/index.ts';
-import { CHARACTER_CLASSES } from '../constants/index.ts';
+import type { Character, Cantrip, Spell } from '@/types/character';
+import type { Monster } from '@/types/monsters';
+import type { GameCombatant } from '@/types/game';
+import type { SpellTypeInfo } from '@/types/spells';
+import cantripData from '@/data/magic/cantrips.json';
+import { CHARACTER_CLASSES } from '@/constants/gameRules';
 import { GAME_MECHANICS } from './mechanics.ts';
 import { monsterToCombatant } from './content.ts';
 import { loadSpellsForClass, loadAllFirstLevelSpells, loadAllSpells } from '../services/dataLoader.ts';
 // Note: Using direct import here to avoid circular dependency with barrel file
 import { roll, shuffle } from '@dice-jar/dice';
 import { canUseCantrips, getSpellcastingAbilityModifier } from './character.ts';
-import { allClasses } from '../data/classes/index.ts';
+import { allClasses } from '@/data/classes/index';
 
 // ============================================================================
 // SPELL CONSTANTS

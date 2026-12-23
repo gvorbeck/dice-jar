@@ -1,9 +1,11 @@
 import { shrinkImage } from '@/utils/image';
 import { useCallback, useState } from 'react';
 import { useLatest, useUndoToast, Button } from '@dice-jar/browser';
-import { FileUpload } from '@/components/ui/core/primitives';
-import { Icon, Image } from '@/components/ui';
-import { Card, Typography } from '@/components/ui/core/display';
+import FileUpload from '@/components/ui/core/primitives/FileUpload';
+import { Icon } from '@/components/ui/core/display/Icon';
+import Image from '@/components/ui/core/display/Image';
+import Card from '@/components/ui/core/display/Card';
+import Typography from '@/components/ui/core/display/Typography';
 import type { Character } from '@/types';
 import { FILE_UPLOAD } from '@/constants';
 import './AvatarSelector.css';

@@ -1,4 +1,3 @@
-import '@/utils'; // first: validation/rules and utils import each other, and this order is the one that loads
 import { describe, it, expect } from 'vitest';
 import { allClasses } from '@/data';
 import { createMockCharacter, createMockAbilityScores } from '@/test/helpers';

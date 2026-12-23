@@ -1,7 +1,7 @@
 import { Button } from '@dice-jar/browser';
 import React, { useState, useId, useEffect, useRef } from 'react';
 
-import { NumberInput } from '@/components/ui/core/primitives';
+import NumberInput from '@/components/ui/core/primitives/NumberInput';
 import { rollNotation } from '@dice-jar/dice';
 import './SimpleRoller.css';
 

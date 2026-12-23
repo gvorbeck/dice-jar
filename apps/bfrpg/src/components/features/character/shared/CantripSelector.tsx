@@ -1,13 +1,14 @@
-import { Icon } from '@/components/ui';
+import { Icon } from '@/components/ui/core/display/Icon';
 import { useState, useMemo, useCallback, memo, forwardRef } from 'react';
 import { cn } from '@dice-jar/cn';
 import { useLatest, useUndoableRemove, Button, EmptyState } from '@dice-jar/browser';
 import { useModal } from '@/hooks';
-import { Card, Typography } from '@/components/ui/core/display';
+import Card from '@/components/ui/core/display/Card';
+import Typography from '@/components/ui/core/display/Typography';
 
-import { TextHeader } from '@/components/ui/composite';
-import { MarkdownText } from '@/components/ui/composite';
-import { SectionHeader } from '@/components/ui/composite';
+import { TextHeader } from '@/components/ui/composite/TextHeader';
+import { MarkdownText } from '@/components/ui/composite/MarkdownText';
+import SectionHeader from '@/components/ui/composite/SectionHeader';
 import type { Character, Cantrip } from '@/types';
 import { getAvailableCantrips, getSpellTypeInfo, getCantripOptions, canUseCantrips } from '@/utils';
 import CantripCard from '@/components/domain/spells/CantripCard';

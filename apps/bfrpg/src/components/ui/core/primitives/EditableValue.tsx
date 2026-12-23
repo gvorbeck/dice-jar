@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, forwardRef } from 'react';
-import { NumberInput } from '@/components/ui/core/primitives';
-import { Icon } from '@/components/ui/core/display';
+import NumberInput from '@/components/ui/core/primitives/NumberInput';
+import { Icon } from '@/components/ui/core/display/Icon';
 import { cn } from '@dice-jar/cn';
 import { useDebouncedSave } from '@dice-jar/browser';
 import './EditableValue.css';

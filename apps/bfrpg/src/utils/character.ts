@@ -14,8 +14,6 @@ import type {
   SpellSystemType,
   RacialModificationInfo,
 } from '../types/index.ts';
-import type { ValidationSchema } from '../validation/index.ts';
-import { Rules } from '../validation/index.ts';
 import { allClasses, allRaces } from '../data/index.ts';
 import { CHARACTER_CLASSES, LEVEL_UP_CONSTANTS } from '../constants/index.ts';
 import { SCHEMA_VERSION } from '../services/documentSchemas.ts';
@@ -890,20 +888,6 @@ export function getImportantAbilities(
     );
   });
 }
-
-// ============================================================================
-// VALIDATION SCHEMAS
-// ============================================================================
-
-export const abilityScoreSchema: ValidationSchema<number> = {
-  required: true,
-  rules: [Rules.isValidAbilityScore, Rules.isInteger],
-};
-
-export const characterNameSchema: ValidationSchema<string> = {
-  required: true,
-  rules: [Rules.characterName],
-};
 
 // ============================================================================
 // CREATION CHOICES

@@ -1,4 +1,3 @@
-import '@/utils'; // first: validation/rules and utils import each other, and this order is the one that loads
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act, fireEvent, screen } from '@testing-library/react';
 import { createMockCharacter, createMockEquipment, ToastWrapper } from '@/test/helpers';
