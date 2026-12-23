@@ -191,9 +191,11 @@ export const useDebouncedSave = <T>(
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') flushQueued();
     };
+    window.addEventListener('beforeunload', flushQueued);
     window.addEventListener('pagehide', flushQueued);
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
+      window.removeEventListener('beforeunload', flushQueued);
       window.removeEventListener('pagehide', flushQueued);
       document.removeEventListener('visibilitychange', handleVisibility);
       flushQueued();

@@ -18,9 +18,11 @@ import './styles/corpseroll.css';
 import './styles/app.css';
 import './styles/print.css';
 import { App } from './App';
+import { blurOnLeave } from '@dice-jar/browser';
 import { reloadOnMissingChunk } from '@dice-jar/stale-build';
 
 reloadOnMissingChunk();
+blurOnLeave();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -55,6 +55,7 @@ export { useDebouncedTextField } from './useDebouncedTextField';
 export { useFirestoreSync } from './useFirestoreSync';
 export { useLatest } from './useLatest';
 export { usePreload } from './usePreload';
+export { blurOnLeave } from './blurOnLeave';
 export { useDeleteIfLeftBlank } from './useDeleteIfLeftBlank';
 export { useOlderPages } from './useOlderPages';
 export {

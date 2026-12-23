@@ -503,3 +503,11 @@ it('does not send a failed value after the edit goes back to the saved one', asy
   });
   expect(onSave.mock.calls).toEqual([['a'], ['b']]);
 });
+
+it('writes a waiting value when the browser starts to leave the page', async () => {
+  const onSave = vi.fn(() => Promise.resolve());
+  const { result } = renderHook(() => useDebouncedSave<string>(onSave, 1000));
+  act(() => result.current.onChange('typed'));
+  await act(async () => void window.dispatchEvent(new Event('beforeunload')));
+  expect(onSave).toHaveBeenCalledWith('typed');
+});
