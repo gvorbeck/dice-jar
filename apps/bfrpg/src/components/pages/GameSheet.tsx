@@ -16,7 +16,7 @@ import { GMBinder } from '@/components/features/game/sheet/GMBinder';
 import { TreasureGeneratorModal, CombatTrackerModal, EncounterGeneratorModal } from '@/components/modals/LazyModals';
 import { useEnhancedGame } from '@/hooks/queries/useEnhancedQueries';
 import { useGameMutations } from '@/hooks/mutations/useEnhancedMutations';
-import { useDiceRoller } from '@/hooks/dice/useDiceRoller';
+import DiceRoller from '@/components/domain/dice/DiceRoller';
 import { useToast } from '@dice-jar/browser';
 import { useAuth } from '@/hooks';
 import { useAppData } from '@/hooks/data/useAppData';
@@ -43,9 +43,6 @@ export default function GameSheet() {
 
   // Use enhanced game mutations
   const { saveGame, isSaving } = useGameMutations();
-
-  // Use the dice roller hook
-  const { DiceRollerFAB, DiceRollerModal } = useDiceRoller();
 
   const { addToast } = useToast();
 
@@ -246,9 +243,6 @@ export default function GameSheet() {
           {!hasContent && <GameSheetEmptyState gameName={game.name} />}
         </div>
 
-        {/* Dice Roller Modal */}
-        <DiceRollerModal />
-
         {/* Lazy-loaded Modals with Suspense */}
         <Suspense fallback={<LoadingState message="Loading treasure generator..." />}>
           <TreasureGeneratorModal isOpen={isTreasureModalOpen} onClose={handleTreasureModalClose} />
@@ -276,8 +270,8 @@ export default function GameSheet() {
       {/* Update loading indicator */}
       {isSaving && <LoadingState message={LOADING_MESSAGES.updatingGame} variant="overlay" />}
 
-      {/* Dice Roller FAB */}
-      <DiceRollerFAB disabled={isSaving} />
+      {/* Dice button and its window */}
+      <DiceRoller disabled={isSaving} />
     </>
   );
 }

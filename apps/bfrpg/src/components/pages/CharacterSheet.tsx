@@ -25,7 +25,7 @@ import CharacterDescription from '@/components/features/character/sheet/Characte
 import ScrollCreation from '@/components/features/character/sheet/scroll-creation/ScrollCreation';
 import { useEnhancedCharacterSheet } from '@/hooks/queries/useEnhancedQueries';
 import { useCharacterMutations } from '@/hooks/mutations/useEnhancedMutations';
-import { useDiceRoller } from '@/hooks/dice/useDiceRoller';
+import DiceRoller from '@/components/domain/dice/DiceRoller';
 import { useAppData } from '@/hooks/data/useAppData';
 import type { Character, Equipment as EquipmentItem } from '@/types';
 import { canCastSpells, hasCantrips, hasSpells, calculateModifier, getClassById, hasCustomClasses } from '@/utils';
@@ -44,9 +44,6 @@ export default function CharacterSheet() {
   const loading = characterQuery.isLoading;
   useSiteTitle(SITE, character?.name || 'Character');
   const error = characterQuery.error;
-
-  // Use the dice roller hook
-  const { DiceRollerFAB, DiceRollerModal } = useDiceRoller();
 
   const breadcrumbItems = useMemo(
     () => [
@@ -304,13 +301,10 @@ export default function CharacterSheet() {
           {/* Character Description Section */}
           <CharacterDescription character={character} editable={!!isOwner} onDescriptionChange={handleDescriptionChange} size="lg" />
         </div>
-
-        {/* Dice Roller Modal */}
-        <DiceRollerModal />
       </PageWrapper>
 
-      {/* Dice Roller FAB */}
-      <DiceRollerFAB />
+      {/* Dice button and its window */}
+      <DiceRoller />
     </>
   );
 }
