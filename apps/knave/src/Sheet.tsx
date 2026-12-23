@@ -21,6 +21,8 @@ import { AbilityScores } from './AbilityScores';
 import { Inventory } from './Inventory';
 import { Roller } from './Roller';
 
+const COUNT_WORDS = ['no', 'one', 'two', 'three'];
+
 /** A level raises three different scores and rerolls hit points (p. 6). XP is never reset. */
 function LevelUp({ c, up }: { c: Character; up: Up }) {
   const [chosen, setChosen] = useState<Ability[]>([]);
@@ -42,8 +44,8 @@ function LevelUp({ c, up }: { c: Character; up: Up }) {
         <span id="level-up">LEVEL UP</span>
       </TableTitle>
       <p>
-        You have the XP for level {c.level + 1}. Add 1 to three different abilities (10 is the most) and reroll your hit points with{' '}
-        {c.level + 1}d6 (a total not above your last maximum adds 1 to it instead).
+        You have the XP for level {c.level + 1}. Add 1 to {COUNT_WORDS[count]} different abilities (10 is the most) and reroll your hit
+        points with {c.level + 1}d6 (a total not above your last maximum adds 1 to it instead).
       </p>
       {ABILITIES.map((a) => (
         <Check
@@ -59,7 +61,7 @@ function LevelUp({ c, up }: { c: Character; up: Up }) {
         <Button className="btn--primary" disabled={picks.length !== count} onPress={() => go(picks)}>
           Level up
         </Button>
-        <Button onPress={() => go(rollPicks(c.abilities))}>Pick three at random and level up</Button>
+        {count > 0 && <Button onPress={() => go(rollPicks(c.abilities))}>Pick {COUNT_WORDS[count]} at random and level up</Button>}
       </div>
     </section>
   );

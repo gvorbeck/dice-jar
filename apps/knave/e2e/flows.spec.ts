@@ -517,4 +517,10 @@ test('a level-up cannot spend a point on a score that is already 10', async ({ p
   await doc.update({ 'character.abilities.str': 10, 'character.xp': 2000 });
   await page.reload();
   await expect(page.getByRole('checkbox', { name: /^STR 10/ })).toBeDisabled();
+
+  // With fewer than three scores left to raise, the panel asks for that many.
+  await doc.update({ 'character.abilities': { str: 10, dex: 10, con: 10, int: 10, wis: 1, cha: 1 } });
+  await page.reload();
+  await expect(page.getByText(/Add 1 to two different abilities/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pick two at random and level up' })).toBeVisible();
 });
