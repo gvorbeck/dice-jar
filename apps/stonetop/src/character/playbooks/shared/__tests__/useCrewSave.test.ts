@@ -118,3 +118,15 @@ describe('useCrewSave — a second field saved within the wait', () => {
     expect(onSave).toHaveBeenCalledExactlyOnceWith({ playbookFeatures: { crewHp: '3', crewArmor: '1' } });
   });
 });
+
+describe('useCrewSave — a failed write', () => {
+  it('is sent again, as every other save in the apps', async () => {
+    const onSave = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+    const { result } = renderHook(() => useCrewSave(undefined, onSave));
+    await act(async () => {
+      await result.current.saveImmediate(PATCH).catch(() => {});
+      await vi.advanceTimersByTimeAsync(4000);
+    });
+    expect(onSave.mock.calls).toEqual([[{ playbookFeatures: PATCH }], [{ playbookFeatures: PATCH }]]);
+  });
+});
