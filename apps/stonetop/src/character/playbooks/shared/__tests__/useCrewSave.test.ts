@@ -103,20 +103,11 @@ describe('useCrewSave — a failed write', () => {
     });
   };
 
-  it('is sent again when nothing was rolled back', async () => {
+  // A later send could go over a newer character from another device.
+  it('is not sent again on its own, and says that it failed', async () => {
     const onSave = failOnce();
     await run(onSave, async (save) => save.saveDebounced({ crewHp: '3' }));
-    expect(onSave.mock.calls).toEqual([sent({ crewHp: '3' }), sent({ crewHp: '3' })]);
-  });
-
-  it('goes with the next field, which cancels the retry', async () => {
-    const onSave = failOnce();
-    await run(onSave, async (save) => {
-      save.saveDebounced({ crewHp: '3' });
-      await vi.advanceTimersByTimeAsync(1000);
-      save.saveDebounced({ crewArmor: '1' });
-    });
-    expect(onSave.mock.lastCall).toEqual(sent({ crewHp: '3', crewArmor: '1' }));
+    expect(onSave.mock.calls).toEqual([sent({ crewHp: '3' })]);
   });
 
   it('is not sent again when the caller rolls it back, but the typed field with it is', async () => {

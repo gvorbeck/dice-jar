@@ -12,9 +12,6 @@ interface Write {
   done?: { keys: string[]; resolve: () => void; reject: (error: unknown) => void };
 }
 
-// A panel has many fields and one save, so a write carries the fields of the one it replaces.
-const addOlder = (older: Write, next: Write): Write => ({ ...next, patch: { ...older.patch, ...next.patch } });
-
 export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Partial<CharacterData>) => Promise<void>) => {
   const onSaveRef = useLatest(onSave);
   const dataRef = useLatest(data);
@@ -23,7 +20,7 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
     addToast?.('Failed to save.', 'error');
   }, [addToast]);
   const idRef = useRef(0);
-  // The fields that wait on the timer.
+  // The fields that wait on the timer. A panel has many fields and one save, so a write carries those of the one it replaces.
   const waitingRef = useRef<Write | null>(null);
   // The newest write that holds each field.
   const newestRef = useRef<Record<string, number>>({});
@@ -35,7 +32,9 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
       await onSaveRef.current(featurePatch(dataRef.current, write.patch));
       write.done?.resolve();
     } catch (error) {
-      if (!write.done) throw error;
+      // Not sent again later: it could go over a newer character from another device.
+      failed();
+      if (!write.done) return;
       write.done.reject(error);
       const { keys } = write.done;
       // Not a field that a later write holds: this older value would go over it.
@@ -43,9 +42,7 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
       if (others.length) saveAgainRef.current(Object.fromEntries(others));
     }
   };
-  const { onChange, flush, isPendingRef, noteRemoteValue } = useDebouncedSave<Write>(send, 1000, failed, undefined, addOlder);
-  // A failed write must not be sent over a newer character from another device.
-  useEffect(() => noteRemoteValue({ id: 0, patch: {} }), [data, noteRemoteValue]);
+  const { onChange, flush, isPendingRef } = useDebouncedSave<Write>(send, 1000);
 
   const next = useCallback((patch: Patch): Write => {
     const id = ++idRef.current;
