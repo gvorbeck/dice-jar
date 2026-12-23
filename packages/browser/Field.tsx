@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, type InputHTMLAttributes, type ReactNode, type Ref, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import {
   Button as AriaButton,
   FieldError,
@@ -178,18 +179,25 @@ function KeepTyped({ typed }: { typed: RefObject<boolean> }) {
   const state = useLatest(useContext(NumberFieldStateContext)!);
   useEffect(() => {
     // Only after typing: a commit also clamps a stored value that the player did not touch.
-    const keep = () => {
+    // Rendered at once, so a sheet that saves from an effect has the number queued before its own listener runs.
+    const commitTyped = () => {
       if (typed.current) state.current.commit();
     };
+    const keep = () => flushSync(commitTyped);
     const hide = () => {
       if (document.visibilityState === 'hidden') keep();
     };
-    window.addEventListener('pagehide', keep);
-    document.addEventListener('visibilitychange', hide);
+    // Capture, to run before the listeners that flush a save, and before the router leaves the page on Back.
+    const events = [
+      ['pagehide', keep],
+      ['popstate', keep],
+      ['visibilitychange', hide],
+    ] as const;
+    for (const [event, run] of events) window.addEventListener(event, run, true);
     return () => {
-      window.removeEventListener('pagehide', keep);
-      document.removeEventListener('visibilitychange', hide);
-      keep();
+      for (const [event, run] of events) window.removeEventListener(event, run, true);
+      // A layout or a row can go while the page stays. A render is under way then, so no `flushSync`.
+      commitTyped();
     };
   }, [state, typed]);
   return null;

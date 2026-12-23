@@ -4,6 +4,7 @@ import { Input } from 'react-aria-components';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createRef } from 'react';
 import { Field, NumField } from './Field';
+import { useSheetEdits } from './useSheetEdits';
 
 afterEach(cleanup);
 
@@ -220,4 +221,24 @@ it.each([
   fireEvent.change(input, { target: { value: '4' } });
   act(() => void leave(unmount));
   expect(onChange).toHaveBeenCalledWith(4);
+});
+
+// The sheets of some apps save from an effect, so the commit must be rendered before the page's own listeners run.
+it.each(['pagehide', 'popstate'])('saves a typed number of an edited sheet on %s', async (event) => {
+  const write = vi.fn(() => Promise.resolve());
+  const Sheet = () => {
+    const { value, up } = useSheetEdits({ hp: 12 }, write, 'sheet');
+    return <NumField label="HP" value={value.hp} max={99} onChange={(hp) => up((d) => void (d.hp = hp))} />;
+  };
+  const { unmount } = render(<Sheet />);
+  const input = screen.getByLabelText('HP');
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: '4' } });
+  // Outside `act`, as a browser fires it: nothing renders unless the listener renders it.
+  window.dispatchEvent(new Event(event));
+  // Back leaves the page at once; a hidden or closed page flushes what waits.
+  if (event === 'popstate') act(() => unmount());
+  // The write starts one microtask later, far sooner than the delay that would hide a number that did not queue.
+  await Promise.resolve();
+  expect(write).toHaveBeenCalledWith({ hp: 4 });
 });
