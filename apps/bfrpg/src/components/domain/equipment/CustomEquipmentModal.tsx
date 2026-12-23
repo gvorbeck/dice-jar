@@ -1,6 +1,6 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { Button, Field, NumField } from '@dice-jar/browser';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Modal } from '@/components/modals';
 import { Select } from '@dice-jar/browser';
 import { Typography } from '@/components/ui/core/display';
@@ -56,10 +56,18 @@ export default function CustomEquipmentModal({ isOpen, onClose, onEquipmentAdd }
 
   const {
     formData,
+    setFormData,
     handleFieldChange,
     resetForm,
     isValid: baseIsValid,
   } = useFormValidation(initialFormData, (data) => Boolean(data.name && data.category), onClose);
+
+  // Each opening starts empty: a number box keeps what was typed even when the closing window reset the form.
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setFormData(initialFormData);
+  }
 
   const handleFieldChangeTyped = useCallback(
     (field: keyof Equipment, value: string | number | [number, number, number] | string[]) => {

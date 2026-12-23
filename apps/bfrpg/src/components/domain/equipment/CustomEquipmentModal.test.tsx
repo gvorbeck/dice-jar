@@ -18,6 +18,18 @@ describe('Custom equipment form', () => {
     expect(onEquipmentAdd).toHaveBeenCalledWith(expect.objectContaining({ name: 'Ring of Protection +2', category: 'other', acBonus: 2 }));
   });
 
+  // Escape closes with no blur, and the box keeps a typed number as it goes away.
+  it('opens empty again after a number was typed and Escape pressed', async () => {
+    const user = userEvent.setup();
+    const form = (isOpen: boolean) => <CustomEquipmentModal isOpen={isOpen} onClose={vi.fn()} onEquipmentAdd={vi.fn()} />;
+    const { rerender } = render(form(true));
+    await user.type(screen.getByLabelText('Cost Value'), '50');
+    await user.keyboard('{Escape}');
+    rerender(form(false));
+    rerender(form(true));
+    expect(screen.getByLabelText<HTMLInputElement>('Cost Value').value).toBe('0');
+  });
+
   const open = async (category: string) => {
     const user = userEvent.setup();
     const onEquipmentAdd = vi.fn();
