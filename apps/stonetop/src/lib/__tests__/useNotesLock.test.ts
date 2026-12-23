@@ -588,6 +588,7 @@ describe('a tab that saves without the lock, because its claim failed', () => {
     act(() => tab.result.current.noteChange());
     await flush();
     expect(tab.claim).toHaveBeenCalledTimes(2);
+    expect(tab.claim).toHaveBeenLastCalledWith(true); // quiet: no toast for each retry
     expect(tab.onClaimRejected).toHaveBeenCalledWith(true);
     await act(async () => void vi.advanceTimersByTime(NOTES_IDLE_MS));
     expect(tab.save).not.toHaveBeenCalled();
