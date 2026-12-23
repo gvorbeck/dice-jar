@@ -7,7 +7,7 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
-import { overBudget, type BudgetAlert } from '../../../../packages/budget/index';
+import { shutOffOverBudget, type BudgetAlert } from '../../../../packages/budget/index';
 import { handle, privately, type Interaction } from './bot.js';
 import { isGameId } from '../../../../packages/game-id/index';
 import { gamePath, secretPath } from '../../src/lib/paths';
@@ -25,22 +25,13 @@ const db = getFirestore();
  * unlink the billing account, which stops everything that costs money (and takes the site down).
  * To bring the site back, see "If the site was shut off for going over budget" in the README.
  */
-export const budgetKillSwitch = onMessagePublished<BudgetAlert>(
-  { topic: 'budget-alerts', region: 'us-east1', maxInstances: 1 },
-  async (event) => {
-    const alert = event.data.message.json;
-    if (!overBudget(alert)) return;
-
-    // Loaded here, not at the top, so other Functions' cold starts don't pay for it (the bot has 3 seconds to answer).
-    const { CloudBillingClient } = await import('@google-cloud/billing');
-    const billing = new CloudBillingClient();
-    const name = `projects/${projectID.value()}`;
-    const [info] = await billing.getProjectBillingInfo({ name });
-    if (!info.billingEnabled) return; // already off; Google keeps sending alerts for the rest of the month
-
-    await billing.updateProjectBillingInfo({ name, projectBillingInfo: { billingAccountName: '' } });
-    logger.warn('Budget reached: billing disabled', { cost: alert.costAmount, budget: alert.budgetAmount });
-  },
+export const budgetKillSwitch = onMessagePublished<BudgetAlert>({ topic: 'budget-alerts', region: 'us-east1', maxInstances: 1 }, (event) =>
+  shutOffOverBudget(
+    event.data.message.json,
+    async () => new (await import('@google-cloud/billing')).CloudBillingClient(),
+    projectID.value(),
+    logger.warn,
+  ),
 );
 
 /** gameSecrets/{gameId}: { webhookUrl, webhookName, updatedAt }. Rules deny all browser access; only Functions read it. */
