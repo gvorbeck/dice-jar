@@ -1,13 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
+import { addToastSpy, toastModuleMock } from '@/test/toastMock';
 import { useCrewSave } from '../useCrewSave';
 
 // Placeholder keys — the real ones are animal-type ids from the Ranger playbook.
 const PATCH = { animalTypeCustom: { 'type-a': 'first' } };
-const LATER_PATCH = { animalTypeCustom: { 'type-a': 'second' } };
 
-// useCrewSave owns a 1000ms debounce and mounts no ToastProvider, so fake timers
-// are safe here — advance them explicitly instead of polling with waitFor.
+vi.mock('@dice-jar/browser/toast', () => toastModuleMock());
+
+// The toast is mocked, so fake timers are safe here — advance them explicitly instead of polling with waitFor.
 beforeEach(() => {
   vi.useFakeTimers();
 });
@@ -17,59 +18,31 @@ afterEach(() => {
 });
 
 describe('useCrewSave — how a failed write reaches the caller', () => {
-  it('calls onError when the debounced write rejects', async () => {
-    const onSave = vi.fn().mockRejectedValue(new Error('offline'));
-    const onError = vi.fn();
-    const { result } = renderHook(() => useCrewSave(undefined, onSave));
-
-    act(() => {
-      result.current.saveDebounced(PATCH, onError);
-    });
-    expect(onSave).not.toHaveBeenCalled();
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
-    });
-    expect(onSave).toHaveBeenCalledWith({ playbookFeatures: PATCH });
-    expect(onError).toHaveBeenCalled();
-  });
-
-  it('drops the failure silently when the caller passes no onError', async () => {
+  it.each([
+    ['a debounced write', async () => vi.advanceTimersByTimeAsync(1000)],
+    ['a flushed write', async (flush: () => Promise<void>) => flush()],
+  ])('says that %s failed', async (_, send) => {
     const onSave = vi.fn().mockRejectedValue(new Error('offline'));
     const { result } = renderHook(() => useCrewSave(undefined, onSave));
-    const unhandled = vi.fn();
-    process.on('unhandledRejection', unhandled);
-
     act(() => {
       result.current.saveDebounced(PATCH);
     });
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
+      await send(() => result.current.flushDebounce(PATCH));
     });
-    process.off('unhandledRejection', unhandled);
-
-    // No crash and no warning — which is exactly why every call site has to pass
-    // onError. A field that skips it looks identical whether the write landed or not.
-    expect(onSave).toHaveBeenCalled();
-    expect(unhandled).not.toHaveBeenCalled();
+    expect(onSave).toHaveBeenCalledWith({ playbookFeatures: PATCH });
+    expect(addToastSpy).toHaveBeenCalledWith('Failed to save.', 'error');
   });
 
-  it('rejects the flushDebounce promise so a blur handler can catch it', async () => {
+  it('rejects saveImmediate without a message, so the caller can roll back first', async () => {
     const onSave = vi.fn().mockRejectedValue(new Error('offline'));
     const { result } = renderHook(() => useCrewSave(undefined, onSave));
     const caught = vi.fn();
-
-    // flushDebounce only writes when a debounce is actually outstanding.
-    act(() => {
-      result.current.saveDebounced(PATCH);
-    });
     await act(async () => {
-      await result.current.flushDebounce(LATER_PATCH).catch(caught);
+      await result.current.saveImmediate(PATCH).catch(caught);
     });
-
-    // The blur payload wins — it carries whatever the field held at blur time.
-    expect(onSave).toHaveBeenCalledWith({ playbookFeatures: LATER_PATCH });
     expect(caught).toHaveBeenCalled();
+    expect(addToastSpy).not.toHaveBeenCalled();
   });
 
   it('resolves flushDebounce without writing when nothing is outstanding', async () => {

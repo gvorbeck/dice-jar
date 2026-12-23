@@ -345,14 +345,14 @@ export const MarshalCrew = ({ data, prosperity, onSave }: MarshalCrewProps) => {
       const next = [...tagsCustomRef.current];
       next[i] = val;
       setTagsCustom(next);
-      saveDebounced({ crewTagsCustom: next }, () => addToast('Failed to save.', 'error'));
+      saveDebounced({ crewTagsCustom: next });
     },
-    [tagsCustomRef, saveDebounced, addToast],
+    [tagsCustomRef, saveDebounced],
   );
 
   const handleTagCustomBlur = useCallback(() => {
-    flushDebounce({ crewTagsCustom: tagsCustomRef.current }).catch(() => addToast('Failed to save.', 'error'));
-  }, [flushDebounce, tagsCustomRef, addToast]);
+    flushDebounce({ crewTagsCustom: tagsCustomRef.current });
+  }, [flushDebounce, tagsCustomRef]);
 
   const {
     value: tagsRaw,
@@ -413,14 +413,14 @@ export const MarshalCrew = ({ data, prosperity, onSave }: MarshalCrewProps) => {
     (slotIndex: number, text: string) => {
       const next = customItemsRef.current.map((item, i) => (i === slotIndex ? { ...item, text, checked: text.length > 0 } : item));
       setCustomItems(next);
-      saveDebounced({ crewCustomItems: next }, () => addToast('Failed to save.', 'error'));
+      saveDebounced({ crewCustomItems: next });
     },
-    [saveDebounced, addToast, customItemsRef],
+    [saveDebounced, customItemsRef],
   );
 
   const handleCustomItemBlur = useCallback(() => {
-    flushDebounce({ crewCustomItems: customItemsRef.current }).catch(() => addToast('Failed to save.', 'error'));
-  }, [flushDebounce, addToast, customItemsRef]);
+    flushDebounce({ crewCustomItems: customItemsRef.current });
+  }, [flushDebounce, customItemsRef]);
 
   const handleSuppliesUsesChange = useCallback(
     (memberIndex: number, n: number) => {
@@ -435,14 +435,14 @@ export const MarshalCrew = ({ data, prosperity, onSave }: MarshalCrewProps) => {
     (index: number, field: 'name' | 'tag' | 'traits', val: string) => {
       const next = individualsRef.current.map((ind, i) => (i === index ? { ...ind, [field]: val } : ind));
       setIndividuals(next);
-      saveDebounced({ crewIndividuals: next }, () => addToast('Failed to save.', 'error'));
+      saveDebounced({ crewIndividuals: next });
     },
-    [saveDebounced, addToast, individualsRef],
+    [saveDebounced, individualsRef],
   );
 
   const handleIndividualBlur = useCallback(() => {
-    flushDebounce({ crewIndividuals: individualsRef.current }).catch(() => addToast('Failed to save.', 'error'));
-  }, [flushDebounce, addToast, individualsRef]);
+    flushDebounce({ crewIndividuals: individualsRef.current });
+  }, [flushDebounce, individualsRef]);
 
   const handleCrewInstinctSave = useCallback(
     (value: string, customValue: string) => {

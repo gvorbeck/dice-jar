@@ -1,5 +1,5 @@
 import { useRef, useCallback, useEffect } from 'react';
-import { useDebouncedSave, useLatest } from '@dice-jar/browser';
+import { useDebouncedSave, useLatest, useToastOptional } from '@dice-jar/browser';
 import { featurePatch } from '@/lib/resolvePlaybookFeatures';
 import type { CharacterData } from '@/model';
 
@@ -9,7 +9,6 @@ interface Write {
   // The shared hook skips a value equal to the last one saved. Another device can change a field between two equal edits.
   id: number;
   patch: Patch;
-  onError?: ((err: unknown) => void) | undefined;
   done?: { resolve: () => void; reject: (err: unknown) => void };
 }
 
@@ -20,6 +19,10 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
   // The write that waits on the timer. One waits at a time, so the next one carries its fields.
   const waitingRef = useRef<Write | null>(null);
   const idRef = useRef(0);
+  const addToast = useToastOptional()?.addToast;
+  const failed = useCallback(() => {
+    addToast?.('Failed to save.', 'error');
+  }, [addToast]);
 
   const send = async (write: Write) => {
     if (waitingRef.current?.id === write.id) waitingRef.current = null;
@@ -28,11 +31,11 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
       write.done?.resolve();
     } catch (error) {
       if (write.done) write.done.reject(error);
-      else write.onError?.(error);
+      else failed();
       throw error;
     }
   };
-  // The callers say what failed, so the shared message stays quiet.
+  // This hook and its callers say what failed, so the shared message stays quiet.
   const { onChange, flush, isPendingRef, noteRemoteValue } = useDebouncedSave<Write>(send, 1000, () => {});
 
   // A failed write is not sent again over a newer character.
@@ -41,8 +44,8 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
   const merged = useCallback((patch: Patch) => ({ id: (idRef.current += 1), patch: { ...waitingRef.current?.patch, ...patch } }), []);
 
   const saveDebounced = useCallback(
-    (patch: Patch, onError?: (err: unknown) => void) => {
-      waitingRef.current = { ...merged(patch), onError };
+    (patch: Patch) => {
+      waitingRef.current = merged(patch);
       onChange(waitingRef.current);
     },
     [merged, onChange],
@@ -58,7 +61,10 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
   );
 
   // Only writes if a write waits, so it never sends the same text twice.
-  const flushDebounce = useCallback((patch: Patch) => (waitingRef.current ? saveImmediate(patch) : Promise.resolve()), [saveImmediate]);
+  const flushDebounce = useCallback(
+    (patch: Patch) => (waitingRef.current ? saveImmediate(patch).catch(failed) : Promise.resolve()),
+    [saveImmediate, failed],
+  );
 
   return { saveDebounced, saveImmediate, flushDebounce, dataRef, onSaveRef, pendingRef: isPendingRef };
 };

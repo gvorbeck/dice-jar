@@ -443,14 +443,14 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
 
   const saveFollowersDebounced = useCallback(
     (next: FollowerData[]) => {
-      saveDebounced({ followers: next }, () => addToast('Failed to save.', 'error'));
+      saveDebounced({ followers: next });
     },
-    [saveDebounced, addToast],
+    [saveDebounced],
   );
 
   const flushFollowers = useCallback(() => {
-    flushDebounce({ followers: followersRef.current }).catch(() => addToast('Failed to save.', 'error'));
-  }, [flushDebounce, addToast, followersRef]);
+    flushDebounce({ followers: followersRef.current });
+  }, [flushDebounce, followersRef]);
 
   const handleAdd = useCallback(() => {
     const prev = followersRef.current;

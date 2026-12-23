@@ -151,14 +151,14 @@ export const RangerAnimalCompanion = ({ data, onSave }: RangerAnimalCompanionPro
     (typeId: string, e: React.ChangeEvent<HTMLInputElement>) => {
       const next = { ...typeCustomRef.current, [typeId]: e.target.value };
       setTypeCustom(next);
-      saveDebounced({ animalTypeCustom: next }, () => addToast('Failed to save.', 'error'));
+      saveDebounced({ animalTypeCustom: next });
     },
-    [saveDebounced, setTypeCustom, addToast, typeCustomRef],
+    [saveDebounced, setTypeCustom, typeCustomRef],
   );
 
   const handleTypeCustomBlur = useCallback(() => {
-    flushDebounce({ animalTypeCustom: typeCustomRef.current }).catch(() => addToast('Failed to save.', 'error'));
-  }, [flushDebounce, addToast, typeCustomRef]);
+    flushDebounce({ animalTypeCustom: typeCustomRef.current });
+  }, [flushDebounce, typeCustomRef]);
 
   const handleTypeCustomCheckedChange = useCallback(
     (typeId: string, checked: boolean) => {
