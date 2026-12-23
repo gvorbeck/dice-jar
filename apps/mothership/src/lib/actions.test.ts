@@ -632,3 +632,16 @@ describe('a typed number that changes nothing', () => {
   // p. 20: Stress over 20 lowers a stat or save instead, so the table must see it.
   it('keeps Stress over 20 on the crew log', () => expect(setStress({ ...n, stress: 20 }, 21).error).toBeUndefined());
 });
+
+describe('a typed ship number that changes nothing', () => {
+  const s: Ship = { ...newShip(), hull: 2, hullMax: 2, fuel: 6, fuelMax: 6, crew: 4, crewMax: 4, oxygen: 10 };
+  it.each([
+    { do: 'hull', n: 1, relative: true },
+    { do: 'fuel', n: 1, relative: true },
+    { do: 'crew', n: 1, relative: true },
+    { do: 'o2', n: 0, relative: true },
+    { do: 'mdmg', n: 0, relative: true },
+  ] as const)('stays off the crew log: $do', (cmd) => expect(runShipCommand(cmd, s)).toMatchObject({ error: true }));
+
+  it('includes dropping no Stimpaks', () => expect(dropItem({ ...newCharacter(), stimpaks: 1 }, 'stimpak 0').error).toBe(true));
+});

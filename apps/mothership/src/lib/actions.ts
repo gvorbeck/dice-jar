@@ -85,6 +85,9 @@ const failed = (c: Character, head: string, critical: boolean, label: string, r:
   return { line: `${head}FAILURE. ${note}${critical ? ' MAKE A PANIC CHECK.' : ''}`, label, total: r, set: { stress } };
 };
 
+/** Marks a command that changes nothing, which the crew log does not need. */
+const same = (unchanged: boolean) => unchanged && { error: true as const };
+
 /** pp. 18-19: a Stat Check or Save on 1d100. */
 // shortcut: no Skill bonus is added (p. 19.1), so the player adds a relevant Skill to the target by hand, upgrade when ROLL can name a Skill.
 export const check = (c: Character, key: Stat | Save, rng: Rng = Math.random, mode: RollMode = 'normal'): Outcome => {
@@ -280,9 +283,6 @@ export const healInjury = (c: Character, what: string): Outcome => {
   };
 };
 
-/** Marks a command that changes nothing, which the crew log does not need. */
-const same = (unchanged: boolean) => unchanged && { error: true as const };
-
 /** p. 28.2: Health at zero gives a Wound. */
 export const setHealth = (c: Character, to: number): Outcome => {
   const { health, wounds, wounded } = takeHealth(c, to);
@@ -367,7 +367,14 @@ export const dropItem = (c: Character, what: string): Outcome => {
   if (s) {
     if (!c.stimpaks) return { line: 'NO STIMPAKS TO DROP.', label: 'KIT', total: 0, error: true };
     const stimpaks = Math.max(0, c.stimpaks - Number(s[1] ?? 1));
-    return { line: `STIMPAKS ${stimpaks}.`, label: 'KIT', total: stimpaks, set: { stimpaks }, quiet: true };
+    return {
+      line: `STIMPAKS ${stimpaks}.`,
+      label: 'KIT',
+      total: stimpaks,
+      set: { stimpaks },
+      quiet: true,
+      ...same(stimpaks === c.stimpaks),
+    };
   }
   const at = c.gear.findIndex((i) => i.toLowerCase().includes(what.toLowerCase()));
   if (at < 0) return { line: `NOTHING IN YOUR KIT MATCHES ${what.toUpperCase()}.`, label: 'KIT', total: c.gear.length, error: true };
@@ -470,7 +477,7 @@ export const setMegadamage = (s: Ship, to: number, rng: Rng = Math.random): Ship
   const line = `MEGADAMAGE SET TO ${pad(megadamage, 2)}: ${name.endsWith('!') ? name : `${name}.`}`;
   const o2 = lifeSupport(s, megadamage, rng);
   if (o2) return { line: `${line} ${o2.note}`, label: 'MDMG', total: megadamage, set: { megadamage, oxygen: o2.oxygen } };
-  return { line, label: 'MDMG', total: megadamage, set: { megadamage }, quiet: true };
+  return { line, label: 'MDMG', total: megadamage, set: { megadamage }, quiet: true, ...same(megadamage === s.megadamage) };
 };
 
 /** Shipbreaker's Toolkit: a typed ship command, run with the same rules as the manifest's buttons. */
@@ -487,23 +494,30 @@ export const runShipCommand = (cmd: Extract<ShipCommand, { do: string }>, s: Shi
       return setMegadamage(s, to(cmd.n, cmd.relative, s.megadamage), rng);
     case 'hull': {
       const hull = clamp(to(cmd.n, cmd.relative, s.hull), 0, s.hullMax);
-      return { line: `HULL ${hull} OF ${s.hullMax}.`, label: 'HULL', total: hull, set: { hull }, quiet: true };
+      return { line: `HULL ${hull} OF ${s.hullMax}.`, label: 'HULL', total: hull, set: { hull }, quiet: true, ...same(hull === s.hull) };
     }
     case 'fuel': {
       // p. 35: with an Emergency fuel leak, every time fuel is spent, 1 more is spent.
       const leak = cmd.relative && cmd.n < 0 && s.megadamage >= 1;
       const fuel = clamp(to(cmd.n - (leak ? 1 : 0), cmd.relative, s.fuel), 0, s.fuelMax);
       const note = leak ? ' EMERGENCY FUEL LEAK: 1 MORE SPENT.' : '';
-      return { line: `FUEL ${fuel} OF ${s.fuelMax}.${note}`, label: 'FUEL', total: fuel, set: { fuel }, quiet: true };
+      return {
+        line: `FUEL ${fuel} OF ${s.fuelMax}.${note}`,
+        label: 'FUEL',
+        total: fuel,
+        set: { fuel },
+        quiet: true,
+        ...same(fuel === s.fuel),
+      };
     }
     case 'crew': {
       const crew = clamp(to(cmd.n, cmd.relative, s.crew), 0, s.crewMax);
-      return { line: `CREW ${crew} OF ${s.crewMax}.`, label: 'CREW', total: crew, set: { crew }, quiet: true };
+      return { line: `CREW ${crew} OF ${s.crewMax}.`, label: 'CREW', total: crew, set: { crew }, quiet: true, ...same(crew === s.crew) };
     }
     case 'o2': {
       if (s.oxygen < 0) return { line: 'LIFE SUPPORT IS ONLINE: NO O2 TO TRACK.', label: 'O2', total: 0, error: true };
       const oxygen = clamp(to(cmd.n, cmd.relative, s.oxygen), 0, 99_999);
-      return { line: `O2 ${oxygen}.`, label: 'O2', total: oxygen, set: { oxygen }, quiet: true };
+      return { line: `O2 ${oxygen}.`, label: 'O2', total: oxygen, set: { oxygen }, quiet: true, ...same(oxygen === s.oxygen) };
     }
     case 'add': {
       if (s.cargo.length >= MAX_LIST)
