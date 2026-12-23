@@ -523,4 +523,7 @@ test('a level-up cannot spend a point on a score that is already 10', async ({ p
   await page.reload();
   await expect(page.getByText(/Add 1 to two different abilities/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pick two at random and level up' })).toBeVisible();
+  await doc.update({ 'character.abilities.wis': 10 });
+  await page.reload();
+  await expect(page.getByText(/Add 1 to one ability/)).toBeVisible();
 });

@@ -44,8 +44,11 @@ function LevelUp({ c, up }: { c: Character; up: Up }) {
         <span id="level-up">LEVEL UP</span>
       </TableTitle>
       <p>
-        You have the XP for level {c.level + 1}. Add 1 to {COUNT_WORDS[count]} different abilities (10 is the most) and reroll your hit
-        points with {c.level + 1}d6 (a total not above your last maximum adds 1 to it instead).
+        You have the XP for level {c.level + 1}.{' '}
+        {count
+          ? `Add 1 to ${count === 1 ? 'one ability' : `${COUNT_WORDS[count]} different abilities`} (10 is the most) and reroll`
+          : 'Every ability is already 10, so just reroll'}{' '}
+        your hit points with {c.level + 1}d6 (a total not above your last maximum adds 1 to it instead).
       </p>
       {ABILITIES.map((a) => (
         <Check
