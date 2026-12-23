@@ -151,9 +151,11 @@ export function derived(c: Character) {
   const all = veteransOf(c);
   const total = (of: (v: (typeof all)[number]) => number | undefined) => sum(all.map((v) => of(v) ?? 0));
   const { STR, CON, POW, CHA } = c.stats;
-  const pow = POW - total((v) => v.pow);
+  // Several experiences together can cost more than a low POW gives.
+  const floor = (n: number) => Math.max(0, n);
+  const pow = floor(POW - total((v) => v.pow));
   const baseSan = POW * 5;
-  const san = baseSan - total((v) => (v.san === 'POW' ? pow : v.san));
+  const san = floor(baseSan - total((v) => (v.san === 'POW' ? pow : v.san)));
   const unnatural = total((v) => v.unnatural);
   return {
     hp: Math.ceil((STR + CON) / 2),
@@ -163,7 +165,7 @@ export function derived(c: Character) {
     san,
     // p. 38: only Things Man Was Not Meant to Know resets BP to the reduced SAN. Captivity also lowers POW and the book
     // doesn't say which POW to subtract; ruling: the reduced one (60 − 9 = 51, not 48), matching how loseSan resets BP.
-    bp: (unnatural ? san : baseSan) - pow,
+    bp: floor((unnatural ? san : baseSan) - pow),
     maxSan: 99 - unnatural,
     bondScore: CHA - total((v) => v.bonds),
   };

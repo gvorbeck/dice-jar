@@ -505,6 +505,14 @@ describe('a veteran with more than one past experience', () => {
     expect(l.disorders).toEqual(['Amnesia']);
   });
 
+  it('never takes Sanity or the Breaking Point below zero', () => {
+    const c = veteran('violence', 'hard', 'unnatural');
+    c.stats.POW = 3;
+    expect(derived(c)).toMatchObject({ san: 2, bp: 0 });
+    c.moreVeterans.push('captivity');
+    expect(derived(c)).toMatchObject({ pow: 0, san: 0, bp: 0 });
+  });
+
   it('adapts to both kinds when the experiences give both', () => {
     expect(freshLive(veteran('violence', 'captivity')).adapt).toEqual({ v: 3, h: 3 });
   });
