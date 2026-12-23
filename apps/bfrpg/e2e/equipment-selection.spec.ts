@@ -19,7 +19,9 @@ test.describe('Equipment Selection Workflow', () => {
     await next.click();
     await expect(page.locator('#step-content-heading').filter({ hasText: 'Equipment' })).toBeVisible();
 
-    await page.getByRole('spinbutton', { name: /Result of 3d6\*10 roll/ }).fill('100');
+    const gold = page.getByRole('textbox', { name: /Result of 3d6\*10 roll/ });
+    await gold.fill('100');
+    await gold.press('Enter');
     await expect(page.getByText('Current: 100 gp')).toBeVisible();
 
     await page.getByRole('tab', { name: 'Individual Items' }).click();

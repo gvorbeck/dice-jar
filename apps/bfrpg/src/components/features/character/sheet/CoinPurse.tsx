@@ -73,7 +73,6 @@ export default function CoinPurse({ character, className = '', size = 'md', edit
                     displayProps={{
                       'aria-describedby': `currency-${key}-description`,
                     }}
-                    debounceMs={500}
                   />
 
                   {/* Screen reader description */}

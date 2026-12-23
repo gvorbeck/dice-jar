@@ -1,8 +1,7 @@
 import { useState, useRef, useEffect, forwardRef } from 'react';
-import NumberInput from '@/components/ui/core/primitives/NumberInput';
+import { NumField } from '@dice-jar/browser';
 import { Icon } from '@/components/ui/core/display/Icon';
 import { cn } from '@dice-jar/cn';
-import { useDebouncedSave } from '@dice-jar/browser';
 import './EditableValue.css';
 
 interface EditableValueProps {
@@ -30,8 +29,6 @@ interface EditableValueProps {
   showEditIcon?: boolean;
   /** Additional props for the display element */
   displayProps?: React.HTMLAttributes<HTMLDivElement>;
-  /** Debounce delay in milliseconds (0 = no debounce) */
-  debounceMs?: number;
 }
 
 const EditableValue = forwardRef<HTMLDivElement, EditableValueProps>(
@@ -49,28 +46,11 @@ const EditableValue = forwardRef<HTMLDivElement, EditableValueProps>(
       ariaLabel,
       showEditIcon = true,
       displayProps = {},
-      debounceMs = 0,
     },
     ref,
   ) => {
     const [isEditing, setIsEditing] = useState(false);
-    const [localValue, setLocalValue] = useState(value);
-    const [prevValue, setPrevValue] = useState(value);
-    const [lastCommittedValue, setLastCommittedValue] = useState(value);
     const inputRef = useRef<HTMLInputElement>(null);
-    // With a delay, writes once typing pauses, and at once on blur or unmount.
-    const { onChange: commitLater, flush, noteRemoteValue } = useDebouncedSave(async (v: number) => onChange?.(v), debounceMs);
-
-    // Sync local value when external value changes (but not during active editing)
-    if (value !== prevValue) {
-      setPrevValue(value);
-      // A value changed elsewhere must not leave our last save looking current, or retyping it is skipped.
-      noteRemoteValue(value);
-      if (!isEditing && value !== lastCommittedValue) {
-        setLocalValue(value);
-        setLastCommittedValue(value);
-      }
-    }
 
     // Auto-focus and select when entering edit mode
     useEffect(() => {
@@ -93,39 +73,26 @@ const EditableValue = forwardRef<HTMLDivElement, EditableValueProps>(
       }
     };
 
-    const handleValueChange = (newValue: number | undefined) => {
-      if (newValue === undefined) return;
-      setLocalValue(newValue);
-      setLastCommittedValue(newValue);
-      if (debounceMs > 0) commitLater(newValue);
-      else onChange?.(newValue);
-    };
-
-    const handleBlur = () => {
-      if (debounceMs > 0) void flush(localValue);
-      setIsEditing(false);
-    };
-
-    const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    const handleInputKeyDown = (event: React.KeyboardEvent) => {
       if (event.key === 'Enter' || event.key === 'Escape') {
         setIsEditing(false);
       }
     };
 
-    const inputCx = cn('editable__input', inputClassName);
+    const inputCx = cn('text-input', 'text-input--number', 'editable__input', inputClassName);
     if (isEditing && editable) {
       return (
-        <NumberInput
-          ref={inputRef}
-          value={localValue}
-          onChange={handleValueChange}
-          onBlur={handleBlur}
+        <NumField
+          inputRef={inputRef}
+          value={value}
+          onChange={(next) => onChange?.(next)}
+          onBlur={() => setIsEditing(false)}
           onKeyDown={handleInputKeyDown}
-          minValue={minValue}
-          maxValue={maxValue}
+          min={minValue}
+          max={maxValue}
           size={size}
-          className={inputCx}
-          {...(ariaLabel && { 'aria-label': ariaLabel })}
+          inputClassName={inputCx}
+          aria-label={ariaLabel}
         />
       );
     }

@@ -4,7 +4,7 @@ import EditableValue from './EditableValue';
 
 const edit = (to: string) => {
   fireEvent.click(screen.getByRole('button', { name: /^\d+ HP \(click to edit\)$/ }));
-  const input = screen.getByRole('spinbutton', { name: 'HP' });
+  const input = screen.getByRole('textbox', { name: 'HP' });
   fireEvent.change(input, { target: { value: to } });
   fireEvent.blur(input);
 };
@@ -12,7 +12,7 @@ const edit = (to: string) => {
 describe('EditableValue', () => {
   it('saves a value typed again after another device changed it', async () => {
     const onChange = vi.fn();
-    const ui = (value: number) => <EditableValue value={value} onChange={onChange} editable debounceMs={500} ariaLabel="HP" />;
+    const ui = (value: number) => <EditableValue value={value} onChange={onChange} editable ariaLabel="HP" />;
     const { rerender } = render(ui(5));
 
     edit('10');

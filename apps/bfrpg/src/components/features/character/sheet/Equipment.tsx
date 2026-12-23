@@ -1,12 +1,12 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
-import { Button, EmptyState, Field } from '@dice-jar/browser';
+import { Button, EmptyState, Field, NumField } from '@dice-jar/browser';
 import { useState, useCallback, useMemo } from 'react';
 import { useModal } from '@/hooks';
 import { useEquipmentManager } from '@/hooks';
 import { SectionWrapper } from '@/components/ui/core/layout';
 import { Card, Badge, Typography } from '@/components/ui/core/display';
 import { Select } from '@dice-jar/browser';
-import { Switch, NumberInput } from '@/components/ui/core/primitives';
+import { Switch } from '@/components/ui/core/primitives';
 import { Modal } from '@/components/modals';
 import { Accordion } from '@/components/ui/core/layout';
 import EquipmentSelector from '@/components/domain/equipment/EquipmentSelector';
@@ -72,9 +72,13 @@ function ArmorProperties({ editForm, updateEditForm }: ArmorPropertiesProps) {
         {/* A string AC is a shield bonus ("+1"); only a number counts as worn armor, so each keeps its type */}
         {editForm.AC !== undefined &&
           (typeof editForm.AC === 'number' ? (
-            <Field label="Armor Class">
-              <NumberInput value={editForm.AC} onChange={(value) => updateEditForm('AC', value ?? 0)} />
-            </Field>
+            <NumField
+              label="Armor Class"
+              value={editForm.AC}
+              onChange={(value) => updateEditForm('AC', value)}
+              inputClassName="text-input text-input--number"
+              size="md"
+            />
           ) : (
             <Field label="Armor Class" value={editForm.AC} onChange={(value) => updateEditForm('AC', value)} clearable={CLEAR} />
           ))}
@@ -361,20 +365,25 @@ export default function Equipment({
               <Field label="Name" value={editForm.name} onChange={(value) => updateEditForm('name', value)} clearable={CLEAR} />
 
               {/* Amount */}
-              <Field label="Amount">
-                <NumberInput value={editForm.amount} onChange={(value) => updateEditForm('amount', value || 1)} minValue={1} step={1} />
-              </Field>
+              <NumField
+                label="Amount"
+                value={editForm.amount}
+                onChange={(value) => updateEditForm('amount', value)}
+                min={1}
+                inputClassName="text-input text-input--number"
+                size="md"
+              />
 
               {/* Cost */}
               <div className="form-grid">
-                <Field label="Cost Value">
-                  <NumberInput
-                    value={editForm.costValue}
-                    onChange={(value) => updateEditForm('costValue', value || 0)}
-                    minValue={0}
-                    step={0.01}
-                  />
-                </Field>
+                <NumField
+                  label="Cost Value"
+                  value={editForm.costValue}
+                  onChange={(value) => updateEditForm('costValue', value)}
+                  decimals
+                  inputClassName="text-input text-input--number"
+                  size="md"
+                />
                 <Select
                   visible
                   label="Currency"
@@ -389,9 +398,14 @@ export default function Equipment({
               </div>
 
               {/* Weight */}
-              <Field label="Weight (lbs)">
-                <NumberInput value={editForm.weight} onChange={(value) => updateEditForm('weight', value || 0)} minValue={0} step={0.1} />
-              </Field>
+              <NumField
+                label="Weight (lbs)"
+                value={editForm.weight}
+                onChange={(value) => updateEditForm('weight', value)}
+                decimals
+                inputClassName="text-input text-input--number"
+                size="md"
+              />
 
               {/* Category */}
               <Field

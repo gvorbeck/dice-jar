@@ -6,7 +6,7 @@ describe('SimpleRoller', () => {
   it('puts the rolled total in the input', () => {
     render(<SimpleRoller formula="1d4+100" />);
     fireEvent.click(screen.getByRole('button'));
-    const value = Number((screen.getByRole('spinbutton') as HTMLInputElement).value);
+    const value = Number((screen.getByRole('textbox') as HTMLInputElement).value);
     expect(value).toBeGreaterThanOrEqual(101);
     expect(value).toBeLessThanOrEqual(104);
   });

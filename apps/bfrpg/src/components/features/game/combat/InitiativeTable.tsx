@@ -1,8 +1,7 @@
-import { Button } from '@dice-jar/browser';
+import { Button, NumField } from '@dice-jar/browser';
 import { Icon } from '@/components/ui';
 import { Table } from '@/components/ui/composite';
 import { Typography, Badge, Image } from '@/components/ui/core/display';
-import { NumberInput } from '@/components/ui/core/primitives';
 import type { TableColumn } from '@/components/ui/composite';
 import type { CombatantWithInitiative } from '@/types';
 import './Combat.css';
@@ -81,19 +80,17 @@ function createInitiativeColumn(onUpdateInitiative: (combatant: CombatantWithIni
     header: 'Initiative ↓',
     cell: (combatant: Record<string, unknown>) => {
       const c = combatant as CombatantWithInitiative;
-      const handleInitiativeChange = (value: number | undefined) => {
-        if (value !== undefined) {
-          onUpdateInitiative(c, value);
-        }
-      };
       return (
-        <NumberInput
-          value={c.initiative || 0}
-          onChange={handleInitiativeChange}
-          minValue={1}
-          maxValue={10}
+        <NumField
+          value={c.initiative || undefined}
+          placeholder="0"
+          error={!c.initiative}
+          onChange={(value) => onUpdateInitiative(c, value)}
+          min={1}
+          max={10}
           aria-label={`Initiative for ${c.name}`}
-          className="initiative-input"
+          inputClassName="text-input text-input--number initiative-input"
+          size="md"
         />
       );
     },
@@ -115,20 +112,20 @@ function createHpColumn(
       const c = combatant as CombatantWithInitiative;
       const { current: currentHp, max: maxHp } = c.hp;
 
-      const handleHpChange = (value: number | undefined) => {
-        if (onUpdateHp && value !== undefined) {
+      const handleHpChange = (value: number) => {
+        if (onUpdateHp) {
           onUpdateHp(c, value);
         }
       };
       return (
         <div className="initiative-hp">
-          <NumberInput
+          <NumField
             value={currentHp}
             onChange={handleHpChange}
-            minValue={0}
-            maxValue={maxHp}
+            max={maxHp}
             aria-label={`Current HP for ${c.name}`}
-            className="initiative-hp__input"
+            inputClassName="text-input text-input--number initiative-hp__input"
+            size="md"
           />
         </div>
       );

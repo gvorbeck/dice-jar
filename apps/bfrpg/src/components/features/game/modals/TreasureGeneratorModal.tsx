@@ -1,7 +1,6 @@
 import { useState, useCallback, useMemo } from 'react';
 import { Modal } from '@/components/modals';
-import { Field, Select } from '@dice-jar/browser';
-import { NumberInput } from '@/components/ui/core/primitives';
+import { Select, NumField } from '@dice-jar/browser';
 import { Typography, Card } from '@/components/ui/core/display';
 import { Icon, List, GridListItem, type IconName } from '@/components/ui/composite';
 import { ErrorBoundary, useCopy } from '@dice-jar/browser';
@@ -152,14 +151,14 @@ export default function TreasureGeneratorModal({ isOpen, onClose }: TreasureGene
                 onChange={(value) => setDragonAge(parseInt(value))}
                 options={DRAGON_AGE_CATEGORIES.map((c) => ({ value: c.value.toString(), label: c.label }))}
               />
-              <Field label="Dragon hit dice">
-                <NumberInput
-                  {...(dragonHitDice !== undefined && { value: dragonHitDice })}
-                  onChange={setDragonHitDice}
-                  minValue={1}
-                  step={1}
-                />
-              </Field>
+              <NumField
+                label="Dragon hit dice"
+                value={dragonHitDice}
+                onChange={setDragonHitDice}
+                min={1}
+                inputClassName="text-input text-input--number"
+                size="md"
+              />
             </>
           )}
 

@@ -3,6 +3,7 @@ import './App.css';
 import '@/components/modals/base/ConfirmDialog.css';
 import '@/components/ui/core/layout/Tabs.css';
 import '@/components/ui/core/primitives/Field.css';
+import '@/components/ui/core/primitives/TextInput.css';
 import '@/components/ui/core/primitives/Select.css';
 import '@/components/ui/core/primitives/TextArea.css';
 import { ErrorBoundary, GlobalAlerts, ToastProvider, useToast, type Alert } from '@dice-jar/browser';

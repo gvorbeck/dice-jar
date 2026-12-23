@@ -1,5 +1,4 @@
 // Input Components - Form inputs and controls
-export { default as NumberInput } from './NumberInput';
 export { default as Switch } from './Switch';
 export { default as Checkbox } from './Checkbox';
 export { default as EditableValue } from './EditableValue';

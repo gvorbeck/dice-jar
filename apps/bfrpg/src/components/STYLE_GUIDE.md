@@ -795,7 +795,7 @@ const MUAddSpellModal = lazy(() =>
 src/components/
   ui/
     design-system/     # Core design tokens (Card, Typography, Badge)
-    inputs/           # Form controls (Button, TextInput, NumberInput, TextArea, Switch,
+    inputs/           # Form controls (Button, TextInput, TextArea, Switch,
                       # Checkbox, OptionToggle, FileUpload, EditableValue, FloatingActionButton, FormField)
     feedback/         # User feedback (Notification, Tooltip, LoadingState, Callout, InfoTooltip,
                       # TooltipWrapper, Skeleton, ErrorBoundary, NotificationContainer)

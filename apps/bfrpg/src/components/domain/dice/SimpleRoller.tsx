@@ -1,7 +1,6 @@
-import { Button } from '@dice-jar/browser';
+import { Button, NumField } from '@dice-jar/browser';
 import React, { useState, useId, useEffect, useRef } from 'react';
 
-import NumberInput from '@/components/ui/core/primitives/NumberInput';
 import { rollNotation } from '@dice-jar/dice';
 import './SimpleRoller.css';
 
@@ -71,7 +70,7 @@ const SimpleRoller: React.FC<SimpleRollerProps> = ({ formula, label, initialValu
     );
   };
 
-  const handleInputChange = (newValue: number | undefined) => {
+  const handleInputChange = (newValue: number) => {
     setValue(newValue);
     onChange?.(newValue);
   };
@@ -90,17 +89,21 @@ const SimpleRoller: React.FC<SimpleRollerProps> = ({ formula, label, initialValu
       {!document.getElementById('dice-announcer') && <div id="dice-announcer" aria-live="polite" aria-atomic="true" className="sr-only" />}
 
       <div className="joined-row">
-        <NumberInput
+        <NumField
           id={inputId}
-          value={value || 0}
+          // Empty until there is a roll: the box would show a value under its minimum as the minimum.
+          value={value || undefined}
+          placeholder="0"
+          error={!value && !!minValue}
           onChange={handleInputChange}
-          {...(minValue !== undefined && { minValue })}
-          {...(maxValue !== undefined && { maxValue })}
+          min={minValue ?? -9999}
+          max={maxValue}
           aria-label={`Result of ${formula} roll${
             minValue !== undefined && maxValue !== undefined ? ` (range ${minValue}-${maxValue})` : ''
           }`}
           aria-describedby={`${buttonId} ${resultId}`}
-          className="joined-input roller-input"
+          inputClassName="text-input text-input--number joined-input roller-input"
+          size="md"
         />
         <Button
           variant="primary"

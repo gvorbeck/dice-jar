@@ -1,10 +1,9 @@
-import { Button } from '@dice-jar/browser';
+import { Button, NumField } from '@dice-jar/browser';
 import { useState } from 'react';
 import Card from '@/components/ui/core/display/Card';
 import Typography from '@/components/ui/core/display/Typography';
 import { TextHeader } from '@/components/ui/composite/TextHeader';
 import { Icon } from '@/components/ui/core/display';
-import { NumberInput } from '@/components/ui/core/primitives';
 import { calculateHitDie } from '@/utils';
 import type { Character } from '@/types';
 import type { HPGainResult } from '@/types';
@@ -116,12 +115,13 @@ export default function HPGainPreview({ character, hpGainResult, nextLevel, onRe
               <div className="levelup-options">
                 {showManualInput ? (
                   <div className="levelup-choices">
-                    <NumberInput
+                    <NumField
                       value={manualHP}
-                      onChange={(value) => setManualHP(value ?? 1)}
-                      minValue={1}
-                      maxValue={hpGainResult.max ?? 20}
-                      className="levelup-manual"
+                      onChange={setManualHP}
+                      min={1}
+                      max={hpGainResult.max ?? 20}
+                      inputClassName="text-input text-input--number levelup-manual"
+                      size="md"
                       aria-label="Manual HP gain"
                     />
                     <Button variant="primary" size="sm" onPress={handleManualSubmit}>
