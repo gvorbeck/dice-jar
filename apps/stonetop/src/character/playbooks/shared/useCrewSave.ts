@@ -33,8 +33,7 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
       write.done?.resolve();
     } catch (error) {
       // Not sent again later: it could go over a newer character from another device.
-      failed();
-      if (!write.done) return;
+      if (!write.done) return failed();
       write.done.reject(error);
       const { keys } = write.done;
       // Not a field that a later write holds: this older value would go over it.
