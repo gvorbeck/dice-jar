@@ -178,4 +178,32 @@ describe('useEquipmentManagement', () => {
     expect(last().equipment).toEqual([spellbook]);
     expect(last().currency.gold).toBe(100);
   });
+
+  it('removes a bought spellbook too, and keeps one free copy', () => {
+    const merged = createMockEquipment({ name: 'Spellbook (128 pages)', costValue: 0, amount: 2 });
+    const bought = createMockEquipment({ name: 'Spellbook (128 pages)', costValue: 25, amount: 1 });
+    for (const [held, kept] of [
+      [merged, [{ ...merged, amount: 1 }]],
+      [bought, []],
+    ] as const) {
+      const { result, last } = setup({ equipment: [held] });
+      act(() => result.current.handleGoldRoll(100));
+      expect(last().equipment).toEqual(kept);
+    }
+  });
+
+  it('gives the items and the money back with Undo', () => {
+    const { result, last, listen, undo } = setup({ equipment: [rope] });
+    act(() => result.current.handleGoldRoll(100));
+    listen(last());
+    undo();
+    expect(last().equipment).toEqual([rope]);
+    expect(last().currency.gold).toBe(10);
+  });
+
+  it('keeps the items when the gold box is emptied', () => {
+    const { result, last } = setup({ equipment: [rope] });
+    act(() => result.current.handleGoldRoll(0));
+    expect(last().equipment).toEqual([rope]);
+  });
 });

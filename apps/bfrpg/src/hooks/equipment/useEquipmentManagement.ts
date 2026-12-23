@@ -28,18 +28,34 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
   // Memoize cleaned equipment to avoid recalculation
   const cleanedEquipment = useMemo(() => cleanEquipmentArray(character.equipment), [character.equipment]);
 
+  // Undo works on the character as it is when pressed, so changes made since are kept.
+  const latest = useLatest(character);
+  const { addToast } = useToast();
+  const undoToast = useUndoToast();
+
   const handleGoldRoll = useCallback(
     (value: number | undefined) => {
       setStartingGold(value);
+      // What the old money bought goes back with it. The free spellbook stays. An emptied box is no new roll.
+      const free = character.equipment.filter((item) => item.name === SPELLBOOK && item.costValue === 0);
+      const equipment = value ? free.map((item) => ({ ...item, amount: 1 })) : character.equipment;
+      const count = (items: typeof equipment) => items.reduce((total, item) => total + item.amount, 0);
+      if (count(equipment) < count(character.equipment)) {
+        const { equipment: held, currency } = character;
+        // A slip in the box starts a new roll too.
+        undoToast('Removed the items for the new roll', () => {
+          setStartingGold(currency.gold);
+          onCharacterChange({ ...latest.current, equipment: held, currency });
+        });
+      }
       onCharacterChange({
         ...character,
-        // What the old money bought goes back with it. The spellbook was free.
-        equipment: character.equipment.filter((item) => item.name === SPELLBOOK),
+        equipment,
         // A new roll replaces the whole purse.
         currency: { platinum: 0, gold: value || 0, electrum: 0, silver: 0, copper: 0 },
       });
     },
-    [character, onCharacterChange],
+    [character, onCharacterChange, latest, undoToast],
   );
 
   const handleEquipmentAdd = useCallback(
@@ -76,11 +92,6 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
     },
     [character, onCharacterChange, cleanedEquipment],
   );
-
-  // Undo works on the character as it is when pressed, so changes made since are kept.
-  const latest = useLatest(character);
-  const { addToast } = useToast();
-  const undoToast = useUndoToast();
 
   const handleEquipmentRemove = useCallback(
     (equipmentName: string) => {
