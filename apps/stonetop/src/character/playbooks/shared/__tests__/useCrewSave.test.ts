@@ -127,4 +127,21 @@ describe('useCrewSave — a failed write', () => {
     });
     expect(onSave.mock.calls).toEqual([sent({ crewHp: '3', crewLoyalty: 2 }), sent({ crewHp: '3' })]);
   });
+
+  it('does not put an older value over a newer one when it sends the fields again', async () => {
+    let fail!: (e: Error) => void;
+    const onSave = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<void>((_, reject) => (fail = reject)))
+      .mockResolvedValue(undefined);
+    await run(onSave, async (save) => {
+      save.saveDebounced({ crewHp: '3' });
+      void save.saveImmediate({ crewLoyalty: 2 }).catch(() => {});
+      await vi.advanceTimersByTimeAsync(0);
+      save.saveDebounced({ crewHp: '4' });
+      void save.flushDebounce({ crewHp: '4' });
+      fail(new Error('offline'));
+    });
+    expect(onSave.mock.lastCall).toEqual(sent({ crewHp: '4' }));
+  });
 });

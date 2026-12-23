@@ -25,6 +25,8 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
   const idRef = useRef(0);
   // The fields that wait on the timer.
   const waitingRef = useRef<Write | null>(null);
+  // The newest write that holds each field.
+  const newestRef = useRef<Record<string, number>>({});
   const saveAgainRef = useRef<(patch: Patch) => void>(() => {});
 
   const send = async (write: Write) => {
@@ -36,7 +38,8 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
       if (!write.done) throw error;
       write.done.reject(error);
       const { keys } = write.done;
-      const others = Object.entries(write.patch).filter(([key]) => !keys.includes(key));
+      // Not a field that a later write holds: this older value would go over it.
+      const others = Object.entries(write.patch).filter(([key]) => !keys.includes(key) && newestRef.current[key]! <= write.id);
       if (others.length) saveAgainRef.current(Object.fromEntries(others));
     }
   };
@@ -44,7 +47,11 @@ export const useCrewSave = (data: CharacterData | undefined, onSave: (data: Part
   // A failed write must not be sent over a newer character from another device.
   useEffect(() => noteRemoteValue({ id: 0, patch: {} }), [data, noteRemoteValue]);
 
-  const next = useCallback((patch: Patch): Write => ({ id: ++idRef.current, patch: { ...waitingRef.current?.patch, ...patch } }), []);
+  const next = useCallback((patch: Patch): Write => {
+    const id = ++idRef.current;
+    for (const key of Object.keys(patch)) newestRef.current[key] = id;
+    return { id, patch: { ...waitingRef.current?.patch, ...patch } };
+  }, []);
 
   const saveDebounced = useCallback(
     (patch: Patch) => {
