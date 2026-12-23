@@ -4,7 +4,7 @@
 
 import type { Character, Equipment, EquipmentPack, PackApplicationResult, RestrictionData, RestrictionResult } from '../types/index.ts';
 import { allClasses } from '../data/index.ts';
-import { convertToGoldFromAbbreviation, formatCurrency } from './currency.ts';
+import { convertToGoldFromAbbreviation, formatCurrency, updateCharacterCurrency } from './currency.ts';
 import { CURRENCY_TYPES, WEAPON_ID_MAPPING, ARMOR_ID_MAPPING } from '../constants/index.ts';
 import equipmentData from '../data/equipment/equipment.json' with { type: 'json' };
 import equipmentPacks from '../data/equipment/equipmentPacks.json' with { type: 'json' };
@@ -289,15 +289,8 @@ export function applyEquipmentPackToCharacter(
     }
   }
 
-  // Deduct gold from character
-  const updatedCharacter: Character = {
-    ...character,
-    equipment: newEquipment,
-    currency: {
-      ...character.currency,
-      gold: character.currency.gold - pack.cost,
-    },
-  };
+  // A price can hold part of a gold piece, so the change comes back in smaller coins, as for a single item.
+  const updatedCharacter = updateCharacterCurrency({ ...character, equipment: newEquipment }, 'gold', character.currency.gold - pack.cost);
 
   return {
     character: updatedCharacter,

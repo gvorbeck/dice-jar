@@ -91,6 +91,12 @@ describe('equipment packs', () => {
     expect(character.equipment.length).toBe(pack.items.length);
   });
 
+  it('gives change in silver for a price with a part of a gold piece', () => {
+    const before = createMockCharacter({ currency: { gold: 100 }, equipment: [] });
+    const { character } = applyEquipmentPackToCharacter(before, { ...pack, cost: 62.1 });
+    expect(character.currency).toMatchObject({ gold: 37, silver: 9, copper: 0 });
+  });
+
   it('adds to an item the character already carries instead of listing it twice', () => {
     const once = applyEquipmentPackToCharacter(createMockCharacter({ currency: { gold: 100 }, equipment: [] }), pack).character;
     const twice = applyEquipmentPackToCharacter({ ...once, currency: { gold: 100 } }, pack).character;
