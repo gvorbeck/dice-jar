@@ -261,7 +261,7 @@ export const rollInjury = (c: Character, type: InjuryType, rng: Rng = Math.rando
 /** The injury list loses the first entry the text matches. */
 export const healInjury = (c: Character, what: string): Outcome => {
   const at = c.injuries.findIndex((i) => i.toLowerCase().includes(what.toLowerCase()));
-  if (at < 0) return { line: `NO INJURY MATCHES ${what.toUpperCase()}.`, label: 'WOUND TABLE', total: c.injuries.length };
+  if (at < 0) return { line: `NO INJURY MATCHES ${what.toUpperCase()}.`, label: 'WOUND TABLE', total: c.injuries.length, error: true };
   const injuries = c.injuries.filter((_, i) => i !== at);
   return {
     line: `HEALED ${c.injuries[at]!.toUpperCase()}${c.injuries[at]!.includes('+1 Minimum Stress') ? ' MINIMUM STRESS STAYS. USE MIN -1.' : ''}`,
@@ -336,8 +336,8 @@ export const addItem = (c: Character, what: string): Outcome => {
     const stimpaks = Math.min(99, c.stimpaks + Number(s[1] ?? 1));
     return { line: `STIMPAKS ${stimpaks}.`, label: 'KIT', total: stimpaks, set: { stimpaks }, quiet: true };
   }
-  if (c.gear.length >= MAX_GEAR) return { line: 'KIT FULL. DROP SOMETHING FIRST.', label: 'KIT', total: c.gear.length };
-  if (what.length > MAX_LINE) return { line: 'ITEM TOO LONG.', label: 'KIT', total: c.gear.length };
+  if (c.gear.length >= MAX_GEAR) return { line: 'KIT FULL. DROP SOMETHING FIRST.', label: 'KIT', total: c.gear.length, error: true };
+  if (what.length > MAX_LINE) return { line: 'ITEM TOO LONG.', label: 'KIT', total: c.gear.length, error: true };
   const gear = [...c.gear, what];
   return { line: `ADDED ${what.toUpperCase()}.`, label: 'KIT', total: gear.length, set: { gear }, quiet: true };
 };
@@ -346,12 +346,12 @@ export const addItem = (c: Character, what: string): Outcome => {
 export const dropItem = (c: Character, what: string): Outcome => {
   const s = STIMPAK.exec(what);
   if (s) {
-    if (!c.stimpaks) return { line: 'NO STIMPAKS TO DROP.', label: 'KIT', total: 0 };
+    if (!c.stimpaks) return { line: 'NO STIMPAKS TO DROP.', label: 'KIT', total: 0, error: true };
     const stimpaks = Math.max(0, c.stimpaks - Number(s[1] ?? 1));
     return { line: `STIMPAKS ${stimpaks}.`, label: 'KIT', total: stimpaks, set: { stimpaks }, quiet: true };
   }
   const at = c.gear.findIndex((i) => i.toLowerCase().includes(what.toLowerCase()));
-  if (at < 0) return { line: `NOTHING IN YOUR KIT MATCHES ${what.toUpperCase()}.`, label: 'KIT', total: c.gear.length };
+  if (at < 0) return { line: `NOTHING IN YOUR KIT MATCHES ${what.toUpperCase()}.`, label: 'KIT', total: c.gear.length, error: true };
   const gear = c.gear.filter((_, i) => i !== at);
   return { line: `DROPPED ${c.gear[at]!.toUpperCase()}.`, label: 'KIT', total: gear.length, set: { gear }, quiet: true };
 };
@@ -486,14 +486,16 @@ export const runShipCommand = (cmd: Extract<ShipCommand, { do: string }>, s: Shi
       return { line: `O2 ${oxygen}.`, label: 'O2', total: oxygen, set: { oxygen }, quiet: true };
     }
     case 'add': {
-      if (s.cargo.length >= MAX_LIST) return { line: 'CARGO FULL. DROP SOMETHING FIRST.', label: 'CARGO', total: s.cargo.length };
-      if (cmd.what.length > MAX_LINE) return { line: 'CARGO LINE TOO LONG.', label: 'CARGO', total: s.cargo.length };
+      if (s.cargo.length >= MAX_LIST)
+        return { line: 'CARGO FULL. DROP SOMETHING FIRST.', label: 'CARGO', total: s.cargo.length, error: true };
+      if (cmd.what.length > MAX_LINE) return { line: 'CARGO LINE TOO LONG.', label: 'CARGO', total: s.cargo.length, error: true };
       const cargo = [...s.cargo, cmd.what];
       return { line: `ADDED ${cmd.what.toUpperCase()} TO CARGO.`, label: 'CARGO', total: cargo.length, set: { cargo }, quiet: true };
     }
     case 'drop': {
       const at = s.cargo.findIndex((c) => c.toLowerCase().includes(cmd.what.toLowerCase()));
-      if (at < 0) return { line: `NOTHING IN THE CARGO MATCHES ${cmd.what.toUpperCase()}.`, label: 'CARGO', total: s.cargo.length };
+      if (at < 0)
+        return { line: `NOTHING IN THE CARGO MATCHES ${cmd.what.toUpperCase()}.`, label: 'CARGO', total: s.cargo.length, error: true };
       const cargo = s.cargo.filter((_, i) => i !== at);
       return {
         line: `DROPPED ${s.cargo[at]!.toUpperCase()} FROM CARGO.`,
