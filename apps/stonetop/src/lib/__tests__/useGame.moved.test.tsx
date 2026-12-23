@@ -406,6 +406,24 @@ describe('exporting a moved game', () => {
     expect((out['characters'] as { id: string }[]).map((c) => c.id)).toContain('mid');
   });
 
+  // Firebase bills for each document read, and the roll log is by far the longest part of a game.
+  it('reads the roll log one time, even while the table rolls', async () => {
+    seed();
+    const { readMovedGame } = await import('../gameV2');
+    const { getDocs } = await import('firebase/firestore');
+    const real = vi.mocked(getDocs).getMockImplementation()!;
+    const read: string[] = [];
+    let n = 0;
+    vi.mocked(getDocs).mockImplementation(async (ref) => {
+      read.push((ref as unknown as { path: string }).path);
+      firestoreStore.setQuietly(`${V2}/rolls/churn${n++}`, { id: `churn${n}`, characterId: 'a', createdAt: n, order: n });
+      return real(ref);
+    });
+    await readMovedGame('new');
+    vi.mocked(getDocs).mockImplementation(real);
+    expect(read.filter((path) => path.endsWith('/rolls'))).toHaveLength(1);
+  });
+
   it('gives up with a clear message if the game never stops changing', async () => {
     seed();
     const { readMovedGame } = await import('../gameV2');
@@ -413,7 +431,7 @@ describe('exporting a moved game', () => {
     const real = vi.mocked(getDocs).getMockImplementation()!;
     let n = 0;
     vi.mocked(getDocs).mockImplementation(async (ref) => {
-      firestoreStore.setQuietly(`${V2}/rolls/churn${n++}`, { id: `churn${n}`, characterId: 'a', createdAt: n, order: n });
+      firestoreStore.setQuietly(`${V2}/characters/churn`, { id: 'churn', name: `Churn ${n++}`, playbook: 'heavy', order: 9 });
       return real(ref);
     });
     await expect(readMovedGame('new')).rejects.toThrow('kept changing');
