@@ -542,7 +542,11 @@ test('two scores can trade places in one step', async ({ page }) => {
   const cha = page.getByRole('textbox', { name: /^CHA/ });
   const [first, last] = [await str.inputValue(), await cha.inputValue()];
 
-  await page.getByRole('combobox', { name: 'Swap STR with' }).selectOption('CHA');
+  // Choosing does nothing until the button: arrow keys change a closed list on some systems.
+  await page.getByRole('combobox', { name: 'Swap', exact: true }).selectOption('STR');
+  await page.getByRole('combobox', { name: 'With', exact: true }).selectOption('CHA');
+  await expect(str).toHaveValue(first);
+  await page.getByRole('button', { name: 'Swap scores' }).click();
   await expect(str).toHaveValue(last);
   await expect(cha).toHaveValue(first);
   // The new scores are in the message, so the same swap made again is read again.

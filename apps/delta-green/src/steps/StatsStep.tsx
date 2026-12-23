@@ -6,16 +6,24 @@ import { okWarn } from '@/rules/outcome';
 import { DerivedTable } from './DerivedTable';
 import { Rule, Label, type StepProps } from '@/ui';
 
+const STAT_OPTIONS = STATS.map((s) => ({ value: s, label: s }));
+
 export function StatsStep({ c, up }: StepProps) {
   const total = sum(STATS.map((s) => c.stats[s]));
   // Scores from before the last roll, so a re-roll can be undone; cleared by any other edit.
   const [before, setBefore] = useState<typeof c.stats | null>(null);
   const [swapped, setSwapped] = useState('');
+  const [from, setFrom] = useState<Stat | ''>('');
+  const [to, setTo] = useState<Stat | ''>('');
+  const ready = from !== '' && to !== '' && from !== to;
   /** Any edit but a roll ends the chance to undo the roll. */
   const edit: typeof up = (fn) => {
     setBefore(null);
     setSwapped('');
     up(fn);
+  };
+  const handleSwap = () => {
+    if (ready) swap(from, to);
   };
   const swap = (a: Stat, b: Stat) => {
     edit((d) => {
@@ -94,6 +102,13 @@ export function StatsStep({ c, up }: StepProps) {
           </span>
         )}
       </div>
+      <div className="row mb-m">
+        <Select<Stat> visible label="Swap" value={from} placeholder="Stat…" onChange={setFrom} options={STAT_OPTIONS} />
+        <Select<Stat> visible label="With" value={to} placeholder="Stat…" onChange={setTo} options={STAT_OPTIONS} />
+        <Button onPress={handleSwap} disabled={!ready}>
+          Swap scores
+        </Button>
+      </div>
       <div className="grid">
         {STATS.map((s) => {
           const f = featureOf(s, c.stats[s]);
@@ -110,13 +125,6 @@ export function StatsStep({ c, up }: StepProps) {
                   })
                 }
               />
-              <Select<Stat>
-                label={`Swap ${s} with`}
-                value=""
-                placeholder="Swap with…"
-                onChange={(other) => swap(s, other)}
-                options={STATS.filter((o) => o !== s).map((o) => ({ value: o, label: o }))}
-              />
               <span className="dim">
                 Test {c.stats[s] * 5}%{f ? ` · ${f}` : ''}
               </span>
@@ -126,7 +134,7 @@ export function StatsStep({ c, up }: StepProps) {
         })}
       </div>
       {c.statMethod === 'set' && (
-        <p className="dim mt-s">Use “Swap with” to move a score to another stat. The set must keep the same values.</p>
+        <p className="dim mt-s">Use “Swap scores” to move a score to another stat. The set must keep the same values.</p>
       )}
       <Rule />
       <h3>Derived attributes</h3>
