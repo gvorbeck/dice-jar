@@ -488,3 +488,18 @@ it('keeps a waiting edit for the page close when an older retry is due first', a
   });
   expect(onSave.mock.lastCall).toEqual(['new']);
 });
+
+it('does not send a failed value after the edit goes back to the saved one', async () => {
+  const onSave = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+  const { result, unmount } = renderHook(() => useDebouncedSave(onSave, 1000));
+  await act(async () => {
+    result.current.onChange('a');
+    await vi.advanceTimersByTimeAsync(1000);
+    result.current.onChange('b');
+    await vi.advanceTimersByTimeAsync(1000);
+    result.current.onChange('a');
+    await vi.advanceTimersByTimeAsync(1000);
+    unmount();
+  });
+  expect(onSave.mock.calls).toEqual([['a'], ['b']]);
+});

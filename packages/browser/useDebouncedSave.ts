@@ -90,6 +90,9 @@ export const useDebouncedSave = <T>(
           // Already persisted — skip the write, but still report success so callers
           // can release ownership of fields a redundant flush re-submitted.
           if (key === lastSavedRef.current) {
+            // The player went back to the saved value, so an older failed one must not be sent.
+            failedRef.current = null;
+            failedKeyRef.current = null;
             onSuccessRef.current?.(value);
             return;
           }
