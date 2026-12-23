@@ -57,7 +57,12 @@ function EquipmentStep({ character, onCharacterChange }: EquipmentStepProps) {
 
   // A new roll takes back the items, so no pack is equipped after it.
   const handleNewRoll = (value: number | undefined) => {
-    handleGoldRoll(value);
+    if (!value) return;
+    const restorePack = () => {
+      setSelectedPack(selectedPack);
+      setShowPackSelector(showPackSelector);
+    };
+    handleGoldRoll(value, restorePack);
     handleRemovePack();
   };
 

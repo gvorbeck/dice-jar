@@ -28,8 +28,6 @@ describe('useEquipmentManagement', () => {
     act(() => result.current.handleGoldRoll(60));
     expect(last().currency.gold).toBe(60);
     expect(result.current.startingGold).toBe(60);
-    act(() => result.current.handleGoldRoll(undefined));
-    expect(last().currency.gold).toBe(0);
   });
 
   it('replaces all the coins with a new roll, so change from earlier purchases does not stay', () => {
@@ -201,9 +199,10 @@ describe('useEquipmentManagement', () => {
     expect(last().currency.gold).toBe(10);
   });
 
-  it('keeps the items when the gold box is emptied', () => {
-    const { result, last } = setup({ equipment: [rope] });
+  it('changes nothing when the gold box is emptied', () => {
+    const { result, onCharacterChange } = setup({ equipment: [rope] });
     act(() => result.current.handleGoldRoll(0));
-    expect(last().equipment).toEqual([rope]);
+    act(() => result.current.handleGoldRoll(undefined));
+    expect(onCharacterChange).not.toHaveBeenCalled();
   });
 });

@@ -28,17 +28,19 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
   // Memoize cleaned equipment to avoid recalculation
   const cleanedEquipment = useMemo(() => cleanEquipmentArray(character.equipment), [character.equipment]);
 
-  // Undo works on the character as it is when pressed, so changes made since are kept.
+  // Undo works on the character as it is when pressed, so changes to other fields are kept.
   const latest = useLatest(character);
   const { addToast } = useToast();
   const undoToast = useUndoToast();
 
   const handleGoldRoll = useCallback(
-    (value: number | undefined) => {
+    // `onUndo` puts back what the caller dropped for the new roll.
+    (value: number | undefined, onUndo?: () => void) => {
+      if (!value) return; // an emptied box is no new roll
       setStartingGold(value);
-      // What the old money bought goes back with it. The free spellbook stays. An emptied box is no new roll.
+      // What the old money bought goes back with it. The free spellbook stays.
       const free = character.equipment.filter((item) => item.name === SPELLBOOK && item.costValue === 0);
-      const equipment = value ? free.map((item) => ({ ...item, amount: 1 })) : character.equipment;
+      const equipment = free.map((item) => ({ ...item, amount: 1 }));
       const count = (items: typeof equipment) => items.reduce((total, item) => total + item.amount, 0);
       if (count(equipment) < count(character.equipment)) {
         const { equipment: held, currency } = character;
@@ -46,13 +48,14 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
         undoToast('Removed the items for the new roll', () => {
           setStartingGold(currency.gold);
           onCharacterChange({ ...latest.current, equipment: held, currency });
+          onUndo?.();
         });
       }
       onCharacterChange({
         ...character,
         equipment,
         // A new roll replaces the whole purse.
-        currency: { platinum: 0, gold: value || 0, electrum: 0, silver: 0, copper: 0 },
+        currency: { platinum: 0, gold: value, electrum: 0, silver: 0, copper: 0 },
       });
     },
     [character, onCharacterChange, latest, undoToast],
