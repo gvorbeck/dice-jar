@@ -1,4 +1,4 @@
-import { roll } from '@dice-jar/dice';
+import { roll, shuffle } from '@dice-jar/dice';
 import { CAREERS } from './data/careers';
 import { SPELLS } from './data/spells';
 
@@ -77,13 +77,7 @@ export const raisable = (s: Scores) => ABILITIES.filter((a) => s[a] < MAX_SCORE)
 export const raiseCount = (s: Scores) => Math.min(3, raisable(s).length);
 
 /** p. 6: the scores a level raises may be picked or random; this picks different ones. */
-export const rollPicks = (s: Scores) => {
-  const open = raisable(s);
-  const count = raiseCount(s);
-  const picks = new Set<Ability>();
-  while (picks.size < count) picks.add(open[roll(`d${open.length}`).total - 1]!);
-  return [...picks];
-};
+export const rollPicks = (s: Scores) => shuffle(raisable(s)).slice(0, raiseCount(s));
 
 /** pp. 6-7, 20: a d20 plus an ability against 11 + difficulty (5 unless the GM says otherwise), or against Armor Class for an attack. */
 export const DEFAULT_DIFFICULTY = 5;

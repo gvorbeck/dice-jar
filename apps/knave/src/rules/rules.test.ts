@@ -92,6 +92,7 @@ describe('leveling (p. 6)', () => {
     const s = { str: 10, dex: 0, con: 10, int: 0, wis: 0, cha: 10 };
     expect(rollPicks(s).sort()).toEqual(['dex', 'int', 'wis']);
     expect(rollPicks({ ...s, dex: 10 }).sort()).toEqual(['int', 'wis']);
+    expect(rollPicks({ ...s, dex: 10, int: 10 })).toEqual(['wis']);
   });
 });
 
