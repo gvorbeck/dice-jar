@@ -59,15 +59,17 @@ const readParty = async (gameId: string): Promise<{ game: Raw; characters: Store
   return game.exists() ? { game: game.data() as Raw, characters, threats } : undefined;
 };
 
-/** The game as the one-document shape, for exports. Reads until the party agrees from before and after the roll log, so a restore
- * running meanwhile cannot give a mix of old and new. */
+/** The game as the one-document shape, for exports, read again until a restore running meanwhile cannot have left a mix of old and new. */
 export const readMovedGame = async (gameId: string): Promise<Raw> => {
   for (let attempt = 0; attempt < 3; attempt++) {
     const before = await readParty(gameId);
     const rolls = await storedDocs(rollsCol(gameId));
     const after = await readParty(gameId);
     if (!before || !after) throw new Error('Game not found — it may have been deleted.');
-    if (JSON.stringify(before) === JSON.stringify(after)) return assembleGame(after.game, after.characters, rolls, after.threats);
+    if (JSON.stringify(before) !== JSON.stringify(after)) continue;
+    // A restore changes the party first and deletes old rolls later, so a game that had one gets its log compared too.
+    if (after.game['restoreToken'] && JSON.stringify(rolls) !== JSON.stringify(await storedDocs(rollsCol(gameId)))) continue;
+    return assembleGame(after.game, after.characters, rolls, after.threats);
   }
   throw new Error('The game kept changing while it was being read. Try again in a moment.');
 };

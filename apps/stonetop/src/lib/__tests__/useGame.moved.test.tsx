@@ -424,6 +424,25 @@ describe('exporting a moved game', () => {
     expect(read.filter((path) => path.endsWith('/rolls'))).toHaveLength(1);
   });
 
+  // A restore changes the party first and deletes the old rolls later, so only the log itself shows that it has not finished.
+  it('reads a restored game again until the roll log agrees too', async () => {
+    seed();
+    firestoreStore.setQuietly(V2, { ...firestoreStore.get(V2)!, restoreToken: 't1' });
+    const { readMovedGame } = await import('../gameV2');
+    const { getDocs } = await import('firebase/firestore');
+    const real = vi.mocked(getDocs).getMockImplementation()!;
+    let reads = 0;
+    vi.mocked(getDocs).mockImplementation(async (ref) => {
+      const out = await real(ref);
+      if ((ref as unknown as { path: string }).path.endsWith('/rolls') && !reads++)
+        firestoreStore.setQuietly(`${V2}/rolls/late`, { id: 'late', characterId: 'a', createdAt: 9, order: 9 });
+      return out;
+    });
+    const out = await readMovedGame('new');
+    vi.mocked(getDocs).mockImplementation(real);
+    expect((out['diceRolls'] as { id: string }[]).map((r) => r.id)).toContain('late');
+  });
+
   it('gives up with a clear message if the game never stops changing', async () => {
     seed();
     const { readMovedGame } = await import('../gameV2');
