@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useCharacterField } from '@/lib/useCharacterField';
 import { Collapse, Stack, Text, Icon } from '@/ui';
-import { ConfirmDialog, Button, Field } from '@dice-jar/browser';
+import { useUndoToast, Button, Field } from '@dice-jar/browser';
 import { generateId } from '@/lib/id';
 import { Move } from '../Move';
 import type { CharacterData } from '@/model';
@@ -15,8 +15,7 @@ export const CustomMoves = ({ data, onSave }: CustomMovesProps) => {
   const { value: moves, save } = useCharacterField('customMoves', data?.customMoves ?? [], onSave, 'Failed to save custom move.');
   const [name, setName] = useState('');
   const [text, setText] = useState('');
-  // Move awaiting delete confirmation; null while the modal is closed.
-  const [pendingRemove, setPendingRemove] = useState<{ id: string; name: string } | null>(null);
+  const undoToast = useUndoToast();
 
   const trimmedName = name.trim();
   const trimmedText = text.trim();
@@ -33,12 +32,11 @@ export const CustomMoves = ({ data, onSave }: CustomMovesProps) => {
     [canAdd, save, trimmedName, trimmedText],
   );
 
-  const handleCancelRemove = useCallback(() => setPendingRemove(null), []);
-
-  const handleConfirmRemove = useCallback(() => {
-    if (!pendingRemove) return;
-    save((current) => current.filter((m) => m.id !== pendingRemove.id));
-  }, [pendingRemove, save]);
+  const remove = (move: (typeof moves)[number]) => {
+    const at = moves.indexOf(move);
+    save((current) => current.filter((m) => m.id !== move.id));
+    undoToast(`Removed ${move.name}`, () => save((current) => [...current.slice(0, at), move, ...current.slice(at)]));
+  };
 
   return (
     <Collapse label="Custom Moves">
@@ -66,7 +64,7 @@ export const CustomMoves = ({ data, onSave }: CustomMovesProps) => {
                   size="sm"
                   icon={<Icon name="trash" size="small" />}
                   aria-label={`Remove ${m.name}`}
-                  onPress={() => setPendingRemove({ id: m.id, name: m.name })}
+                  onPress={() => remove(m)}
                 />
               }
             />
@@ -84,15 +82,6 @@ export const CustomMoves = ({ data, onSave }: CustomMovesProps) => {
           </Button>
         </Stack>
       </form>
-      <ConfirmDialog
-        open={pendingRemove !== null}
-        title={`Remove ${pendingRemove?.name ?? ''}?`}
-        confirm="Remove move"
-        onConfirm={handleConfirmRemove}
-        onClose={handleCancelRemove}
-      >
-        This deletes the move from your sheet.
-      </ConfirmDialog>
     </Collapse>
   );
 };

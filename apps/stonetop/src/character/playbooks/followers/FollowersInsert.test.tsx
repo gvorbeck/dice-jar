@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { toastModuleMock } from '@/test/toastMock';
+import { addToastSpy, toastModuleMock } from '@/test/toastMock';
 import { FollowersInsert } from './FollowersInsert';
 import type { CharacterData } from '@/model';
 
@@ -39,5 +39,22 @@ describe('followers saved before followers had ids', () => {
     await user.type(screen.getAllByDisplayValue('Ada')[0]!, '!');
     await user.tab();
     expect(onSave.mock.lastCall?.[0].playbookFeatures?.followers?.map((f) => f.name)).toEqual(['Ada!', 'Bram']);
+  });
+});
+
+describe('a removed follower', () => {
+  it('goes at once, and Undo puts it back in its place', async () => {
+    const onSave = vi.fn<(patch: Partial<CharacterData>) => Promise<void>>(async () => {});
+    const user = userEvent.setup();
+    render(<FollowersInsert data={data('Bram')} onSave={onSave} />);
+    await user.click(screen.getByRole('button', { name: 'Remove Ada' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onSave.mock.lastCall?.[0].removedFollowerIds).toEqual(['a']);
+
+    const [message, , , action] = addToastSpy.mock.lastCall!;
+    expect(message).toBe('Removed Ada');
+    await act(async () => action.onPress());
+    expect(onSave.mock.lastCall?.[0].playbookFeatures?.followers?.map((f) => f.name)).toEqual(['Ada']);
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Followers', 'Ada', 'Bram']);
   });
 });

@@ -5,7 +5,7 @@ import { useFirestoreSync } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
 import { Checkbox, Heading, Input, Text, Icon } from '@/ui';
 
-import { useToast, ConfirmDialog, Button, EmptyState, Tooltip } from '@dice-jar/browser';
+import { useToast, useUndoToast, Button, EmptyState, Tooltip } from '@dice-jar/browser';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { resolvePlaybookFeatures } from '@/lib/resolvePlaybookFeatures';
 import { generateId } from '@/lib/id';
@@ -101,7 +101,6 @@ const FollowerCard = memo(
     onRemove,
   }: FollowerCardProps) => {
     const headingId = useId();
-    const [confirmOpen, setConfirmOpen] = useState(false);
 
     const handleName = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => onFieldChange(index, 'name', e.target.value),
@@ -158,9 +157,7 @@ const FollowerCard = memo(
     );
     const handleWheel = useCallback((e: React.WheelEvent<HTMLInputElement>) => e.currentTarget.blur(), []);
 
-    const handleRequestRemove = useCallback(() => setConfirmOpen(true), []);
-    const handleCancelRemove = useCallback(() => setConfirmOpen(false), []);
-    const handleConfirmRemove = useCallback(() => onRemove(follower.id), [follower.id, onRemove]);
+    const handleRemove = useCallback(() => onRemove(follower.id), [follower.id, onRemove]);
 
     const singleGear = follower.gear?.slice(0, GEAR_SINGLE_COUNT) ?? [];
     const doubleGear = follower.gear?.slice(GEAR_SINGLE_COUNT) ?? [];
@@ -200,21 +197,11 @@ const FollowerCard = memo(
               variant="ghost"
 
               icon={<Icon name="close" size="small" />}
-              onPress={handleRequestRemove}
+              onPress={handleRemove}
               aria-label={`Remove ${followerLabel}`}
             />
           </Tooltip>
         </div>
-
-        <ConfirmDialog
-          open={confirmOpen}
-          title="Remove follower?"
-          confirm="Remove follower"
-          onConfirm={handleConfirmRemove}
-          onClose={handleCancelRemove}
-        >
-          <strong>{followerLabel}</strong> will be permanently removed. All follower data will be lost and cannot be recovered.
-        </ConfirmDialog>
 
         <div className="followers-insert-flags">
           <Checkbox
@@ -472,14 +459,23 @@ export const FollowersInsert = ({ data, onSave }: FollowersInsertProps) => {
     saveFollowers(next, prev);
   }, [saveFollowers, followersRef]);
 
+  const undoToast = useUndoToast();
   const handleRemove = useCallback(
     (id: string) => {
       const prev = followersRef.current;
+      const at = prev.findIndex((f) => f.id === id);
+      const gone = prev[at]!;
       const next = prev.filter((f) => f.id !== id);
       setFollowers(next);
       saveFollowers(next, prev);
+      undoToast(`Removed ${gone.name || `Follower ${at + 1}`}`, () => {
+        const current = followersRef.current;
+        const back = [...current.slice(0, at), gone, ...current.slice(at)];
+        setFollowers(back);
+        saveFollowers(back, current);
+      });
     },
-    [saveFollowers, followersRef],
+    [saveFollowers, followersRef, undoToast],
   );
 
   const handleFieldChange = useCallback(
