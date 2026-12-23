@@ -88,14 +88,20 @@ export function useEquipmentManagement(character: Character, onCharacterChange: 
         // Determine the refund currency type
         const refundCurrencyType = getCurrencyTypeFromAbbreviation(existingItem.costCurrency);
 
-        // Undo takes the refund back from the same currency and returns one unit, so it is the exact opposite of the removal.
+        // Undo takes the refund back and returns one unit, so it is the opposite of the removal.
         const offerUndo = () =>
           undoToast(`Removed ${equipmentName}`, () => {
             const current = latest.current;
-            const currency = payGold(
-              current.currency,
-              convertToGoldFromAbbreviation(existingItem.costValue, existingItem.costCurrency as CurrencyType),
-            );
+            const coin = refundCurrencyType as keyof CurrencyAmount;
+            const held = current.currency[coin as keyof typeof current.currency] || 0;
+            // The refunded coins go back when they are still there, else any coins pay.
+            const currency =
+              held >= existingItem.costValue
+                ? { ...current.currency, [coin]: held - existingItem.costValue }
+                : payGold(
+                    current.currency,
+                    convertToGoldFromAbbreviation(existingItem.costValue, existingItem.costCurrency as CurrencyType),
+                  );
             if (!currency) {
               addToast(`Not enough money to undo removing ${equipmentName}.`, 'error');
               return;

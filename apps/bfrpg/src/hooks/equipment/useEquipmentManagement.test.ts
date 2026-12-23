@@ -97,6 +97,15 @@ describe('useEquipmentManagement', () => {
     expect(result.current.startingGold).toBe(10);
   });
 
+  it('Undo gives back the same coins when the refunded ones are still there', () => {
+    const chain = createMockEquipment({ name: 'Chain', costValue: 10, costCurrency: 'sp', amount: 1 });
+    const { result, last, listen, undo } = setup({ currency: { gold: 5 }, equipment: [chain] });
+    act(() => result.current.handleEquipmentRemove('Chain'));
+    listen({ currency: { gold: 5, silver: 10 }, equipment: [] });
+    undo();
+    expect(last().currency).toMatchObject({ gold: 5, silver: 0 });
+  });
+
   it('Undo takes the refund from any coins when a later purchase used the ones refunded', () => {
     const silverRing = createMockEquipment({ name: 'Ring', costValue: 5, costCurrency: 'sp', amount: 1 });
     const { result, last, listen, undo } = setup({ currency: { gold: 3 }, equipment: [silverRing] });
