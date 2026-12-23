@@ -55,21 +55,20 @@ export function getErrorMessage(error: unknown, fallbackMessage: string = 'An un
 // DATA DISPLAY
 // ============================================================================
 
-// shortcut: a mark with no single code point is dropped, use Intl.Segmenter when old Firefox is out of support.
-// By code point, so a two-unit letter stays whole.
+// By code point, so a two-unit letter stays whole, and with its marks: not every accented letter has one code point.
 export function getInitials(name: string): string {
-  return (
-    name
-      .normalize()
-      .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
-      .split(/\s+/)
-      .map((word) => word.match(/[\p{L}\p{N}]/u)?.[0])
-      .filter((letter) => letter !== undefined)
-      .slice(0, 2)
-      // Capitals first, then one letter: ß becomes two letters.
-      .map((letter) => [...letter.toUpperCase()][0])
-      .join('')
-  );
+  const initials = name
+    .normalize()
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
+    .split(/\s+/)
+    .map((word) => word.match(/[\p{L}\p{N}]\p{M}*/u)?.[0])
+    .filter((letter) => letter !== undefined)
+    .slice(0, 2)
+    // Capitals first, then one letter: ß becomes two letters.
+    .map((letter) => letter.toUpperCase().match(/.\p{M}*/u)?.[0])
+    .join('');
+  // A name of only symbols must not leave the picture blank.
+  return initials || '?';
 }
 
 // ============================================================================

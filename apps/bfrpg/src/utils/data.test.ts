@@ -7,7 +7,7 @@ describe('getInitials', () => {
     expect([getInitials('brother  marcus jr'), getInitials('𠮷田 太郎'), getInitials(''), getInitials('E\u0301mile Zola')]).toEqual([
       'BM',
       '𠮷太',
-      '',
+      '?',
       'ÉZ',
     ]);
   });
@@ -20,9 +20,13 @@ describe('getInitials', () => {
     expect([getInitials('Jo - Smith'), getInitials("Sam 'Red' Fox"), getInitials('- .'), getInitials('Unit 7')]).toEqual([
       'JS',
       'SR',
-      '',
+      '?',
       'U7',
     ]);
+  });
+
+  it('keeps a mark that has no single code point with its letter', () => {
+    expect(getInitials('q\u0301ira m\u030Ao')).toBe('Q\u0301M\u030A');
   });
 });
 
