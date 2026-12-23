@@ -59,7 +59,7 @@ test.describe('Shop on the character sheet', () => {
     await page.locator('#equipment-selector').getByLabel('Filter accordion items').fill('Lantern');
 
     // A lantern costs 5 gp (equipment.json), and no class is barred from one. Buying is the default.
-    await expect(page.getByText('Buying takes the cost from your gold')).toBeVisible();
+    await expect(page.getByText('Buying takes the cost from your coins')).toBeVisible();
     await lantern().click();
     await expect(gold).toHaveText(String(before - 5));
 

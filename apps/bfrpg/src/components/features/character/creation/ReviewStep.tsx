@@ -1,3 +1,4 @@
+import { calculateTotalGoldValue, formatCurrency } from '@/utils/currency';
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { Field } from '@dice-jar/browser';
 import { useCallback, useMemo, memo } from 'react';
@@ -145,14 +146,14 @@ function ReviewStepComponent({ character, onCharacterChange }: ReviewStepProps) 
                   </Typography>
                 </Card>
 
-                {character.currency.gold > 0 && (
+                {calculateTotalGoldValue(character.currency) > 0 && (
                   <Card variant="success" size="compact">
                     <Typography variant="subHeadingLime" as="h6" color="lime">
                       <Icon name="coin" size="sm" />
                       Gold
                     </Typography>
                     <Typography variant="body" weight="medium" color="lime">
-                      {character.currency.gold} gp
+                      {formatCurrency(character.currency)}
                     </Typography>
                   </Card>
                 )}

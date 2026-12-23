@@ -8,7 +8,7 @@ import type { Character, Equipment } from '@/types';
 import { loadAllEquipment } from '@/services/dataLoader';
 import { CACHE_KEYS } from '@/constants';
 import { findById } from '@/utils';
-import { calculateTotalGoldValue, convertToGoldFromAbbreviation } from '@/utils/currency';
+import { calculateTotalGoldValue, convertToGoldFromAbbreviation, payGold } from '@/utils/currency';
 import { allRaces, allClasses } from '@/data';
 import { isEquipmentRestricted } from '@/utils/equipment';
 import './EquipmentSelector.css';
@@ -86,7 +86,7 @@ function EquipmentSelector({ character, mode, onEquipmentAdd, headingLevel }: Eq
 
       // Looting is free, and a character can carry what it cannot use.
       const looting = mode === 'loot';
-      const canAfford = looting || characterRestrictionData.currency >= costInGold;
+      const canAfford = looting || payGold(character.currency, costInGold) !== null;
       const restriction = isEquipmentRestricted(equipment, characterRestrictionData);
       const canUse = looting || !restriction.restricted;
       const canAdd = canAfford && canUse;
@@ -110,7 +110,7 @@ function EquipmentSelector({ character, mode, onEquipmentAdd, headingLevel }: Eq
         </Card>
       );
     },
-    [characterRestrictionData, mode, onEquipmentAdd],
+    [character.currency, characterRestrictionData, mode, onEquipmentAdd],
   );
 
   return (
@@ -125,7 +125,7 @@ function EquipmentSelector({ character, mode, onEquipmentAdd, headingLevel }: Eq
           Browse and select equipment for your character. Items are organized by category.
           <span className="shop__aside">
             {mode === 'buy'
-              ? ' Buying takes the cost from your gold. You can only buy items you can afford.'
+              ? ' Buying takes the cost from your coins. You can only buy items you can afford.'
               : ' Looting adds items for free. Your gold does not change.'}
           </span>
         </Typography>

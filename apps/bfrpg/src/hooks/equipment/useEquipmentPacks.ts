@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Character } from '@/types';
 import type { EquipmentPack } from '@/types';
-import { calculateTotalGoldValue } from '@/utils/currency';
+import { payGold } from '@/utils/currency';
 import { getEquipmentPacksByClass } from '@/utils/equipment';
 import equipmentPacksData from '@/data/equipment/equipmentPacks.json';
 
@@ -14,24 +14,22 @@ export function useEquipmentPacks(character: Character) {
 
   const packsById = useMemo(() => new Map(allPacks.map((pack) => [pack.id, pack])), [allPacks]);
 
-  const { recommendedPacks, affordablePacks, cheapestPackCost, gold } = useMemo(() => {
-    const gold = calculateTotalGoldValue(character.currency);
+  const { recommendedPacks, affordablePacks, cheapestPackCost } = useMemo(() => {
     const recommended = getEquipmentPacksByClass(character);
-    const affordable = recommended.filter((pack) => gold >= pack.cost);
+    const affordable = recommended.filter((pack) => payGold(character.currency, pack.cost));
     const cheapest = recommended.length > 0 ? Math.min(...recommended.map((p) => p.cost)) : 0;
 
     return {
       recommendedPacks: recommended,
       affordablePacks: affordable,
       cheapestPackCost: cheapest,
-      gold,
     };
   }, [character]);
 
   const hasAffordablePacks = affordablePacks.length > 0;
 
   const isPackAffordable = (pack: EquipmentPack) => {
-    return gold >= pack.cost;
+    return payGold(character.currency, pack.cost) !== null;
   };
 
   const getPackById = (id: string) => packsById.get(id);

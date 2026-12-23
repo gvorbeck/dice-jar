@@ -8,7 +8,7 @@ Rules MCP server: `basic-fantasy-rules`.
 
 - A step-by-step character creation wizard.
 - Races and classes from the Core Rules and the supplements, plus custom races and classes.
-- Character sheets you can edit while you play. The equipment shop on the sheet has two modes: Buy takes the cost from gold, and Loot adds items for free.
+- Character sheets you can edit while you play. The equipment shop on the sheet has two modes: Buy takes the cost from coins of any kind, and Loot adds items for free.
 - Dice rolling.
 - Games for a Game Master, with the players' characters, encounters and initiative tracking, and encounter and treasure generators.
 - Saves that sync across your devices. A save sends only the fields that changed.
