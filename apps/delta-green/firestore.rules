@@ -28,7 +28,7 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // A page makes the game before anything in it. Without this, anyone could fill the database under made-up IDs.
+    // A page makes the game before anything in it. Without this, anyone could write under an ID that has no game.
     function gameExists(gameId) {
       return exists(/databases/$(database)/documents/games/$(gameId));
     }
