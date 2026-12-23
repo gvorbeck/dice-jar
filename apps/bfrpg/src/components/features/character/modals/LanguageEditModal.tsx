@@ -43,7 +43,7 @@ export default function LanguageEditModal({ isOpen, onClose, character, onCharac
   return (
     <Modal isOpen={isOpen} onClose={handleCancel} title="Edit Languages" size="lg">
       <>
-        <LanguageSelector character={localCharacter} onCharacterChange={handleLocalCharacterChange} />
+        <LanguageSelector inModal character={localCharacter} onCharacterChange={handleLocalCharacterChange} />
 
         <HorizontalRule className="language-rule" />
 

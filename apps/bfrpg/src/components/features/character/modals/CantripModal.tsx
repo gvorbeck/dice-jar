@@ -91,7 +91,7 @@ export default function CantripModal({
             <div className="cantrip-preview">
               <div className="cantrip-preview__head">
                 <Icon name="lightning" size="lg" aria-hidden={true} />
-                <Typography variant="infoHeading" id="selected-cantrip-preview">
+                <Typography variant="infoHeading" as="h3" id="selected-cantrip-preview">
                   {selectedCantrip.name}
                 </Typography>
                 <Badge variant="status" aria-label={`This is a ${spellTypeInfo.singular}`}>
@@ -100,7 +100,7 @@ export default function CantripModal({
               </div>
 
               <Card variant="nested">
-                <Typography variant="subHeadingSpaced">
+                <Typography variant="subHeadingSpaced" as="h4">
                   <Icon name="info" size="sm" aria-hidden={true} />
                   Description
                 </Typography>

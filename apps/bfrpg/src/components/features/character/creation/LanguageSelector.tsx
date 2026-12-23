@@ -12,6 +12,7 @@ import type { Character } from '@/types';
 import './LanguageSelector.css';
 
 interface LanguageSelectorProps {
+  inModal?: boolean;
   character: Character;
   onCharacterChange: (character: Character) => void;
 }
@@ -49,7 +50,9 @@ const LanguageInput = ({ language, index, onChange, onBlur, onRemove, labelPrefi
   </div>
 );
 
-function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProps) {
+function LanguageSelector({ character, onCharacterChange, inModal }: LanguageSelectorProps) {
+  // A popup's title is level 2, so what is in it starts one level higher than on a page.
+  const [top, sub] = inModal ? (['h3', 'h4'] as const) : (['h4', 'h5'] as const);
   // Calculate how many bonus languages the character can learn based on Intelligence modifier
   const maxBonusLanguages = useMemo(() => {
     return Math.max(0, character.abilities.intelligence.modifier);
@@ -151,7 +154,7 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
   return (
     <div className="lang">
       <header>
-        <Typography variant="sectionHeading" className="icon__heading">
+        <Typography variant="sectionHeading" as={top} className="icon__heading">
           <Icon name="language" size="md" />
           Languages
         </Typography>
@@ -165,7 +168,7 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
 
       {/* Automatic Languages */}
       <Card variant="standard">
-        <Typography variant="baseSectionHeading" as="h5" className="icon__heading">
+        <Typography variant="baseSectionHeading" as={sub} className="icon__heading">
           <Icon name="check-circle" size="sm" />
           Automatic Languages
         </Typography>
@@ -182,7 +185,7 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
       {/* Bonus Languages */}
       {maxBonusLanguages > 0 && (
         <Card variant="standard">
-          <Typography variant="baseSectionHeading" as="h5" className="icon__heading" color="zinc">
+          <Typography variant="baseSectionHeading" as={sub} className="icon__heading" color="zinc">
             <Icon name="plus" size="sm" aria-hidden={true} />
             Bonus Languages
             {maxBonusLanguages > 0 && (
@@ -229,7 +232,7 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
 
       {maxBonusLanguages === 0 && (
         <Card variant="standard">
-          <Typography variant="baseSectionHeading" as="h5" className="icon__heading" color="zinc">
+          <Typography variant="baseSectionHeading" as={sub} className="icon__heading" color="zinc">
             <Icon name="plus" size="sm" aria-hidden={true} />
             Additional Languages
             <Typography variant="helper" className="lang__used">
@@ -271,7 +274,7 @@ function LanguageSelector({ character, onCharacterChange }: LanguageSelectorProp
       {/* Common bonus languages suggestion */}
       {maxBonusLanguages > 0 && (
         <Card variant="info">
-          <Typography variant="baseSectionHeading" as="h5" className="icon__heading info-tip__heading" color="amber">
+          <Typography variant="baseSectionHeading" as={sub} className="icon__heading info-tip__heading" color="amber">
             <Icon name="info" size="sm" />
             Common Languages to Consider
           </Typography>

@@ -44,7 +44,7 @@ export default function HPGainPreview({ character, hpGainResult, nextLevel, onRe
   };
   return (
     <Card variant="success" size="default" className="levelup-ready">
-      <TextHeader variant="h4" size="md">
+      <TextHeader variant="h4" as="h3" size="md">
         <div className="icon__heading">
           <Icon name="star" size="sm" />
           Ready to Level Up!

@@ -171,7 +171,9 @@ export default function MUAddSpellModal({ isOpen, onClose, character, onSpellsAd
           </div>
         ) : availableLevels.length > 0 ? (
           <div className="learn-levels">
-            <Typography variant="sectionHeading">Available Spell Levels</Typography>
+            <Typography variant="sectionHeading" as="h3">
+              Available Spell Levels
+            </Typography>
 
             {availableLevels.map((level) => {
               const spellsForLevel = filteredSpellsByLevel[level] || [];
@@ -207,7 +209,9 @@ export default function MUAddSpellModal({ isOpen, onClose, character, onSpellsAd
                           uniqueKey: `preview-${selectedSpell.name.toLowerCase().replace(/\s+/g, '-')}-${level}`,
                         };
 
-                        return <SpellDetails spell={spellWithLevel} showAccessibilityLabels={false} className="learn-preview__card" />;
+                        return (
+                          <SpellDetails inModal spell={spellWithLevel} showAccessibilityLabels={false} className="learn-preview__card" />
+                        );
                       })()}
                     </div>
                   )}

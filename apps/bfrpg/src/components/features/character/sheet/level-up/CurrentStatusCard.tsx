@@ -21,7 +21,7 @@ export default function CurrentStatusCard({ character, currentLevel, requiredXP,
   const isCustomClass = primaryClassInfo?.isCustom || false;
   return (
     <Card variant="standard" size="default">
-      <TextHeader variant="h4" size="md">
+      <TextHeader variant="h4" as="h3" size="md">
         Current Status
       </TextHeader>
       <div className="levelup-status">

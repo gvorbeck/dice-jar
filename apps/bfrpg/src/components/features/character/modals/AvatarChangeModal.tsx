@@ -12,7 +12,7 @@ interface AvatarChangeModalProps {
 export default function AvatarChangeModal({ isOpen, onClose, character, onCharacterChange }: AvatarChangeModalProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Change Avatar" size="lg">
-      <AvatarSelector character={character} onCharacterChange={onCharacterChange} />
+      <AvatarSelector inModal character={character} onCharacterChange={onCharacterChange} />
     </Modal>
   );
 }
