@@ -173,11 +173,11 @@ export const isLocked = (error: unknown) => (error as { code?: string } | undefi
 
 /**
  * The password of a premium game: set, change or remove it. Only players who gave it can see or change the game.
- * Headless: `.game-lock` (a section, `data-locked` while a password is set), `.game-lock__title` (an h2), `.game-lock__form` with `.game-lock__status`,
+ * It has no box or title: the app puts it in the same box as its other sections.
+ * Headless: `.game-lock__form` with `.game-lock__status`,
  * `.game-lock__password` (a `Field`), `.game-lock__submit` and `.game-lock__remove` (`Button`s). The app styles them.
  */
 export function GameLockSection({ app, gameId, locked }: { app: FirebaseApp; gameId: string; locked: boolean }) {
-  const id = useId();
   const [password, setPassword] = useState('');
   const { busy, err, run } = useRun(errorText);
   const lock = (to: string) =>
@@ -191,35 +191,30 @@ export function GameLockSection({ app, gameId, locked }: { app: FirebaseApp; gam
     void lock(password);
   };
   return (
-    <section className="game-lock" data-locked={locked || undefined} aria-labelledby={id}>
-      <h2 className="game-lock__title" id={id}>
-        Password
-      </h2>
-      <form className="game-lock__form" onSubmit={submit}>
-        <p className="game-lock__status">
-          {locked ? 'A new password sends out every browser but this one.' : 'With a password, only players who type it can see the game.'}
-        </p>
-        <Field
-          className="game-lock__password"
-          label="New password"
-          type="password"
-          value={password}
-          onChange={setPassword}
-          max={200}
-          required
-          autoComplete="new-password"
-        />
-        <Button type="submit" className="game-lock__submit" loading={busy}>
-          {locked ? 'Change password' : 'Set password'}
+    <form className="game-lock__form" onSubmit={submit}>
+      <p className="game-lock__status">
+        {locked ? 'A new password sends out every browser but this one.' : 'With a password, only players who type it can see the game.'}
+      </p>
+      <Field
+        className="game-lock__password"
+        label="New password"
+        type="password"
+        value={password}
+        onChange={setPassword}
+        max={200}
+        required
+        autoComplete="new-password"
+      />
+      <Button type="submit" className="game-lock__submit" loading={busy}>
+        {locked ? 'Change password' : 'Set password'}
+      </Button>
+      {locked && (
+        <Button className="game-lock__remove" onPress={() => lock('')} disabled={busy}>
+          Remove password
         </Button>
-        {locked && (
-          <Button className="game-lock__remove" onPress={() => lock('')} disabled={busy}>
-            Remove password
-          </Button>
-        )}
-        <ErrorNote>{err}</ErrorNote>
-      </form>
-    </section>
+      )}
+      <ErrorNote>{err}</ErrorNote>
+    </form>
   );
 }
 

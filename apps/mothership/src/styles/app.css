@@ -1564,23 +1564,10 @@ select {
 }
 
 /* Premium: the shared SupporterSection, drawn as a panel */
-.supporter,
-.game-lock {
+.supporter {
   position: relative;
   background: var(--panel);
   border: var(--stroke) solid var(--rule);
-}
-.game-lock__title {
-  width: fit-content;
-  margin: 0;
-  padding: 10px 24px 8px 12px;
-  background: var(--ink);
-  color: var(--ground);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
-  text-transform: uppercase;
-}
-.game-lock {
-  margin-top: 20px;
 }
 .supporter__title {
   position: relative;
@@ -1664,12 +1651,13 @@ select {
   margin: 0;
 }
 
-/* The game password: the shared GameLockSection and LockedGame, drawn like the premium section */
+/* The game password: the shared GameLockSection and LockedGame, one in a panel and one on its own page */
 .locked-game {
   display: grid;
   gap: 14px;
 }
-/* On its own page, the password screen has no panel to pad. */
+/* The panel pads the password section, and on its own page the password screen has no panel. */
+.game-lock__form,
 .locked-game :is(.locked-game__form, .locked-game__reset-form) {
   padding: 0;
 }

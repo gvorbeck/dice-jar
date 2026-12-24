@@ -246,8 +246,7 @@ footer p {
 
 /* The black bar above a table or box */
 .table-title,
-.supporter__title,
-.game-lock__title {
+.supporter__title {
   background: var(--ink);
   color: var(--on-ink);
   font: 700 0.95rem var(--font-label);
