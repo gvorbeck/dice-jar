@@ -1577,7 +1577,6 @@ select {
   background: var(--ink);
   color: var(--ground);
   clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
-  font-size: inherit;
   text-transform: uppercase;
 }
 .game-lock {
