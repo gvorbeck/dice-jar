@@ -1485,3 +1485,48 @@ body::after {
     max-width: 20rem;
   }
 }
+
+/* The game password: the shared GameLockSection and LockedGame */
+.game-lock__form,
+.locked-game__form,
+.locked-game__reset-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 1ch;
+}
+.game-lock__status,
+.locked-game__text,
+.locked-game__reset-text {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.game-lock__password,
+.locked-game__password,
+.locked-game__code,
+.locked-game__new-password {
+  flex: 1 1 16rem;
+}
+.game-lock__form .error-note,
+.locked-game__form .error-note,
+.locked-game__reset-form .error-note {
+  flex-basis: 100%;
+}
+.locked-game {
+  display: grid;
+  gap: 1rem;
+}
+.locked-game__reset-toggle {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.locked-game__reset-toggle:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}

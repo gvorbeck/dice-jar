@@ -18,8 +18,9 @@ export const Privacy = () => (
       <ul>
         <li>A game is a private link. Anyone who has the link can see and change the game, so share it only with your players.</li>
         <li>
-          A premium game can have a password. Then only the browsers that typed it can see or change the game. Each of these browsers gets
-          an anonymous Firebase sign-in: a random ID, with no name or email. The app stores the password only as a salted hash.
+          A premium game can have a password, and so can any YOURCODENA.ME game. Then only the browsers that typed it can see or change the
+          game. Each of these browsers gets an anonymous Firebase sign-in: a random ID, with no name or email. The app stores the password
+          only as a salted hash.
         </li>
         <li>The app stores what you type into a game: characters, notes and rolls. It asks for no name or email.</li>
         <li>Your browser keeps a list of the games you opened, in its local storage. The list stays on your device.</li>

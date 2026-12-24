@@ -322,3 +322,15 @@ it('sets a new password with the supporter code, then reloads', async () => {
   ]);
   expect(m.reload).toHaveBeenCalledOnce();
 });
+
+it('asks for the owner code, and no premium, in an app with no premium', async () => {
+  render(<LockedGame app={app} gameId="g1" ownerReset />);
+  await settle();
+  expect(m.calls).toEqual([]);
+  press('Forgot the password?');
+  type('Owner code', 'the-owner-code');
+  type('New password', 'fresh start');
+  press('Reset password');
+  await settle();
+  expect(m.calls.map((c) => c.name)).toEqual(['gameLockReset']);
+});

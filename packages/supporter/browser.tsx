@@ -220,12 +220,13 @@ export function GameLockSection({ app, gameId, locked }: { app: FirebaseApp; gam
 
 /**
  * Shown in place of a locked game, or of a sheet in one: the password lets this browser in, and the supporter code sets a new one.
- * It asks the server once whether premium has ended, which opens the game. Each success reloads the page, as the refused reads do not start again.
+ * It asks the server once whether premium has ended, which opens the game. An app with no premium sets `ownerReset`: it asks nothing, and
+ * only the owner code resets. Each success reloads the page, as the refused reads do not start again.
  * Headless: `.locked-game`, `.locked-game__text`, `.locked-game__form`, `.locked-game__password` (a `Field`), `.locked-game__submit` (a `Button`),
  * `.locked-game__reset` (a disclosure) with `.locked-game__reset-toggle` (its button), `.locked-game__reset-form`, `.locked-game__reset-text`, `.locked-game__code` and
  * `.locked-game__new-password` (`Field`s) and `.locked-game__reset-submit` (a `Button`). The app styles them and gives the page its title.
  */
-export function LockedGame({ app, gameId }: { app: FirebaseApp; gameId: string }) {
+export function LockedGame({ app, gameId, ownerReset }: { app: FirebaseApp; gameId: string; ownerReset?: boolean }) {
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [fresh, setFresh] = useState('');
@@ -233,11 +234,12 @@ export function LockedGame({ app, gameId }: { app: FirebaseApp; gameId: string }
   const reset = useRun(errorText);
   useEffect(() => {
     // A refresh that finds premium over opens the game on the server; a failed one leaves the password screen.
+    if (ownerReset) return; // no premium, so no Function to ask
     call(app, 'supporterRefresh', { gameId }).then(
       (r) => (r as { until: number | null }).until === null && location.reload(),
       () => {},
     );
-  }, [app, gameId]);
+  }, [app, gameId, ownerReset]);
   const enter = (e: FormEvent) => {
     e.preventDefault();
     void unlock.run(async () => {
@@ -279,10 +281,14 @@ export function LockedGame({ app, gameId }: { app: FirebaseApp; gameId: string }
         </AriaButton>
         <DisclosurePanel>
           <form className="locked-game__reset-form" onSubmit={replace}>
-            <p className="locked-game__reset-text">The supporter code that turned on premium for this game sets a new password.</p>
+            <p className="locked-game__reset-text">
+              {ownerReset
+                ? 'Only the owner of this site can set a new password, with the owner code.'
+                : 'The supporter code that turned on premium for this game sets a new password.'}
+            </p>
             <Field
               className="locked-game__code"
-              label="Supporter code"
+              label={ownerReset ? 'Owner code' : 'Supporter code'}
               value={code}
               onChange={setCode}
               max={200}
