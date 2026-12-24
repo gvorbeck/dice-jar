@@ -91,15 +91,17 @@ docs/       plans in progress
 
 ## Data
 
-Firestore, no auth. Knowing a game's ID is the only thing that gets you into it.
+Firestore, no accounts. Knowing a game's ID gets you into it, unless the game has a password.
 
 ```
-games/{gameId}                    { createdAt, schemaVersion }                      never changes
+games/{gameId}                    { createdAt, schemaVersion, locked }              browsers never change it
 games/{gameId}/agents/{agentId}   { name, codename, profession, character, live,    create and update
                                     createdAt, updatedAt }
 games/{gameId}/rolls/{rollId}     { agentId, agentName, label, chance, penalty,     create only
                                     roll, outcome, createdAt }
-games/{gameId}/pendingSan/{agentId}  { amount, kind, createdAt }                    Functions write, anyone reads
+games/{gameId}/pendingSan/{agentId}  { amount, kind, createdAt }                    Functions write, anyone who can enter reads
+locks/{gameId}                    { salt, hash }                                    Functions only
+games/{gameId}/members/{uid}      a browser that gave the password                  Functions only
 ```
 
 An Agent's past experiences (Agent's Handbook p. 38) are `character.veteran`, the first, and `character.moreVeterans`, the rest. The second field is apart from the first so that a tab on an older build still reads the Agent.
