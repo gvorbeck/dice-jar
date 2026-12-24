@@ -60,7 +60,7 @@ export function DiscordPanel({ gameId }: { gameId: string }) {
       )}
       <Hint>
         In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL. It's stored on the server and never shown
-        here again. Anyone with the game link can change it.
+        here again. Anyone who can open the game can change it.
       </Hint>
       <p className="ok" role="status">
         {note}

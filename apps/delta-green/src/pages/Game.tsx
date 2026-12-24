@@ -375,6 +375,7 @@ export default function Game() {
       <DiscordPanel gameId={gameId} />
       <Win title="PASSWORD" collapsible>
         <GameLockSection app={app} gameId={gameId} locked={!!game.data.locked} />
+        <Hint>A connected Discord webhook still gets every roll after you set a password. Check the Discord panel.</Hint>
       </Win>
       <Win title="BACKUP AND IMPORT" collapsible>
         <GameBackup

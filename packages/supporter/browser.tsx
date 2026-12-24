@@ -259,6 +259,8 @@ export function LockedGame({ app, gameId, ownerReset }: { app: FirebaseApp; game
   return (
     <div className="locked-game">
       <p className="locked-game__text">This game has a password. Type it to see the game in this browser.</p>
+      {/* App Check refuses a read the same way a password does. */}
+      <p className="locked-game__text">No password on this game? Then turn off content blockers for this site and reload.</p>
       <form className="locked-game__form" onSubmit={enter}>
         <Field
           className="locked-game__password"

@@ -1,6 +1,9 @@
-import { answerCall } from '@dice-jar/e2e-helpers';
+import { answerCall, serveAlerts } from '@dice-jar/e2e-helpers';
 import { adminDb } from '@dice-jar/admin';
 import { expect, test } from '@playwright/test';
+
+// Offline apart from the emulators; a test's own answerCall routes come later, so they win.
+test.beforeEach(({ context }) => Promise.all([context.route('**/*.cloudfunctions.net/**', (r) => r.abort()), serveAlerts(context)]));
 
 const newGame = async (locked: boolean) => {
   const id = `e2e-lock-${Date.now()}-${locked}`;

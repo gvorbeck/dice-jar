@@ -26,7 +26,7 @@ import {
 import { bold, formatEntry, formatRoll, plain, type Roll } from './discord.js';
 import { ALIASES } from './commands.js';
 import { isGameId } from '../../../../packages/game-id/index';
-import { lockPath, agentPath, agentsPath, gamePath, pendingSanPath, rollsPath, secretPath } from '../../src/lib/paths';
+import { agentPath, agentsPath, gamePath, lockPath, pendingSanPath, rollsPath, secretPath } from '../../src/lib/paths';
 import { checkPassword } from '../../../../packages/supporter/server';
 
 interface Option {
@@ -403,10 +403,10 @@ export async function handle(i: Interaction, now = Date.now()): Promise<object> 
       const lock = db().doc(lockPath(id));
       const password = str('password');
       if (!password) return privately('That game has a password. Run `/dg link` again and fill in `password`.');
+      salt = (await lock.get()).get('salt'); // read before the check: a password changed meanwhile then shuts this server out
       const result = await checkPassword(lock, password);
       if (result === 'limit') return privately('Too many wrong passwords. Try again in 15 minutes.');
       if (result === 'wrong') return privately('That password is wrong.');
-      salt = (await lock.get()).get('salt');
     }
     await guildRef(i.guild_id).set({ gameId: id, linkedBy: user, linkedAt: now, ...(typeof salt === 'string' && { pass: salt }) });
     linkedGame.clear();
