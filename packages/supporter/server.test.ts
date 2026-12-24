@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { supporterFunctions } from './server';
+import { checkPassword, lockFunctions, supporterFunctions } from './server';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = 1_800_000_000_000;
@@ -438,5 +438,36 @@ describe('supporterFunctions', () => {
     const e = await store.activate({ gameId: 'g1', key: 'NOPE' }).catch((x: unknown) => x);
     expect(e).toBeInstanceOf(HttpsError);
     expect(e).toMatchObject({ code: 'not-found', message: 'That code is not valid, or its subscription has ended.' });
+  });
+});
+
+describe('the password of an app with no premium', () => {
+  const free = () => {
+    const f = lockFunctions({ onCall: sdk.onCall, HttpsError, owner }, paths);
+    return {
+      lock: (data: Data, uid: string) => f.gameLock({ data, auth: { uid } }),
+      unlock: (data: Data, uid: string) => f.gameUnlock({ data, auth: { uid } }),
+      reset: (data: Data, uid: string) => f.gameLockReset({ data, auth: { uid } }),
+    };
+  };
+
+  it('locks any game, and lets in a browser with the password', async () => {
+    await expect(free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1')).resolves.toEqual({ locked: true });
+    await expect(free().unlock({ gameId: 'g1', password: 'open sesame' }, 'u2')).resolves.toEqual({ locked: true });
+    await fails(free().lock({ gameId: 'g1', password: 'stranger danger' }, 'u3'), 'permission-denied');
+  });
+  it('takes only the owner code for a reset', async () => {
+    await free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    await fails(free().reset({ gameId: 'g1', key: 'CODE-A', password: 'fresh start' }, 'u9'), 'permission-denied');
+    await expect(free().reset({ gameId: 'g1', key: OWNER, password: 'fresh start' }, 'u9')).resolves.toEqual({ locked: true });
+    await expect(free().unlock({ gameId: 'g1', password: 'fresh start' }, 'u2')).resolves.toEqual({ locked: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it('checks a password for other server code, with the same limit on tries', async () => {
+    await free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    const lock = paths.lock('g1');
+    await expect(checkPassword(lock, 'open sesame')).resolves.toBe('ok');
+    for (let i = 0; i < 10; i++) await expect(checkPassword(lock, `guess ${i}`)).resolves.toBe('wrong');
+    await expect(checkPassword(lock, 'open sesame')).resolves.toBe('limit');
   });
 });
