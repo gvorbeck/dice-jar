@@ -404,7 +404,7 @@ export async function handle(i: Interaction, now = Date.now()): Promise<object> 
       const password = str('password');
       if (!password) return privately('That game has a password. Run `/dg link` again and fill in `password`.');
       salt = (await lock.get()).get('salt'); // read before the check: a password changed meanwhile then shuts this server out
-      const result = await checkPassword(lock, password);
+      const result = await checkPassword(lock, password, (fn) => db().runTransaction(fn));
       if (result === 'limit') return privately('Too many wrong passwords. Try again in 15 minutes.');
       if (result === 'wrong') return privately('That password is wrong.');
     }

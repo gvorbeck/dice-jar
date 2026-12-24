@@ -51,9 +51,13 @@ const build = (paths: Parameters<typeof supporterFunctions>[1], ownerCode = owne
     reset: (data: Data, uid?: string) => f.gameLockReset({ data, ...(uid && { auth: { uid } }) }),
   };
 };
-// Reads and writes at once, so a transaction here is the work done in order; a test makes the race by acting before the transaction starts.
-const transaction: Parameters<typeof supporterFunctions>[1]['transaction'] = (fn) =>
-  fn({ get: ((x: { get(): unknown }) => x.get()) as never, update: (d, data) => void d.update(data) });
+// One transaction at a time, as Firestore makes it look; a test makes a race by acting before the transaction starts.
+let queue: Promise<unknown> = Promise.resolve();
+const transaction: Parameters<typeof supporterFunctions>[1]['transaction'] = (fn) => {
+  const run = queue.then(() => fn({ get: ((x: { get(): unknown }) => x.get()) as never, update: (d, data) => void d.update(data) }));
+  queue = run.catch(() => {});
+  return run;
+};
 const paths: Parameters<typeof supporterFunctions>[1] = {
   game: (g) => ref(`games/${g}`),
   unlock: (k) => ref(`unlocks/${k}`),
@@ -470,8 +474,20 @@ describe('the password of an app with no premium', () => {
   it('checks a password for other server code, with the same limit on tries', async () => {
     await free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
     const lock = paths.lock('g1');
-    await expect(checkPassword(lock, 'open sesame')).resolves.toBe('ok');
-    for (let i = 0; i < 10; i++) await expect(checkPassword(lock, `guess ${i}`)).resolves.toBe('wrong');
-    await expect(checkPassword(lock, 'open sesame')).resolves.toBe('limit');
+    await expect(checkPassword(lock, 'open sesame', transaction)).resolves.toBe('ok');
+    for (let i = 0; i < 10; i++) await expect(checkPassword(lock, `guess ${i}`, transaction)).resolves.toBe('wrong');
+    await expect(checkPassword(lock, 'open sesame', transaction)).resolves.toBe('limit');
+  });
+  it('lets only 10 guesses of a burst through', async () => {
+    await free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    const results = await Promise.all(Array.from({ length: 30 }, (_, i) => checkPassword(paths.lock('g1'), `guess ${i}`, transaction)));
+    expect(results.filter((r) => r === 'wrong')).toHaveLength(10);
+    expect(results.filter((r) => r === 'limit')).toHaveLength(20);
+  });
+  it('does not count a right password as a try', async () => {
+    await free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    for (let i = 0; i < 12; i++)
+      await expect(free().unlock({ gameId: 'g1', password: 'open sesame' }, `u${i}`)).resolves.toEqual({ locked: true });
+    expect(docs.get('locks/g1')).toMatchObject({ failures: 0 });
   });
 });
