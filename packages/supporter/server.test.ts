@@ -463,6 +463,10 @@ describe('the password of an app with no premium', () => {
     await expect(free().unlock({ gameId: 'g1', password: 'fresh start' }, 'u2')).resolves.toEqual({ locked: true });
     expect(fetchMock).not.toHaveBeenCalled();
   });
+  it('refuses a new password with a space at either end, which Discord drops', async () => {
+    await fails(free().lock({ gameId: 'g1', password: 'open sesame ' }, 'u1'), 'invalid-argument');
+    await fails(free().lock({ gameId: 'g1', password: ' open sesame' }, 'u1'), 'invalid-argument');
+  });
   it('checks a password for other server code, with the same limit on tries', async () => {
     await free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
     const lock = paths.lock('g1');

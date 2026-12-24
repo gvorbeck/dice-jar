@@ -156,6 +156,8 @@ function lockStore(paths: LockPaths, rules: LockRules) {
   const passwordOf = (input: Input) => (typeof input?.password === 'string' ? input.password : '');
   const checkLength = (password: string) => {
     if (password.length < 8 || password.length > 200) throw new SupporterError('invalid-argument', 'A password needs 8 to 200 characters.');
+    // Discord drops them from what /dg link sends.
+    if (password !== password.trim()) throw new SupporterError('invalid-argument', 'A password cannot start or end with a space.');
   };
   const clearMembers = async (gameId: string, keep?: string) => {
     await Promise.all((await paths.members(gameId).get()).docs.filter((d) => d.id !== keep).map((d) => d.ref.delete()));

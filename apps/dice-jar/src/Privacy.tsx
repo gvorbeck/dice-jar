@@ -7,7 +7,7 @@ export const Privacy = () => (
         <a href="/">Dice Jar</a>
       </p>
       <h1 className="legal__title">Privacy</h1>
-      <p>Updated 21 December 2026.</p>
+      <p>Updated 24 December 2026.</p>
       <p>
         This page covers dicejar.games and every Dice Jar app: YOURCODENA.ME, Hearthfire, Codex.Quest, Glyph Quest, Corpseroll and Flatline.
         J. Garrett Vorbeck makes them. The apps show no ads, use no analytics and set no tracking cookies. Your data is never sold.
