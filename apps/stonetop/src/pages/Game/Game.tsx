@@ -339,7 +339,14 @@ const GameContent = ({
         {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
         {import.meta.env['VITE_SUPPORTER'] && (
           <>
-            {premium && <GameLockSection app={app} gameId={id} locked={!!g.locked} />}
+            {premium && (
+              <section className="game-section game-section--below" aria-labelledby="password">
+                <Heading as="h2" size="label" id="password">
+                  Password
+                </Heading>
+                <GameLockSection app={app} gameId={id} locked={!!g.locked} />
+              </section>
+            )}
             <SupporterSection
               app={app}
               gameId={id}
