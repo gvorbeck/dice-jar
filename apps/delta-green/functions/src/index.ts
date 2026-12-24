@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
-import { defineString, projectID } from 'firebase-functions/params';
+import { defineSecret, defineString, projectID } from 'firebase-functions/params';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
@@ -10,7 +10,9 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { shutOffOverBudget, type BudgetAlert } from '../../../../packages/budget/index';
 import { handle, privately, type Interaction } from './bot.js';
 import { isGameId } from '../../../../packages/game-id/index';
-import { gamePath, secretPath } from '../../src/lib/paths';
+import { gamePath, lockPath, membersPath, secretPath } from '../../src/lib/paths';
+import { lockFunctions } from '../../../../packages/supporter/server';
+import { mayEnter } from './access.js';
 import { formatEntry, isWebhookUrl, postWebhook, verifyDiscord, webhookName, type Roll } from './discord.js';
 
 // Cost caps for every Function in this project (docs/discord-plan.md, phase 0).
@@ -34,18 +36,32 @@ export const budgetKillSwitch = onMessagePublished<BudgetAlert>({ topic: 'budget
   ),
 );
 
+// The game password: the Functions are made in packages/supporter/server.ts. Delta Green has no premium, so any game may have one.
+export const { gameLock, gameUnlock, gameLockReset } = lockFunctions(
+  { onCall, HttpsError, owner: defineSecret('OWNER_CODE') },
+  {
+    game: (g) => db.doc(gamePath(g)),
+    lock: (g) => db.doc(lockPath(g)),
+    member: (g, uid) => db.doc(`${membersPath(g)}/${uid}`),
+    members: (g) => db.collection(membersPath(g)),
+    deleteField: FieldValue.delete(),
+  },
+);
+
 /** gameSecrets/{gameId}: { webhookUrl, webhookName, updatedAt }. Rules deny all browser access; only Functions read it. */
 const secretRef = (gameId: string) => db.doc(secretPath(gameId));
 
 /**
  * The game page's Discord panel. `url` omitted: report status. `url: ''`: disconnect.
  * Otherwise check the URL with Discord, post a hello, and save it. The URL is never sent back.
- * shortcut: anyone with the game link can change the webhook until phase 2b adds a Handler role.
+ * A locked game takes it only from a browser that gave the password.
+ * shortcut: anyone who can enter the game can change the webhook until phase 2b adds a Handler role.
  */
 export const discordWebhook = onCall<{ gameId?: unknown; url?: unknown }>({ enforceAppCheck: true }, async (req) => {
   const { gameId, url } = req.data ?? {};
   if (typeof gameId !== 'string' || !isGameId(gameId)) throw new HttpsError('invalid-argument', 'Bad game ID.');
   if (!(await db.doc(gamePath(gameId)).get()).exists) throw new HttpsError('not-found', 'No such game.');
+  if (!(await mayEnter(db, gameId, req.auth?.uid))) throw new HttpsError('permission-denied', 'This game has a password.');
 
   if (url === undefined) {
     const s = (await secretRef(gameId).get()).data();
