@@ -116,6 +116,8 @@ const TRY_WINDOW_MS = 15 * 60 * 1000;
 /** Whether `password` opens the game whose locks/{gameId} this is. A wrong one counts against the limit. */
 export async function checkPassword(lock: Doc, password: string, transaction: Paths['transaction']): Promise<'ok' | 'wrong' | 'limit'> {
   // The try is counted before the slow hash, so a burst of guesses cannot all pass the limit.
+  // shortcut: a check holds one of the 10 places while it hashes, so right passwords at the same moment near the limit can be refused; an
+  // immediate retry works.
   const tried = await transaction(async (t) => {
     const stored = (await t.get(lock)).data() ?? {};
     const now = Date.now();
@@ -135,7 +137,7 @@ export async function checkPassword(lock: Doc, password: string, transaction: Pa
     const stored = (await t.get(lock)).data();
     if (stored?.['salt'] === tried.salt && stored['failedSince'] === tried.since)
       t.update(lock, { failures: Number(stored['failures']) - 1 });
-  });
+  }).catch(() => {}); // the password is right: one try stays counted
   return 'ok';
 }
 

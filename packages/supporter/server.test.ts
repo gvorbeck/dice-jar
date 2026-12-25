@@ -484,6 +484,26 @@ describe('the password of an app with no premium', () => {
     expect(results.filter((r) => r === 'wrong')).toHaveLength(10);
     expect(results.filter((r) => r === 'limit')).toHaveLength(20);
   });
+  // Runs `between` after the try is counted, before it comes off again.
+  const meanwhile = (between: () => void): typeof transaction => {
+    let calls = 0;
+    return (fn) => (++calls === 2 && between(), transaction(fn));
+  };
+  it('leaves the count of a password set meanwhile alone', async () => {
+    await free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    const changed = () => docs.set('locks/g1', { ...docs.get('locks/g1'), salt: 'new', failures: 0 });
+    await expect(checkPassword(paths.lock('g1'), 'open sesame', meanwhile(changed))).resolves.toBe('ok');
+    expect(docs.get('locks/g1')).toMatchObject({ failures: 0 });
+  });
+  it('lets the right password in when its try cannot come off', async () => {
+    await free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    const broken = () => {
+      throw new Error('ABORTED');
+    };
+    let calls = 0;
+    const flaky: typeof transaction = (fn) => (++calls === 2 ? Promise.resolve().then(broken) : transaction(fn));
+    await expect(checkPassword(paths.lock('g1'), 'open sesame', flaky)).resolves.toBe('ok');
+  });
   it('does not count a right password as a try', async () => {
     await free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
     for (let i = 0; i < 12; i++)
