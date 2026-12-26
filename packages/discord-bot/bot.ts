@@ -191,11 +191,8 @@ export function createBot(config: Config) {
   };
 
   async function link(i: Interaction, user: string, str: Call['str'], now: number) {
-    const id = str('game')
-      .trim()
-      .toLowerCase()
-      .replace(/^.*\/g\//, '')
-      .replace(/\/.*$/, '');
+    // Not a regular expression: those are slow on a long text of slashes.
+    const id = str('game').trim().toLowerCase().split('/g/').at(-1)!.split('/')[0]!;
     const game = isGameId(id) ? await db().doc(paths.game(id)).get() : null;
     if (!game?.exists) return privately(`No game has that ID. Copy it from the game page address: ${config.address}<game ID>.`);
     const why = await config.refusal?.(id, game);

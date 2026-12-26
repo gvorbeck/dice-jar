@@ -160,6 +160,8 @@ If the site is shut off for going over budget, follow [docs/budget-shutoff.md](.
 | `/gq rest [safe:]`                                                | HP returns to its maximum. In a safe haven one wound heals (p. 6).                       |
 | `/gq sheet`                                                       | HP, wounds, AC, abilities and slots, only to you.                                        |
 
+The bot answers a link command with a password privately, so the channel does not see the password.
+
 Each roll, damage and rest goes into the game's roll log. An open sheet shows the change.
 
 The Discord application's public key is `DISCORD_PUBLIC_KEY` in `functions/.env.glyph-quest`. It is public, so it is committed. While it is empty the bot refuses every request. The one-time setup is in [docs/firebase-project.md](../../docs/firebase-project.md#6d-discord-bot-apps-with-discordbot). Register the command, and again after it changes:
