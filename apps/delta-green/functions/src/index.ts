@@ -8,12 +8,13 @@ import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { shutOffOverBudget, type BudgetAlert } from '../../../../packages/budget/index';
-import { handle, privately, type Interaction } from './bot.js';
+import { handle } from './bot.js';
+import { endpoint, keepWarm } from '../../../../packages/discord-bot/bot';
 import { isGameId } from '../../../../packages/game-id/index';
 import { gamePath, lockPath, membersPath, secretPath } from '../../src/lib/paths';
 import { lockFunctions } from '../../../../packages/supporter/server';
 import { mayEnter } from './access.js';
-import { formatEntry, isWebhookUrl, postWebhook, verifyDiscord, webhookName, type Roll } from './discord.js';
+import { formatEntry, isWebhookUrl, postWebhook, webhookName, type Roll } from './discord.js';
 
 // Cost caps for every Function in this project (docs/discord-plan.md, phase 0).
 // us-central1 because Firestore triggers must sit with the database, which is in nam5.
@@ -44,6 +45,7 @@ export const { gameLock, gameUnlock, gameLockReset } = lockFunctions(
     lock: (g) => db.doc(lockPath(g)),
     member: (g, uid) => db.doc(`${membersPath(g)}/${uid}`),
     members: (g) => db.collection(membersPath(g)),
+    transaction: (fn) => db.runTransaction(fn),
     deleteField: FieldValue.delete(),
   },
 );
@@ -109,28 +111,16 @@ const discordPublicKey = defineString('DISCORD_PUBLIC_KEY', {
 });
 
 /** Discord's Interactions Endpoint for /dg (functions/src/bot.ts). Only requests signed with the app's key get through. */
-export const discordBot = onRequest({ invoker: 'public' }, async (req, res) => {
-  if (req.method !== 'POST') {
-    res.status(405).end();
-    return;
-  }
-  if (!verifyDiscord(discordPublicKey.value(), req.get('X-Signature-Ed25519') ?? '', req.get('X-Signature-Timestamp') ?? '', req.rawBody)) {
-    res.status(401).send('Bad signature');
-    return;
-  }
-  try {
-    res.json(await handle(req.body as Interaction));
-  } catch (e) {
-    logger.error('discordBot failed', e);
-    res.json(privately('Something went wrong. Try again.'));
-  }
-});
+export const discordBot = onRequest(
+  { invoker: 'public' },
+  endpoint(
+    () => discordPublicKey.value(),
+    handle,
+    (message, error) => logger.error(message, error),
+  ),
+);
 
-/**
- * Discord gives the bot 3 seconds, and a cold start alone took 2–9 s in the Oct 2026 logs (every one after 17+ idle
- * minutes), so the first command after a break often failed while its write still landed. Cloud Run keeps an idle
- * instance for about 15 minutes; a ping every 5 keeps one warm. Each ping is a 405, well inside the free tier.
- */
-export const keepBotWarm = onSchedule({ schedule: 'every 5 minutes', retryCount: 0, maxInstances: 1 }, async () => {
-  await fetch(`https://us-central1-${projectID.value()}.cloudfunctions.net/discordBot`, { signal: AbortSignal.timeout(8000) });
-});
+/** Keeps one instance warm (see keepWarm). */
+export const keepBotWarm = onSchedule({ schedule: 'every 5 minutes', retryCount: 0, maxInstances: 1 }, () =>
+  keepWarm('us-central1', projectID.value()),
+);

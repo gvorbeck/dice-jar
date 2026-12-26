@@ -533,3 +533,11 @@ test('a page not opened yet is fetched at the start, so it also opens without a 
   await page.goto('/');
   await later;
 });
+
+test('an open sheet takes in what someone else saves, such as damage from Discord', async ({ page }) => {
+  const { gameId, characterUrl } = await createCharacter(page);
+  const characterId = characterUrl.split('/').at(-1)!;
+  await expect(page.getByText('· Saved')).toBeVisible();
+  await adminDb('demo-knave').doc(`games/${gameId}/characters/${characterId}`).update({ 'character.hp': 0, hp: 0 });
+  await expect(hp(page)).toHaveText(/^0/);
+});

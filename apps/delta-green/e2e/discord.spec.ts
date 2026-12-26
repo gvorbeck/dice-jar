@@ -1,7 +1,8 @@
 // The Discord bot's real command handler (functions/src/bot.ts), writing to the emulator while a sheet is open in the browser.
 import { expect, test } from '@playwright/test';
 import { agentDoc, createAgent, finishAgent, hp, savedHp, startAgent } from './helpers';
-import { handle, type Interaction } from '../functions/src/bot';
+import { handle } from '../functions/src/bot';
+import { type Interaction } from '../../../packages/discord-bot/bot';
 
 let now = Date.now();
 /** One `/dg <sub>` slash command from a player with Manage Channels. Each call is 3 s apart, past the bot's cooldown. */

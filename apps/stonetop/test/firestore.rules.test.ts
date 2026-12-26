@@ -1,4 +1,4 @@
-// Runs firestore.rules in the Firestore emulator: `npm run test:rules` (needs Java 21+).
+// Runs firestore.rules in the Firestore emulator: `npm run test:rules` (needs Java 25+).
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';

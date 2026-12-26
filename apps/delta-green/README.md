@@ -44,7 +44,7 @@ Use Node 24 (see `.nvmrc`). Install once, at the repo root:
 npm install
 ```
 
-To try the app with no Firebase project, run it against the local emulator. It needs Java 21 and no `.env`, and the data is gone when you stop it:
+To try the app with no Firebase project, run it against the local emulator. It needs Java 25 and no `.env`, and the data is gone when you stop it:
 
 ```bash
 npm run dg:local
@@ -70,8 +70,8 @@ Other scripts (run with `-w apps/delta-green`):
 | `npm run preview`    | Serve the build                                                         |
 | `npm test`           | Run the tests once                                                      |
 | `npm run check`      | Lint, typecheck, unused code (knip), unit tests with the coverage floor |
-| `npm run test:rules` | `firestore.rules` against the emulator (needs Java 21)                  |
-| `npm run test:e2e`   | Click-through tests and the accessibility scan (needs Java 21)          |
+| `npm run test:rules` | `firestore.rules` against the emulator (needs Java 25)                  |
+| `npm run test:e2e`   | Click-through tests and the accessibility scan (needs Java 25)          |
 
 ## Where things are
 
@@ -126,7 +126,7 @@ These collections are Functions-only, and the rules deny browsers entirely:
 
 ## Discord bot
 
-`/dg` plays an Agent from Discord. Everything it rolls lands in the game's roll log and, with a webhook connected on the game page, posts in that channel. The player gets a private copy where they typed. Code: `functions/src/bot.ts` (commands and buttons), `dg.ts` (rules, reusing `src/rules` and `src/model`), `discord.ts` (message text), `commands.ts` (what's registered).
+`/dg` plays an Agent from Discord. Everything it rolls lands in the game's roll log and, with a webhook connected on the game page, posts in that channel. The player gets a private copy where they typed. Code: `functions/src/bot.ts` (commands and buttons), `dg.ts` (rules, reusing `src/rules` and `src/model`), `discord.ts` (message text), `commands.ts` (what's registered). Linking, passwords and claims are shared with the other apps' bots (`packages/discord-bot`).
 
 | Command                                            | Does                                                                                                                                                                             |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
