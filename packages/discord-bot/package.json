@@ -1,0 +1,12 @@
+{
+  "name": "@dice-jar/discord-bot",
+  "private": true,
+  "type": "module",
+  "main": "bot.ts",
+  "scripts": {
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {}
+}

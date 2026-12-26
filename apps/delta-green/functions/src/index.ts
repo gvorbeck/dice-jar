@@ -13,7 +13,8 @@ import { isGameId } from '../../../../packages/game-id/index';
 import { gamePath, lockPath, membersPath, secretPath } from '../../src/lib/paths';
 import { lockFunctions } from '../../../../packages/supporter/server';
 import { mayEnter } from './access.js';
-import { formatEntry, isWebhookUrl, postWebhook, verifyDiscord, webhookName, type Roll } from './discord.js';
+import { formatEntry, isWebhookUrl, postWebhook, webhookName, type Roll } from './discord.js';
+import { verifyDiscord } from '../../../../packages/discord-bot/discord';
 
 // Cost caps for every Function in this project (docs/discord-plan.md, phase 0).
 // us-central1 because Firestore triggers must sit with the database, which is in nam5.
