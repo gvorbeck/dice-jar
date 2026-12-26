@@ -47,7 +47,10 @@ vi.mock('firebase-admin/firestore', () => ({
       }),
   }),
 }));
-vi.mock('node:crypto', async (orig) => ({ ...(await orig<typeof import('node:crypto')>()), randomInt: () => 3 })); // every die rolls a 3
+vi.mock('node:crypto', async (orig) => ({
+  ...(await orig<typeof import('node:crypto')>()),
+  randomInt: (_min: number, max: number) => (max === 2 ** 47 ? Math.floor(max * 0.101) : 3),
+})); // a d20 rolls a 3, a d6 a 1
 
 const { clearCaches } = await import('../../../../packages/discord-bot/bot');
 const { gq } = await import('./bot');
@@ -212,5 +215,28 @@ describe('/gq with what it cannot use', () => {
       ['roll', { test: 'str' }],
     ] as const)
       expect(await cmd(name, options)).toContain('damaged');
+  });
+});
+
+describe('/gq answers for each case the same way', () => {
+  it('refuses a difficulty beside an Armor Class', async () => {
+    expect(await cmd('roll', { test: 'str', difficulty: 8, ac: 12 })).toContain('cannot go together');
+    expect(rolls()).toEqual([]);
+  });
+  it('drops the claim on a deleted character at a change too', async () => {
+    store.delete('games/g/characters/c1');
+    expect(await cmd('damage', { dice: '1' })).toContain('no longer in this game');
+    expect(store.has('discordClaims/g_u1')).toBe(false);
+  });
+  it('keeps the claim while a player only types', async () => {
+    store.delete('games/g/characters/c1');
+    await gq(renew)({
+      type: 4,
+      guild_id: 'G',
+      channel_id: 'C',
+      member: { user: { id: 'u1' }, permissions: '0' },
+      data: { options: [{ name: 'roll', type: 1, options: [{ name: 'test', type: 3, value: '', focused: true }] }] },
+    });
+    expect(store.has('discordClaims/g_u1')).toBe(true);
   });
 });

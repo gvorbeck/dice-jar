@@ -32,6 +32,7 @@ import {
   createBot,
   privately,
   reply,
+  rng,
   rollerName,
   updateTo,
   type Call,
@@ -77,8 +78,6 @@ const suggestAgent = cached((key) => {
   return myAgent(g, u);
 });
 const face = (sides: number) => randomInt(1, sides + 1);
-/** Math.random-shaped, from the crypto generator, for the shared rules code (SAN loss). */
-const rng = () => randomInt(0, 2 ** 47) / 2 ** 47;
 /** Agent-doc leaves as Firestore update arguments: field path, value, field path, value… */
 export const toPairs = (leaves: Change[]) =>
   leaves.flatMap(([path, v]) => [new FieldPath(...path), v === REMOVED ? FieldValue.delete() : v]);

@@ -370,6 +370,14 @@ describe('sheetStore', () => {
     expect(() => store.fromBackup({ id: 'c1' })).toThrow();
   });
 
+  it('writes nothing for a sheet that is as the server has it, such as one that just took in a remote save', async () => {
+    m.getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ sheet: { name: 'Wren', hp: 4 } }) });
+    await store.load('g', 'same');
+    m.updateDoc.mockClear();
+    await store.save('g', 'same', { hp: 4, name: 'Wren' });
+    expect(m.updateDoc).not.toHaveBeenCalled();
+  });
+
   it('hands over what someone else saved, with a merge that keeps what this tab changed', async () => {
     m.getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ sheet: { name: 'Wren', hp: 4 } }) });
     await store.load('g', 'w');

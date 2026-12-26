@@ -162,13 +162,7 @@ If the site is shut off for going over budget, follow [docs/budget-shutoff.md](.
 
 Each roll, damage and rest goes into the game's roll log. An open sheet shows the change.
 
-To turn the bot on, the owner does these once:
-
-1. Make an application in the [Discord Developer Portal](https://discord.com/developers/applications).
-2. Put its public key in `functions/.env.glyph-quest` as `DISCORD_PUBLIC_KEY=...` and commit it. It is public.
-3. In project `glyph-quest`, turn on the Cloud Scheduler API and give the deploy account the Cloud Scheduler Admin role. Do this before the release that brings the bot: without it, every Functions deploy fails at `keepBotWarm`, and Hosting does not deploy.
-4. After the deploy, set the application's Interactions Endpoint URL to `https://us-east1-glyph-quest.cloudfunctions.net/discordBot`.
-5. Register the command, and again after it changes:
+The Discord application's public key is `DISCORD_PUBLIC_KEY` in `functions/.env.glyph-quest`. It is public, so it is committed. While it is empty the bot refuses every request. The one-time setup is in [docs/firebase-project.md](../../docs/firebase-project.md#6d-discord-bot-apps-with-discordbot). Register the command, and again after it changes:
 
 ```bash
 npm --prefix apps/knave/functions run discord:register

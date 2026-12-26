@@ -1,5 +1,4 @@
 // /gq command handling. Linking, passwords and claims are every app's (packages/discord-bot); the game's rules are here.
-import { randomInt } from 'node:crypto';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { parseCharacter, MAX_TOTAL, type Character } from '../../src/model/character';
 import {
@@ -18,7 +17,7 @@ import {
   takeDamage,
   type Ability,
 } from '../../src/rules/core';
-import { rollNotation } from '../../../../packages/dice/index';
+import { roll as rollDice, rollNotation } from '../../../../packages/dice/index';
 import {
   cached,
   choices,
@@ -79,12 +78,17 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
   });
   const claimFirst = () => privately('Claim your character first (`/gq claim`).');
 
-  /** The claimed sheet; null with no claim, and 'gone' when the character was deleted, which also drops the claim. */
+  /** The character was deleted: drop the claim on it and say so. */
+  const dropClaim = async (gameId: string, user: string) => {
+    await bot.claimRef(gameId, user).delete();
+    return bot.gone();
+  };
+
+  /** The claimed sheet; null with no claim, and 'gone' when the character was deleted. Changes nothing, so typing can call it. */
   const mySheet = async (gameId: string, user: string) => {
     const doc = await bot.claimedDoc(gameId, user);
     if (!doc) return null;
     if (doc.exists) return { id: doc.id, name: nameOf(doc), c: sheetOf(doc.get('character')) };
-    await bot.claimRef(gameId, user).delete();
     return 'gone' as const;
   };
 
@@ -107,7 +111,7 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
       tx.set(newRoll(gameId), logged(e, now));
       return e;
     });
-    if (!entry) return bot.gone();
+    if (!entry) return dropClaim(gameId, user);
     return 'error' in entry ? privately(entry.error) : reply(line(entry));
   }
 
@@ -117,14 +121,15 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
     const ability = word === 'none' ? 'none' : ABILITIES.find((a) => a === word || ABILITY_NAMES[a] === word);
     let entry: Entry;
     if (ability) {
+      if (num('ac') && str('difficulty') !== '') return privately('`difficulty` and `ac` cannot go together.');
       // A check with no ability reads nothing from the sheet, so a damaged one cannot block it.
       const me = ability === 'none' ? null : await mySheet(gameId, user);
-      if (me === 'gone') return bot.gone();
+      if (me === 'gone') return dropClaim(gameId, user);
       if (!me && ability !== 'none') return claimFirst();
       const who = me ?? (await bot.claimed(gameId, user));
       const ac = num('ac');
       const r = check({
-        d20: randomInt(1, 21),
+        d20: rollDice('d20', rng).total,
         ability,
         score: ability === 'none' ? 0 : me!.c.abilities[ability as Ability],
         edge: num('advantage'),
@@ -182,7 +187,7 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
       });
     if (sub.name === 'sheet') {
       const me = await mySheet(gameId, user);
-      if (me === 'gone') return bot.gone();
+      if (me === 'gone') return dropClaim(gameId, user);
       if (!me) return claimFirst();
       const { c } = me;
       const slots = slotCount(c.abilities.con);

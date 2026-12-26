@@ -317,8 +317,12 @@ export function sheetStore<T>({ collection, ref, parse, summary, field }: SheetS
       return created.id;
     },
     /** Sends only the leaves this tab changed. */
-    save: (g: string, id: string, sheet: T) =>
-      saver.save(ref(g, id), slot(g, id), sheet, { prefix: [field], extra: { ...summary(sheet), updatedAt: Date.now() } }),
+    save: (g: string, id: string, sheet: T) => {
+      const base = saver.base(slot(g, id));
+      // Else a tab that only took in someone else's save would write the summary and time again.
+      if (base !== undefined && !diffPaths(base, sheet).length) return Promise.resolve();
+      return saver.save(ref(g, id), slot(g, id), sheet, { prefix: [field], extra: { ...summary(sheet), updatedAt: Date.now() } });
+    },
     /** One read, not a subscription: the open page is the source of truth while editing, so a snapshot echo can't clobber typing. */
     load: async (g: string, id: string): Promise<T | null> => {
       const snap = await getDoc(ref(g, id));
