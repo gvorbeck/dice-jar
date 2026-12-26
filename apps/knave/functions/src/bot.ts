@@ -42,6 +42,8 @@ const sheetOf = (raw: unknown) => {
     throw new DamagedSheet();
   }
 };
+/** A long dice list is cut, so what follows it (the total, what the damage did) still shows. */
+const brief = (breakdown: string) => (breakdown.length > 300 ? `${breakdown.slice(0, 300)}…` : breakdown);
 const nameOf = (d: { get: (f: string) => unknown }) => String(d.get('name') ?? '').trim() || 'Unnamed';
 const PREMIUM = 'The Discord bot is part of premium. Turn premium on for this game on its page, then try again.';
 
@@ -149,7 +151,7 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
         characterId: mine?.id ?? '',
         characterName: mine?.name ?? rollerName(null, i.member),
         label: notation.slice(0, 120),
-        detail: `${breakdown} = ${total}`.slice(0, 1000),
+        detail: `${brief(breakdown)} = ${total}`,
         total,
       };
     }
@@ -169,13 +171,13 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
         const slots = slotCount(c.abilities.con);
         const drop = droppedSlots(slotsUsed(c.items, c.coins), slots, after.wounds);
         const notes = [
-          `${flag('direct') ? 'direct damage ' : ''}${breakdown}`,
+          `${flag('direct') ? 'direct damage ' : ''}${brief(breakdown)}`,
           `HP ${c.hp} → ${after.hp}`,
           `wounds ${c.wounds} → ${after.wounds} of ${slots}`,
           after.wounds >= slots && 'dead (p. 6)',
           after.wounds < slots && drop > 0 && `drop ${drop} slots of gear (p. 6)`,
         ];
-        return { ...after, label: 'Damage', detail: notes.filter(Boolean).join(' · ').slice(0, 1000), total };
+        return { ...after, label: 'Damage', detail: notes.filter(Boolean).join(' · '), total };
       });
     }
     if (sub.name === 'rest')

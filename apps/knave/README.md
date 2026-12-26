@@ -14,7 +14,7 @@ Rules MCP server: `knave-rules`. Every rule in `src/rules` cites its page.
 - Checks, attacks and free dice (`2d6+1`), with every roll in the game's log. You can't edit or delete log entries.
 - The home page remembers the last five games you opened in this browser.
 
-Left out for now: a Discord bot, a GM screen, standalone sheets, and spell and item descriptions (the sheet shows names and points at the book).
+Left out for now: a GM screen, standalone sheets, and spell and item descriptions (the sheet shows names and points at the book).
 
 ## Routes
 

@@ -227,9 +227,20 @@ describe('the registered commands', () => {
     expect(sessionCommands({ one: 'Hero', a: 'a Hero' }, 'site/g/').map((c) => c.name)).toEqual(['claim', 'unclaim', 'link', 'unlink']);
   });
   it('make a short form of a command, and its alias', () => {
-    const roll = { name: 'roll', options: [{ name: 'test', description: 'What' }] };
+    const roll = {
+      name: 'roll',
+      options: [
+        { name: 'test', description: 'What' },
+        { name: 'ac', description: 'Target' },
+      ],
+    };
     const { commands, aliases } = shortCommands([{ of: roll, name: 'r', options: { test: 't' } }], 'x');
-    expect(commands).toEqual([{ name: 'r', description: 'Short for /x roll', options: [{ name: 't', description: 'Test: What' }] }]);
+    // Only a shortened name needs the long one in front.
+    const options = [
+      { name: 't', description: 'Test: What' },
+      { name: 'ac', description: 'Target' },
+    ];
+    expect(commands).toEqual([{ name: 'r', description: 'Short for /x roll', options }]);
     expect(aliases).toEqual({ r: { name: 'roll', options: { t: 'test' } } });
   });
 });

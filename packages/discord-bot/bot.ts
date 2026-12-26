@@ -365,7 +365,7 @@ export function shortCommands<
       options: of.options.map((o) => ({
         ...o,
         name: options[o.name] ?? o.name,
-        description: `${o.name.charAt(0).toUpperCase()}${o.name.slice(1)}: ${o.description}`,
+        description: options[o.name] ? `${o.name.charAt(0).toUpperCase()}${o.name.slice(1)}: ${o.description}` : o.description,
       })),
     })) as S['of'][],
     aliases: Object.fromEntries(

@@ -240,3 +240,10 @@ describe('/gq answers for each case the same way', () => {
     expect(store.has('discordClaims/g_u1')).toBe(true);
   });
 });
+
+describe('/gq with many dice', () => {
+  it('still shows the total, and what the damage did', async () => {
+    expect(await cmd('roll', { test: '99d20+99d20+99d20' })).toMatch(/… = 891$/);
+    expect(await cmd('damage', { dice: '99d999+99d999+99d999' })).toContain('dead');
+  });
+});
