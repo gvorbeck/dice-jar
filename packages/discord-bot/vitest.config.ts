@@ -4,8 +4,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     coverage: {
-      include: ['*.ts'],
-      exclude: ['register.ts', '*.test.ts', 'vitest.config.ts'],
+      include: ['*.ts', '*.tsx'],
+      exclude: ['register.ts', '*.test.ts', '*.test.tsx', 'vitest.config.ts'],
       thresholds: { lines: 90, statements: 90, branches: 90, functions: 90 },
     },
   },

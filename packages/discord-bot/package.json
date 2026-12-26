@@ -8,13 +8,22 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
   "dependencies": {
     "@dice-jar/game-id": "*",
-    "@dice-jar/supporter": "*"
+    "@dice-jar/supporter": "*",
+    "@dice-jar/browser": "*",
+    "firebase": "^13.5.0"
   },
   "exports": {
     "./browser": "./browser.tsx",
     ".": "./bot.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

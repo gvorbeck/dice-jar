@@ -119,7 +119,7 @@ When an Agent saves, it only sends the fields that changed since that tab last r
 
 These collections are Functions-only, and the rules deny browsers entirely:
 
-- `gameSecrets/{gameId}`: the game's webhook URL.
+- `gameSecrets/{gameId}`: the game's webhook URL. The panel and the posts are shared with the other apps (`packages/discord-bot`).
 - `discordGuilds/{guildId}`: which game a Discord server plays (`/dg link`), and `pass`, the salt of the password it linked with.
 - `discordPending/{agentId}`: a SAN loss held while its player decides whether to project it onto a Bond. The bot keeps a copy of just its amount and kind in `games/{gameId}/pendingSan/{agentId}` for the site to show, and clears both together.
 - `discordClaims/{gameId}_{userId}`: which Agent a Discord user plays.

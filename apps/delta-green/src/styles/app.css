@@ -1530,3 +1530,35 @@ body::after {
   outline: 2px solid var(--fg);
   outline-offset: 2px;
 }
+
+/* The Discord panel: the shared DiscordWebhook */
+.discord-webhook {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1ch;
+}
+.discord-webhook__status,
+.discord-webhook__hint,
+.discord-webhook__note,
+.discord-webhook .error-note {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.discord-webhook__status {
+  flex: 1 1 0;
+  min-width: 16ch;
+}
+.discord-webhook__form {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 1ch;
+}
+.discord-webhook__url {
+  flex: 1 1 16rem;
+}
+.discord-webhook__hint {
+  color: var(--dim);
+}
