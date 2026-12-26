@@ -43,7 +43,7 @@ const sheetOf = (raw: unknown) => {
   }
 };
 /** A long dice list is cut, so what follows it (the total, what the damage did) still shows. */
-const brief = (breakdown: string) => (breakdown.length > 300 ? `${breakdown.slice(0, 301).replace(/\d+$/, '')}…` : breakdown);
+const brief = (breakdown: string) => (breakdown.length > 300 ? `${breakdown.slice(0, 301).replace(/(\d+|.)$/, '')}…` : breakdown);
 const nameOf = (d: { get: (f: string) => unknown }) => String(d.get('name') ?? '').trim() || 'Unnamed';
 const PREMIUM = 'The Discord bot is part of premium. Turn premium on for this game on its page, then try again.';
 
