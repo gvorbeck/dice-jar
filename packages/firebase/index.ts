@@ -30,7 +30,7 @@ import {
   type DocumentReference,
   type DocumentSnapshot,
 } from 'firebase/firestore';
-import { REMOVED, at, diffPaths, setDelta, trackSaves, type Change } from '@dice-jar/diff';
+import { REMOVED, at, diffPaths, setDelta, trackSaves, type Change, mergeRemote } from '@dice-jar/diff';
 
 // Config field -> the Vite env var it reads (see the app's .env.example). Fail loud at startup rather than as opaque Firestore errors.
 const envVars = {
@@ -254,6 +254,37 @@ export class DamagedSheet extends Error {}
 export const backupId = (d: DocumentData): string | undefined =>
   typeof d['id'] === 'string' && /^[\w-]{1,100}$/.test(d['id']) && !/^__.*__$/.test(d['id']) ? d['id'] : undefined;
 
+/**
+ * Calls `onRemote(remote, base)` when the document holds something other than what this tab last read or wrote under `key`: someone
+ * else saved it (the Discord bot, another device). The caller merges. Own writes still in flight are skipped; their echo merges harmlessly
+ * because those leaves are local changes too. `read` throws for what cannot be read, and then the screen stays as it is.
+ */
+export function watchSaved<T>(
+  saver: ReturnType<typeof createSaver>,
+  ref: DocumentReference,
+  key: string,
+  read: (snap: DocumentSnapshot) => T,
+  onRemote: (remote: T, base: T) => void,
+) {
+  return onSnapshot(
+    ref,
+    (snap) => {
+      const base = saver.base(key) as T | undefined;
+      if (snap.metadata.hasPendingWrites || !snap.exists() || base === undefined) return; // not loaded yet
+      let remote: T;
+      try {
+        remote = read(snap);
+      } catch {
+        return;
+      }
+      if (base && !diffPaths(base, remote).length) return; // nothing new (key order doesn't matter)
+      saver.read(key, remote);
+      onRemote(remote, base);
+    },
+    () => {},
+  ); // offline or denied: the page keeps working from its own state
+}
+
 interface SheetStore<T> {
   /** A game's sheets of one kind (its characters, say), and one of them. The app owns every path. */
   collection: (gameId: string) => CollectionReference;
@@ -299,6 +330,15 @@ export function sheetStore<T>({ collection, ref, parse, summary, field }: SheetS
       saver.read(slot(g, id), sheet);
       return sheet;
     },
+    /** Calls `onRemote(remote, merge)` when someone else saves the sheet; `merge` puts their changes into the open one (see watchSaved). */
+    watch: (g: string, id: string, onRemote: (remote: T, merge: (local: T) => T) => void) =>
+      watchSaved(
+        saver,
+        ref(g, id),
+        slot(g, id),
+        (snap) => parse(snap.get(field)),
+        (remote, base) => onRemote(remote, (local) => mergeRemote(base, local, remote)),
+      ),
     /** A character document from a game backup, made again from its sheet. Keeps the ID, so addCharacters can skip one the game already has. Throws for a sheet the app cannot read. */
     fromBackup: (d: DocumentData) => {
       // shortcut: one sheet the app cannot read refuses the whole file; skip and count such sheets if a backup ever holds one.

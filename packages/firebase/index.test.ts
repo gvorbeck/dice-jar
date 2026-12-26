@@ -370,6 +370,38 @@ describe('sheetStore', () => {
     expect(() => store.fromBackup({ id: 'c1' })).toThrow();
   });
 
+  it('hands over what someone else saved, with a merge that keeps what this tab changed', async () => {
+    m.getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ sheet: { name: 'Wren', hp: 4 } }) });
+    await store.load('g', 'w');
+    const onRemote = vi.fn();
+    store.watch('g', 'w', onRemote);
+    const next = m.onSnapshot.mock.lastCall![1] as (s: unknown) => void;
+    const snap = (sheet: unknown, hasPendingWrites = false) => ({
+      exists: () => true,
+      metadata: { hasPendingWrites },
+      get: () => sheet,
+    });
+    next(snap({ hp: 4, name: 'Wren' })); // nothing new
+    next(snap({ name: 'Wren', hp: 1 }, true)); // this tab's own write
+    next(snap(null)); // unreadable
+    next({ exists: () => false, metadata: {} });
+    expect(onRemote).not.toHaveBeenCalled();
+    next(snap({ name: 'Wren', hp: 1 }));
+    const [remote, merge] = onRemote.mock.calls[0]! as [Sheet, (local: Sheet) => Sheet];
+    expect(remote).toEqual({ name: 'Wren', hp: 1 });
+    expect(merge({ name: 'Robin', hp: 4 })).toEqual({ name: 'Robin', hp: 1 });
+    await store.save('g', 'w', { name: 'Robin', hp: 1 });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(
+      ref,
+      { segments: ['sheet', 'name'] },
+      'Robin',
+      'name',
+      'Robin',
+      'updatedAt',
+      expect.any(Number),
+    );
+  });
+
   describe('deleteIfBlank', () => {
     const blank = (s: Sheet) => !s.name;
     beforeEach(() => {
