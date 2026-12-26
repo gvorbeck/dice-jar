@@ -410,7 +410,9 @@ export async function handle(i: Interaction, now = Date.now()): Promise<object> 
     }
     await guildRef(i.guild_id).set({ gameId: id, linkedBy: user, linkedAt: now, ...(typeof salt === 'string' && { pass: salt }) });
     linkedGame.clear();
-    return reply(`This server now plays game \`${id}\`. Players: \`/dg claim\` your Agent, then \`/dg roll\` in any channel.`);
+    const linked = `This server now plays game \`${id}\`. Players: \`/dg claim\` your Agent, then \`/dg roll\` in any channel.`;
+    // Discord shows a public command to the channel with its options, so with the password.
+    return str('password') ? privately(linked) : reply(linked);
   }
   if (sub.name === 'unlink') {
     if (!manage) return privately('Unlinking needs the Manage Channels permission.');

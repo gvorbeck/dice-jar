@@ -137,7 +137,7 @@ These collections are Functions-only, and the rules deny browsers entirely:
 | `/dg san loss: kind:`                              | SAN test and loss with the live sheet's rules: `0/1D6` tests, `1D6` doesn't. When projecting onto a Bond could help, the player chooses privately first (p. 74).                 |
 | `/dg sheet`                                        | HP, WP, SAN and BP, only to you.                                                                                                                                                 |
 
-A game with a password needs `password:` at `/dg link`. A server that linked before the game had one, or before the password changed, must link again.
+A game with a password needs `password:` at `/dg link`. A server that linked before the game had one, or before the password changed, must link again. The bot answers a link command with a password privately, so the channel does not see the password.
 
 HP and SAN loss share one transaction (`commitLoss`): it writes only the sheet fields that changed and logs the entry. A SAN loss waiting on a projection choice sits in `discordPending/{agentId}` until the player, whoever claims that Agent now, or anyone with _Manage Channels_ settles it.
 
