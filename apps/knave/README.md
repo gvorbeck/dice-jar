@@ -140,8 +140,37 @@ The workflow needs these repository secrets: `KNAVE_FIREBASE_API_KEY`, `KNAVE_FI
 | `gameLock`          | us-east1 | Sets, changes or removes a premium game's password              |
 | `gameUnlock`        | us-east1 | Lets a browser into a locked game with its password             |
 | `gameLockReset`     | us-east1 | Sets a new password with the code that holds the game's premium |
+| `discordBot`        | us-east1 | Discord's Interactions Endpoint for `/gq`                       |
+| `keepBotWarm`       | us-east1 | Pings `discordBot` every 5 minutes, against cold starts         |
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
+
+## Discord bot
+
+`/gq` plays a character from Discord. It is part of premium: every command checks the game's premium, and renews a lease that ran out. Code: `functions/src/bot.ts` (commands), `commands.ts` (what's registered), and `packages/discord-bot` for linking, passwords and claims, as in Delta Green.
+
+| Command                                                           | Does                                                                                     |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `/gq link game: [password:]` / `/gq unlink`                       | Links this Discord server to a game. Needs _Manage Channels_.                            |
+| `/gq claim character:` / `/gq unclaim [character:]`               | Pick the character you play. Taking or releasing someone else's needs _Manage Channels_. |
+| `/gq roll test: [difficulty:] [ac:] [advantage:]` (short `/gq r`) | A check, or an attack when `ac` is given (pp. 6-7, 20). `test:2d6+1` rolls plain dice.   |
+| `/gq damage dice: [direct:]` (short `/gq d`)                      | Damage comes off HP, then fills wounds. Direct damage goes to wounds (p. 6).             |
+| `/gq rest [safe:]`                                                | HP returns to its maximum. In a safe haven one wound heals (p. 6).                       |
+| `/gq sheet`                                                       | HP, wounds, AC, abilities and slots, only to you.                                        |
+
+Each roll, damage and rest goes into the game's roll log. A sheet that is already open does not show a change from Discord until a reload.
+
+To turn the bot on, the owner does these once:
+
+1. Make an application in the [Discord Developer Portal](https://discord.com/developers/applications).
+2. Put its public key in `functions/.env.glyph-quest` as `DISCORD_PUBLIC_KEY=...` and commit it. It is public.
+3. In project `glyph-quest`, turn on the Cloud Scheduler API and give the deploy account the Cloud Scheduler Admin role, or the deploy fails at `keepBotWarm`.
+4. After the deploy, set the application's Interactions Endpoint URL to `https://us-east1-glyph-quest.cloudfunctions.net/discordBot`.
+5. Register the command, and again after it changes:
+
+```bash
+npm --prefix apps/knave/functions run discord:register
+```
 
 ## Legal
 

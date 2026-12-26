@@ -3,7 +3,7 @@ import { CAREERS } from './data/careers';
 import { SPELLS } from './data/spells';
 
 // Every rule here cites the Knave 2e page it comes from.
-import { ABILITIES, MAX_SCORE, START_POINTS, type Ability, type Scores } from './core';
+import { ABILITIES, MAX_SCORE, START_POINTS, LEVELS, type Ability, type Scores } from './core';
 
 export * from './core';
 
@@ -15,19 +15,6 @@ export const scoresFromDice = (dice: readonly number[]): Scores => {
 };
 export const rollScores = () => scoresFromDice(Array.from({ length: START_POINTS }, () => roll('d6').total));
 
-/** p. 6, Leveling Up: XP needed for each level and the title. Hit points are rolled with as many d6 as the level. */
-export const LEVELS = [
-  { xp: 0, title: 'Wretch' },
-  { xp: 2000, title: 'Lowlife' },
-  { xp: 4000, title: 'Hoodlum' },
-  { xp: 8000, title: 'Fool' },
-  { xp: 16000, title: 'Dastard' },
-  { xp: 32000, title: 'Cad' },
-  { xp: 64000, title: 'Gadabout' },
-  { xp: 125000, title: 'Rogue' },
-  { xp: 250000, title: 'Jack' },
-  { xp: 500000, title: 'Knave' },
-] as const;
 export const levelFor = (xp: number) => LEVELS.filter((l) => xp >= l.xp).length;
 
 /** p. 6: a new level rolls HP with one more d6; a total not above the last maximum adds 1 to it instead. */

@@ -44,6 +44,19 @@ export const checkResult = (d20: number, bonus: number, target: number, attack: 
   return { total, hit: total >= target, notes };
 };
 
+/** p. 6, Leveling Up: XP needed for each level and the title. Hit points are rolled with as many d6 as the level. */
+export const LEVELS = [
+  { xp: 0, title: 'Wretch' },
+  { xp: 2000, title: 'Lowlife' },
+  { xp: 4000, title: 'Hoodlum' },
+  { xp: 8000, title: 'Fool' },
+  { xp: 16000, title: 'Dastard' },
+  { xp: 32000, title: 'Cad' },
+  { xp: 64000, title: 'Gadabout' },
+  { xp: 125000, title: 'Rogue' },
+  { xp: 250000, title: 'Jack' },
+  { xp: 500000, title: 'Knave' },
+] as const;
 const SIGNED = (n: number) => (n < 0 ? `− ${-n}` : `+ ${n}`);
 
 /** One check or attack as the roll log shows it (pp. 6-7, 20): a d20, the ability, and advantage (+5) or disadvantage (-5). */

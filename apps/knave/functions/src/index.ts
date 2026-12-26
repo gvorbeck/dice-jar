@@ -1,11 +1,15 @@
 import { initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
-import { defineSecret, projectID } from 'firebase-functions/params';
-import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { defineSecret, defineString, projectID } from 'firebase-functions/params';
+import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { onMessagePublished } from 'firebase-functions/v2/pubsub';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { shutOffOverBudget, type BudgetAlert } from '../../../../packages/budget/index';
-import { supporterFunctions } from '../../../../packages/supporter/server';
+import { REGION, refreshPremium, supporterFunctions } from '../../../../packages/supporter/server';
+import { privately, type Interaction } from '../../../../packages/discord-bot/bot';
+import { verifyDiscord } from '../../../../packages/discord-bot/discord';
+import { gq } from './bot.js';
 
 initializeApp();
 const db = getFirestore();
@@ -24,17 +28,55 @@ export const budgetKillSwitch = onMessagePublished<BudgetAlert>({ topic: 'budget
   ),
 );
 
+const token = defineSecret('POLAR_TOKEN');
+const owner = defineSecret('OWNER_CODE');
+const paths = {
+  game: (g: string) => db.doc(`games/${g}`),
+  unlock: (k: string) => db.doc(`unlocks/${k}`),
+  lock: (g: string) => db.doc(`locks/${g}`),
+  member: (g: string, uid: string) => db.doc(`games/${g}/members/${uid}`),
+  members: (g: string) => db.collection(`games/${g}/members`),
+  unlocks: db.collection('unlocks'),
+  transaction: <T>(fn: (t: FirebaseFirestore.Transaction) => Promise<T>) => db.runTransaction(fn),
+  deleteField: FieldValue.delete(),
+};
+
 // Premium: the Functions are made in packages/supporter/server.ts. The app gives its SDK parts, its Polar token and its paths.
 export const { supporterActivate, supporterRevoke, supporterRefresh, gameLock, gameUnlock, gameLockReset } = supporterFunctions(
-  { onCall, HttpsError, token: defineSecret('POLAR_TOKEN'), owner: defineSecret('OWNER_CODE') },
-  {
-    game: (g) => db.doc(`games/${g}`),
-    unlock: (k) => db.doc(`unlocks/${k}`),
-    lock: (g) => db.doc(`locks/${g}`),
-    member: (g, uid) => db.doc(`games/${g}/members/${uid}`),
-    members: (g) => db.collection(`games/${g}/members`),
-    unlocks: db.collection('unlocks'),
-    transaction: (fn) => db.runTransaction(fn),
-    deleteField: FieldValue.delete(),
+  { onCall, HttpsError, token, owner },
+  paths,
+);
+
+// Empty until the owner registers a Discord application: the bot then refuses every request, and the deploy does not stop to ask.
+const discordPublicKey = defineString('DISCORD_PUBLIC_KEY', {
+  default: '',
+  description: 'Discord app public key (Developer Portal → General Information → Public Key)',
+});
+const handle = gq((gameId) => refreshPremium(paths, gameId, token.value(), owner.value()));
+
+/** Discord's Interactions Endpoint for /gq (bot.ts). Only requests signed with the app's key get through. */
+export const discordBot = onRequest(
+  { invoker: 'public', region: REGION, secrets: [token, owner], maxInstances: 5, timeoutSeconds: 10 },
+  async (req, res) => {
+    if (req.method !== 'POST') {
+      res.status(405).end();
+      return;
+    }
+    const signed = [req.get('X-Signature-Ed25519') ?? '', req.get('X-Signature-Timestamp') ?? ''] as const;
+    if (!verifyDiscord(discordPublicKey.value(), ...signed, req.rawBody)) {
+      res.status(401).send('Bad signature');
+      return;
+    }
+    try {
+      res.json(await handle(req.body as Interaction));
+    } catch (e) {
+      logger.error('discordBot failed', e);
+      res.json(privately('Something went wrong. Try again.'));
+    }
   },
 );
+
+/** Discord gives the bot 3 seconds, and a cold start can take longer. A ping every 5 minutes keeps one instance warm (each is a 405). */
+export const keepBotWarm = onSchedule({ schedule: 'every 5 minutes', region: REGION, retryCount: 0, maxInstances: 1 }, async () => {
+  await fetch(`https://${REGION}-${projectID.value()}.cloudfunctions.net/discordBot`, { signal: AbortSignal.timeout(8000) });
+});

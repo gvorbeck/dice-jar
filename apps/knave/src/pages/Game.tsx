@@ -220,7 +220,9 @@ export default function Game() {
                     <tr key={r.id}>
                       <td className="dim">{rollTime(r.createdAt)}</td>
                       <td>
-                        {has(r.characterId) ? (
+                        {!r.characterId ? (
+                          r.characterName
+                        ) : has(r.characterId) ? (
                           <Link to={characterUrl(gameId, r.characterId)}>{r.characterName || 'Unnamed'}</Link>
                         ) : (
                           <span>

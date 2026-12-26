@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkPassword, lockFunctions, supporterFunctions } from './server';
+import { checkPassword, lockFunctions, refreshPremium, supporterFunctions } from './server';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = 1_800_000_000_000;
@@ -509,5 +509,15 @@ describe('the password of an app with no premium', () => {
     for (let i = 0; i < 12; i++)
       await expect(free().unlock({ gameId: 'g1', password: 'open sesame' }, `u${i}`)).resolves.toEqual({ locked: true });
     expect(docs.get('locks/g1')).toMatchObject({ failures: 0 });
+  });
+});
+
+describe('refreshPremium', () => {
+  it('renews the lease for other server code, or ends it', async () => {
+    await store.activate({ gameId: 'g1', key: 'CODE-A' });
+    vi.setSystemTime(NOW + 2 * DAY);
+    await expect(refreshPremium(paths, 'g1', 'tok', OWNER)).resolves.toBe(NOW + 3 * DAY);
+    keys.delete('CODE-A');
+    await expect(refreshPremium(paths, 'g1', 'tok', OWNER)).resolves.toBeNull();
   });
 });

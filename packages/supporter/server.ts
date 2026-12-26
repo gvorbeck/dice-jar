@@ -319,6 +319,10 @@ function supporterStore(paths: Paths) {
   };
 }
 
+/** For server code that finds a game's lease run out: asks Polar again, as the page does. Returns the new end, or null. */
+export const refreshPremium = async (paths: Paths, gameId: string, token: string, owner: string) =>
+  (await supporterStore(paths).refresh({ gameId }, token, owner)).until;
+
 type Body = (req: Req, token: string, owner: string) => Promise<object>;
 /** What a password-only app passes in. */
 interface LockSdk<Fn, Secret extends { value(): string }> {
