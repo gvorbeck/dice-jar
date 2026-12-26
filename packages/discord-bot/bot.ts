@@ -212,9 +212,9 @@ export function createBot(config: Config) {
     }
     await guildRef(i.guild_id!).set({ gameId: id, linkedBy: user, linkedAt: now, ...(typeof salt === 'string' && { pass: salt }) });
     linkedGame.clear();
-    return reply(
-      `This server now plays game \`${id}\`. Players: ${slash('claim')} your ${noun.one}, then ${slash('roll')} in any channel.`,
-    );
+    const linked = `This server now plays game \`${id}\`. Players: ${slash('claim')} your ${noun.one}, then ${slash('roll')} in any channel.`;
+    // Discord shows a public command to the channel with its options, so with the password.
+    return str('password') ? privately(linked) : reply(linked);
   }
 
   async function claim({ i, user, gameId, str, now }: Call) {

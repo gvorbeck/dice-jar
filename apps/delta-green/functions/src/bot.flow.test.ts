@@ -374,7 +374,7 @@ describe('/dg with a game password', () => {
         data: { name: 'dg', options: [{ name, type: 1, options: options.map(([n, value]) => ({ name: n, type: 3, value })) }] },
       },
       (clock += 10_000),
-    ) as Promise<{ data: { content: string } }>;
+    ) as Promise<{ data: { content: string; flags: number } }>;
   // PBKDF2-SHA-256 of "open sesame" with the salt "s1", 100,000 rounds, as packages/supporter/server.ts stores it.
   const lock = async () => {
     const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('open sesame'), 'PBKDF2', false, ['deriveBits']);
@@ -406,6 +406,17 @@ describe('/dg with a game password', () => {
     ]);
     expect(store.get('discordGuilds/G')).toMatchObject({ gameId: 'h', pass: 's1' });
     expect((await cmd('unclaim')).data.content).toContain('no longer plays');
+  });
+
+  it('hides a link command that holds a password, because Discord shows a public command with its options', async () => {
+    const locked: [string, string][] = [
+      ['game', 'h'],
+      ['password', 'open sesame'],
+    ];
+    expect((await cmd('link', locked)).data).toMatchObject({ content: expect.stringContaining('now plays'), flags: 64 });
+    store.set('games/h', {});
+    expect((await cmd('link', locked)).data.flags).toBe(64); // a password typed for a game without one
+    expect((await cmd('link', [['game', 'h']])).data.flags).toBe(0);
   });
 
   it('shuts a server that gave no password, or an old one, out of every command but link and unlink', async () => {
