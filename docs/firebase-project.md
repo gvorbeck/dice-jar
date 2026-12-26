@@ -134,6 +134,11 @@ A game password lets a browser in by its anonymous Firebase sign-in. Until it is
 4. After the deploy, set the application's Interactions Endpoint URL to the `discordBot` Function's URL: `https://REGION-PROJECT.cloudfunctions.net/discordBot`.
 5. Register the commands: `npm --prefix apps/APP/functions run discord:register`.
 
+An app that posts site rolls (`rollToDiscord`) has a Firestore trigger, which runs with the database. With the database in `nam5`, the Function is in `us-central1`. Before the release that brings it:
+
+- Give the deploy account **Cloud Datastore Index Admin**, so the deploy can read where the database is.
+- Set the image cleanup policy for that region too (step 4, item 3, with `--location us-central1`). If it says there is no repository yet, run the deploy once and run the command again.
+
 ## 7. First deploy
 
 Actions → **Deploy &lt;app&gt;** → Run workflow on `dev` (or release). A step that fails names what's missing; fix it, then `gh run rerun <id> --failed`. Right after a role is granted, Functions can fail with "Validation failed for trigger … Caller does not have required permission": the grant hasn't spread yet, so wait a few minutes and rerun. If the project already has Functions the code doesn't (left over from an old repo), the deploy stops and names them, since it never deletes a Function on its own. Check nothing still calls them (their invocations in the Cloud console), then delete them: `npx firebase-tools@15.34.1 functions:delete NAME --region REGION --project PROJECT --force`. Check the site loads, opens a game and saves.

@@ -40,6 +40,7 @@ import {
 } from '@/lib/games';
 import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID, withRandomEnding } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
+import { DiscordSection } from '@/DiscordSection';
 import { TableTitle } from '@/ui/bits';
 import { Notice, Page } from './Page';
 
@@ -287,6 +288,7 @@ export default function Game() {
               <GameLockSection app={app} gameId={gameId} locked={game.data.locked} />
             </section>
           )}
+          {premium && <DiscordSection gameId={gameId} />}
           <SupporterSection
             app={app}
             gameId={gameId}
@@ -297,6 +299,7 @@ export default function Game() {
               'The whole roll log',
               'More than 5 characters',
               'A password for the game',
+              'A Discord bot, and rolls posted to a channel',
             ]}
           />
         </>

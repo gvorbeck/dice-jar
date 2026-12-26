@@ -107,6 +107,7 @@ games/{gameId}/characters/{id}      { name, careers, level, hp, hpMax,          
                                       character, createdAt, updatedAt }
 games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,      create only
                                       total, createdAt }                                characterId is '' for bot rolls with no claim
+gameSecrets/{gameId}                { webhookUrl, webhookName, updatedAt }            Admin SDK only
 discordGuilds/{guildId}             { gameId, linkedBy, linkedAt, pass? }             Admin SDK only
 discordClaims/{gameId}_{userId}     { gameId, userId, characterId, claimedAt }        Admin SDK only
 ```
@@ -133,17 +134,19 @@ Rules go out before the new build, and tabs that are already open keep running t
 
 The workflow needs these repository secrets: `KNAVE_FIREBASE_API_KEY`, `KNAVE_FIREBASE_AUTH_DOMAIN`, `KNAVE_FIREBASE_PROJECT_ID`, `KNAVE_FIREBASE_STORAGE_BUCKET`, `KNAVE_FIREBASE_MESSAGING_SENDER_ID`, `KNAVE_FIREBASE_APP_ID`, `KNAVE_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_GLYPH_QUEST`. The premium Functions also need the Firebase secrets `POLAR_TOKEN` and `OWNER_CODE` (docs/firebase-project.md, step 6b). The service account's roles, and the other one-time setup of the `glyph-quest` project, are in [docs/firebase-project.md](../../docs/firebase-project.md). The `firebase-tools` version and the hosting action are pinned and have to be bumped by hand. Dependabot does the other Actions.
 
-| Function            | Region   | Does                                                            |
-| ------------------- | -------- | --------------------------------------------------------------- |
-| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                              |
-| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code                   |
-| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code                 |
-| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active        |
-| `gameLock`          | us-east1 | Sets, changes or removes a premium game's password              |
-| `gameUnlock`        | us-east1 | Lets a browser into a locked game with its password             |
-| `gameLockReset`     | us-east1 | Sets a new password with the code that holds the game's premium |
-| `discordBot`        | us-east1 | Discord's Interactions Endpoint for `/gq`                       |
-| `keepBotWarm`       | us-east1 | Pings `discordBot` every 5 minutes, against cold starts         |
+| Function            | Region      | Does                                                            |
+| ------------------- | ----------- | --------------------------------------------------------------- |
+| `budgetKillSwitch`  | us-east1    | Turns billing off at the $5 budget                              |
+| `supporterActivate` | us-east1    | Turns premium on for a game with a Polar code                   |
+| `supporterRevoke`   | us-east1    | Turns premium off for a game and frees the code                 |
+| `supporterRefresh`  | us-east1    | Renews a game's premium while the subscription is active        |
+| `gameLock`          | us-east1    | Sets, changes or removes a premium game's password              |
+| `gameUnlock`        | us-east1    | Lets a browser into a locked game with its password             |
+| `gameLockReset`     | us-east1    | Sets a new password with the code that holds the game's premium |
+| `discordWebhook`    | us-east1    | Game page Discord section: connect, disconnect, status          |
+| `rollToDiscord`     | us-central1 | Posts each new roll from the site to the game's webhook         |
+| `discordBot`        | us-east1    | Discord's Interactions Endpoint for `/gq`                       |
+| `keepBotWarm`       | us-east1    | Pings `discordBot` every 5 minutes, against cold starts         |
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 
@@ -161,6 +164,8 @@ If the site is shut off for going over budget, follow [docs/budget-shutoff.md](.
 | `/gq sheet`                                                       | HP, wounds, AC, abilities and slots, only to you.                                        |
 
 Each roll, damage and rest goes into the game's roll log. An open sheet shows the change.
+
+In a premium game, the game page has a Discord section (the shared `DiscordWebhook`, `packages/discord-bot`). A webhook connected there gets every roll made on the site. The bot's rolls then post there too, and the player gets a private copy where they typed. The address is stored in `gameSecrets/{gameId}`, and no browser reads it. Posting stops when premium ends, and starts again if premium comes back. `rollToDiscord` runs in `us-central1`, because the database is in `nam5`.
 
 The Discord application's public key is `DISCORD_PUBLIC_KEY` in `functions/.env.glyph-quest`. It is public, so it is committed. While it is empty the bot refuses every request. The one-time setup is in [docs/firebase-project.md](../../docs/firebase-project.md#6d-discord-bot-apps-with-discordbot). Register the command, and again after it changes:
 
