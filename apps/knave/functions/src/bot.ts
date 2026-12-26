@@ -81,8 +81,6 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
   };
 
   /** Changes the claimed sheet's HP and wounds and logs it, in one transaction, so two losses at once both count. */
-  // shortcut: an open sheet does not take this change in until a reload, and can save over it. Merge remote changes into the open sheet
-  // before the bot is turned on (.env.glyph-quest).
   async function change(
     { gameId, user, now }: Call,
     rule: (c: Character) => { hp: number; wounds: number; label: string; detail: string; total: number } | { error: string },
