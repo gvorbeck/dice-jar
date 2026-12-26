@@ -16,7 +16,7 @@
     "@dice-jar/game-id": "*",
     "@dice-jar/supporter": "*",
     "@dice-jar/browser": "*",
-    "firebase": "^13.5.0"
+    "firebase": "^13.5.1"
   },
   "exports": {
     "./browser": "./browser.tsx",
