@@ -162,3 +162,62 @@ describe('a game that does not exist', () => {
     await assertFails(setDoc(doc(db(), 'games/ghost/rolls/r1'), roll()));
   });
 });
+
+// The game password. Only the Functions (Admin SDK, which skips these rules) set `locked`, the members and the password.
+describe('a locked game', () => {
+  const L = 'games/locked';
+  const as = (uid: string) => env.authenticatedContext(uid).firestore();
+  const pending = { amount: 3, kind: 'violence', createdAt: 1 };
+  beforeEach(() =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      const d = ctx.firestore();
+      await setDoc(doc(d, L), { createdAt: 1, schemaVersion: 1, locked: true });
+      await setDoc(doc(d, `${L}/agents/a1`), agent());
+      await setDoc(doc(d, `${L}/rolls/r1`), roll());
+      await setDoc(doc(d, `${L}/pendingSan/a1`), pending);
+      await setDoc(doc(d, `${L}/members/m1`), { at: 1 });
+      await setDoc(doc(d, 'locks/locked'), { salt: 's', hash: 'h' });
+    }),
+  );
+
+  for (const [who, d] of [
+    ['a signed-out browser', db],
+    ['a browser that gave no password', () => as('stranger')],
+  ] as const) {
+    it(`keeps out ${who}`, async () => {
+      await assertFails(getDoc(doc(d(), L)));
+      await assertFails(getDoc(doc(d(), `${L}/agents/a1`)));
+      await assertFails(getDocs(collection(d(), `${L}/agents`)));
+      await assertFails(setDoc(doc(d(), `${L}/agents/a2`), agent()));
+      await assertFails(deleteDoc(doc(d(), `${L}/agents/a1`)));
+      await assertFails(getDocs(collection(d(), `${L}/rolls`)));
+      await assertFails(addDoc(collection(d(), `${L}/rolls`), roll()));
+      await assertFails(getDocs(collection(d(), `${L}/pendingSan`)));
+    });
+  }
+  it('lets in a member', async () => {
+    const d = as('m1');
+    await assertSucceeds(getDoc(doc(d, L)));
+    await assertSucceeds(getDocs(collection(d, `${L}/agents`)));
+    await assertSucceeds(setDoc(doc(d, `${L}/agents/a2`), agent()));
+    await assertSucceeds(deleteDoc(doc(d, `${L}/agents/a2`)));
+    await assertSucceeds(getDocs(collection(d, `${L}/rolls`)));
+    await assertSucceeds(addDoc(collection(d, `${L}/rolls`), roll()));
+    await assertSucceeds(getDocs(collection(d, `${L}/pendingSan`)));
+  });
+  it('keeps its members and its password closed to every browser', async () => {
+    const d = as('m1');
+    await assertFails(getDoc(doc(d, `${L}/members/m1`)));
+    await assertFails(setDoc(doc(d, `${L}/members/m2`), { at: 1 }));
+    await assertFails(setDoc(doc(as('stranger'), `${L}/members/stranger`), { at: 1 }));
+    await assertFails(getDoc(doc(d, 'locks/locked')));
+    await assertFails(setDoc(doc(d, 'locks/locked'), { salt: 's', hash: 'x' }));
+  });
+  it('cannot be locked or unlocked by a browser', async () => {
+    await assertFails(setDoc(doc(db(), 'games/g5'), { createdAt: 1, schemaVersion: 1, locked: true }));
+    await assertFails(updateDoc(doc(as('m1'), L), { locked: false }));
+  });
+  it('still says a missing game is missing', async () => {
+    await assertSucceeds(getDoc(doc(db(), 'games/nothing-here')));
+  });
+});

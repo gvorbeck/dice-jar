@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const recaptcha = 'https://www.google.com/recaptcha/';
-// Firebase Auth: Google sign-in in bfrpg, and the anonymous sign-in of a locked game's members in the premium apps.
+// Firebase Auth: Google sign-in in bfrpg, and the anonymous sign-in of a locked game's members.
 const auth = ['https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com'];
 
 // The directives of the Content-Security-Policy, in output order.
@@ -51,7 +51,7 @@ const apps = {
       'frame-src': ['https://codex-quest.firebaseapp.com'],
     },
   },
-  'delta-green': { noindex: '/g/**', policy: { 'connect-src': ['https://us-central1-codename-dg.cloudfunctions.net'] } },
+  'delta-green': { noindex: '/g/**', policy: { 'connect-src': ['https://us-central1-codename-dg.cloudfunctions.net', ...auth] } },
   knave: { noindex: '/g/**', policy: { 'connect-src': ['https://us-east1-glyph-quest.cloudfunctions.net', ...auth] } },
   'mork-borg': { noindex: '/g/**', policy: { 'connect-src': ['https://us-east1-corpseroll-4a4e4.cloudfunctions.net', ...auth] } },
   mothership: { noindex: '/g/**', policy: { 'connect-src': ['https://us-east1-flatline-cac94.cloudfunctions.net', ...auth] } },

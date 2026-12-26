@@ -223,7 +223,9 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 
 it('sets a password after an anonymous sign-in, and clears the field', async () => {
   render(<GameLockSection app={app} gameId="g1" locked={false} />);
-  expect(screen.getByRole('region', { name: 'Password' })).toBeTruthy();
+  // The app boxes and titles it, as it does the backup.
+  expect(screen.queryByRole('heading')).toBeNull();
+  expect(screen.queryByRole('region')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Remove password' })).toBeNull();
   type('New password', 'open sesame');
   press('Set password');
