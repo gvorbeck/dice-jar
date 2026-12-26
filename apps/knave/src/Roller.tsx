@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { roll, rollNotation } from '@dice-jar/dice';
 import { MAX_TOTAL, type Character } from '@/model/character';
-import { ABILITIES, DEFAULT_DIFFICULTY, checkResult, checkTarget } from '@/rules';
+import { ABILITIES, DEFAULT_DIFFICULTY, check as runCheck, checkTarget } from '@/rules';
 import type { Ability } from '@/rules';
 import { TableTitle } from '@/ui/bits';
 import { Select, ErrorNote, Button, NumField } from '@dice-jar/browser';
 
 type Kind = 'check' | 'attack';
-const SIGNED = (n: number) => (n < 0 ? `− ${-n}` : `+ ${n}`);
 
 /** Checks (pp. 6-7), attacks (p. 20) and free dice. `onRoll` logs to the game; what it returns is shown here too. */
 export function Roller({ c, onRoll }: { c: Character; onRoll: (label: string, detail: string, total: number) => void }) {
@@ -25,21 +24,16 @@ export function Roller({ c, onRoll }: { c: Character; onRoll: (label: string, de
     onRoll(label, detail, total);
   };
   const check = () => {
-    const d20 = roll('d20').total,
-      score = ability === 'none' ? 0 : c.abilities[ability],
-      attack = kind === 'attack',
-      target = attack ? ac : checkTarget(difficulty);
-    const r = checkResult(d20, score + edge, target, attack);
-    const tag = ability === 'none' ? '' : ` (${ability.toUpperCase()})`;
-    const detail = [
-      `d20 ${d20}`,
-      ability !== 'none' && `${SIGNED(score)} ${ability.toUpperCase()}`,
-      edge !== 0 && `${SIGNED(edge)} ${edge > 0 ? 'advantage' : 'disadvantage'}`,
-      `= ${r.total} against ${target}`,
-    ]
-      .filter(Boolean)
-      .join(' ');
-    say(attack ? `Attack${tag}` : `Check${tag}`, `${detail}: ${[r.hit ? 'success' : 'failure', ...r.notes].join(', ')}`, r.total);
+    const attack = kind === 'attack';
+    const r = runCheck({
+      d20: roll('d20').total,
+      ability,
+      score: ability === 'none' ? 0 : c.abilities[ability],
+      edge,
+      target: attack ? ac : checkTarget(difficulty),
+      attack,
+    });
+    say(r.label, r.detail, r.total);
   };
   const free = () => {
     const r = rollNotation(dice);
