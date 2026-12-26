@@ -92,7 +92,7 @@ docs/       plans in progress
 
 ## Data
 
-Firestore, no accounts. Knowing a game's ID gets you into it, unless the game has a password.
+Firestore, no accounts. Knowing a game's ID gets you into it.
 
 ```
 games/{gameId}                    { createdAt, schemaVersion, locked }              browsers never change it
