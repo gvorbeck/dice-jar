@@ -87,7 +87,10 @@ export const DG = {
       type: 1,
       name: 'link',
       description: 'Link this server to a yourcodena.me game (needs Manage Channels)',
-      options: [{ type: 3, name: 'game', description: 'Game ID, as in yourcodena.me/g/<game ID>', required: true }],
+      options: [
+        { type: 3, name: 'game', description: 'Game ID, as in yourcodena.me/g/<game ID>', required: true },
+        { type: 3, name: 'password', description: "The game's password, if it has one. Only you see what you type.", max_length: 200 },
+      ],
     },
     { type: 1, name: 'unlink', description: 'Unlink this server from its game (needs Manage Channels)' },
   ],

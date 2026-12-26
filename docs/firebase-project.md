@@ -97,7 +97,7 @@ Once App Check is enforced, `npm run dev` against production data needs a debug 
 
 ## 6b. Premium (apps with the `supporter*` Functions)
 
-The premium Functions read two Firebase secrets: the Polar token, `POLAR_TOKEN`, and the owner code, `OWNER_CODE`. A deploy of an app that has them fails until these are done. Only an owner can do them.
+The premium Functions read two Firebase secrets: the Polar token, `POLAR_TOKEN`, and the owner code, `OWNER_CODE`. Delta Green has no premium, but its password Functions read `OWNER_CODE`: do steps 1, 2 and 5 only. A deploy of an app that has them fails until these are done. Only an owner can do them.
 
 1. Enable https://console.cloud.google.com/apis/library/secretmanager.googleapis.com?project=PROJECT.
 2. Give the deploy account (step 3) the **Secret Manager Admin** role. The deploy lets the Function read the secret, and it needs this role to do so.
@@ -142,5 +142,5 @@ Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? no
 | 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          | ✓          | ✓          |
 | 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓          | ✓          | ✗          |
 | 6 App Check               | enforced    | monitoring | monitoring | monitoring | monitoring | monitoring |
-| 6b Premium secrets        | n/a         | ✓          | ✗          | ✓          | ✓          | ✓          |
-| 6c Anonymous sign-in      | n/a         | ✓          | n/a        | ✓          | ✓          | ✓          |
+| 6b Premium secrets        | ✗           | ✓          | ✗          | ✓          | ✓          | ✓          |
+| 6c Anonymous sign-in      | ✗           | ✓          | n/a        | ✓          | ✓          | ✓          |

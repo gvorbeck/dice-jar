@@ -26,7 +26,8 @@ import {
 import { bold, formatEntry, formatRoll, plain, type Roll } from './discord.js';
 import { ALIASES } from './commands.js';
 import { isGameId } from '../../../../packages/game-id/index';
-import { agentPath, agentsPath, gamePath, pendingSanPath, rollsPath, secretPath } from '../../src/lib/paths';
+import { agentPath, agentsPath, gamePath, lockPath, pendingSanPath, rollsPath, secretPath } from '../../src/lib/paths';
+import { checkPassword } from '../../../../packages/supporter/server';
 
 interface Option {
   name: string;
@@ -68,7 +69,7 @@ const gone = () => privately('Your claimed Agent is no longer in this game. Use 
 const canManage = (m: Interaction['member']) => (BigInt(m?.permissions ?? '0') & MANAGE_CHANNELS) !== 0n;
 
 /**
- * discordGuilds/{guildId}: { gameId, linkedBy, linkedAt }, so /dg works in every channel of the server.
+ * discordGuilds/{guildId}: { gameId, linkedBy, linkedAt, pass? }, so /dg works in every channel of the server.
  * discordClaims/{gameId}_{userId}: { gameId, userId, agentId, claimedAt }. */
 const caches = new Set<() => void>();
 /**
@@ -97,7 +98,19 @@ export const clearCaches = () => caches.forEach((c) => c());
 
 const guildRef = (guild: string) => db().doc(`discordGuilds/${guild}`);
 // shortcut: after /dg link or unlink, other instances can use the old game for up to 2 s; add a version to the guild doc if that ever bites.
-const linkedGame = cached(async (guild) => (await guildRef(guild).get()).get('gameId') as string | undefined, 2000);
+const linkedGame = cached(async (guild) => {
+  const d = await guildRef(guild).get();
+  return { id: d.get('gameId') as string | undefined, pass: d.get('pass') as string | undefined };
+}, 2000);
+/**
+ * Whether the game has a password this server has not given: none at link time, or one since changed. `pass` is the salt of the password
+ * the server linked with, and every new password has a new salt.
+ */
+async function shut(gameId: string, pass: string | undefined) {
+  if (!(await db().doc(gamePath(gameId)).get()).get('locked')) return false;
+  return !pass || (await db().doc(lockPath(gameId)).get()).get('salt') !== pass;
+}
+const SHUT = 'This game has a password. Someone with Manage Channels can run `/dg link` again and fill in `password`.';
 const claimRef = (gameId: string, user: string) => db().doc(`discordClaims/${gameId}_${user}`);
 const claimsQuery = (gameId: string, agentId: string) =>
   db().collection('discordClaims').where('gameId', '==', gameId).where('agentId', '==', agentId);
@@ -287,6 +300,8 @@ async function sanButton(i: Interaction, now: number): Promise<object> {
   if (!held.exists) return updateTo(SETTLED);
   const h = held.data() as HeldSan;
   if (String(h.createdAt) !== at) return updateTo('That button is from an earlier SAN loss. Run `/dg san` to see the one waiting now.'); // also buttons posted before ids carried the loss
+  const link = i.guild_id ? await linkedGame(i.guild_id) : undefined;
+  if (await shut(h.gameId, link?.id === h.gameId ? link.pass : undefined)) return privately(SHUT);
   const manage = canManage(i.member);
   const [viaWebhook, claim, doc] = await Promise.all([hasWebhook(h.gameId), claimId(h.gameId, presser), agentRef(h.gameId, agentId).get()]);
   if (!maySettle(h, presser, claim === agentId, manage))
@@ -344,11 +359,11 @@ export async function handle(i: Interaction, now = Date.now()): Promise<object> 
   const str = (name: string) => String(opt(name)?.value ?? '');
   const num = (name: string) => Number(opt(name)?.value ?? 0);
   const manage = canManage(i.member);
-  const gameId = await linkedGame(i.guild_id);
+  const { id: gameId, pass } = await linkedGame(i.guild_id);
 
   if (i.type === 4) {
     const typed = String(sub.options?.find((o) => o.focused)?.value ?? '');
-    if (!gameId) return choices([]);
+    if (!gameId || (await shut(gameId, pass))) return choices([]);
     if (sub.name === 'roll') {
       // Typed dice ("2d6+1") or a number ("45") come first as their own choice; the Agent's tests follow.
       const p = parseDice(typed),
@@ -381,9 +396,19 @@ export async function handle(i: Interaction, now = Date.now()): Promise<object> 
       .toLowerCase()
       .replace(/^.*\/g\//, '')
       .replace(/\/.*$/, '');
-    if (!isGameId(id) || !(await db().doc(gamePath(id)).get()).exists)
-      return privately('No game has that ID. Copy it from the game page address: yourcodena.me/g/<game ID>.');
-    await guildRef(i.guild_id).set({ gameId: id, linkedBy: user, linkedAt: now });
+    const game = isGameId(id) ? await db().doc(gamePath(id)).get() : null;
+    if (!game?.exists) return privately('No game has that ID. Copy it from the game page address: yourcodena.me/g/<game ID>.');
+    let salt: unknown;
+    if (game.get('locked')) {
+      const lock = db().doc(lockPath(id));
+      const password = str('password');
+      if (!password) return privately('That game has a password. Run `/dg link` again and fill in `password`.');
+      salt = (await lock.get()).get('salt'); // read before the check: a password changed meanwhile then shuts this server out
+      const result = await checkPassword(lock, password);
+      if (result === 'limit') return privately('Too many wrong passwords. Try again in 15 minutes.');
+      if (result === 'wrong') return privately('That password is wrong.');
+    }
+    await guildRef(i.guild_id).set({ gameId: id, linkedBy: user, linkedAt: now, ...(typeof salt === 'string' && { pass: salt }) });
     linkedGame.clear();
     return reply(`This server now plays game \`${id}\`. Players: \`/dg claim\` your Agent, then \`/dg roll\` in any channel.`);
   }
@@ -394,6 +419,7 @@ export async function handle(i: Interaction, now = Date.now()): Promise<object> 
     return reply('This server is no longer linked to a game.');
   }
   if (!gameId) return privately("This server isn't linked to a game. Someone with Manage Channels can run `/dg link`.");
+  if (await shut(gameId, pass)) return privately(SHUT);
 
   if (sub.name === 'claim') {
     const a = await findAgent(gameId, str('agent'));

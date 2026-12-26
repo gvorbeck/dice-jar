@@ -18,7 +18,7 @@ export async function discordWebhook(gameId: string, url?: string): Promise<Disc
 /** The Function's own message for errors it raises on purpose; a generic one for anything else. */
 export const discordError = (e: unknown) => {
   const code = (e as { code?: string })?.code ?? '';
-  return /invalid-argument|failed-precondition|unavailable|not-found/.test(code) && e instanceof Error
+  return /invalid-argument|failed-precondition|permission-denied|unavailable|not-found/.test(code) && e instanceof Error
     ? e.message
     : 'Something went wrong. Check your connection and try again.';
 };

@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:local": "firebase emulators:exec --only firestore --ui --project demo-delta-green 'vite --mode emulator --open'",
+    "dev:local": "firebase emulators:exec --only firestore,auth --ui --project demo-delta-green 'vite --mode emulator --open'",
     "build": "tsc --noEmit && vite build && npm --prefix functions run build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && npm --prefix functions run typecheck",
     "knip": "knip",
     "test:rules": "firebase emulators:exec --only firestore --project demo-delta-green 'vitest run --config vitest.rules.config.ts'",
-    "test:e2e": "firebase emulators:exec --only firestore --project demo-delta-green 'playwright test'",
+    "test:e2e": "firebase emulators:exec --only firestore,auth --project demo-delta-green 'playwright test'",
     "test:coverage": "vitest run --coverage",
     "check": "npm run lint && npm run typecheck && npm run knip && npm run test:coverage"
   },
@@ -27,6 +27,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@dice-jar/admin": "*",
     "@dice-jar/browser": "*",
     "@dice-jar/cn": "*",
     "@dice-jar/dice": "*",
@@ -34,6 +35,7 @@
     "@dice-jar/e2e-helpers": "*",
     "@dice-jar/firebase": "*",
     "@dice-jar/game-id": "*",
-    "@dice-jar/stale-build": "*"
+    "@dice-jar/stale-build": "*",
+    "@dice-jar/supporter": "*"
   }
 }

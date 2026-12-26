@@ -359,3 +359,66 @@ describe('/dg link and claim permissions', () => {
     expect(store.get('discordClaims/g_222')).toMatchObject({ agentId: 'A1' });
   });
 });
+
+describe('/dg with a game password', () => {
+  const MANAGE = String(1 << 4);
+  let clock = Date.now() + 1_000_000;
+  const cmd = (name: string, options: [string, string][] = []) =>
+    handle(
+      {
+        type: 2,
+        guild_id: 'G',
+        channel_id: 'C',
+        member: { user: { id: KYLE }, permissions: MANAGE },
+        data: { name: 'dg', options: [{ name, type: 1, options: options.map(([n, value]) => ({ name: n, type: 3, value })) }] },
+      },
+      (clock += 10_000),
+    ) as Promise<{ data: { content: string } }>;
+  // PBKDF2-SHA-256 of "open sesame" with the salt "s1", 100,000 rounds, as packages/supporter/server.ts stores it.
+  const lock = async () => {
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('open sesame'), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode('s1'), iterations: 100_000 },
+      key,
+      256,
+    );
+    store.set('games/h', { locked: true });
+    store.set('locks/h', { salt: 's1', hash: Buffer.from(bits).toString('hex'), failures: 0, failedSince: 0 });
+  };
+
+  beforeEach(async () => {
+    store.set('games/h', {});
+    await lock();
+  });
+
+  it('link asks for the password, and takes only the right one', async () => {
+    expect((await cmd('link', [['game', 'h']])).data.content).toContain('has a password');
+    const wrong = await cmd('link', [
+      ['game', 'h'],
+      ['password', 'nope nope'],
+    ]);
+    expect(wrong.data.content).toContain('wrong');
+    expect(store.get('discordGuilds/G')?.['gameId']).not.toBe('h');
+    await cmd('link', [
+      ['game', 'h'],
+      ['password', 'open sesame'],
+    ]);
+    expect(store.get('discordGuilds/G')).toMatchObject({ gameId: 'h', pass: 's1' });
+    expect((await cmd('unclaim')).data.content).toContain('no longer plays');
+  });
+
+  it('shuts a server that gave no password, or an old one, out of every command but link and unlink', async () => {
+    store.set('discordGuilds/G', { gameId: 'h' });
+    expect((await cmd('unclaim')).data.content).toContain('has a password');
+    store.set('discordGuilds/G', { gameId: 'h', pass: 'an old salt' });
+    expect((await cmd('roll', [['test', '1D6']])).data.content).toContain('has a password');
+    expect((await cmd('unlink')).data.content).toContain('no longer linked');
+  });
+
+  it('takes no SAN button press from a server that lacks the password', async () => {
+    store.set('discordGuilds/G', { gameId: 'h' });
+    store.set('discordPending/A1', { gameId: 'h', agentId: 'A1', userId: KYLE, createdAt: 7, amount: 3, kind: 'violence' });
+    expect((await press('san:take:A1:7', KYLE)).data.content).toContain('has a password');
+    expect(store.has('discordPending/A1')).toBe(true);
+  });
+});
