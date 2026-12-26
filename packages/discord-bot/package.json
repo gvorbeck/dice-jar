@@ -8,5 +8,9 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit"
   },
-  "devDependencies": {}
+  "devDependencies": {},
+  "dependencies": {
+    "@dice-jar/game-id": "*",
+    "@dice-jar/supporter": "*"
+  }
 }

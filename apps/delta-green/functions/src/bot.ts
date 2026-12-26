@@ -27,7 +27,6 @@ import { formatEntry, formatRoll, type Roll } from './discord.js';
 import { bold, plain } from '../../../../packages/discord-bot/discord';
 import {
   cached,
-  clearCaches,
   choices,
   canManage,
   createBot,
@@ -392,5 +391,3 @@ async function command({ i, sub, user, gameId, now, str, num }: Call): Promise<o
   }
   return privately('Unknown command.');
 }
-
-export { cached, clearCaches, privately, rollerName, type Interaction };

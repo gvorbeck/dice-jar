@@ -109,7 +109,8 @@ vi.mock('firebase-admin/firestore', () => {
   };
 });
 
-const { clearCaches, handle } = await import('./bot');
+const { handle } = await import('./bot');
+const { clearCaches } = await import('../../../../packages/discord-bot/bot');
 
 const DANIEL = '111',
   KYLE = '222';
