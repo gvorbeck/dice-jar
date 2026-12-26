@@ -20,8 +20,10 @@ vi.mock('firebase-functions/v2/https', () => ({
 }));
 vi.mock('firebase-functions/v2/scheduler', () => ({ onSchedule: (_options: unknown, handler: unknown) => handler }));
 vi.mock('./bot.js', () => ({ gq: (renew: unknown) => ((state.renew = renew), bot.handle) }));
-vi.mock('../../../../packages/discord-bot/discord', () => ({ verifyDiscord: (_key: string, signature: string) => signature === 'good' }));
-vi.mock('../../../../packages/discord-bot/bot', () => ({ privately: (content: string) => ({ content }) }));
+vi.mock('../../../../packages/discord-bot/bot', () => ({
+  endpoint: (publicKey: () => string, handle: unknown) => ({ key: publicKey(), handle }),
+  keepWarm: async (region: string, projectId: string) => `warm ${region} ${projectId}`,
+}));
 vi.mock('firebase-functions/params', () => ({
   projectID: { value: () => 'proj' },
   defineSecret: (name: string) => Object.assign(new String(`secret:${name}`), { value: () => 'v' }),
@@ -115,36 +117,9 @@ describe('premium Functions', () => {
 });
 
 describe('discordBot', () => {
-  const call = async (method: string, signature: string) => {
-    const res = { code: 200, body: undefined as unknown, status: vi.fn(), end: vi.fn(), send: vi.fn(), json: vi.fn() };
-    res.status.mockImplementation((code: number) => ((res.code = code), res));
-    res.json.mockImplementation((body: unknown) => (res.body = body));
-    const req = {
-      method,
-      get: (h: string) => (h === 'X-Signature-Ed25519' ? signature : '1'),
-      rawBody: Buffer.from('{}'),
-      body: { type: 1 },
-    };
-    await (fns.discordBot as unknown as (q: unknown, s: unknown) => Promise<void>)(req, res);
-    return res;
-  };
-
-  it('answers only signed posts', async () => {
-    bot.handle.mockResolvedValue({ type: 1 });
-    expect((await call('GET', 'good')).code).toBe(405);
-    expect((await call('POST', 'bad')).code).toBe(401);
-    expect((await call('POST', 'good')).body).toEqual({ type: 1 });
-  });
-  it('tells the player when a command fails', async () => {
-    bot.handle.mockRejectedValue(new Error('boom'));
-    expect((await call('POST', 'good')).body).toEqual({ content: 'Something went wrong. Try again.' });
-  });
-  it('renews premium through the shared code, and is kept warm', async () => {
+  it('serves the bot with the app’s public key, renews premium through the shared code, and is kept warm', async () => {
+    expect(fns.discordBot).toEqual({ key: 'key', handle: bot.handle });
     await expect((state.renew as (g: string) => Promise<unknown>)('g1')).resolves.toBe('renewed g1');
-    const fetched = vi.fn(async () => new Response());
-    vi.stubGlobal('fetch', fetched);
-    await (fns.keepBotWarm as unknown as () => Promise<void>)();
-    expect(fetched).toHaveBeenCalledWith('https://us-east1-proj.cloudfunctions.net/discordBot', expect.anything());
-    vi.unstubAllGlobals();
+    await expect((fns.keepBotWarm as unknown as () => Promise<unknown>)()).resolves.toBe('warm us-east1 proj');
   });
 });

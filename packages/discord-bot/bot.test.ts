@@ -1,8 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   cached,
   clearCaches,
   createBot,
+  endpoint,
+  keepWarm,
   privately,
   reply,
   rollerName,
@@ -266,5 +269,41 @@ describe('the edges', () => {
   it('treats a command with no subcommand, or a button the app has none for, as misused', async () => {
     expect((await send({ data: {} })).data.content).toContain('server channel');
     expect((await send({ type: 3 })).data.content).toContain('server channel');
+  });
+});
+
+describe('the interactions endpoint', () => {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const hex = publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('hex');
+  const failed = vi.fn();
+  const call = async (method: string, handle: (i: Interaction) => Promise<unknown>, signed = true) => {
+    const rawBody = Buffer.from('{"type":1}');
+    const at = String(Math.floor(Date.now() / 1000));
+    const signature = sign(null, Buffer.concat([Buffer.from(at), rawBody]), privateKey).toString('hex');
+    const res = { code: 200, body: undefined as unknown, status: vi.fn(), end: vi.fn(), send: vi.fn(), json: vi.fn() };
+    res.status.mockImplementation((code: number) => ((res.code = code), res));
+    res.json.mockImplementation((body: unknown) => (res.body = body));
+    const get = (h: string) => (h === 'X-Signature-Timestamp' ? at : signed ? signature : undefined);
+    await endpoint(() => hex, handle, failed)({ method, get, rawBody, body: { type: 1 } }, res);
+    return res;
+  };
+
+  it('answers only signed posts', async () => {
+    const pong = async () => ({ type: 1 });
+    expect((await call('GET', pong)).code).toBe(405);
+    expect((await call('POST', pong, false)).code).toBe(401);
+    expect((await call('POST', pong)).body).toEqual({ type: 1 });
+  });
+  it('tells the player when a command fails, and logs why', async () => {
+    const boom = new Error('boom');
+    expect((await call('POST', () => Promise.reject(boom))).body).toMatchObject({ data: { content: 'Something went wrong. Try again.' } });
+    expect(failed).toHaveBeenCalledWith('discordBot failed', boom);
+  });
+  it('is kept warm by a ping', async () => {
+    const fetched = vi.fn(async () => new Response());
+    vi.stubGlobal('fetch', fetched);
+    await keepWarm('us-east1', 'proj');
+    expect(fetched).toHaveBeenCalledWith('https://us-east1-proj.cloudfunctions.net/discordBot', expect.anything());
+    vi.unstubAllGlobals();
   });
 });

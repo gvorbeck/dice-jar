@@ -7,8 +7,7 @@ import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { shutOffOverBudget, type BudgetAlert } from '../../../../packages/budget/index';
 import { REGION, refreshPremium, supporterFunctions } from '../../../../packages/supporter/server';
-import { privately, type Interaction } from '../../../../packages/discord-bot/bot';
-import { verifyDiscord } from '../../../../packages/discord-bot/discord';
+import { endpoint, keepWarm } from '../../../../packages/discord-bot/bot';
 import { gq } from './bot.js';
 
 initializeApp();
@@ -58,26 +57,14 @@ const handle = gq((gameId) => refreshPremium(paths, gameId, token.value(), owner
 /** Discord's Interactions Endpoint for /gq (bot.ts). Only requests signed with the app's key get through. */
 export const discordBot = onRequest(
   { invoker: 'public', region: REGION, secrets: [token, owner], maxInstances: 5, timeoutSeconds: 10 },
-  async (req, res) => {
-    if (req.method !== 'POST') {
-      res.status(405).end();
-      return;
-    }
-    const signed = [req.get('X-Signature-Ed25519') ?? '', req.get('X-Signature-Timestamp') ?? ''] as const;
-    if (!verifyDiscord(discordPublicKey.value(), ...signed, req.rawBody)) {
-      res.status(401).send('Bad signature');
-      return;
-    }
-    try {
-      res.json(await handle(req.body as Interaction));
-    } catch (e) {
-      logger.error('discordBot failed', e);
-      res.json(privately('Something went wrong. Try again.'));
-    }
-  },
+  endpoint(
+    () => discordPublicKey.value(),
+    handle,
+    (message, error) => logger.error(message, error),
+  ),
 );
 
-/** Discord gives the bot 3 seconds, and a cold start can take longer. A ping every 5 minutes keeps one instance warm (each is a 405). */
-export const keepBotWarm = onSchedule({ schedule: 'every 5 minutes', region: REGION, retryCount: 0, maxInstances: 1 }, async () => {
-  await fetch(`https://${REGION}-${projectID.value()}.cloudfunctions.net/discordBot`, { signal: AbortSignal.timeout(8000) });
-});
+/** Keeps one instance warm (see keepWarm). */
+export const keepBotWarm = onSchedule({ schedule: 'every 5 minutes', region: REGION, retryCount: 0, maxInstances: 1 }, () =>
+  keepWarm(REGION, projectID.value()),
+);

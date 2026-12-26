@@ -1,8 +1,9 @@
 // What every app's bot does the same way: link a server to a game (with its password), claim a character, and answer Discord.
 // Each app gives its documents and its own commands. Imports only relative files, as packages/supporter/server.ts does.
+import { randomInt } from 'node:crypto';
 import { isGameId } from '../game-id/index';
 import { checkPassword } from '../supporter/server';
-import { bold } from './discord';
+import { bold, verifyDiscord } from './discord';
 
 export interface Option {
   name: string;
@@ -375,3 +376,47 @@ export function shortCommands<
     ),
   };
 }
+
+/** A random number in [0, 1) from the crypto generator, for the shared dice and rules code. */
+export const rng = () => randomInt(0, 2 ** 47) / 2 ** 47;
+
+interface Request {
+  method: string;
+  get(header: string): string | undefined;
+  rawBody: Buffer;
+  body: unknown;
+}
+interface Response_ {
+  status(code: number): Response_;
+  end(): unknown;
+  send(body: string): unknown;
+  json(body: unknown): unknown;
+}
+
+/** The handler for Discord's Interactions Endpoint. Only posts signed with the app's key get through. */
+export const endpoint =
+  (publicKey: () => string, handle: (i: Interaction) => Promise<unknown>, logError: (message: string, error: unknown) => void) =>
+  async (req: Request, res: Response_) => {
+    if (req.method !== 'POST') {
+      res.status(405).end();
+      return;
+    }
+    if (!verifyDiscord(publicKey(), req.get('X-Signature-Ed25519') ?? '', req.get('X-Signature-Timestamp') ?? '', req.rawBody)) {
+      res.status(401).send('Bad signature');
+      return;
+    }
+    try {
+      res.json(await handle(req.body as Interaction));
+    } catch (e) {
+      logError('discordBot failed', e);
+      res.json(privately('Something went wrong. Try again.'));
+    }
+  };
+
+/**
+ * Discord gives the bot 3 seconds, and a cold start alone took 2–9 s in Delta Green's logs of October 2026 (every one after 17+ idle
+ * minutes), so the first command after a break often failed while its write still landed. Cloud Run keeps an idle instance for about
+ * 15 minutes; a ping every 5 keeps one warm. Each ping is a 405, well inside the free tier.
+ */
+export const keepWarm = async (region: string, projectId: string) =>
+  void (await fetch(`https://${region}-${projectId}.cloudfunctions.net/discordBot`, { signal: AbortSignal.timeout(8000) }));
