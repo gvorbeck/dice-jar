@@ -32,14 +32,14 @@
   "dependencies": {
     "@fontsource/im-fell-english": "^5.3.1",
     "@fontsource/inter": "^5.3.2",
-    "@tiptap/pm": "^3.35.2",
-    "@tiptap/react": "^3.35.2",
-    "@tiptap/starter-kit": "^3.35.2",
-    "firebase": "^13.5.0",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "firebase": "^13.5.1",
     "react": "^19.3.1",
     "react-aria-components": "^1.23.0",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.8",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -52,7 +52,7 @@
     "@dice-jar/firebase": "*",
     "@dice-jar/game-id": "*",
     "@dice-jar/stale-build": "*",
-    "firebase-admin": "^14.6.0",
+    "firebase-admin": "^14.7.0",
     "@dice-jar/supporter": "*"
   }
 }
