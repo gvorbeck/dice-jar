@@ -29,6 +29,8 @@ import {
   cached,
   choices,
   canManage,
+  answer,
+  POSTED,
   createBot,
   privately,
   reply,
@@ -44,7 +46,6 @@ import { agentPath, agentsPath, gamePath, lockPath, pendingSanPath, rollsPath, s
 
 const db = () => getFirestore();
 const SETTLED = 'This SAN loss is already settled.';
-const POSTED = "\n-# Posted to the game's dice channel.";
 
 /** An agent doc's list name, from its summary fields, so a sheet that won't parse still has one. */
 const labelOf = (d: { get: (f: string) => unknown }) => agentLabel(d.get('codename'), d.get('name'));
@@ -85,12 +86,6 @@ export const toPairs = (leaves: Change[]) =>
 const TARGET = /^\d{1,3}$/;
 // Read fresh every time: the game page and toDiceChannel change it, and a stale "yes" would post a roll nowhere.
 const hasWebhook = async (gameId: string) => Boolean((await db().doc(secretPath(gameId)).get()).get('webhookUrl'));
-/**
- * With a webhook, a trigger posts the result to its channel and the player gets a private copy where they typed.
- * Without one, the bot answers in the channel.
- */
-export const answer = (text: string, viaWebhook: boolean) => (viaWebhook ? privately(text + POSTED) : reply(text));
-
 /** A roll-log entry as written; `answered` tells rollToDiscord the bot already posted it in the channel. A Timestamp, like the site's rolls, so both sort together. */
 const logged = (e: Roll, agentId: string, viaWebhook: boolean, now: number) => ({
   ...e,

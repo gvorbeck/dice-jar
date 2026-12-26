@@ -10,11 +10,10 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { shutOffOverBudget, type BudgetAlert } from '../../../../packages/budget/index';
 import { handle } from './bot.js';
 import { endpoint, keepWarm } from '../../../../packages/discord-bot/bot';
-import { isGameId } from '../../../../packages/game-id/index';
+import { discordChannel } from '../../../../packages/discord-bot/webhook';
 import { gamePath, lockPath, membersPath, secretPath } from '../../src/lib/paths';
 import { lockFunctions } from '../../../../packages/supporter/server';
-import { mayEnter } from './access.js';
-import { formatEntry, isWebhookUrl, postWebhook, webhookName, type Roll } from './discord.js';
+import { formatEntry, type Roll } from './discord.js';
 
 // Cost caps for every Function in this project (docs/discord-plan.md, phase 0).
 // us-central1 because Firestore triggers must sit with the database, which is in nam5.
@@ -50,60 +49,24 @@ export const { gameLock, gameUnlock, gameLockReset } = lockFunctions(
   },
 );
 
-/** gameSecrets/{gameId}: { webhookUrl, webhookName, updatedAt }. Rules deny all browser access; only Functions read it. */
-const secretRef = (gameId: string) => db.doc(secretPath(gameId));
-
-/**
- * The game page's Discord panel. `url` omitted: report status. `url: ''`: disconnect.
- * Otherwise check the URL with Discord, post a hello, and save it. The URL is never sent back.
- * A locked game takes it only from a browser that gave the password.
- * shortcut: anyone who can enter the game can change the webhook until phase 2b adds a Handler role.
- */
-export const discordWebhook = onCall<{ gameId?: unknown; url?: unknown }>({ enforceAppCheck: true }, async (req) => {
-  const { gameId, url } = req.data ?? {};
-  if (typeof gameId !== 'string' || !isGameId(gameId)) throw new HttpsError('invalid-argument', 'Bad game ID.');
-  if (!(await db.doc(gamePath(gameId)).get()).exists) throw new HttpsError('not-found', 'No such game.');
-  if (!(await mayEnter(db, gameId, req.auth?.uid))) throw new HttpsError('permission-denied', 'This game has a password.');
-
-  if (url === undefined) {
-    const s = (await secretRef(gameId).get()).data();
-    return { connected: Boolean(s?.['webhookUrl']), name: s?.['webhookName'] ?? '' };
-  }
-  if (url === '') {
-    await secretRef(gameId).delete();
-    return { connected: false, name: '' };
-  }
-  if (typeof url !== 'string' || !isWebhookUrl(url.trim())) throw new HttpsError('invalid-argument', "That isn't a Discord webhook URL.");
-
-  const hook = url.trim();
-  const name = await webhookName(hook);
-  if (name === null) throw new HttpsError('failed-precondition', "Discord doesn't recognise that webhook. Was it deleted?");
-  const status = await postWebhook(hook, `Connected to YOURCODENA.ME game \`${gameId}\`. Rolls from this game will post here.`);
-  if (status !== 204) throw new HttpsError('unavailable', `Discord refused the test message (${status}). Try again in a minute.`);
-
-  await secretRef(gameId).set({ webhookUrl: hook, webhookName: name, updatedAt: Date.now() });
-  return { connected: true, name };
+// The game page's Discord panel and the posts to its channel (packages/discord-bot/webhook.ts).
+const channel = discordChannel({
+  game: (g) => db.doc(gamePath(g)),
+  member: (g, uid) => db.doc(`${membersPath(g)}/${uid}`),
+  secret: (g) => db.doc(secretPath(g)),
+  hello: (g) => `Connected to YOURCODENA.ME game \`${g}\`. Rolls from this game will post here.`,
+  deleteField: FieldValue.delete(),
+  HttpsError,
+  warn: (message, data) => logger.warn(message, data),
 });
-
-/**
- * Posts to a game's dice channel through its webhook, if connected. Never retries: the bot already gave the player
- * a private copy, and the roll log keeps every entry. A webhook deleted in Discord is forgotten.
- */
-async function toDiceChannel(gameId: string, content: string) {
-  const ref = secretRef(gameId);
-  const url = (await ref.get()).get('webhookUrl') as string | undefined;
-  if (!url) return;
-  const status = await postWebhook(url, content);
-  if (status === 404) await ref.update({ webhookUrl: FieldValue.delete() });
-  else if (status !== 204) logger.warn('Discord did not take a post', { gameId, status });
-}
+export const discordWebhook = onCall({ enforceAppCheck: true }, channel.panel);
 
 /** Posts each new roll-log entry (d% tests, plain dice, damage taken) to the game's Discord channel. */
 export const rollToDiscord = onDocumentCreated('games/{gameId}/rolls/{rollId}', async (event) => {
   const roll = event.data?.data() as (Roll & { answered?: boolean; testLine?: string }) | undefined;
   if (!roll || roll.answered) return; // /dg rolls with no webhook: the bot already answered in its channel
   // A SAN loss carries the SAN test that decided it, so the two post as one message in the right order.
-  await toDiceChannel(event.params.gameId, roll.testLine ? `${roll.testLine}\n${formatEntry(roll)}` : formatEntry(roll));
+  await channel.post(event.params.gameId, roll.testLine ? `${roll.testLine}\n${formatEntry(roll)}` : formatEntry(roll));
 });
 
 const discordPublicKey = defineString('DISCORD_PUBLIC_KEY', {

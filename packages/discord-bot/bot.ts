@@ -420,3 +420,10 @@ export const endpoint =
  */
 export const keepWarm = async (region: string, projectId: string) =>
   void (await fetch(`https://${region}-${projectId}.cloudfunctions.net/discordBot`, { signal: AbortSignal.timeout(8000) }));
+
+export const POSTED = "\n-# Posted to the game's dice channel.";
+/**
+ * With a webhook, a trigger posts the result to its channel and the player gets a private copy where they typed.
+ * Without one, the bot answers in the channel.
+ */
+export const answer = (text: string, viaWebhook: boolean) => (viaWebhook ? privately(text + POSTED) : reply(text));

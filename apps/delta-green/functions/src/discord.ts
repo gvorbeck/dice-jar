@@ -4,9 +4,6 @@ import { asLoss, pad2, diceLabel, testText, type RollEntry, type TestEntry } fro
 /** A roll-log entry as stored at games/{gameId}/rolls/{rollId} (see src/rules/outcome.ts for the kinds). */
 export type Roll = RollEntry;
 
-const WEBHOOK = /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d{15,25}\/[\w-]{20,100}$/;
-export const isWebhookUrl = (url: string) => WEBHOOK.test(url);
-
 const OUTCOME: Record<string, string> = {
   'critical success': '**CRITICAL SUCCESS**',
   success: 'Success',
@@ -17,25 +14,6 @@ const OUTCOME: Record<string, string> = {
 /** Same facts as the game page's roll log: `**Agent Smith** · Firearms 45% (−20) → 23 · Success` */
 export function formatRoll(r: Omit<TestEntry, 'kind'>): string {
   return `${bold(r.agentName, 'Unnamed agent')} · ${testText(plain(r.label), r.chance, r.penalty)} → ${pad2(r.roll)} · ${OUTCOME[r.outcome] ?? plain(r.outcome)}`;
-}
-
-/** Posts one message. Returns Discord's HTTP status: 204 sent, 404 webhook deleted, 429 rate limited. */
-export async function postWebhook(url: string, content: string, f: typeof fetch = fetch): Promise<number> {
-  const res = await f(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
-    signal: AbortSignal.timeout(5000),
-  });
-  return res.status;
-}
-
-/** The webhook's name as set in Discord, or null when Discord doesn't know the URL. */
-export async function webhookName(url: string, f: typeof fetch = fetch): Promise<string | null> {
-  const res = await f(url, { signal: AbortSignal.timeout(5000) });
-  if (!res.ok) return null;
-  const body = (await res.json()) as { name?: unknown };
-  return typeof body.name === 'string' ? body.name : '';
 }
 
 /**

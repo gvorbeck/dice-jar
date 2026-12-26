@@ -12,5 +12,9 @@
   "dependencies": {
     "@dice-jar/game-id": "*",
     "@dice-jar/supporter": "*"
+  },
+  "exports": {
+    "./browser": "./browser.tsx",
+    ".": "./bot.ts"
   }
 }
