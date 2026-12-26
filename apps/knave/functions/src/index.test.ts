@@ -1,26 +1,62 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { billing, state } = vi.hoisted(() => ({
+const { billing, bot, channel, state } = vi.hoisted(() => ({
   billing: { getProjectBillingInfo: vi.fn(), updateProjectBillingInfo: vi.fn() },
-  state: { handler: undefined as undefined | ((e: unknown) => Promise<void>), sdk: undefined as unknown, paths: undefined as unknown },
+  bot: { handle: vi.fn() },
+  channel: { post: vi.fn() },
+  state: {
+    renew: undefined as unknown,
+    deps: undefined as unknown,
+    config: undefined as unknown,
+    handler: undefined as undefined | ((e: unknown) => Promise<void>),
+    sdk: undefined as unknown,
+    paths: undefined as unknown,
+  },
 }));
 vi.mock('firebase-functions/v2/pubsub', () => ({
   onMessagePublished: (_options: unknown, handler: (e: unknown) => Promise<void>) => (state.handler = handler),
 }));
-vi.mock('firebase-functions/v2/https', () => ({ onCall: 'onCall', HttpsError: 'HttpsError' }));
-vi.mock('firebase-functions/params', () => ({ projectID: { value: () => 'proj' }, defineSecret: (name: string) => `secret:${name}` }));
+vi.mock('firebase-functions/v2/https', () => ({
+  onCall: Object.assign((_options: unknown, handler: unknown) => handler, { toJSON: () => 'onCall' }),
+  HttpsError: 'HttpsError',
+  onRequest: (_options: unknown, handler: unknown) => handler,
+}));
+vi.mock('firebase-functions/v2/scheduler', () => ({ onSchedule: (_options: unknown, handler: unknown) => handler }));
+vi.mock('./bot.js', () => ({ gq: (deps: unknown) => ((state.deps = deps), bot.handle) }));
+vi.mock('./discord.js', () => ({
+  premiumRefusal: (renew: unknown) => ((state.renew = renew), 'refusal'),
+  rollLine: (r: { total: number }) => `line ${r.total}`,
+}));
+vi.mock('firebase-functions/v2/firestore', () => ({ onDocumentCreated: (_options: unknown, handler: unknown) => handler }));
+vi.mock('../../../../packages/discord-bot/webhook', () => ({
+  discordChannel: (config: unknown) => {
+    state.config = config;
+    return { panel: 'panel', post: channel.post, connected: 'connected' };
+  },
+}));
+vi.mock('../../../../packages/discord-bot/bot', () => ({
+  endpoint: (publicKey: () => string, handle: unknown) => ({ key: publicKey(), handle }),
+  keepWarm: async (region: string, projectId: string) => `warm ${region} ${projectId}`,
+}));
+vi.mock('firebase-functions/params', () => ({
+  projectID: { value: () => 'proj' },
+  defineSecret: (name: string) => Object.assign(new String(`secret:${name}`), { value: () => 'v' }),
+  defineString: () => ({ value: () => 'key' }),
+}));
 vi.mock('firebase-admin/app', () => ({ initializeApp: vi.fn() }));
 vi.mock('firebase-admin/firestore', () => ({
   getFirestore: () => ({ doc: (p: string) => p, collection: (p: string) => p, runTransaction: (fn: (t: string) => unknown) => fn('tx') }),
   FieldValue: { delete: () => 'DELETE' },
 }));
 vi.mock('../../../../packages/supporter/server', () => ({
+  REGION: 'us-east1',
+  refreshPremium: async (_paths: unknown, gameId: string) => `renewed ${gameId}`,
   supporterFunctions: (sdk: unknown, paths: unknown) => {
     Object.assign(state, { sdk, paths });
     return { supporterActivate: 'a', supporterRevoke: 'r', supporterRefresh: 'f', gameLock: 'l', gameUnlock: 'u', gameLockReset: 'x' };
   },
 }));
-vi.mock('firebase-functions', () => ({ logger: { warn: vi.fn() } }));
+vi.mock('firebase-functions', () => ({ logger: { warn: vi.fn(), error: vi.fn() } }));
 vi.mock('@google-cloud/billing', () => ({
   CloudBillingClient: class {
     getProjectBillingInfo = billing.getProjectBillingInfo;
@@ -55,7 +91,12 @@ describe('budgetKillSwitch', () => {
 
 describe('premium Functions', () => {
   it('give the shared code the SDK, the Polar token secret and the app paths', () => {
-    expect(state.sdk).toEqual({ onCall: 'onCall', HttpsError: 'HttpsError', token: 'secret:POLAR_TOKEN', owner: 'secret:OWNER_CODE' });
+    expect(JSON.parse(JSON.stringify(state.sdk, (_k, v) => (v instanceof String ? String(v) : v)))).toEqual({
+      onCall: 'onCall',
+      HttpsError: 'HttpsError',
+      token: 'secret:POLAR_TOKEN',
+      owner: 'secret:OWNER_CODE',
+    });
     const paths = state.paths as {
       game: (g: string) => unknown;
       unlock: (k: string) => unknown;
@@ -86,5 +127,31 @@ describe('premium Functions', () => {
       'u',
       'x',
     ]);
+  });
+});
+
+describe('discordBot', () => {
+  it('serves the bot with the app’s public key, renews premium through the shared code, and is kept warm', async () => {
+    expect(fns.discordBot).toEqual({ key: 'key', handle: bot.handle });
+    await expect((state.renew as (g: string) => Promise<unknown>)('g1')).resolves.toBe('renewed g1');
+    await expect((fns.keepBotWarm as unknown as () => Promise<unknown>)()).resolves.toBe('warm us-east1 proj');
+  });
+});
+
+describe('Discord channel', () => {
+  it('serves the panel, and posts the rolls that the bot has not already answered', async () => {
+    expect(fns.discordWebhook).toBe('panel');
+    expect(state.deps).toEqual({ refusal: 'refusal', connected: 'connected' });
+    const config = state.config as { secret: (g: string) => unknown; hello: (g: string) => string; warn: (m: string, d: object) => void };
+    expect(config.secret('g1')).toBe('gameSecrets/g1');
+    expect(config.hello('g1')).toContain('`g1`');
+    config.warn('w', {});
+    const post = fns.rollToDiscord as unknown as (e: unknown) => Promise<void>;
+    const event = (roll: object | undefined) => ({ params: { gameId: 'g1' }, data: roll && { data: () => roll } });
+    await post(event(undefined));
+    await post(event({ total: 1, answered: true }));
+    expect(channel.post).not.toHaveBeenCalled();
+    await post(event({ total: 2 }));
+    expect(channel.post).toHaveBeenCalledWith('g1', 'line 2');
   });
 });

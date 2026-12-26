@@ -9,7 +9,8 @@ Rules MCP server: `delta-green-rules`.
 ## What's in it
 
 - Character creation in five steps, same order as the book.
-- Shared games. You get an ID like `kestrel-lantern-7f3k` and send the link to people. Anyone with the link can read and write the game. It's unlisted, not secret, so don't put anything in there you'd mind losing.
+- Shared games. You get an ID like `kestrel-lantern-7f3k` and send the link to people. Anyone with the link can read and write the game, unless it has a password. The link is unlisted, not secret, so don't put anything in there you'd mind losing.
+- A game password. Only browsers that typed it can see or change the game. See [Data](#data).
 - A live sheet for play: HP, WP, SAN, Breaking Point, bonds, exhaustion, adaptation to violence and helplessness, temporary and permanent stat loss, disorders, and the skills you failed this session so they can improve afterward.
 - A roll log per game: percentile tests with penalties and outcome, plus dice rolls and HP/SAN lost from Discord. You can't edit or delete entries.
 - A live sheet left open picks up changes saved elsewhere (Discord, another device) without overwriting your own.
@@ -100,9 +101,11 @@ games/{gameId}/agents/{agentId}   { name, codename, profession, character, live,
 games/{gameId}/rolls/{rollId}     { agentId, agentName, label, chance, penalty,     create only
                                     roll, outcome, createdAt }
 games/{gameId}/pendingSan/{agentId}  { amount, kind, createdAt }                    Functions write, anyone who can enter reads
-locks/{gameId}                    { salt, hash }                                    Functions only
+locks/{gameId}                    { salt, hash, failures, failedSince }             Functions only
 games/{gameId}/members/{uid}      a browser that gave the password                  Functions only
 ```
+
+A game can carry a password (`locked`). The game page's Password window sets, changes or removes it (the shared `GameLockSection`), and a refused read shows the shared `LockedGame` in place of the page. `src/lib/firebase.ts` starts Firebase Auth at load, so a browser that gave the password stays in (anonymous sign-in, no account). Any game may have a password, because Delta Green has no premium. A forgotten password is reset only with the owner code. Ten wrong passwords in 15 minutes stop the tries on that game until the 15 minutes end. The Functions skip the rules, so `discordWebhook` and the bot ask for membership or the password themselves. The emulator scripts start no Functions emulator, so the password buttons fail locally.
 
 An Agent's past experiences (Agent's Handbook p. 38) are `character.veteran`, the first, and `character.moreVeterans`, the rest. The second field is apart from the first so that a tab on an older build still reads the Agent.
 
@@ -116,23 +119,25 @@ When an Agent saves, it only sends the fields that changed since that tab last r
 
 These collections are Functions-only, and the rules deny browsers entirely:
 
-- `gameSecrets/{gameId}`: the game's webhook URL.
-- `discordGuilds/{guildId}`: which game a Discord server plays (`/dg link`).
+- `gameSecrets/{gameId}`: the game's webhook URL. The panel and the posts are shared with the other apps (`packages/discord-bot`).
+- `discordGuilds/{guildId}`: which game a Discord server plays (`/dg link`), and `pass`, the salt of the password it linked with.
 - `discordPending/{agentId}`: a SAN loss held while its player decides whether to project it onto a Bond. The bot keeps a copy of just its amount and kind in `games/{gameId}/pendingSan/{agentId}` for the site to show, and clears both together.
 - `discordClaims/{gameId}_{userId}`: which Agent a Discord user plays.
 
 ## Discord bot
 
-`/dg` plays an Agent from Discord. Everything it rolls lands in the game's roll log and, with a webhook connected on the game page, posts in that channel. The player gets a private copy where they typed. Code: `functions/src/bot.ts` (commands and buttons), `dg.ts` (rules, reusing `src/rules` and `src/model`), `discord.ts` (message text), `commands.ts` (what's registered).
+`/dg` plays an Agent from Discord. Everything it rolls lands in the game's roll log and, with a webhook connected on the game page, posts in that channel. The player gets a private copy where they typed. Code: `functions/src/bot.ts` (commands and buttons), `dg.ts` (rules, reusing `src/rules` and `src/model`), `discord.ts` (message text), `commands.ts` (what's registered). Linking, passwords and claims are shared with the other apps' bots (`packages/discord-bot`).
 
 | Command                                            | Does                                                                                                                                                                             |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/dg link game:` / `/dg unlink`                    | Links this Discord server to a game. Needs _Manage Channels_.                                                                                                                    |
+| `/dg link game: [password:]` / `/dg unlink`        | Links this Discord server to a game. Needs _Manage Channels_.                                                                                                                    |
 | `/dg claim agent:` / `/dg unclaim [agent:]`        | Pick the Agent you play. Taking or releasing someone else's needs _Manage Channels_.                                                                                             |
 | `/dg roll test: [modifier:]` (short `/dg r t: m:`) | A stat, Luck, SAN or skill with the live sheet's math; a failed skill is ticked for improvement. `test:2D6+1` rolls plain dice (damage you deal); `test:45` rolls d% against 45. |
 | `/dg damage dice:` (short `/dg d d:`)              | Your Agent loses HP (dice or a number), with stunned, unconscious and dead noted (p. 55).                                                                                        |
 | `/dg san loss: kind:`                              | SAN test and loss with the live sheet's rules: `0/1D6` tests, `1D6` doesn't. When projecting onto a Bond could help, the player chooses privately first (p. 74).                 |
 | `/dg sheet`                                        | HP, WP, SAN and BP, only to you.                                                                                                                                                 |
+
+A game with a password needs `password:` at `/dg link`. A server that linked before the game had one, or before the password changed, must link again.
 
 HP and SAN loss share one transaction (`commitLoss`): it writes only the sheet fields that changed and logs the entry. A SAN loss waiting on a projection choice sits in `discordPending/{agentId}` until the player, whoever claims that Agent now, or anyone with _Manage Channels_ settles it.
 
@@ -158,6 +163,8 @@ Rules go out before the new build, and tabs that are already open keep running t
 
 The workflow needs these repository secrets: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_CODENAME_DG`. The service account's roles are in [docs/firebase-project.md](../../docs/firebase-project.md). The bot needs two more: Cloud Datastore Index Admin, so the CLI can look up the database's location for Firestore triggers without being able to read game data, and Cloud Scheduler Admin, for `keepBotWarm` (the Cloud Scheduler API must be enabled once in the Cloud console). If a deploy fails with a permission error, the error names the missing permission. Add the matching role in Cloud console → IAM.
 
+The password Functions need the Firebase secret `OWNER_CODE` (step 6b of [docs/firebase-project.md](../../docs/firebase-project.md), the owner code only) and Anonymous sign-in (step 6c).
+
 Firestore triggers have to run in `us-central1`, because the database is in `nam5`.
 
 | Function           | Region      | Does                                                                                                                                                                       |
@@ -166,6 +173,9 @@ Firestore triggers have to run in `us-central1`, because the database is in `nam
 | `discordWebhook`   | us-central1 | Game page Discord panel: connect, disconnect, status                                                                                                                       |
 | `rollToDiscord`    | us-central1 | Posts each new roll-log entry (d% tests, `/dg roll` dice, `/dg damage` and `/dg san` losses) to the game's Discord webhook, unless the bot already answered in the channel |
 | `discordBot`       | us-central1 | Discord's Interactions Endpoint for `/dg` (link, claim, roll, damage, san, sheet) and its buttons                                                                          |
+| `gameLock`         | us-east1    | Sets, changes or removes a game's password                                                                                                                                 |
+| `gameUnlock`       | us-east1    | Lets a browser into a locked game with its password                                                                                                                        |
+| `gameLockReset`    | us-east1    | Sets a new password with the owner code                                                                                                                                    |
 | `keepBotWarm`      | us-central1 | Pings `discordBot` every 5 minutes so a cold start doesn't blow Discord's 3-second limit                                                                                   |
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).

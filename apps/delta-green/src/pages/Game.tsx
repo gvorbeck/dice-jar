@@ -18,6 +18,8 @@ import {
   GameBackup,
   ConfirmDialog,
 } from '@dice-jar/browser';
+import { GameLockSection, LockedGame, isLocked } from '@dice-jar/supporter';
+import { app } from '@/lib/firebase';
 import {
   addCharacters,
   createGame,
@@ -176,6 +178,12 @@ export default function Game() {
       setAdded('Added the sheet as a new agent.');
     });
 
+  if (isLocked(game.error))
+    return (
+      <Notice page={gameId} title="LOCKED GAME">
+        <LockedGame app={app} gameId={gameId} ownerReset />
+      </Notice>
+    );
   if (game.error)
     return (
       <Notice page={gameId} title="CANNOT REACH GAME">
@@ -238,7 +246,10 @@ export default function Game() {
   return (
     <Page title={gameId}>
       <Win title={`GAME // ${gameId.toUpperCase()}`}>
-        <p className="dim">Anyone with this link can see the game, and change or delete its agents. Share it only with your table.</p>
+        <p className="dim">
+          Anyone with this link{game.data.locked && ' and the password'} can see the game, and change or delete its agents. Share it only
+          with your table.
+        </p>
         <div className="row">
           <code className="link">{link}</code>
           <CopyButton text={() => link} label="Copy game link" />
@@ -362,6 +373,10 @@ export default function Game() {
 
       <GmScreen />
       <DiscordPanel gameId={gameId} />
+      <Win title="PASSWORD" collapsible>
+        <GameLockSection app={app} gameId={gameId} locked={!!game.data.locked} />
+        <Hint>A connected Discord webhook still gets every roll after you set a password. Check the Discord panel.</Hint>
+      </Win>
       <Win title="BACKUP AND IMPORT" collapsible>
         <GameBackup
           download={async () => downloadJson(`${gameId}.dg-game.json`, await exportGame(gameId))}

@@ -1,3 +1,4 @@
+import { check, rested, takeDamage } from './core';
 // Every expectation cites the Knave 2e page it comes from.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -185,5 +186,39 @@ describe('careers on the sheet (p. 4)', () => {
     expect(withCareer(['acolyte', 'acrobat'], 0, 'actor')).toEqual(['actor', 'acrobat']);
     expect(withCareer(['acolyte', 'acrobat'], 0, '')).toEqual([]);
     expect(withCareer(['acolyte', 'acrobat'], 1, '')).toEqual(['acolyte']);
+  });
+});
+
+// Damage and healing, Knave 2e p. 6.
+describe('takeDamage', () => {
+  const pc = { hp: 5, wounds: 1, abilities: { con: 2 } };
+  it('comes off HP, and past 0 fills slots with wounds', () => {
+    expect(takeDamage(pc, 3)).toEqual({ hp: 2, wounds: 1 });
+    expect(takeDamage(pc, 8)).toEqual({ hp: 0, wounds: 4 });
+  });
+  it('adds direct damage to the wounds, past HP', () => expect(takeDamage(pc, 3, true)).toEqual({ hp: 5, wounds: 4 }));
+  it('never fills more slots than 10 + CON', () => expect(takeDamage(pc, 99)).toEqual({ hp: 0, wounds: 12 }));
+});
+
+describe('rested', () => {
+  it('returns HP to its maximum, and heals one wound in a safe haven', () => {
+    expect(rested({ hp: 1, hpMax: 6, wounds: 2 }, false)).toEqual({ hp: 6, wounds: 2 });
+    expect(rested({ hp: 1, hpMax: 6, wounds: 2 }, true)).toEqual({ hp: 6, wounds: 1 });
+    expect(rested({ hp: 6, hpMax: 6, wounds: 0 }, true)).toEqual({ hp: 6, wounds: 0 });
+  });
+});
+
+describe('check', () => {
+  it('writes the line the roll log shows', () => {
+    expect(check({ d20: 12, ability: 'str', score: 2, edge: 5, target: 16, attack: false })).toEqual({
+      label: 'Check (STR)',
+      detail: 'd20 12 + 2 STR + 5 advantage = 19 against 16: success',
+      total: 19,
+    });
+    expect(check({ d20: 1, ability: 'none', score: 0, edge: -5, target: 12, attack: true })).toEqual({
+      label: 'Attack',
+      detail: 'd20 1 − 5 disadvantage = -4 against 12: failure, weapon breaks',
+      total: -4,
+    });
   });
 });

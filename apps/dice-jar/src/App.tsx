@@ -67,6 +67,7 @@ export const App = () => {
               <li>The whole roll log, not only the newest 50 rolls.</li>
               <li>More than 5 characters in a game.</li>
               <li>A password for the game, so only your players can see it.</li>
+              <li>In Glyph Quest, a Discord bot, and rolls posted to a Discord channel.</li>
             </ul>
             <p>
               <a className="premium__cta" href={CHECKOUT_URL} target="_blank" rel="noopener noreferrer">

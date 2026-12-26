@@ -1,0 +1,29 @@
+{
+  "name": "@dice-jar/discord-bot",
+  "private": true,
+  "type": "module",
+  "main": "bot.ts",
+  "scripts": {
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "dependencies": {
+    "@dice-jar/game-id": "*",
+    "@dice-jar/supporter": "*",
+    "@dice-jar/browser": "*",
+    "firebase": "^13.5.1"
+  },
+  "exports": {
+    "./browser": "./browser.tsx",
+    ".": "./bot.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

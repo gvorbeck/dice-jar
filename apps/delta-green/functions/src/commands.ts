@@ -1,4 +1,5 @@
 import { SAN_KINDS, SAN_KIND_LABEL } from '../../src/model/live';
+import { sessionCommands, shortCommands } from '../../../../packages/discord-bot/bot';
 
 // The /dg command as registered with Discord (npm run discord:register). Option types: 1 subcommand, 3 string, 4 integer.
 const ROLL = {
@@ -22,23 +23,9 @@ const SHORT = [
   { of: ROLL, name: 'r', options: { test: 't', modifier: 'm' } as Record<string, string> },
   { of: DAMAGE, name: 'd', options: { dice: 'd' } as Record<string, string> },
 ];
-const shortCommand = ({ of, name, options }: (typeof SHORT)[number]) => ({
-  ...of,
-  name,
-  description: `Short for /dg ${of.name}`,
-  options: of.options.map((o) => ({
-    ...o,
-    name: options[o.name] ?? o.name,
-    description: `${o.name.charAt(0).toUpperCase()}${o.name.slice(1)}: ${o.description}`,
-  })),
-});
-/** Short command name → the full command and its option names, for bot.ts to expand what Discord sends. */
-export const ALIASES: Record<string, { name: string; options: Record<string, string> }> = Object.fromEntries(
-  SHORT.map((s) => [
-    s.name,
-    { name: s.of.name, options: Object.fromEntries(Object.entries(s.options).map(([long, short]) => [short, long])) },
-  ]),
-);
+const { commands: SHORTS, aliases } = shortCommands(SHORT, 'dg');
+/** Short command name → the full command and its option names. */
+export const ALIASES = aliases;
 
 export const DG = {
   name: 'dg',
@@ -46,9 +33,9 @@ export const DG = {
   contexts: [0], // server channels only
   options: [
     ROLL,
-    shortCommand(SHORT[0]!),
+    SHORTS[0]!,
     DAMAGE,
-    shortCommand(SHORT[1]!),
+    SHORTS[1]!,
     {
       type: 1,
       name: 'san',
@@ -71,24 +58,6 @@ export const DG = {
       ],
     },
     { type: 1, name: 'sheet', description: "Your Agent's HP, WP, SAN and BP (only you see it)" },
-    {
-      type: 1,
-      name: 'claim',
-      description: 'Play an Agent from the linked game',
-      options: [{ type: 3, name: 'agent', description: 'Agent', required: true, autocomplete: true }],
-    },
-    {
-      type: 1,
-      name: 'unclaim',
-      description: "Release your Agent (or, with Manage Channels, anyone's)",
-      options: [{ type: 3, name: 'agent', description: 'Agent to release (leave empty for your own)', autocomplete: true }],
-    },
-    {
-      type: 1,
-      name: 'link',
-      description: 'Link this server to a yourcodena.me game (needs Manage Channels)',
-      options: [{ type: 3, name: 'game', description: 'Game ID, as in yourcodena.me/g/<game ID>', required: true }],
-    },
-    { type: 1, name: 'unlink', description: 'Unlink this server from its game (needs Manage Channels)' },
+    ...sessionCommands({ one: 'Agent', a: 'an Agent' }, 'yourcodena.me/g/'),
   ],
 };

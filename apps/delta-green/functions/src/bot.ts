@@ -4,7 +4,7 @@ import { FieldPath, FieldValue, getFirestore, Timestamp, type DocumentData, type
 import { REMOVED, type Change } from '../../../../packages/diff/index';
 import { SAN_KINDS, type SanKind } from '../../src/model/live';
 import { agentLabel } from '../../src/model/names';
-import { canImprove, diceText, isSuccess, matches, parseDice, rollExpression, sameText } from '../../src/rules';
+import { canImprove, diceText, isSuccess, parseDice, rollExpression } from '../../src/rules';
 import {
   agentOf,
   applyHit,
@@ -23,105 +23,54 @@ import {
   type Loss,
   type SanStake,
 } from './dg.js';
-import { bold, formatEntry, formatRoll, plain, type Roll } from './discord.js';
+import { formatEntry, formatRoll, type Roll } from './discord.js';
+import { bold, plain } from '../../../../packages/discord-bot/discord';
+import {
+  cached,
+  choices,
+  canManage,
+  answer,
+  POSTED,
+  createBot,
+  privately,
+  reply,
+  rng,
+  rollerName,
+  updateTo,
+  type Call,
+  type Db,
+  type Interaction,
+} from '../../../../packages/discord-bot/bot';
 import { ALIASES } from './commands.js';
-import { isGameId } from '../../../../packages/game-id/index';
-import { agentPath, agentsPath, gamePath, pendingSanPath, rollsPath, secretPath } from '../../src/lib/paths';
-
-interface Option {
-  name: string;
-  type: number;
-  value?: string | number;
-  focused?: boolean;
-  options?: Option[] | undefined;
-}
-export interface Interaction {
-  type: number; // 1 ping, 2 command, 3 button, 4 autocomplete
-  data?: { name?: string; options?: Option[]; custom_id?: string };
-  guild_id?: string;
-  channel_id?: string;
-  member?: { user: { id: string; username?: string; global_name?: string | null }; nick?: string | null; permissions: string };
-}
-
-const MANAGE_CHANNELS = 1n << 4n;
-const COOLDOWN_MS = 2000;
-// shortcut: per-instance memory, so with several instances a user could squeeze in a few extra; move to Firestore if that's ever abused.
-const lastCommand = new Map<string, number>();
+import { agentPath, agentsPath, gamePath, lockPath, pendingSanPath, rollsPath, secretPath } from '../../src/lib/paths';
 
 const db = () => getFirestore();
-const NO_PINGS = { allowed_mentions: { parse: [] } };
-const message = (content: string, flags: number, components?: unknown[]) => ({
-  type: 4,
-  data: { content, flags, ...(components && { components }), ...NO_PINGS },
-});
-/** A message in answer to a command, for everyone in the channel. */
-const reply = (content: string) => message(content, 0);
-/** A message only the player sees, optionally with buttons. */
-export const privately = (content: string, components?: unknown[]) => message(content, 64, components);
-const choices = (list: { name: string; value: string }[]) => ({ type: 8, data: { choices: list } });
-/** Replace the message whose button was pressed (no buttons unless given). */
-const updateTo = (content: string, components: unknown[] = []) => ({ type: 7, data: { content, components, ...NO_PINGS } });
 const SETTLED = 'This SAN loss is already settled.';
-const NO_SUCH_AGENT = 'No Agent by that name in this game.';
-const POSTED = "\n-# Posted to the game's dice channel.";
-const gone = () => privately('Your claimed Agent is no longer in this game. Use `/dg claim` again.');
-const canManage = (m: Interaction['member']) => (BigInt(m?.permissions ?? '0') & MANAGE_CHANNELS) !== 0n;
 
-/**
- * discordGuilds/{guildId}: { gameId, linkedBy, linkedAt }, so /dg works in every channel of the server.
- * discordClaims/{gameId}_{userId}: { gameId, userId, agentId, claimedAt }. */
-const caches = new Set<() => void>();
-/**
- * `load` with its answers remembered per key for `ms`, for reads repeated on every autocomplete keystroke and command.
- * A failed load isn't remembered. Per instance: only cache what may be a moment stale (see each use).
- */
-export function cached<T>(load: (key: string) => Promise<T>, ms = 5000) {
-  const memo = new Map<string, { at: number; v: Promise<T> }>();
-  const get = (key: string) => {
-    const hit = memo.get(key);
-    if (hit && Date.now() - hit.at < ms) return hit.v;
-    if (memo.size >= 100) memo.clear();
-    const v = load(key);
-    memo.set(key, { at: Date.now(), v });
-    v.catch(() => {
-      if (memo.get(key)?.v === v) memo.delete(key);
-    }); // a newer load may have replaced it
-    return v;
-  };
-  const clear = () => memo.clear();
-  caches.add(clear);
-  return Object.assign(get, { clear });
-}
-/** Forget everything every cache remembers (tests start from a clean slate). */
-export const clearCaches = () => caches.forEach((c) => c());
-
-const guildRef = (guild: string) => db().doc(`discordGuilds/${guild}`);
-// shortcut: after /dg link or unlink, other instances can use the old game for up to 2 s; add a version to the guild doc if that ever bites.
-const linkedGame = cached(async (guild) => (await guildRef(guild).get()).get('gameId') as string | undefined, 2000);
-const claimRef = (gameId: string, user: string) => db().doc(`discordClaims/${gameId}_${user}`);
-const claimsQuery = (gameId: string, agentId: string) =>
-  db().collection('discordClaims').where('gameId', '==', gameId).where('agentId', '==', agentId);
-
-const agentsOf = cached(async (gameId) =>
-  (await db().collection(agentsPath(gameId)).select('name', 'codename').get()).docs.map((d) => ({ id: d.id, label: labelOf(d) })),
-);
-const findAgent = async (gameId: string, value: string) =>
-  (await agentsOf(gameId)).find((a) => a.id === value || sameText(a.label, value)) ?? null;
 /** An agent doc's list name, from its summary fields, so a sheet that won't parse still has one. */
 const labelOf = (d: { get: (f: string) => unknown }) => agentLabel(d.get('codename'), d.get('name'));
+/**
+ * Linking, passwords and claims are every app's (packages/discord-bot):
+ * discordGuilds/{guildId}: { gameId, linkedBy, linkedAt, pass? }, so /dg works in every channel of the server.
+ * discordClaims/{gameId}_{userId}: { gameId, userId, agentId, claimedAt }.
+ */
+const bot = createBot({
+  db: db as unknown as () => Db,
+  command: 'dg',
+  noun: { one: 'Agent', a: 'an Agent' },
+  claimField: 'agentId',
+  address: 'yourcodena.me/g/',
+  paths: { game: gamePath, lock: lockPath, characters: agentsPath },
+  label: { fields: ['name', 'codename'], of: labelOf },
+});
+const { claimId, claimed, gone } = bot;
 const agentRef = (gameId: string, agentId: string) => db().doc(agentPath(gameId, agentId));
-/** Just the claimed Agent's id: `/dg damage` reads the agent doc itself, inside its transaction. */
-const claimId = async (gameId: string, user: string) => (await claimRef(gameId, user).get()).get('agentId') as string | undefined;
-/** The claimed Agent's doc; `doc` is null with no claim, and `doc.exists` is false when that Agent was deleted from the game. */
-async function claimedDoc(gameId: string, user: string) {
-  const id = await claimId(gameId, user);
-  return id ? agentRef(gameId, id).get() : null;
-}
 async function myAgent(gameId: string, user: string): Promise<{ id: string; agent: Agent } | null> {
-  const doc = await claimedDoc(gameId, user);
-  if (!doc) return null;
+  const id = await claimId(gameId, user);
+  if (!id) return null;
+  const doc = await agentRef(gameId, id).get();
   if (doc.exists) return { id: doc.id, agent: agentOf(doc.data()!) };
-  await claimRef(gameId, user).delete(); // the agent was deleted from the game: drop the stale claim
+  await bot.claimRef(gameId, user).delete(); // the agent was deleted from the game: drop the stale claim
   return null;
 }
 /** The claimed Agent for autocomplete only (key "gameId user"): a moment-old sheet is fine for suggesting tests; commands read it fresh. */
@@ -129,31 +78,14 @@ const suggestAgent = cached((key) => {
   const [g = '', u = ''] = key.split(' ');
   return myAgent(g, u);
 });
-/** Claimed Agent's id and name, so a sheet that won't parse can't block a dice roll. */
-async function claimed(gameId: string, user: string): Promise<{ id: string; name: string } | null> {
-  const doc = await claimedDoc(gameId, user);
-  return doc?.exists ? { id: doc.id, name: labelOf(doc) } : null;
-}
 const face = (sides: number) => randomInt(1, sides + 1);
-/** Math.random-shaped, from the crypto generator, for the shared rules code (SAN loss). */
-const rng = () => randomInt(0, 2 ** 47) / 2 ** 47;
 /** Agent-doc leaves as Firestore update arguments: field path, value, field path, value… */
 export const toPairs = (leaves: Change[]) =>
   leaves.flatMap(([path, v]) => [new FieldPath(...path), v === REMOVED ? FieldValue.delete() : v]);
 /** A number typed into `test:` ("45") is a plain d% roll against it. */
 const TARGET = /^\d{1,3}$/;
-/** Who rolled: the claimed Agent, else the player's server nickname, display name or username. */
-export const rollerName = (agent: string | null, m?: Interaction['member']) =>
-  agent ?? m?.nick ?? m?.user.global_name ?? m?.user.username ?? 'Someone';
-
 // Read fresh every time: the game page and toDiceChannel change it, and a stale "yes" would post a roll nowhere.
 const hasWebhook = async (gameId: string) => Boolean((await db().doc(secretPath(gameId)).get()).get('webhookUrl'));
-/**
- * With a webhook, a trigger posts the result to its channel and the player gets a private copy where they typed.
- * Without one, the bot answers in the channel.
- */
-export const answer = (text: string, viaWebhook: boolean) => (viaWebhook ? privately(text + POSTED) : reply(text));
-
 /** A roll-log entry as written; `answered` tells rollToDiscord the bot already posted it in the channel. A Timestamp, like the site's rolls, so both sort together. */
 const logged = (e: Roll, agentId: string, viaWebhook: boolean, now: number) => ({
   ...e,
@@ -278,7 +210,7 @@ const maySettle = (h: { userId: string }, presser: string, claimsAgent: boolean,
   h.userId === presser || claimsAgent || manage;
 
 /** A press on one of sanChoice's buttons. */
-async function sanButton(i: Interaction, now: number): Promise<object> {
+async function sanButton(i: Interaction, now: number, may: (gameId: string) => Promise<object | undefined>): Promise<object> {
   const [, action, agentId = '', at, bond] = String(i.data?.custom_id ?? '').split(':');
   const presser = i.member?.user.id ?? '';
   if (!agentId) return updateTo(SETTLED);
@@ -287,6 +219,8 @@ async function sanButton(i: Interaction, now: number): Promise<object> {
   if (!held.exists) return updateTo(SETTLED);
   const h = held.data() as HeldSan;
   if (String(h.createdAt) !== at) return updateTo('That button is from an earlier SAN loss. Run `/dg san` to see the one waiting now.'); // also buttons posted before ids carried the loss
+  const no = await may(h.gameId);
+  if (no) return no;
   const manage = canManage(i.member);
   const [viaWebhook, claim, doc] = await Promise.all([hasWebhook(h.gameId), claimId(h.gameId, presser), agentRef(h.gameId, agentId).get()]);
   if (!maySettle(h, presser, claim === agentId, manage))
@@ -327,106 +261,24 @@ async function sanButton(i: Interaction, now: number): Promise<object> {
   return updateTo('That choice has expired. Run `/dg san` again to see it.');
 }
 
-/** The short forms registered in commands.ts, as their full command. */
-const expand = (o: Option): Option => {
-  const a = ALIASES[o.name];
-  return a ? { ...o, name: a.name, options: o.options?.map((x) => ({ ...x, name: a.options[x.name] ?? x.name })) } : o;
-};
+export const handle = (i: Interaction, now?: number) => bot.handle({ aliases: ALIASES, suggest, command, button: sanButton }, i, now);
 
-export async function handle(i: Interaction, now = Date.now()): Promise<object> {
-  if (i.type === 1) return { type: 1 };
-  if (i.type === 3) return sanButton(i, now);
-  const raw = i.data?.options?.[0];
-  const sub = raw && expand(raw);
-  const user = i.member?.user.id;
-  if (!sub || !user || !i.guild_id || !i.channel_id) return privately('Use /dg in a server channel.');
-  const opt = (name: string) => sub.options?.find((o) => o.name === name);
-  const str = (name: string) => String(opt(name)?.value ?? '');
-  const num = (name: string) => Number(opt(name)?.value ?? 0);
-  const manage = canManage(i.member);
-  const gameId = await linkedGame(i.guild_id);
+async function suggest({ sub, user, gameId }: Call, typed: string) {
+  if (sub.name !== 'roll') return null;
+  // Typed dice ("2d6+1") or a number ("45") come first as their own choice; the Agent's tests follow.
+  const p = parseDice(typed),
+    n = TARGET.test(typed.trim()) ? Number(typed) : 0;
+  const extra = p?.sides
+    ? [{ name: `Roll ${diceText(p)}`, value: diceText(p) }]
+    : n >= 1 && n <= 100
+      ? [{ name: `Roll d% against ${n}%`, value: String(n) }]
+      : [];
+  // A sheet that won't parse just means no tests to suggest; dice still work without one.
+  const me = await suggestAgent(`${gameId} ${user}`).catch(() => null);
+  return choices([...extra, ...(me ? choicesFor(me.agent, typed) : [])].slice(0, 25));
+}
 
-  if (i.type === 4) {
-    const typed = String(sub.options?.find((o) => o.focused)?.value ?? '');
-    if (!gameId) return choices([]);
-    if (sub.name === 'roll') {
-      // Typed dice ("2d6+1") or a number ("45") come first as their own choice; the Agent's tests follow.
-      const p = parseDice(typed),
-        n = TARGET.test(typed.trim()) ? Number(typed) : 0;
-      const extra = p?.sides
-        ? [{ name: `Roll ${diceText(p)}`, value: diceText(p) }]
-        : n >= 1 && n <= 100
-          ? [{ name: `Roll d% against ${n}%`, value: String(n) }]
-          : [];
-      // A sheet that won't parse just means no tests to suggest; dice still work without one.
-      const me = await suggestAgent(`${gameId} ${user}`).catch(() => null);
-      return choices([...extra, ...(me ? choicesFor(me.agent, typed) : [])].slice(0, 25));
-    }
-    return choices(
-      (await agentsOf(gameId))
-        .filter((a) => matches(a.label, typed))
-        .slice(0, 25)
-        .map((a) => ({ name: a.label.slice(0, 100), value: a.id })),
-    );
-  }
-
-  if (now - (lastCommand.get(user) ?? 0) < COOLDOWN_MS) return privately('One command every 2 seconds, please.');
-  if (lastCommand.size >= 1000) for (const [u, t] of lastCommand) if (now - t >= COOLDOWN_MS) lastCommand.delete(u);
-  lastCommand.set(user, now);
-
-  if (sub.name === 'link') {
-    if (!manage) return privately('Linking needs the Manage Channels permission.');
-    const id = str('game')
-      .trim()
-      .toLowerCase()
-      .replace(/^.*\/g\//, '')
-      .replace(/\/.*$/, '');
-    if (!isGameId(id) || !(await db().doc(gamePath(id)).get()).exists)
-      return privately('No game has that ID. Copy it from the game page address: yourcodena.me/g/<game ID>.');
-    await guildRef(i.guild_id).set({ gameId: id, linkedBy: user, linkedAt: now });
-    linkedGame.clear();
-    return reply(`This server now plays game \`${id}\`. Players: \`/dg claim\` your Agent, then \`/dg roll\` in any channel.`);
-  }
-  if (sub.name === 'unlink') {
-    if (!manage) return privately('Unlinking needs the Manage Channels permission.');
-    await guildRef(i.guild_id).delete();
-    linkedGame.clear();
-    return reply('This server is no longer linked to a game.');
-  }
-  if (!gameId) return privately("This server isn't linked to a game. Someone with Manage Channels can run `/dg link`.");
-
-  if (sub.name === 'claim') {
-    const a = await findAgent(gameId, str('agent'));
-    if (!a) return privately(NO_SUCH_AGENT);
-    // A transaction, so two players claiming the same Agent at once can't both win.
-    const holder = await db().runTransaction(async (tx) => {
-      const others = (await tx.get(claimsQuery(gameId, a.id))).docs.filter((d) => d.get('userId') !== user);
-      if (others.length && !manage) return String(others[0]!.get('userId'));
-      others.forEach((d) => tx.delete(d.ref));
-      tx.set(claimRef(gameId, user), { gameId, userId: user, agentId: a.id, claimedAt: now });
-      return null;
-    });
-    if (holder)
-      return privately(
-        `${bold(a.label)} is played by <@${holder}>. They can \`/dg unclaim\`, or someone with Manage Channels can take it over.`,
-      );
-    return reply(`<@${user}> now plays ${bold(a.label)}.`);
-  }
-  if (sub.name === 'unclaim') {
-    const value = opt('agent')?.value;
-    if (value === undefined) {
-      await claimRef(gameId, user).delete();
-      return reply(`<@${user}> no longer plays an Agent here.`);
-    }
-    const a = await findAgent(gameId, String(value));
-    if (!a) return privately(NO_SUCH_AGENT);
-    const claims = (await claimsQuery(gameId, a.id).get()).docs;
-    if (claims.some((d) => d.get('userId') !== user) && !manage)
-      return privately("Releasing someone else's Agent needs the Manage Channels permission.");
-    await Promise.all(claims.map((d) => d.ref.delete()));
-    return reply(`${bold(a.label)} is free to claim.`);
-  }
-
+async function command({ i, sub, user, gameId, now, str, num }: Call): Promise<object> {
   const logEntry = (e: Roll, agentId: string, viaWebhook: boolean) => logged(e, agentId, viaWebhook, now);
 
   // `/dg roll test:2D6+1` (plain dice for anything rolled outward: damage dealt, a random table) and `/dg roll test:45`

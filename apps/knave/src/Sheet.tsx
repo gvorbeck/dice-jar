@@ -4,6 +4,7 @@ import {
   ABILITIES,
   LEVELS,
   armorClass,
+  isDead,
   levelFor,
   raisable,
   raiseCount,
@@ -84,7 +85,7 @@ export function Sheet({
   onRoll: (label: string, detail: string, total: number) => void;
 }) {
   const slots = slotCount(c.abilities.con);
-  const dead = c.wounds >= slots; // p. 6: all slots filled with wounds
+  const dead = isDead(c);
   const next = LEVELS[c.level]?.xp; // undefined at level 10
   return (
     <>

@@ -14,7 +14,7 @@ Rules MCP server: `knave-rules`. Every rule in `src/rules` cites its page.
 - Checks, attacks and free dice (`2d6+1`), with every roll in the game's log. You can't edit or delete log entries.
 - The home page remembers the last five games you opened in this browser.
 
-Left out for now: a Discord bot, a GM screen, standalone sheets, and spell and item descriptions (the sheet shows names and points at the book).
+Left out for now: a GM screen, standalone sheets, and spell and item descriptions (the sheet shows names and points at the book).
 
 ## Routes
 
@@ -87,7 +87,7 @@ src/
   Creator.tsx  Sheet.tsx  Inventory.tsx  Roller.tsx
 scripts/    local-sub.ts (seeds a premium game in the emulator)
 firestore.rules
-functions/  the budget kill switch, and the premium Functions (made in packages/supporter/server.ts)
+functions/  the budget kill switch, the premium Functions (made in packages/supporter/server.ts), and the Discord bot
 ```
 
 The look follows the book: one-ink pages, blackletter headings, small-caps labels, a black bar over each box. Colours and fonts are tokens in `styles/tokens.css`, with a dark scheme for screens only, so a printed sheet stays light.
@@ -106,7 +106,10 @@ unlocks/{polarKeyId}                { gameId }                                  
 games/{gameId}/characters/{id}      { name, careers, level, hp, hpMax,                create, update, delete
                                       character, createdAt, updatedAt }
 games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,      create only
-                                      total, createdAt }
+                                      total, createdAt }                                characterId is '' for bot rolls with no claim
+gameSecrets/{gameId}                { webhookUrl, webhookName, updatedAt }            Admin SDK only
+discordGuilds/{guildId}             { gameId, linkedBy, linkedAt, pass? }             Admin SDK only
+discordClaims/{gameId}_{userId}     { gameId, userId, characterId, claimedAt }        Admin SDK only
 ```
 
 A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. In a premium game, the game page shows the shared `GameLockSection` (`packages/supporter/browser.tsx`) above the premium section: it sets, changes or removes the password through the `gameLock` Function, which signs the browser in anonymously first and makes it the only member. A read that the rules refuse shows the shared `LockedGame` in place of the page: the password goes to `gameUnlock`, which adds the browser to `members`, and "Forgot the password?" sends the supporter code (or the owner code) that holds the game's premium and a new password to `gameLockReset`. Ten wrong passwords in 15 minutes stop the tries on that game until the 15 minutes end. When premium ends, `supporterRefresh` and `supporterRevoke` remove `locked`, `members` and the lock, so the game opens again. `LockedGame` calls `supporterRefresh` once, so a locked game opens as soon as someone visits after premium ended. The app styles both components in `styles/app.css`. `src/lib/firebase.ts` starts Firebase Auth at load (`startAuth` in `@dice-jar/supporter/auth`), so a member's reads carry its sign-in.
@@ -121,7 +124,7 @@ The rules can't walk a list, so one gear item's fields are not bounded beyond th
 
 If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/characters.test.ts` catches this: it records what the app writes and fails when a field isn't in the rules, or the sheet goes past its 30-key cap.
 
-When a character saves, it only sends the fields that changed since that tab last read or wrote them. Two people editing different parts of one sheet won't overwrite each other. If they edit the same field, whoever saves last wins. A sheet that's open doesn't show what another device saved until it's reloaded.
+When a character saves, it only sends the fields that changed since that tab last read or wrote them. Two people editing different parts of one sheet won't overwrite each other. If they edit the same field, whoever saves last wins. A sheet that's open takes in what someone else saved, such as damage from Discord; a field changed in both places keeps this tab's value.
 
 ## Deploying
 
@@ -131,17 +134,44 @@ Rules go out before the new build, and tabs that are already open keep running t
 
 The workflow needs these repository secrets: `KNAVE_FIREBASE_API_KEY`, `KNAVE_FIREBASE_AUTH_DOMAIN`, `KNAVE_FIREBASE_PROJECT_ID`, `KNAVE_FIREBASE_STORAGE_BUCKET`, `KNAVE_FIREBASE_MESSAGING_SENDER_ID`, `KNAVE_FIREBASE_APP_ID`, `KNAVE_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_GLYPH_QUEST`. The premium Functions also need the Firebase secrets `POLAR_TOKEN` and `OWNER_CODE` (docs/firebase-project.md, step 6b). The service account's roles, and the other one-time setup of the `glyph-quest` project, are in [docs/firebase-project.md](../../docs/firebase-project.md). The `firebase-tools` version and the hosting action are pinned and have to be bumped by hand. Dependabot does the other Actions.
 
-| Function            | Region   | Does                                                            |
-| ------------------- | -------- | --------------------------------------------------------------- |
-| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                              |
-| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code                   |
-| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code                 |
-| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active        |
-| `gameLock`          | us-east1 | Sets, changes or removes a premium game's password              |
-| `gameUnlock`        | us-east1 | Lets a browser into a locked game with its password             |
-| `gameLockReset`     | us-east1 | Sets a new password with the code that holds the game's premium |
+| Function            | Region      | Does                                                            |
+| ------------------- | ----------- | --------------------------------------------------------------- |
+| `budgetKillSwitch`  | us-east1    | Turns billing off at the $5 budget                              |
+| `supporterActivate` | us-east1    | Turns premium on for a game with a Polar code                   |
+| `supporterRevoke`   | us-east1    | Turns premium off for a game and frees the code                 |
+| `supporterRefresh`  | us-east1    | Renews a game's premium while the subscription is active        |
+| `gameLock`          | us-east1    | Sets, changes or removes a premium game's password              |
+| `gameUnlock`        | us-east1    | Lets a browser into a locked game with its password             |
+| `gameLockReset`     | us-east1    | Sets a new password with the code that holds the game's premium |
+| `discordWebhook`    | us-east1    | Game page Discord section: connect, disconnect, status          |
+| `rollToDiscord`     | us-central1 | Posts each new roll from the site to the game's webhook         |
+| `discordBot`        | us-east1    | Discord's Interactions Endpoint for `/gq`                       |
+| `keepBotWarm`       | us-east1    | Pings `discordBot` every 5 minutes, against cold starts         |
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
+
+## Discord bot
+
+`/gq` plays a character from Discord. It is part of premium: every command checks the game's premium, and renews a lease that ran out. Code: `functions/src/bot.ts` (commands), `commands.ts` (what's registered), and `packages/discord-bot` for linking, passwords and claims, as in Delta Green.
+
+| Command                                                           | Does                                                                                     |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `/gq link game: [password:]` / `/gq unlink`                       | Links this Discord server to a game. Needs _Manage Channels_.                            |
+| `/gq claim character:` / `/gq unclaim [character:]`               | Pick the character you play. Taking or releasing someone else's needs _Manage Channels_. |
+| `/gq roll test: [difficulty:] [ac:] [advantage:]` (short `/gq r`) | A check, or an attack when `ac` is given (pp. 6-7, 20). `test:2d6+1` rolls plain dice.   |
+| `/gq damage dice: [direct:]` (short `/gq d`)                      | Damage comes off HP, then fills wounds. Direct damage goes to wounds (p. 6).             |
+| `/gq rest [safe:]`                                                | HP returns to its maximum. In a safe haven one wound heals (p. 6).                       |
+| `/gq sheet`                                                       | HP, wounds, AC, abilities and slots, only to you.                                        |
+
+Each roll, damage and rest goes into the game's roll log. An open sheet shows the change.
+
+In a premium game, the game page has a Discord section (the shared `DiscordWebhook`, `packages/discord-bot`). A webhook connected there gets every roll made on the site. The bot's rolls then post there too, and the player gets a private copy where they typed. The address is stored in `gameSecrets/{gameId}`, and no browser reads it. Posting stops when premium ends, and starts again if premium comes back. `rollToDiscord` runs in `us-central1`, because the database is in `nam5`.
+
+The Discord application's public key is `DISCORD_PUBLIC_KEY` in `functions/.env.glyph-quest`. It is public, so it is committed. While it is empty the bot refuses every request. The one-time setup is in [docs/firebase-project.md](../../docs/firebase-project.md#6d-discord-bot-apps-with-discordbot). Register the command, and again after it changes:
+
+```bash
+npm --prefix apps/knave/functions run discord:register
+```
 
 ## Legal
 

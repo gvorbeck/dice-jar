@@ -43,7 +43,7 @@ type Held = { get(): Promise<{ docs: { id: string }[] }> };
 interface Tx {
   get(doc: Doc): Promise<{ data(): { [field: string]: unknown } | undefined }>;
   get(query: Held): Promise<{ docs: { id: string }[] }>;
-  update(doc: Doc, data: { supporterUntil: unknown }): unknown;
+  update(doc: Doc, data: { [field: string]: unknown }): unknown;
 }
 interface Paths {
   game: (gameId: string) => Doc;
@@ -60,6 +60,8 @@ interface Paths {
   /** FieldValue.delete() */
   deleteField: unknown;
 }
+/** The documents a game password needs, for an app with or without premium. */
+type LockPaths = Pick<Paths, 'game' | 'lock' | 'member' | 'members' | 'transaction' | 'deleteField'>;
 /** What the browser sends. */
 type Input = { gameId?: unknown; key?: unknown; password?: unknown } | undefined;
 /** A call: what the browser sends, and its anonymous sign-in, if any. */
@@ -111,22 +113,55 @@ const sameHash = (a: string, b: string) =>
 const MAX_TRIES = 10;
 const TRY_WINDOW_MS = 15 * 60 * 1000;
 
+/** Whether `password` opens the game whose locks/{gameId} this is. A wrong one counts against the limit. */
+export async function checkPassword(lock: Doc, password: string, transaction: Paths['transaction']): Promise<'ok' | 'wrong' | 'limit'> {
+  // The try is counted before the slow hash, so a burst of guesses cannot all pass the limit.
+  // shortcut: a check holds one of the 10 places while it hashes, so right passwords at the same moment near the limit can be refused; an
+  // immediate retry works.
+  const tried = await transaction(async (t) => {
+    const stored = (await t.get(lock)).data() ?? {};
+    const now = Date.now();
+    const fresh = now - Number(stored['failedSince'] ?? 0) >= TRY_WINDOW_MS;
+    const failures = fresh ? 0 : Number(stored['failures'] ?? 0);
+    if (failures >= MAX_TRIES) return 'limit';
+    const { salt, hash } = stored;
+    if (typeof salt !== 'string' || typeof hash !== 'string') return 'wrong'; // the lock is gone
+    const since = failures ? Number(stored['failedSince']) : now;
+    t.update(lock, { failures: failures + 1, failedSince: since });
+    return { salt, hash, since };
+  });
+  if (typeof tried === 'string') return tried;
+  if (!sameHash(await hashOf(password, tried.salt), tried.hash)) return 'wrong';
+  // A right password is not a failure: its try comes off, unless the password or the 15 minutes changed meanwhile.
+  await transaction(async (t) => {
+    const stored = (await t.get(lock)).data();
+    if (stored?.['salt'] === tried.salt && stored['failedSince'] === tried.since)
+      t.update(lock, { failures: Number(stored['failures']) - 1 });
+  }).catch(() => {}); // the password is right: one try stays counted
+  return 'ok';
+}
+
 // The ID carries a hash of the secret, so a new OWNER_CODE ends premium for every game on the old one at its next refresh.
 const ownerKeyId = async (gameId: string, owner: string) => `${OWNER_PREFIX}${hex((await sha256(owner.trim())).subarray(0, 8))}-${gameId}`;
 
-/**
- * The Functions' bodies. The premium ones return the game's new `supporterUntil`, or null when premium is off. The password ones return
- * whether the game is locked.
- */
-function supporterStore(paths: Paths) {
-  const gameOf = async (input: Input) => {
-    const id = input?.gameId;
-    if (typeof id !== 'string' || !isGameId(id)) throw new SupporterError('invalid-argument', 'Bad game ID.');
-    const game = paths.game(id);
-    const snap = await game.get();
-    if (!snap.exists) throw new SupporterError('not-found', 'No such game.');
-    return { id, game, data: snap.data() ?? {} };
-  };
+const gameReader = (paths: Pick<Paths, 'game'>) => async (input: Input) => {
+  const id = input?.gameId;
+  if (typeof id !== 'string' || !isGameId(id)) throw new SupporterError('invalid-argument', 'Bad game ID.');
+  const game = paths.game(id);
+  const snap = await game.get();
+  if (!snap.exists) throw new SupporterError('not-found', 'No such game.');
+  return { id, game, data: snap.data() ?? {} };
+};
+
+/** Who may set a password, and who may reset a forgotten one. Each throws for a refusal. */
+interface LockRules {
+  mayLock: (game: { [field: string]: unknown }) => void;
+  mayReset: (input: Input, gameId: string, token: string, owner: string) => Promise<void>;
+}
+
+/** The password Functions' bodies. They return whether the game is locked. */
+function lockStore(paths: LockPaths, rules: LockRules) {
+  const gameOf = gameReader(paths);
   const uidOf = (req: Req) => {
     if (!req.auth?.uid) throw new SupporterError('unauthenticated', 'Could not sign in. Reload the page and try again.');
     return req.auth.uid;
@@ -134,6 +169,8 @@ function supporterStore(paths: Paths) {
   const passwordOf = (input: Input) => (typeof input?.password === 'string' ? input.password : '');
   const checkLength = (password: string) => {
     if (password.length < 8 || password.length > 200) throw new SupporterError('invalid-argument', 'A password needs 8 to 200 characters.');
+    // Discord drops them from what /dg link sends.
+    if (password !== password.trim()) throw new SupporterError('invalid-argument', 'A password cannot start or end with a space.');
   };
   const clearMembers = async (gameId: string, keep?: string) => {
     await Promise.all((await paths.members(gameId).get()).docs.filter((d) => d.id !== keep).map((d) => d.ref.delete()));
@@ -153,6 +190,46 @@ function supporterStore(paths: Paths) {
     await Promise.all([paths.lock(gameId).delete(), clearMembers(gameId)]);
     return { locked: false };
   };
+  return {
+    open,
+    /** Sets, changes or (with an empty password) removes a premium game's password. Only a browser that can enter the game may. */
+    lock: async (req: Req) => {
+      const uid = uidOf(req);
+      const { id, game, data } = await gameOf(req.data);
+      if (data['locked'] && !(await paths.member(id, uid).get()).exists)
+        throw new SupporterError('permission-denied', 'Only a player in this game can change its password.');
+      const password = passwordOf(req.data);
+      if (!password) return open(id, game);
+      rules.mayLock(data);
+      checkLength(password);
+      return setPassword(id, game, uid, password);
+    },
+    /** Lets the caller's browser into a locked game when the password matches. */
+    unlock: async (req: Req) => {
+      const uid = uidOf(req);
+      const { id, data } = await gameOf(req.data);
+      if (!data['locked']) return { locked: false };
+      const result = await checkPassword(paths.lock(id), passwordOf(req.data), paths.transaction);
+      if (result === 'limit') throw new SupporterError('resource-exhausted', 'Too many wrong passwords. Try again in 15 minutes.');
+      if (result === 'wrong') throw new SupporterError('permission-denied', 'That password is wrong.');
+      await paths.member(id, uid).set({ at: Date.now() });
+      return { locked: true };
+    },
+    /** Sets a new password: the way back in after a forgotten one. */
+    reset: async (req: Req, token: string, owner: string) => {
+      const uid = uidOf(req);
+      const { id, game } = await gameOf(req.data);
+      await rules.mayReset(req.data, id, token, owner);
+      const password = passwordOf(req.data);
+      checkLength(password);
+      return setPassword(id, game, uid, password);
+    },
+  };
+}
+
+/** The premium Functions' bodies. They return the game's new `supporterUntil`, or null when premium is off. */
+function supporterStore(paths: Paths) {
+  const gameOf = gameReader(paths);
   const keyIdOf = async (input: Input, gameId: string, token: string, owner: string) => {
     const key = typeof input?.key === 'string' ? input.key.trim() : '';
     if (!key || key.length > 200) throw new SupporterError('invalid-argument', 'Type the code from your Polar email.');
@@ -175,6 +252,19 @@ function supporterStore(paths: Paths) {
   const granted = async (token: string, owner: string, keyId: string, gameId: string) =>
     keyId.startsWith(OWNER_PREFIX) ? keyId === (await ownerKeyId(gameId, owner)) : !!(await polar(token, `license-keys/${keyId}`));
 
+  const locks = lockStore(paths, {
+    mayLock: (data) => {
+      const until = data['supporterUntil'];
+      if (typeof until !== 'number' || until <= Date.now())
+        throw new SupporterError('failed-precondition', 'Only a premium game can have a password.');
+    },
+    // With the supporter code (or the owner code) that holds the game's premium.
+    mayReset: async (input, gameId, token, owner) => {
+      const keyId = await keyIdOf(input, gameId, token, owner);
+      if ((await paths.unlock(keyId).get()).data()?.['gameId'] !== gameId)
+        throw new SupporterError('permission-denied', "That code does not hold this game's premium.");
+    },
+  });
   return {
     activate: async (input: Input, token: string, owner: string) => {
       const { id, game } = await gameOf(input);
@@ -201,7 +291,7 @@ function supporterStore(paths: Paths) {
       const unlock = paths.unlock(await keyIdOf(input, id, token, owner));
       if ((await unlock.get()).data()?.['gameId'] !== id) throw new SupporterError('not-found', 'That code is not in use on this game.');
       await unlock.delete();
-      if (data['locked']) await open(id, game);
+      if (data['locked']) await locks.open(id, game);
       return end(game);
     },
     // The unlock stays when the subscription ends: if Polar grants the same key again, the key still belongs to this game.
@@ -220,82 +310,66 @@ function supporterStore(paths: Paths) {
         return { until };
       });
       // A password is premium: when premium ends, the game opens again.
-      if (result.until === null && data['locked']) await open(id, game);
+      if (result.until === null && data['locked']) await locks.open(id, game);
       return result;
     },
-    /** Sets, changes or (with an empty password) removes a premium game's password. Only a browser that can enter the game may. */
-    lock: async (req: Req) => {
-      const uid = uidOf(req);
-      const { id, game, data } = await gameOf(req.data);
-      if (data['locked'] && !(await paths.member(id, uid).get()).exists)
-        throw new SupporterError('permission-denied', 'Only a player in this game can change its password.');
-      const password = passwordOf(req.data);
-      if (!password) return open(id, game);
-      const until = data['supporterUntil'];
-      if (typeof until !== 'number' || until <= Date.now())
-        throw new SupporterError('failed-precondition', 'Only a premium game can have a password.');
-      checkLength(password);
-      return setPassword(id, game, uid, password);
-    },
-    /** Lets the caller's browser into a locked game when the password matches. */
-    unlock: async (req: Req) => {
-      const uid = uidOf(req);
-      const { id, data } = await gameOf(req.data);
-      if (!data['locked']) return { locked: false };
-      const lock = paths.lock(id);
-      const stored = (await lock.get()).data() ?? {};
-      const now = Date.now();
-      const since = Number(stored['failedSince'] ?? 0);
-      const fresh = now - since >= TRY_WINDOW_MS;
-      const failures = fresh ? 0 : Number(stored['failures'] ?? 0);
-      if (failures >= MAX_TRIES) throw new SupporterError('resource-exhausted', 'Too many wrong passwords. Try again in 15 minutes.');
-      const { salt, hash } = stored;
-      if (typeof salt !== 'string' || typeof hash !== 'string' || !sameHash(await hashOf(passwordOf(req.data), salt), hash)) {
-        // shortcut: two wrong tries in the same instant count once, so a burst can get a few more than 10 tries; use a transaction if that is ever seen.
-        await lock.update({ failures: failures + 1, failedSince: fresh ? now : since });
-        throw new SupporterError('permission-denied', 'That password is wrong.');
-      }
-      await paths.member(id, uid).set({ at: now });
-      return { locked: true };
-    },
-    /** Sets a new password with the supporter code (or the owner code) that holds the game's premium: the way back in after a forgotten password. */
-    reset: async (req: Req, token: string, owner: string) => {
-      const uid = uidOf(req);
-      const { id, game } = await gameOf(req.data);
-      const keyId = await keyIdOf(req.data, id, token, owner);
-      if ((await paths.unlock(keyId).get()).data()?.['gameId'] !== id)
-        throw new SupporterError('permission-denied', "That code does not hold this game's premium.");
-      const password = passwordOf(req.data);
-      checkLength(password);
-      return setPassword(id, game, uid, password);
-    },
+    lock: locks.lock,
+    unlock: locks.unlock,
+    reset: locks.reset,
   };
 }
 
+/** For server code that finds a game's lease run out: asks Polar again, as the page does. Returns the new end, or null. */
+export const refreshPremium = async (paths: Paths, gameId: string, token: string, owner: string) =>
+  (await supporterStore(paths).refresh({ gameId }, token, owner)).until;
+
 type Body = (req: Req, token: string, owner: string) => Promise<object>;
-interface Sdk<Fn, Secret extends { value(): string }> {
+/** What a password-only app passes in. */
+interface LockSdk<Fn, Secret extends { value(): string }> {
   onCall: (
     options: { region: string; enforceAppCheck: boolean; secrets: Secret[]; maxInstances: number },
     handler: (req: Req) => Promise<object>,
   ) => Fn;
   HttpsError: new (code: SupporterError['code'], message: string) => Error;
-  /** defineSecret('POLAR_TOKEN') */
-  token: Secret;
   /** defineSecret('OWNER_CODE'): the owner's code, which turns premium on for any game with no subscription. */
   owner: Secret;
+}
+interface Sdk<Fn, Secret extends { value(): string }> extends LockSdk<Fn, Secret> {
+  /** defineSecret('POLAR_TOKEN') */
+  token: Secret;
+}
+
+const callableIn =
+  <Fn, Secret extends { value(): string }>(sdk: LockSdk<Fn, Secret> & { token?: Secret }) =>
+  (body: Body) =>
+    sdk.onCall(
+      { region: REGION, enforceAppCheck: true, secrets: sdk.token ? [sdk.token, sdk.owner] : [sdk.owner], maxInstances: 5 },
+      async (req) => {
+        try {
+          return await body(req, sdk.token?.value() ?? '', sdk.owner.value());
+        } catch (e) {
+          throw e instanceof SupporterError ? new sdk.HttpsError(e.code, e.message) : e;
+        }
+      },
+    );
+
+/** The password Functions of an app with no premium: any game may have a password, and only the owner code resets a forgotten one. */
+export function lockFunctions<Fn, Secret extends { value(): string }>(sdk: LockSdk<Fn, Secret>, paths: LockPaths) {
+  const store = lockStore(paths, {
+    mayLock: () => {},
+    mayReset: async (input, _gameId, _token, owner) => {
+      const key = typeof input?.key === 'string' ? input.key.trim() : '';
+      if (!(await isOwner(key, owner))) throw new SupporterError('permission-denied', 'That code is wrong.');
+    },
+  });
+  const callable = callableIn(sdk);
+  return { gameLock: callable(store.lock), gameUnlock: callable(store.unlock), gameLockReset: callable(store.reset) };
 }
 
 /** The app's premium Functions, to export as they are. The app passes in `onCall`, `HttpsError`, its Polar token, its owner code and its documents. */
 export function supporterFunctions<Fn, Secret extends { value(): string }>(sdk: Sdk<Fn, Secret>, paths: Paths) {
   const store = supporterStore(paths);
-  const callable = (body: Body) =>
-    sdk.onCall({ region: REGION, enforceAppCheck: true, secrets: [sdk.token, sdk.owner], maxInstances: 5 }, async (req) => {
-      try {
-        return await body(req, sdk.token.value(), sdk.owner.value());
-      } catch (e) {
-        throw e instanceof SupporterError ? new sdk.HttpsError(e.code, e.message) : e;
-      }
-    });
+  const callable = callableIn(sdk);
   return {
     /** Turns premium on for a game with a Polar code. */
     supporterActivate: callable((req, token, owner) => store.activate(req.data, token, owner)),

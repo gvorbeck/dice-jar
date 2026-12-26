@@ -97,7 +97,7 @@ Once App Check is enforced, `npm run dev` against production data needs a debug 
 
 ## 6b. Premium (apps with the `supporter*` Functions)
 
-The premium Functions read two Firebase secrets: the Polar token, `POLAR_TOKEN`, and the owner code, `OWNER_CODE`. A deploy of an app that has them fails until these are done. Only an owner can do them.
+The premium Functions read two Firebase secrets: the Polar token, `POLAR_TOKEN`, and the owner code, `OWNER_CODE`. Delta Green has no premium, but its password Functions read `OWNER_CODE`: do steps 1, 2 and 5 only. A deploy of an app that has them fails until these are done. Only an owner can do them.
 
 1. Enable https://console.cloud.google.com/apis/library/secretmanager.googleapis.com?project=PROJECT.
 2. Give the deploy account (step 3) the **Secret Manager Admin** role. The deploy lets the Function read the secret, and it needs this role to do so.
@@ -126,6 +126,19 @@ A game password lets a browser in by its anonymous Firebase sign-in. Until it is
 2. Sign-in method → Add new provider → Anonymous → Enable → Save.
 3. If the browser API key (the `*_FIREBASE_API_KEY` secret) has API restrictions in Google Cloud console → APIs and services → Credentials, add **Identity Toolkit API** and **Token Service API** to it.
 
+## 6d. Discord bot (apps with `discordBot`)
+
+1. In the [Discord Developer Portal](https://discord.com/developers/applications), make one application for the app.
+2. Put its public key in the app's `functions/.env.PROJECT` as `DISCORD_PUBLIC_KEY=...` and commit it.
+3. Before the release that brings the bot, turn on the Cloud Scheduler API and give the deploy account **Cloud Scheduler Admin**. Without it, every Functions deploy fails at `keepBotWarm`, and Hosting does not deploy.
+4. After the deploy, set the application's Interactions Endpoint URL to the `discordBot` Function's URL: `https://REGION-PROJECT.cloudfunctions.net/discordBot`.
+5. Register the commands: `npm --prefix apps/APP/functions run discord:register`.
+
+An app that posts site rolls (`rollToDiscord`) has a Firestore trigger, which runs with the database. With the database in `nam5`, the Function is in `us-central1`. Before the release that brings it:
+
+- Give the deploy account **Cloud Datastore Index Admin**, so the deploy can read where the database is.
+- Set the image cleanup policy for that region too (step 4, item 3, with `--location us-central1`). If it says there is no repository yet, run the deploy once and run the command again.
+
 ## 7. First deploy
 
 Actions → **Deploy &lt;app&gt;** → Run workflow on `dev` (or release). A step that fails names what's missing; fix it, then `gh run rerun <id> --failed`. Right after a role is granted, Functions can fail with "Validation failed for trigger … Caller does not have required permission": the grant hasn't spread yet, so wait a few minutes and rerun. If the project already has Functions the code doesn't (left over from an old repo), the deploy stops and names them, since it never deletes a Function on its own. Check nothing still calls them (their invocations in the Cloud console), then delete them: `npx firebase-tools@15.34.1 functions:delete NAME --region REGION --project PROJECT --force`. Check the site loads, opens a game and saves.
@@ -142,5 +155,6 @@ Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? no
 | 4 Project Billing Manager | ✓           | ✓          | ✓          | ✓          | ✓          | ✓          |
 | 5 Budget and kill switch  | ✓           | ✓          | ✓          | ✓          | ✓          | ✗          |
 | 6 App Check               | enforced    | monitoring | monitoring | monitoring | monitoring | monitoring |
-| 6b Premium secrets        | n/a         | ✓          | ✗          | ✓          | ✓          | ✓          |
-| 6c Anonymous sign-in      | n/a         | ✓          | n/a        | ✓          | ✓          | ✓          |
+| 6b Premium secrets        | ✗           | ✓          | ✗          | ✓          | ✓          | ✓          |
+| 6c Anonymous sign-in      | ✗           | ✓          | n/a        | ✓          | ✓          | ✓          |
+| 6d Discord bot            | ✓           | ✗          | n/a        | ✗          | ✗          | ✗          |
