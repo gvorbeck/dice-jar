@@ -276,7 +276,8 @@ export function createBot(config: Config) {
 
     if (i.type === 4) {
       const typed = String(sub.options?.find((o) => o.focused)?.value ?? '');
-      if (!gameId || (await refused(gameId, pass))) return choices([]);
+      // A list cannot show an error, so a failed check offers nothing.
+      if (!gameId || (await refused(gameId, pass).catch(() => 'failed'))) return choices([]);
       return (
         (await app.suggest?.(call, typed)) ??
         choices(

@@ -47,7 +47,8 @@ export const { supporterActivate, supporterRevoke, supporterRefresh, gameLock, g
   paths,
 );
 
-// Empty until the owner registers a Discord application: the bot then refuses every request, and the deploy does not stop to ask.
+// Empty (.env.glyph-quest) until the owner registers a Discord application: the bot then refuses every request. The deploy needs the
+// entry even when empty, because it cannot ask.
 const discordPublicKey = defineString('DISCORD_PUBLIC_KEY', {
   default: '',
   description: 'Discord app public key (Developer Portal → General Information → Public Key)',

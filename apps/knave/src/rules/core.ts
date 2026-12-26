@@ -76,6 +76,9 @@ export function check(c: { d20: number; ability: Ability | 'none'; score: number
   };
 }
 
+/** p. 6: PCs die when all of their slots are filled with wounds. */
+export const isDead = (c: { wounds: number; abilities: { con: number } }) => c.wounds >= slotCount(c.abilities.con);
+
 /** p. 6: damage comes off HP, and each point past 0 fills a slot with a wound. Direct damage goes to the slots at once. */
 export const takeDamage = (c: { hp: number; wounds: number; abilities: { con: number } }, damage: number, direct = false) => {
   const off = direct ? 0 : Math.min(c.hp, damage);

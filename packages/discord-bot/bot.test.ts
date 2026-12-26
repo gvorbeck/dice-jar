@@ -55,7 +55,10 @@ const bot = createBot({
   address: 'site/g/',
   paths: { game: (g) => `games/${g}`, lock: (g) => `locks/${g}`, characters: (g) => `games/${g}/heroes` },
   label: { fields: ['name'], of: (d) => String(d.get('name')) },
-  refusal: async (gameId) => (gameId === 'barred' ? 'Not for this game.' : undefined),
+  refusal: async (gameId) => {
+    if (gameId === 'broken') throw new Error('Polar is down');
+    return gameId === 'barred' ? 'Not for this game.' : undefined;
+  },
 });
 const app = {
   command: async (c: Call) => ({ data: { content: `own ${c.sub.name} ${c.str('a')} ${c.num('n')} ${c.flag('f')}` } }),
@@ -180,6 +183,14 @@ describe('handle', () => {
     expect((await send(typing)).data.choices).toEqual([{ name: 'Mab', value: 'h1' }]);
     clearCaches();
     store.set('discordGuilds/G', { gameId: 'barred' });
+    expect((await send(typing)).data.choices).toEqual([]);
+  });
+  it('suggests nothing when the check of the game fails', async () => {
+    const typing = {
+      type: 4,
+      data: { options: [{ name: 'claim', type: 1, options: [{ name: 'hero', type: 3, value: '', focused: true }] }] },
+    };
+    store.set('discordGuilds/G', { gameId: 'broken' });
     expect((await send(typing)).data.choices).toEqual([]);
   });
   it('passes a button press on, with a check of this server', async () => {

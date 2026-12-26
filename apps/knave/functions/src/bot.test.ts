@@ -160,7 +160,6 @@ describe('/gq sheet and suggestions', () => {
   it('asks for a claim, and says when the character is gone', async () => {
     store.delete('games/g/characters/c1');
     expect(await cmd('damage', { dice: '1' })).toContain('no longer in this game');
-    expect(await cmd('sheet')).toContain('Claim your character first');
     store.delete('discordClaims/g_u1');
     expect(await cmd('rest')).toContain('Claim your character first');
   });
@@ -174,5 +173,23 @@ describe('/gq sheet and suggestions', () => {
     store.delete('discordClaims/g_u1');
     clearCaches();
     expect(await typing('wisdom')).toEqual(['WIS']);
+  });
+});
+
+describe('/gq at the edges', () => {
+  it('does not rest the dead (p. 6)', async () => {
+    store.set('games/g/characters/c1', { name: 'Mab', hp: 0, character: { ...newCharacter(), name: 'Mab', hp: 0, hpMax: 6, wounds: 10 } });
+    expect(await cmd('rest', { safe: true })).toContain('dead');
+    expect(sheet()).toMatchObject({ hp: 0, wounds: 10 });
+    expect(rolls()).toEqual([]);
+  });
+  it('rolls with no ability even when the sheet is damaged', async () => {
+    store.set('games/g/characters/c1', { name: 'Mab', character: { junk: true } });
+    expect(await cmd('roll', { test: 'none' })).toContain('Check · d20 3');
+  });
+  it('drops the claim on a deleted character, and says so', async () => {
+    store.delete('games/g/characters/c1');
+    expect(await cmd('sheet')).toContain('no longer in this game');
+    expect(store.has('discordClaims/g_u1')).toBe(false);
   });
 });

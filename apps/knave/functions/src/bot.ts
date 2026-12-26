@@ -11,6 +11,7 @@ import {
   check,
   checkTarget,
   droppedSlots,
+  isDead,
   rested,
   slotCount,
   slotsUsed,
@@ -19,6 +20,7 @@ import {
 } from '../../src/rules/core';
 import { rollNotation } from '../../../../packages/dice/index';
 import {
+  cached,
   choices,
   createBot,
   privately,
@@ -50,6 +52,8 @@ const logged = (e: Entry, now: number) => ({ ...e, createdAt: Timestamp.fromMill
 
 /** `renew` asks Polar again for a game whose premium lease ran out, and gives the new end, or null. */
 export function gq(renew: (gameId: string) => Promise<number | null>) {
+  // Keystrokes arrive together: they share one call to Polar.
+  const renewed = cached(renew, 2000);
   const bot = createBot({
     db: db as unknown as () => Db,
     command: 'gq',
@@ -62,21 +66,26 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
       const until = game.get('supporterUntil');
       if (typeof until !== 'number') return PREMIUM;
       // A lease lasts a day, and only the game page renews it otherwise.
-      return until > Date.now() || (await renew(gameId)) !== null ? undefined : PREMIUM;
+      return until > Date.now() || (await renewed(gameId)) !== null ? undefined : PREMIUM;
     },
   });
   const claimFirst = () => privately('Claim your character first (`/gq claim`).');
 
-  /** The claimed sheet, or null when there is no claim or the character is gone. */
+  /** The claimed sheet; null with no claim, and 'gone' when the character was deleted, which also drops the claim. */
   const mySheet = async (gameId: string, user: string) => {
     const doc = await bot.claimedDoc(gameId, user);
-    return doc?.exists ? { id: doc.id, name: nameOf(doc), c: parseCharacter(doc.get('character')) } : null;
+    if (!doc) return null;
+    if (doc.exists) return { id: doc.id, name: nameOf(doc), c: parseCharacter(doc.get('character')) };
+    await bot.claimRef(gameId, user).delete();
+    return 'gone' as const;
   };
 
   /** Changes the claimed sheet's HP and wounds and logs it, in one transaction, so two losses at once both count. */
+  // shortcut: an open sheet does not take this change in until a reload, and can save over it. Merge remote changes into the open sheet
+  // before the bot is turned on (.env.glyph-quest).
   async function change(
     { gameId, user, now }: Call,
-    rule: (c: Character) => { hp: number; wounds: number; label: string; detail: string; total: number },
+    rule: (c: Character) => { hp: number; wounds: number; label: string; detail: string; total: number } | { error: string },
   ) {
     const id = await bot.claimId(gameId, user);
     if (!id) return claimFirst();
@@ -84,13 +93,16 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
     const entry = await db().runTransaction(async (tx) => {
       const doc = await tx.get(ref);
       if (!doc.exists) return null;
-      const { hp, wounds, ...rest } = rule(parseCharacter(doc.get('character')));
+      const after = rule(parseCharacter(doc.get('character')));
+      if ('error' in after) return after;
+      const { hp, wounds, ...rest } = after;
       tx.update(ref, { 'character.hp': hp, 'character.wounds': wounds, hp, updatedAt: now });
       const e: Entry = { characterId: id, characterName: nameOf(doc), ...rest };
       tx.set(newRoll(gameId), logged(e, now));
       return e;
     });
-    return entry ? reply(line(entry)) : bot.gone();
+    if (!entry) return bot.gone();
+    return 'error' in entry ? privately(entry.error) : reply(line(entry));
   }
 
   async function roll({ i, gameId, user, str, num, now }: Call) {
@@ -99,8 +111,11 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
     const ability = word === 'none' ? 'none' : ABILITIES.find((a) => a === word || ABILITY_NAMES[a] === word);
     let entry: Entry;
     if (ability) {
-      const me = await mySheet(gameId, user);
+      // A check with no ability reads nothing from the sheet, so a damaged one cannot block it.
+      const me = ability === 'none' ? null : await mySheet(gameId, user);
+      if (me === 'gone') return bot.gone();
       if (!me && ability !== 'none') return claimFirst();
+      const who = me ?? (await bot.claimed(gameId, user));
       const ac = num('ac');
       const r = check({
         d20: randomInt(1, 21),
@@ -110,7 +125,7 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
         target: ac || checkTarget(str('difficulty') === '' ? DEFAULT_DIFFICULTY : num('difficulty')),
         attack: !!ac,
       });
-      entry = { characterId: me?.id ?? '', characterName: me?.name ?? rollerName(null, i.member), ...r };
+      entry = { characterId: who?.id ?? '', characterName: who?.name ?? rollerName(null, i.member), ...r };
     } else {
       const r = rollNotation(typed, rng);
       if (!r.ok) return privately(r.error);
@@ -152,12 +167,14 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
     }
     if (sub.name === 'rest')
       return change(call, (c) => {
+        if (isDead(c)) return { error: 'This character is dead (p. 6).' };
         const after = rested(c, flag('safe'));
         const detail = `HP ${c.hp} → ${after.hp} · wounds ${c.wounds} → ${after.wounds}`;
         return { ...after, label: flag('safe') ? 'Rest in a safe haven' : 'Rest', detail, total: after.hp };
       });
     if (sub.name === 'sheet') {
       const me = await mySheet(gameId, user);
+      if (me === 'gone') return bot.gone();
       if (!me) return claimFirst();
       const { c } = me;
       const slots = slotCount(c.abilities.con);
@@ -176,13 +193,15 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
   /** Under `test:`, the abilities with the claimed character's scores, and typed dice. */
   async function suggest({ sub, gameId, user }: Call, typed: string) {
     if (sub.name !== 'roll') return null;
-    const me = await mySheet(gameId, user).catch(() => null);
+    const found = await mySheet(gameId, user).catch(() => null);
+    const me = found === 'gone' ? null : found;
     const t = typed.trim().toLowerCase();
     const abilities = [
       ...ABILITIES.map((a) => ({ name: me ? `${a.toUpperCase()} ${me.c.abilities[a]}` : a.toUpperCase(), value: a as string })),
       { name: 'No ability', value: 'none' },
     ].filter((c) => c.name.toLowerCase().includes(t) || (c.value !== 'none' && ABILITY_NAMES[c.value as Ability].startsWith(t)));
-    const dice = /d/.test(t) && rollNotation(t, () => 0).ok ? [{ name: `Roll ${t}`, value: t }] : [];
+    // Discord caps a choice at 100 characters.
+    const dice = t.length <= 90 && /d/.test(t) && rollNotation(t, () => 0).ok ? [{ name: `Roll ${t}`, value: t }] : [];
     return choices([...dice, ...abilities].slice(0, 25));
   }
 
