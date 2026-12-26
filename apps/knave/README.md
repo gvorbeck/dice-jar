@@ -166,7 +166,7 @@ To turn the bot on, the owner does these once:
 
 1. Make an application in the [Discord Developer Portal](https://discord.com/developers/applications).
 2. Put its public key in `functions/.env.glyph-quest` as `DISCORD_PUBLIC_KEY=...` and commit it. It is public.
-3. In project `glyph-quest`, turn on the Cloud Scheduler API and give the deploy account the Cloud Scheduler Admin role, or the deploy fails at `keepBotWarm`.
+3. In project `glyph-quest`, turn on the Cloud Scheduler API and give the deploy account the Cloud Scheduler Admin role. Do this before the release that brings the bot: without it, every Functions deploy fails at `keepBotWarm`, and Hosting does not deploy.
 4. After the deploy, set the application's Interactions Endpoint URL to `https://us-east1-glyph-quest.cloudfunctions.net/discordBot`.
 5. Register the command, and again after it changes:
 

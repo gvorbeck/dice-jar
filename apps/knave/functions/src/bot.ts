@@ -25,6 +25,7 @@ import {
   createBot,
   privately,
   reply,
+  rng,
   rollerName,
   type Call,
   type Db,
@@ -34,7 +35,14 @@ import { bold, plain } from '../../../../packages/discord-bot/discord';
 import { ALIASES } from './commands.js';
 
 const db = () => getFirestore();
-const rng = () => randomInt(0, 2 ** 47) / 2 ** 47;
+class DamagedSheet extends Error {}
+const sheetOf = (raw: unknown) => {
+  try {
+    return parseCharacter(raw);
+  } catch {
+    throw new DamagedSheet();
+  }
+};
 const nameOf = (d: { get: (f: string) => unknown }) => String(d.get('name') ?? '').trim() || 'Unnamed';
 const PREMIUM = 'The Discord bot is part of premium. Turn premium on for this game on its page, then try again.';
 
@@ -75,7 +83,7 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
   const mySheet = async (gameId: string, user: string) => {
     const doc = await bot.claimedDoc(gameId, user);
     if (!doc) return null;
-    if (doc.exists) return { id: doc.id, name: nameOf(doc), c: parseCharacter(doc.get('character')) };
+    if (doc.exists) return { id: doc.id, name: nameOf(doc), c: sheetOf(doc.get('character')) };
     await bot.claimRef(gameId, user).delete();
     return 'gone' as const;
   };
@@ -91,7 +99,7 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
     const entry = await db().runTransaction(async (tx) => {
       const doc = await tx.get(ref);
       if (!doc.exists) return null;
-      const after = rule(parseCharacter(doc.get('character')));
+      const after = rule(sheetOf(doc.get('character')));
       if ('error' in after) return after;
       const { hp, wounds, ...rest } = after;
       tx.update(ref, { 'character.hp': hp, 'character.wounds': wounds, hp, updatedAt: now });
@@ -125,6 +133,8 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
       });
       entry = { characterId: who?.id ?? '', characterName: who?.name ?? rollerName(null, i.member), ...r };
     } else {
+      if (num('ac') || str('difficulty') !== '' || num('advantage'))
+        return privately('`difficulty`, `ac` and `advantage` go with an ability test, not with dice.');
       const r = rollNotation(typed, rng);
       if (!r.ok) return privately(r.error);
       const { notation, breakdown, total } = r.outcome;
@@ -160,7 +170,7 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
           after.wounds >= slots && 'dead (p. 6)',
           after.wounds < slots && drop > 0 && `drop ${drop} slots of gear (p. 6)`,
         ];
-        return { ...after, label: 'Damage', detail: notes.filter(Boolean).join(' · '), total };
+        return { ...after, label: 'Damage', detail: notes.filter(Boolean).join(' · ').slice(0, 1000), total };
       });
     }
     if (sub.name === 'rest')
@@ -188,10 +198,16 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
     return privately('Unknown command.');
   }
 
+  // Keystrokes arrive together: they share one read of the sheet.
+  const suggested = cached((key) => {
+    const [gameId = '', user = ''] = key.split(' ');
+    return mySheet(gameId, user);
+  });
+
   /** Under `test:`, the abilities with the claimed character's scores, and typed dice. */
   async function suggest({ sub, gameId, user }: Call, typed: string) {
     if (sub.name !== 'roll') return null;
-    const found = await mySheet(gameId, user).catch(() => null);
+    const found = await suggested(`${gameId} ${user}`).catch(() => null);
     const me = found === 'gone' ? null : found;
     const t = typed.trim().toLowerCase();
     const abilities = [
@@ -203,5 +219,11 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
     return choices([...dice, ...abilities].slice(0, 25));
   }
 
-  return (i: Interaction, now?: number) => bot.handle({ aliases: ALIASES, command, suggest }, i, now);
+  const answer = (call: Call) =>
+    command(call).catch((e: unknown) => {
+      if (e instanceof DamagedSheet) return privately("This character's saved data is damaged and can't be read.");
+      throw e;
+    });
+
+  return (i: Interaction, now?: number) => bot.handle({ aliases: ALIASES, command: answer, suggest }, i, now);
 }

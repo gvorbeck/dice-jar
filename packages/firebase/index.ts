@@ -268,6 +268,8 @@ export function watchSaved<T>(
 ) {
   return onSnapshot(
     ref,
+    // Also report the acknowledgement of a write: a change from someone else can arrive while this tab's write is in flight.
+    { includeMetadataChanges: true },
     (snap) => {
       const base = saver.base(key) as T | undefined;
       if (snap.metadata.hasPendingWrites || !snap.exists() || base === undefined) return; // not loaded yet
@@ -299,8 +301,8 @@ interface SheetStore<T> {
 
 /**
  * Creates, loads and saves the sheets a game keeps as `{ ...summary, [field]: sheet, createdAt, updatedAt }`, one document each.
- * shortcut: an open sheet doesn't show what another device saved until it is reloaded; add a snapshot listener that merges remote
- * changes into the open sheet (see mergeRemote in @dice-jar/diff) when a table plays one character from two devices.
+ * shortcut: an open sheet takes in another writer's saves only where the app calls `watch`. Glyph Quest does. Corpseroll and Flatline
+ * do not yet; each gets it with its Discord bot.
  */
 export function sheetStore<T>({ collection, ref, parse, summary, field }: SheetStore<T>) {
   const saver = createSaver();

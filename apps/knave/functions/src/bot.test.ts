@@ -193,3 +193,24 @@ describe('/gq at the edges', () => {
     expect(store.has('discordClaims/g_u1')).toBe(false);
   });
 });
+
+describe('/gq with what it cannot use', () => {
+  it('refuses check options beside plain dice', async () => {
+    expect(await cmd('roll', { test: 'd20+3', ac: 12 })).toContain('go with an ability test');
+    expect(rolls()).toEqual([]);
+  });
+  it('keeps the damage log within the rules’ 1000 characters', async () => {
+    await cmd('damage', { dice: '99d999+99d999+99d999' });
+    expect((rolls()[0]!['detail'] as string).length).toBeLessThanOrEqual(1000);
+  });
+  it('says when the sheet is damaged', async () => {
+    store.set('games/g/characters/c1', { name: 'Mab', character: { junk: true } });
+    for (const [name, options] of [
+      ['sheet', {}],
+      ['rest', {}],
+      ['damage', { dice: '1' }],
+      ['roll', { test: 'str' }],
+    ] as const)
+      expect(await cmd(name, options)).toContain('damaged');
+  });
+});

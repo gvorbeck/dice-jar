@@ -375,7 +375,9 @@ describe('sheetStore', () => {
     await store.load('g', 'w');
     const onRemote = vi.fn();
     store.watch('g', 'w', onRemote);
-    const next = m.onSnapshot.mock.lastCall![1] as (s: unknown) => void;
+    // The acknowledgement of this tab's write changes metadata only, so without this a change that came with it is never seen.
+    expect(m.onSnapshot.mock.lastCall![1]).toEqual({ includeMetadataChanges: true });
+    const next = m.onSnapshot.mock.lastCall![2] as (s: unknown) => void;
     const snap = (sheet: unknown, hasPendingWrites = false) => ({
       exists: () => true,
       metadata: { hasPendingWrites },
