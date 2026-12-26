@@ -1,0 +1,38 @@
+diff --git a/apps/knave/src/firestore.rules.test.ts b/apps/knave/src/firestore.rules.test.ts
+new file mode 100644
+index 0000000..65e55c8
+--- /dev/null
++++ b/apps/knave/src/firestore.rules.test.ts
+@@ -0,0 +1,19 @@
++import { firestoreRules } from '@dice-jar/firebase/rules';
++import { expect, it } from 'vitest';
++import { z } from 'zod';
++import { schema } from './model/character';
++
++// To write the file again: npm run test -w apps/knave -- -u src/firestore.rules.test.ts
++it('firestore.rules comes from the schemas', async () => {
++  await expect(
++    firestoreRules([
++      {
++        collection: 'characters',
++        field: 'character',
++        maxKeys: 30,
++        schema,
++        card: schema.pick({ name: true, level: true, hp: true, hpMax: true }).extend({ careers: z.string().max(200) }),
++      },
++    ]),
++  ).toMatchFileSnapshot('../firestore.rules');
++});
+diff --git a/apps/knave/src/model/character.ts b/apps/knave/src/model/character.ts
+index 9a4fbc7..6ebf4f9 100644
+--- a/apps/knave/src/model/character.ts
++++ b/apps/knave/src/model/character.ts
+@@ -13,7 +13,7 @@ const score = z.number().int().min(0).max(MAX_SCORE);
+ const whole = (max: number) => z.number().int().min(0).max(max);
+ const item = z.object({ name: z.string().max(MAX_LINE), slots: whole(99), armor: z.boolean() });
+ 
+-const schema = z.object({
++export const schema = z.object({
+   version: z.literal(1),
+   created: z.boolean(),
+   name: z.string().max(MAX_LINE),

@@ -1,0 +1,682 @@
+diff --git a/apps/mork-borg/draft/main.tsx b/apps/mork-borg/draft/main.tsx
+new file mode 100644
+index 0000000..8f09118
+--- /dev/null
++++ b/apps/mork-borg/draft/main.tsx
+@@ -0,0 +1,4 @@
++import { mount } from '../../../drafts/mount';
++import { game } from '../src/game';
++
++mount(game.records);
+diff --git a/apps/mork-borg/package.json b/apps/mork-borg/package.json
+index b586c5c..4f97f3d 100644
+--- a/apps/mork-borg/package.json
++++ b/apps/mork-borg/package.json
+@@ -35,6 +35,7 @@
+   },
+   "devDependencies": {
+     "@dice-jar/admin": "*",
++    "@dice-jar/app": "*",
+     "@dice-jar/browser": "*",
+     "@dice-jar/clamp": "*",
+     "@dice-jar/cn": "*",
+diff --git a/apps/mork-borg/src/character.tsx b/apps/mork-borg/src/character.tsx
+new file mode 100644
+index 0000000..fa365bc
+--- /dev/null
++++ b/apps/mork-borg/src/character.tsx
+@@ -0,0 +1,442 @@
++import { useState } from 'react';
++import { Check, Counter, EmptyState, ErrorNote, Field, Hint, NumField, Select } from '@dice-jar/browser';
++import { Action, Facts, Form, Items, Picks, Row, Score, defineView, type SectionProps } from '@dice-jar/app';
++import { MAX_LINE, MAX_SILVER, className, isBlank, isCreated, newCharacter, schema, summary, type Character } from '@/model/character';
++import {
++  ABILITIES,
++  ABILITY_NAMES,
++  CLASSLESS,
++  DEFAULT_DR,
++  DRS,
++  KIND_ABILITY,
++  KIND_NAMES,
++  capacity,
++  carried,
++  isCarried,
++  isRanged,
++  isScroll,
++  isShield,
++  maxCarry,
++  omenDie,
++  rollName,
++  roomOf,
++  signed,
++  testDr,
++  weaponDice,
++  type Ability,
++  type Item,
++  type RollKind,
++} from '@/rules';
++import { CLASSES, classById } from '@/rules/data/classes';
++import { ARMOR } from '@/rules/data/tables';
++import {
++  attack,
++  better,
++  broken,
++  damage,
++  dailyPowers,
++  freeRoll,
++  infection,
++  isArmored,
++  newFlesh,
++  newGear,
++  regainOmens,
++  rest,
++  takeDamage,
++  test,
++} from '@/rules/results';
++
++type Props = SectionProps<Character>;
++
++const canRead = (c: Character) => !classById(c.classId)?.illiterate || c.items.some(isScroll); // p. 46
++const tooHeavy = (c: Character) => carried(c.items) > maxCarry(c.abilities.str, c.items); // p. 28
++
++export default defineView({
++  schema,
++  empty: newCharacter,
++  isBlank,
++  summary,
++  create: {
++    finish: 'Begin',
++    isDone: isCreated,
++    done: (c) => void (c.created = true),
++    steps: [
++      { id: 'class', title: 'Choose a class', source: 'Optional (Barebones p. 21)', Body: PickClass },
++      {
++        id: 'flesh',
++        title: 'Roll your flesh',
++        source: 'Barebones pp. 27, 29, 37',
++        missing: (c) => c.hpMax < 1 && 'Roll abilities and hit points',
++        Body: RollFlesh,
++      },
++      {
++        id: 'gear',
++        title: 'What you own',
++        source: 'Barebones pp. 21-23',
++        missing: (c) => c.silver < 1 && 'Roll your equipment',
++        Body: RollGear,
++      },
++      {
++        id: 'load',
++        title: 'What you carry',
++        source: 'Barebones p. 28',
++        when: (c) => c.silver > 0,
++        missing: (c) => tooHeavy(c) && 'Drop something: no more than twice Strength + 8',
++        Body: Inventory,
++      },
++      { id: 'name', title: 'Name it', source: 'If you wish (Barebones p. 21)', Body: Name },
++    ],
++  },
++  sheet: [
++    { id: 'rolls', title: 'Roll', source: 'Barebones pp. 28-31', Body: Roller },
++    { id: 'abilities', title: 'Abilities', source: 'Barebones pp. 27, 33', Body: Abilities },
++    { id: 'flesh', title: 'Flesh', source: 'Barebones pp. 23, 29, 31', Body: Flesh },
++    { id: 'omens', title: 'Omens', source: 'Barebones p. 37', Body: Omens },
++    { id: 'powers', title: 'Powers', source: 'Barebones p. 34', when: canRead, Body: Powers },
++    { id: 'gear', title: 'What you carry', source: 'Barebones p. 28', Body: Gear },
++    { id: 'class', title: 'Class', source: 'Barebones p. 21', Body: ClassNotes },
++    { id: 'notes', title: 'Notes', Body: Notes },
++  ],
++});
++
++const diceOf = (x: { silver: string; omens: string; hp: string }) =>
++  `${x.silver.replaceAll('*', '×')}s · ${x.omens} Omens · HP TOU+${x.hp}`;
++const CLASS_OPTIONS = [
++  { value: '' as const, label: CLASSLESS.name, text: `The core rules, no class (p. 21). ${diceOf(CLASSLESS)}` },
++  ...CLASSES.map((c) => ({ value: c.id, label: c.name, text: `${c.source}. ${diceOf(c)}` })),
++];
++
++function PickClass(props: Props) {
++  const { record, up } = props;
++  // Each class rolls its own abilities, hit points and gear, so a new class starts the character over. The name stays.
++  const handlePick = (id: Character['classId']) => up((c) => void Object.assign(c, newCharacter(id), { name: c.name }));
++  return (
++    <>
++      <Picks label="Class" value={record.classId} options={CLASS_OPTIONS} onChange={handlePick} />
++      <ClassNotes {...props} />
++    </>
++  );
++}
++
++const ABILITY_OPTIONS = ABILITIES.map((a) => ({ value: a, label: ABILITY_NAMES[a] }));
++
++function RollFlesh({ record, up }: Props) {
++  const [best, setBest] = useState<Ability[]>([]);
++  const handleRoll = () => {
++    const flesh = newFlesh(record, best);
++    up((c) => void Object.assign(c, flesh));
++  };
++  return (
++    <>
++      {!record.classId && (
++        <Picks
++          label="Without a class, two abilities roll 4d6 and drop the lowest"
++          count={2}
++          value={best}
++          options={ABILITY_OPTIONS}
++          onChange={setBest}
++        />
++      )}
++      <Action onPress={handleRoll}>{record.hpMax ? 'Roll again' : 'Roll abilities and hit points'}</Action>
++      {record.hpMax > 0 && (
++        <Facts
++          rows={[
++            ...ABILITIES.map((a) => ({ label: ABILITY_NAMES[a], value: signed(record.abilities[a]) })),
++            { label: 'HP', value: record.hpMax },
++            { label: 'Omens', value: record.omens },
++          ]}
++        />
++      )}
++    </>
++  );
++}
++
++function RollGear({ record, up }: Props) {
++  const handleRoll = () => {
++    const gear = newGear(record);
++    up((c) => void Object.assign(c, gear));
++  };
++  return (
++    <>
++      <Action off={record.hpMax < 1 && 'Roll your abilities first'} onPress={handleRoll}>
++        {record.silver ? 'Roll again' : 'Roll your equipment'}
++      </Action>
++      {record.silver > 0 && (
++        <Facts
++          rows={[
++            { label: 'Silver', value: record.silver },
++            { label: 'Armor', value: ARMOR[record.armor]!.name },
++            { label: 'Features', value: record.features.join(', ') || 'None' },
++          ]}
++        />
++      )}
++    </>
++  );
++}
++
++function Name({ field, up }: Props) {
++  const handleRoll = () => {
++    const name = rollName();
++    up((c) => void (c.name = name));
++  };
++  return (
++    <Row>
++      <Field {...field('name')} label="Name" />
++      <Action onPress={handleRoll}>Roll name</Action>
++    </Row>
++  );
++}
++
++const KIND_OPTIONS = (['test', 'melee', 'ranged', 'defence'] as const).map((value) => ({ value, label: KIND_NAMES[value] }));
++const DR_OPTIONS = DRS.map((x) => ({ value: String(x.dr), label: `DR${x.dr}: ${x.label}` }));
++
++function Roller({ record, act }: Props) {
++  const [kind, setKind] = useState<RollKind>('test');
++  const [picked, setPicked] = useState<Ability>('str');
++  const [base, setBase] = useState(DEFAULT_DR);
++  const [dice, setDice] = useState('d6');
++  const [bad, setBad] = useState('');
++  const ability = kind === 'test' ? picked : KIND_ABILITY[kind];
++  const { dr, why } = testDr(record, kind, ability, base);
++  const handleDice = () => {
++    const r = freeRoll(dice);
++    if (typeof r === 'string') return setBad(r);
++    setBad('');
++    act(r);
++  };
++  return (
++    <>
++      <Form action="Roll d20" onSubmit={() => act(test(record, kind, ability, base))}>
++        <Select visible label="Roll type" value={kind} options={KIND_OPTIONS} onChange={setKind} />
++        {kind === 'test' && <Select visible label="Ability" value={picked} options={ABILITY_OPTIONS} onChange={setPicked} />}
++        <Select visible label="Difficulty" value={String(base)} options={DR_OPTIONS} onChange={(v) => setBase(Number(v))} />
++      </Form>
++      <Hint>{`DR${dr}${why && ` = ${why}`}`}</Hint>
++      <Form action="Roll dice" onSubmit={handleDice}>
++        <Field label="Dice" max={MAX_LINE} error={bad} value={dice} onChange={setDice} />
++      </Form>
++    </>
++  );
++}
++
++function Abilities({ record, act }: Props) {
++  return (
++    <>
++      <Row className="scores">
++        {ABILITIES.map((a) => {
++          const { dr } = testDr(record, 'test', a);
++          return (
++            <Score
++              key={a}
++              label={ABILITY_NAMES[a]}
++              value={record.abilities[a]}
++              text={signed(record.abilities[a])}
++              onRoll={() => act(test(record, 'test', a))}
++            >
++              {dr !== DEFAULT_DR && <Hint>tests at DR{dr}</Hint>}
++            </Score>
++          );
++        })}
++      </Row>
++      <Hint>Click an ability to test it. DR12, plus what your armor, load and class add.</Hint>
++      <Action
++        className="btn--better"
++        confirm="Only when the GM says so (Barebones p. 33). The whole table sees it, and it cannot be undone."
++        onPress={() => act(better(record))}
++      >
++        Get better
++      </Action>
++    </>
++  );
++}
++
++function Flesh({ record: c, field, act }: Props) {
++  const [hit, setHit] = useState(0);
++  const [soak, setSoak] = useState(true);
++  const dead = c.hp < 0 && 'Already dead';
++  const noRest = dead || (c.infected ? 'Infected: rest heals nothing' : !c.food && 'No food: no healing');
++  const soaks = [c.armorTier > 0 && `Armor −${ARMOR[c.armorTier]!.reduce}`, c.items.some(isShield) && 'shield −1']
++    .filter(Boolean)
++    .join(', ');
++  const handleDamage = () => {
++    act(takeDamage(c, hit, soak));
++    setHit(0);
++  };
++  return (
++    <>
++      <Row>
++        <Counter {...field('hp')} label="HP" className="counter--hp" min={-1} max={c.hpMax} warn={c.hp <= 0} />
++        <NumField {...field('hpMax')} label="Max HP" min={1} />
++      </Row>
++      <ErrorNote>{c.hp < 0 ? 'Dead' : c.hp === 0 && 'Broken: roll on the table (p. 29).'}</ErrorNote>
++      <Form className="form--damage" action="Take damage" off={dead || (hit < 1 && 'Enter the damage')} onSubmit={handleDamage}>
++        <NumField label="Damage" value={hit || undefined} placeholder="0" max={999} asTyped onChange={setHit} />
++        {isArmored(c) && (
++          <Check selected={soak} onChange={setSoak}>
++            {soaks}
++          </Check>
++        )}
++      </Form>
++      <Row>
++        <Action off={noRest} onPress={() => act(rest(c, 'breather', 'Breather'))}>
++          Breather +d4
++        </Action>
++        <Action off={noRest} onPress={() => act(rest(c, 'sleep', "Night's sleep"))}>
++          Night's sleep +d6
++        </Action>
++        {c.hp === 0 && <Action onPress={() => act(broken(c))}>Roll on Broken</Action>}
++        {c.infected && !dead && <Action onPress={() => act(infection())}>Infection: lose d6</Action>}
++        <Check {...field('infected')}>Infected</Check>
++      </Row>
++    </>
++  );
++}
++
++function Omens({ record, field, act }: Props) {
++  return (
++    <Row>
++      <Counter
++        {...field('omens')}
++        label="Omens"
++        className="counter--omens"
++        note="Spend one: max damage, reroll a die, −d6 damage taken, cancel a crit or fumble, or DR −4."
++      />
++      <Action off={record.omens > 0 && 'Omens remain'} onPress={() => act(regainOmens(record))}>
++        Regain {omenDie(record.classId, record.features)}
++      </Action>
++    </Row>
++  );
++}
++
++function Powers({ record, field, act }: Props) {
++  return (
++    <Row>
++      <Counter {...field('powers')} label="Powers today" note="Reading a scroll is a Presence DR12 test; failing costs d2 HP (p. 34)." />
++      <Action onPress={() => act(dailyPowers(record))}>Morning: Presence + d4</Action>
++    </Row>
++  );
++}
++
++const ARMOR_OPTIONS = ARMOR.map((a, i) => ({ value: String(i), label: a.name }));
++
++function Gear(props: Props) {
++  const { record: c, field, up } = props;
++  const [amount, setAmount] = useState(0);
++  const armor = ARMOR[c.armor]!;
++  const pay = (by: number) => {
++    up((d) => void (d.silver = Math.min(MAX_SILVER, d.silver + by)));
++    setAmount(0);
++  };
++  return (
++    <>
++      <Row className="row--silver">
++        <Facts rows={[{ label: 'Silver', value: c.silver }]} />
++        <NumField label="Amount" value={amount || undefined} placeholder="0" max={MAX_SILVER} asTyped onChange={setAmount} />
++        <Action off={amount < 1 && 'Enter an amount'} onPress={() => pay(amount)}>
++          Gain
++        </Action>
++        <Action off={amount < 1 ? 'Enter an amount' : amount > c.silver && 'Not that much silver'} onPress={() => pay(-amount)}>
++          Spend
++        </Action>
++      </Row>
++      <Row>
++        <Select
++          visible
++          label="Armor"
++          value={String(c.armor)}
++          options={ARMOR_OPTIONS}
++          onChange={(v) => up((d) => void (d.armor = d.armorTier = Number(v)))}
++        />
++        {c.armor > 0 && (
++          <Counter
++            {...field('armorTier')}
++            label="Armor tier"
++            max={c.armor}
++            note={c.armorTier ? `−${ARMOR[c.armorTier]!.reduce} damage` : 'ruined'}
++          />
++        )}
++        <Counter {...field('food')} label="Days of food" />
++      </Row>
++      {armor.agility > 0 && (
++        <Hint>{`Agility tests DR +${armor.agility}, defence DR +${armor.defence}. Crits and fumbles drop a tier (pp. 23, 31).`}</Hint>
++      )}
++      <Inventory {...props} />
++    </>
++  );
++}
++
++const about = (i: Item) =>
++  [i.note, roomOf(i) > 0 && `adds room for ${roomOf(i)}`, !isCarried(i) && 'not carried'].filter(Boolean).join(' · ');
++
++function Inventory({ record: c, up, act }: Props) {
++  const [name, setName] = useState('');
++  const [note, setNote] = useState('');
++  const n = carried(c.items);
++  const free = capacity(c.abilities.str, c.items);
++  const full = n >= maxCarry(c.abilities.str, c.items);
++  const update = (change: (items: Item[]) => Item[]) => up((d) => void (d.items = change(d.items)));
++  const handleAdd = () => {
++    update((items) => [...items, { name: name.trim(), note: note.trim() }]);
++    setName('');
++    setNote('');
++  };
++  return (
++    <>
++      <Facts rows={[{ label: 'Carried', value: `${n} of ${free}` }]} />
++      <ErrorNote>
++        {tooHeavy(c)
++          ? 'More than twice Strength + 8 is impossible to carry (p. 28): drop something.'
++          : n > free && 'Overburdened: Strength and Agility tests are DR +2 (p. 28).'}
++      </ErrorNote>
++      <Items label="Inventory" items={c.items} name={(i) => i.name} update={update}>
++        {(i) => (
++          <>
++            {about(i) && <Hint>{about(i)}</Hint>}
++            {weaponDice(i) && (
++              <>
++                <Action onPress={() => act(attack(c, i))}>{isRanged(i) ? 'Shoot' : 'Strike'}</Action>
++                <Action onPress={() => act(damage(i))}>{weaponDice(i)}</Action>
++              </>
++            )}
++          </>
++        )}
++      </Items>
++      {c.items.length === 0 && <EmptyState>Empty, for now.</EmptyState>}
++      <Form action="Add item" off={full ? 'No more room' : !name.trim() && 'Name an item'} onSubmit={handleAdd}>
++        <Field label="New item" max={MAX_LINE} value={name} onChange={setName} />
++        <Field label="Note" max={MAX_LINE} value={note} onChange={setNote} />
++      </Form>
++    </>
++  );
++}
++
++function ClassNotes({ record }: Props) {
++  const cls = classById(record.classId);
++  if (!cls)
++    return <Hint>Without a class: d2 Omens, HP Toughness + d8, and two abilities roll 4d6 dropping the lowest (pp. 21, 27, 29, 37).</Hint>;
++  // A pick that is itself a thing you carry lives in the gear, so dropping it there drops it everywhere.
++  const gifts = record.features.filter((f) => cls.table?.rows.find((r) => r.name === f)?.item !== true);
++  return (
++    <>
++      <Facts
++        rows={[
++          { label: 'Class', value: className(record) },
++          ...(gifts.length ? [{ label: cls.table?.label ?? 'Gifts', value: gifts.join(', ') }] : []),
++        ]}
++      />
++      {cls.rules.map((rule) => (
++        <Hint key={rule}>{rule}</Hint>
++      ))}
++      <Hint>The rest is in {cls.source}</Hint>
++    </>
++  );
++}
++
++function Notes({ field }: Props) {
++  return (
++    <>
++      <Field {...field('name')} label="Name" />
++      <Field {...field('notes')} label="Notes" area />
++    </>
++  );
++}
+diff --git a/apps/mork-borg/src/custom/Legal.tsx b/apps/mork-borg/src/custom/Legal.tsx
+new file mode 100644
+index 0000000..f2f74b0
+--- /dev/null
++++ b/apps/mork-borg/src/custom/Legal.tsx
+@@ -0,0 +1,4 @@
++// Stand-in: the legal text of the app moves here from its footer.
++export default function Legal() {
++  return <small>Legal text</small>;
++}
+diff --git a/apps/mork-borg/src/firestore.rules.test.ts b/apps/mork-borg/src/firestore.rules.test.ts
+new file mode 100644
+index 0000000..e5fea46
+--- /dev/null
++++ b/apps/mork-borg/src/firestore.rules.test.ts
+@@ -0,0 +1,19 @@
++import { firestoreRules } from '@dice-jar/firebase/rules';
++import { expect, it } from 'vitest';
++import { z } from 'zod';
++import { MAX_LINE, schema } from './model/character';
++
++// To write the file again: npm run test -w apps/mork-borg -- -u src/firestore.rules.test.ts
++it('firestore.rules comes from the schemas', async () => {
++  await expect(
++    firestoreRules([
++      {
++        collection: 'characters',
++        field: 'character',
++        maxKeys: 30,
++        schema,
++        card: schema.pick({ name: true, hp: true, hpMax: true }).extend({ className: z.string().max(MAX_LINE) }),
++      },
++    ]),
++  ).toMatchFileSnapshot('../firestore.rules');
++});
+diff --git a/apps/mork-borg/src/game.ts b/apps/mork-borg/src/game.ts
+new file mode 100644
+index 0000000..bc7bd84
+--- /dev/null
++++ b/apps/mork-borg/src/game.ts
+@@ -0,0 +1,20 @@
++import { defineGame, defineRecord } from '@dice-jar/app';
++
++export const game = defineGame({
++  app: 'mork-borg',
++  site: { name: 'Corpseroll', sep: ' · ' },
++  recentKey: 'mb.games',
++  idWords: () => import('@/rules/data/tables').then((m) => m.NAMES.flat()),
++  records: [
++    defineRecord({
++      path: 'c',
++      noun: 'Character',
++      plural: 'Characters',
++      collection: 'characters',
++      field: 'character',
++      view: () => import('./character'),
++      card: (c) => ({ title: c.name || 'Unnamed', lines: [c.className || 'Classless', `HP ${c.hp}/${c.hpMax}`], warn: c.hp <= 0 }),
++    }),
++  ],
++  legal: () => import('./custom/Legal'),
++});
+diff --git a/apps/mork-borg/src/model/character.ts b/apps/mork-borg/src/model/character.ts
+index 4dbf1e8..70c5d9d 100644
+--- a/apps/mork-borg/src/model/character.ts
++++ b/apps/mork-borg/src/model/character.ts
+@@ -14,7 +14,7 @@ const whole = (max: number) => z.number().int().min(0).max(max);
+ const ability = z.number().int().min(MIN_ABILITY).max(MAX_ABILITY);
+ const item = z.object({ name: z.string().max(MAX_LINE), note: z.string().max(MAX_LINE) });
+ 
+-const schema = z.object({
++export const schema = z.object({
+   version: z.literal(1),
+   created: z.boolean(),
+   name: z.string().max(MAX_LINE),
+diff --git a/apps/mork-borg/src/rules/results.ts b/apps/mork-borg/src/rules/results.ts
+new file mode 100644
+index 0000000..dbc1d58
+--- /dev/null
++++ b/apps/mork-borg/src/rules/results.ts
+@@ -0,0 +1,104 @@
++import { roll, rollNotation } from '@dice-jar/dice';
++import type { Result } from '@dice-jar/app';
++import { MAX_ITEMS, MAX_SILVER, MAX_TOTAL, type Character } from '@/model/character';
++import {
++  DEFAULT_DR,
++  REST,
++  getBetter,
++  healed,
++  isRanged,
++  isShield,
++  omenDie,
++  rollAbilities,
++  rollBroken,
++  rollGear,
++  rollHp,
++  rollHurt,
++  rollOmens,
++  rollPowers,
++  rollTest,
++  signed,
++  weaponDice,
++  weaponDr,
++  type Ability,
++  type Item,
++  type RollKind,
++} from '@/rules';
++
++// What each button of the sheet does: the dice, the line for the log and the change to the character.
++
++const MIN_HP = -99;
++type R = Result<Character>;
++
++export const test = (c: Character, kind: RollKind, ability: Ability, base = DEFAULT_DR, what = ''): R => {
++  const { label, detail, total, success, crit, fumble } = rollTest(c, kind, ability, base, what);
++  return { label, detail, total, tone: crit ? 'crit' : fumble ? 'fumble' : success ? 'success' : 'failure' };
++};
++export const attack = (c: Character, w: Item) =>
++  test(c, isRanged(w) ? 'ranged' : 'melee', isRanged(w) ? 'pre' : 'str', weaponDr(w), w.name);
++export const damage = (w: Item): R => {
++  const r = roll(weaponDice(w)!);
++  return { label: `Damage with ${w.name}`, detail: `${r.notation} ${r.breakdown} = ${r.total}`, total: r.total };
++};
++/** Any dice, or the reason that the text is not a roll. */
++export const freeRoll = (dice: string): R | string => {
++  const r = rollNotation(dice);
++  if (!r.ok) return r.error;
++  const { notation, breakdown, total } = r.outcome;
++  return Math.abs(total) > MAX_TOTAL ? 'That total is too large to log.' : { label: notation, detail: `${breakdown} = ${total}`, total };
++};
++
++const lose = (n: number) => (c: Character) => void (c.hp = Math.max(MIN_HP, c.hp - n));
++export const isArmored = (c: Character) => c.armorTier > 0 || c.items.some(isShield);
++export const takeDamage = (c: Character, n: number, soak: boolean): R => {
++  const hurt = soak && isArmored(c) ? rollHurt(n, c.armorTier, c.items.some(isShield)) : { taken: n, detail: `${n}` };
++  const hp = Math.max(MIN_HP, c.hp - hurt.taken);
++  return { label: 'Took damage', detail: `${hurt.detail}: HP ${hp} of ${c.hpMax}`, total: hurt.taken, change: lose(hurt.taken) };
++};
++export const rest = (c: Character, kind: keyof typeof REST, label: string): R => {
++  const n = roll(REST[kind]).total;
++  const hp = healed(c.hp, c.hpMax, n);
++  return { label, detail: `${REST[kind]} ${n}: HP ${hp} of ${c.hpMax}`, total: n, change: (d) => void (d.hp = healed(d.hp, d.hpMax, n)) };
++};
++export const infection = (): R => {
++  const n = roll('d6').total;
++  return { label: 'Infection', detail: `loses d6 ${n} HP for the day`, total: n, change: lose(n) };
++};
++export const broken = (c: Character): R => {
++  const { text, hp } = rollBroken(c.hpMax);
++  return { label: 'Broken', detail: text, total: hp ?? 0, change: (d) => void (d.hp = hp ?? d.hp) };
++};
++export const regainOmens = (c: Character): R => {
++  const n = rollOmens(c.classId, c.features);
++  return { label: 'Omens regained', detail: `${omenDie(c.classId, c.features)} ${n}`, total: n, change: (d) => void (d.omens = n) };
++};
++export const dailyPowers = (c: Character): R => {
++  const n = rollPowers(c.abilities.pre);
++  return {
++    label: 'Powers for the day',
++    detail: `Presence ${signed(c.abilities.pre)} + d4 = ${n}`,
++    total: n,
++    change: (d) => void (d.powers = n),
++  };
++};
++export const better = (c: Character): R => {
++  const { hpMax, abilities, silver, item, lines } = getBetter(c, MAX_ITEMS);
++  const change = (d: Character) => {
++    Object.assign(d, { hpMax, abilities, silver: Math.min(MAX_SILVER, d.silver + silver) });
++    if (item) d.items.push(item);
++  };
++  return { label: 'Getting better', detail: lines.join('; '), total: hpMax, change };
++};
++
++/** Abilities, hit points and Omens. The counts of the gear came from the old Presence, so the gear goes. */
++export const newFlesh = (c: Character, best: readonly Ability[]) => {
++  const abilities = rollAbilities(c.classId, best);
++  const hp = rollHp(c.classId, abilities.tou);
++  return { abilities, hp, hpMax: hp, omens: rollOmens(c.classId), silver: 0, food: 0, items: [], features: [], armor: 0, armorTier: 0 };
++};
++/** The equipment. A blessing among it can change the Omen die (Feretory p. 60). */
++export const newGear = (c: Character) => {
++  const g = rollGear(c.classId, c.abilities.pre);
++  const omens = omenDie(c.classId, g.features) === omenDie(c.classId, c.features) ? c.omens : rollOmens(c.classId, g.features);
++  return { ...g, armorTier: g.armor, omens };
++};
+diff --git a/apps/mork-borg/src/theme.css b/apps/mork-borg/src/theme.css
+new file mode 100644
+index 0000000..712e224
+--- /dev/null
++++ b/apps/mork-borg/src/theme.css
+@@ -0,0 +1,22 @@
++/* Look for the test only. A long page: every section shows. */
++body {
++  background: #111;
++  color: #eee;
++  font-family: Georgia;
++}
++.section {
++  border-top: 4px solid #f0e000;
++}
++.create .steps__next,
++.sheet .steps__next {
++  display: none;
++}
++.counter--hp::after {
++  --n: min(var(--max), 30);
++  content: '';
++  display: block;
++  height: 14px;
++  width: calc(var(--n) * 16px);
++  background: linear-gradient(90deg, #ff2e88 calc(var(--value) / var(--max) * 100%), #444 0);
++  mask: radial-gradient(circle 6px at 8px 7px, #000 98%, #0000) 0 0 / 16px 14px;
++}

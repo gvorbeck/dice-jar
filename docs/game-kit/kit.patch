@@ -1,0 +1,2485 @@
+diff --git a/apps/delta-green/src/Editor.tsx b/apps/delta-green/src/Editor.tsx
+index c343ff2..cc05679 100644
+--- a/apps/delta-green/src/Editor.tsx
++++ b/apps/delta-green/src/Editor.tsx
+@@ -152,7 +152,7 @@ export function Editor({ agentId, c, issues, setC, gameId, saved, failed, onLive
+       </ConfirmDialog>
+       <div className="shell">
+         <Win title="CREATION STEPS">
+-          <StepNav steps={STEPS.map((s) => s.title)} step={step} onStep={setStep} mark={renderMark} />
++          <StepNav label="Creation steps" steps={STEPS.map((s) => s.title)} step={step} onStep={setStep} mark={renderMark} />
+         </Win>
+ 
+         <Win title={`STEP ${step + 1} // ${cur.title.toUpperCase()}`} right={`${step + 1}/${STEPS.length}`} headingRef={heading}>
+diff --git a/apps/knave/src/Creator.tsx b/apps/knave/src/Creator.tsx
+index 88679a0..1687b03 100644
+--- a/apps/knave/src/Creator.tsx
++++ b/apps/knave/src/Creator.tsx
+@@ -93,7 +93,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
+   return (
+     <>
+       <h1>Create a character</h1>
+-      <StepNav steps={STEPS} step={step} onStep={setStep} mark={renderMark} />
++      <StepNav label="Creation steps" steps={STEPS} step={step} onStep={setStep} mark={renderMark} />
+ 
+       <div className="cols cols--creator">
+         <div>
+diff --git a/apps/mothership/src/Creator.tsx b/apps/mothership/src/Creator.tsx
+index 2835020..188df0f 100644
+--- a/apps/mothership/src/Creator.tsx
++++ b/apps/mothership/src/Creator.tsx
+@@ -123,6 +123,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
+     <>
+       <h1>NEW CREW RECORD</h1>
+       <StepNav
++        label="Creation steps"
+         steps={STEPS}
+         step={step}
+         onStep={setStep}
+diff --git a/drafts/README.md b/drafts/README.md
+new file mode 100644
+index 0000000..82b19e3
+--- /dev/null
++++ b/drafts/README.md
+@@ -0,0 +1,16 @@
++# Drafts of the game kit
++
++The plan is issue #257. The branch `drafts` is never merged. Later steps copy from it.
++
++- `packages/app`: the shared interface, controls, section list and record page.
++- `apps/<app>/src`: the draft views. `apps/<app>/draft/main.tsx` opens them without Firebase.
++- `drafts/`: the test page, the shapes and the browser checks.
++
++## Checks
++
++- `npx tsc --noEmit -p apps/<app>`: the types.
++- `npm run test -w packages/app`: the HTML contract.
++- `APP=<app> npx vite build -c drafts/vite.config.ts` for `mork-borg`, `mothership`, `stonetop` and `delta-green`. Then `node drafts/behavior.cjs` and `node drafts/html.cjs`.
++- `npx eslint -c drafts/eslint.config.js <view files>`: no raw HTML in a view.
++
++The test `src/firestore.rules.test.ts` of three apps fails until step 2b of the plan: run it with `-u` to write `firestore.rules`.
+diff --git a/drafts/behavior.cjs b/drafts/behavior.cjs
+new file mode 100644
+index 0000000..b34e3c4
+--- /dev/null
++++ b/drafts/behavior.cjs
+@@ -0,0 +1,358 @@
++// The browser test: Build the four drafts first (drafts/vite.config.ts), then `node drafts/behavior.cjs`.
++const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright');
++const http = require('node:http');
++const fs = require('node:fs');
++const assert = require('node:assert/strict');
++const dist = `${__dirname}/dist`;
++const server = http.createServer((q, s) => {
++  const f = dist + q.url.split('?')[0];
++  if (!fs.existsSync(f)) return s.writeHead(404).end();
++  s.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : 'text/html' }).end(
++    fs.readFileSync(f),
++  );
++});
++(async () => {
++  await new Promise((r) => server.listen(0, r));
++  const at = `http://localhost:${server.address().port}`;
++  const browser = await chromium.launch();
++  const open = async (path, { width = 1000, store } = {}) => {
++    const context = await browser.newContext({ viewport: { width, height: 900 } });
++    const p = await context.newPage();
++    p.setDefaultTimeout(5000);
++    p.errors = [];
++    p.on('pageerror', (e) => p.errors.push(e.message));
++    p.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && p.errors.push(m.text()));
++    if (store) await p.addInitScript((v) => sessionStorage.getItem('c') ?? sessionStorage.setItem('c', JSON.stringify(v)), store);
++    await p.goto(`${at}/${path}`);
++    await p.locator('.section').first().waitFor();
++    p.button = (name) => p.getByRole('button', { name });
++    p.saved = async (path = 'c') => (await p.waitForTimeout(900), JSON.parse(await p.evaluate((k) => sessionStorage.getItem(k), path)));
++    p.result = () => p.locator('.result').innerText();
++    p.visible = () => p.locator('.section:visible').count();
++    return p;
++  };
++
++  // Corpseroll: one HTML, two shapes
++  const long = await open('mork-borg/theme.html');
++  const paged = await open('mork-borg/stepper.html');
++  const html = async (p) => (await p.locator('main').innerHTML()).replace(/react-aria\d+/g, 'react-aria');
++  assert.equal(await html(long), await html(paged), 'the HTML does not depend on the theme');
++  assert.equal(await long.visible(), 4);
++  assert.equal(await paged.visible(), 1);
++  await paged.button('Next: Roll your flesh').click();
++  await paged.locator('[data-section=flesh]:visible').waitFor();
++  assert.equal(await paged.evaluate(() => document.activeElement.textContent), 'Roll your flesh');
++
++  // The creator: two best, an off reason, a step that appears, finish
++  assert.ok(await long.button(/Begin/).isDisabled());
++  assert.match(await long.button(/Begin/).innerText(), /Roll abilities and hit points/);
++  await long.locator('label', { hasText: 'Agility' }).click();
++  await long.locator('label', { hasText: 'Presence' }).click();
++  assert.ok(await long.getByRole('checkbox', { name: 'Strength' }).isDisabled(), 'two at most');
++  await long.button(/^Roll abilities/).click();
++  await long.button(/^Roll your equipment/).click();
++  assert.equal(await long.visible(), 5);
++  await long.getByRole('textbox', { name: 'Name' }).fill('Karg');
++  await long.button('Begin').click();
++  await long.locator('.sheet').waitFor();
++
++  // Items: the row knows its item, remove takes the right one, undo puts it back
++  const inv = long.getByRole('list', { name: 'Inventory' });
++  const before = await inv.locator('.item__name').allInnerTexts();
++  await long.getByLabel('New item').fill('Knife');
++  await long.getByLabel('Note', { exact: true }).fill('d4');
++  await long.getByLabel('Note', { exact: true }).press('Enter');
++  const strike = (row) => row.getByRole('button', { name: 'Strike' }).count();
++  assert.deepEqual(
++    [await strike(inv.locator('.item').first()), await strike(inv.locator('.item').last())],
++    [0, 1],
++    'only a weapon strikes',
++  );
++  await long.button(`Remove ${before[1]}`).first().click();
++  assert.deepEqual(await inv.locator('.item__name').allInnerTexts(), [before[0], ...before.slice(2), 'Knife']);
++  await long.button('Undo').click();
++  assert.deepEqual(await inv.locator('.item__name').allInnerTexts(), [...before, 'Knife']);
++
++  // Damage, rest, the reason on a button, a field with the limit of the schema
++  await long.getByLabel('Damage', { exact: true }).fill('99');
++  await long.button('Take damage').click();
++  assert.match(await long.result(), /Took damage/);
++  assert.match(await long.locator('.error-note').first().innerText(), /Dead/);
++  assert.match(await long.button(/Breather/).innerText(), /Already dead/);
++  await long.locator('.counter--omens').getByRole('button', { name: 'Increase Omens' }).click();
++  assert.ok(await long.button(/^Regain/).isDisabled());
++  await long.getByRole('textbox', { name: 'Notes' }).fill('Doomed');
++  let s = await long.saved();
++  assert.equal(s.name, 'Karg');
++  assert.equal(s.notes, 'Doomed');
++  assert.ok(s.hp < 0 && s.created && s.omens > 0);
++  await long.evaluate(() =>
++    sessionStorage.setItem('c', JSON.stringify({ ...JSON.parse(sessionStorage.getItem('c')), food: 99, hp: 5, hpMax: 9 })),
++  );
++  await long.reload();
++  await long.locator('.sheet').waitFor();
++  assert.ok(await long.button('Increase Days of food').isDisabled(), 'the schema gives the limit 99');
++  // One door for changes: past a limit, nothing is saved and the page says so
++  await long.evaluate(() => {
++    const c = JSON.parse(sessionStorage.getItem('c'));
++    sessionStorage.setItem('full', sessionStorage.getItem('c'));
++    sessionStorage.setItem('c', JSON.stringify({ ...c, items: Array.from({ length: 60 }, () => ({ name: 'Donkey', note: '' })) }));
++  });
++  await long.reload();
++  await long.getByLabel('New item').fill('One more');
++  await long.getByLabel('Note', { exact: true }).press('Enter');
++  assert.ok(await long.getByText('past a limit').isVisible());
++  assert.equal((await long.saved()).items.length, 60);
++  await long.button('Get better').click();
++  await long.button('Yes').click();
++  assert.match(await long.result(), /Getting better/);
++  for (const [i, field] of ['HP', 'Omens', 'Days of food'].entries()) {
++    const c = long.getByRole('group', { name: field, exact: true });
++    const n = Number(await c.locator('output').innerText());
++    await c.getByRole('button', { name: `Decrease ${field}` }).click();
++    assert.equal(await c.locator('output').innerText(), String(n - 1), field);
++    assert.equal((await long.saved())[['hp', 'omens', 'food'][i]], n - 1);
++  }
++  await long.screenshot({ path: `${dist}/corpseroll.png`, fullPage: true });
++  assert.deepEqual([...long.errors, ...paged.errors], []);
++
++  // Flatline: grouped tabs on a phone, all panels on a wide screen, the dial, a logged Wound
++  const crew = {
++    version: 1,
++    created: true,
++    name: 'Ada',
++    pronouns: '',
++    notes: '',
++    className: 'marine',
++    stats: { strength: 40, speed: 35, intellect: 30, combat: 45 },
++    saves: { sanity: 20, fear: 25, body: 30 },
++    pick: '',
++    health: 6,
++    healthMax: 15,
++    wounds: 0,
++    stress: 18,
++    minStress: 2,
++    skills: [],
++    path: 0,
++    injuries: [],
++    loadout: 0,
++    gear: ['Pulse Rifle', 'Rope'],
++    trinket: 3,
++    patch: 4,
++    credits: 50,
++    stimpaks: 1,
++    doses: 0,
++    highScore: 0,
++    conditions: '',
++  };
++  const wide = await open('mothership/tabs.html', { store: crew });
++  assert.equal(await wide.visible(), 7);
++  const phone = await open('mothership/tabs.html', { store: crew, width: 400 });
++  assert.deepEqual(await phone.getByRole('navigation').getByRole('button').allInnerTexts(), ['1 Sheet', '2 Skills', '3 Kit', '4 Log']);
++  assert.equal(await phone.visible(), 4, 'vitals, stats, saves, body');
++  await phone.button(/combat/).click();
++  assert.match(await phone.result(), /COMBAT/);
++  await phone.button('Increase Wounds').click();
++  assert.match(await phone.result(), /WOUND TAKEN. 1/);
++  await phone.button('Decrease Wounds').click();
++  assert.match(await phone.result(), /WOUND TAKEN. 1/, 'a plain change does not log');
++  while (await phone.button('Increase Stress').isEnabled()) await phone.button('Increase Stress').click(); // a failed check adds 1
++  assert.ok(await phone.button('Increase Stress').isDisabled());
++  assert.equal(await phone.locator('.dial__tick[data-on]').count(), 21);
++  await phone.button('Panic check').click();
++  assert.match(await phone.result(), /PANIC CHECK/);
++  await phone.button(/Kit/).click();
++  await phone.locator('[data-section=kit]:visible').waitFor(); // the router draws the open section a moment later
++  assert.equal(await phone.visible(), 2);
++  await phone.button(/Stimpak/).click();
++  assert.match(await phone.result(), /STIMPAK/);
++  await phone.button('Edit character').click();
++  assert.ok(await phone.getByRole('textbox', { name: 'Pronouns' }).isVisible());
++  await phone.button('Finish character').click();
++  await phone.screenshot({ path: `${dist}/flatline-400.png`, fullPage: true });
++  await wide.screenshot({ path: `${dist}/flatline-1280.png`, fullPage: true });
++  const ship = await open('mothership/tabs.html?p=s&s=0');
++  await ship.getByLabel('Captain').fill('Ripley');
++  await ship.button('Increase Battle base').click();
++  s = await ship.saved('s');
++  assert.equal(s.captain, 'Ripley');
++  assert.ok(s.make && s.battleBase > 0, 'made from the first book ship');
++  assert.match(await ship.evaluate(() => document.body.dataset.starts), /^Blank manifest\|/);
++  assert.deepEqual([...wide.errors, ...phone.errors, ...ship.errors], []);
++
++  // Hearthfire: own sections by playbook, nested uses, a lock reason, a roll, one letter in a note
++  const fox = await open('stonetop/theme.html', {
++    store: {
++      id: 'x',
++      name: 'Wynn',
++      playbook: 'fox',
++      level: 1,
++      data: { statDex: '2', statXp: '9', statLevel: '1', typeMoves: { 'fox-skill-at-arms': true } },
++    },
++  });
++  await fox.locator('.move').first().waitFor();
++  assert.ok(await fox.locator('[data-section=tales]').isVisible());
++  assert.equal(await fox.locator('[data-section=chronicle]').count(), 0);
++  const move = (name) => fox.locator('.move', { has: fox.getByRole('checkbox', { name }) });
++  assert.match(await move(/^Ambush/).innerText(), /Conflicts with/);
++  const wrist = move(/^All In The Wrist/);
++  assert.equal(await wrist.locator('.counter').count(), 0);
++  await wrist.locator('.choice').click();
++  await wrist.getByRole('button', { name: 'Increase out' }).click();
++  await fox.locator('.move').getByRole('button', { name: 'Roll +DEX' }).first().click();
++  assert.match(await fox.result(), /DEX/);
++  // The follow-up stays in the move: the same dice again, then the XP
++  const total = Number(await fox.locator('.result__total').innerText());
++  await fox.button('Burn Brightly (+1)').click();
++  assert.equal(Number(await fox.locator('.result__total').innerText()), total + 1);
++  await fox.getByLabel('Read the dice').selectOption('adv');
++  assert.equal(await fox.button(/Burn/).count(), 0, 'once for each roll');
++  s = await fox.saved();
++  assert.equal(s.data.statXp, '7');
++  assert.deepEqual(
++    [s.data.typeMoves['fox-all-in-the-wrist'], s.data.typeMoveUses2['fox-all-in-the-wrist'], s.data.statDex],
++    [true, 1, '2'],
++  );
++  await fox.button('Increase Dexterity').click();
++  assert.equal((await fox.saved()).data.statDex, '3');
++  // A marked debility and an advantage cancel: two dice count, not three
++  const weak = await open('stonetop/theme.html', {
++    store: {
++      id: 'x',
++      name: 'W',
++      playbook: 'fox',
++      level: 1,
++      data: { statDex: '2', debilityWeakened: true, typeMoves: { 'fox-skill-at-arms': true } },
++    },
++  });
++  await weak.locator('.move').getByRole('button', { name: 'Roll +DEX' }).first().click();
++  const diceOf = async () => (await weak.locator('.result__text').innerText()).match(/: ([\d, ]+)/)[1].split(',').length;
++  assert.equal(await diceOf(), 3);
++  await weak.getByLabel('Read the dice').selectOption('adv');
++  assert.equal(await diceOf(), 2);
++
++  const judge = await open('stonetop/theme.html?p=c&s=judge');
++  await judge.locator('[data-section=chronicle] textarea').waitFor();
++  assert.equal(await judge.locator('[data-section=tales]').count(), 0);
++  assert.doesNotMatch(await judge.evaluate(() => document.body.dataset.starts), /The Fox/, 'a taken playbook is not offered');
++  assert.deepEqual(fox.errors, []);
++  // An older roll can be read again after another one
++  const others = fox.locator('.move:not(:has(select))').getByRole('button', { name: /^Roll/ });
++  if (!(await others.count()))
++    for (const box of await fox.locator('.move label:not(:has(input:disabled))').all()) {
++      if (await others.count()) break;
++      if (!(await box.locator('input').isChecked())) await box.click();
++    }
++  await others.first().click();
++  const newer = await fox.result();
++  const older = fox.locator('.move', { has: fox.locator('select') }).filter({ hasNotText: newer.split(':')[0].replace(/^\d+\s*/, '') });
++  await older.getByLabel('Read the dice').selectOption('dis');
++  assert.notEqual((await fox.result()).split(':')[0].replace(/^\d+\s*/, ''), newer.split(':')[0].replace(/^\d+\s*/, ''));
++
++  // The crew: numbers as text, the limit of a move that is picked, a granted tag, supplies from the steading
++  const crewStore = {
++    c: {
++      id: 'x',
++      name: 'M',
++      playbook: 'marshal',
++      level: 1,
++      data: {
++        typeMoves: { 'marshal-veteran-crew': true },
++        typeMoveCheckList: { 'marshal-veteran-crew': { 'marshal-vc-hp': true } },
++        playbookFeatures: { crewHp: '6' },
++      },
++    },
++  };
++  const m = await open('stonetop/theme.html?p=c&s=marshal', { store: crewStore.c });
++  const squad = m.locator('[data-section=crew]');
++  await squad.locator('.counter', { hasText: 'HP' }).getByRole('button', { name: 'Increase HP' }).click();
++  await squad.locator('label', { hasText: 'archers' }).click();
++  await squad.locator('label', { hasText: 'brave' }).click();
++  assert.ok(await squad.getByRole('checkbox', { name: 'cunning' }).isDisabled(), 'two tags');
++  await squad.getByRole('textbox', { name: 'Own item 1' }).fill('Rope');
++  await squad.locator('label', { hasText: 'Supplies' }).first().click();
++  assert.match(await squad.locator('.counter', { hasText: 'individual 1' }).getAttribute('style'), /--max: 5/, 'four and the prosperity');
++  await squad.locator('label', { hasText: 'Custom…' }).first().click();
++  await squad.getByRole('textbox', { name: 'Own instinct' }).fill('To sing');
++  s = (await m.saved()).data.playbookFeatures;
++  assert.deepEqual(
++    [s.crewHp, s.crewTags, s.crewCustomItems[0], s.crewInstinctCustom],
++    ['7', { archers: true, brave: true }, { text: 'Rope', checked: true }, 'To sing'],
++  );
++  assert.deepEqual(m.errors, []);
++
++  // Two takes of one move are two boxes (one bit each), as stored today
++  const taker = await open('stonetop/theme.html?p=c&s=ranger', {
++    store: {
++      id: 'x',
++      name: 'R',
++      playbook: 'ranger',
++      level: 9,
++      data: { typeMoves: { 'ranger-magnificent-specimen': true }, typeMoveTakes: {} },
++    },
++  });
++  const boxes = taker.getByRole('checkbox', { name: /^Take/ });
++  await taker.locator('.move').first().waitFor();
++  console.log('take boxes', await boxes.count());
++  if (await boxes.count()) {
++    await taker.locator('label', { hasText: /^Take/ }).last().click();
++    s = await taker.saved();
++    console.log('takes', JSON.stringify(s.data.typeMoveTakes));
++  }
++
++  // Delta Green
++  const dg = await open('delta-green/theme.html');
++  await dg.evaluate(() => ((window.q = []), (Math.random = () => window.q.shift() ?? 0.5)));
++  const dice = (...q) => dg.evaluate((v) => (window.q = v), q);
++  const live = async () => (await dg.saved()).live;
++  await dg.getByLabel('Loss', { exact: true }).fill('1/1D6');
++  await dice(0.1, 0.995); // reading the text of the loss uses one; then a fumble: the most possible loss, and the four costs, at once
++  await dg.button('Roll SAN loss').click();
++  console.log('DG loss:', await dg.result());
++  assert.match(await dg.locator('.pending').innerText(), /6 SAN to lose/);
++  assert.equal(await dg.locator('.fumble').count(), 1, 'the loss and the costs together');
++  await dg.button(/^Distraction/).click();
++  assert.match(await dg.locator('.pending').innerText(), /6 SAN to lose/, 'an answer to one does not drop the other');
++  await dice(0.3);
++  await dg
++    .locator('[data-section=stats]')
++    .getByRole('button', { name: /^Strength/ })
++    .click();
++  const first = await dg.result();
++  await dg
++    .locator('[data-section=stats]')
++    .getByRole('button', { name: /^Strength/ })
++    .click();
++  console.log('DG distracted test:', first, '| next:', await dg.result());
++  assert.match(await dg.locator('.pending').innerText(), /6 SAN to lose/, 'another roll does not drop the loss');
++  await dg.button('Increase Breaking pt').click();
++  const s0 = await live();
++  await dice(0.5);
++  await dg.button(/^Project/).click();
++  assert.match(await dg.locator('.pending').innerText(), /3 SAN to lose/);
++  const s1 = await live();
++  assert.deepEqual([s0.wp - s1.wp, s0.san], [3, s1.san]);
++  await dg.button('Apply').click();
++  assert.equal((await live()).san, s0.san - 3);
++  assert.equal(await dg.locator('.pending').count(), 0);
++  await dice(0.5, 0.3);
++  await dg.button(/^Repress/).click();
++  console.log('DG repress:', await dg.result());
++  assert.ok(await dg.button(/^CON×5 injury/).isDisabled(), 'no injury above 2 HP');
++  while ((await live()).hp > 2) await dg.button('Decrease HP').click();
++  await dice(0.94);
++  await dg.button(/^CON×5 injury/).click();
++  assert.ok(await dg.button(/^CON×5 injury/).isDisabled());
++  await dg.getByRole('button', { name: 'DEX', exact: true }).last().click();
++  console.log('DG injury:', await dg.result());
++  await dg.button('Increase HP').click();
++  await dg.button('Decrease HP').click();
++  assert.ok(await dg.button(/^CON×5 injury/).isEnabled(), 'a new drop is a new injury');
++  await dice(0.99);
++  await dg.getByRole('button', { name: /^Anthropology/ }).click();
++  assert.equal(await dg.getByText('Failed this session').count(), 1);
++  assert.deepEqual(dg.errors, []);
++  console.log('all passed');
++  await browser.close();
++  server.close();
++})().catch((e) => (console.error(e), process.exit(1)));
+diff --git a/drafts/dead-css.test.js b/drafts/dead-css.test.js
+new file mode 100644
+index 0000000..911860d
+--- /dev/null
++++ b/drafts/dead-css.test.js
+@@ -0,0 +1,29 @@
++// Step 2d moves this file to scripts/ and deletes the classes that it finds. Until then it fails.
++import assert from 'node:assert/strict';
++import { readdirSync, readFileSync } from 'node:fs';
++import { join, resolve } from 'node:path';
++import { test } from 'node:test';
++
++const root = process.env.ROOT ?? resolve(import.meta.dirname, '..');
++const read = (dir, ends) =>
++  readdirSync(join(root, dir), { recursive: true })
++    .filter((f) => ends.test(f) && !f.includes('node_modules') && !/\.test\./.test(f))
++    .map((f) => readFileSync(join(root, dir, f), 'utf8'))
++    .join('\n');
++const shared = read('packages', /\.tsx?$/);
++const vendor = /^(ProseMirror|tsqd-)/;
++
++// shortcut: a class counts as used when its name is anywhere in the code, also in a comment. Upgrade if dead rules get past it.
++for (const app of ['delta-green', 'knave', 'mork-borg', 'mothership', 'stonetop'])
++  test(`${app}: each class in the CSS is in the code`, () => {
++    const code = read(`apps/${app}/src`, /\.tsx?$/) + shared;
++    const css = read(`apps/${app}/src`, /\.css$/).replace(/\/\*[\s\S]*?\*\/|url\((?:"[^"]*"|'[^']*'|[^)]*)\)|"[^"]*"|'[^']*'/g, '');
++    const names = new Set([...css.matchAll(/\.([a-zA-Z_][\w-]*)/g)].map((m) => m[1]));
++    // `score--${id}` in the code covers score--combat.
++    const used = (name) =>
++      new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(code) || (/--/.test(name) && code.includes(`${name.split('--')[0]}--\${`));
++    assert.deepEqual(
++      [...names].filter((n) => !used(n) && !vendor.test(n)),
++      [],
++    );
++  });
+diff --git a/drafts/eslint.config.js b/drafts/eslint.config.js
+new file mode 100644
+index 0000000..48d8bcc
+--- /dev/null
++++ b/drafts/eslint.config.js
+@@ -0,0 +1,36 @@
++// The guard of a view. When an app has no old pages, its files join the root eslint.config.js.
++// `npx eslint -c drafts/eslint.config.js apps/*/src/{character,agent,ship,crew,moves}.tsx apps/stonetop/src/playbooks`
++import tseslint from 'typescript-eslint';
++import { defineConfig } from 'eslint/config';
++
++export default defineConfig({ linterOptions: { noInlineConfig: true } }, tseslint.configs.recommended, {
++  // A view is made of shared controls. Own markup goes in custom/.
++  files: ['apps/*/src/**/*.tsx'],
++  ignores: ['apps/*/src/custom/**', '**/*.test.tsx'],
++  rules: {
++    'no-restricted-imports': [
++      'error',
++      { patterns: [{ group: ['react-aria-components', '**/packages/*'], message: 'Use a shared control.' }] },
++    ],
++    'no-restricted-syntax': [
++      'error',
++      {
++        selector: 'JSXOpeningElement > JSXIdentifier[name=/^[a-z]/]',
++        message: 'A view has no raw HTML. Use a control of @dice-jar/app or @dice-jar/browser, or put the part in custom/.',
++      },
++      {
++        selector: "JSXAttribute:not([name.name='key']) ~ JSXSpreadAttribute",
++        message: "Put {...field('x')} first, so that the props after it win.",
++      },
++      // The two selectors that the repo has: a later block replaces the list, so it must repeat them.
++      {
++        selector: "JSXAttribute > JSXExpressionContainer > ArrowFunctionExpression[body.type='BlockStatement']",
++        message: 'Name the handler first (handleX), then pass the name to the prop.',
++      },
++      {
++        selector: "JSXAttribute[name.name='className'] > JSXExpressionContainer > CallExpression[callee.name='cn']",
++        message: 'Put cn() in a variable (const cx = cn(...)) and pass className={cx}.',
++      },
++    ],
++  },
++});
+diff --git a/drafts/html.cjs b/drafts/html.cjs
+new file mode 100644
+index 0000000..1bea1b9
+--- /dev/null
++++ b/drafts/html.cjs
+@@ -0,0 +1,360 @@
++// The checks of the shared HTML: shapes, axe, keyboard, focus, live region, print, motion, zoom, pinned bar, hash. `node drafts/html.cjs`
++const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright');
++const http = require('node:http');
++const fs = require('node:fs');
++const dist = `${__dirname}/dist`;
++const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js', { paths: [`${__dirname}/..`] }), 'utf8');
++const server = http.createServer((q, s) => {
++  const f = dist + q.url.split('?')[0];
++  if (!fs.existsSync(f)) return s.writeHead(404).end();
++  s.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'text/html' }).end(fs.readFileSync(f));
++});
++let bad = 0;
++const is = (what, got, want) => {
++  const ok = JSON.stringify(got) === JSON.stringify(want);
++  if (!ok) bad++;
++  console.log(ok ? 'ok  ' : 'FAIL', what, ok ? '' : `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
++};
++const crew = {
++  version: 1,
++  created: true,
++  name: 'Ada',
++  pronouns: '',
++  notes: '',
++  className: 'marine',
++  stats: { strength: 40, speed: 35, intellect: 30, combat: 45 },
++  saves: { sanity: 20, fear: 25, body: 30 },
++  pick: '',
++  health: 6,
++  healthMax: 15,
++  wounds: 0,
++  stress: 5,
++  minStress: 2,
++  skills: [],
++  path: 0,
++  injuries: [],
++  loadout: 0,
++  gear: ['Pulse Rifle', 'Rope'],
++  trinket: 3,
++  patch: 4,
++  credits: 50,
++  stimpaks: 1,
++  doses: 0,
++  highScore: 0,
++  conditions: '',
++};
++const fox = {
++  id: 'x',
++  name: 'Wynn',
++  playbook: 'fox',
++  level: 1,
++  data: { statDex: '2', statXp: '9', statLevel: '1', typeMoves: { 'fox-skill-at-arms': true } },
++};
++(async () => {
++  await new Promise((r) => server.listen(0, r));
++  const at = `http://localhost:${server.address().port}`;
++  const browser = await chromium.launch();
++  const open = async (path, { width = 1000, height = 900, store, before } = {}) => {
++    const context = await browser.newContext({ viewport: { width, height } });
++    const p = await context.newPage();
++    p.setDefaultTimeout(4000);
++    p.errors = [];
++    p.on('pageerror', (e) => p.errors.push(e.message));
++    if (store) await p.addInitScript((v) => sessionStorage.getItem('c') ?? sessionStorage.setItem('c', JSON.stringify(v)), store);
++    await p.goto(`${at}/${path}`);
++    await p.locator('.section').first().waitFor();
++    await p.waitForTimeout(200);
++    p.button = (name) => p.getByRole('button', { name });
++    p.visible = () => p.locator('.section:visible').evaluateAll((l) => l.map((s) => s.dataset.section));
++    p.focused = () =>
++      p.evaluate(() => {
++        const e = document.activeElement;
++        return e.id || e.getAttribute('aria-label') || e.textContent.slice(0, 40) || e.tagName;
++      });
++    p.tick = () => p.waitForTimeout(150);
++    p.axe = async () => {
++      await p.evaluate(axeSource);
++      return (await p.evaluate(() => axe.run())).violations.map(
++        (v) =>
++          `${v.id}: ${v.nodes
++            .map((n) => n.target.join(' '))
++            .slice(0, 3)
++            .join(' | ')}`,
++      );
++    };
++    return p;
++  };
++  const make = async (p) => {
++    // a finished Corpseroll character
++    await p.button(/^Roll abilities/).click();
++    await p.button(/^Roll your equipment/).click();
++    await p.button('Begin').click();
++    await p.locator('.sheet').waitFor();
++    await p.tick();
++  };
++  const T = {
++    async shapes() {
++      const clean = async (p) => (await p.locator('main').innerHTML()).replace(/react-aria[-\w]*|_r_\w+_/g, 'id');
++      const [l, s, t] = [await open('mork-borg/long.html'), await open('mork-borg/stepper.html'), await open('mork-borg/tabs.html')];
++      is('one HTML for three shapes', [(await clean(l)) === (await clean(s)), (await clean(l)) === (await clean(t))], [true, true]);
++      is('creator, long', (await l.visible()).length, 4);
++      is('creator, stepper', await s.visible(), ['class']);
++      for (const [w, n] of [
++        [400, 4],
++        [1000, 7],
++      ])
++        is(`sheet, tabs ${w}`, (await (await open('mothership/tabs.html', { store: crew, width: w })).visible()).length, n);
++      is('sheet, long', (await (await open('mothership/long.html', { store: crew, width: 400 })).visible()).length, 7);
++    },
++    async axe() {
++      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['mothership'], ['stonetop', fox]])
++        for (const shape of ['long', 'stepper', 'tabs', 'long-pinned']) {
++          const p = await open(`${app}/${shape}.html`, { store, width: 400 });
++          is(`axe ${app} ${store ? 'sheet' : 'creator'} ${shape}`, await p.axe(), []);
++          if (app === 'mork-borg' && shape === 'long') (await make(p), is('axe mork-borg sheet long', await p.axe(), []));
++          await p.context().close();
++        }
++    },
++    async headings() {
++      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['stonetop', fox]]) {
++        const p = await open(`${app}/long.html`, { store });
++        is(`headings ${app}`, [...new Set(await p.locator('h1,h2,h3,h4').evaluateAll((l) => l.map((h) => h.tagName)))].join(), 'H1,H2');
++        is(`one h1 ${app}`, await p.locator('h1').count(), 1);
++      }
++    },
++    async hash() {
++      const p = await open('mothership/tabs.html', { store: crew, width: 400 });
++      await p.button(/Log/).click();
++      await p.tick();
++      is('link: focus on the title', await p.focused(), 'section-notes');
++      is('hash', await p.evaluate(() => location.hash), '#notes');
++      await p.button(/Log/).focus();
++      await p.keyboard.press('Enter');
++      await p.tick();
++      is('same link again: focus on the title', await p.focused(), 'section-notes');
++      await p.reload();
++      await p.locator('.section').first().waitFor();
++      await p.tick();
++      is('reload keeps the section', (await p.visible()).includes('notes'), true);
++      await p.button(/Kit/).click();
++      await p.tick();
++      await p.goBack();
++      await p.tick();
++      is('Back opens the section before', (await p.visible()).includes('notes'), true);
++      await p.goto(p.url().replace(/#.*/, '#saves'));
++      await p.tick();
++      is(
++        'a link to a section in a group opens the group',
++        [(await p.visible()).includes('saves'), await p.focused()],
++        [true, 'section-saves'],
++      );
++    },
++    async focus() {
++      const p = await open('mork-borg/stepper.html', { width: 400, height: 700 });
++      for (const [i, to] of ['section-flesh', 'section-gear'].entries()) {
++        await p.locator('.steps__next').focus();
++        await p.keyboard.press('Enter');
++        await p.tick();
++        is(`Next ${i + 1}: focus on the title`, await p.focused(), to);
++      }
++      const l = await open('mork-borg/long.html', { width: 400, height: 700 });
++      await l.button(/^Roll abilities/).click();
++      await l.button(/^Roll your equipment/).click();
++      await l.button('Begin').focus();
++      await l.keyboard.press('Enter');
++      await l.tick();
++      is(
++        'finish: focus on main, title on the screen',
++        [
++          await l.focused(),
++          await l.locator('h1').evaluate((e) => e.getBoundingClientRect().top >= 0 && e.getBoundingClientRect().top < 200),
++        ],
++        ['main', true],
++      );
++      const rm = l.locator('.item__remove').first();
++      await rm.focus();
++      await l.keyboard.press('Enter');
++      await l.tick();
++      is('remove: focus on the list', await l.focused(), 'Inventory');
++      await l.keyboard.press('Tab');
++      console.log('     Tab after remove:', await l.focused());
++      const e = await open('mothership/long.html', { store: crew });
++      await e.button('Edit character').focus();
++      await e.keyboard.press('Enter');
++      await e.tick();
++      is('edit: focus on main', await e.focused(), 'main');
++      const f = await open('stonetop/long.html', { store: fox });
++      await f.locator('.move').first().waitFor();
++      await f.locator('.move').getByRole('button', { name: 'Roll +DEX' }).first().click();
++      await f.button('Burn Brightly (+1)').focus();
++      await f.keyboard.press('Enter');
++      await f.tick();
++      console.log('     focus after the last answer:', await f.focused());
++      await f.keyboard.press('Tab');
++      console.log('     Tab after it:', await f.focused());
++    },
++    async live() {
++      const p = await open('mothership/long.html', { store: crew });
++      await p.evaluate(() => {
++        window.log = [];
++        for (const o of document.querySelectorAll('output, [role=status], [role=alert]'))
++          new MutationObserver(() => log.push([o.className, o.textContent])).observe(o, {
++            childList: true,
++            subtree: true,
++            characterData: true,
++          });
++      });
++      await p.evaluate(() => {
++        Math.random = () => 0.5;
++        crypto.getRandomValues = (a) => a.fill(7);
++      });
++      const b = p.getByRole('button', { name: /combat/ });
++      for (let i = 0; i < 5; i++) await b.click({ delay: 0 });
++      await p.tick();
++      const log = await p.evaluate(() => window.log);
++      is('5 equal rolls change the live region 5 times', log.length, 5);
++      console.log('     ', JSON.stringify(log[0]), JSON.stringify(log.at(-1)));
++      await p.evaluate(() => (window.log.length = 0));
++      await p.button('Increase Wounds').click();
++      await p.tick();
++      console.log('      Wound press:', JSON.stringify(await p.evaluate(() => window.log)));
++    },
++    async refusal() {
++      const p = await open('mork-borg/long-pinned.html', { width: 400, height: 700 });
++      await make(p);
++      await p.waitForTimeout(800);
++      await p.evaluate(() => {
++        const c = JSON.parse(sessionStorage.getItem('c'));
++        sessionStorage.setItem('c', JSON.stringify({ ...c, items: Array.from({ length: 60 }, () => ({ name: 'Donkey', note: '' })) }));
++      });
++      await p.reload();
++      await p.getByLabel('New item').fill('One more');
++      await p.getByLabel('Note', { exact: true }).press('Enter');
++      await p.tick();
++      const m = p.getByText('past a limit');
++      const box = await m.boundingBox();
++      is('refusal is on the screen', !!box && box.y >= 0 && box.y < 700, true);
++      is('refusal is in a live region', await m.evaluate((e) => !!e.closest('output,[role=alert],[role=status]')), true);
++    },
++    async names() {
++      const p = await open('mork-borg/plain.html');
++      console.log(
++        '      ',
++        await p.locator('.finish').ariaSnapshot(),
++        '\n      ',
++        (await p.locator('.steps').ariaSnapshot()).split('\n')[2],
++      );
++      console.log('      ', (await p.locator('[data-section=class] .choice').nth(1).ariaSnapshot()).slice(0, 160));
++    },
++    async print() {
++      for (const shape of ['long', 'stepper', 'tabs', 'stepper-pinned']) {
++        const p = await open(`mothership/${shape}.html`, { store: crew, width: 400 });
++        await p.emulateMedia({ media: 'print' });
++        is(`print ${shape} shows all`, (await p.visible()).length, 7);
++        is(`print ${shape}: bar in the flow`, await p.locator('.result').evaluate((e) => getComputedStyle(e).position), 'static');
++        const c = await open(`mork-borg/${shape}.html`);
++        await c.emulateMedia({ media: 'print' });
++        is(`print creator ${shape}`, (await c.visible()).length, 4);
++      }
++    },
++    async motion() {
++      const p = await open('mothership/long.html', { store: crew });
++      await p.addStyleTag({
++        content: '@keyframes x{to{opacity:.5}} .section{animation:x 1s infinite;transition:opacity 1s} html{scroll-behavior:smooth}',
++      });
++      const n = () => p.evaluate(() => [document.getAnimations().length, getComputedStyle(document.documentElement).scrollBehavior]);
++      is('motion as the theme wants', await n(), [7, 'smooth']);
++      await p.emulateMedia({ reducedMotion: 'reduce' });
++      is('reduced motion stops all', await n(), [0, 'auto']);
++    },
++    async zoom() {
++      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['stonetop', fox]])
++        for (const [name, width, height] of [
++          ['400 px', 400, 800],
++          ['200% of 1280', 640, 400],
++          ['320 px', 320, 640],
++        ]) {
++          const p = await open(`${app}/long-pinned.html`, { store, width, height });
++          if (app === 'mork-borg') await make(p);
++          if (app === 'stonetop') await p.locator('.move').first().waitFor();
++          const wide = await p.evaluate(() =>
++            [...document.querySelectorAll('main *')]
++              .filter(
++                (e) =>
++                  e.getBoundingClientRect().right > innerWidth + 1 &&
++                  !e.closest('.sr-only,[data-react-aria-prevent-focus]') &&
++                  getComputedStyle(e).position !== 'absolute',
++              )
++              .map((e) => `${e.tagName}.${e.className}`)
++              .slice(0, 3),
++          );
++          is(`${app} ${name}: no sideways scroll`, wide, []);
++        }
++    },
++    async pinned() {
++      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['stonetop', fox]])
++        for (const [name, width, height] of [
++          ['400 px', 400, 700],
++          ['200% zoom', 640, 400],
++        ]) {
++          const p = await open(`${app}/long-pinned.html`, { store, width, height });
++          if (app === 'mork-borg') {
++            await make(p);
++            await p.getByLabel('Damage', { exact: true }).fill('2');
++            await p.button('Take damage').click();
++          }
++          if (app === 'mothership') await p.button(/combat/).click();
++          if (app === 'stonetop') {
++            await p.locator('.move').first().waitFor();
++            await p.locator('.move').getByRole('button', { name: 'Roll +DEX' }).first().click();
++          }
++          await p.tick();
++          const walk = async (key) => {
++            await p.evaluate(() => {
++              window.seen = [];
++            });
++            let hidden = [],
++              n = 0;
++            for (; n < 400; n++) {
++              await p.keyboard.press(key);
++              const r = await p.evaluate(() => {
++                const e = document.activeElement;
++                if (e === document.body) return 'end';
++                if (seen.includes(e)) return 'end';
++                seen.push(e);
++                const bar = document.querySelector('.result').getBoundingClientRect(),
++                  box = (e.closest('label') ?? e).getBoundingClientRect();
++                if (e.closest('.result')) return '';
++                return box.top >= bar.top && box.bottom <= bar.bottom ? e.outerHTML.slice(0, 60) : '';
++              });
++              if (r === 'end') break;
++              if (r) hidden.push(r);
++            }
++            return [n, hidden.length];
++          };
++          await p
++            .locator('h2')
++            .first()
++            .evaluate((e) => ((e.tabIndex = -1), e.focus()));
++          const down = await walk('Tab');
++          const upw = await walk('Shift+Tab');
++          const h = Math.round(await p.locator('.result').evaluate((e) => e.getBoundingClientRect().height));
++          is(`${app} ${name}: bar ${h}px hides 0 of ${down[0]} down, ${upw[0]} up`, [down[1], upw[1]], [0, 0]);
++        }
++    },
++  };
++  for (const [name, run] of Object.entries(T)) {
++    if (process.argv[2] && !process.argv[2].split(',').includes(name)) continue;
++    console.log(`# ${name}`);
++    try {
++      await run();
++    } catch (e) {
++      bad++;
++      console.log('FAIL', name, e.message.split('\n').slice(0, 4).join(' '));
++    }
++  }
++  console.log(bad ? `${bad} failed` : 'all passed');
++  await browser.close();
++  server.close();
++  process.exit(bad ? 1 : 0);
++})();
+diff --git a/drafts/mount.tsx b/drafts/mount.tsx
+new file mode 100644
+index 0000000..0dd995a
+--- /dev/null
++++ b/drafts/mount.tsx
+@@ -0,0 +1,44 @@
++import { lazy, StrictMode, Suspense, type ComponentType } from 'react';
++import { createRoot } from 'react-dom/client';
++import { BrowserRouter } from 'react-router-dom';
++import { DiceJarFooter, SkipLink, ToastEntry, ToastProvider } from '@dice-jar/browser';
++import type { AnyRecord } from '@dice-jar/app';
++import { RecordsContext, type Stored } from '../packages/app/records';
++
++/** Stands in for startApp and Frame: `?p=<path>&s=<start>` makes or opens a record, sessionStorage is the store. */
++export function mount(records: AnyRecord[], others: Record<string, Stored[]> = {}) {
++  const q = new URLSearchParams(location.search);
++  const record = records.find((r) => r.path === q.get('p')) ?? records[0]!;
++  const write = (v: unknown) => Promise.resolve(sessionStorage.setItem(record.path, JSON.stringify(v)));
++  const Page: ComponentType = lazy(async () => {
++    const view = await record.load();
++    const raw: unknown = JSON.parse(sessionStorage.getItem(record.path) ?? 'null') ?? view.empty(q.get('s') ?? undefined);
++    document.body.dataset['starts'] = view
++      .starts([{ playbook: 'fox' }])
++      .map((s) => s.label)
++      .join('|');
++    return { default: () => <view.Page raw={raw} write={write} /> };
++  });
++  createRoot(document.getElementById('root')!).render(
++    <StrictMode>
++      <BrowserRouter>
++        <ToastProvider Entry={ToastEntry}>
++          <SkipLink className="skip-link" />
++          <header className="header">
++            <a className="header__home" href="/">
++              Game app
++            </a>
++          </header>
++          <main className="page" id="main" tabIndex={-1} data-page="record" data-record={record.path}>
++            <Suspense fallback="Loading">
++              <RecordsContext value={others}>
++                <Page />
++              </RecordsContext>
++            </Suspense>
++          </main>
++          <DiceJarFooter className="footer" />
++        </ToastProvider>
++      </BrowserRouter>
++    </StrictMode>,
++  );
++}
+diff --git a/drafts/shapes/long.css b/drafts/shapes/long.css
+new file mode 100644
+index 0000000..ca3d422
+--- /dev/null
++++ b/drafts/shapes/long.css
+@@ -0,0 +1,4 @@
++/* One long page: every section shows. "Next" has no job. */
++.steps__next {
++  display: none;
++}
+diff --git a/drafts/shapes/pinned.css b/drafts/shapes/pinned.css
+new file mode 100644
+index 0000000..e71eb35
+--- /dev/null
++++ b/drafts/shapes/pinned.css
+@@ -0,0 +1,16 @@
++/* The last result stays on the screen. The padding is at least the height of the bar, so the bar never covers the focus. */
++@media screen {
++  html {
++    scroll-padding-bottom: 8rem;
++  }
++  body {
++    padding-bottom: 8rem;
++  }
++  .result {
++    position: fixed;
++    inset: auto 0 0;
++    z-index: 1;
++    padding: 0.5rem 1rem;
++    background: Canvas;
++  }
++}
+diff --git a/drafts/shapes/stepper.css b/drafts/shapes/stepper.css
+new file mode 100644
+index 0000000..22a6a1c
+--- /dev/null
++++ b/drafts/shapes/stepper.css
+@@ -0,0 +1,6 @@
++/* A stepper: one step shows, or one group with the same `tab`. A section with `tab: false` stays. */
++@media screen {
++  .create .section:not([data-current]) {
++    display: none;
++  }
++}
+diff --git a/drafts/shapes/tabs.css b/drafts/shapes/tabs.css
+new file mode 100644
+index 0000000..bbd5385
+--- /dev/null
++++ b/drafts/shapes/tabs.css
+@@ -0,0 +1,16 @@
++/* Tabs on a phone, every section in columns on a wide screen. */
++@media screen and (width < 700px) {
++  .sheet .section:not([data-current]) {
++    display: none;
++  }
++}
++@media (width >= 700px) {
++  .sheet .steps {
++    display: none;
++  }
++  .sheet .sections {
++    display: grid;
++    grid-template-columns: repeat(3, 1fr);
++    gap: 1rem;
++  }
++}
+diff --git a/drafts/vite.config.ts b/drafts/vite.config.ts
+new file mode 100644
+index 0000000..cb3efb1
+--- /dev/null
++++ b/drafts/vite.config.ts
+@@ -0,0 +1,45 @@
++// Builds the drafts of one game to drafts/dist: `APP=mork-borg npx vite build -c drafts/vite.config.ts`.
++import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
++import { resolve } from 'node:path';
++import react from '@vitejs/plugin-react';
++import { defineConfig } from 'vite';
++
++const app = process.env['APP'] ?? 'mork-borg';
++const root = resolve(import.meta.dirname, '..');
++const read = (file: string) => readFileSync(resolve(root, file), 'utf8');
++const shape = (name: string) => read(`drafts/shapes/${name}.css`);
++
++/** One HTML page for each shape. The HTML is the same, only the CSS differs. */
++const pages = () => ({
++  name: 'pages',
++  closeBundle() {
++    const base = read('packages/browser/layout.css') + read('packages/app/structure.css');
++    const css: Record<string, string> = { plain: '', theme: read(`apps/${app}/src/theme.css`) };
++    for (const name of ['long', 'stepper', 'tabs']) {
++      css[name] = shape(name);
++      css[`${name}-pinned`] = shape(name) + shape('pinned');
++    }
++    mkdirSync(resolve(root, 'drafts/dist', app), { recursive: true });
++    for (const [name, style] of Object.entries(css))
++      writeFileSync(
++        resolve(root, 'drafts/dist', app, `${name}.html`),
++        `<!doctype html><html lang="en"><head><title>${app}</title><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${base}${style}</style></head><body><div id="root"></div><script type="module" src="main.js"></script></body></html>`,
++      );
++  },
++});
++
++export default defineConfig({
++  root: resolve(root, 'apps', app),
++  base: './',
++  publicDir: false,
++  plugins: [react(), pages()],
++  resolve: { alias: { '@': resolve(root, 'apps', app, 'src') } },
++  build: {
++    outDir: resolve(root, 'drafts/dist', app),
++    emptyOutDir: true,
++    rollupOptions: {
++      input: { main: resolve(root, 'apps', app, 'draft/main.tsx') },
++      output: { entryFileNames: '[name].js', chunkFileNames: '[name]-[hash].js' },
++    },
++  },
++});
+diff --git a/package-lock.json b/package-lock.json
+index fcac12f..8aee178 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -79,6 +79,7 @@
+         "zod": "^4.6.7"
+       },
+       "devDependencies": {
++        "@dice-jar/app": "*",
+         "@dice-jar/browser": "*",
+         "@dice-jar/cn": "*",
+         "@dice-jar/dice": "*",
+@@ -161,6 +162,7 @@
+       },
+       "devDependencies": {
+         "@dice-jar/admin": "*",
++        "@dice-jar/app": "*",
+         "@dice-jar/browser": "*",
+         "@dice-jar/clamp": "*",
+         "@dice-jar/cn": "*",
+@@ -186,6 +188,7 @@
+       },
+       "devDependencies": {
+         "@dice-jar/admin": "*",
++        "@dice-jar/app": "*",
+         "@dice-jar/browser": "*",
+         "@dice-jar/clamp": "*",
+         "@dice-jar/cn": "*",
+@@ -216,6 +219,7 @@
+       },
+       "devDependencies": {
+         "@dice-jar/admin": "*",
++        "@dice-jar/app": "*",
+         "@dice-jar/browser": "*",
+         "@dice-jar/clamp": "*",
+         "@dice-jar/cn": "*",
+@@ -611,6 +615,10 @@
+       "resolved": "packages/admin",
+       "link": true
+     },
++    "node_modules/@dice-jar/app": {
++      "resolved": "packages/app",
++      "link": true
++    },
+     "node_modules/@dice-jar/browser": {
+       "resolved": "packages/browser",
+       "link": true
+@@ -17779,6 +17787,25 @@
+       },
+       "devDependencies": {}
+     },
++    "packages/app": {
++      "name": "@dice-jar/app",
++      "dependencies": {
++        "@dice-jar/browser": "*",
++        "@dice-jar/cn": "*",
++        "@dice-jar/firebase": "*",
++        "firebase": "^13.5.0",
++        "react-router-dom": "^7.18.7",
++        "zod": "^4.6.7"
++      },
++      "devDependencies": {
++        "react": "^19.3.1",
++        "react-dom": "^19.3.1"
++      },
++      "peerDependencies": {
++        "react": "^19.3.1",
++        "react-dom": "^19.3.1"
++      }
++    },
+     "packages/browser": {
+       "name": "@dice-jar/browser",
+       "dependencies": {
+@@ -17824,7 +17851,8 @@
+     "packages/firebase": {
+       "name": "@dice-jar/firebase",
+       "dependencies": {
+-        "@dice-jar/diff": "*"
++        "@dice-jar/diff": "*",
++        "zod": "^4.6.7"
+       },
+       "devDependencies": {
+         "firebase": "^13.5.0"
+diff --git a/packages/app/RecordPage.tsx b/packages/app/RecordPage.tsx
+new file mode 100644
+index 0000000..43b1bfc
+--- /dev/null
++++ b/packages/app/RecordPage.tsx
+@@ -0,0 +1,79 @@
++import { Fragment, useState } from 'react';
++import { useNavigate } from 'react-router-dom';
++import { useSheetEdits } from '@dice-jar/browser';
++import { Action } from './controls';
++import { Sections } from './Sections';
++import type { OpenView, RecordView, Result } from './types';
++import { useSectionProps } from './useSectionProps';
++
++/** One open record: the creator until it is done, then the sheet. */
++// shortcut: no load, lock, log or delete-if-blank here; step 5c moves them in from pages/Character.tsx.
++function RecordPage<R, S>({
++  view,
++  title,
++  init,
++  write,
++}: {
++  view: RecordView<R, S>;
++  title: (record: R) => string;
++  init: R;
++  write: (record: R) => Promise<unknown>;
++}) {
++  const { create } = view;
++  const { value: record, up: edit } = useSheetEdits(init, write, 'record');
++  const [last, setLast] = useState<Result<R> & { n: number }>();
++  /** Shows a line. `n` makes new text each time, so that a screen reader also reads the same result twice. */
++  const show = (result: Result<R>) => setLast((old) => ({ ...result, n: (old?.n ?? 0) + 1 }));
++  const [creating, setCreating] = useState(!!create && !create.isDone(init)); // read once: a change from a bot never moves the player
++  const navigate = useNavigate();
++  const props = useSectionProps(view.schema, record, edit, show);
++  const open = create?.steps.map((s) => (!s.when || s.when(record)) && s.missing?.(record)).filter((m) => !!m) ?? [];
++  /** Goes between the creator and the sheet. Like a new page, it starts at the top with the focus on <main>. */
++  const turn = (to: boolean) => {
++    setCreating(to);
++    void navigate({ hash: '' });
++    document.getElementById('main')?.focus();
++    scrollTo(0, 0);
++  };
++  const handleFinish = () => {
++    if (create) props.up(create.done);
++    turn(false);
++  };
++  return (
++    <>
++      <h1 className="page__title">{title(record)}</h1>
++      <output className="result" data-tone={last?.tone}>
++        <Fragment key={last?.n}>
++          {last?.total !== undefined && <b className="result__total">{last.total}</b>}{' '}
++          <span className="result__text">{last ? `${last.label}: ${last.detail}` : 'Nothing rolled yet.'}</span>
++        </Fragment>
++      </output>
++      {create && creating ? (
++        <div className="create">
++          <Sections key="create" creator label="Creation steps" sections={create.steps} props={props} />
++          <div className="finish">
++            <Action className="btn--finish" off={open.join('. ')} onPress={handleFinish}>
++              {create.finish}
++            </Action>
++          </div>
++        </div>
++      ) : (
++        <div className="sheet">
++          {create?.edit && (
++            <Action className="btn--edit" onPress={() => turn(true)}>
++              {create.edit}
++            </Action>
++          )}
++          <Sections key="sheet" label="Sections" sections={view.sheet} props={props} />
++        </div>
++      )}
++    </>
++  );
++}
++
++/** A view with its types closed inside, for the shared pages. */
++export const openView = <R, S>(view: RecordView<R, S>, title: (record: R) => string): OpenView => ({
++  starts: (cards) => view.starts?.(cards as readonly S[]) ?? [],
++  empty: view.empty,
++  Page: ({ raw, write }) => <RecordPage view={view} title={title} init={view.schema.parse(raw)} write={write} />,
++});
+diff --git a/packages/app/Sections.tsx b/packages/app/Sections.tsx
+new file mode 100644
+index 0000000..3dec2d6
+--- /dev/null
++++ b/packages/app/Sections.tsx
+@@ -0,0 +1,72 @@
++import { Suspense, useEffect } from 'react';
++import { useLocation, useNavigate } from 'react-router-dom';
++import { Button, Loading, StepMark, StepNav } from '@dice-jar/browser';
++import type { Section, SectionProps } from './types';
++
++const tabOf = <R,>(s: Section<R>) => s.tab ?? s.title;
++
++/** The links and the sections of a creator (with `label` "Creation steps") or of a sheet. CSS shows every section, or the open ones only. */
++export function Sections<R>({
++  sections,
++  label,
++  creator,
++  props,
++}: {
++  sections: Section<R>[];
++  label: string;
++  creator?: boolean;
++  props: SectionProps<R>;
++}) {
++  const { hash, key } = useLocation(); // the hash holds the open section, so Back and reload work
++  const navigate = useNavigate();
++  const shown = sections.filter((s) => !s.when || s.when(props.record));
++  // One link for each tab: the first section of the tab.
++  const links = shown.filter((s) => tabOf(s) !== false && s === shown.find((x) => tabOf(x) === tabOf(s)));
++  const target = shown.find((s) => `#${s.id}` === hash);
++  const at = Math.max(0, target ? links.findIndex((s) => tabOf(s) === tabOf(target)) : 0);
++  const current = links[at] && tabOf(links[at]);
++  const next = links[at + 1];
++  const isOpen = (tab: string | false) => shown.some((s) => tabOf(s) === tab && s.missing?.(props.record));
++  const open = (id: string) => void navigate(`#${id}`, { replace: `#${id}` === hash });
++  useEffect(() => document.getElementById(`section-${hash.slice(1)}`)?.focus(), [hash, key]); // key: the same link again
++  return (
++    <>
++      <StepNav
++        label={label}
++        steps={links.map((s) => String(tabOf(s)))}
++        step={at}
++        onStep={(i) => open(links[i]!.id)}
++        {...(creator && { mark: (i) => <StepMark open={isOpen(tabOf(links[i]!))} /> })}
++      />
++      <div className="sections">
++        {shown.map((s) => {
++          const { id, title, source, Body } = s;
++          return (
++            <section
++              key={id}
++              className="section"
++              data-section={id}
++              data-current={tabOf(s) === false || tabOf(s) === current || undefined}
++              aria-labelledby={`section-${id}`}
++            >
++              <h2 className="section__title" id={`section-${id}`} tabIndex={-1}>
++                {title}
++              </h2>
++              {source && <small className="section__source">{source}</small>}
++              <div className="section__body">
++                <Suspense fallback={<Loading />}>
++                  <Body {...props} />
++                </Suspense>
++              </div>
++            </section>
++          );
++        })}
++      </div>
++      {creator && next && (
++        <Button className="steps__next" onPress={() => open(next.id)}>
++          Next: {tabOf(next)}
++        </Button>
++      )}
++    </>
++  );
++}
+diff --git a/packages/app/contract.test.tsx b/packages/app/contract.test.tsx
+new file mode 100644
+index 0000000..fc5da13
+--- /dev/null
++++ b/packages/app/contract.test.tsx
+@@ -0,0 +1,113 @@
++// @vitest-environment jsdom
++import { useState } from 'react';
++import { MemoryRouter } from 'react-router-dom';
++import { fireEvent, render, screen } from '@testing-library/react';
++import { expect, it } from 'vitest';
++import { z } from 'zod';
++import { Check, Counter, Field, Hint, NumField, Select, ToastEntry, ToastProvider } from '@dice-jar/browser';
++import { Action, Facts, Form, Items, Picks, Row, Score, defineRecord, defineView, type SectionProps } from './index';
++
++// The smallest game that has every shared control once. docs/new-game.md points to it.
++const schema = z.object({
++  name: z.string().max(40),
++  hp: z.number().min(0).max(9),
++  sworn: z.boolean(),
++  items: z.array(z.string()).max(9),
++  done: z.boolean(),
++});
++type Hero = z.infer<typeof schema>;
++const kin = [
++  { value: 'elf', label: 'Elf', text: 'Tall' },
++  { value: 'orc', label: 'Orc', off: 'Taken' },
++];
++
++function All({ field, record, up, act }: SectionProps<Hero>) {
++  const [n, setN] = useState(1);
++  return (
++    <>
++      <Row>
++        <Field {...field('name')} label="Name" />
++        <Counter {...field('hp')} label="HP" className="counter--hp" note="Rest heals" />
++        <Check {...field('sworn')}>Sworn</Check>
++      </Row>
++      <Score
++        label="Might"
++        value={2}
++        text="+2"
++        className="score--might"
++        onRoll={() => act({ label: 'Might', detail: 'd20 12 + 2', total: 14, tone: 'success' })}
++      >
++        <Hint>DR 12</Hint>
++      </Score>
++      <Score label="Armor" value={1} />
++      <Facts rows={[{ label: 'Silver', value: 30 }]} />
++      <Picks label="Kin" value="elf" options={kin} onChange={() => {}} />
++      <Picks label="Gifts" count={1} value={['elf']} options={kin} onChange={() => {}} />
++      <Items label="Pack" items={record.items} name={(i) => i} update={(change) => up((d) => void (d.items = change(d.items)))}>
++        {() => <Hint>d6</Hint>}
++      </Items>
++      <Form action="Take damage" off={n < 1 && 'Enter the damage'} onSubmit={() => {}}>
++        <NumField label="Damage" value={n} onChange={setN} />
++        <Select visible label="Type" value="a" options={[{ value: 'a', label: 'Cut' }]} onChange={() => {}} />
++      </Form>
++      <Action className="btn--rest" off="Already whole" onPress={() => {}}>
++        Rest
++      </Action>
++    </>
++  );
++}
++const steps = [
++  { id: 'kin', title: 'Kin', source: 'p. 3', missing: (r: Hero) => !r.name && 'Write a name', Body: All },
++  { id: 'gear', title: 'Gear', Body: () => null },
++];
++const hero = defineRecord({
++  path: 'c',
++  noun: 'Hero',
++  plural: 'Heroes',
++  collection: 'heroes',
++  card: (s) => ({ title: s.name || 'Unnamed', lines: [] }),
++  view: () =>
++    Promise.resolve({
++      default: defineView<Hero, Pick<Hero, 'name'>>({
++        schema,
++        empty: () => ({ name: '', hp: 5, sworn: false, items: ['Rope'], done: false }),
++        isBlank: () => false,
++        summary: ({ name }) => ({ name }),
++        create: { steps, finish: 'Begin', edit: 'Edit', isDone: (r) => r.done, done: (r) => void (r.done = true) },
++        sheet: [{ id: 'gear', title: 'Gear', Body: () => null }],
++      }),
++    }),
++});
++
++/** One line for each element: the tag, the classes, and the attributes that a theme can use. */
++const outline = (e: Element, depth = 0): string => {
++  const own = [...e.classList].filter((c) => !c.startsWith('react-aria')).map((c) => `.${c}`);
++  const attributes = [...e.attributes]
++    .filter(({ name }) => /^(role|disabled|aria-(current|label)|data-(current|section|tone|noted|warn|ok))$/.test(name))
++    .map(({ name, value }) => (value && value !== 'true' ? `[${name}="${value}"]` : `[${name}]`));
++  const numbers = e.getAttribute('style')?.match(/--(value|max): \d+/g) ?? [];
++  const line = [e.localName + own.join('') + attributes.join(''), ...numbers].join('  ');
++  return [`${'  '.repeat(depth)}${line}`, ...[...e.children].map((c) => outline(c, depth + 1))].join('\n');
++};
++const page = async (done: boolean) => {
++  const view = await hero.load();
++  return render(
++    <MemoryRouter>
++      <ToastProvider Entry={ToastEntry}>
++        <main className="page">
++          <view.Page raw={{ ...(view.empty() as Hero), done }} write={() => Promise.resolve()} />
++        </main>
++      </ToastProvider>
++    </MemoryRouter>,
++  );
++};
++
++// A theme and a browser test depend on these names. `npx vitest run -u` writes the file; the PR shows the difference.
++it('the HTML of a record page is contract.txt', async () => {
++  const creator = await page(false);
++  fireEvent.click(screen.getByRole('button', { name: /Might/ }));
++  const a = outline(creator.container.firstElementChild!);
++  creator.unmount();
++  const sheet = await page(true);
++  await expect(`${a}\n\n${outline(sheet.container.firstElementChild!)}\n`).toMatchFileSnapshot('contract.txt');
++});
+diff --git a/packages/app/contract.txt b/packages/app/contract.txt
+new file mode 100644
+index 0000000..d10922b
+--- /dev/null
++++ b/packages/app/contract.txt
+@@ -0,0 +1,134 @@
++main.page
++  h1.page__title
++  output.result[data-tone="success"]
++    b.result__total
++    span.result__text
++  div.create
++    nav[aria-label="Creation steps"]
++      ol.steps[role="list"]
++        li
++          button.steps__step[aria-current="step"]
++            span.steps__number
++            span.steps__name
++            span.steps__flag[data-warn]
++              span
++              span.sr-only
++        li
++          button.steps__step
++            span.steps__number
++            span.steps__name
++            span.steps__flag[data-ok]
++              span
++              span.sr-only
++    div.sections
++      section.section[data-section="kin"][data-current]
++        h2.section__title
++        small.section__source
++        div.section__body
++          div.row
++            div.field
++              label.field__label
++              input
++            div.counter.counter--hp[data-noted][role="group"][aria-label="HP"]  --value: 5  --max: 9
++              span.counter__label
++              button.counter__minus[aria-label="Decrease HP"]
++              output.counter__value
++              button.counter__plus[aria-label="Increase HP"]
++              span.counter__note
++            label.choice
++              span
++                input
++              span.choice__mark
++          div.score.score--might  --value: 2
++            button.btn.score__roll
++              span.btn__label
++                span.score__name
++                span.score__value
++            p.hint
++              small
++          div.score  --value: 1
++            span.score__roll
++              span.score__name
++              span.score__value
++          dl.facts
++            div
++              dt
++              dd
++          div.picks[aria-label="Kin"][role="radiogroup"]
++            label.choice.choice--radio
++              span
++                input
++              span.choice__mark
++              span.pick
++                span.pick__label
++                small.pick__text
++            label.choice.choice--radio
++              span
++                input[disabled]
++              span.choice__mark
++              span.pick
++                span.pick__label
++                small.pick__why
++          div.picks[role="group"][aria-label="Gifts"]
++            label.choice
++              span
++                input
++              span.choice__mark
++              span.pick
++                span.pick__label
++                small.pick__text
++            label.choice
++              span
++                input[disabled]
++              span.choice__mark
++              span.pick
++                span.pick__label
++                small.pick__why
++          ul.items[aria-label="Pack"]
++            li.item
++              span.item__name
++              p.hint
++                small
++              button.btn.item__remove[aria-label="Remove Rope"]
++                span.btn__label
++          form.form
++            div.field
++              label.field__label
++              input
++            div.select
++              label.select__label
++              div.select__control
++                select.select__input
++                  option
++            button.btn
++              span.btn__label
++          button.btn.btn--rest[disabled]
++            span.btn__label
++              small.btn__why
++      section.section[data-section="gear"]
++        h2.section__title
++        div.section__body
++    button.btn.steps__next
++      span.btn__label
++    div.finish
++      button.btn.btn--finish[disabled]
++        span.btn__label
++          small.btn__why
++
++main.page
++  h1.page__title
++  output.result
++    span.result__text
++  div.sheet
++    button.btn.btn--edit
++      span.btn__label
++    nav[aria-label="Sections"]
++      ol.steps[role="list"]
++        li
++          button.steps__step[aria-current="step"]
++            span.steps__number
++            span.steps__name
++    div.sections
++      section.section[data-section="gear"][data-current]
++        h2.section__title
++        div.section__body
+diff --git a/packages/app/controls.tsx b/packages/app/controls.tsx
+new file mode 100644
+index 0000000..5eba5a8
+--- /dev/null
++++ b/packages/app/controls.tsx
+@@ -0,0 +1,205 @@
++import { useRef, useState, type FormEvent, type ReactNode } from 'react';
++import { Button, Check, Choice, ConfirmDialog, RadioGroup, useUndoableRemove } from '@dice-jar/browser';
++import { cn } from '@dice-jar/cn';
++
++// Every control takes `className`: the hook of the theme for one control, as in `counter--hp`.
++
++const Why = ({ off }: { off: string | false | undefined }) => off && <small className="btn__why"> {off}</small>;
++
++type ActionProps = {
++  children: ReactNode;
++  /** A reason that the button is off. The button shows it. */
++  off?: string | false;
++  /** A question to answer first, for what cannot be undone. */
++  confirm?: string;
++  className?: string;
++  onPress: () => void;
++};
++/** A button. */
++export function Action({ children, off, confirm, className = '', onPress }: ActionProps) {
++  const [asking, setAsking] = useState(false);
++  const handlePress = () => (confirm ? setAsking(true) : onPress());
++  return (
++    <>
++      <Button className={className} disabled={!!off} onPress={handlePress}>
++        {children}
++        <Why off={off} />
++      </Button>
++      {confirm && asking && (
++        <ConfirmDialog title="Are you sure?" confirm="Yes" onConfirm={onPress} onClose={() => setAsking(false)}>
++          {confirm}
++        </ConfirmDialog>
++      )}
++    </>
++  );
++}
++
++type FormProps = {
++  /** Inputs. A `useState` in the section holds their values, because they are not saved. */
++  children: ReactNode;
++  /** The label of the button. Enter presses it too. */
++  action: ReactNode;
++  off?: string | false;
++  className?: string;
++  onSubmit: () => void;
++};
++/** Inputs and the one button that uses them. */
++export function Form({ children, action, off, className, onSubmit }: FormProps) {
++  const cx = cn('form', className);
++  const handleSubmit = (e: FormEvent) => {
++    e.preventDefault();
++    if (!off) onSubmit();
++  };
++  return (
++    <form className={cx} onSubmit={handleSubmit}>
++      {children}
++      <Button type="submit" disabled={!!off}>
++        {action}
++        <Why off={off} />
++      </Button>
++    </form>
++  );
++}
++
++/** Controls that belong together. */
++export function Row({ children, className }: { children: ReactNode; className?: string }) {
++  const cx = cn('row', className);
++  return <div className={cx}>{children}</div>;
++}
++
++export interface Fact {
++  label: string;
++  value: string | number;
++}
++/** Values that the player reads and does not change here. */
++export const Facts = ({ rows }: { rows: readonly Fact[] }) => (
++  <dl className="facts">
++    {rows.map((row) => (
++      <div key={row.label}>
++        <dt>{row.label}</dt>
++        <dd>{row.value}</dd>
++      </div>
++    ))}
++  </dl>
++);
++
++type ScoreProps = {
++  label: string;
++  value: number;
++  /** The value as the game writes it, such as "+2". Default: the number. */
++  text?: string;
++  className?: string;
++  /** Absent: the score does not roll. */
++  onRoll?: () => void;
++  /** What belongs to this score: the points lost, a debility. */
++  children?: ReactNode;
++};
++/** One score. A press rolls it. */
++export function Score({ label, value, text, className, onRoll, children }: ScoreProps) {
++  const cx = cn('score', className);
++  const face = (
++    <>
++      <span className="score__name">{label}</span> <span className="score__value">{text ?? value}</span>
++    </>
++  );
++  return (
++    <div className={cx} style={{ '--value': value }}>
++      {onRoll ? (
++        <Button className="score__roll" onPress={onRoll}>
++          {face}
++        </Button>
++      ) : (
++        <span className="score__roll">{face}</span>
++      )}
++      {children}
++    </div>
++  );
++}
++
++export interface PickOption<T extends string> {
++  value: T;
++  label: string;
++  text?: string;
++  /** A reason that this option cannot be picked now. */
++  off?: string | false;
++}
++type PicksProps<T extends string> = { label: string; options: readonly PickOption<T>[]; className?: string } & (
++  | { value: T; onChange: (value: T) => void; count?: undefined }
++  /** `count`: the most that can be picked. */
++  | { value: readonly T[]; onChange: (value: T[]) => void; count: number }
++);
++/** One of many, or with `count` some of many. */
++export function Picks<T extends string>({ label, options, className, ...p }: PicksProps<T>) {
++  const cx = cn('picks', className);
++  const body = (o: PickOption<T>) => (
++    <span className="pick">
++      <span className="pick__label">{o.label}</span> {o.text && <small className="pick__text">{o.text}</small>}{' '}
++      {o.off && <small className="pick__why">{o.off}</small>}
++    </span>
++  );
++  if (p.count === undefined) {
++    const handlePick = (value: string) => {
++      const picked = options.find((o) => o.value === value);
++      if (picked) p.onChange(picked.value);
++    };
++    return (
++      <RadioGroup aria-label={label} className={cx} value={p.value} onChange={handlePick}>
++        {options.map((o) => (
++          <Choice key={o.value} value={o.value} disabled={!!o.off}>
++            {body(o)}
++          </Choice>
++        ))}
++      </RadioGroup>
++    );
++  }
++  const { value, count, onChange } = p;
++  return (
++    <div role="group" aria-label={label} className={cx}>
++      {options.map((o) => {
++        const on = value.includes(o.value);
++        return (
++          <Check
++            key={o.value}
++            selected={on}
++            disabled={!on && (!!o.off || value.length >= count)}
++            onChange={(add) => onChange(add ? [...value, o.value] : value.filter((x) => x !== o.value))}
++          >
++            {body(o)}
++          </Check>
++        );
++      })}
++    </div>
++  );
++}
++
++type ItemsProps<T> = {
++  label: string;
++  items: readonly T[];
++  name: (item: T) => string;
++  /** Applies a change to the current list. Remove and its Undo use it. */
++  update: (change: (items: T[]) => T[]) => void;
++  /** What a row shows after the name. */
++  children: (item: T, index: number) => ReactNode;
++};
++/** A list that the player edits. Each row has a Remove button with Undo. */
++export function Items<T>({ label, items, name, update, children }: ItemsProps<T>) {
++  const remove = useUndoableRemove();
++  const list = useRef<HTMLUListElement>(null);
++  const handleRemove = (item: T, index: number) => {
++    list.current?.focus(); // the pressed button goes away
++    remove({ label: name(item), index, item, update });
++  };
++  return (
++    <ul ref={list} className="items" tabIndex={-1} aria-label={label}>
++      {items.map((item, index) => (
++        <li key={`${name(item)}-${index}`} className="item">
++          <span className="item__name">{name(item)}</span>
++          {children(item, index)}
++          <Button className="item__remove" aria-label={`Remove ${name(item)}`} onPress={() => handleRemove(item, index)}>
++            ✗
++          </Button>
++        </li>
++      ))}
++    </ul>
++  );
++}
+diff --git a/packages/app/index.ts b/packages/app/index.ts
+new file mode 100644
+index 0000000..01e5aaa
+--- /dev/null
++++ b/packages/app/index.ts
+@@ -0,0 +1,21 @@
++import type { AnyRecord, Game, RecordDef, RecordView } from './types';
++
++export { Action, Facts, Form, Items, Picks, Row, Score, type Fact, type PickOption } from './controls';
++export { useRecords, useRolls, type Stored } from './records';
++export { useSectionProps } from './useSectionProps';
++export type { AnyRecord, Bound, Result, Section, SectionProps } from './types';
++
++export const defineGame = (game: Game) => game;
++export const defineView = <R, S>(view: RecordView<R, S>) => view;
++export const defineRecord = <R, S>({ view, card, ...rest }: RecordDef<R, S>): AnyRecord => ({
++  ...rest,
++  card: (summary, stored) => card(summary as S, stored), // the page wrote it, from `summary` of the view
++  load: async () => {
++    const [{ default: v }, { openView }] = await Promise.all([view(), import('./RecordPage')]);
++    // The page title is the title of the card, from the document as the store writes it.
++    return openView(v, (record) => {
++      const summary = v.summary(record);
++      return card(summary, Object.assign({}, summary, rest.field ? { [rest.field]: record } : record)).title;
++    });
++  },
++});
+diff --git a/packages/app/package.json b/packages/app/package.json
+new file mode 100644
+index 0000000..dec2e79
+--- /dev/null
++++ b/packages/app/package.json
+@@ -0,0 +1,27 @@
++{
++  "name": "@dice-jar/app",
++  "private": true,
++  "type": "module",
++  "main": "index.ts",
++  "scripts": {
++    "test": "vitest run",
++    "test:coverage": "vitest run --coverage",
++    "typecheck": "tsc --noEmit"
++  },
++  "dependencies": {
++    "@dice-jar/browser": "*",
++    "@dice-jar/cn": "*",
++    "@dice-jar/firebase": "*",
++    "firebase": "^13.5.0",
++    "react-router-dom": "^7.18.7",
++    "zod": "^4.6.7"
++  },
++  "peerDependencies": {
++    "react": "^19.3.1",
++    "react-dom": "^19.3.1"
++  },
++  "devDependencies": {
++    "react": "^19.3.1",
++    "react-dom": "^19.3.1"
++  }
++}
+diff --git a/packages/app/records.ts b/packages/app/records.ts
+new file mode 100644
+index 0000000..6a9fb1e
+--- /dev/null
++++ b/packages/app/records.ts
+@@ -0,0 +1,18 @@
++import { createContext, use } from 'react';
++import type { DocumentData } from 'firebase/firestore';
++import type { RollDoc } from '@dice-jar/firebase';
++
++export interface Stored {
++  id: string;
++  data: DocumentData;
++}
++// shortcut: the test page gives the records; step 4c makes this one `watchAll` (or `watchDoc` for `single`) on the game of the link.
++export const RecordsContext = createContext<Record<string, Stored[]>>({});
++
++/** The other records of this game, live and as stored. undefined: not loaded yet. `path` is the path of the record. */
++export const useRecords = (path: string): Stored[] | undefined => use(RecordsContext)[path];
++
++export const RollsContext = createContext<readonly RollDoc[] | undefined>(undefined);
++
++/** The newest rolls of this game, live, newest first. undefined: not loaded yet. */
++export const useRolls = (): readonly RollDoc[] | undefined => use(RollsContext);
+diff --git a/packages/app/structure.css b/packages/app/structure.css
+new file mode 100644
+index 0000000..7f11bff
+--- /dev/null
++++ b/packages/app/structure.css
+@@ -0,0 +1,37 @@
++/* The plain face: layout only, no color and no font. :where() has no weight, so any rule of theme.css wins. */
++:where(.sr-only, .toast-announcer, .skip-link:not(:focus)) {
++  position: absolute;
++  width: 1px;
++  height: 1px;
++  overflow: hidden;
++  clip-path: inset(50%);
++  white-space: nowrap;
++}
++:where(.page) {
++  max-width: var(--page-w);
++  margin-inline: auto;
++}
++:where(.steps, .row, .form, .item) {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: end;
++  gap: 0.5rem 1rem;
++}
++:where(.picks) {
++  display: grid;
++  gap: 0.5rem;
++}
++:where(.steps, .items) {
++  padding: 0;
++  list-style: none;
++}
++/* Every theme gets this for free, so no theme can forget it. */
++@media (prefers-reduced-motion: reduce) {
++  *,
++  *::before,
++  *::after {
++    animation: none !important;
++    transition: none !important;
++    scroll-behavior: auto !important;
++  }
++}
+diff --git a/packages/app/tsconfig.json b/packages/app/tsconfig.json
+new file mode 100644
+index 0000000..efba29d
+--- /dev/null
++++ b/packages/app/tsconfig.json
+@@ -0,0 +1,4 @@
++{
++  "extends": "../../tsconfig.base.json",
++  "include": ["*.ts", "*.tsx"]
++}
+diff --git a/packages/app/types.ts b/packages/app/types.ts
+new file mode 100644
+index 0000000..71fe4c3
+--- /dev/null
++++ b/packages/app/types.ts
+@@ -0,0 +1,124 @@
++import type { ComponentType } from 'react';
++import type { CollectionReference, DocumentData, DocumentReference } from 'firebase/firestore';
++import type { ZodType } from 'zod';
++import type { Roll, RollDoc, sheetStore } from '@dice-jar/firebase';
++
++/** A file that the browser loads when a page needs it. */
++export type Load<T> = () => Promise<{ default: T }>;
++
++/** What a rule did. The page applies `change`, shows the result and writes it to the roll log. */
++export interface Result<R> {
++  label: string;
++  detail: string;
++  /** A whole number. Absent: the page shows the result and does not log it. */
++  total?: number;
++  tone?: 'crit' | 'success' | 'partial' | 'failure' | 'fumble';
++  /** Changes the draft and computes from it: `d.hp -= 3`. It never rolls, because React can call it twice. */
++  change?: (draft: R) => void;
++  /** Values for the older log of a game (`Game.rolls`). */
++  log?: DocumentData;
++}
++
++/** The props that connect a control to one field: its value, its limits from the schema, and its change. */
++export type Bound<T> = [T] extends [boolean]
++  ? { selected: T; onChange: (value: boolean) => void }
++  : { value: T; onChange: (value: T) => void; min?: number; max?: number };
++
++/** What the page gives to every section. */
++export interface SectionProps<R> {
++  record: R;
++  /** Connects a control to one field: `<Counter {...field('hp')} label="HP" />`. */
++  field: <K extends keyof R & string>(name: K) => Bound<R[K]>;
++  /** A plain change. It is saved and not logged. */
++  up: (change: (draft: R) => void) => void;
++  /** Does what a rule returned: `act(regainOmens(record))`. It is saved, shown and logged. */
++  act: (result: Result<R>) => void;
++}
++
++export interface Section<R> {
++  /** Unique in its list. CSS, tests and links use it. */
++  id: string;
++  title: string;
++  /** The book page, shown as a small line. */
++  source?: string;
++  /** The link that opens this section. Default: the title. Sections with the same `tab` open together. false: always open, no link. */
++  tab?: string | false;
++  when?: (record: R) => boolean;
++  /** In a creator: what is still open. The step list marks the step, and the finish button waits. */
++  missing?: (record: R) => string | false;
++  Body: ComponentType<SectionProps<R>>;
++}
++
++/** The heavy half of a record: its own file, loaded when a page needs it. */
++export interface RecordView<R, S> {
++  /** Reads a stored record, refuses a change that breaks a limit, and gives each control its limits. */
++  schema: ZodType<R>;
++  /** What "New" asks before it makes the record: a book ship, a free playbook. `cards` are the records of this kind that exist. */
++  starts?: (cards: readonly S[]) => { value: string; label: string }[];
++  empty: (start?: string) => R;
++  isBlank: (record: R) => boolean;
++  summary: (record: R) => S;
++  /** Absent: the record opens as a sheet. `edit` is the button that opens the creator again. `done` is safe to run twice. */
++  create?: { steps: Section<R>[]; finish: string; edit?: string; isDone: (record: R) => boolean; done: (draft: R) => void };
++  sheet: Section<R>[];
++  /** Only for older data. Absent: `sheetStore`. */
++  store?: (at: Paths) => Store<R>;
++}
++
++export interface Paths {
++  collection: (gameId: string) => CollectionReference;
++  ref: (gameId: string, id: string) => DocumentReference;
++}
++type Sheets<R> = ReturnType<typeof sheetStore<R>>;
++// PR #319 adds `watch` to `sheetStore`. Add 'watch' to this list in the step that makes RecordPage.
++export type Store<R> = Pick<Sheets<R>, 'load' | 'save' | 'deleteIfBlank'> &
++  Partial<Pick<Sheets<R>, 'fromBackup'>> & { create: (gameId: string, record: R) => string | Promise<string> };
++
++/** The light half: what the Home and Game pages need. */
++export type RecordDef<R, S> = {
++  path: string;
++  noun: string;
++  plural: string;
++  /** Absent: the record is the document itself, beside its summary. */
++  field?: string;
++  view: Load<RecordView<R, S>>;
++  /** `stored` is the whole document as it came, for a value that is not in the summary: check it before use. */
++  card: (summary: S, stored: DocumentData) => { title: string; lines: string[]; warn?: boolean };
++} & (
++  | { collection: string; single?: undefined }
++  /** One for each game, stored in the game document. It has no list and no ID in its link, and `at.ref` gives the game document. */
++  | { single: true; collection?: undefined }
++);
++
++/** What the light half of a game gives. */
++export interface Game {
++  app: string;
++  site: { name: string; sep: string };
++  /** The localStorage key of the games that this browser opened. Never change it: players lose their list. */
++  recentKey: string;
++  /** The words that a new game ID is made of. */
++  idWords: () => Promise<readonly string[]>;
++  words?: Partial<{ game: string; newGame: string; log: string }>;
++  records: AnyRecord[];
++  /** The art and the line of text at the top of the Home page. The page draws the name itself. */
++  hero?: Load<ComponentType>;
++  /** Sections of the Game page that only this game has. They read other records with `useRecords`. */
++  panels?: Load<Section<null>[]>;
++  /** Only for an older roll log. Absent: the shared one. */
++  rolls?: {
++    log: (rolls: CollectionReference, roll: Roll & { data?: DocumentData }) => Promise<unknown>;
++    read: (id: string, data: DocumentData) => RollDoc;
++  };
++  legal: Load<ComponentType>;
++}
++
++/** A record as the shared pages see it. `defineRecord` makes it, so the types of one game stay inside. A game never writes this type. */
++export interface AnyRecord extends Pick<RecordDef<never, never>, 'path' | 'noun' | 'plural' | 'collection' | 'field' | 'single'> {
++  card: (summary: unknown, stored: DocumentData) => { title: string; lines: string[]; warn?: boolean };
++  load: () => Promise<OpenView>;
++}
++export interface OpenView {
++  starts: (cards: readonly unknown[]) => { value: string; label: string }[];
++  empty: (start?: string) => unknown;
++  Page: ComponentType<{ raw: unknown; write: (record: unknown) => Promise<unknown> }>;
++}
+diff --git a/packages/app/useSectionProps.test.ts b/packages/app/useSectionProps.test.ts
+new file mode 100644
+index 0000000..7111be1
+--- /dev/null
++++ b/packages/app/useSectionProps.test.ts
+@@ -0,0 +1,45 @@
++// @vitest-environment jsdom
++import { useState } from 'react';
++import { act, renderHook } from '@testing-library/react';
++import { expect, it, vi } from 'vitest';
++import { z } from 'zod';
++import { useSectionProps } from './useSectionProps';
++
++const schema = z.object({ items: z.array(z.string()).max(2) });
++type Pack = z.infer<typeof schema>;
++const setup = (items: string[]) => {
++  const show = vi.fn();
++  const { result } = renderHook(() => {
++    const [pack, setPack] = useState<Pack>({ items });
++    const edit = (change: (draft: Pack) => void) =>
++      setPack((old) => {
++        const draft = structuredClone(old);
++        change(draft);
++        return draft;
++      });
++    return useSectionProps(schema, pack, edit, show);
++  });
++  return { result, show };
++};
++const add = (d: Pack) => void d.items.push('x');
++
++it('puts an item back in a list that was full, from an older render', () => {
++  const { result, show } = setup(['a', 'b']);
++  const { up } = result.current; // the Undo toast keeps this one
++  act(() => up((d) => void d.items.pop()));
++  act(() => up((d) => void d.items.push('b')));
++  expect(result.current.record.items).toEqual(['a', 'b']);
++  expect(show).not.toHaveBeenCalled();
++});
++
++it('refuses the change that goes past the limit, also from an older render or in one press', () => {
++  const { result, show } = setup(['a']);
++  const { up } = result.current;
++  act(() => {
++    up(add);
++    up(add);
++  });
++  act(() => up(add));
++  expect(result.current.record.items).toEqual(['a', 'x']);
++  expect(show).toHaveBeenCalledTimes(2);
++});
+diff --git a/packages/app/useSectionProps.ts b/packages/app/useSectionProps.ts
+new file mode 100644
+index 0000000..d077f74
+--- /dev/null
++++ b/packages/app/useSectionProps.ts
+@@ -0,0 +1,54 @@
++import { useEffect, useRef, useState } from 'react';
++import { z } from 'zod';
++import type { Bound, Result, SectionProps } from './types';
++
++type Limits = { min?: number; max?: number };
++/** The limits that the schema gives to each field. A field without limits has none here. */
++const limitsOf = (schema: z.ZodType): Record<string, Limits> =>
++  Object.fromEntries(
++    Object.entries(z.toJSONSchema(schema, { unrepresentable: 'any' }).properties ?? {}).map(([name, p]) => {
++      if (typeof p === 'boolean') return [name, {}];
++      const max = p.maximum ?? p.maxLength;
++      return [name, { ...(p.minimum !== undefined && { min: p.minimum }), ...(max !== undefined && { max }) }];
++    }),
++  );
++
++/** The record after a change, or null when the schema refuses it. */
++const changed = <R>(schema: z.ZodType<R>, record: R, change: (draft: R) => void): R | null => {
++  const draft = structuredClone(record);
++  change(draft);
++  return schema.safeParse(draft).success ? draft : null;
++};
++
++/**
++ * What a section gets. `edit` saves a change, and `show` gets each result to show and log.
++ * `RecordPage` uses it, and an old sheet too while its sections move one by one.
++ */
++export function useSectionProps<R>(
++  schema: z.ZodType<R>,
++  record: R,
++  edit: (change: (draft: R) => void) => void,
++  show: (result: Result<R>) => void,
++): SectionProps<R> {
++  const [limits] = useState(() => limitsOf(schema));
++  const latest = useRef(record); // an Undo or a second press can come from an older render, so the check never uses `record`
++  useEffect(() => void (latest.current = record), [record]);
++  /** The one door for every change. False: the schema refuses it, and nothing is saved. */
++  const up = (change: (draft: R) => void) => {
++    const next = changed(schema, latest.current, change);
++    if (next) {
++      latest.current = next;
++      edit(change);
++    } else show({ label: 'Nothing changed', detail: 'That is past a limit of the sheet.' });
++    return next !== null;
++  };
++  const act = (result: Result<R>) => {
++    if (!result.change || up(result.change)) show(result);
++  };
++  const field = <K extends keyof R & string>(name: K) => {
++    const value = record[name];
++    const onChange = (v: R[K]) => void up((d) => void (d[name] = v));
++    return (typeof value === 'boolean' ? { selected: value, onChange } : { ...limits[name], value, onChange }) as Bound<R[K]>;
++  };
++  return { record, field, act, up: (change) => void up(change) };
++}
+diff --git a/packages/app/vitest.config.ts b/packages/app/vitest.config.ts
+new file mode 100644
+index 0000000..86873f0
+--- /dev/null
++++ b/packages/app/vitest.config.ts
+@@ -0,0 +1,12 @@
++import { defineConfig } from 'vitest/config';
++
++// `npm run test:coverage` fails if coverage drops below these; never lower them to make CI pass.
++export default defineConfig({
++  test: {
++    coverage: {
++      include: ['*.{ts,tsx}'],
++      exclude: ['*.test.{ts,tsx}', '*.config.ts'],
++      thresholds: { lines: 90, statements: 90, branches: 90, functions: 90 },
++    },
++  },
++});
+diff --git a/packages/browser/Counter.tsx b/packages/browser/Counter.tsx
+index 7d2cf90..a431ec2 100644
+--- a/packages/browser/Counter.tsx
++++ b/packages/browser/Counter.tsx
+@@ -1,9 +1,18 @@
+ import { useId } from 'react';
+ import { Button } from 'react-aria-components';
+ 
++// The numbers that a control hands to CSS, for hearts, cells and dials. The only inline styles in the repo.
++declare module 'react' {
++  interface CSSProperties {
++    '--value'?: number | undefined;
++    '--max'?: number | undefined;
++  }
++}
++
+ /**
+  * A labelled number with − and + buttons, announced as one group; `note` is read with it. The buttons disable at `min` and `max`,
+  * and the value never leaves them. `onRoll` makes the label a button that rolls the value. `showMax` writes "value / max".
++ * `--value` and `--max` are on the root, for CSS.
+  * Classes: `.counter` (with `data-noted` when it has a note, and the class you pass), `.counter__label`, `.counter__roll`,
+  * `.counter__minus`, `.counter__plus`, `.counter__value` (with `data-warn`) and `.counter__note`.
+  */
+@@ -38,6 +47,7 @@ export const Counter = ({
+     // describedby: the note is announced with the group, since CSS may show it before the controls it follows in the DOM
+     <div
+       className={className ? `counter ${className}` : 'counter'}
++      style={{ '--value': value, '--max': max }}
+       data-noted={note ? true : undefined}
+       role="group"
+       aria-label={label}
+diff --git a/packages/browser/StepMark.test.tsx b/packages/browser/StepMark.test.tsx
+index 9d5366e..8a9b37a 100644
+--- a/packages/browser/StepMark.test.tsx
++++ b/packages/browser/StepMark.test.tsx
+@@ -25,7 +25,9 @@ describe('StepMark', () => {
+   });
+ 
+   it('gives each step button its status in its name', () => {
+-    render(<StepNav steps={['Stats', 'Class']} step={0} onStep={() => {}} mark={(i) => <StepMark open={i === 1} />} />);
++    render(
++      <StepNav label="Creation steps" steps={['Stats', 'Class']} step={0} onStep={() => {}} mark={(i) => <StepMark open={i === 1} />} />,
++    );
+     expect(screen.getByRole('button', { name: /Stats.*complete/ })).toBeTruthy();
+     expect(screen.getByRole('button', { name: /Class.*has open items/ })).toBeTruthy();
+   });
+diff --git a/packages/browser/StepNav.test.tsx b/packages/browser/StepNav.test.tsx
+index 4d98a62..7a43ca5 100644
+--- a/packages/browser/StepNav.test.tsx
++++ b/packages/browser/StepNav.test.tsx
+@@ -8,7 +8,7 @@ afterEach(cleanup);
+ 
+ describe('StepNav', () => {
+   it('lists the steps in a nav, with the current one marked', () => {
+-    render(<StepNav steps={['Stats', 'Class']} step={1} onStep={() => {}} />);
++    render(<StepNav label="Creation steps" steps={['Stats', 'Class']} step={1} onStep={() => {}} />);
+     const nav = screen.getByRole('navigation', { name: 'Creation steps' });
+     const buttons = within(nav).getAllByRole('button');
+     expect(buttons.map((b) => b.textContent)).toEqual(['1 Stats', '2 Class']);
+@@ -20,13 +20,15 @@ describe('StepNav', () => {
+ 
+   it('calls onStep with the step pressed', async () => {
+     const onStep = vi.fn();
+-    render(<StepNav steps={['Stats', 'Class']} step={0} onStep={onStep} />);
++    render(<StepNav label="Creation steps" steps={['Stats', 'Class']} step={0} onStep={onStep} />);
+     await userEvent.click(screen.getByRole('button', { name: /Class/ }));
+     expect(onStep).toHaveBeenCalledWith(1);
+   });
+ 
+   it('draws each step’s mark after its name', () => {
+-    render(<StepNav steps={['Stats', 'Class']} step={0} onStep={() => {}} mark={(i) => (i === 0 ? 'done' : 'open')} />);
++    render(
++      <StepNav label="Creation steps" steps={['Stats', 'Class']} step={0} onStep={() => {}} mark={(i) => (i === 0 ? 'done' : 'open')} />,
++    );
+     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['1 Statsdone', '2 Classopen']);
+   });
+ });
+diff --git a/packages/browser/StepNav.tsx b/packages/browser/StepNav.tsx
+index 2eef33b..ca43241 100644
+--- a/packages/browser/StepNav.tsx
++++ b/packages/browser/StepNav.tsx
+@@ -2,21 +2,23 @@ import type { ReactNode } from 'react';
+ import { Button } from 'react-aria-components';
+ 
+ /**
+- * A creator's step list: a nav of React Aria buttons, `ol.steps` > `li` > `.steps__step` with `.steps__number`, `.steps__name`
+- * and the step's `mark`. The current step has `aria-current="step"`.
++ * The links of a creator or a sheet: a nav of React Aria buttons, `ol.steps` > `li` > `.steps__step` with `.steps__number`, `.steps__name`
++ * and the step's `mark`. The open one has `aria-current="step"`.
+  */
+ export const StepNav = ({
++  label,
+   steps,
+   step,
+   onStep,
+   mark,
+ }: {
++  label: string;
+   steps: readonly string[];
+   step: number;
+   onStep: (i: number) => void;
+   mark?: (i: number) => ReactNode;
+ }) => (
+-  <nav aria-label="Creation steps">
++  <nav aria-label={label}>
+     {/* list-style: none drops the list role in Safari, so it is set again. */}
+     <ol className="steps" role="list">
+       {steps.map((s, i) => (
+diff --git a/packages/e2e-helpers/configs.ts b/packages/e2e-helpers/configs.ts
+new file mode 100644
+index 0000000..3580b9d
+--- /dev/null
++++ b/packages/e2e-helpers/configs.ts
+@@ -0,0 +1,23 @@
++import { resolve } from 'node:path';
++import react from '@vitejs/plugin-react';
++import { defineConfig } from 'vitest/config';
++
++const alias = { '@': resolve('src') }; // npm runs each script in the folder of its app
++
++/** Vite and the unit tests. The coverage floor belongs to the app: raise it as tests are added, never lower it to make CI pass. */
++export const viteConfig = (thresholds: { lines: number; statements: number; branches: number; functions: number }) =>
++  defineConfig({
++    plugins: [react()],
++    resolve: { alias },
++    test: {
++      include: ['src/**/*.test.ts', 'functions/src/**/*.test.ts'],
++      // Screens are covered by the browser tests in e2e/; the floor guards the logic.
++      coverage: { include: ['src/**', 'functions/src/**'], exclude: ['**/*.tsx'], thresholds },
++    },
++  });
++
++/** The tests of firestore.rules, apart from the unit tests so that those run without the emulator. Files share one emulator, so no parallel files. */
++export const rulesConfig = defineConfig({
++  resolve: { alias },
++  test: { include: ['test/**/*.test.ts'], fileParallelism: false, testTimeout: 15000 },
++});
+diff --git a/packages/firebase/limits.ts b/packages/firebase/limits.ts
+new file mode 100644
+index 0000000..1d15882
+--- /dev/null
++++ b/packages/firebase/limits.ts
+@@ -0,0 +1,4 @@
++/** What the rules of a roll log accept, and so what a page may send. */
++export const MAX_LABEL = 120;
++export const MAX_DETAIL = 1000;
++export const MAX_TOTAL = 9_999_999;
+diff --git a/packages/firebase/package.json b/packages/firebase/package.json
+index 4bfd43f..36f11c2 100644
+--- a/packages/firebase/package.json
++++ b/packages/firebase/package.json
+@@ -12,7 +12,8 @@
+     "firebase": "^13.5.0"
+   },
+   "dependencies": {
+-    "@dice-jar/diff": "*"
++    "@dice-jar/diff": "*",
++    "zod": "^4.6.7"
+   },
+   "peerDependencies": {
+     "firebase": "^13.5.0"
+diff --git a/packages/firebase/rules.ts b/packages/firebase/rules.ts
+new file mode 100644
+index 0000000..bb29dad
+--- /dev/null
++++ b/packages/firebase/rules.ts
+@@ -0,0 +1,147 @@
++import type { ZodObject } from 'zod';
++import { MAX_DETAIL, MAX_LABEL, MAX_TOTAL } from './limits';
++
++/** One kind of record of a game. `card` holds the summary fields beside the record, `schema` the record itself. */
++export interface RecordRules {
++  collection: string;
++  field: string;
++  schema: ZodObject;
++  card: ZodObject;
++  /** Allows any keys up to this number, for stored sheets that still hold a field of an older version. Absent: only the keys of the schema. */
++  maxKeys?: number;
++}
++
++interface Json {
++  type?: string;
++  const?: unknown;
++  enum?: unknown[];
++  properties?: Record<string, Json>;
++  required?: string[];
++  [key: string]: unknown;
++}
++
++/** The parts of a JSON schema that `clauses` turns into a rule. Any other part stops it, so no limit is lost without a message. */
++const KNOWN: Record<string, string[]> = {
++  boolean: [],
++  string: ['maxLength', 'minLength'],
++  array: ['maxItems', 'items'],
++  integer: ['minimum', 'maximum'],
++  object: ['properties', 'required', 'additionalProperties'],
++};
++const text = (v: unknown) => (typeof v === 'string' ? `'${v.replace(/['\\]/g, '\\$&')}'` : String(v));
++
++const clauses = (at: string, json: Json, maxKeys?: number): string[] => {
++  const stop = (why: string): never => {
++    throw new Error(`firestore.rules: ${at} ${why}`);
++  };
++  const limit = (key: string) => {
++    const n = json[key];
++    return typeof n === 'number' && Math.abs(n) < Number.MAX_SAFE_INTEGER ? n : stop(`has no ${key}`);
++  };
++  if ('const' in json) return [`${at} == ${text(json.const)}`];
++  if (json.enum) return [`${at} in [${json.enum.map(text).join(', ')}]`];
++  const known = KNOWN[json.type ?? ''] ?? stop(`has a type that the rules cannot check: ${JSON.stringify(json)}`);
++  const unknown = Object.keys(json).filter((k) => k !== 'type' && k !== '$schema' && !known.includes(k));
++  if (unknown.length) stop(`has ${unknown.join(', ')}, which the rules cannot check`);
++  if (json.type === 'boolean') return [`${at} is bool`];
++  if (json.type === 'string') {
++    const min = 'minLength' in json ? ` && ${at}.size() >= ${limit('minLength')}` : '';
++    return [`${at} is string${min} && ${at}.size() <= ${limit('maxLength')}`];
++  }
++  if (json.type === 'array') return [`${at} is list && ${at}.size() <= ${limit('maxItems')}`];
++  if (json.type === 'integer') return [`${at} is int && ${at} >= ${limit('minimum')} && ${at} <= ${limit('maximum')}`];
++  const fields = Object.entries(json.properties ?? stop('has no fixed keys'));
++  return [
++    `${at} is map`,
++    maxKeys ? `${at}.keys().size() <= ${maxKeys}` : `${at}.keys().hasOnly([${fields.map(([k]) => text(k)).join(', ')}])`,
++    ...fields.flatMap(([k, v]) => {
++      const checks = clauses(`${at}.${k}`, v);
++      return json.required?.includes(k) ? checks : [`(!(${text(k)} in ${at}) || (${checks.join(' && ')}))`];
++    }),
++  ];
++};
++const read = (at: string, schema: ZodObject, maxKeys?: number) =>
++  clauses(
++    at,
++    schema.toJSONSchema({
++      // A refinement has no JSON form, and zod drops it without a message.
++      override: ({ zodSchema, path }) => {
++        if (zodSchema._zod.def.checks?.some((c) => c._zod.def.check === 'custom'))
++          throw new Error(`firestore.rules: ${at} ${path.join('.')} has a refine, which the rules cannot check`);
++      },
++    }) as Json,
++    maxKeys,
++  );
++
++const NEW = 'request.resource.data';
++const validator = (r: RecordRules) => `valid${r.field[0]!.toUpperCase()}${r.field.slice(1)}`;
++const check = (r: RecordRules) => `
++    function ${validator(r)}(c) {
++      return ${read('c', r.schema, r.maxKeys).join('\n        && ')};
++    }
++`;
++const match = (r: RecordRules) => `
++      match /${r.collection}/{id} {
++        // Anyone who can enter the game can already overwrite a record, so deleting adds no new power.
++        allow read, delete: if canEnter(gameId);
++        allow create, update: if canEnter(gameId) && gameExists(gameId)
++          && ${NEW}.keys().hasOnly([${[...Object.keys(r.card.shape), r.field, 'createdAt', 'updatedAt'].map(text).join(', ')}])
++          && ${read(NEW, r.card).slice(2).join('\n          && ')}
++          && ${validator(r)}(${NEW}.${r.field})
++          && ${NEW}.createdAt is number
++          && ${NEW}.updatedAt is number;
++      }
++`;
++
++/** The whole firestore.rules of a game: who may enter, the roll log, and one validator per record, from its schema. */
++export const firestoreRules = (records: RecordRules[]) => `rules_version = '2';
++
++// Written by packages/firebase/rules.ts from the schemas of the app. Do not edit: change the schema or that file, then run the test of the app with -u.
++service cloud.firestore {
++  match /databases/{database}/documents {
++    // No accounts: a game is gated by its hard-to-guess ID, and a locked game also by its password. Anyone who can enter it can
++    // read and write that game and delete its records, but cannot list games or delete anything else (cleanup goes through admin
++    // scripts). Writes are shape-checked, so a document can't be stuffed with arbitrary keys and the roll log can't hold impossible
++    // totals. Rules can't count children or measure bytes, so the number of records and rolls per game is not capped here
++    // (turn on App Check: see VITE_APPCHECK_SITE_KEY in .env.example).
++    // shortcut: a list is checked for its length only (rules can't walk a list); the 1 MiB document limit is the cap.
++${records.map(check).join('')}
++    // A locked game (\`locked\`, set by a premium Function) lets in only the browsers in its members list. Members and locks/{gameId}
++    // (the password) have no match here, so no browser reads or writes them.
++    function isMember(gameId) {
++      return request.auth != null && exists(/databases/$(database)/documents/games/$(gameId)/members/$(request.auth.uid));
++    }
++    function canEnter(gameId) {
++      let game = /databases/$(database)/documents/games/$(gameId);
++      return !exists(game) || !get(game).data.get('locked', false) || isMember(gameId);
++    }
++
++    // A page makes the game before anything in it. Without this, anyone could write under an ID that has no game.
++    function gameExists(gameId) {
++      return exists(/databases/$(database)/documents/games/$(gameId));
++    }
++
++    match /games/{gameId} {
++      allow get: if resource == null || !resource.data.get('locked', false) || isMember(gameId);
++      allow list: if false;
++      allow create: if request.resource.data.keys().hasOnly(['createdAt', 'schemaVersion'])
++        && request.resource.data.createdAt is number
++        && request.resource.data.schemaVersion is number;
++      allow update, delete: if false;
++${records.map(match).join('')}
++      // Append-only roll log.
++      match /rolls/{rollId} {
++        allow read: if canEnter(gameId);
++        allow create: if canEnter(gameId) && gameExists(gameId) && request.resource.data.keys().hasOnly(['characterId', 'characterName', 'label', 'detail', 'total', 'createdAt'])
++          && request.resource.data.characterId is string && request.resource.data.characterId.size() > 0 && request.resource.data.characterId.size() <= 40
++          && request.resource.data.characterName is string && request.resource.data.characterName.size() <= 100
++          && request.resource.data.label is string && request.resource.data.label.size() > 0 && request.resource.data.label.size() <= ${MAX_LABEL}
++          && request.resource.data.detail is string && request.resource.data.detail.size() <= ${MAX_DETAIL}
++          && request.resource.data.total is int && request.resource.data.total >= -${MAX_TOTAL} && request.resource.data.total <= ${MAX_TOTAL}
++          && request.resource.data.createdAt == request.time;
++        allow update, delete: if false;
++      }
++    }
++  }
++}
++`;
+diff --git a/scripts/first-load.js b/scripts/first-load.js
+new file mode 100644
+index 0000000..80adc5e
+--- /dev/null
++++ b/scripts/first-load.js
+@@ -0,0 +1,19 @@
++// The gzip size of the JavaScript and CSS that one page loads first: `node scripts/first-load.js <app> <page file>`, for example `mork-borg pages/Home.tsx`.
++// Build first: `npx vite build --manifest` in the app.
++import { readFileSync } from 'node:fs';
++import { gzipSync } from 'node:zlib';
++
++const [app, ...pages] = process.argv.slice(2);
++const dist = process.env.DIST ?? `apps/${app}/dist`;
++const manifest = JSON.parse(readFileSync(`${dist}/.vite/manifest.json`, 'utf8'));
++const files = new Set();
++const visit = (key) => {
++  const { file, css = [], imports = [] } = manifest[key];
++  if (files.has(file)) return;
++  [file, ...css].forEach((f) => files.add(f));
++  imports.forEach(visit);
++};
++visit('index.html');
++for (const page of pages) visit(Object.keys(manifest).find((key) => key.endsWith(page)) ?? page);
++const bytes = [...files].reduce((sum, f) => sum + gzipSync(readFileSync(`${dist}/${f}`)).length, 0);
++console.log(`${app} ${pages.join(' + ')}: ${(bytes / 1000).toFixed(1)} kB gzip in ${files.size} files`);

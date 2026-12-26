@@ -1,0 +1,386 @@
+diff --git a/apps/delta-green/draft/main.tsx b/apps/delta-green/draft/main.tsx
+new file mode 100644
+index 0000000..bc03ad8
+--- /dev/null
++++ b/apps/delta-green/draft/main.tsx
+@@ -0,0 +1,16 @@
++import { defineRecord } from '@dice-jar/app';
++import { mount } from '../../../drafts/mount';
++
++mount([
++  defineRecord({
++    path: 'c',
++    noun: 'Agent',
++    plural: 'Agents',
++    collection: 'agents',
++    view: () => import('../src/agent'),
++    card: (c, { live }) => ({
++      title: c.codename || c.name,
++      lines: [c.profession, ...(live ? [`HP ${live.hp} · WP ${live.wp} · SAN ${live.san}`] : [])],
++    }),
++  }),
++]);
+diff --git a/apps/delta-green/package.json b/apps/delta-green/package.json
+index 45e597c..aa39f02 100644
+--- a/apps/delta-green/package.json
++++ b/apps/delta-green/package.json
+@@ -27,6 +27,7 @@
+     "zod": "^4.6.7"
+   },
+   "devDependencies": {
++    "@dice-jar/app": "*",
+     "@dice-jar/browser": "*",
+     "@dice-jar/cn": "*",
+     "@dice-jar/dice": "*",
+diff --git a/apps/delta-green/src/agent.tsx b/apps/delta-green/src/agent.tsx
+new file mode 100644
+index 0000000..a0a46ab
+--- /dev/null
++++ b/apps/delta-green/src/agent.tsx
+@@ -0,0 +1,266 @@
++import { useEffect, useState } from 'react';
++import { z } from 'zod';
++import { Check, Counter, ErrorNote, Field, Hint, Select } from '@dice-jar/browser';
++import { Action, defineView, Form, Row, Score, type SectionProps } from '@dice-jar/app';
++import { nameOf, newCharacter } from '@/model/character';
++import * as play from '@/model/actions';
++import {
++  SAN_KINDS,
++  SAN_KIND_LABEL,
++  SAN_LOSS,
++  bondScoreOf,
++  canInjuryTest,
++  refreshSpent,
++  capsOf,
++  coreTests,
++  effStat,
++  freshLive,
++  loseSan,
++  maxSanOf,
++  setUnnatural,
++  unnaturalOf,
++  withBond,
++  type SanKind,
++} from '@/model/live';
++import { activeBonds, filterSkills, skillsOf } from '@/rules';
++import { STATS, STAT_NAMES, type Stat } from '@/rules/data/creation';
++import { clearTable, setTable, useTable } from './table';
++import { did, useTest, type Agent } from './tests';
++
++type Props = SectionProps<Agent>;
++
++const bondOptions = ({ character }: Agent) =>
++  activeBonds(character).map((b) => ({ value: String(b.i), label: b.name || `Bond ${b.i + 1}` }));
++
++/** Always open: what changes the next test, and the cost of a fumble. */
++function Penalties({ record: { live }, act }: Props) {
++  const { fumble, distracted } = useTable();
++  useEffect(() => clearTable, []);
++  const pay = (label: string, cost: play.Result) => {
++    act(did(label, cost));
++    setTable({ fumble: false });
++  };
++  return (
++    <>
++      <Hint>{distracted ? 'Distracted: the next test is at −20%.' : 'No distraction.'}</Hint>
++      {fumble && (
++        <Row className="fumble">
++          <Hint>Fumble (p. 44). The Handler picks a cost:</Hint>
++          <Action onPress={() => pay('Strain', play.strain(live))}>Strain: −1D6 HP</Action>
++          <Action onPress={() => pay('Burnout', play.burnout(live))}>Burnout: −1D6 WP</Action>
++          <Action onPress={() => pay('Exhaustion', play.exhaust(live))}>Exhaustion</Action>
++          <Action onPress={() => setTable({ fumble: false, distracted: true })}>Distraction: next test −20%</Action>
++          <Action onPress={() => setTable({ fumble: false })}>Dismiss</Action>
++        </Row>
++      )}
++    </>
++  );
++}
++
++function Sanity({ record, act, up }: Props) {
++  const { character: c, live: l } = record;
++  const test = useTest(record);
++  const [kind, setKind] = useState<SanKind>('violence');
++  const [loss, setLoss] = useState('0/1D4');
++  const [pending, setPending] = useState<play.PendingSan>(); // waits for the choice of the player, also after another roll
++  const bonds = bondOptions(record);
++  const [bond, setBond] = useState(bonds[0]?.value ?? '');
++
++  const handleLoss = () => {
++    let t: ReturnType<typeof test> | undefined;
++    const p = play.planSanLoss(l, kind, loss, () => (t = test(SAN_LOSS, l.san)));
++    if ('error' in p) return act({ label: SAN_LOSS, detail: p.error });
++    setPending(p);
++    act({ label: SAN_LOSS, ...t?.result, detail: p.result });
++  };
++  const handleRepress = () => {
++    let t: ReturnType<typeof test> | undefined;
++    const done = play.repress(c, l, Number(bond), (wp) => (t = test('SAN (repress)', l.san, { wp })).ok);
++    act({ ...did('Repress', done), ...t?.result, detail: done.notes.join(' ') });
++  };
++  const handleProject = (p: play.PendingSan) => () => {
++    const done = play.project(c, l, p, Number(bond));
++    act(did('Projected', done));
++    setPending(done.pending);
++  };
++  const handleApply = (p: play.PendingSan) => () => {
++    act(did(`Lost ${p.amount} SAN`, loseSan(c, l, p.amount, p.kind)));
++    setPending(undefined);
++  };
++  return (
++    <>
++      <Counter
++        showMax
++        label="SAN"
++        warn={l.san <= l.bp}
++        value={l.san}
++        max={maxSanOf(c, l)}
++        onChange={(v) => up((d) => void (d.live.san = v))}
++        onRoll={() => act(test('SAN', l.san).result)}
++      />
++      <Counter label="Breaking pt" value={l.bp} onChange={(v) => up((d) => void (d.live.bp = v))} />
++      <Counter
++        showMax
++        label="Unnatural"
++        value={unnaturalOf(c, l)}
++        max={99}
++        onChange={(v) => up((d) => void (d.live = setUnnatural(c, d.live, v)))}
++      />
++      <ErrorNote>{l.san <= l.bp && 'SAN at or below breaking point.'}</ErrorNote>
++      <Form action="Roll SAN loss" onSubmit={handleLoss}>
++        <Select
++          label="Trauma type"
++          value={kind}
++          onChange={setKind}
++          options={SAN_KINDS.map((k) => ({ value: k, label: SAN_KIND_LABEL[k] }))}
++        />
++        <Field label="Loss" hint="Success/failure, like 0/1D4" value={loss} onChange={setLoss} />
++      </Form>
++      <Select label="Bond to strain" value={bond} onChange={setBond} options={bonds} />
++      {pending && (
++        <Row className="pending">
++          <ErrorNote>{`${pending.amount} SAN to lose (${pending.kind}).`}</ErrorNote>
++          <Action onPress={handleApply(pending)}>Apply</Action>
++          <Action off={!bond && 'No Bonds'} onPress={handleProject(pending)}>
++            Project onto Bond (1D4 WP)
++          </Action>
++          <Action onPress={() => setPending(undefined)}>Cancel</Action>
++        </Row>
++      )}
++      <Action off={!bond && 'No Bonds'} onPress={handleRepress}>
++        Repress insanity (1D4 WP)
++      </Action>
++    </>
++  );
++}
++
++function Vitals({ record, act, up }: Props) {
++  const { character: c, live: l } = record;
++  const test = useTest(record);
++  const [injury, setInjury] = useState<number>();
++  const caps = capsOf(c, l);
++  const handleTest = () => {
++    const t = test('CON×5 (injury)', effStat(c, l, 'CON') * 5);
++    act({ ...t.result, change: (d) => void (d.live = play.spendInjuryTest(d.live)) });
++    setInjury(t.ok ? undefined : play.lowestD10(t.roll));
++  };
++  const handleInjury = (stat: Stat, amount: number) => () => {
++    act(did('Injury', play.applyInjury(c, l, stat, amount)));
++    setInjury(undefined);
++  };
++  return (
++    <>
++      <Counter
++        showMax
++        label="HP"
++        value={l.hp}
++        max={caps.hp}
++        onChange={(v) => up((d) => void (d.live = refreshSpent({ ...d.live, hp: v })))}
++      />
++      <Counter showMax label="WP" value={l.wp} max={caps.wp} onChange={(v) => up((d) => void (d.live.wp = v))} />
++      <Action off={!(l.hp > 0 && l.hp <= 2 && canInjuryTest(l)) && 'Only at HP 1 or 2, once for each injury'} onPress={handleTest}>
++        CON×5 injury test
++      </Action>
++      {injury !== undefined && (
++        <Row>
++          <Hint>{`Permanent injury: lose ${injury} from`}</Hint>
++          {STATS.map((s) => (
++            <Action key={s} onPress={handleInjury(s, injury)}>
++              {s}
++            </Action>
++          ))}
++        </Row>
++      )}
++    </>
++  );
++}
++
++function Statistics({ record, act, up }: Props) {
++  const test = useTest(record);
++  return coreTests({ c: record.character, l: record.live })
++    .filter((t) => t.id !== 'san')
++    .map((t) => {
++      const stat = t.id.startsWith('stat:') ? (t.id.slice(5) as Stat) : undefined;
++      return (
++        <Score
++          key={t.id}
++          label={stat ? STAT_NAMES[stat] : t.label}
++          value={t.chance}
++          text={`${t.chance}%`}
++          onRoll={() => act(test(t.label, t.chance, { flat: !!t.flat }).result)}
++        >
++          {stat && (
++            <Counter
++              label={`${stat} lost`}
++              value={record.live.statLoss[stat] ?? 0}
++              max={18}
++              onChange={(v) => up((d) => void (d.live.statLoss[stat] = v))}
++            />
++          )}
++        </Score>
++      );
++    });
++}
++
++function Bonds({ record: { character: c, live: l }, up }: Props) {
++  const max = capsOf(c, l).bondScore;
++  return activeBonds(c).map((b) => (
++    <Counter
++      key={b.i}
++      showMax
++      label={b.name}
++      note={b.note}
++      value={bondScoreOf(c, l, b.i)}
++      max={max}
++      onChange={(v) => up((d) => void (d.live.bonds = withBond(d.live.bonds, b.i, v, max)))}
++    />
++  ));
++}
++
++function Skills({ record, act, up }: Props) {
++  const { character: c, live: l } = record;
++  const test = useTest(record);
++  const [find, setFind] = useState('');
++  const handleRoll = (key: string, chance: number) => () => {
++    const t = test(key, chance);
++    act({ ...t.result, ...(!t.ok && { change: (d) => void (d.live = play.checkSkill(d.live, key, chance)) }) });
++  };
++  const rows = skillsOf(c, l.advance).filter((s) => s.total > 0);
++  return (
++    <>
++      <Field label="Search skills" value={find} onChange={setFind} />
++      {filterSkills(rows, find).map((s) => (
++        <Score key={s.key} label={s.key} value={s.total} text={`${s.total}%`} onRoll={handleRoll(s.key, s.total)}>
++          {l.checked.includes(s.key) && (
++            <Check selected onChange={() => up((d) => void (d.live = play.uncheckSkill(d.live, s.key)))}>
++              Failed this session
++            </Check>
++          )}
++        </Score>
++      ))}
++    </>
++  );
++}
++
++const demo = (): Agent => {
++  const character = newCharacter();
++  character.professionId = 'anthropologist';
++  character.details.name = 'A';
++  character.bonds = [0, 1, 2, 3].map((i) => ({ name: `Person ${i}`, note: '' }));
++  return { character, live: freshLive(character) };
++};
++
++export default defineView({
++  schema: z.custom<Agent>((raw) => typeof raw === 'object' && raw !== null && 'character' in raw), // the store of the app repairs older data
++  summary: ({ character: c }) => ({ name: nameOf(c), codename: c.details.codename, profession: c.professionId }),
++  empty: demo,
++  isBlank: () => false,
++  sheet: [
++    { id: 'penalties', title: 'Penalties', source: 'p. 44', tab: false, Body: Penalties },
++    { id: 'vitals', title: 'Vitals', Body: Vitals },
++    { id: 'stats', title: 'Statistics', Body: Statistics },
++    { id: 'sanity', title: 'Sanity', source: 'pp. 66–75', Body: Sanity },
++    { id: 'bonds', title: 'Bonds', Body: Bonds },
++    { id: 'skills', title: 'Skills', source: 'p. 28', Body: Skills },
++  ],
++});
+diff --git a/apps/delta-green/src/table.ts b/apps/delta-green/src/table.ts
+new file mode 100644
+index 0000000..bcc9e88
+--- /dev/null
++++ b/apps/delta-green/src/table.ts
+@@ -0,0 +1,16 @@
++import { useSyncExternalStore } from 'react';
++
++/** What lies on the table and is not saved: a fumble that waits for its cost, and distraction (p. 44). Every section reads it. */
++const clear = { fumble: false, distracted: false };
++let table = clear;
++const listeners = new Set<() => void>();
++export const setTable = (next: Partial<typeof clear>) => {
++  table = { ...table, ...next };
++  listeners.forEach((run) => run());
++};
++export const clearTable = () => setTable(clear);
++export const useTable = () =>
++  useSyncExternalStore(
++    (run) => (listeners.add(run), () => listeners.delete(run)),
++    () => table,
++  );
+diff --git a/apps/delta-green/src/tests.ts b/apps/delta-green/src/tests.ts
+new file mode 100644
+index 0000000..d3fdbfa
+--- /dev/null
++++ b/apps/delta-green/src/tests.ts
+@@ -0,0 +1,43 @@
++import type { Result } from '@dice-jar/app';
++import type { Character } from '@/model/character';
++import type { Result as Played } from '@/model/actions';
++import { sheetPenalty, type Live } from '@/model/live';
++import { isSuccess, liveOutcome, rollD100, testOutcome, type Outcome } from '@/rules';
++import { setTable, useTable } from './table';
++
++export interface Agent {
++  character: Character;
++  live: Live;
++}
++const TONE = { 'critical success': 'crit', success: 'success', failure: 'failure', fumble: 'fumble' } as const satisfies Record<
++  Outcome,
++  string
++>;
++
++/** Rolls d% tests. It uses up distraction, and puts a fumble on the table. `flat`: Luck, with no penalties. */
++export function useTest({ live }: Agent) {
++  const { distracted } = useTable();
++  return (label: string, base: number, { wp = live.wp, flat = false } = {}) => {
++    const roll = rollD100();
++    const { chance, pen, outcome } = flat
++      ? { chance: base, pen: 0, outcome: testOutcome(roll, base) }
++      : liveOutcome(roll, base, wp, sheetPenalty(live) + (distracted ? 20 : 0));
++    setTable({ fumble: outcome === 'fumble', ...(!flat && { distracted: false }) });
++    const result: Result<Agent> = {
++      label,
++      detail: `${chance}% ${outcome}`,
++      total: roll,
++      tone: TONE[outcome],
++      log: { chance, penalty: pen, outcome },
++    };
++    return { ok: isSuccess(outcome), outcome, roll, chance, result };
++  };
++}
++
++/** A play action, shown and applied. It is not a test, so it is not logged. */
++export const did = (label: string, { live, notes }: Played): Result<Agent> => ({
++  label,
++  detail: notes.join(' '),
++  // The rules of this app return a whole `live`. This is the one place that writes it.
++  change: (d) => void (d.live = live),
++});
+diff --git a/apps/delta-green/src/theme.css b/apps/delta-green/src/theme.css
+new file mode 100644
+index 0000000..acb7f76
+--- /dev/null
++++ b/apps/delta-green/src/theme.css
+@@ -0,0 +1,3 @@
++.steps__next {
++  display: none;
++}

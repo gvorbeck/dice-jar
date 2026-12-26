@@ -1,0 +1,585 @@
+diff --git a/apps/mothership/draft/main.tsx b/apps/mothership/draft/main.tsx
+new file mode 100644
+index 0000000..8f09118
+--- /dev/null
++++ b/apps/mothership/draft/main.tsx
+@@ -0,0 +1,4 @@
++import { mount } from '../../../drafts/mount';
++import { game } from '../src/game';
++
++mount(game.records);
+diff --git a/apps/mothership/package.json b/apps/mothership/package.json
+index 3331c08..ec3bf9e 100644
+--- a/apps/mothership/package.json
++++ b/apps/mothership/package.json
+@@ -30,6 +30,7 @@
+   },
+   "devDependencies": {
+     "@dice-jar/admin": "*",
++    "@dice-jar/app": "*",
+     "@dice-jar/browser": "*",
+     "@dice-jar/clamp": "*",
+     "@dice-jar/cn": "*",
+diff --git a/apps/mothership/src/character.tsx b/apps/mothership/src/character.tsx
+new file mode 100644
+index 0000000..ab3c39d
+--- /dev/null
++++ b/apps/mothership/src/character.tsx
+@@ -0,0 +1,125 @@
++import { Counter, ErrorNote, Field, Hint } from '@dice-jar/browser';
++import { Action, Facts, Score, defineView, type SectionProps } from '@dice-jar/app';
++import { check, setHealth, setWounds, takeWound } from '@/lib/actions';
++import { run } from '@/lib/run';
++import { isBlank, isCreated, newCharacter, schema, summary, type Character } from '@/model/character';
++import { armorPoints, atMaxWounds, damageReduction, maxWounds, save, stat } from '@/rules';
++import { SAVES, STATS } from '@/rules/data/classes';
++import { Kit } from './custom/Kit';
++import { Skills } from './custom/Skills';
++import { Vitals } from './custom/Vitals';
++
++type Props = SectionProps<Character>;
++const LOW_HEALTH = 5; // a look, not a rule
++
++export default defineView({
++  schema,
++  empty: newCharacter,
++  isBlank,
++  summary,
++  create: {
++    finish: 'Finish character',
++    edit: 'Edit character',
++    isDone: isCreated,
++    done: (c) => void (c.created = true),
++    steps: [{ id: 'identity', title: 'Identity', Body: Identity }],
++  },
++  sheet: [
++    { id: 'vitals', title: 'Vitals', tab: false, Body: Vitals },
++    { id: 'stats', title: 'Stats', source: 'Roll under', tab: 'Sheet', Body: Stats },
++    { id: 'saves', title: 'Saves', source: 'Roll under', tab: 'Sheet', Body: Saves },
++    { id: 'body', title: 'Body', source: 'Scan', tab: 'Sheet', Body },
++    { id: 'skills', title: 'Skills', Body: Skills },
++    { id: 'kit', title: 'Kit', Body: Kit },
++    { id: 'notes', title: 'Notes', tab: 'Log', Body: Notes },
++  ],
++});
++
++function Identity({ field }: Props) {
++  return (
++    <>
++      <Field {...field('name')} label="Name" />
++      <Field {...field('pronouns')} label="Pronouns" />
++    </>
++  );
++}
++
++function Stats(props: Props) {
++  return STATS.map((id) => (
++    <Score
++      key={id}
++      label={id}
++      value={stat(props.record, id)}
++      className={`score--${id}`}
++      onRoll={() => run(props, check(props.record, id))}
++    />
++  ));
++}
++
++function Saves(props: Props) {
++  return SAVES.map((id) => (
++    <Score
++      key={id}
++      label={id}
++      value={save(props.record, id)}
++      className={`score--${id}`}
++      onRoll={() => run(props, check(props.record, id))}
++    />
++  ));
++}
++
++function Body(props: Props) {
++  const { record: c, field } = props;
++  const max = maxWounds(c);
++  const dr = damageReduction(c.gear);
++  // Health at zero gives a Wound (p. 28.2), and a Wound is logged, so both counters run a rule.
++  const handleHealth = (to: number) => run(props, setHealth(c, to));
++  const handleWounds = (to: number) => run(props, to > c.wounds ? takeWound(c) : setWounds(c, to));
++  return (
++    <>
++      <Counter
++        {...field('health')}
++        label="Health"
++        className="counter--health"
++        max={c.healthMax}
++        showMax
++        warn={c.health <= LOW_HEALTH}
++        onChange={handleHealth}
++      />
++      <Counter
++        {...field('wounds')}
++        label="Wounds"
++        className="counter--wounds"
++        max={max}
++        showMax
++        warn={atMaxWounds(c)}
++        onChange={handleWounds}
++      />
++      <Facts
++        rows={[
++          { label: 'Armor points', value: armorPoints(c.gear) },
++          ...(dr ? [{ label: 'Damage reduction', value: dr }] : []),
++          { label: 'Conditions', value: c.conditions.trim() || 'None' },
++          ...c.injuries.map((value, i) => ({ label: `Injury ${i + 1}`, value })),
++        ]}
++      />
++      <ErrorNote>{atMaxWounds(c) && 'Death save'}</ErrorNote>
++    </>
++  );
++}
++
++function Notes({ record, field, up }: Props) {
++  return (
++    <>
++      <Field {...field('name')} label="Name" />
++      <Field {...field('notes')} label="Personal notes" area />
++      <Field {...field('conditions')} label="Conditions" />
++      <Counter {...field('highScore')} label="High Score" />
++      <Counter {...field('doses')} label="Stimpak doses in 24 hours" />
++      <Action off={!record.doses && 'No doses'} onPress={() => up((c) => void (c.doses = 0))}>
++        24 hours passed
++      </Action>
++      <Hint>The app has no game clock. Clear the doses when 24 hours have passed.</Hint>
++    </>
++  );
++}
+diff --git a/apps/mothership/src/custom/Kit.tsx b/apps/mothership/src/custom/Kit.tsx
+new file mode 100644
+index 0000000..b596a31
+--- /dev/null
++++ b/apps/mothership/src/custom/Kit.tsx
+@@ -0,0 +1,49 @@
++import { Button } from '@dice-jar/browser';
++import { Facts, type SectionProps } from '@dice-jar/app';
++import { damage, takeStimpak } from '@/lib/actions';
++import { run } from '@/lib/run';
++import type { Character } from '@/model/character';
++import { armorPoints, isArmor, weaponsIn } from '@/rules';
++import { PATCHES } from '@/rules/data/patches';
++import { TRINKETS } from '@/rules/data/trinkets';
++import { Icon } from '@/ui/Icon';
++
++/** Tiles with an icon for each thing in use, so the markup belongs to the game. */
++export function Kit(props: SectionProps<Character>) {
++  const { record: c } = props;
++  const weapons = weaponsIn(c.gear);
++  const armor = c.gear.find(isArmor);
++  const other = c.gear.filter((item) => item !== armor && !weapons.some((w) => w.item === item));
++  return (
++    <>
++      <div className="kit">
++        {weapons.map((w) => (
++          <Button key={w.item} className="kit__tile" onPress={() => run(props, damage(w))}>
++            <Icon name={w.dmg === '1d5' ? 'knife' : 'rifle'} size={64} />
++            {w.name} <span className="live">{w.dmg}</span>
++          </Button>
++        ))}
++        {armor && (
++          <div className="kit__tile">
++            <Icon name="armor" size={60} />
++            {armor} <span className="live">AP {armorPoints(c.gear)}</span>
++          </div>
++        )}
++        {c.stimpaks > 0 && (
++          <Button className="kit__tile" onPress={() => run(props, takeStimpak(c))}>
++            <Icon name="stimpak" size={64} />
++            Stimpak <span className="live">x{c.stimpaks}</span>
++          </Button>
++        )}
++      </div>
++      <Facts
++        rows={[
++          { label: 'Other', value: other.join(', ') || 'Nothing' },
++          { label: 'Trinket', value: TRINKETS[c.trinket] ?? '--' },
++          { label: 'Patch', value: PATCHES[c.patch] ?? '--' },
++          { label: 'Credits', value: Math.max(0, c.credits) },
++        ]}
++      />
++    </>
++  );
++}
+diff --git a/apps/mothership/src/custom/Legal.tsx b/apps/mothership/src/custom/Legal.tsx
+new file mode 100644
+index 0000000..f2f74b0
+--- /dev/null
++++ b/apps/mothership/src/custom/Legal.tsx
+@@ -0,0 +1,4 @@
++// Stand-in: the legal text of the app moves here from its footer.
++export default function Legal() {
++  return <small>Legal text</small>;
++}
+diff --git a/apps/mothership/src/custom/Skills.tsx b/apps/mothership/src/custom/Skills.tsx
+new file mode 100644
+index 0000000..86e2d39
+--- /dev/null
++++ b/apps/mothership/src/custom/Skills.tsx
+@@ -0,0 +1,23 @@
++import type { SectionProps } from '@dice-jar/app';
++import { allSkills, type Character } from '@/model/character';
++import { skillBonus } from '@/rules';
++import { skillByName } from '@/rules/data/skills';
++
++/** Each skill sits under the first owned skill it needs. */
++export function Skills({ record }: SectionProps<Character>) {
++  const owned = allSkills(record);
++  const parent = (name: string) => skillByName(name)?.from.find((f) => owned.includes(f));
++  const branch = (under?: string) => (
++    <ul className="skills">
++      {owned
++        .filter((name) => parent(name) === under)
++        .map((name) => (
++          <li key={name}>
++            {name} <span className="live">+{skillBonus(name)}</span>
++            {owned.some((o) => parent(o) === name) && branch(name)}
++          </li>
++        ))}
++    </ul>
++  );
++  return owned.length ? branch() : <p>No skills.</p>;
++}
+diff --git a/apps/mothership/src/custom/Vitals.tsx b/apps/mothership/src/custom/Vitals.tsx
+new file mode 100644
+index 0000000..a15d166
+--- /dev/null
++++ b/apps/mothership/src/custom/Vitals.tsx
+@@ -0,0 +1,53 @@
++import { useState } from 'react';
++import { Counter } from '@dice-jar/browser';
++import { Action, type SectionProps } from '@dice-jar/app';
++import { Dial } from '@/Dial';
++import { panicCheck } from '@/lib/actions';
++import { run } from '@/lib/run';
++import type { Character } from '@/model/character';
++import { atMaxWounds, classOf } from '@/rules';
++import { Icon } from '@/ui/Icon';
++import { Monitor } from '@/ui/Monitor';
++
++/** The heart monitor and the Stress dial. They are one section, because a failed Panic Check shakes the monitor. */
++export function Vitals(props: SectionProps<Character>) {
++  const { record: c, field } = props;
++  const [jolt, setJolt] = useState(0);
++  const cls = classOf(c);
++  const handlePanic = () => {
++    const outcome = panicCheck(c);
++    if (outcome.jolt) setJolt((j) => j + 1);
++    run(props, outcome);
++  };
++  return (
++    <>
++      <Monitor
++        stress={c.stress}
++        flat={atMaxWounds(c)}
++        android={c.className === 'android'}
++        jolt={jolt}
++        mid={c.pronouns.trim().toUpperCase()}
++        size="sheet"
++      >
++        {cls && (
++          <div className="trauma">
++            <Icon name="trauma" size={52} />
++            <p>{`${cls.trigger}: ${cls.trauma}`}</p>
++          </div>
++        )}
++      </Monitor>
++      <div className="stress">
++        <Dial stress={c.stress} />
++        <Counter {...field('stress')} label="Stress" className="counter--stress" min={c.minStress} warn={c.stress >= 15} />
++        <Counter
++          {...field('minStress')}
++          label="Minimum Stress"
++          onChange={(v) => props.up((d) => void Object.assign(d, { minStress: v, stress: Math.max(d.stress, v) }))}
++        />
++        <Action className="btn--panic" onPress={handlePanic}>
++          Panic check
++        </Action>
++      </div>
++    </>
++  );
++}
+diff --git a/apps/mothership/src/firestore.rules.test.ts b/apps/mothership/src/firestore.rules.test.ts
+new file mode 100644
+index 0000000..c8449a3
+--- /dev/null
++++ b/apps/mothership/src/firestore.rules.test.ts
+@@ -0,0 +1,28 @@
++import { firestoreRules } from '@dice-jar/firebase/rules';
++import { expect, it } from 'vitest';
++import { z } from 'zod';
++import { schema } from './model/character';
++import { schema as ship } from './model/ship';
++
++// To write the file again: npm run test -w apps/mothership -- -u src/firestore.rules.test.ts
++it('firestore.rules comes from the schemas', async () => {
++  await expect(
++    firestoreRules([
++      {
++        collection: 'characters',
++        field: 'character',
++        maxKeys: 30,
++        schema,
++        card: schema
++          .pick({ name: true, className: true, health: true, healthMax: true, stress: true, wounds: true })
++          .extend({ woundsMax: z.number().int().min(0).max(9) }),
++      },
++      {
++        collection: 'ships',
++        field: 'ship',
++        schema: ship,
++        card: ship.pick({ name: true, type: true, jump: true, shipClass: true, megadamage: true }),
++      },
++    ]),
++  ).toMatchFileSnapshot('../firestore.rules');
++});
+diff --git a/apps/mothership/src/game.ts b/apps/mothership/src/game.ts
+new file mode 100644
+index 0000000..617d522
+--- /dev/null
++++ b/apps/mothership/src/game.ts
+@@ -0,0 +1,34 @@
++import { defineGame, defineRecord } from '@dice-jar/app';
++
++export const game = defineGame({
++  app: 'mothership',
++  site: { name: 'Flatline', sep: ' · ' },
++  recentKey: 'ms.games',
++  idWords: () => import('@/rules/data/skills').then((m) => m.SKILLS.map((s) => s.name)),
++  words: { game: 'Crew', log: 'Crew log' },
++  records: [
++    defineRecord({
++      path: 'c',
++      noun: 'Character',
++      plural: 'Characters',
++      collection: 'characters',
++      field: 'character',
++      view: () => import('./character'),
++      card: (c) => ({
++        title: c.name || 'Unnamed',
++        lines: [`Stress ${c.stress}`, `Health ${c.health}/${c.healthMax}`],
++        warn: c.stress >= 15,
++      }),
++    }),
++    defineRecord({
++      path: 's',
++      noun: 'Ship',
++      plural: 'Ships',
++      collection: 'ships',
++      field: 'ship',
++      view: () => import('./ship'),
++      card: (s) => ({ title: s.name || 'Unnamed', lines: [`Megadamage ${s.megadamage}`] }),
++    }),
++  ],
++  legal: () => import('./custom/Legal'),
++});
+diff --git a/apps/mothership/src/lib/run.ts b/apps/mothership/src/lib/run.ts
+new file mode 100644
+index 0000000..af1b20d
+--- /dev/null
++++ b/apps/mothership/src/lib/run.ts
+@@ -0,0 +1,22 @@
++import type { SectionProps } from '@dice-jar/app';
++
++interface Outcome<R> {
++  label: string;
++  line: string;
++  total: number;
++  set?: Partial<R>;
++  quiet?: true;
++  error?: true;
++}
++
++// shortcut: actions.ts returns `set` and `line`; when it returns a Result, this file goes.
++/** Does what an action says: an error is only shown, a quiet one is a plain change, any other one is logged. */
++export const run = <R extends object>(
++  { up, act }: Pick<SectionProps<R>, 'up' | 'act'>,
++  { set, quiet, error, label, line, total }: Outcome<R>,
++) => {
++  const change = (draft: R) => void Object.assign(draft, set);
++  if (error) act({ label, detail: line });
++  else if (quiet) up(change);
++  else act({ label, detail: line, total, change });
++};
+diff --git a/apps/mothership/src/model/character.ts b/apps/mothership/src/model/character.ts
+index 2b1a64b..80743c8 100644
+--- a/apps/mothership/src/model/character.ts
++++ b/apps/mothership/src/model/character.ts
+@@ -1,5 +1,5 @@
+ import { z } from 'zod';
+-import { CLASSES, SAVES, STATS, type Stat } from '@/rules/data/classes';
++import { CLASSES, SAVES, STATS } from '@/rules/data/classes';
+ import { classOf, classSkills, leftToPick, maxWounds } from '@/rules';
+ 
+ /** Lengths the rules in firestore.rules also enforce. */
+@@ -18,19 +18,19 @@ const row = (max: number) => z.number().int().min(-1).max(max);
+ const scores = <K extends string>(keys: readonly K[]) =>
+   z.object(Object.fromEntries(keys.map((k) => [k, whole(99)])) as Record<K, ReturnType<typeof whole>>);
+ 
+-const schema = z.object({
++export const schema = z.object({
+   version: z.literal(1),
+   /** Set by Finish character; the creator shows until then. */
+   created: z.boolean(),
+   name: z.string().max(MAX_LINE),
+   pronouns: z.string().max(MAX_LINE),
+   notes: z.string().max(MAX_PROSE),
+-  className: z.enum(['', ...CLASSES.map((c) => c.id)] as [string, ...string[]]),
++  className: z.enum(['', ...CLASSES.map((c) => c.id)]),
+   /** The dice rolls before the class adjusts them; 0 until rolled. The totals come from `stats` and `saves` in rules. */
+   stats: scores(STATS),
+   saves: scores(SAVES),
+   /** The Stat an Android takes -10 on, or a Scientist +5 on. */
+-  pick: z.enum(['', ...STATS] as [string, ...string[]]),
++  pick: z.enum(['', ...STATS]),
+   health: whole(999),
+   healthMax: whole(999),
+   wounds: whole(9),
+@@ -56,7 +56,7 @@ const schema = z.object({
+   conditions: z.string().max(MAX_PROSE),
+ });
+ 
+-export type Character = z.infer<typeof schema> & { className: '' | (typeof CLASSES)[number]['id']; pick: '' | Stat };
++export type Character = z.infer<typeof schema>;
+ 
+ export const newCharacter = (): Character => ({
+   version: 1,
+@@ -88,7 +88,7 @@ export const newCharacter = (): Character => ({
+ });
+ 
+ /** Stored data is never trusted: throws when it isn't a sheet this version understands. */
+-export const parseCharacter = (raw: unknown): Character => schema.parse(raw) as Character;
++export const parseCharacter = (raw: unknown): Character => schema.parse(raw);
+ 
+ /** Set by Finish character. A flag, not a guess from the fields: every field stays editable after creation. */
+ export const isCreated = (c: Character) => c.created;
+diff --git a/apps/mothership/src/model/ship.ts b/apps/mothership/src/model/ship.ts
+index 6da5c08..672a381 100644
+--- a/apps/mothership/src/model/ship.ts
++++ b/apps/mothership/src/model/ship.ts
+@@ -9,7 +9,7 @@ const whole = (max: number) => z.number().int().min(0).max(max);
+ const lines = z.array(z.string().max(MAX_LINE)).max(MAX_LIST);
+ 
+ // The Ship Manifest (Shipbreaker's Toolkit pp. 4-5, 42). Ranges leave room past the largest book ship, the Troopship (p. 25).
+-const schema = z.object({
++export const schema = z.object({
+   version: z.literal(1),
+   /** The Ship Identifier, its callsign. */
+   name: z.string().max(MAX_LINE),
+diff --git a/apps/mothership/src/ship.tsx b/apps/mothership/src/ship.tsx
+new file mode 100644
+index 0000000..c7364aa
+--- /dev/null
++++ b/apps/mothership/src/ship.tsx
+@@ -0,0 +1,59 @@
++import { Check, Counter, Field, Hint } from '@dice-jar/browser';
++import { Score, defineView, type SectionProps } from '@dice-jar/app';
++import { shipCheck } from '@/lib/actions';
++import { run } from '@/lib/run';
++import { fromBook, newShip, schema, summary, type Ship } from '@/model/ship';
++import { BOOK_SHIPS } from '@/rules/data/ships';
++import { battle } from '@/rules/ships';
++
++type Props = SectionProps<Ship>;
++
++// The first two sections. Megadamage, weapons, upgrades and the hold follow in the same way.
++export default defineView({
++  schema,
++  starts: () => [
++    { value: '', label: 'Blank manifest' },
++    ...BOOK_SHIPS.map((b, i) => ({ value: String(i), label: `${b.type} (${b.make} ${b.model})` })),
++  ],
++  empty: (start) => {
++    const book = start ? BOOK_SHIPS[Number(start)] : undefined;
++    return book ? fromBook(book) : newShip();
++  },
++  isBlank: () => false,
++  summary,
++  sheet: [
++    { id: 'manifest', title: 'Manifest', source: 'Shipbreaker p. 4', Body: Manifest },
++    { id: 'stats', title: 'Stats', source: 'Roll under', Body: Stats },
++  ],
++});
++
++function Manifest({ field }: Props) {
++  return (
++    <>
++      <Field {...field('name')} label="Ship Identifier" />
++      <Field {...field('captain')} label="Captain" />
++      <Field {...field('make')} label="Make" />
++      <Field {...field('model')} label="Model" />
++      <Field {...field('type')} label="Type" />
++      <Counter {...field('jump')} label="Jump" />
++      <Counter {...field('shipClass')} label="Class" />
++      <Check {...field('transponder')}>Transponder</Check>
++    </>
++  );
++}
++
++function Stats(props: Props) {
++  const { record: s, field } = props;
++  return (
++    <>
++      <Score label="Thrusters" value={s.thrusters} onRoll={() => run(props, shipCheck(s, 'thrusters'))} />
++      <Score label="Battle" value={battle(s)} onRoll={() => run(props, shipCheck(s, 'battle'))} />
++      <Score label="Systems" value={s.systems} onRoll={() => run(props, shipCheck(s, 'systems'))} />
++      <Hint>A failure gives everyone aboard 1 Stress (p. 6). Battle adds weapons and Fighters to its base (p. 29).</Hint>
++      <Counter {...field('thrusters')} label="Thrusters" />
++      <Counter {...field('battleBase')} label="Battle base" />
++      <Counter {...field('systems')} label="Systems" />
++      <Counter {...field('fighters')} label="Fighters" note="+1 Battle each, up to +10" />
++    </>
++  );
++}
+diff --git a/apps/mothership/src/theme.css b/apps/mothership/src/theme.css
+new file mode 100644
+index 0000000..0c552a1
+--- /dev/null
++++ b/apps/mothership/src/theme.css
+@@ -0,0 +1,41 @@
++/* Tabs on a phone, all panels on a wide screen. */
++body {
++  background: #021;
++  color: #8f8;
++  font-family: monospace;
++}
++@media screen and (width < 700px) {
++  .sheet .section:not([data-current]) {
++    display: none;
++  }
++}
++.sheet .steps__next {
++  display: none;
++}
++@media (width >= 700px) {
++  .sheet nav {
++    display: none;
++  }
++  .sheet .sections {
++    display: grid;
++    grid-template-columns: 1fr 1fr 1fr;
++    gap: 8px;
++  }
++  [data-section='vitals'] {
++    grid-column: 1 / -1;
++  }
++}
++.section {
++  border: 1px solid #8f8;
++  padding: 4px 8px;
++}
++.dial {
++  width: 200px;
++}
++.dial path {
++  fill: none;
++  stroke: #8f8;
++}
++.kit__tile {
++  display: grid;
++}

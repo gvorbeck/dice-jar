@@ -1,0 +1,658 @@
+diff --git a/apps/stonetop/draft/main.tsx b/apps/stonetop/draft/main.tsx
+new file mode 100644
+index 0000000..a490338
+--- /dev/null
++++ b/apps/stonetop/draft/main.tsx
+@@ -0,0 +1,17 @@
++import { defineRecord } from '@dice-jar/app';
++import { mount } from '../../../drafts/mount';
++
++mount(
++  [
++    defineRecord({
++      path: 'c',
++      noun: 'Character',
++      plural: 'Characters',
++      collection: 'characters',
++      field: 'character',
++      view: () => import('../src/character'),
++      card: (c) => ({ title: c.name, lines: [`Level ${c.level}`] }),
++    }),
++  ],
++  { steading: [{ id: 'g', data: { steading: { prosperity: '1' } } }] },
++);
+diff --git a/apps/stonetop/package.json b/apps/stonetop/package.json
+index e8cfd71..872ddf7 100644
+--- a/apps/stonetop/package.json
++++ b/apps/stonetop/package.json
+@@ -44,6 +44,7 @@
+   },
+   "devDependencies": {
+     "@dice-jar/admin": "*",
++    "@dice-jar/app": "*",
+     "@dice-jar/browser": "*",
+     "@dice-jar/clamp": "*",
+     "@dice-jar/cn": "*",
+@@ -52,7 +53,7 @@
+     "@dice-jar/firebase": "*",
+     "@dice-jar/game-id": "*",
+     "@dice-jar/stale-build": "*",
+-    "firebase-admin": "^14.6.0",
+-    "@dice-jar/supporter": "*"
++    "@dice-jar/supporter": "*",
++    "firebase-admin": "^14.6.0"
+   }
+ }
+diff --git a/apps/stonetop/src/character.tsx b/apps/stonetop/src/character.tsx
+new file mode 100644
+index 0000000..f1b9397
+--- /dev/null
++++ b/apps/stonetop/src/character.tsx
+@@ -0,0 +1,58 @@
++import { lazy } from 'react';
++import { z } from 'zod';
++import { Counter, Field } from '@dice-jar/browser';
++import { defineView, type Section, type SectionProps } from '@dice-jar/app';
++import { PLAYBOOKS, STATS } from '@/lib/constants';
++import { statModifier } from '@/lib/rollDice';
++import type { Character, CharacterData, PlaybookType } from '@/model';
++import { levelOf } from '@/rules/level';
++import { Crew } from './crew';
++import { Moves } from './moves';
++
++export type Sheet = Character & { data: CharacterData };
++type Props = SectionProps<Sheet>;
++
++/** The sections of one playbook. */
++const only = (playbook: PlaybookType, sections: Section<Sheet>[]) =>
++  sections.map((s) => ({ ...s, when: (c: Sheet) => c.playbook === playbook }));
++
++// Part of the sheet: the shared sections, the moves and the own sections of two playbooks.
++export default defineView({
++  schema: z.custom<Sheet>((raw) => typeof raw === 'object' && raw !== null && 'playbook' in raw), // the store of the app repairs older data first
++  summary: (c) => ({ name: c.name, playbook: c.playbook, level: levelOf(c) }),
++  // Each player picks a different playbook (Stonetop Book 1, p. 51).
++  starts: (cards) => PLAYBOOKS.filter((p) => !cards.some((c) => c.playbook === p.value)),
++  empty: (start): Sheet => ({ id: '', name: '', playbook: PLAYBOOKS.find((p) => p.value === start)?.value ?? 'fox', level: 1, data: {} }),
++  isBlank: () => false, // a new character with only a playbook stays
++  sheet: [
++    { id: 'name', title: 'Name', Body: Name },
++    { id: 'stats', title: 'Stats', Body: Stats },
++    ...only('fox', [{ id: 'tales', title: 'Tall tales', Body: lazy(() => import('./playbooks/fox')) }]),
++    ...only('judge', [{ id: 'chronicle', title: 'Chronicle', Body: lazy(() => import('./playbooks/judge')) }]),
++    ...only('marshal', [{ id: 'crew', title: 'Crew', Body: Crew }]),
++    { id: 'moves', title: 'Moves', Body: Moves },
++  ],
++});
++
++function Name({ record, field, up }: Props) {
++  return (
++    <>
++      <Field {...field('name')} label="Name" />
++      <Counter label="Level" value={levelOf(record)} min={1} max={10} onChange={(v) => up((c) => void (c.data.statLevel = String(v)))} />
++    </>
++  );
++}
++
++/** The app stores a stat as text. */
++function Stats({ record, up }: Props) {
++  return STATS.map(({ field, label }) => (
++    <Counter
++      key={field}
++      label={label}
++      value={statModifier(record.data[field])}
++      min={-1}
++      max={3}
++      onChange={(v) => up((c) => void (c.data[field] = String(v)))}
++    />
++  ));
++}
+diff --git a/apps/stonetop/src/crew.tsx b/apps/stonetop/src/crew.tsx
+new file mode 100644
+index 0000000..af349c4
+--- /dev/null
++++ b/apps/stonetop/src/crew.tsx
+@@ -0,0 +1,162 @@
++// The Marshal's crew: today MarshalCrew.tsx (712 lines). Its book lists stay as they are; here they come from the old file.
++import { Check, Counter, ErrorNote, Field } from '@dice-jar/browser';
++import { Facts, Picks, Row, useRecords, type SectionProps } from '@dice-jar/app';
++import type { PlaybookFeatures } from '@/model';
++import { BACKGROUND_FORCED_MOVES, BACKGROUND_GRANTED_CREW_TAGS } from '@/rules/moves';
++import { COST_OPTIONS, CREW_DAMAGE_DICE, CREW_HP_BASE, CREW_SIZE, INSTINCT_OPTIONS, INVENTORY_ITEMS, TAG_ITEMS } from './rules/crew';
++import type { Sheet } from './character';
++import { onIds, toggle } from './marks';
++
++const VETERAN = 'marshal-veteran-crew';
++const HEROES = 'marshal-heroes-to-the-last';
++const CUSTOM = '__custom__';
++
++/** One of the book's answers, or an own one. Seven sections of Hearthfire use it. */
++export function OrOwn({
++  label,
++  options,
++  value,
++  own,
++  onChange,
++}: {
++  label: string;
++  options: readonly { value: string; label: string }[];
++  value: string;
++  own: string;
++  onChange: (value: string, own: string) => void;
++}) {
++  return (
++    <>
++      <Picks
++        label={label}
++        value={value === 'custom' ? CUSTOM : value}
++        onChange={(v) => onChange(v, v === CUSTOM ? own : '')}
++        options={[...options, { value: CUSTOM, label: 'Custom…' }]}
++      />
++      {(value === CUSTOM || value === 'custom') && (
++        <Field label={`Own ${label.toLowerCase()}`} area value={own} onChange={(t) => onChange(CUSTOM, t)} />
++      )}
++    </>
++  );
++}
++
++export function Crew({ record, up }: SectionProps<Sheet>) {
++  const { data } = record;
++  const f = data.playbookFeatures ?? {};
++  const edit = (change: (f: PlaybookFeatures) => void) => up((d) => change((d.data.playbookFeatures ??= {})));
++  const prosperity = Number(useRecords('steading')?.[0]?.data['steading']?.prosperity ?? 0);
++  // A move that is no longer picked leaves its checks behind, and a background can give Veteran Crew.
++  const has = (move: string, check: string) =>
++    (!!data.typeMoves?.[move] || !!BACKGROUND_FORCED_MOVES.marshal?.[data.background ?? '']?.includes(move)) &&
++    !!data.typeMoveCheckList?.[move]?.[check];
++  const hpMax = CREW_HP_BASE + (has(VETERAN, 'marshal-vc-hp') ? 2 : 0) + (has(HEROES, 'marshal-httl-hp') ? 4 : 0);
++  const steps = Number(has(VETERAN, 'marshal-vc-damage')) + Number(has(HEROES, 'marshal-httl-damage'));
++  const granted = BACKGROUND_GRANTED_CREW_TAGS.marshal?.[data.background ?? ''];
++  const maxTags = has(VETERAN, 'marshal-vc-tags') ? 4 : 2;
++  const tags = onIds(f.crewTags).filter((t) => t !== granted && TAG_ITEMS.some((x) => x.id === t));
++  const carried = onIds(f.crewInventoryChecked);
++  const items = Array.from({ length: 8 }, (_, i) => f.crewCustomItems?.[i] ?? { checked: false, text: '' });
++  const people = Array.from({ length: CREW_SIZE }, (_, i) => f.crewIndividuals?.[i] ?? { name: '', tag: '', traits: '' });
++  return (
++    <>
++      <Counter
++        showMax
++        label="HP"
++        value={Number(f.crewHp ?? CREW_HP_BASE)}
++        max={hpMax}
++        onChange={(v) => edit((d) => void (d.crewHp = String(v)))}
++      />
++      <Counter label="Armor" value={Number(f.crewArmor ?? 0)} onChange={(v) => edit((d) => void (d.crewArmor = String(v)))} />
++      <Counter
++        className="counter--boxes"
++        label="Loyalty"
++        value={f.crewLoyalty ?? 0}
++        max={3}
++        onChange={(v) => edit((d) => void (d.crewLoyalty = v))}
++      />
++      <Facts
++        rows={[
++          { label: 'Damage', value: CREW_DAMAGE_DICE[steps]! },
++          { label: 'Tags you have', value: ['group', granted].filter(Boolean).join(', ') },
++        ]}
++      />
++      <ErrorNote>{tags.length > maxTags && `${tags.length - maxTags} too many tags selected.`}</ErrorNote>
++      <Picks
++        label={`Pick ${maxTags} more tags`}
++        count={maxTags}
++        value={tags}
++        onChange={(ids) => edit((d) => toggle((d.crewTags ??= {}), ids))}
++        options={TAG_ITEMS.map((t) => ({ value: t.id, label: t.label, off: t.id === granted && 'From your background' }))}
++      />
++      {[0, 1].map((i) => (
++        <Field
++          key={i}
++          label={`Custom tag ${i + 1}`}
++          value={f.crewTagsCustom?.[i] ?? ''}
++          onChange={(v) => edit((d) => void (d.crewTagsCustom = [0, 1].map((n) => (n === i ? v : (d.crewTagsCustom?.[n] ?? '')))))}
++        />
++      ))}
++      <Check
++        selected={!!data.typeMoveCheckList?.[HEROES]?.['marshal-httl-exceptional']}
++        disabled={!data.typeMoves?.[HEROES]}
++        onChange={(v) => up((d) => void (((d.data.typeMoveCheckList ??= {})[HEROES] ??= {})['marshal-httl-exceptional'] = v))}
++      >
++        exceptional (requires Heroes to the Last)
++      </Check>
++      <OrOwn
++        label="Instinct"
++        options={INSTINCT_OPTIONS}
++        value={f.crewInstinct ?? ''}
++        own={f.crewInstinctCustom ?? ''}
++        onChange={(v, own) => edit((d) => Object.assign(d, { crewInstinct: v, crewInstinctCustom: own }))}
++      />
++      <OrOwn
++        label="Cost"
++        options={COST_OPTIONS}
++        value={f.crewCost ?? ''}
++        own={f.crewCostCustom ?? ''}
++        onChange={(v, own) => edit((d) => Object.assign(d, { crewCost: v, crewCostCustom: own }))}
++      />
++      <Picks
++        label="Inventory"
++        count={Infinity}
++        value={carried}
++        onChange={(ids) => edit((d) => toggle((d.crewInventoryChecked ??= {}), ids))}
++        options={INVENTORY_ITEMS.map((x) => ({ value: x.id, label: `${'◈'.repeat(x.weight ?? 1)} ${x.label}` }))}
++      />
++      {carried.includes('supplies') &&
++        people.map((_, i) => (
++          <Counter
++            key={i}
++            label={`Supplies, individual ${i + 1}`}
++            value={f.crewSuppliesUses?.[i] ?? 0}
++            max={4 + prosperity}
++            onChange={(v) => edit((d) => void (d.crewSuppliesUses = people.map((_, n) => (n === i ? v : (d.crewSuppliesUses?.[n] ?? 0)))))}
++          />
++        ))}
++      {items.map((x, i) => {
++        const save = (next: typeof x) =>
++          edit((d) => void (d.crewCustomItems = items.map((old, n) => (n === i ? next : (d.crewCustomItems?.[n] ?? old)))));
++        return (
++          <Row key={i}>
++            <Check selected={x.checked} onChange={(checked) => save({ ...x, checked })}>
++              {i < 4 ? '◈' : '◈◈'}
++            </Check>
++            <Field label={`Own item ${i + 1}`} value={x.text} onChange={(text) => save({ text, checked: text.length > 0 })} />
++          </Row>
++        );
++      })}
++      {people.map((x, i) => {
++        const save = (patch: Partial<typeof x>) =>
++          edit((d) => void (d.crewIndividuals = people.map((old, n) => ({ ...(d.crewIndividuals?.[n] ?? old), ...(n === i && patch) }))));
++        return (
++          <Row key={i}>
++            <Field label={`Individual ${i + 1}`} value={x.name} onChange={(name) => save({ name })} />
++            <Field label="Tag" value={x.tag} onChange={(tag) => save({ tag })} />
++            <Field label="Traits" area value={x.traits} onChange={(traits) => save({ traits })} />
++          </Row>
++        );
++      })}
++    </>
++  );
++}
+diff --git a/apps/stonetop/src/custom/Rules.tsx b/apps/stonetop/src/custom/Rules.tsx
+new file mode 100644
+index 0000000..3551d8b
+--- /dev/null
++++ b/apps/stonetop/src/custom/Rules.tsx
+@@ -0,0 +1,15 @@
++import type { MoveDefinition } from '@/model';
++import { List, Text } from '@/ui';
++
++/** The text of a move as the book sets it: paragraphs and lists with inline marks. */
++export const Rules = ({ move }: { move: MoveDefinition }) => (
++  <div className="move__body">
++    {move.body?.map((block, i) =>
++      block.kind === 'para' ? (
++        <Text key={i}>{block.text}</Text>
++      ) : block.kind === 'list' ? (
++        <List key={i} variant="bullet" items={block.items} />
++      ) : null,
++    )}
++  </div>
++);
+diff --git a/apps/stonetop/src/marks.ts b/apps/stonetop/src/marks.ts
+new file mode 100644
+index 0000000..4f5f225
+--- /dev/null
++++ b/apps/stonetop/src/marks.ts
+@@ -0,0 +1,6 @@
++/** Hearthfire stores a set of marks as `{ id: true }`. */
++export const onIds = (marks: Record<string, boolean> | undefined) => Object.keys(marks ?? {}).filter((id) => marks![id]);
++/** Makes `ids` the marked ones. Touches no mark that stays as it is. */
++export const toggle = (marks: Record<string, boolean>, ids: readonly string[]) => {
++  for (const id of new Set([...onIds(marks), ...ids])) marks[id] = ids.includes(id);
++};
+diff --git a/apps/stonetop/src/moves.tsx b/apps/stonetop/src/moves.tsx
+new file mode 100644
+index 0000000..e60e01d
+--- /dev/null
++++ b/apps/stonetop/src/moves.tsx
+@@ -0,0 +1,162 @@
++import { useState } from 'react';
++import { levelOf } from '@/rules/level';
++import { Check, Counter, Field, Loading, Select } from '@dice-jar/browser';
++import { Action, Row, type SectionProps } from '@dice-jar/app';
++import { netMode, type RollMode } from '@dice-jar/dice';
++import { BURN_BRIGHTLY_COST, canBurnBrightly } from '@/lib/burnBrightly';
++import { getLockReason } from '@/lib/moveLockReason';
++import { parseMoveRoll } from '@/lib/parseMoveRoll';
++import { bandFor, remodeRoll, resolveRollStat, rollAction, type RollResult } from '@/lib/rollDice';
++import { usePlaybookMoves } from '@/lib/usePlaybookMoves';
++import type { MoveDefinition, MoveRoll } from '@/model';
++import { BACKGROUND_FORCED_MOVES } from '@/rules/moves';
++import { Rules } from './custom/Rules';
++import type { Sheet } from './character';
++
++type Props = SectionProps<Sheet>;
++interface Rolled {
++  id: string;
++  move: MoveDefinition;
++  on: MoveRoll;
++  dice: RollResult;
++  /** The third die, kept, so that a second look cannot get a better one. */
++  spare: number | null;
++  burned: boolean;
++  /** What the player picked, apart from the disadvantage of a marked debility. */
++  chosen: RollMode;
++  debility: boolean;
++}
++
++export function Moves(props: Props) {
++  const { playbook, data } = props.record;
++  const level = levelOf(props.record);
++  const moves = usePlaybookMoves(playbook);
++  if (!moves.length) return <Loading what="moves" />;
++  const forced = BACKGROUND_FORCED_MOVES[playbook]?.[data.background ?? ''] ?? [];
++  const taken = { ...data.typeMoves, ...Object.fromEntries(forced.map((id) => [id, true])) };
++  return moves.map((move) => {
++    const given = move.startingMove ? 'Starting move' : forced.includes(move.id) && 'Required by your background';
++    const on = !!given || !!taken[move.id];
++    // A move that is taken can always go, also when it became locked later.
++    const why = given || (!on && getLockReason(move, moves, level, taken).join(', '));
++    return <Move key={move.id} {...props} move={move} on={on} why={why} />;
++  });
++}
++
++/** One move: its box, its text, and what the player tracks while it is taken. */
++function Move(props: Props & { move: MoveDefinition; on: boolean; why: string | false }) {
++  const { record, up, act, move, on, why } = props;
++  const { data } = record;
++  const [first, second] = move.rightControl ?? [];
++  const times = (move.leftControl ?? 1) - 1; // the first box takes the move
++  const taken = data.typeMoveTakes?.[move.id] ?? 0; // one bit for each box
++  const handleTake = (bit: number) =>
++    up((c) => {
++      const takes = (c.data.typeMoveTakes ??= {});
++      takes[move.id] = (takes[move.id] ?? 0) ^ bit;
++    });
++  const rolls = parseMoveRoll(move);
++  const [adjust, setAdjust] = useState(0); // from gear or the GM, or the value of a resource that the sheet does not know
++  const [rolled, setRolled] = useState<Rolled>(); // stays here, so that an older roll can be read again
++  const show = (x: Rolled, paid?: (draft: Sheet) => void) => {
++    setRolled(x);
++    act({ ...read(x), ...(paid && { change: paid }) });
++  };
++  const count = (store: 'typeMoveUses' | 'typeMoveUses2') => ({
++    value: data[store]?.[move.id] ?? 0,
++    onChange: (n: number) => up((c) => void ((c.data[store] ??= {})[move.id] = n)),
++  });
++  return (
++    <Row className="move">
++      <Check selected={on} disabled={!!why} onChange={(v) => up((c) => void ((c.data.typeMoves ??= {})[move.id] = v))}>
++        {move.name} {why && `(${why})`}
++      </Check>
++      <Rules move={move} />
++      {on && (
++        <>
++          {Array.from({ length: times }, (_, i) => (
++            <Check key={i} selected={!!(taken & (1 << i))} onChange={() => handleTake(1 << i)}>
++              Take {i + 2}
++            </Check>
++          ))}
++          {first && <Counter {...count('typeMoveUses')} label={first.label ?? 'Uses'} max={first.number ?? 1} />}
++          {second && <Counter {...count('typeMoveUses2')} label={second.label ?? 'Uses'} max={second.number ?? 1} />}
++          {move.takeNotes && (
++            <Field
++              label="Move that you chose"
++              area
++              value={data.typeMoveTakeNotes?.[move.id] ?? ''}
++              onChange={(v) => up((c) => void ((c.data.typeMoveTakeNotes ??= {})[move.id] = v))}
++            />
++          )}
++          {rolls && <Counter label="Adjustment" value={adjust} min={-9} max={9} onChange={setAdjust} />}
++          {rolls?.map((roll) => (
++            <Action key={roll.resource ?? roll.stat} onPress={() => show(rollMove(record, move, roll, adjust))}>
++              Roll +{roll.resource ?? roll.stat}
++            </Action>
++          ))}
++          {rolled && <Again record={record} rolled={rolled} show={show} />}
++        </>
++      )}
++    </Row>
++  );
++}
++
++const rollMove = (c: Sheet, move: MoveDefinition, on: MoveRoll, adjust: number): Rolled => {
++  const { mod, debilityDisadvantage } = resolveRollStat(on.stat, c.data);
++  const dice = rollAction(mod + adjust, debilityDisadvantage ? 'dis' : 'normal');
++  return { id: crypto.randomUUID(), move, on, dice, spare: null, burned: false, chosen: 'normal', debility: debilityDisadvantage };
++};
++
++/** A reading of the dice. Each new one writes the same line of the log. */
++const read = (x: Rolled) => {
++  const { dice, mod, mode, total } = x.dice;
++  const band = bandFor(total, x.on.bands)?.label ?? null;
++  return {
++    label: x.move.name,
++    detail: `${dice.join(', ')} +${x.on.resource ?? x.on.stat} ${band ?? ''}`,
++    total,
++    tone: total >= 10 ? 'success' : total >= 7 ? 'partial' : 'failure',
++    log: {
++      id: x.id,
++      stat: x.on.stat,
++      ...(x.on.resource && { resource: x.on.resource }),
++      dice,
++      dropped: x.dice.dropped,
++      mod,
++      mode,
++      band,
++      burned: x.burned,
++    },
++  } as const;
++};
++
++const MODE_OPTIONS: { value: RollMode; label: string }[] = [
++  { value: 'normal', label: 'Normal' },
++  { value: 'adv', label: 'Advantage' },
++  { value: 'dis', label: 'Disadvantage' },
++];
++
++type AgainProps = { record: Sheet; rolled: Rolled; show: (x: Rolled, paid?: (draft: Sheet) => void) => void };
++/** After the roll: read the same dice with (dis)advantage, or burn XP for +1 (Book 1, p. 231). */
++function Again({ record, rolled: x, show }: AgainProps) {
++  // The choice of the player and a marked debility cancel each other.
++  const handleMode = (chosen: RollMode) => {
++    const dice = remodeRoll(x.dice, netMode(chosen, x.debility ? 'dis' : 'normal'), x.spare);
++    show({ ...x, chosen, dice, spare: dice.dice[2] ?? x.dice.dice[2] ?? x.spare });
++  };
++  const handleBurn = () => {
++    const dice = { ...x.dice, mod: x.dice.mod + 1, total: x.dice.total + 1 };
++    show({ ...x, dice, burned: true }, (c) => void (c.data.statXp = String(Number(c.data.statXp) - BURN_BRIGHTLY_COST)));
++  };
++  return (
++    <Row>
++      <Select visible label="Read the dice" value={x.chosen} options={MODE_OPTIONS} onChange={handleMode} />
++      {!x.burned && (
++        <Action off={!canBurnBrightly(record.data) && 'Not enough XP'} onPress={handleBurn}>
++          Burn Brightly (+1)
++        </Action>
++      )}
++    </Row>
++  );
++}
+diff --git a/apps/stonetop/src/playbooks/fox.tsx b/apps/stonetop/src/playbooks/fox.tsx
+new file mode 100644
+index 0000000..a063217
+--- /dev/null
++++ b/apps/stonetop/src/playbooks/fox.tsx
+@@ -0,0 +1,16 @@
++import { Field } from '@dice-jar/browser';
++import type { SectionProps } from '@dice-jar/app';
++import type { Sheet } from '../character';
++
++/** Loads only with a character of this playbook. */
++export default function Tales({ record, up }: SectionProps<Sheet>) {
++  return (
++    <Field
++      label="Notes for fox"
++      area
++      max={4000}
++      value={record.data.placeOfOrigin ?? ''}
++      onChange={(v) => up((c) => void (c.data.placeOfOrigin = v))}
++    />
++  );
++}
+diff --git a/apps/stonetop/src/playbooks/judge.tsx b/apps/stonetop/src/playbooks/judge.tsx
+new file mode 100644
+index 0000000..7a60b5c
+--- /dev/null
++++ b/apps/stonetop/src/playbooks/judge.tsx
+@@ -0,0 +1,16 @@
++import { Field } from '@dice-jar/browser';
++import type { SectionProps } from '@dice-jar/app';
++import type { Sheet } from '../character';
++
++/** Loads only with a character of this playbook. */
++export default function Chronicle({ record, up }: SectionProps<Sheet>) {
++  return (
++    <Field
++      label="Notes for judge"
++      area
++      max={4000}
++      value={record.data.placeOfOrigin ?? ''}
++      onChange={(v) => up((c) => void (c.data.placeOfOrigin = v))}
++    />
++  );
++}
+diff --git a/apps/stonetop/src/rules/crew.ts b/apps/stonetop/src/rules/crew.ts
+new file mode 100644
+index 0000000..afa8ceb
+--- /dev/null
++++ b/apps/stonetop/src/rules/crew.ts
+@@ -0,0 +1,107 @@
++// The lists of MarshalCrew.tsx, moved as they are (test copy).
++import type { RadioOption } from '@/model';
++export const CREW_HP_BASE = 6;
++export const CREW_DAMAGE_DICE = ['d6', 'd8', 'd10'] as const;
++export const CREW_SIZE = 6;
++
++export const TAG_ITEMS = [
++  { id: 'archers', label: 'archers' },
++  { id: 'athletic', label: 'athletic' },
++  { id: 'brave', label: 'brave' },
++  { id: 'cunning', label: 'cunning' },
++  { id: 'devoted', label: 'devoted' },
++  { id: 'hardy', label: 'hardy' },
++  { id: 'intimidating', label: 'intimidating' },
++  { id: 'observant', label: 'observant' },
++  { id: 'patient', label: 'patient' },
++  { id: 'respected', label: 'respected' },
++  { id: 'stealthy', label: 'stealthy' },
++  { id: 'warriors', label: 'warriors' },
++];
++
++export const INSTINCT_OPTIONS: RadioOption[] = [
++  {
++    value: 'To bicker, infight, and hold grudges',
++    label: 'To bicker, infight, and hold grudges',
++    description: '',
++  },
++  {
++    value: 'To hew to tradition and superstition',
++    label: 'To hew to tradition and superstition',
++    description: '',
++  },
++  {
++    value: 'To indulge their baser instincts',
++    label: 'To indulge their baser instincts',
++    description: '',
++  },
++  {
++    value: 'To lord over others',
++    label: 'To lord over others',
++    description: '',
++  },
++  {
++    value: 'To take needless risks',
++    label: 'To take needless risks',
++    description: '',
++  },
++  {
++    value: 'To take things too far',
++    label: 'To take things too far',
++    description: '',
++  },
++];
++
++export const COST_OPTIONS: RadioOption[] = [
++  {
++    value: 'Merry-making, as a group',
++    label: 'Merry-making, as a group',
++    description: '',
++  },
++  {
++    value: 'Public recognition and respect, honor',
++    label: 'Public recognition and respect, honor',
++    description: '',
++  },
++  {
++    value: 'Risks taken, by you, to help them',
++    label: 'Risks taken, by you, to help them',
++    description: '',
++  },
++  {
++    value: 'Victories won against worthy foes',
++    label: 'Victories won against worthy foes',
++    description: '',
++  },
++  {
++    value: 'Wealth gained for themselves or Stonetop',
++    label: 'Wealth gained for themselves or Stonetop',
++    description: '',
++  },
++];
++
++export interface InventoryItem {
++  id: string;
++  label: string;
++  weight?: 1 | 2;
++}
++
++export const INVENTORY_ITEMS: InventoryItem[] = [
++  { id: 'hatchet', label: '**Hatchet**, iron *(hand, thrown, x piercing)*' },
++  { id: 'spear', label: '**Spear**, iron *(close, thrown, x piercing)*' },
++  {
++    id: 'bow',
++    label: '**Bow & iron arrows** *(near, x piercing, ○ low ammo, ○ all out)*',
++  },
++  {
++    id: 'shield',
++    label: '**Shield** *(+1 armor, +1 Readiness on a 7+ to Defend)*',
++    weight: 2,
++  },
++  { id: 'hides', label: '**Thick hides** *(1 armor, warm)*', weight: 2 },
++  { id: 'cloak', label: '**Cloak** *(warm)*' },
++  {
++    id: 'supplies',
++    label: '**Supplies** *(4+Prosperity uses per crew member)*',
++  },
++];
+diff --git a/apps/stonetop/src/rules/level.ts b/apps/stonetop/src/rules/level.ts
+new file mode 100644
+index 0000000..ed3a29d
+--- /dev/null
++++ b/apps/stonetop/src/rules/level.ts
+@@ -0,0 +1,4 @@
++import type { Character } from '@/model';
++
++/** The level that the player sees. The Stats section stores it as text, and an older character has only the number. */
++export const levelOf = ({ level, data }: Pick<Character, 'level' | 'data'>) => Number(data?.statLevel) || level;
+diff --git a/apps/stonetop/src/theme.css b/apps/stonetop/src/theme.css
+new file mode 100644
+index 0000000..4bb9402
+--- /dev/null
++++ b/apps/stonetop/src/theme.css
+@@ -0,0 +1,7 @@
++/* long page */
++.steps__next {
++  display: none;
++}
++.move {
++  border-top: 1px solid;
++}
