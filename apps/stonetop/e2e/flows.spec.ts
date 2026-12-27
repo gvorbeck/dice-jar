@@ -274,7 +274,8 @@ test('Burn Brightly spends 2 XP for +1 once the character can level up, and the 
 
   await xp.fill('8');
   await xp.blur();
-  await page.getByRole('button', { name: 'Roll +STR' }).first().click();
+  // The same roll again: another move's roll would leave two on the page that offer Burn Brightly.
+  await page.getByRole('button', { name: 'Re-roll' }).click();
   await page.getByRole('button', { name: /Burn Brightly/ }).click();
   await expect(xp).toHaveValue('6');
 
