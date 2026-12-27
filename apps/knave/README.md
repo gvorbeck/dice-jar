@@ -152,7 +152,7 @@ If the site is shut off for going over budget, follow [docs/budget-shutoff.md](.
 
 ## Discord bot
 
-`/gq` plays a character from Discord. It is part of premium: every command checks the game's premium, and renews a lease that ran out. Code: `functions/src/bot.ts` (commands), `commands.ts` (what's registered), and `packages/discord-bot` for linking, passwords and claims, as in Delta Green.
+`/gq` plays a character from Discord. It is part of premium: every command checks the game's premium, and renews a lease that ran out. When the renewal takes more than 1.5 seconds, the command changes nothing and asks the player to try again. Code: `functions/src/bot.ts` (commands), `commands.ts` (what's registered), and `packages/discord-bot` for linking, passwords and claims, as in Delta Green.
 
 | Command                                                           | Does                                                                                     |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |

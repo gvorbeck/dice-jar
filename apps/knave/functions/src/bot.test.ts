@@ -108,6 +108,25 @@ describe('premium', () => {
     expect(await cmd('link', { game: 'g' }, '16')).toContain('part of premium');
     expect(renew).not.toHaveBeenCalled();
   });
+  it('changes nothing when the renewal is slower than Discord waits, and works once it is through', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      store.set('games/g', { supporterUntil: 1 });
+      let renewed!: (until: number) => void;
+      renew.mockReturnValueOnce(new Promise((done) => (renewed = done)));
+      const slow = cmd('damage', { dice: '2' });
+      await vi.advanceTimersByTimeAsync(3000); // Discord gives up here
+      renewed(clock + 10 ** 9);
+      expect(await slow).toContain('Try again');
+      expect(sheet().hp).toBe(5);
+      expect(rolls()).toHaveLength(0);
+      store.set('games/g', { supporterUntil: clock + 10 ** 9 }); // what the renewal writes
+      await cmd('damage', { dice: '2' });
+      expect(sheet().hp).toBe(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('renews a lease that ran out, and refuses when the subscription has ended', async () => {
     store.set('games/g', { supporterUntil: 1 });
     expect(await cmd('sheet')).toContain('part of premium');

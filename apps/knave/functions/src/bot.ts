@@ -50,6 +50,19 @@ interface Channel {
 }
 const nameOf = (d: { get: (f: string) => unknown }) => String(d.get('name') ?? '').trim() || 'Unnamed';
 
+/**
+ * Discord shows a failure after 3 seconds, so a command that goes on after a slow renewal would change a sheet the player thinks is
+ * untouched. The renewal itself goes on, and the next try finds the new lease.
+ */
+// shortcut: Cloud Run slows an instance once it has answered, so a very slow renewal can need several tries; defer the answer if that is seen.
+const soon = (refusal: Promise<string | undefined>) => {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<string>((done) => {
+    timer = setTimeout(() => done('Premium is still being checked. Try again in a few seconds.'), 1500);
+  });
+  return Promise.race([refusal, late]).finally(() => clearTimeout(timer));
+};
+
 /** A roll-log entry this bot writes. */
 type Entry = Roll & { characterId: string };
 const newRoll = (gameId: string) => db().collection(`games/${gameId}/rolls`).doc();
@@ -69,7 +82,7 @@ export function gq({ refusal, connected }: Channel) {
     address: 'glyph.quest/g/',
     paths: { game: (g) => `games/${g}`, lock: (g) => `locks/${g}`, characters: (g) => `games/${g}/characters` },
     label: { fields: ['name'], of: nameOf },
-    refusal,
+    refusal: (gameId, game) => soon(refusal(gameId, game)),
   });
   const claimFirst = () => privately('Claim your character first (`/gq claim`).');
 
