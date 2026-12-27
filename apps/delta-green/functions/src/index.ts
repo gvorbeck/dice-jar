@@ -44,6 +44,7 @@ export const { gameLock, gameUnlock, gameLockReset } = lockFunctions(
     lock: (g) => db.doc(lockPath(g)),
     member: (g, uid) => db.doc(`${membersPath(g)}/${uid}`),
     members: (g) => db.collection(membersPath(g)),
+    transaction: (fn) => db.runTransaction(fn),
     deleteField: FieldValue.delete(),
   },
 );
