@@ -120,6 +120,9 @@ describe('link and unlink', () => {
     expect(await cmd('unlink', {}, 'u1', MANAGE)).toContain('no longer linked');
     expect(store.has('discordGuilds/G')).toBe(false);
   });
+  it('answer a long text of slashes at once', async () => {
+    expect(await cmd('link', { game: `${'/'.repeat(200_000)}\nx` }, 'u1', MANAGE)).toContain('No game has that ID');
+  });
   it('take the password of a locked game, and limit wrong tries', async () => {
     await lock('g2');
     expect(await cmd('link', { game: 'g2' }, 'u1', MANAGE)).toContain('has a password');

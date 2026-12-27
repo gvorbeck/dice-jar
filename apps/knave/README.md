@@ -38,7 +38,7 @@ Use Node 24 (see `.nvmrc`). Install once, at the repo root:
 npm install
 ```
 
-To try the app with no Firebase project, run it against the local emulator. It needs Java 21 and no `.env`, and the data is gone when you stop it:
+To try the app with no Firebase project, run it against the local emulator. It needs Java 25 and no `.env`, and the data is gone when you stop it:
 
 ```bash
 npm run kn:local
@@ -71,8 +71,8 @@ Other scripts (run with `-w apps/knave`):
 | `npm run build`      | Typecheck, then build to `dist/`                                        |
 | `npm test`           | Run the tests once                                                      |
 | `npm run check`      | Lint, typecheck, unused code (knip), unit tests with the coverage floor |
-| `npm run test:rules` | `firestore.rules` against the emulator (needs Java 21)                  |
-| `npm run test:e2e`   | Click-through tests and the accessibility scan (needs Java 21)          |
+| `npm run test:rules` | `firestore.rules` against the emulator (needs Java 25)                  |
+| `npm run test:e2e`   | Click-through tests and the accessibility scan (needs Java 25)          |
 
 ## Where things are
 
@@ -162,6 +162,8 @@ If the site is shut off for going over budget, follow [docs/budget-shutoff.md](.
 | `/gq damage dice: [direct:]` (short `/gq d`)                      | Damage comes off HP, then fills wounds. Direct damage goes to wounds (p. 6).             |
 | `/gq rest [safe:]`                                                | HP returns to its maximum. In a safe haven one wound heals (p. 6).                       |
 | `/gq sheet`                                                       | HP, wounds, AC, abilities and slots, only to you.                                        |
+
+The bot answers a link command with a password privately, so the channel does not see the password.
 
 Each roll, damage and rest goes into the game's roll log. An open sheet shows the change.
 

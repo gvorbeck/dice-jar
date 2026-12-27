@@ -44,7 +44,7 @@ Use Node 24 (see `.nvmrc`). Install once, at the repo root:
 npm install
 ```
 
-To try the app with no Firebase project, run it against the local emulator. It needs Java 21 and no `.env`, and the data is gone when you stop it:
+To try the app with no Firebase project, run it against the local emulator. It needs Java 25 and no `.env`, and the data is gone when you stop it:
 
 ```bash
 npm run dg:local
@@ -70,8 +70,8 @@ Other scripts (run with `-w apps/delta-green`):
 | `npm run preview`    | Serve the build                                                         |
 | `npm test`           | Run the tests once                                                      |
 | `npm run check`      | Lint, typecheck, unused code (knip), unit tests with the coverage floor |
-| `npm run test:rules` | `firestore.rules` against the emulator (needs Java 21)                  |
-| `npm run test:e2e`   | Click-through tests and the accessibility scan (needs Java 21)          |
+| `npm run test:rules` | `firestore.rules` against the emulator (needs Java 25)                  |
+| `npm run test:e2e`   | Click-through tests and the accessibility scan (needs Java 25)          |
 
 ## Where things are
 
@@ -137,7 +137,7 @@ These collections are Functions-only, and the rules deny browsers entirely:
 | `/dg san loss: kind:`                              | SAN test and loss with the live sheet's rules: `0/1D6` tests, `1D6` doesn't. When projecting onto a Bond could help, the player chooses privately first (p. 74).                 |
 | `/dg sheet`                                        | HP, WP, SAN and BP, only to you.                                                                                                                                                 |
 
-A game with a password needs `password:` at `/dg link`. A server that linked before the game had one, or before the password changed, must link again.
+A game with a password needs `password:` at `/dg link`. A server that linked before the game had one, or before the password changed, must link again. The bot answers a link command with a password privately, so the channel does not see the password.
 
 HP and SAN loss share one transaction (`commitLoss`): it writes only the sheet fields that changed and logs the entry. A SAN loss waiting on a projection choice sits in `discordPending/{agentId}` until the player, whoever claims that Agent now, or anyone with _Manage Channels_ settles it.
 
