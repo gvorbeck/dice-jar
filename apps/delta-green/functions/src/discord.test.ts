@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatEntry, formatRoll, isWebhookUrl, postWebhook } from './discord.js';
+import { formatEntry, formatRoll } from './discord.js';
 
 const roll = { agentName: 'Agent Smith', label: 'Firearms', chance: 45, penalty: 0, roll: 23, outcome: 'success' };
 
@@ -17,33 +17,6 @@ describe('formatRoll', () => {
   });
   it('names unnamed agents', () => {
     expect(formatRoll({ ...roll, agentName: '  ' })).toMatch(/^\*\*Unnamed agent\*\*/);
-  });
-});
-
-describe('isWebhookUrl', () => {
-  const id = '1'.repeat(19),
-    token = 'A'.repeat(68);
-  it('accepts Discord webhooks', () => {
-    expect(isWebhookUrl(`https://discord.com/api/webhooks/${id}/${token}`)).toBe(true);
-    expect(isWebhookUrl(`https://ptb.discord.com/api/webhooks/${id}/${token}`)).toBe(true);
-  });
-  it('rejects anything else', () => {
-    expect(isWebhookUrl(`http://discord.com/api/webhooks/${id}/${token}`)).toBe(false);
-    expect(isWebhookUrl(`https://discord.com.evil.example/api/webhooks/${id}/${token}`)).toBe(false);
-    expect(isWebhookUrl(`https://discord.com/api/webhooks/${id}/${token}?x=1`)).toBe(false);
-    expect(isWebhookUrl('')).toBe(false);
-  });
-});
-
-describe('postWebhook', () => {
-  it('blocks every ping', async () => {
-    let sent: { allowed_mentions?: unknown } = {};
-    const fake = (async (_url: string, init: RequestInit) => {
-      sent = JSON.parse(String(init.body));
-      return new Response(null, { status: 204 });
-    }) as typeof fetch;
-    expect(await postWebhook('https://discord.com/api/webhooks/1/x', '@everyone', fake)).toBe(204);
-    expect(sent.allowed_mentions).toEqual({ parse: [] });
   });
 });
 

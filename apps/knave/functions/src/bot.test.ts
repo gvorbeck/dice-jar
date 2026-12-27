@@ -53,9 +53,21 @@ vi.mock('node:crypto', async (orig) => ({
 })); // a d20 rolls a 3, a d6 a 1
 
 const { clearCaches } = await import('../../../../packages/discord-bot/bot');
-const { gq } = await import('./bot');
+const { gq: bot } = await import('./bot');
+const { premiumRefusal } = await import('./discord');
+const { discordChannel } = await import('../../../../packages/discord-bot/webhook');
 
 const renew = vi.fn(async (): Promise<number | null> => null);
+const channel = discordChannel({
+  game: (g) => ref(`games/${g}`),
+  member: (g, uid) => ref(`games/${g}/members/${uid}`),
+  secret: (g) => ref(`gameSecrets/${g}`),
+  hello: () => '',
+  deleteField: null,
+  HttpsError: Error,
+  warn: () => {},
+});
+const gq = (r: typeof renew) => bot({ refusal: premiumRefusal(r), connected: channel.connected });
 let clock = Date.now();
 const cmd = async (name: string, options: Record<string, string | number | boolean> = {}, permissions = '0') => {
   const r = (await gq(renew)(
@@ -245,5 +257,25 @@ describe('/gq with many dice', () => {
   it('still shows the total, and what the damage did', async () => {
     expect(await cmd('roll', { test: '99d20+99d20+99d20' })).toMatch(/… = 891$/);
     expect(await cmd('damage', { dice: '99d999+99d999+99d999' })).toContain('dead');
+  });
+});
+
+describe('/gq with a webhook on the game', () => {
+  beforeEach(() => void store.set('gameSecrets/g', { webhookUrl: 'https://discord.com/api/webhooks/1/x' }));
+
+  it('answers the player privately and leaves the roll for the trigger to post', async () => {
+    for (const [name, options] of [
+      ['roll', { test: 'str' }],
+      ['damage', { dice: '1' }],
+      ['rest', {}],
+    ] as const)
+      expect(await cmd(name, options)).toContain('Posted to the game');
+    expect(rolls()).toHaveLength(3);
+    expect(rolls().some((r) => r['answered'])).toBe(false);
+  });
+  it('marks a roll as answered when there is none, so the trigger does not post it again', async () => {
+    store.delete('gameSecrets/g');
+    expect(await cmd('roll', { test: 'str' })).not.toContain('Posted to');
+    expect(rolls()).toMatchObject([{ answered: true }]);
   });
 });

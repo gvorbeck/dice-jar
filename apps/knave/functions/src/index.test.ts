@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { billing, bot, state } = vi.hoisted(() => ({
+const { billing, bot, channel, state } = vi.hoisted(() => ({
   billing: { getProjectBillingInfo: vi.fn(), updateProjectBillingInfo: vi.fn() },
   bot: { handle: vi.fn() },
+  channel: { post: vi.fn() },
   state: {
     renew: undefined as unknown,
+    deps: undefined as unknown,
+    config: undefined as unknown,
     handler: undefined as undefined | ((e: unknown) => Promise<void>),
     sdk: undefined as unknown,
     paths: undefined as unknown,
@@ -14,12 +17,23 @@ vi.mock('firebase-functions/v2/pubsub', () => ({
   onMessagePublished: (_options: unknown, handler: (e: unknown) => Promise<void>) => (state.handler = handler),
 }));
 vi.mock('firebase-functions/v2/https', () => ({
-  onCall: 'onCall',
+  onCall: Object.assign((_options: unknown, handler: unknown) => handler, { toJSON: () => 'onCall' }),
   HttpsError: 'HttpsError',
   onRequest: (_options: unknown, handler: unknown) => handler,
 }));
 vi.mock('firebase-functions/v2/scheduler', () => ({ onSchedule: (_options: unknown, handler: unknown) => handler }));
-vi.mock('./bot.js', () => ({ gq: (renew: unknown) => ((state.renew = renew), bot.handle) }));
+vi.mock('./bot.js', () => ({ gq: (deps: unknown) => ((state.deps = deps), bot.handle) }));
+vi.mock('./discord.js', () => ({
+  premiumRefusal: (renew: unknown) => ((state.renew = renew), 'refusal'),
+  rollLine: (r: { total: number }) => `line ${r.total}`,
+}));
+vi.mock('firebase-functions/v2/firestore', () => ({ onDocumentCreated: (_options: unknown, handler: unknown) => handler }));
+vi.mock('../../../../packages/discord-bot/webhook', () => ({
+  discordChannel: (config: unknown) => {
+    state.config = config;
+    return { panel: 'panel', post: channel.post, connected: 'connected' };
+  },
+}));
 vi.mock('../../../../packages/discord-bot/bot', () => ({
   endpoint: (publicKey: () => string, handle: unknown) => ({ key: publicKey(), handle }),
   keepWarm: async (region: string, projectId: string) => `warm ${region} ${projectId}`,
@@ -121,5 +135,23 @@ describe('discordBot', () => {
     expect(fns.discordBot).toEqual({ key: 'key', handle: bot.handle });
     await expect((state.renew as (g: string) => Promise<unknown>)('g1')).resolves.toBe('renewed g1');
     await expect((fns.keepBotWarm as unknown as () => Promise<unknown>)()).resolves.toBe('warm us-east1 proj');
+  });
+});
+
+describe('Discord channel', () => {
+  it('serves the panel, and posts the rolls that the bot has not already answered', async () => {
+    expect(fns.discordWebhook).toBe('panel');
+    expect(state.deps).toEqual({ refusal: 'refusal', connected: 'connected' });
+    const config = state.config as { secret: (g: string) => unknown; hello: (g: string) => string; warn: (m: string, d: object) => void };
+    expect(config.secret('g1')).toBe('gameSecrets/g1');
+    expect(config.hello('g1')).toContain('`g1`');
+    config.warn('w', {});
+    const post = fns.rollToDiscord as unknown as (e: unknown) => Promise<void>;
+    const event = (roll: object | undefined) => ({ params: { gameId: 'g1' }, data: roll && { data: () => roll } });
+    await post(event(undefined));
+    await post(event({ total: 1, answered: true }));
+    expect(channel.post).not.toHaveBeenCalled();
+    await post(event({ total: 2 }));
+    expect(channel.post).toHaveBeenCalledWith('g1', 'line 2');
   });
 });

@@ -23,14 +23,15 @@ import {
   choices,
   createBot,
   privately,
-  reply,
+  answer,
   rng,
   rollerName,
   type Call,
   type Db,
   type Interaction,
 } from '../../../../packages/discord-bot/bot';
-import { bold, plain } from '../../../../packages/discord-bot/discord';
+import { bold } from '../../../../packages/discord-bot/discord';
+import { brief, rollLine, type premiumRefusal, type Roll } from './discord.js';
 import { ALIASES } from './commands.js';
 
 const db = () => getFirestore();
@@ -42,27 +43,24 @@ const sheetOf = (raw: unknown) => {
     throw new DamagedSheet();
   }
 };
-/** A long dice list is cut, so what follows it (the total, what the damage did) still shows. */
-const brief = (breakdown: string) => (breakdown.length > 300 ? `${breakdown.slice(0, 301).replace(/(\d+|.)$/, '')}…` : breakdown);
-const nameOf = (d: { get: (f: string) => unknown }) => String(d.get('name') ?? '').trim() || 'Unnamed';
-const PREMIUM = 'The Discord bot is part of premium. Turn premium on for this game on its page, then try again.';
-
-/** A roll-log entry, in the shape the site writes and reads. */
-interface Entry {
-  characterId: string;
-  characterName: string;
-  label: string;
-  detail: string;
-  total: number;
+/** The game's premium check and webhook (index.ts). */
+interface Channel {
+  refusal: ReturnType<typeof premiumRefusal>;
+  connected: (gameId: string) => Promise<boolean>;
 }
-const line = (e: Entry) => `${bold(e.characterName)} · ${plain(e.label)} · ${plain(e.detail, 500)}`;
-const newRoll = (gameId: string) => db().collection(`games/${gameId}/rolls`).doc();
-const logged = (e: Entry, now: number) => ({ ...e, createdAt: Timestamp.fromMillis(now) });
+const nameOf = (d: { get: (f: string) => unknown }) => String(d.get('name') ?? '').trim() || 'Unnamed';
 
-/** `renew` asks Polar again for a game whose premium lease ran out, and gives the new end, or null. */
-export function gq(renew: (gameId: string) => Promise<number | null>) {
-  // Keystrokes arrive together: they share one call to Polar.
-  const renewed = cached(renew, 2000);
+/** A roll-log entry this bot writes. */
+type Entry = Roll & { characterId: string };
+const newRoll = (gameId: string) => db().collection(`games/${gameId}/rolls`).doc();
+/** `answered` tells rollToDiscord that the bot already replied in the channel. */
+const logged = (e: Entry, viaWebhook: boolean, now: number) => ({
+  ...e,
+  createdAt: Timestamp.fromMillis(now),
+  ...(viaWebhook ? {} : { answered: true }),
+});
+
+export function gq({ refusal, connected }: Channel) {
   const bot = createBot({
     db: db as unknown as () => Db,
     command: 'gq',
@@ -71,12 +69,7 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
     address: 'glyph.quest/g/',
     paths: { game: (g) => `games/${g}`, lock: (g) => `locks/${g}`, characters: (g) => `games/${g}/characters` },
     label: { fields: ['name'], of: nameOf },
-    refusal: async (gameId, game) => {
-      const until = game.get('supporterUntil');
-      if (typeof until !== 'number') return PREMIUM;
-      // A lease lasts a day, and only the game page renews it otherwise.
-      return until > Date.now() || (await renewed(gameId)) !== null ? undefined : PREMIUM;
-    },
+    refusal,
   });
   const claimFirst = () => privately('Claim your character first (`/gq claim`).');
 
@@ -102,6 +95,7 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
     const id = await bot.claimId(gameId, user);
     if (!id) return claimFirst();
     const ref = db().doc(`games/${gameId}/characters/${id}`);
+    const viaWebhook = await connected(gameId);
     const entry = await db().runTransaction(async (tx) => {
       const doc = await tx.get(ref);
       if (!doc.exists) return null;
@@ -110,11 +104,11 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
       const { hp, wounds, ...rest } = after;
       tx.update(ref, { 'character.hp': hp, 'character.wounds': wounds, hp, updatedAt: now });
       const e: Entry = { characterId: id, characterName: nameOf(doc), ...rest };
-      tx.set(newRoll(gameId), logged(e, now));
+      tx.set(newRoll(gameId), logged(e, viaWebhook, now));
       return e;
     });
     if (!entry) return dropClaim(gameId, user);
-    return 'error' in entry ? privately(entry.error) : reply(line(entry));
+    return 'error' in entry ? privately(entry.error) : answer(rollLine(entry), viaWebhook);
   }
 
   async function roll({ i, gameId, user, str, num, now }: Call) {
@@ -155,8 +149,9 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
         total,
       };
     }
-    await newRoll(gameId).set(logged(entry, now));
-    return reply(line(entry));
+    const viaWebhook = await connected(gameId);
+    await newRoll(gameId).set(logged(entry, viaWebhook, now));
+    return answer(rollLine(entry), viaWebhook);
   }
 
   async function command(call: Call) {
@@ -226,11 +221,11 @@ export function gq(renew: (gameId: string) => Promise<number | null>) {
     return choices([...dice, ...abilities].slice(0, 25));
   }
 
-  const answer = (call: Call) =>
+  const guarded = (call: Call) =>
     command(call).catch((e: unknown) => {
       if (e instanceof DamagedSheet) return privately("This character's saved data is damaged and can't be read.");
       throw e;
     });
 
-  return (i: Interaction, now?: number) => bot.handle({ aliases: ALIASES, command: answer, suggest }, i, now);
+  return (i: Interaction, now?: number) => bot.handle({ aliases: ALIASES, command: guarded, suggest }, i, now);
 }

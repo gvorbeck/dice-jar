@@ -74,6 +74,12 @@ describe('premium', () => {
     await assertFails(setDoc(doc(db(), 'games/g2'), { createdAt: 1, schemaVersion: 1, supporterUntil: 2 }));
     await assertFails(updateDoc(doc(db(), G), { supporterUntil: 2 }));
   });
+  it('the Discord webhook and the bot’s links are closed to browsers', async () => {
+    for (const path of ['gameSecrets/g1', 'discordGuilds/1', 'discordClaims/g1_1']) {
+      await assertFails(getDoc(doc(db(), path)));
+      await assertFails(setDoc(doc(db(), path), { gameId: 'g1' }));
+    }
+  });
   it('unlocks is closed to browsers', async () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'unlocks/h1'), { gameId: 'g1' }));
     await assertFails(getDoc(doc(db(), 'unlocks/h1')));
