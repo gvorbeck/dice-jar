@@ -21,6 +21,5 @@ The patches fit commit e28efd30 of `dev`. If `git apply` fails on a newer `dev`,
 
 ## State
 
-- Corpseroll, Flatline and Delta Green: complete.
-- Hearthfire: open. The issue lists what is missing.
+- Corpseroll, Flatline, Delta Green and Hearthfire: complete. Six sections of Hearthfire in `custom/` are empty components that list their controls.
 - Glyph Quest: no view yet. The simpler model writes it.
