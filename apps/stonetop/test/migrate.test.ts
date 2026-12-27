@@ -1,4 +1,4 @@
-// Runs the migration against the Firestore emulator: `npm run test:rules` (needs Java 21+). No real project is involved.
+// Runs the migration against the Firestore emulator: `npm run test:rules` (needs Java 25+). No real project is involved.
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

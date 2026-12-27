@@ -1,10 +1,10 @@
-import { doc, getDoc, onSnapshot, setDoc, type Unsubscribe } from 'firebase/firestore';
+import { doc, getDoc, setDoc, type Unsubscribe } from 'firebase/firestore';
 import { newCharacter, parseCharacter, type Character } from '@/model/character';
 import { characterFrom } from '@/model/greenagent';
 import { advanceSkills, parseLive, type Live } from '@/model/live';
 import { professionOf } from '@/rules';
 import { diffPaths } from '@dice-jar/diff';
-import { DamagedSheet, backupId, createSaver, deleteIfBlank, readBackup } from '@dice-jar/firebase';
+import { DamagedSheet, backupId, createSaver, watchSaved, deleteIfBlank, readBackup } from '@dice-jar/firebase';
 import { agentRef, agentsCol } from './games';
 import { SITE } from './site';
 
@@ -80,26 +80,15 @@ const saveField = (g: string, a: string, field: 'character' | 'live', value: unk
  * `base` is null when this tab has no live sheet on the server yet: the remote one is someone else's first (the Discord bot
  * starts one from the fresh sheet), and remembering it makes this tab's next save send only its own changes, not a whole sheet.
  */
-export function watchLive(g: string, a: string, onRemote: (remote: Live, base: Live | null) => void): Unsubscribe {
-  const k = slot(g, a, 'live');
-  return onSnapshot(
+export const watchLive = (g: string, a: string, onRemote: (remote: Live, base: Live | null) => void): Unsubscribe =>
+  watchSaved<Live | null>(
+    saver,
     agentRef(g, a),
-    (snap) => {
-      const base = saver.base(k) as Live | null | undefined;
-      if (snap.metadata.hasPendingWrites || !snap.exists() || base === undefined) return; // not loaded yet
-      let remote: Live;
-      try {
-        remote = parseLive(snap.get('live'));
-      } catch {
-        return;
-      } // missing or unreadable: keep what's on screen
-      if (base && !diffPaths(base, remote).length) return; // nothing new (key order doesn't matter)
-      saver.read(k, remote);
-      onRemote(remote, base);
-    },
-    () => {},
-  ); // offline or denied: the page keeps working from its own state
-}
+    slot(g, a, 'live'),
+    (snap) => parseLive(snap.get('live')),
+    // Never null: a missing or unreadable `live` does not parse.
+    (remote, base) => onRemote(remote as Live, base),
+  );
 
 export const saveCharacter = (g: string, a: string, c: Character) => saveField(g, a, 'character', c, summary(c));
 export const saveLive = (g: string, a: string, live: Live) => saveField(g, a, 'live', live);

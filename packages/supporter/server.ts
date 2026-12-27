@@ -43,7 +43,7 @@ type Held = { get(): Promise<{ docs: { id: string }[] }> };
 interface Tx {
   get(doc: Doc): Promise<{ data(): { [field: string]: unknown } | undefined }>;
   get(query: Held): Promise<{ docs: { id: string }[] }>;
-  update(doc: Doc, data: { supporterUntil: unknown }): unknown;
+  update(doc: Doc, data: { [field: string]: unknown }): unknown;
 }
 interface Paths {
   game: (gameId: string) => Doc;
@@ -61,7 +61,7 @@ interface Paths {
   deleteField: unknown;
 }
 /** The documents a game password needs, for an app with or without premium. */
-type LockPaths = Pick<Paths, 'game' | 'lock' | 'member' | 'members' | 'deleteField'>;
+type LockPaths = Pick<Paths, 'game' | 'lock' | 'member' | 'members' | 'transaction' | 'deleteField'>;
 /** What the browser sends. */
 type Input = { gameId?: unknown; key?: unknown; password?: unknown } | undefined;
 /** A call: what the browser sends, and its anonymous sign-in, if any. */
@@ -114,18 +114,31 @@ const MAX_TRIES = 10;
 const TRY_WINDOW_MS = 15 * 60 * 1000;
 
 /** Whether `password` opens the game whose locks/{gameId} this is. A wrong one counts against the limit. */
-export async function checkPassword(lock: Doc, password: string): Promise<'ok' | 'wrong' | 'limit'> {
-  const stored = (await lock.get()).data() ?? {};
-  const now = Date.now();
-  const since = Number(stored['failedSince'] ?? 0);
-  const fresh = now - since >= TRY_WINDOW_MS;
-  const failures = fresh ? 0 : Number(stored['failures'] ?? 0);
-  if (failures >= MAX_TRIES) return 'limit';
-  const { salt, hash } = stored;
-  if (typeof salt === 'string' && typeof hash === 'string' && sameHash(await hashOf(password, salt), hash)) return 'ok';
-  // shortcut: two wrong tries in the same instant count once, so a burst can get a few more than 10 tries; use a transaction if that is ever seen.
-  await lock.update({ failures: failures + 1, failedSince: fresh ? now : since });
-  return 'wrong';
+export async function checkPassword(lock: Doc, password: string, transaction: Paths['transaction']): Promise<'ok' | 'wrong' | 'limit'> {
+  // The try is counted before the slow hash, so a burst of guesses cannot all pass the limit.
+  // shortcut: a check holds one of the 10 places while it hashes, so right passwords at the same moment near the limit can be refused; an
+  // immediate retry works.
+  const tried = await transaction(async (t) => {
+    const stored = (await t.get(lock)).data() ?? {};
+    const now = Date.now();
+    const fresh = now - Number(stored['failedSince'] ?? 0) >= TRY_WINDOW_MS;
+    const failures = fresh ? 0 : Number(stored['failures'] ?? 0);
+    if (failures >= MAX_TRIES) return 'limit';
+    const { salt, hash } = stored;
+    if (typeof salt !== 'string' || typeof hash !== 'string') return 'wrong'; // the lock is gone
+    const since = failures ? Number(stored['failedSince']) : now;
+    t.update(lock, { failures: failures + 1, failedSince: since });
+    return { salt, hash, since };
+  });
+  if (typeof tried === 'string') return tried;
+  if (!sameHash(await hashOf(password, tried.salt), tried.hash)) return 'wrong';
+  // A right password is not a failure: its try comes off, unless the password or the 15 minutes changed meanwhile.
+  await transaction(async (t) => {
+    const stored = (await t.get(lock)).data();
+    if (stored?.['salt'] === tried.salt && stored['failedSince'] === tried.since)
+      t.update(lock, { failures: Number(stored['failures']) - 1 });
+  }).catch(() => {}); // the password is right: one try stays counted
+  return 'ok';
 }
 
 // The ID carries a hash of the secret, so a new OWNER_CODE ends premium for every game on the old one at its next refresh.
@@ -196,7 +209,7 @@ function lockStore(paths: LockPaths, rules: LockRules) {
       const uid = uidOf(req);
       const { id, data } = await gameOf(req.data);
       if (!data['locked']) return { locked: false };
-      const result = await checkPassword(paths.lock(id), passwordOf(req.data));
+      const result = await checkPassword(paths.lock(id), passwordOf(req.data), paths.transaction);
       if (result === 'limit') throw new SupporterError('resource-exhausted', 'Too many wrong passwords. Try again in 15 minutes.');
       if (result === 'wrong') throw new SupporterError('permission-denied', 'That password is wrong.');
       await paths.member(id, uid).set({ at: Date.now() });
@@ -305,6 +318,10 @@ function supporterStore(paths: Paths) {
     reset: locks.reset,
   };
 }
+
+/** For server code that finds a game's lease run out: asks Polar again, as the page does. Returns the new end, or null. */
+export const refreshPremium = async (paths: Paths, gameId: string, token: string, owner: string) =>
+  (await supporterStore(paths).refresh({ gameId }, token, owner)).until;
 
 type Body = (req: Req, token: string, owner: string) => Promise<object>;
 /** What a password-only app passes in. */

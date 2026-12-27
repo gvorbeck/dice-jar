@@ -4,7 +4,8 @@ import { REMOVED } from '../../../../packages/diff/index';
 import { newCharacter } from '../../src/model/character';
 import { freshLive } from '../../src/model/live';
 import { agentOf } from './dg';
-import { answer, cached, handle, rollerName, sanChoice, toPairs } from './bot';
+import { handle, sanChoice, toPairs } from './bot';
+import { answer, cached, rollerName } from '../../../../packages/discord-bot/bot';
 import { DG } from './commands';
 
 describe('handle', () => {

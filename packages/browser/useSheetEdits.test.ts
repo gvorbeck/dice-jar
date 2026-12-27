@@ -47,4 +47,18 @@ describe('useSheetEdits', () => {
     expect(r.current.failed).toBe('Not saved: check your connection and reload.');
     expect(r.current.saved).toBe('');
   });
+
+  it('takes in what someone else saved, and writes only after the merge', async () => {
+    const write = vi.fn(() => Promise.resolve());
+    let remote!: (value: { n: number }, merge: (local: { n: number }) => { n: number }) => void;
+    const stop = vi.fn();
+    const watch = (on: typeof remote) => ((remote = on), stop);
+    const { result, unmount } = renderHook(() => useSheetEdits({ n: 1 }, write, 'ship', watch));
+    act(() => remote({ n: 5 }, () => ({ n: 5 })));
+    expect(result.current.value).toEqual({ n: 5 });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(600)));
+    expect(write).toHaveBeenLastCalledWith({ n: 5 });
+    unmount();
+    expect(stop).toHaveBeenCalled();
+  });
 });

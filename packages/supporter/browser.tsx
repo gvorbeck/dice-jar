@@ -5,6 +5,8 @@ import { Button, ErrorNote, Field, useRun } from '@dice-jar/browser';
 import { CHECKOUT_URL, PORTAL_URL } from './links';
 import { REGION } from './server';
 
+export { REGION };
+
 type Name = 'supporterActivate' | 'supporterRevoke' | 'supporterRefresh' | 'gameLock' | 'gameUnlock' | 'gameLockReset';
 
 // The Functions SDK loads on first use, so a game page that never calls a Function stays small.

@@ -2,7 +2,8 @@
 // Run: npm --prefix functions run webhook:test, then paste the webhook URL when asked.
 // The URL is read from the prompt, so it never lands in shell history, a file or an env var.
 import { createInterface } from 'node:readline/promises';
-import { formatRoll, isWebhookUrl, postWebhook, webhookName } from './discord.js';
+import { isWebhookUrl, postWebhook, webhookName } from '../../../../packages/discord-bot/webhook';
+import { formatRoll } from './discord.js';
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 const url = (await rl.question('Discord webhook URL: ')).trim();
