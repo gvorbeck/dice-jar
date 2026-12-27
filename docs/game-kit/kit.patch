@@ -22,10 +22,10 @@ index 00000000..82b19e37
 +The test `src/firestore.rules.test.ts` of three apps fails until step 2b of the plan: run it with `-u` to write `firestore.rules`.
 diff --git a/drafts/behavior.cjs b/drafts/behavior.cjs
 new file mode 100644
-index 00000000..10353bc0
+index 00000000..aec4a4b9
 --- /dev/null
 +++ b/drafts/behavior.cjs
-@@ -0,0 +1,377 @@
+@@ -0,0 +1,506 @@
 +// The browser test: Build the four drafts first (drafts/vite.config.ts), then `node drafts/behavior.cjs`.
 +const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright');
 +const http = require('node:http');
@@ -179,8 +179,8 @@ index 00000000..10353bc0
 +    wounds: 0,
 +    stress: 18,
 +    minStress: 2,
-+    skills: [],
-+    path: 0,
++    skills: ['Computers', 'Rimwise'],
++    path: 1,
 +    injuries: [],
 +    loadout: 0,
 +    gear: ['Pulse Rifle', 'Rope'],
@@ -193,7 +193,7 @@ index 00000000..10353bc0
 +    conditions: '',
 +  };
 +  const wide = await open('mothership/tabs.html', { store: crew });
-+  assert.equal(await wide.visible(), 7);
++  assert.equal(await wide.visible(), 8);
 +  const phone = await open('mothership/tabs.html', { store: crew, width: 400 });
 +  assert.deepEqual(await phone.getByRole('navigation').getByRole('button').allInnerTexts(), ['1 Sheet', '2 Skills', '3 Kit', '4 Log']);
 +  assert.equal(await phone.visible(), 4, 'vitals, stats, saves, body');
@@ -226,6 +226,135 @@ index 00000000..10353bc0
 +  assert.ok(s.make && s.battleBase > 0, 'made from the first book ship');
 +  assert.match(await ship.evaluate(() => document.body.dataset.starts), /^Blank manifest\|/);
 +  assert.deepEqual([...wide.errors, ...phone.errors, ...ship.errors], []);
++
++  // Flatline: the creator from the first roll to the sheet, by keyboard where nothing is picked yet
++  {
++    const p = await open('mothership/stepper.html');
++    const press = (name) => p.getByRole('button', { name, exact: true }).click();
++    const step = (name) => p.getByRole('navigation').getByRole('button', { name }).click();
++    const facts = (id) => p.locator(`[data-section=${id}] .facts`).innerText();
++    assert.ok(await p.button(/^Finish character/).isDisabled());
++    await press('Roll Stats and Saves');
++    assert.doesNotMatch(await facts('rolls'), /--/);
++    await step(/Class/);
++    await press('Roll Health');
++    await press('Roll Health again');
++    await p.getByRole('button', { name: 'Roll Health again' }).focus();
++    await p.keyboard.press('Tab');
++    await p.keyboard.press('Space');
++    assert.ok(await p.getByRole('radio', { name: /Marine/ }).isChecked(), 'the keyboard reaches a group with no pick');
++    await p.locator('label', { hasText: 'Android' }).click();
++    assert.match(await p.locator('.finish').innerText(), /Select the Stat that your class changes/);
++    const speed = Number((await facts('so-far')).match(/speed\s+(\d+)/i)[1]);
++    await p.locator('[data-section=stat] label', { hasText: 'speed' }).click();
++    assert.match(await facts('so-far'), new RegExp(`speed\\s+${speed - 10}\\b`, 'i'));
++    await step(/Skills/);
++    await p.locator('[data-section=skills] label', { hasText: '2 TRAINED' }).click();
++    await p.getByText('Left to pick: 2 Trained, 0 Expert, 0 Master').waitFor();
++    assert.equal(await p.getByRole('checkbox', { name: 'Linguistics', exact: true }).count(), 0, 'a skill of the class is not a pick');
++    await p.locator('label', { hasText: /^Zoology/ }).click();
++    await p.locator('label', { hasText: /^Botany/ }).click();
++    assert.ok(await p.getByRole('checkbox', { name: 'Art', exact: true }).isDisabled(), 'nothing left to pick');
++    await p.locator('[data-section=skills] label', { hasText: '1 EXPERT' }).click();
++    await p.getByText('Left to pick: 0 Trained, 1 Expert, 0 Master').waitFor();
++    await p.locator('label', { hasText: /^Hacking/ }).click();
++    await step(/Gear/);
++    await press('Roll Loadout');
++    await press('Roll Trinket, Patch, Credits');
++    const before = await p.saved();
++    await press('Reroll credits');
++    const after = await p.saved();
++    assert.deepEqual({ ...after, credits: 0 }, { ...before, credits: 0 }, 'one reroll changes one value');
++    assert.ok(after.gear.length && after.credits >= 20);
++    await step(/Identity/);
++    assert.match(await p.locator('.finish').innerText(), /Enter a name$/);
++    await p.getByLabel('Name', { exact: true }).fill('Bishop');
++    await p.screenshot({ path: `${dist}/flatline-creator.png`, fullPage: true });
++    await press('Finish character');
++    await p.locator('.sheet').waitFor();
++    const made = await p.saved();
++    assert.deepEqual([made.created, made.skills, made.pick, made.health], [true, ['Hacking'], 'speed', made.healthMax]);
++    assert.deepEqual(p.errors, []);
++  }
++
++  // Flatline: the terminal runs the rules of the buttons
++  {
++    const p = await open('mothership/long.html', { store: crew });
++    const type = async (text) => {
++      await p.getByLabel('CREW@FLATLINE:~$').fill(text);
++      await p.keyboard.press('Enter');
++    };
++    const log = p.getByRole('list', { name: 'Crew roll log' });
++    assert.match(await log.innerText(), /Grin · d20 14[^]*UNNAMED · 4 = 4|UNNAMED · 4 = 4[^]*Grin · d20 14[^]*BIOMONITOR ONLINE/);
++    await type('hp 9');
++    assert.match(await p.result(), /^9 HEALTH: HEALTH SET TO 9/, 'a typed plain change is logged');
++    await type('hp 9');
++    assert.match(await p.result(), /^HEALTH: HEALTH SET TO 9/, 'no change is not logged');
++    await type('min +1');
++    await p.getByText('Minimum Stress 3.').waitFor();
++    await type('add flare gun');
++    await type('add stimpak 2');
++    await type('nonsense');
++    assert.match(await p.result(), /^ERROR: UNKNOWN COMMAND: NONSENSE/);
++    const c = await p.saved();
++    assert.deepEqual([c.health, c.minStress, c.gear.at(-1), c.stimpaks], [9, 3, 'flare gun', 3]);
++    await type('injury gore');
++    assert.equal((await p.saved()).injuries.length, 1);
++    await type('clear');
++    assert.match(await log.innerText(), /^>\s*LOG CLEARED\.$/);
++    await type('help');
++    await p.getByRole('dialog', { name: 'Terminal commands' }).getByText('DAMAGE <WEAPON>').waitFor();
++    await p.button('Close').click();
++    assert.deepEqual(p.errors, []);
++  }
++
++  // Flatline: every section of the ship
++  {
++    const p = await open('mothership/long.html?p=s&s=0');
++    const section = (id) => p.locator(`[data-section=${id}]`);
++    const press = (name) => p.getByRole('button', { name, exact: true }).click();
++    assert.match(await section('manifest').innerText(), /J1C-I\b/);
++    await press('Mount');
++    await press('Mount');
++    assert.match(await section('weapons').innerText(), /No free Hardpoint/);
++    await p.button('Remove Autocannon').first().click();
++    await press('Undo');
++    assert.equal(await section('weapons').locator('.item').count(), 2);
++    const before = await p.saved('s');
++    await p.getByLabel('Upgrade to install').selectOption('Enhanced A.I.');
++    await press('Install');
++    const fitted = await p.saved('s');
++    assert.deepEqual([fitted.systems, fitted.upgrades], [before.systems + 15, ['Enhanced A.I.']]);
++    await p.button('Remove Enhanced A.I.').click();
++    assert.deepEqual(await p.saved('s'), before, 'an upgrade takes its effect with it');
++    await press('Undo');
++    assert.deepEqual(await p.saved('s'), fitted, 'Undo installs it again');
++    await press('Roll starting repairs');
++    await p.button(/^Roll starting repairs The ship has repairs/).waitFor();
++    assert.match(await p.result(), /STARTING REPAIRS: \d MAINTENANCE/);
++    await p.getByLabel('Cargo', { exact: true }).and(p.getByRole('textbox')).fill(' Ore ');
++    await p.keyboard.press('Enter');
++    await press('Increase Maximum Hull');
++    await press('Increase Hull');
++    await press('Decrease Maximum Hull');
++    for (let i = 0; i < 5; i++) await press('Increase Crew');
++    for (let i = 0; i < 5; i++) await press('Decrease Crew Capacity');
++    let s = await p.saved('s');
++    assert.deepEqual([s.cargo, s.hull, s.crew, s.crewMax], [['Ore'], 0, 3, 3], 'a lower maximum takes the value down');
++    for (let i = 0; i < 5; i++) await press('Increase Incoming MDMG');
++    await press('Take hit');
++    assert.match(await p.result(), /HIT FOR 6 MDMG\.[^]*LIFE SUPPORT OFFLINE/);
++    assert.match(await section('weapons').innerText(), /Weapons offline/);
++    assert.equal(await section('megadamage').locator('.facts').first().locator('dt').count(), 6);
++    await press('Life support restored');
++    await p.getByLabel('CREW@FLATLINE:~$').fill('mdmg 0');
++    await p.keyboard.press('Enter');
++    await p.getByText('00 All systems normal.').waitFor();
++    s = await p.saved('s');
++    assert.deepEqual([s.megadamage, s.oxygen], [0, -1]);
++    await p.screenshot({ path: `${dist}/flatline-ship.png`, fullPage: true });
++    assert.deepEqual(p.errors, []);
++  }
 +
 +  // Hearthfire: own sections by playbook, nested uses, a lock reason, a roll, one letter in a note
 +  const fox = await open('stonetop/theme.html', {
@@ -482,10 +611,10 @@ index 00000000..48d8bcc6
 +});
 diff --git a/drafts/html.cjs b/drafts/html.cjs
 new file mode 100644
-index 00000000..1bea1b99
+index 00000000..e9582e94
 --- /dev/null
 +++ b/drafts/html.cjs
-@@ -0,0 +1,360 @@
+@@ -0,0 +1,366 @@
 +// The checks of the shared HTML: shapes, axe, keyboard, focus, live region, print, motion, zoom, pinned bar, hash. `node drafts/html.cjs`
 +const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright');
 +const http = require('node:http');
@@ -518,8 +647,8 @@ index 00000000..1bea1b99
 +  wounds: 0,
 +  stress: 5,
 +  minStress: 2,
-+  skills: [],
-+  path: 0,
++  skills: ['Computers', 'Rimwise'],
++  path: 1,
 +  injuries: [],
 +  loadout: 0,
 +  gear: ['Pulse Rifle', 'Rope'],
@@ -589,16 +718,22 @@ index 00000000..1bea1b99
 +      is('creator, stepper', await s.visible(), ['class']);
 +      for (const [w, n] of [
 +        [400, 4],
-+        [1000, 7],
++        [1000, 8],
 +      ])
 +        is(`sheet, tabs ${w}`, (await (await open('mothership/tabs.html', { store: crew, width: w })).visible()).length, n);
-+      is('sheet, long', (await (await open('mothership/long.html', { store: crew, width: 400 })).visible()).length, 7);
++      is('sheet, long', (await (await open('mothership/long.html', { store: crew, width: 400 })).visible()).length, 8);
 +    },
 +    async axe() {
-+      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['mothership'], ['stonetop', fox]])
++      for (const [app, store, query = ''] of [
++        ['mork-borg'],
++        ['mothership', crew],
++        ['mothership'],
++        ['mothership', , '?p=s&s=0'],
++        ['stonetop', fox],
++      ])
 +        for (const shape of ['long', 'stepper', 'tabs', 'long-pinned']) {
-+          const p = await open(`${app}/${shape}.html`, { store, width: 400 });
-+          is(`axe ${app} ${store ? 'sheet' : 'creator'} ${shape}`, await p.axe(), []);
++          const p = await open(`${app}/${shape}.html${query}`, { store, width: 400 });
++          is(`axe ${app} ${query ? 'ship' : store ? 'sheet' : 'creator'} ${shape}`, await p.axe(), []);
 +          if (app === 'mork-borg' && shape === 'long') (await make(p), is('axe mork-borg sheet long', await p.axe(), []));
 +          await p.context().close();
 +        }
@@ -614,12 +749,12 @@ index 00000000..1bea1b99
 +      const p = await open('mothership/tabs.html', { store: crew, width: 400 });
 +      await p.button(/Log/).click();
 +      await p.tick();
-+      is('link: focus on the title', await p.focused(), 'section-notes');
-+      is('hash', await p.evaluate(() => location.hash), '#notes');
++      is('link: focus on the title', await p.focused(), 'section-terminal');
++      is('hash', await p.evaluate(() => location.hash), '#terminal');
 +      await p.button(/Log/).focus();
 +      await p.keyboard.press('Enter');
 +      await p.tick();
-+      is('same link again: focus on the title', await p.focused(), 'section-notes');
++      is('same link again: focus on the title', await p.focused(), 'section-terminal');
 +      await p.reload();
 +      await p.locator('.section').first().waitFor();
 +      await p.tick();
@@ -738,7 +873,7 @@ index 00000000..1bea1b99
 +      for (const shape of ['long', 'stepper', 'tabs', 'stepper-pinned']) {
 +        const p = await open(`mothership/${shape}.html`, { store: crew, width: 400 });
 +        await p.emulateMedia({ media: 'print' });
-+        is(`print ${shape} shows all`, (await p.visible()).length, 7);
++        is(`print ${shape} shows all`, (await p.visible()).length, 8);
 +        is(`print ${shape}: bar in the flow`, await p.locator('.result').evaluate((e) => getComputedStyle(e).position), 'static');
 +        const c = await open(`mork-borg/${shape}.html`);
 +        await c.emulateMedia({ media: 'print' });
@@ -751,7 +886,7 @@ index 00000000..1bea1b99
 +        content: '@keyframes x{to{opacity:.5}} .section{animation:x 1s infinite;transition:opacity 1s} html{scroll-behavior:smooth}',
 +      });
 +      const n = () => p.evaluate(() => [document.getAnimations().length, getComputedStyle(document.documentElement).scrollBehavior]);
-+      is('motion as the theme wants', await n(), [7, 'smooth']);
++      is('motion as the theme wants', await n(), [8, 'smooth']);
 +      await p.emulateMedia({ reducedMotion: 'reduce' });
 +      is('reduced motion stops all', await n(), [0, 'auto']);
 +    },
@@ -1535,10 +1670,10 @@ index 00000000..d10922b8
 +        div.section__body
 diff --git a/packages/app/controls.tsx b/packages/app/controls.tsx
 new file mode 100644
-index 00000000..5eba5a8a
+index 00000000..61d827a8
 --- /dev/null
 +++ b/packages/app/controls.tsx
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,207 @@
 +import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 +import { Button, Check, Choice, ConfirmDialog, RadioGroup, useUndoableRemove } from '@dice-jar/browser';
 +import { cn } from '@dice-jar/cn';
@@ -1680,11 +1815,13 @@ index 00000000..5eba5a8a
 +  );
 +  if (p.count === undefined) {
 +    const handlePick = (value: string) => {
-+      const picked = options.find((o) => o.value === value);
-+      if (picked) p.onChange(picked.value);
++      const option = options.find((o) => o.value === value);
++      if (option) p.onChange(option.value);
 +    };
++    // null: nothing is picked. With a value that no option has, the keyboard could not reach the group.
++    const picked = options.some((o) => o.value === p.value) ? p.value : null;
 +    return (
-+      <RadioGroup aria-label={label} className={cx} value={p.value} onChange={handlePick}>
++      <RadioGroup aria-label={label} className={cx} value={picked} onChange={handlePick}>
 +        {options.map((o) => (
 +          <Choice key={o.value} value={o.value} disabled={!!o.off}>
 +            {body(o)}

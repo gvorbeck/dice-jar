@@ -34,23 +34,52 @@ index 28350204..188df0f7 100644
          onStep={setStep}
 diff --git a/apps/mothership/src/character.tsx b/apps/mothership/src/character.tsx
 new file mode 100644
-index 00000000..ab3c39d7
+index 00000000..e542b1a8
 --- /dev/null
 +++ b/apps/mothership/src/character.tsx
-@@ -0,0 +1,125 @@
-+import { Counter, ErrorNote, Field, Hint } from '@dice-jar/browser';
-+import { Action, Facts, Score, defineView, type SectionProps } from '@dice-jar/app';
+@@ -0,0 +1,385 @@
++import { Check, Counter, ErrorNote, Field, Hint } from '@dice-jar/browser';
++import { Action, Facts, Picks, Row, Score, defineView, type Fact, type SectionProps } from '@dice-jar/app';
 +import { check, setHealth, setWounds, takeWound } from '@/lib/actions';
 +import { run } from '@/lib/run';
-+import { isBlank, isCreated, newCharacter, schema, summary, type Character } from '@/model/character';
-+import { armorPoints, atMaxWounds, damageReduction, maxWounds, save, stat } from '@/rules';
-+import { SAVES, STATS } from '@/rules/data/classes';
++import { allSkills, isBlank, isCreated, newCharacter, schema, summary, type Character } from '@/model/character';
++import {
++  armorPoints,
++  atMaxWounds,
++  classOf,
++  classSkills,
++  damageReduction,
++  gearFrom,
++  isOpen,
++  leftToPick,
++  loadoutItems,
++  maxWounds,
++  pickClass,
++  rollCredits,
++  rollD100Row,
++  rollD10Row,
++  rollHealth,
++  rollSaves,
++  rollStats,
++  save,
++  skillsOfRank,
++  stat,
++  stimpaksIn,
++  togglePick,
++} from '@/rules';
++import { CLASSES, SAVES, STATS } from '@/rules/data/classes';
++import { PATCHES } from '@/rules/data/patches';
++import { BONUS, RANK_NAMES, type Rank } from '@/rules/data/skills';
++import { TRINKETS } from '@/rules/data/trinkets';
 +import { Kit } from './custom/Kit';
 +import { Skills } from './custom/Skills';
++import { CrewTerminal } from './custom/Terminal';
 +import { Vitals } from './custom/Vitals';
 +
 +type Props = SectionProps<Character>;
 +const LOW_HEALTH = 5; // a look, not a rule
++const RANKS: readonly Rank[] = [1, 2, 3];
++const hasClass = (c: Character) => !!classOf(c);
 +
 +export default defineView({
 +  schema,
@@ -62,7 +91,67 @@ index 00000000..ab3c39d7
 +    edit: 'Edit character',
 +    isDone: isCreated,
 +    done: (c) => void (c.created = true),
-+    steps: [{ id: 'identity', title: 'Identity', Body: Identity }],
++    // The order of the Player's Survival Guide, pp. 4-9.
++    steps: [
++      {
++        id: 'rolls',
++        title: 'Stats and Saves',
++        source: 'PSG p. 4',
++        tab: 'Stats',
++        missing: (c) => !c.stats.strength && 'Roll your Stats and Saves',
++        Body: RollStats,
++      },
++      {
++        id: 'health',
++        title: 'Health and Stress',
++        source: 'PSG pp. 4-5',
++        tab: 'Class',
++        missing: (c) => !c.healthMax && 'Roll your Health',
++        Body: RollHealth,
++      },
++      { id: 'class', title: 'Class', source: 'PSG p. 4', missing: (c) => !hasClass(c) && 'Select a class', Body: PickClass },
++      {
++        id: 'stat',
++        title: 'One Stat',
++        source: 'PSG p. 4',
++        tab: 'Class',
++        when: (c) => !!classOf(c)?.pick,
++        missing: (c) => !c.pick && 'Select the Stat that your class changes',
++        Body: PickStat,
++      },
++      {
++        id: 'skills',
++        title: 'Skills',
++        source: 'PSG p. 5',
++        missing: (c) => (!hasClass(c) || leftToPick(c).some((n) => n > 0)) && 'Choose your bonus Skills',
++        Body: SkillPath,
++      },
++      ...RANKS.map((rank) => ({
++        id: `rank-${rank}`,
++        title: `${RANK_NAMES[rank]} +${BONUS[rank]}`,
++        tab: 'Skills',
++        when: hasClass,
++        Body: (props: Props) => <PickSkills {...props} rank={rank} />,
++      })),
++      {
++        id: 'loadout',
++        title: 'Loadout',
++        source: 'PSG p. 7',
++        tab: 'Gear',
++        missing: (c) => c.loadout < 0 && 'Roll your Loadout',
++        Body: RollLoadout,
++      },
++      {
++        id: 'tables',
++        title: 'Trinket, Patch, Credits',
++        source: 'PSG pp. 6-9',
++        tab: 'Gear',
++        missing: (c) => !hasTables(c) && 'Roll your Trinket, Patch and Credits',
++        Body: RollTables,
++      },
++      { id: 'identity', title: 'Identity', source: 'PSG p. 5', missing: (c) => !c.name.trim() && 'Enter a name', Body: Identity },
++      { id: 'so-far', title: 'So far', tab: false, Body: SoFar },
++    ],
 +  },
 +  sheet: [
 +    { id: 'vitals', title: 'Vitals', tab: false, Body: Vitals },
@@ -71,17 +160,192 @@ index 00000000..ab3c39d7
 +    { id: 'body', title: 'Body', source: 'Scan', tab: 'Sheet', Body },
 +    { id: 'skills', title: 'Skills', Body: Skills },
 +    { id: 'kit', title: 'Kit', Body: Kit },
++    { id: 'terminal', title: 'Terminal', source: 'Crew roll log', tab: 'Log', Body: CrewTerminal },
 +    { id: 'notes', title: 'Notes', tab: 'Log', Body: Notes },
 +  ],
 +});
++
++const shown = (n: number) => (n > 0 ? n : '--');
++const hasTables = (c: Character) => c.trinket >= 0 && c.patch >= 0 && c.credits >= 0;
++
++function RollStats({ record: c, up }: Props) {
++  const handleRoll = () => {
++    const rolled = { stats: rollStats(), saves: rollSaves() };
++    up((d) => void Object.assign(d, rolled));
++  };
++  return (
++    <>
++      <Facts
++        rows={[
++          ...STATS.map((id) => ({ label: id, value: shown(c.stats[id]) })),
++          ...SAVES.map((id) => ({ label: id, value: shown(c.saves[id]) })),
++        ]}
++      />
++      <Action onPress={handleRoll}>{c.stats.strength ? 'Roll Stats and Saves again' : 'Roll Stats and Saves'}</Action>
++      <Hint>Stats are 2d10+25 each and Saves 2d10+10. The class adds its own in the next step.</Hint>
++    </>
++  );
++}
++
++function RollHealth({ record: c, up }: Props) {
++  const handleRoll = () => {
++    const health = rollHealth();
++    up((d) => void (d.healthMax = d.health = health));
++  };
++  return (
++    <>
++      <Facts rows={[{ label: 'Health', value: c.healthMax || 'Not rolled' }]} />
++      <Action onPress={handleRoll}>{c.healthMax ? 'Roll Health again' : 'Roll Health'}</Action>
++      <Hint>Health is 1d10+10. Max Wounds: {maxWounds(c)}. Stress and Minimum Stress start at 2.</Hint>
++    </>
++  );
++}
++
++const CLASS_OPTIONS = CLASSES.map((k) => ({ value: k.id, label: k.name, text: k.adjust }));
++
++function PickClass({ record: c, up }: Props) {
++  const cls = classOf(c);
++  return (
++    <>
++      <Picks<Character['className']>
++        label="Class"
++        value={c.className}
++        options={CLASS_OPTIONS}
++        onChange={(id) => up((d) => pickClass(d, id))}
++      />
++      {cls && <Facts rows={[{ label: 'Trauma Response', value: cls.trauma }]} />}
++    </>
++  );
++}
++
++const STAT_OPTIONS = STATS.map((value) => ({ value, label: value }));
++
++function PickStat({ record: c, field }: Props) {
++  return (
++    <>
++      <Hint>{(classOf(c)?.pick ?? 0) > 0 ? '+5 to one Stat' : '-10 to one Stat'}</Hint>
++      <Picks<Character['pick']> {...field('pick')} label="One Stat" options={STAT_OPTIONS} />
++    </>
++  );
++}
++
++function SkillPath({ record: c, up }: Props) {
++  const cls = classOf(c);
++  if (!cls) return <Hint>Select a class first.</Hint>;
++  const [trained, expert, master] = leftToPick(c).map((n) => Math.max(0, n));
++  const handlePath = (path: string) => up((d) => void Object.assign(d, { path: Number(path), skills: [] }));
++  return (
++    <>
++      <Hint>
++        {cls.skills.length
++          ? `Your class gives: ${cls.skills.join(', ')}.`
++          : 'Pick a Master Skill with its Expert and Trained prerequisites.'}
++      </Hint>
++      {cls.paths.length > 1 && (
++        <Picks
++          label="Skill path"
++          value={String(c.path)}
++          options={cls.paths.map((p, i) => ({ value: String(i), label: p.label }))}
++          onChange={handlePath}
++        />
++      )}
++      <Hint>{`Left to pick: ${trained} Trained, ${expert} Expert, ${master} Master`}</Hint>
++    </>
++  );
++}
++
++/** The bonus skills of one rank. The skills of the class are not in the list, because they cannot go. */
++function PickSkills({ record: c, up, rank }: Props & { rank: Rank }) {
++  const owned = allSkills(c);
++  const skills = skillsOfRank(rank).filter((s) => !classSkills(c).includes(s.name));
++  const left = Math.max(0, leftToPick(c)[rank - 1]!);
++  const handleToggle = (name: string) => up((d) => void (d.skills = togglePick(d, name)));
++  return skills.map((s) => {
++    const has = c.skills.includes(s.name);
++    const off = !has && (!isOpen(s.name, owned) || !left);
++    return (
++      <Check key={s.name} selected={has} disabled={off} onChange={() => handleToggle(s.name)}>
++        {s.from.length ? `${s.name} (from ${s.from.join(', ')})` : s.name}
++      </Check>
++    );
++  });
++}
++
++function RollLoadout({ record: c, up }: Props) {
++  const items = loadoutItems(c);
++  const handleRoll = () => {
++    const loadout = rollD10Row();
++    const rolled = loadoutItems({ ...c, loadout });
++    up((d) => void Object.assign(d, { loadout, gear: gearFrom(rolled), stimpaks: stimpaksIn(rolled) }));
++  };
++  return (
++    <>
++      <Facts
++        rows={[
++          { label: 'd10', value: c.loadout < 0 ? '--' : c.loadout },
++          { label: 'Armor points', value: items.length ? armorPoints(items) : '--' },
++          { label: 'Items', value: items.join(', ') || '--' },
++        ]}
++      />
++      <Action off={!hasClass(c) && 'Select a class first'} onPress={handleRoll}>
++        {c.loadout < 0 ? 'Roll Loadout' : 'Roll Loadout again'}
++      </Action>
++    </>
++  );
++}
++
++const ROLL_TABLE = { trinket: rollD100Row, patch: rollD100Row, credits: rollCredits };
++
++function RollTables({ record: c, up }: Props) {
++  const handleRoll = (...keys: (keyof typeof ROLL_TABLE)[]) => {
++    const rolled = Object.fromEntries(keys.map((key) => [key, ROLL_TABLE[key]()]));
++    up((d) => void Object.assign(d, rolled));
++  };
++  return (
++    <>
++      <Facts
++        rows={[
++          { label: 'Trinket (d100)', value: TRINKETS[c.trinket] ?? '--' },
++          { label: 'Patch (d100)', value: PATCHES[c.patch] ?? '--' },
++          { label: 'Credits (2d10 x 10)', value: c.credits < 0 ? '--' : `${c.credits}cr` },
++        ]}
++      />
++      <Row>
++        <Action onPress={() => handleRoll('trinket')}>Reroll trinket</Action>
++        <Action onPress={() => handleRoll('patch')}>Reroll patch</Action>
++        <Action onPress={() => handleRoll('credits')}>Reroll credits</Action>
++      </Row>
++      <Action onPress={() => handleRoll('trinket', 'patch', 'credits')}>
++        {hasTables(c) ? 'Roll all again' : 'Roll Trinket, Patch, Credits'}
++      </Action>
++    </>
++  );
++}
 +
 +function Identity({ field }: Props) {
 +  return (
 +    <>
 +      <Field {...field('name')} label="Name" />
 +      <Field {...field('pronouns')} label="Pronouns" />
++      <Field {...field('notes')} label="Personal notes" area />
++      <Hint>High Score starts at 0.</Hint>
 +    </>
 +  );
++}
++
++/** The character up to now, beside each step. */
++function SoFar({ record: c }: Props) {
++  const rows: Fact[] = [
++    { label: 'Name', value: c.name.trim() || 'Unnamed' },
++    { label: 'Class', value: classOf(c)?.name ?? 'No class' },
++    ...STATS.map((id) => ({ label: id, value: shown(stat(c, id)) })),
++    ...SAVES.map((id) => ({ label: id, value: shown(save(c, id)) })),
++    { label: 'Health', value: shown(c.healthMax) },
++    { label: 'Max Wounds', value: maxWounds(c) },
++    { label: 'Stress', value: c.stress },
++    { label: 'Skills', value: allSkills(c).join(', ') || 'None yet' },
++  ];
++  return <Facts rows={rows} />;
 +}
 +
 +function Stats(props: Props) {
@@ -148,33 +412,29 @@ index 00000000..ab3c39d7
 +  );
 +}
 +
-+function Notes({ record, field, up }: Props) {
++function Notes({ field }: Props) {
 +  return (
 +    <>
-+      <Field {...field('name')} label="Name" />
 +      <Field {...field('notes')} label="Personal notes" area />
 +      <Field {...field('conditions')} label="Conditions" />
 +      <Counter {...field('highScore')} label="High Score" />
++      {/* shortcut: the app has no game clock, so the player lowers the dose count when 24 hours have passed; upgrade if the sheet tracks time. */}
 +      <Counter {...field('doses')} label="Stimpak doses in 24 hours" />
-+      <Action off={!record.doses && 'No doses'} onPress={() => up((c) => void (c.doses = 0))}>
-+        24 hours passed
-+      </Action>
-+      <Hint>The app has no game clock. Clear the doses when 24 hours have passed.</Hint>
 +    </>
 +  );
 +}
 diff --git a/apps/mothership/src/custom/Kit.tsx b/apps/mothership/src/custom/Kit.tsx
 new file mode 100644
-index 00000000..b596a31b
+index 00000000..3db24d6b
 --- /dev/null
 +++ b/apps/mothership/src/custom/Kit.tsx
-@@ -0,0 +1,49 @@
-+import { Button } from '@dice-jar/browser';
+@@ -0,0 +1,56 @@
++import { Button, Hint } from '@dice-jar/browser';
 +import { Facts, type SectionProps } from '@dice-jar/app';
 +import { damage, takeStimpak } from '@/lib/actions';
 +import { run } from '@/lib/run';
 +import type { Character } from '@/model/character';
-+import { armorPoints, isArmor, weaponsIn } from '@/rules';
++import { armorPoints, damageReduction, isArmor, weaponsIn } from '@/rules';
 +import { PATCHES } from '@/rules/data/patches';
 +import { TRINKETS } from '@/rules/data/trinkets';
 +import { Icon } from '@/ui/Icon';
@@ -183,6 +443,7 @@ index 00000000..b596a31b
 +export function Kit(props: SectionProps<Character>) {
 +  const { record: c } = props;
 +  const weapons = weaponsIn(c.gear);
++  const dr = damageReduction(c.gear);
 +  const armor = c.gear.find(isArmor);
 +  const other = c.gear.filter((item) => item !== armor && !weapons.some((w) => w.item === item));
 +  return (
@@ -197,7 +458,11 @@ index 00000000..b596a31b
 +        {armor && (
 +          <div className="kit__tile">
 +            <Icon name="armor" size={60} />
-+            {armor} <span className="live">AP {armorPoints(c.gear)}</span>
++            {armor.replace(/ \(AP \d+\)/, '')}{' '}
++            <span className="live">
++              AP {armorPoints(c.gear)}
++              {dr > 0 && ` · DR ${dr}`}
++            </span>
 +          </div>
 +        )}
 +        {c.stimpaks > 0 && (
@@ -207,8 +472,10 @@ index 00000000..b596a31b
 +          </Button>
 +        )}
 +      </div>
++      <Hint>Type ADD or DROP in the terminal to change the kit. ADD STIMPAK 2 adds Stimpaks.</Hint>
 +      <Facts
 +        rows={[
++          { label: 'Items', value: c.gear.length + (c.stimpaks > 0 ? 1 : 0) },
 +          { label: 'Other', value: other.join(', ') || 'Nothing' },
 +          { label: 'Trinket', value: TRINKETS[c.trinket] ?? '--' },
 +          { label: 'Patch', value: PATCHES[c.patch] ?? '--' },
@@ -230,7 +497,7 @@ index 00000000..f2f74b0f
 +}
 diff --git a/apps/mothership/src/custom/Skills.tsx b/apps/mothership/src/custom/Skills.tsx
 new file mode 100644
-index 00000000..86e2d394
+index 00000000..7023a91d
 --- /dev/null
 +++ b/apps/mothership/src/custom/Skills.tsx
 @@ -0,0 +1,23 @@
@@ -248,7 +515,7 @@ index 00000000..86e2d394
 +      {owned
 +        .filter((name) => parent(name) === under)
 +        .map((name) => (
-+          <li key={name}>
++          <li key={name} data-rank={skillByName(name)?.rank}>
 +            {name} <span className="live">+{skillBonus(name)}</span>
 +            {owned.some((o) => parent(o) === name) && branch(name)}
 +          </li>
@@ -257,18 +524,177 @@ index 00000000..86e2d394
 +  );
 +  return owned.length ? branch() : <p>No skills.</p>;
 +}
+diff --git a/apps/mothership/src/custom/Terminal.tsx b/apps/mothership/src/custom/Terminal.tsx
+new file mode 100644
+index 00000000..e4f5ffdb
+--- /dev/null
++++ b/apps/mothership/src/custom/Terminal.tsx
+@@ -0,0 +1,153 @@
++import { useId, useState, type FormEvent } from 'react';
++import { useParams } from 'react-router-dom';
++import { Button, Field, Modal } from '@dice-jar/browser';
++import { useRolls, type SectionProps } from '@dice-jar/app';
++import { runCommand, runShipCommand } from '@/lib/actions';
++import { parseCommand, parseShipCommand } from '@/lib/command';
++import { run } from '@/lib/run';
++import type { Character } from '@/model/character';
++import type { Ship } from '@/model/ship';
++import { LogText } from '@/ui/bits';
++
++type Commands = readonly (readonly [command: string, what: string])[];
++const KEEP = 8; // log lines on screen, as in the design
++
++/** The roll log of the crew, the prompt and the list of commands. An error shows in the result line of the page. */
++function Terminal({ commands, seed, exec }: { commands: Commands; seed: string; exec: (text: string) => 'clear' | 'help' | void }) {
++  const { id } = useParams();
++  const rolls = useRolls() ?? [];
++  const [note, setNote] = useState(() => ({ text: seed, at: Date.now(), from: 0 })); // the one line of the page itself; CLEAR hides what came before
++  const [text, setText] = useState('');
++  const [help, setHelp] = useState(false);
++  const titleId = useId();
++  const lines = [
++    ...rolls.map((r) => ({
++      id: r.id,
++      at: r.createdAt,
++      text: r.detail,
++      who: r.characterId === id ? undefined : r.characterName.trim() || 'UNNAMED',
++    })),
++    { id: 'note', at: note.at, text: note.text, who: undefined },
++  ]
++    .filter((l) => l.at >= note.from)
++    .sort((a, b) => a.at - b.at)
++    .slice(-KEEP);
++  const handleSubmit = (e: FormEvent) => {
++    e.preventDefault();
++    const own = exec(text);
++    setText('');
++    if (own === 'help') setHelp(true);
++    if (own === 'clear') setNote({ text: 'LOG CLEARED.', at: Date.now(), from: Date.now() });
++  };
++  return (
++    <div className="terminal">
++      <Button variant="link" onPress={() => setHelp(true)}>
++        Commands
++      </Button>
++      <div className="terminal__eq" aria-hidden="true">
++        {Array.from({ length: 40 }, (_, i) => (
++          <span key={i} className="terminal__bar" />
++        ))}
++      </div>
++      <ol className="terminal__log" aria-label="Crew roll log">
++        {lines.map((l) => (
++          <li key={l.id}>
++            <span aria-hidden="true">&gt; </span>
++            <LogText text={l.text} who={l.who} />
++          </li>
++        ))}
++      </ol>
++      <form className="terminal__prompt" onSubmit={handleSubmit}>
++        <Field label="CREW@FLATLINE:~$" value={text} onChange={setText} autoCapitalize="none" autoComplete="off" spellCheck={false} />
++      </form>
++      <Modal open={help} onClose={() => setHelp(false)} aria-labelledby={titleId} className="panel">
++        <div className="commands">
++          <h3 id={titleId}>Terminal commands</h3>
++          <Button variant="link" onPress={() => setHelp(false)}>
++            Close
++          </Button>
++          <p>Type a command at the prompt and press Enter. Names can be shortened to their first letters.</p>
++          <dl className="commands__list">
++            {commands.map(([command, what]) => (
++              <div key={command}>
++                <dt>{command}</dt>
++                <dd>{what}</dd>
++              </div>
++            ))}
++          </dl>
++        </div>
++      </Modal>
++    </div>
++  );
++}
++
++export function CrewTerminal(props: SectionProps<Character>) {
++  const exec = (text: string) => {
++    const cmd = parseCommand(text, props.record);
++    if (!cmd) return;
++    if ('error' in cmd) return props.act({ label: 'ERROR', detail: cmd.error });
++    if (cmd.do === 'clear' || cmd.do === 'help') return cmd.do;
++    const outcome = runCommand(cmd, props.record);
++    if (outcome) run(props, outcome, true);
++  };
++  return <Terminal commands={COMMANDS} seed="LINK ESTABLISHED. BIOMONITOR ONLINE." exec={exec} />;
++}
++
++export function ShipTerminal(props: SectionProps<Ship>) {
++  const exec = (text: string) => {
++    const cmd = parseShipCommand(text);
++    if (!cmd) return;
++    if ('error' in cmd) return props.act({ label: 'ERROR', detail: cmd.error });
++    if (cmd.do === 'clear' || cmd.do === 'help') return cmd.do;
++    const outcome = runShipCommand(cmd, props.record);
++    if (outcome) run(props, outcome, true);
++  };
++  return <Terminal commands={SHIP_COMMANDS} seed="LINK ESTABLISHED. SHIP SYSTEMS ONLINE." exec={exec} />;
++}
++
++const COMMANDS: Commands = [
++  [
++    'ROLL <STAT OR SAVE>',
++    'Roll under a stat or save. ROLL FEAR, ROLL COMBAT. A failure adds 1 Stress. End with + for Advantage or - for Disadvantage: ROLL FEAR +.',
++  ],
++  ['ROLL <DICE>', 'Roll any dice. ROLL 1D20, ROLL 2D6+3, ROLL D%. The result goes in the log.'],
++  [
++    'PANIC',
++    'Make a Panic Check against current Stress. A panic rolls the Panic table and applies its Stress, Minimum Stress and Condition. PANIC + or PANIC - for Advantage or Disadvantage.',
++  ],
++  [
++    'REST',
++    'Rest somewhere safe: a Rest Save on your worst Save. A success lowers Stress by the ones digit. REST + or REST - for Advantage or Disadvantage.',
++  ],
++  ['STRESS +1 / -2 / 9', 'Raise, lower or set Stress.'],
++  ['MIN +1 / -1 / 3', 'Raise, lower or set Minimum Stress. Panic results and Wounds change it. Stress never drops under it.'],
++  ['HP -3 / +2 / 12', 'Change Health. Hitting zero gives a Wound and resets Health.'],
++  ['CREDITS -100 / +500 / 2000', 'Spend, earn or set credits. CR works too.'],
++  ['WOUND +1 / -1', 'Add or remove a Wound.'],
++  ['DAMAGE <WEAPON>', 'Roll the damage of a weapon in your kit. DAMAGE RIFLE, or DAMAGE RIFLE + for Advantage. DMG works too.'],
++  [
++    'INJURY <TYPE>',
++    'Roll the Wound table: BLUNT, BLEEDING, GUNSHOT, FIRE (or EXPLOSIVES), GORE (or MASSIVE). The result stays on the sheet. INJURY HEAL RIB removes one.',
++  ],
++  [
++    'ADD <ITEM> / DROP <ITEM>',
++    'Add an item to your kit, or lose the first one that matches. ADD STIMPAK 2 and DROP STIMPAK change the Stimpak count.',
++  ],
++  ['CLEAR / HELP', 'Wipe the log, or open this list.'],
++];
++
++const SHIP_COMMANDS: Commands = [
++  [
++    'ROLL <STAT>',
++    'Roll under Thrusters, Battle or Systems. A failure gives everyone aboard 1 Stress. End with + for Advantage or - for Disadvantage: ROLL BATTLE +.',
++  ],
++  ['ROLL <DICE>', 'Roll any dice. ROLL 1D10, ROLL 2D6+3. The result goes in the log.'],
++  ['HIT 3', 'Take a hit of 3 MDMG against the Hull, then the Megadamage table.'],
++  ['MDMG +1 / -1 / 3', 'Raise, lower or set Megadamage.'],
++  ['HULL -1 / +1 / 2', 'Change the Hull, up to its maximum.'],
++  ['FUEL -1 / +6 / 12', 'Spend, add or set fuel. With an Emergency fuel leak, each spend costs 1 more.'],
++  ['CREW +1 / -2 / 8', 'Change the crew aboard, up to the crew capacity.'],
++  ['O2 -10 / 300', 'Change the oxygen left once life support is offline.'],
++  ['ADD <CARGO> / DROP <CARGO>', 'Add a line to the cargo, or remove the first one that matches.'],
++  ['CLEAR / HELP', 'Wipe the log, or open this list.'],
++];
 diff --git a/apps/mothership/src/custom/Vitals.tsx b/apps/mothership/src/custom/Vitals.tsx
 new file mode 100644
-index 00000000..a15d1663
+index 00000000..65f13a1a
 --- /dev/null
 +++ b/apps/mothership/src/custom/Vitals.tsx
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,45 @@
 +import { useState } from 'react';
-+import { Counter } from '@dice-jar/browser';
++import { Counter, Hint } from '@dice-jar/browser';
 +import { Action, type SectionProps } from '@dice-jar/app';
 +import { Dial } from '@/Dial';
 +import { panicCheck } from '@/lib/actions';
-+import { run } from '@/lib/run';
++import { run, useJolts } from '@/lib/run';
 +import type { Character } from '@/model/character';
 +import { atMaxWounds, classOf } from '@/rules';
 +import { Icon } from '@/ui/Icon';
@@ -277,21 +703,17 @@ index 00000000..a15d1663
 +/** The heart monitor and the Stress dial. They are one section, because a failed Panic Check shakes the monitor. */
 +export function Vitals(props: SectionProps<Character>) {
 +  const { record: c, field } = props;
-+  const [jolt, setJolt] = useState(0);
++  const jolts = useJolts();
++  const [before] = useState(jolts); // a panic of the character that was open before shakes nothing here
 +  const cls = classOf(c);
-+  const handlePanic = () => {
-+    const outcome = panicCheck(c);
-+    if (outcome.jolt) setJolt((j) => j + 1);
-+    run(props, outcome);
-+  };
 +  return (
 +    <>
 +      <Monitor
 +        stress={c.stress}
 +        flat={atMaxWounds(c)}
 +        android={c.className === 'android'}
-+        jolt={jolt}
-+        mid={c.pronouns.trim().toUpperCase()}
++        jolt={jolts - before}
++        mid={[cls?.name, c.pronouns.trim(), `High Score ${c.highScore}`].filter(Boolean).join(' · ').toUpperCase()}
 +        size="sheet"
 +      >
 +        {cls && (
@@ -304,12 +726,8 @@ index 00000000..a15d1663
 +      <div className="stress">
 +        <Dial stress={c.stress} />
 +        <Counter {...field('stress')} label="Stress" className="counter--stress" min={c.minStress} warn={c.stress >= 15} />
-+        <Counter
-+          {...field('minStress')}
-+          label="Minimum Stress"
-+          onChange={(v) => props.up((d) => void Object.assign(d, { minStress: v, stress: Math.max(d.stress, v) }))}
-+        />
-+        <Action className="btn--panic" onPress={handlePanic}>
++        <Hint>Minimum Stress {c.minStress}. Type MIN +1 or MIN -1 in the terminal to change it.</Hint>
++        <Action className="btn--panic" onPress={() => run(props, panicCheck(c))}>
 +          Panic check
 +        </Action>
 +      </div>
@@ -390,12 +808,53 @@ index 00000000..617d5222
 +  ],
 +  legal: () => import('./custom/Legal'),
 +});
+diff --git a/apps/mothership/src/lib/run.test.ts b/apps/mothership/src/lib/run.test.ts
+new file mode 100644
+index 00000000..35d0865f
+--- /dev/null
++++ b/apps/mothership/src/lib/run.test.ts
+@@ -0,0 +1,34 @@
++// @vitest-environment jsdom
++import { act, createElement } from 'react';
++import { createRoot } from 'react-dom/client';
++import { expect, it, vi } from 'vitest';
++import { run, useJolts } from './run';
++
++(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
++
++const base = { label: 'L', line: 'LINE', total: 3 };
++const doors = () => ({ up: vi.fn(), act: vi.fn() });
++
++it('shows an error, saves a quiet change, and logs the rest and anything typed', () => {
++  const d = doors();
++  run(d, { ...base, error: true });
++  expect(d.act).toHaveBeenLastCalledWith({ label: 'L', detail: 'LINE' });
++  run(d, { ...base, quiet: true });
++  expect(d.up).toHaveBeenCalledTimes(1);
++  expect(d.act).toHaveBeenCalledTimes(1);
++  run(d, { ...base, quiet: true }, true);
++  expect(d.act).toHaveBeenLastCalledWith(expect.objectContaining({ detail: 'LINE', total: 3 }));
++});
++
++it('tells the heart monitor of each failed Panic Check, from the button or typed', () => {
++  let seen = -1;
++  const Probe = () => {
++    seen = useJolts();
++    return null;
++  };
++  act(() => createRoot(document.createElement('div')).render(createElement(Probe)));
++  const before = seen;
++  act(() => run(doors(), { ...base, jolt: true }));
++  act(() => run(doors(), { ...base, jolt: true }, true));
++  expect(seen).toBe(before + 2);
++});
 diff --git a/apps/mothership/src/lib/run.ts b/apps/mothership/src/lib/run.ts
 new file mode 100644
-index 00000000..af1b20d1
+index 00000000..8c59fdc4
 --- /dev/null
 +++ b/apps/mothership/src/lib/run.ts
-@@ -0,0 +1,22 @@
+@@ -0,0 +1,38 @@
++import { useSyncExternalStore } from 'react';
 +import type { SectionProps } from '@dice-jar/app';
 +
 +interface Outcome<R> {
@@ -405,18 +864,33 @@ index 00000000..af1b20d1
 +  set?: Partial<R>;
 +  quiet?: true;
 +  error?: true;
++  jolt?: true;
 +}
 +
-+// shortcut: actions.ts returns `set` and `line`; when it returns a Result, this file goes.
-+/** Does what an action says: an error is only shown, a quiet one is a plain change, any other one is logged. */
++// Failed Panic Checks since the page loaded. The button and the terminal are two sections, and both shake the heart monitor.
++let jolts = 0;
++const listeners = new Set<() => void>();
++export const useJolts = () =>
++  useSyncExternalStore(
++    (listen) => (listeners.add(listen), () => listeners.delete(listen)),
++    () => jolts,
++  );
++
++// shortcut: actions.ts returns `set` and `line`; when it returns a Result, `run` goes.
++/** Does what an action says: an error is only shown, and any other one is logged. A quiet one is a plain change, unless the player typed it. */
 +export const run = <R extends object>(
 +  { up, act }: Pick<SectionProps<R>, 'up' | 'act'>,
-+  { set, quiet, error, label, line, total }: Outcome<R>,
++  { set, quiet, error, jolt, label, line, total }: Outcome<R>,
++  typed = false,
 +) => {
 +  const change = (draft: R) => void Object.assign(draft, set);
-+  if (error) act({ label, detail: line });
-+  else if (quiet) up(change);
-+  else act({ label, detail: line, total, change });
++  if (error) return act({ label, detail: line });
++  if (quiet && !typed) return up(change);
++  if (jolt) {
++    jolts++;
++    listeners.forEach((listen) => listen());
++  }
++  act({ label, detail: line, total, change });
 +};
 diff --git a/apps/mothership/src/model/character.ts b/apps/mothership/src/model/character.ts
 index 2b1a64ba..80743c87 100644
@@ -483,23 +957,101 @@ index 6da5c08e..672a381f 100644
    version: z.literal(1),
    /** The Ship Identifier, its callsign. */
    name: z.string().max(MAX_LINE),
+diff --git a/apps/mothership/src/rules/ships.test.ts b/apps/mothership/src/rules/ships.test.ts
+index 177b487f..48e2ce3e 100644
+--- a/apps/mothership/src/rules/ships.test.ts
++++ b/apps/mothership/src/rules/ships.test.ts
+@@ -11,6 +11,7 @@ import {
+   mdmgDealt,
+   maintenanceIssue,
+   rollStartingRepairs,
++  setUpgrades,
+   takeMegadamage,
+   uninstall,
+ } from './ships';
+@@ -169,6 +170,31 @@ describe('install and uninstall', () => {
+   });
+ });
+ 
++describe('a new list of upgrades', () => {
++  const two = () => {
++    const s = ship({ systems: 20 });
++    install(s, 'Bar with a view');
++    install(s, 'Enhanced A.I.');
++    return s;
++  };
++  it('takes the effect of a removed upgrade off, and an Undo puts it back in its place (p. 28)', () => {
++    const s = two();
++    const before = structuredClone(s);
++    setUpgrades(s, ['Bar with a view']);
++    expect(s).toMatchObject({ systems: 20, upgrades: ['Bar with a view'] });
++    setUpgrades(s, ['Bar with a view', 'Enhanced A.I.']);
++    expect(s).toEqual(before);
++    setUpgrades(s, ['Enhanced A.I.']);
++    setUpgrades(s, ['Bar with a view', 'Enhanced A.I.']);
++    expect(s).toEqual(before);
++  });
++  it('changes nothing for an equal list', () => {
++    const s = two();
++    setUpgrades(s, [...s.upgrades]);
++    expect(s).toEqual(two());
++  });
++});
++
+ describe('starting repairs', () => {
+   it('reads a d100 roll as a Minor or Major Repair (p. 39)', () => {
+     expect(maintenanceIssue(0)).toEqual({ text: 'Rancid smell permeates cabins.', major: false });
+diff --git a/apps/mothership/src/rules/ships.ts b/apps/mothership/src/rules/ships.ts
+index 88fe5089..cd931917 100644
+--- a/apps/mothership/src/rules/ships.ts
++++ b/apps/mothership/src/rules/ships.ts
+@@ -75,6 +75,13 @@ export const uninstall = (s: Ship, i: number) => {
+   const [name] = s.upgrades.splice(i, 1);
+   if (name !== undefined) apply(s, name, -1);
+ };
++/** p. 28: the list with one upgrade more or one less, as Remove and its Undo give it. The manifest changes with it. */
++export const setUpgrades = (s: Ship, next: readonly string[]) => {
++  const at = s.upgrades.findIndex((name, i) => name !== next[i]);
++  const i = at < 0 ? s.upgrades.length : at;
++  if (next.length < s.upgrades.length) uninstall(s, i);
++  else if (next[i] !== undefined) install(s, next[i], i);
++};
+ 
+ /** p. 39: rolls 23-33, 57-66 and 90-99 are Major Repairs, the rest Minor. */
+ export const maintenanceIssue = (r: number) => ({
 diff --git a/apps/mothership/src/ship.tsx b/apps/mothership/src/ship.tsx
 new file mode 100644
-index 00000000..c7364aa5
+index 00000000..ad18df34
 --- /dev/null
 +++ b/apps/mothership/src/ship.tsx
-@@ -0,0 +1,59 @@
-+import { Check, Counter, Field, Hint } from '@dice-jar/browser';
-+import { Score, defineView, type SectionProps } from '@dice-jar/app';
-+import { shipCheck } from '@/lib/actions';
+@@ -0,0 +1,252 @@
++import { useState } from 'react';
++import { Check, Counter, ErrorNote, Field, Hint, Select } from '@dice-jar/browser';
++import { Action, Facts, Form, Items, Score, defineView, type SectionProps } from '@dice-jar/app';
++import { pad } from '@dice-jar/pad';
++import { hitShip, setMegadamage, shipCheck } from '@/lib/actions';
 +import { run } from '@/lib/run';
-+import { fromBook, newShip, schema, summary, type Ship } from '@/model/ship';
-+import { BOOK_SHIPS } from '@/rules/data/ships';
-+import { battle } from '@/rules/ships';
++import { MAX_LINE } from '@/model/character';
++import { MAX_LIST, fromBook, newShip, schema, summary, type Ship } from '@/model/ship';
++import { BOOK_SHIPS, SHIP_WEAPONS, UPGRADES } from '@/rules/data/ships';
++import {
++  battle,
++  canInstall,
++  designation,
++  install,
++  mdmgDealt,
++  megadamageEffects,
++  rollStartingRepairs,
++  setUpgrades,
++  upgradeByName,
++  weaponsOffline,
++} from '@/rules/ships';
++import { ShipTerminal } from './custom/Terminal';
++import { Scope } from './ui/Scope';
 +
 +type Props = SectionProps<Ship>;
 +
-+// The first two sections. Megadamage, weapons, upgrades and the hold follow in the same way.
++// Every page is of the Shipbreaker's Toolkit.
 +export default defineView({
 +  schema,
 +  starts: () => [
@@ -513,14 +1065,24 @@ index 00000000..c7364aa5
 +  isBlank: () => false,
 +  summary,
 +  sheet: [
++    { id: 'sensors', title: 'Sensors', tab: false, Body: ({ record }) => <Scope s={record} /> },
 +    { id: 'manifest', title: 'Manifest', source: 'Shipbreaker p. 4', Body: Manifest },
 +    { id: 'stats', title: 'Stats', source: 'Roll under', Body: Stats },
++    { id: 'megadamage', title: 'Megadamage', source: 'Shipbreaker p. 35', Body: Megadamage },
++    { id: 'weapons', title: 'Weapons', source: 'Shipbreaker p. 29', Body: Weapons },
++    { id: 'upgrades', title: 'Upgrades', source: 'Shipbreaker p. 28', Body: Upgrades },
++    { id: 'supplies', title: 'Supplies', Body: Supplies },
++    { id: 'repairs', title: 'Repairs', source: 'Shipbreaker p. 38', Body: Repairs },
++    { id: 'cargo', title: 'Cargo', Body: Cargo },
++    { id: 'notes', title: 'Notes', Body: ({ field }) => <Field {...field('notes')} label="Notes" area /> },
++    { id: 'terminal', title: 'Terminal', source: 'Crew roll log', Body: ShipTerminal },
 +  ],
 +});
 +
-+function Manifest({ field }: Props) {
++function Manifest({ record, field }: Props) {
 +  return (
 +    <>
++      <Facts rows={[{ label: 'Designation', value: designation(record) }]} />
 +      <Field {...field('name')} label="Ship Identifier" />
 +      <Field {...field('captain')} label="Captain" />
 +      <Field {...field('make')} label="Make" />
@@ -545,6 +1107,173 @@ index 00000000..c7364aa5
 +      <Counter {...field('battleBase')} label="Battle base" />
 +      <Counter {...field('systems')} label="Systems" />
 +      <Counter {...field('fighters')} label="Fighters" note="+1 Battle each, up to +10" />
++    </>
++  );
++}
++
++const MDMG_OPTIONS = (['1', '1d5', '1d10'] as const).map((value) => ({ value, label: value }));
++
++function Megadamage(props: Props) {
++  const { record: s, field, up } = props;
++  const [hit, setHit] = useState(1);
++  const effects = megadamageEffects(s);
++  const handleMax = (max: number) => up((d) => void Object.assign(d, { hullMax: max, hull: Math.min(d.hull, max) }));
++  return (
++    <>
++      <Counter {...field('megadamage')} label="Megadamage" warn={s.megadamage > 0} onChange={(to) => run(props, setMegadamage(s, to))} />
++      <Counter {...field('hull')} label="Hull" max={s.hullMax} showMax />
++      <Counter {...field('hullMax')} label="Maximum Hull" onChange={handleMax} />
++      <Form className="form--hit" action="Take hit" onSubmit={() => run(props, hitShip(s, hit))}>
++        <Counter label="Incoming MDMG" value={hit} min={1} max={9} onChange={setHit} />
++      </Form>
++      {effects.length ? (
++        <Facts rows={effects.map((e, i) => ({ label: `${pad(i + 1, 2)} ${e.name}`, value: e.text }))} />
++      ) : (
++        <Hint>00 All systems normal.</Hint>
++      )}
++      <Facts rows={[{ label: 'A hit deals', value: `${mdmgDealt(s) || 'No'} MDMG` }]} />
++      <Select
++        {...field('mdmgBase')}
++        visible
++        label="Base MDMG"
++        hint="What a hit deals once an offensive weapon is mounted (p. 14)."
++        options={MDMG_OPTIONS}
++      />
++    </>
++  );
++}
++
++type ListKey = 'weapons' | 'craft' | 'cargo' | 'repairsMinor' | 'repairsMajor';
++/** Changes one list of the manifest. The schema refuses a list that is too long. */
++const updateOf =
++  ({ up }: Props, key: ListKey) =>
++  (change: (list: string[]) => string[]) =>
++    up((d) => void (d[key] = change(d[key])));
++const same = (line: string) => line;
++
++const WEAPON_OPTIONS = SHIP_WEAPONS.map((w) => ({ value: w.name, label: w.name }));
++const weaponText = (name: string) => {
++  const weapon = SHIP_WEAPONS.find((w) => w.name === name);
++  return weapon && <Hint>{`+${weapon.bonus} Battle. ${weapon.text}`}</Hint>;
++};
++
++function Weapons(props: Props) {
++  const { record: s, field } = props;
++  const [pick, setPick] = useState(SHIP_WEAPONS[0]!.name);
++  const full = s.weapons.length >= Math.min(s.hardpointsMax, MAX_LIST);
++  const update = updateOf(props, 'weapons');
++  return (
++    <>
++      <ErrorNote>{weaponsOffline(s) && 'Weapons offline: Battle Checks fail.'}</ErrorNote>
++      <Items label="Mounted weapons" items={s.weapons} name={same} update={update}>
++        {weaponText}
++      </Items>
++      <Form action="Mount" off={full && 'No free Hardpoint'} onSubmit={() => update((list) => [...list, pick])}>
++        <Select label="Weapon to mount" value={pick} options={WEAPON_OPTIONS} onChange={setPick} />
++      </Form>
++      <Counter {...field('hardpointsMax')} label="Hardpoints" note={`${s.weapons.length} in use`} />
++    </>
++  );
++}
++
++const UPGRADE_GROUPS = [false, true].map((major) => ({
++  label: major ? 'Major' : 'Minor',
++  options: UPGRADES.filter((u) => u.major === major).map((u) => ({ value: u.name, label: u.name })),
++}));
++
++function Upgrades({ record: s, field, up }: Props) {
++  const [pick, setPick] = useState(UPGRADES[0]!.name);
++  const full = s.upgrades.length >= Math.min(s.upgradesMax, MAX_LIST);
++  const off = full ? 'No free slot' : !canInstall(s, pick) && 'The ship is at its limit';
++  return (
++    <>
++      <Items label="Installed upgrades" items={s.upgrades} name={same} update={(change) => up((d) => setUpgrades(d, change(d.upgrades)))}>
++        {(name) => <Hint>{upgradeByName(name)?.text}</Hint>}
++      </Items>
++      <Form action="Install" off={off} onSubmit={() => up((d) => install(d, pick))}>
++        <Select label="Upgrade to install" value={pick} groups={UPGRADE_GROUPS} onChange={setPick} />
++      </Form>
++      <Hint>An upgrade changes the manifest once, when it is installed (p. 28).</Hint>
++      <Counter {...field('upgradesMax')} label="Upgrade slots" note={`${s.upgrades.length} in use`} />
++    </>
++  );
++}
++
++function Supplies({ record: s, field, up }: Props) {
++  // A maximum that goes down takes the current value down with it.
++  const handleFuelMax = (max: number) => up((d) => void Object.assign(d, { fuelMax: max, fuel: Math.min(d.fuel, max) }));
++  const handleCrewMax = (max: number) => up((d) => void Object.assign(d, { crewMax: max, crew: Math.min(d.crew, max) }));
++  return (
++    <>
++      <Counter {...field('fuel')} label="Fuel" max={s.fuelMax} showMax />
++      <Counter {...field('fuelMax')} label="Maximum Fuel" onChange={handleFuelMax} />
++      <Counter {...field('warpCores')} label="Warp Cores" />
++      <Counter {...field('crew')} label="Crew" max={s.crewMax} showMax />
++      <Counter {...field('crewMax')} label="Crew Capacity" onChange={handleCrewMax} />
++      <Counter {...field('cryopods')} label="Cryopods" />
++      <Counter {...field('escapePods')} label="Escape Pods" />
++      {s.oxygen < 0 ? (
++        <Facts rows={[{ label: 'Life support', value: 'Online' }]} />
++      ) : (
++        <>
++          <Counter {...field('oxygen')} label="O2 Remaining" min={0} />
++          <Action onPress={() => up((d) => void (d.oxygen = -1))}>Life support restored</Action>
++        </>
++      )}
++    </>
++  );
++}
++
++function Repairs(props: Props) {
++  const { record: s, act } = props;
++  const handleRoll = () => {
++    const issues = rollStartingRepairs();
++    act({
++      label: 'REPAIRS',
++      detail: `STARTING REPAIRS: ${issues.length} MAINTENANCE ISSUES.`,
++      total: issues.length,
++      change: (d) => issues.forEach((r) => (r.major ? d.repairsMajor : d.repairsMinor).push(r.text)),
++    });
++  };
++  return (
++    <>
++      <Lines {...props} label="Minor repairs" list="repairsMinor" />
++      <Lines {...props} label="Major repairs" list="repairsMajor" />
++      <Action off={s.repairsMinor.length + s.repairsMajor.length > 0 && 'The ship has repairs'} onPress={handleRoll}>
++        Roll starting repairs
++      </Action>
++      <Hint>A newly acquired ship starts with 1d5+1 issues from the Maintenance Issues table (p. 38).</Hint>
++    </>
++  );
++}
++
++function Cargo(props: Props) {
++  return (
++    <>
++      <Lines {...props} label="Small craft" list="craft" />
++      <Lines {...props} label="Cargo" list="cargo" />
++    </>
++  );
++}
++
++/** A list of free lines, with a box to add one. */
++function Lines({ label, list, ...props }: Props & { label: string; list: ListKey }) {
++  const [text, setText] = useState('');
++  const items = props.record[list];
++  const update = updateOf(props, list);
++  const off = items.length >= MAX_LIST ? 'The list is full' : !text.trim() && 'Enter a line';
++  const handleAdd = () => {
++    update((lines) => [...lines, text.trim()]);
++    setText('');
++  };
++  return (
++    <>
++      <Form action={`Add to ${label}`} off={off} onSubmit={handleAdd}>
++        <Field label={label} max={MAX_LINE} value={text} onChange={setText} />
++      </Form>
++      <Items label={label} items={items} name={same} update={update}>
++        {() => null}
++      </Items>
 +    </>
 +  );
 +}
