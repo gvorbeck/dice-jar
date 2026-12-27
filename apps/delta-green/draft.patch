@@ -1,6 +1,6 @@
 diff --git a/apps/delta-green/draft/main.tsx b/apps/delta-green/draft/main.tsx
 new file mode 100644
-index 0000000..bc03ad8
+index 00000000..bc03ad86
 --- /dev/null
 +++ b/apps/delta-green/draft/main.tsx
 @@ -0,0 +1,16 @@
@@ -21,20 +21,33 @@ index 0000000..bc03ad8
 +  }),
 +]);
 diff --git a/apps/delta-green/package.json b/apps/delta-green/package.json
-index 45e597c..aa39f02 100644
+index ec3ce1ba..b1a8b060 100644
 --- a/apps/delta-green/package.json
 +++ b/apps/delta-green/package.json
-@@ -27,6 +27,7 @@
-     "zod": "^4.6.7"
+@@ -19,6 +19,7 @@
+     "check": "npm run lint && npm run typecheck && npm run knip && npm run test:coverage"
    },
-   "devDependencies": {
+   "dependencies": {
 +    "@dice-jar/app": "*",
-     "@dice-jar/browser": "*",
-     "@dice-jar/cn": "*",
-     "@dice-jar/dice": "*",
+     "firebase": "^13.5.1",
+     "react": "^19.3.1",
+     "react-aria-components": "^1.23.0",
+diff --git a/apps/delta-green/src/Editor.tsx b/apps/delta-green/src/Editor.tsx
+index c343ff26..cc056795 100644
+--- a/apps/delta-green/src/Editor.tsx
++++ b/apps/delta-green/src/Editor.tsx
+@@ -152,7 +152,7 @@ export function Editor({ agentId, c, issues, setC, gameId, saved, failed, onLive
+       </ConfirmDialog>
+       <div className="shell">
+         <Win title="CREATION STEPS">
+-          <StepNav steps={STEPS.map((s) => s.title)} step={step} onStep={setStep} mark={renderMark} />
++          <StepNav label="Creation steps" steps={STEPS.map((s) => s.title)} step={step} onStep={setStep} mark={renderMark} />
+         </Win>
+ 
+         <Win title={`STEP ${step + 1} // ${cur.title.toUpperCase()}`} right={`${step + 1}/${STEPS.length}`} headingRef={heading}>
 diff --git a/apps/delta-green/src/agent.tsx b/apps/delta-green/src/agent.tsx
 new file mode 100644
-index 0000000..a0a46ab
+index 00000000..a0a46aba
 --- /dev/null
 +++ b/apps/delta-green/src/agent.tsx
 @@ -0,0 +1,266 @@
@@ -306,7 +319,7 @@ index 0000000..a0a46ab
 +});
 diff --git a/apps/delta-green/src/table.ts b/apps/delta-green/src/table.ts
 new file mode 100644
-index 0000000..bcc9e88
+index 00000000..bcc9e88c
 --- /dev/null
 +++ b/apps/delta-green/src/table.ts
 @@ -0,0 +1,16 @@
@@ -328,7 +341,7 @@ index 0000000..bcc9e88
 +  );
 diff --git a/apps/delta-green/src/tests.ts b/apps/delta-green/src/tests.ts
 new file mode 100644
-index 0000000..d3fdbfa
+index 00000000..d3fdbfa6
 --- /dev/null
 +++ b/apps/delta-green/src/tests.ts
 @@ -0,0 +1,43 @@
@@ -377,7 +390,7 @@ index 0000000..d3fdbfa
 +});
 diff --git a/apps/delta-green/src/theme.css b/apps/delta-green/src/theme.css
 new file mode 100644
-index 0000000..acb7f76
+index 00000000..acb7f76b
 --- /dev/null
 +++ b/apps/delta-green/src/theme.css
 @@ -0,0 +1,3 @@

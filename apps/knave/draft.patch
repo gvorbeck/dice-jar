@@ -1,6 +1,19 @@
+diff --git a/apps/knave/src/Creator.tsx b/apps/knave/src/Creator.tsx
+index 88679a01..1687b03d 100644
+--- a/apps/knave/src/Creator.tsx
++++ b/apps/knave/src/Creator.tsx
+@@ -93,7 +93,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
+   return (
+     <>
+       <h1>Create a character</h1>
+-      <StepNav steps={STEPS} step={step} onStep={setStep} mark={renderMark} />
++      <StepNav label="Creation steps" steps={STEPS} step={step} onStep={setStep} mark={renderMark} />
+ 
+       <div className="cols cols--creator">
+         <div>
 diff --git a/apps/knave/src/firestore.rules.test.ts b/apps/knave/src/firestore.rules.test.ts
 new file mode 100644
-index 0000000..65e55c8
+index 00000000..65e55c89
 --- /dev/null
 +++ b/apps/knave/src/firestore.rules.test.ts
 @@ -0,0 +1,19 @@
@@ -24,7 +37,7 @@ index 0000000..65e55c8
 +  ).toMatchFileSnapshot('../firestore.rules');
 +});
 diff --git a/apps/knave/src/model/character.ts b/apps/knave/src/model/character.ts
-index 9a4fbc7..6ebf4f9 100644
+index f43ed36f..c97984a2 100644
 --- a/apps/knave/src/model/character.ts
 +++ b/apps/knave/src/model/character.ts
 @@ -13,7 +13,7 @@ const score = z.number().int().min(0).max(MAX_SCORE);

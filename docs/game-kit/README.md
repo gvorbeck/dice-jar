@@ -12,4 +12,15 @@ These patches belong to issue #257. They hold code that no app uses yet. This br
 - Put the code in place: `git apply docs/game-kit/kit.patch apps/*/draft.patch`, then `npm install`.
 - Delete the patches. `drafts/README.md` lists the checks.
 
-The patches fit commit 92e45677 of `dev`. If `git apply` fails on a newer `dev`, use `git apply --3way`.
+The patches fit commit e28efd30 of `dev`. If `git apply` fails on a newer `dev`, use `git apply --3way`.
+
+## Changes to the drafts
+
+- The commit hook refuses the drafts as code: lint does not accept the browser checks. Do not skip the hook. Keep the branch `drafts` local, and save the work here as patches.
+- On `drafts`, run `git add -A`. For each app: `git diff --cached -- apps/<app>`, into its `draft.patch`. The rest: `git diff --cached -- . ':!apps'`, into `kit.patch`.
+
+## State
+
+- Corpseroll: complete.
+- Flatline, Delta Green, Hearthfire: open. The issue lists what is missing.
+- Glyph Quest: no view yet. The simpler model writes it.

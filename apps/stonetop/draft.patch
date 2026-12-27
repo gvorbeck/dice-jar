@@ -1,6 +1,6 @@
 diff --git a/apps/stonetop/draft/main.tsx b/apps/stonetop/draft/main.tsx
 new file mode 100644
-index 0000000..a490338
+index 00000000..a490338a
 --- /dev/null
 +++ b/apps/stonetop/draft/main.tsx
 @@ -0,0 +1,17 @@
@@ -22,30 +22,20 @@ index 0000000..a490338
 +  { steading: [{ id: 'g', data: { steading: { prosperity: '1' } } }] },
 +);
 diff --git a/apps/stonetop/package.json b/apps/stonetop/package.json
-index e8cfd71..872ddf7 100644
+index a4846714..b25eba1c 100644
 --- a/apps/stonetop/package.json
 +++ b/apps/stonetop/package.json
-@@ -44,6 +44,7 @@
+@@ -30,6 +30,7 @@
+     "duplicate-game": "GOOGLE_APPLICATION_CREDENTIALS=./service-account.json node scripts/duplicate-game.ts"
    },
-   "devDependencies": {
-     "@dice-jar/admin": "*",
+   "dependencies": {
 +    "@dice-jar/app": "*",
-     "@dice-jar/browser": "*",
-     "@dice-jar/clamp": "*",
-     "@dice-jar/cn": "*",
-@@ -52,7 +53,7 @@
-     "@dice-jar/firebase": "*",
-     "@dice-jar/game-id": "*",
-     "@dice-jar/stale-build": "*",
--    "firebase-admin": "^14.6.0",
--    "@dice-jar/supporter": "*"
-+    "@dice-jar/supporter": "*",
-+    "firebase-admin": "^14.6.0"
-   }
- }
+     "@fontsource/im-fell-english": "^5.3.1",
+     "@fontsource/inter": "^5.3.2",
+     "@tiptap/pm": "^3.35.3",
 diff --git a/apps/stonetop/src/character.tsx b/apps/stonetop/src/character.tsx
 new file mode 100644
-index 0000000..f1b9397
+index 00000000..f1b93974
 --- /dev/null
 +++ b/apps/stonetop/src/character.tsx
 @@ -0,0 +1,58 @@
@@ -109,7 +99,7 @@ index 0000000..f1b9397
 +}
 diff --git a/apps/stonetop/src/crew.tsx b/apps/stonetop/src/crew.tsx
 new file mode 100644
-index 0000000..af349c4
+index 00000000..af349c4f
 --- /dev/null
 +++ b/apps/stonetop/src/crew.tsx
 @@ -0,0 +1,162 @@
@@ -277,7 +267,7 @@ index 0000000..af349c4
 +}
 diff --git a/apps/stonetop/src/custom/Rules.tsx b/apps/stonetop/src/custom/Rules.tsx
 new file mode 100644
-index 0000000..3551d8b
+index 00000000..3551d8b8
 --- /dev/null
 +++ b/apps/stonetop/src/custom/Rules.tsx
 @@ -0,0 +1,15 @@
@@ -298,7 +288,7 @@ index 0000000..3551d8b
 +);
 diff --git a/apps/stonetop/src/marks.ts b/apps/stonetop/src/marks.ts
 new file mode 100644
-index 0000000..4f5f225
+index 00000000..4f5f2253
 --- /dev/null
 +++ b/apps/stonetop/src/marks.ts
 @@ -0,0 +1,6 @@
@@ -310,7 +300,7 @@ index 0000000..4f5f225
 +};
 diff --git a/apps/stonetop/src/moves.tsx b/apps/stonetop/src/moves.tsx
 new file mode 100644
-index 0000000..e60e01d
+index 00000000..e60e01df
 --- /dev/null
 +++ b/apps/stonetop/src/moves.tsx
 @@ -0,0 +1,162 @@
@@ -478,7 +468,7 @@ index 0000000..e60e01d
 +}
 diff --git a/apps/stonetop/src/playbooks/fox.tsx b/apps/stonetop/src/playbooks/fox.tsx
 new file mode 100644
-index 0000000..a063217
+index 00000000..a0632172
 --- /dev/null
 +++ b/apps/stonetop/src/playbooks/fox.tsx
 @@ -0,0 +1,16 @@
@@ -500,7 +490,7 @@ index 0000000..a063217
 +}
 diff --git a/apps/stonetop/src/playbooks/judge.tsx b/apps/stonetop/src/playbooks/judge.tsx
 new file mode 100644
-index 0000000..7a60b5c
+index 00000000..7a60b5c4
 --- /dev/null
 +++ b/apps/stonetop/src/playbooks/judge.tsx
 @@ -0,0 +1,16 @@
@@ -522,7 +512,7 @@ index 0000000..7a60b5c
 +}
 diff --git a/apps/stonetop/src/rules/crew.ts b/apps/stonetop/src/rules/crew.ts
 new file mode 100644
-index 0000000..afa8ceb
+index 00000000..afa8ceb4
 --- /dev/null
 +++ b/apps/stonetop/src/rules/crew.ts
 @@ -0,0 +1,107 @@
@@ -635,7 +625,7 @@ index 0000000..afa8ceb
 +];
 diff --git a/apps/stonetop/src/rules/level.ts b/apps/stonetop/src/rules/level.ts
 new file mode 100644
-index 0000000..ed3a29d
+index 00000000..ed3a29da
 --- /dev/null
 +++ b/apps/stonetop/src/rules/level.ts
 @@ -0,0 +1,4 @@
@@ -645,7 +635,7 @@ index 0000000..ed3a29d
 +export const levelOf = ({ level, data }: Pick<Character, 'level' | 'data'>) => Number(data?.statLevel) || level;
 diff --git a/apps/stonetop/src/theme.css b/apps/stonetop/src/theme.css
 new file mode 100644
-index 0000000..4bb9402
+index 00000000..4bb94023
 --- /dev/null
 +++ b/apps/stonetop/src/theme.css
 @@ -0,0 +1,7 @@

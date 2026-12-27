@@ -1,6 +1,6 @@
 diff --git a/apps/mork-borg/draft/main.tsx b/apps/mork-borg/draft/main.tsx
 new file mode 100644
-index 0000000..8f09118
+index 00000000..8f091186
 --- /dev/null
 +++ b/apps/mork-borg/draft/main.tsx
 @@ -0,0 +1,4 @@
@@ -9,23 +9,23 @@ index 0000000..8f09118
 +
 +mount(game.records);
 diff --git a/apps/mork-borg/package.json b/apps/mork-borg/package.json
-index b586c5c..4f97f3d 100644
+index a75f4c7a..65680be9 100644
 --- a/apps/mork-borg/package.json
 +++ b/apps/mork-borg/package.json
-@@ -35,6 +35,7 @@
+@@ -20,6 +20,7 @@
+     "check": "npm run lint && npm run typecheck && npm run knip && npm run test:coverage"
    },
-   "devDependencies": {
-     "@dice-jar/admin": "*",
+   "dependencies": {
 +    "@dice-jar/app": "*",
-     "@dice-jar/browser": "*",
-     "@dice-jar/clamp": "*",
-     "@dice-jar/cn": "*",
+     "@fontsource/archivo": "^5.3.1",
+     "@fontsource/big-shoulders-display": "^5.3.1",
+     "@fontsource/courier-prime": "^5.3.1",
 diff --git a/apps/mork-borg/src/character.tsx b/apps/mork-borg/src/character.tsx
 new file mode 100644
-index 0000000..fa365bc
+index 00000000..36f7ded5
 --- /dev/null
 +++ b/apps/mork-borg/src/character.tsx
-@@ -0,0 +1,442 @@
+@@ -0,0 +1,453 @@
 +import { useState } from 'react';
 +import { Check, Counter, EmptyState, ErrorNote, Field, Hint, NumField, Select } from '@dice-jar/browser';
 +import { Action, Facts, Form, Items, Picks, Row, Score, defineView, type SectionProps } from '@dice-jar/app';
@@ -73,6 +73,7 @@ index 0000000..fa365bc
 +  takeDamage,
 +  test,
 +} from '@/rules/results';
++import { TableRolls } from '@/custom/TableRolls';
 +
 +type Props = SectionProps<Character>;
 +
@@ -243,11 +244,18 @@ index 0000000..fa365bc
 +      <Form action="Roll dice" onSubmit={handleDice}>
 +        <Field label="Dice" max={MAX_LINE} error={bad} value={dice} onChange={setDice} />
 +      </Form>
++      <TableRolls />
 +    </>
 +  );
 +}
 +
 +function Abilities({ record, act }: Props) {
++  const [changes, setChanges] = useState<string[]>([]);
++  const handleBetter = () => {
++    const got = better(record);
++    act(got.result);
++    setChanges(got.changes);
++  };
 +  return (
 +    <>
 +      <Row className="scores">
@@ -270,10 +278,13 @@ index 0000000..fa365bc
 +      <Action
 +        className="btn--better"
 +        confirm="Only when the GM says so (Barebones p. 33). The whole table sees it, and it cannot be undone."
-+        onPress={() => act(better(record))}
++        onPress={handleBetter}
 +      >
 +        Get better
 +      </Action>
++      {changes.map((line) => (
++        <Hint key={line}>{line}</Hint>
++      ))}
 +    </>
 +  );
 +}
@@ -470,7 +481,7 @@ index 0000000..fa365bc
 +}
 diff --git a/apps/mork-borg/src/custom/Legal.tsx b/apps/mork-borg/src/custom/Legal.tsx
 new file mode 100644
-index 0000000..f2f74b0
+index 00000000..f2f74b0f
 --- /dev/null
 +++ b/apps/mork-borg/src/custom/Legal.tsx
 @@ -0,0 +1,4 @@
@@ -478,9 +489,34 @@ index 0000000..f2f74b0
 +export default function Legal() {
 +  return <small>Legal text</small>;
 +}
+diff --git a/apps/mork-borg/src/custom/TableRolls.tsx b/apps/mork-borg/src/custom/TableRolls.tsx
+new file mode 100644
+index 00000000..99f714d3
+--- /dev/null
++++ b/apps/mork-borg/src/custom/TableRolls.tsx
+@@ -0,0 +1,19 @@
++import { useRolls } from '@dice-jar/app';
++
++/** The newest rolls of the whole table, under the player's own roll. */
++export function TableRolls() {
++  const rolls = useRolls()?.slice(0, 4);
++  if (!rolls?.length) return null;
++  return (
++    <section className="table-rolls" aria-label="At the table, newest first">
++      <h3 className="table-rolls__title">At the table, newest first</h3>
++      <ol>
++        {rolls.map((r) => (
++          <li key={r.id}>
++            {r.characterName || 'Unnamed'} · {r.label}: {r.detail} <b>{r.total}</b>
++          </li>
++        ))}
++      </ol>
++    </section>
++  );
++}
 diff --git a/apps/mork-borg/src/firestore.rules.test.ts b/apps/mork-borg/src/firestore.rules.test.ts
 new file mode 100644
-index 0000000..e5fea46
+index 00000000..e5fea468
 --- /dev/null
 +++ b/apps/mork-borg/src/firestore.rules.test.ts
 @@ -0,0 +1,19 @@
@@ -505,7 +541,7 @@ index 0000000..e5fea46
 +});
 diff --git a/apps/mork-borg/src/game.ts b/apps/mork-borg/src/game.ts
 new file mode 100644
-index 0000000..bc7bd84
+index 00000000..bc7bd84b
 --- /dev/null
 +++ b/apps/mork-borg/src/game.ts
 @@ -0,0 +1,20 @@
@@ -530,7 +566,7 @@ index 0000000..bc7bd84
 +  legal: () => import('./custom/Legal'),
 +});
 diff --git a/apps/mork-borg/src/model/character.ts b/apps/mork-borg/src/model/character.ts
-index 4dbf1e8..70c5d9d 100644
+index 4dbf1e84..70c5d9d6 100644
 --- a/apps/mork-borg/src/model/character.ts
 +++ b/apps/mork-borg/src/model/character.ts
 @@ -14,7 +14,7 @@ const whole = (max: number) => z.number().int().min(0).max(max);
@@ -544,16 +580,17 @@ index 4dbf1e8..70c5d9d 100644
    name: z.string().max(MAX_LINE),
 diff --git a/apps/mork-borg/src/rules/results.ts b/apps/mork-borg/src/rules/results.ts
 new file mode 100644
-index 0000000..dbc1d58
+index 00000000..de7de413
 --- /dev/null
 +++ b/apps/mork-borg/src/rules/results.ts
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,107 @@
 +import { roll, rollNotation } from '@dice-jar/dice';
 +import type { Result } from '@dice-jar/app';
 +import { MAX_ITEMS, MAX_SILVER, MAX_TOTAL, type Character } from '@/model/character';
 +import {
 +  DEFAULT_DR,
 +  REST,
++  betterChanges,
 +  getBetter,
 +  healed,
 +  isRanged,
@@ -631,13 +668,15 @@ index 0000000..dbc1d58
 +    change: (d) => void (d.powers = n),
 +  };
 +};
-+export const better = (c: Character): R => {
-+  const { hpMax, abilities, silver, item, lines } = getBetter(c, MAX_ITEMS);
++/** `changes`: a sentence for each change, for the player to read. */
++export const better = (c: Character): { result: R; changes: string[] } => {
++  const got = getBetter(c, MAX_ITEMS);
++  const { hpMax, abilities, silver, item, lines } = got;
 +  const change = (d: Character) => {
 +    Object.assign(d, { hpMax, abilities, silver: Math.min(MAX_SILVER, d.silver + silver) });
 +    if (item) d.items.push(item);
 +  };
-+  return { label: 'Getting better', detail: lines.join('; '), total: hpMax, change };
++  return { result: { label: 'Getting better', detail: lines.join('; '), total: hpMax, change }, changes: betterChanges(c, got) };
 +};
 +
 +/** Abilities, hit points and Omens. The counts of the gear came from the old Presence, so the gear goes. */
@@ -654,7 +693,7 @@ index 0000000..dbc1d58
 +};
 diff --git a/apps/mork-borg/src/theme.css b/apps/mork-borg/src/theme.css
 new file mode 100644
-index 0000000..712e224
+index 00000000..712e2247
 --- /dev/null
 +++ b/apps/mork-borg/src/theme.css
 @@ -0,0 +1,22 @@

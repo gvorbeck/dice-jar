@@ -1,44 +1,6 @@
-diff --git a/apps/delta-green/src/Editor.tsx b/apps/delta-green/src/Editor.tsx
-index c343ff2..cc05679 100644
---- a/apps/delta-green/src/Editor.tsx
-+++ b/apps/delta-green/src/Editor.tsx
-@@ -152,7 +152,7 @@ export function Editor({ agentId, c, issues, setC, gameId, saved, failed, onLive
-       </ConfirmDialog>
-       <div className="shell">
-         <Win title="CREATION STEPS">
--          <StepNav steps={STEPS.map((s) => s.title)} step={step} onStep={setStep} mark={renderMark} />
-+          <StepNav label="Creation steps" steps={STEPS.map((s) => s.title)} step={step} onStep={setStep} mark={renderMark} />
-         </Win>
- 
-         <Win title={`STEP ${step + 1} // ${cur.title.toUpperCase()}`} right={`${step + 1}/${STEPS.length}`} headingRef={heading}>
-diff --git a/apps/knave/src/Creator.tsx b/apps/knave/src/Creator.tsx
-index 88679a0..1687b03 100644
---- a/apps/knave/src/Creator.tsx
-+++ b/apps/knave/src/Creator.tsx
-@@ -93,7 +93,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
-   return (
-     <>
-       <h1>Create a character</h1>
--      <StepNav steps={STEPS} step={step} onStep={setStep} mark={renderMark} />
-+      <StepNav label="Creation steps" steps={STEPS} step={step} onStep={setStep} mark={renderMark} />
- 
-       <div className="cols cols--creator">
-         <div>
-diff --git a/apps/mothership/src/Creator.tsx b/apps/mothership/src/Creator.tsx
-index 2835020..188df0f 100644
---- a/apps/mothership/src/Creator.tsx
-+++ b/apps/mothership/src/Creator.tsx
-@@ -123,6 +123,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
-     <>
-       <h1>NEW CREW RECORD</h1>
-       <StepNav
-+        label="Creation steps"
-         steps={STEPS}
-         step={step}
-         onStep={setStep}
 diff --git a/drafts/README.md b/drafts/README.md
 new file mode 100644
-index 0000000..82b19e3
+index 00000000..82b19e37
 --- /dev/null
 +++ b/drafts/README.md
 @@ -0,0 +1,16 @@
@@ -60,10 +22,10 @@ index 0000000..82b19e3
 +The test `src/firestore.rules.test.ts` of three apps fails until step 2b of the plan: run it with `-u` to write `firestore.rules`.
 diff --git a/drafts/behavior.cjs b/drafts/behavior.cjs
 new file mode 100644
-index 0000000..b34e3c4
+index 00000000..10353bc0
 --- /dev/null
 +++ b/drafts/behavior.cjs
-@@ -0,0 +1,358 @@
+@@ -0,0 +1,377 @@
 +// The browser test: Build the four drafts first (drafts/vite.config.ts), then `node drafts/behavior.cjs`.
 +const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright');
 +const http = require('node:http');
@@ -97,6 +59,25 @@ index 0000000..b34e3c4
 +    p.visible = () => p.locator('.section:visible').count();
 +    return p;
 +  };
++
++  // Corpseroll: the rolls of the table, and what Get better changed
++  {
++    const p = await open('mork-borg/theme.html');
++    for (const name of ['Roll abilities and hit points', 'Roll your equipment', 'Begin'])
++      await p.getByRole('button', { name, exact: true }).click();
++    assert.equal(await p.locator('.table-rolls li').count(), 2);
++    assert.match(await p.locator('.table-rolls').innerText(), /Unnamed · d6/);
++    const before = await p.saved();
++    await p.button('Get better').click();
++    await p.button('Yes').click();
++    await p.getByText(/^Max HP (stays \d|\d+ → )/).waitFor();
++    const after = await p.saved();
++    const text = await p.locator('[data-section=abilities]').innerText();
++    assert.ok(text.includes(after.hpMax > before.hpMax ? `Max HP ${before.hpMax} → ${after.hpMax}` : `Max HP stays ${before.hpMax}`));
++    assert.match(text, /in the debris/);
++    assert.deepEqual(p.errors, []);
++    if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT, fullPage: true });
++  }
 +
 +  // Corpseroll: one HTML, two shapes
 +  const long = await open('mork-borg/theme.html');
@@ -424,7 +405,7 @@ index 0000000..b34e3c4
 +})().catch((e) => (console.error(e), process.exit(1)));
 diff --git a/drafts/dead-css.test.js b/drafts/dead-css.test.js
 new file mode 100644
-index 0000000..911860d
+index 00000000..911860dd
 --- /dev/null
 +++ b/drafts/dead-css.test.js
 @@ -0,0 +1,29 @@
@@ -459,7 +440,7 @@ index 0000000..911860d
 +  });
 diff --git a/drafts/eslint.config.js b/drafts/eslint.config.js
 new file mode 100644
-index 0000000..48d8bcc
+index 00000000..48d8bcc6
 --- /dev/null
 +++ b/drafts/eslint.config.js
 @@ -0,0 +1,36 @@
@@ -501,7 +482,7 @@ index 0000000..48d8bcc
 +});
 diff --git a/drafts/html.cjs b/drafts/html.cjs
 new file mode 100644
-index 0000000..1bea1b9
+index 00000000..1bea1b99
 --- /dev/null
 +++ b/drafts/html.cjs
 @@ -0,0 +1,360 @@
@@ -867,16 +848,29 @@ index 0000000..1bea1b9
 +})();
 diff --git a/drafts/mount.tsx b/drafts/mount.tsx
 new file mode 100644
-index 0000000..0dd995a
+index 00000000..106f6a56
 --- /dev/null
 +++ b/drafts/mount.tsx
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,59 @@
 +import { lazy, StrictMode, Suspense, type ComponentType } from 'react';
 +import { createRoot } from 'react-dom/client';
 +import { BrowserRouter } from 'react-router-dom';
 +import { DiceJarFooter, SkipLink, ToastEntry, ToastProvider } from '@dice-jar/browser';
 +import type { AnyRecord } from '@dice-jar/app';
-+import { RecordsContext, type Stored } from '../packages/app/records';
++import { RecordsContext, RollsContext, type Stored } from '../packages/app/records';
++
++const ROLLS = [
++  {
++    id: 'r1',
++    characterId: 'x',
++    characterName: 'Grin',
++    label: 'Strength test',
++    detail: 'd20 14 + 1 = 15: success',
++    total: 15,
++    createdAt: 2,
++  },
++  { id: 'r2', characterId: 'y', characterName: '', label: 'd6', detail: '4 = 4', total: 4, createdAt: 1 },
++];
 +
 +/** Stands in for startApp and Frame: `?p=<path>&s=<start>` makes or opens a record, sessionStorage is the store. */
 +export function mount(records: AnyRecord[], others: Record<string, Stored[]> = {}) {
@@ -905,7 +899,9 @@ index 0000000..0dd995a
 +          <main className="page" id="main" tabIndex={-1} data-page="record" data-record={record.path}>
 +            <Suspense fallback="Loading">
 +              <RecordsContext value={others}>
-+                <Page />
++                <RollsContext value={ROLLS}>
++                  <Page />
++                </RollsContext>
 +              </RecordsContext>
 +            </Suspense>
 +          </main>
@@ -917,7 +913,7 @@ index 0000000..0dd995a
 +}
 diff --git a/drafts/shapes/long.css b/drafts/shapes/long.css
 new file mode 100644
-index 0000000..ca3d422
+index 00000000..ca3d4225
 --- /dev/null
 +++ b/drafts/shapes/long.css
 @@ -0,0 +1,4 @@
@@ -927,7 +923,7 @@ index 0000000..ca3d422
 +}
 diff --git a/drafts/shapes/pinned.css b/drafts/shapes/pinned.css
 new file mode 100644
-index 0000000..e71eb35
+index 00000000..e71eb35a
 --- /dev/null
 +++ b/drafts/shapes/pinned.css
 @@ -0,0 +1,16 @@
@@ -949,7 +945,7 @@ index 0000000..e71eb35
 +}
 diff --git a/drafts/shapes/stepper.css b/drafts/shapes/stepper.css
 new file mode 100644
-index 0000000..22a6a1c
+index 00000000..22a6a1c5
 --- /dev/null
 +++ b/drafts/shapes/stepper.css
 @@ -0,0 +1,6 @@
@@ -961,7 +957,7 @@ index 0000000..22a6a1c
 +}
 diff --git a/drafts/shapes/tabs.css b/drafts/shapes/tabs.css
 new file mode 100644
-index 0000000..bbd5385
+index 00000000..bbd53859
 --- /dev/null
 +++ b/drafts/shapes/tabs.css
 @@ -0,0 +1,16 @@
@@ -983,7 +979,7 @@ index 0000000..bbd5385
 +}
 diff --git a/drafts/vite.config.ts b/drafts/vite.config.ts
 new file mode 100644
-index 0000000..cb3efb1
+index 00000000..cb3efb1b
 --- /dev/null
 +++ b/drafts/vite.config.ts
 @@ -0,0 +1,45 @@
@@ -1033,42 +1029,42 @@ index 0000000..cb3efb1
 +  },
 +});
 diff --git a/package-lock.json b/package-lock.json
-index fcac12f..8aee178 100644
+index 8fbb9090..9b4e0e08 100644
 --- a/package-lock.json
 +++ b/package-lock.json
-@@ -79,6 +79,7 @@
-         "zod": "^4.6.7"
-       },
-       "devDependencies": {
+@@ -71,6 +71,7 @@
+       "version": "0.1.0",
+       "license": "SEE LICENSE IN NOTICE",
+       "dependencies": {
 +        "@dice-jar/app": "*",
-         "@dice-jar/browser": "*",
-         "@dice-jar/cn": "*",
-         "@dice-jar/dice": "*",
-@@ -161,6 +162,7 @@
-       },
-       "devDependencies": {
-         "@dice-jar/admin": "*",
+         "firebase": "^13.5.1",
+         "react": "^19.3.1",
+         "react-aria-components": "^1.23.0",
+@@ -150,6 +151,7 @@
+       "version": "0.1.0",
+       "license": "SEE LICENSE IN NOTICE",
+       "dependencies": {
 +        "@dice-jar/app": "*",
-         "@dice-jar/browser": "*",
-         "@dice-jar/clamp": "*",
-         "@dice-jar/cn": "*",
-@@ -186,6 +188,7 @@
-       },
-       "devDependencies": {
-         "@dice-jar/admin": "*",
+         "@fontsource/archivo": "^5.3.1",
+         "@fontsource/big-shoulders-display": "^5.3.1",
+         "@fontsource/courier-prime": "^5.3.1",
+@@ -180,6 +182,7 @@
+       "version": "0.1.0",
+       "license": "SEE LICENSE IN NOTICE",
+       "dependencies": {
 +        "@dice-jar/app": "*",
-         "@dice-jar/browser": "*",
-         "@dice-jar/clamp": "*",
-         "@dice-jar/cn": "*",
-@@ -216,6 +219,7 @@
-       },
-       "devDependencies": {
-         "@dice-jar/admin": "*",
+         "@fontsource/press-start-2p": "^5.3.1",
+         "@fontsource/vt323": "^5.3.1",
+         "firebase": "^13.5.1",
+@@ -206,6 +209,7 @@
+       "version": "0.1.0",
+       "license": "SEE LICENSE IN NOTICE",
+       "dependencies": {
 +        "@dice-jar/app": "*",
-         "@dice-jar/browser": "*",
-         "@dice-jar/clamp": "*",
-         "@dice-jar/cn": "*",
-@@ -611,6 +615,10 @@
+         "@fontsource/im-fell-english": "^5.3.1",
+         "@fontsource/inter": "^5.3.2",
+         "@tiptap/pm": "^3.35.3",
+@@ -615,6 +619,10 @@
        "resolved": "packages/admin",
        "link": true
      },
@@ -1079,7 +1075,7 @@ index fcac12f..8aee178 100644
      "node_modules/@dice-jar/browser": {
        "resolved": "packages/browser",
        "link": true
-@@ -17779,6 +17787,25 @@
+@@ -16819,6 +16827,25 @@
        },
        "devDependencies": {}
      },
@@ -1089,7 +1085,7 @@ index fcac12f..8aee178 100644
 +        "@dice-jar/browser": "*",
 +        "@dice-jar/cn": "*",
 +        "@dice-jar/firebase": "*",
-+        "firebase": "^13.5.0",
++        "firebase": "^13.5.1",
 +        "react-router-dom": "^7.18.7",
 +        "zod": "^4.6.7"
 +      },
@@ -1105,7 +1101,7 @@ index fcac12f..8aee178 100644
      "packages/browser": {
        "name": "@dice-jar/browser",
        "dependencies": {
-@@ -17824,7 +17851,8 @@
+@@ -16881,7 +16908,8 @@
      "packages/firebase": {
        "name": "@dice-jar/firebase",
        "dependencies": {
@@ -1114,10 +1110,10 @@ index fcac12f..8aee178 100644
 +        "zod": "^4.6.7"
        },
        "devDependencies": {
-         "firebase": "^13.5.0"
+         "firebase": "^13.5.1"
 diff --git a/packages/app/RecordPage.tsx b/packages/app/RecordPage.tsx
 new file mode 100644
-index 0000000..43b1bfc
+index 00000000..43b1bfc8
 --- /dev/null
 +++ b/packages/app/RecordPage.tsx
 @@ -0,0 +1,79 @@
@@ -1202,7 +1198,7 @@ index 0000000..43b1bfc
 +});
 diff --git a/packages/app/Sections.tsx b/packages/app/Sections.tsx
 new file mode 100644
-index 0000000..3dec2d6
+index 00000000..3dec2d6c
 --- /dev/null
 +++ b/packages/app/Sections.tsx
 @@ -0,0 +1,72 @@
@@ -1280,7 +1276,7 @@ index 0000000..3dec2d6
 +}
 diff --git a/packages/app/contract.test.tsx b/packages/app/contract.test.tsx
 new file mode 100644
-index 0000000..fc5da13
+index 00000000..fc5da139
 --- /dev/null
 +++ b/packages/app/contract.test.tsx
 @@ -0,0 +1,113 @@
@@ -1399,7 +1395,7 @@ index 0000000..fc5da13
 +});
 diff --git a/packages/app/contract.txt b/packages/app/contract.txt
 new file mode 100644
-index 0000000..d10922b
+index 00000000..d10922b8
 --- /dev/null
 +++ b/packages/app/contract.txt
 @@ -0,0 +1,134 @@
@@ -1539,7 +1535,7 @@ index 0000000..d10922b
 +        div.section__body
 diff --git a/packages/app/controls.tsx b/packages/app/controls.tsx
 new file mode 100644
-index 0000000..5eba5a8
+index 00000000..5eba5a8a
 --- /dev/null
 +++ b/packages/app/controls.tsx
 @@ -0,0 +1,205 @@
@@ -1750,7 +1746,7 @@ index 0000000..5eba5a8
 +}
 diff --git a/packages/app/index.ts b/packages/app/index.ts
 new file mode 100644
-index 0000000..01e5aaa
+index 00000000..01e5aaae
 --- /dev/null
 +++ b/packages/app/index.ts
 @@ -0,0 +1,21 @@
@@ -1777,7 +1773,7 @@ index 0000000..01e5aaa
 +});
 diff --git a/packages/app/package.json b/packages/app/package.json
 new file mode 100644
-index 0000000..dec2e79
+index 00000000..36edebc9
 --- /dev/null
 +++ b/packages/app/package.json
 @@ -0,0 +1,27 @@
@@ -1795,7 +1791,7 @@ index 0000000..dec2e79
 +    "@dice-jar/browser": "*",
 +    "@dice-jar/cn": "*",
 +    "@dice-jar/firebase": "*",
-+    "firebase": "^13.5.0",
++    "firebase": "^13.5.1",
 +    "react-router-dom": "^7.18.7",
 +    "zod": "^4.6.7"
 +  },
@@ -1810,7 +1806,7 @@ index 0000000..dec2e79
 +}
 diff --git a/packages/app/records.ts b/packages/app/records.ts
 new file mode 100644
-index 0000000..6a9fb1e
+index 00000000..6a9fb1ef
 --- /dev/null
 +++ b/packages/app/records.ts
 @@ -0,0 +1,18 @@
@@ -1834,7 +1830,7 @@ index 0000000..6a9fb1e
 +export const useRolls = (): readonly RollDoc[] | undefined => use(RollsContext);
 diff --git a/packages/app/structure.css b/packages/app/structure.css
 new file mode 100644
-index 0000000..7f11bff
+index 00000000..7f11bff4
 --- /dev/null
 +++ b/packages/app/structure.css
 @@ -0,0 +1,37 @@
@@ -1877,7 +1873,7 @@ index 0000000..7f11bff
 +}
 diff --git a/packages/app/tsconfig.json b/packages/app/tsconfig.json
 new file mode 100644
-index 0000000..efba29d
+index 00000000..efba29d8
 --- /dev/null
 +++ b/packages/app/tsconfig.json
 @@ -0,0 +1,4 @@
@@ -1887,7 +1883,7 @@ index 0000000..efba29d
 +}
 diff --git a/packages/app/types.ts b/packages/app/types.ts
 new file mode 100644
-index 0000000..71fe4c3
+index 00000000..71fe4c36
 --- /dev/null
 +++ b/packages/app/types.ts
 @@ -0,0 +1,124 @@
@@ -2017,7 +2013,7 @@ index 0000000..71fe4c3
 +}
 diff --git a/packages/app/useSectionProps.test.ts b/packages/app/useSectionProps.test.ts
 new file mode 100644
-index 0000000..7111be1
+index 00000000..7111be12
 --- /dev/null
 +++ b/packages/app/useSectionProps.test.ts
 @@ -0,0 +1,45 @@
@@ -2068,7 +2064,7 @@ index 0000000..7111be1
 +});
 diff --git a/packages/app/useSectionProps.ts b/packages/app/useSectionProps.ts
 new file mode 100644
-index 0000000..d077f74
+index 00000000..d077f748
 --- /dev/null
 +++ b/packages/app/useSectionProps.ts
 @@ -0,0 +1,54 @@
@@ -2128,7 +2124,7 @@ index 0000000..d077f74
 +}
 diff --git a/packages/app/vitest.config.ts b/packages/app/vitest.config.ts
 new file mode 100644
-index 0000000..86873f0
+index 00000000..86873f0c
 --- /dev/null
 +++ b/packages/app/vitest.config.ts
 @@ -0,0 +1,12 @@
@@ -2145,7 +2141,7 @@ index 0000000..86873f0
 +  },
 +});
 diff --git a/packages/browser/Counter.tsx b/packages/browser/Counter.tsx
-index 7d2cf90..a431ec2 100644
+index 7d2cf901..a431ec21 100644
 --- a/packages/browser/Counter.tsx
 +++ b/packages/browser/Counter.tsx
 @@ -1,9 +1,18 @@
@@ -2176,7 +2172,7 @@ index 7d2cf90..a431ec2 100644
        role="group"
        aria-label={label}
 diff --git a/packages/browser/StepMark.test.tsx b/packages/browser/StepMark.test.tsx
-index 9d5366e..8a9b37a 100644
+index 9d5366e1..8a9b37a6 100644
 --- a/packages/browser/StepMark.test.tsx
 +++ b/packages/browser/StepMark.test.tsx
 @@ -25,7 +25,9 @@ describe('StepMark', () => {
@@ -2191,7 +2187,7 @@ index 9d5366e..8a9b37a 100644
      expect(screen.getByRole('button', { name: /Class.*has open items/ })).toBeTruthy();
    });
 diff --git a/packages/browser/StepNav.test.tsx b/packages/browser/StepNav.test.tsx
-index 4d98a62..7a43ca5 100644
+index 4d98a624..7a43ca5d 100644
 --- a/packages/browser/StepNav.test.tsx
 +++ b/packages/browser/StepNav.test.tsx
 @@ -8,7 +8,7 @@ afterEach(cleanup);
@@ -2222,7 +2218,7 @@ index 4d98a62..7a43ca5 100644
    });
  });
 diff --git a/packages/browser/StepNav.tsx b/packages/browser/StepNav.tsx
-index 2eef33b..ca43241 100644
+index 2eef33b2..ca432411 100644
 --- a/packages/browser/StepNav.tsx
 +++ b/packages/browser/StepNav.tsx
 @@ -2,21 +2,23 @@ import type { ReactNode } from 'react';
@@ -2254,7 +2250,7 @@ index 2eef33b..ca43241 100644
        {steps.map((s, i) => (
 diff --git a/packages/e2e-helpers/configs.ts b/packages/e2e-helpers/configs.ts
 new file mode 100644
-index 0000000..3580b9d
+index 00000000..3580b9d8
 --- /dev/null
 +++ b/packages/e2e-helpers/configs.ts
 @@ -0,0 +1,23 @@
@@ -2283,7 +2279,7 @@ index 0000000..3580b9d
 +});
 diff --git a/packages/firebase/limits.ts b/packages/firebase/limits.ts
 new file mode 100644
-index 0000000..1d15882
+index 00000000..1d158825
 --- /dev/null
 +++ b/packages/firebase/limits.ts
 @@ -0,0 +1,4 @@
@@ -2292,11 +2288,11 @@ index 0000000..1d15882
 +export const MAX_DETAIL = 1000;
 +export const MAX_TOTAL = 9_999_999;
 diff --git a/packages/firebase/package.json b/packages/firebase/package.json
-index 4bfd43f..36f11c2 100644
+index fceb9ae7..7727520f 100644
 --- a/packages/firebase/package.json
 +++ b/packages/firebase/package.json
 @@ -12,7 +12,8 @@
-     "firebase": "^13.5.0"
+     "firebase": "^13.5.1"
    },
    "dependencies": {
 -    "@dice-jar/diff": "*"
@@ -2304,10 +2300,10 @@ index 4bfd43f..36f11c2 100644
 +    "zod": "^4.6.7"
    },
    "peerDependencies": {
-     "firebase": "^13.5.0"
+     "firebase": "^13.5.1"
 diff --git a/packages/firebase/rules.ts b/packages/firebase/rules.ts
 new file mode 100644
-index 0000000..bb29dad
+index 00000000..bb29dad0
 --- /dev/null
 +++ b/packages/firebase/rules.ts
 @@ -0,0 +1,147 @@
@@ -2460,7 +2456,7 @@ index 0000000..bb29dad
 +`;
 diff --git a/scripts/first-load.js b/scripts/first-load.js
 new file mode 100644
-index 0000000..80adc5e
+index 00000000..80adc5e7
 --- /dev/null
 +++ b/scripts/first-load.js
 @@ -0,0 +1,19 @@

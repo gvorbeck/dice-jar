@@ -1,6 +1,6 @@
 diff --git a/apps/mothership/draft/main.tsx b/apps/mothership/draft/main.tsx
 new file mode 100644
-index 0000000..8f09118
+index 00000000..8f091186
 --- /dev/null
 +++ b/apps/mothership/draft/main.tsx
 @@ -0,0 +1,4 @@
@@ -9,20 +9,32 @@ index 0000000..8f09118
 +
 +mount(game.records);
 diff --git a/apps/mothership/package.json b/apps/mothership/package.json
-index 3331c08..ec3bf9e 100644
+index 423d5e55..d9acc94c 100644
 --- a/apps/mothership/package.json
 +++ b/apps/mothership/package.json
-@@ -30,6 +30,7 @@
+@@ -20,6 +20,7 @@
+     "check": "npm run lint && npm run typecheck && npm run knip && npm run test:coverage"
    },
-   "devDependencies": {
-     "@dice-jar/admin": "*",
+   "dependencies": {
 +    "@dice-jar/app": "*",
-     "@dice-jar/browser": "*",
-     "@dice-jar/clamp": "*",
-     "@dice-jar/cn": "*",
+     "@fontsource/press-start-2p": "^5.3.1",
+     "@fontsource/vt323": "^5.3.1",
+     "firebase": "^13.5.1",
+diff --git a/apps/mothership/src/Creator.tsx b/apps/mothership/src/Creator.tsx
+index 28350204..188df0f7 100644
+--- a/apps/mothership/src/Creator.tsx
++++ b/apps/mothership/src/Creator.tsx
+@@ -123,6 +123,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
+     <>
+       <h1>NEW CREW RECORD</h1>
+       <StepNav
++        label="Creation steps"
+         steps={STEPS}
+         step={step}
+         onStep={setStep}
 diff --git a/apps/mothership/src/character.tsx b/apps/mothership/src/character.tsx
 new file mode 100644
-index 0000000..ab3c39d
+index 00000000..ab3c39d7
 --- /dev/null
 +++ b/apps/mothership/src/character.tsx
 @@ -0,0 +1,125 @@
@@ -153,7 +165,7 @@ index 0000000..ab3c39d
 +}
 diff --git a/apps/mothership/src/custom/Kit.tsx b/apps/mothership/src/custom/Kit.tsx
 new file mode 100644
-index 0000000..b596a31
+index 00000000..b596a31b
 --- /dev/null
 +++ b/apps/mothership/src/custom/Kit.tsx
 @@ -0,0 +1,49 @@
@@ -208,7 +220,7 @@ index 0000000..b596a31
 +}
 diff --git a/apps/mothership/src/custom/Legal.tsx b/apps/mothership/src/custom/Legal.tsx
 new file mode 100644
-index 0000000..f2f74b0
+index 00000000..f2f74b0f
 --- /dev/null
 +++ b/apps/mothership/src/custom/Legal.tsx
 @@ -0,0 +1,4 @@
@@ -218,7 +230,7 @@ index 0000000..f2f74b0
 +}
 diff --git a/apps/mothership/src/custom/Skills.tsx b/apps/mothership/src/custom/Skills.tsx
 new file mode 100644
-index 0000000..86e2d39
+index 00000000..86e2d394
 --- /dev/null
 +++ b/apps/mothership/src/custom/Skills.tsx
 @@ -0,0 +1,23 @@
@@ -247,7 +259,7 @@ index 0000000..86e2d39
 +}
 diff --git a/apps/mothership/src/custom/Vitals.tsx b/apps/mothership/src/custom/Vitals.tsx
 new file mode 100644
-index 0000000..a15d166
+index 00000000..a15d1663
 --- /dev/null
 +++ b/apps/mothership/src/custom/Vitals.tsx
 @@ -0,0 +1,53 @@
@@ -306,7 +318,7 @@ index 0000000..a15d166
 +}
 diff --git a/apps/mothership/src/firestore.rules.test.ts b/apps/mothership/src/firestore.rules.test.ts
 new file mode 100644
-index 0000000..c8449a3
+index 00000000..c8449a39
 --- /dev/null
 +++ b/apps/mothership/src/firestore.rules.test.ts
 @@ -0,0 +1,28 @@
@@ -340,7 +352,7 @@ index 0000000..c8449a3
 +});
 diff --git a/apps/mothership/src/game.ts b/apps/mothership/src/game.ts
 new file mode 100644
-index 0000000..617d522
+index 00000000..617d5222
 --- /dev/null
 +++ b/apps/mothership/src/game.ts
 @@ -0,0 +1,34 @@
@@ -380,7 +392,7 @@ index 0000000..617d522
 +});
 diff --git a/apps/mothership/src/lib/run.ts b/apps/mothership/src/lib/run.ts
 new file mode 100644
-index 0000000..af1b20d
+index 00000000..af1b20d1
 --- /dev/null
 +++ b/apps/mothership/src/lib/run.ts
 @@ -0,0 +1,22 @@
@@ -407,7 +419,7 @@ index 0000000..af1b20d
 +  else act({ label, detail: line, total, change });
 +};
 diff --git a/apps/mothership/src/model/character.ts b/apps/mothership/src/model/character.ts
-index 2b1a64b..80743c8 100644
+index 2b1a64ba..80743c87 100644
 --- a/apps/mothership/src/model/character.ts
 +++ b/apps/mothership/src/model/character.ts
 @@ -1,5 +1,5 @@
@@ -459,7 +471,7 @@ index 2b1a64b..80743c8 100644
  /** Set by Finish character. A flag, not a guess from the fields: every field stays editable after creation. */
  export const isCreated = (c: Character) => c.created;
 diff --git a/apps/mothership/src/model/ship.ts b/apps/mothership/src/model/ship.ts
-index 6da5c08..672a381 100644
+index 6da5c08e..672a381f 100644
 --- a/apps/mothership/src/model/ship.ts
 +++ b/apps/mothership/src/model/ship.ts
 @@ -9,7 +9,7 @@ const whole = (max: number) => z.number().int().min(0).max(max);
@@ -473,7 +485,7 @@ index 6da5c08..672a381 100644
    name: z.string().max(MAX_LINE),
 diff --git a/apps/mothership/src/ship.tsx b/apps/mothership/src/ship.tsx
 new file mode 100644
-index 0000000..c7364aa
+index 00000000..c7364aa5
 --- /dev/null
 +++ b/apps/mothership/src/ship.tsx
 @@ -0,0 +1,59 @@
@@ -538,7 +550,7 @@ index 0000000..c7364aa
 +}
 diff --git a/apps/mothership/src/theme.css b/apps/mothership/src/theme.css
 new file mode 100644
-index 0000000..0c552a1
+index 00000000..0c552a10
 --- /dev/null
 +++ b/apps/mothership/src/theme.css
 @@ -0,0 +1,41 @@
