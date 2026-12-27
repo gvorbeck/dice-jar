@@ -22,10 +22,10 @@ index 00000000..82b19e37
 +The test `src/firestore.rules.test.ts` of three apps fails until step 2b of the plan: run it with `-u` to write `firestore.rules`.
 diff --git a/drafts/behavior.cjs b/drafts/behavior.cjs
 new file mode 100644
-index 00000000..aec4a4b9
+index 00000000..7f5a3375
 --- /dev/null
 +++ b/drafts/behavior.cjs
-@@ -0,0 +1,506 @@
+@@ -0,0 +1,699 @@
 +// The browser test: Build the four drafts first (drafts/vite.config.ts), then `node drafts/behavior.cjs`.
 +const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright');
 +const http = require('node:http');
@@ -477,7 +477,21 @@ index 00000000..aec4a4b9
 +  }
 +
 +  // Delta Green
-+  const dg = await open('delta-green/theme.html');
++  const sheet = {
++    ...{ hp: 10, wp: 10, san: 50, bp: 40, bonds: [10, 10, 10, 10], notes: '', penalty: 0, exhausted: false, adapt: { v: 0, h: 0 } },
++    ...{ statMod: {}, statLoss: {}, checked: [], advance: {}, disorders: [], dropped: [] },
++    spent: { healHp: null, injuryHp: null, rest: false, sleep: false },
++  };
++  const character = {
++    version: 1,
++    stats: { STR: 10, DEX: 10, CON: 10, INT: 10, POW: 10, CHA: 10 },
++    professionId: 'anthropologist',
++    bonus: Array(8).fill(''),
++    bonds: [0, 1, 2, 3].map((i) => ({ name: `Person ${i}`, note: '' })),
++    motivations: ['Truth', 'Family'],
++    details: { name: 'Ada' },
++  };
++  const dg = await open('delta-green/theme.html', { store: { character, live: sheet } });
 +  await dg.evaluate(() => ((window.q = []), (Math.random = () => window.q.shift() ?? 0.5)));
 +  const dice = (...q) => dg.evaluate((v) => (window.q = v), q);
 +  const live = async () => (await dg.saved()).live;
@@ -519,7 +533,7 @@ index 00000000..aec4a4b9
 +  await dice(0.94);
 +  await dg.button(/^CON×5 injury/).click();
 +  assert.ok(await dg.button(/^CON×5 injury/).isDisabled());
-+  await dg.getByRole('button', { name: 'DEX', exact: true }).last().click();
++  await dg.locator('.injury').getByRole('button', { name: 'DEX', exact: true }).click();
 +  console.log('DG injury:', await dg.result());
 +  await dg.button('Increase HP').click();
 +  await dg.button('Decrease HP').click();
@@ -527,7 +541,186 @@ index 00000000..aec4a4b9
 +  await dice(0.99);
 +  await dg.getByRole('button', { name: /^Anthropology/ }).click();
 +  assert.equal(await dg.getByText('Failed this session').count(), 1);
++
++  // Delta Green: healing, rest, the penalties, a disorder, the end of a session
++  const once = dg.button(/^Heal 1D4/);
++  await dice(0.5);
++  await once.click();
++  assert.match(await dg.result(), /Healed 3 HP/);
++  assert.ok(await once.isDisabled(), 'first aid once for each injury');
++  await dg.button('Decrease HP').click();
++  assert.ok(await once.isEnabled());
++  await dg.button('Decrease HP').click(); // from 5 to 3: the injury test is open again
++  assert.equal((await live()).spent.injuryHp, null);
++  await dg.button('Increase STR lost').click();
++  await dg.button('Increase STR lost').click();
++  await dice(0.99);
++  await dg.button(/^Strength/).click(); // 100: a fumble
++  await dice(0);
++  await dg.button('Exhaustion').click();
++  await dg.getByText(/^Exhausted: −20%/).waitFor();
++  await dg.button('Increase Penalty %').click();
++  await dice(0.5);
++  await dg.button(/^Luck/).click();
++  assert.match(await dg.result(), /Luck: 50% failure/, 'no penalty on Luck');
++  await dice(0.3);
++  await dg.button(/^Anthropology/).click();
++  assert.match(await dg.result(), /Anthropology: 20% failure/, 'penalty 10 and exhausted 20 come off');
++  await dice(0.5);
++  await dg.button("Full night's sleep").click();
++  const slept = await live();
++  assert.deepEqual([slept.exhausted, slept.statLoss.STR, slept.spent.sleep], [false, 1, true]);
++  assert.ok(await dg.button(/^Full night's sleep/).isDisabled());
++  await dg.getByRole('button', { name: 'New day', exact: true }).click();
++  assert.ok(await dg.button("Full night's sleep").isEnabled());
++  await dg.getByLabel('New disorder').fill('Paranoia');
++  await dg.getByLabel('Motivation it replaces').selectOption('Truth');
++  await dg.button('Add disorder').click();
++  assert.match(await dg.locator('[data-section=mind] .facts').innerText(), /Family\s*Disorders\s*Paranoia/);
++  await dg.getByLabel('Dice', { exact: true }).fill('1d4-5');
++  await dg.button('Roll').and(dg.locator('[data-section=dice] button')).click();
++  assert.match(await dg.result(), /1D4-5: .* → 0/);
++  await dg.button(/^End session: advance 1 checked/).click();
++  assert.match(await dg.result(), /Anthropology \+\d/);
++  assert.deepEqual((await live()).checked, []);
++  await dg.getByLabel('Loss', { exact: true }).fill('lots');
++  await dg.button('Roll SAN loss').click();
++  assert.match(await dg.result(), /must be written success\/failure/);
++  await dg.getByRole('textbox', { name: 'Notes' }).fill('Cell B');
++  assert.equal((await live()).notes, 'Cell B');
 +  assert.deepEqual(dg.errors, []);
++
++  // Delta Green: the creator, from a blank Agent to the sheet and back
++  {
++    const p = await open('delta-green/theme.html');
++    const exact = (name) => p.getByRole('button', { name, exact: true });
++    const agent = async () => (await p.saved()).character;
++    await exact('Roll six scores').click();
++    await exact('Roll six scores').click();
++    await exact('Undo roll').click();
++    assert.deepEqual(new Set(Object.values((await agent()).stats)), new Set([10]), 'back to the scores before the first roll');
++    await p.locator('label.choice', { hasText: 'Assignable set' }).click();
++    await p.button(/^Focused/).click();
++    await p.getByLabel('Swap', { exact: true }).selectOption('STR');
++    await p.getByLabel('With', { exact: true }).selectOption('CHA');
++    await exact('Swap scores').click();
++    assert.match(await p.result(), /STR 10, CHA 15/);
++    await p.locator('label.choice', { hasText: 'Computer Scientist' }).click();
++    await p.locator('[data-section=optional] label.choice').first().click();
++    const picks = (await agent()).picks;
++    assert.equal(picks.length, 1);
++    await p.locator('label.choice', { hasText: 'Physician' }).click();
++    assert.deepEqual((await agent()).picks, []);
++    await p.getByLabel('Employer').fill('FBI');
++    await exact('Undo').click();
++    assert.deepEqual([(await agent()).professionId, (await agent()).picks], ['computer-scientist', picks]);
++    assert.equal((await agent()).details.employer, 'FBI', 'the undo keeps later edits');
++    await p.locator('label.choice', { hasText: 'Build a new profession' }).click();
++    await p.getByLabel('Profession name').fill('Clerk');
++    await p.getByLabel('Number of Bonds').selectOption('1');
++    const skills = ['Accounting', 'Bureaucracy', 'Demolitions', 'Disguise', 'Forensics', 'HUMINT', 'Law', 'Medicine', 'Pharmacy', 'SIGINT'];
++    for (const [i, skill] of skills.entries()) {
++      await p.getByLabel(`Skill ${i + 1}`, { exact: true }).selectOption(skill);
++      await p.getByLabel(`Points ${i + 1}`, { exact: true }).fill('50');
++    }
++    await p.getByLabel('Package (p. 27)').selectOption('mba');
++    for (const i of [6, 7]) await p.getByLabel(`Bonus ${i} (+20)`, { exact: true }).selectOption('Occult');
++    await p.getByLabel('Bonus 8 (+20)', { exact: true }).selectOption('Craft');
++    assert.match(await p.locator('[data-section=profession-open]').innerText(), /Name the type/);
++    await p.getByLabel('Bonus 8 (+20) type').fill('Knitting');
++    assert.equal(await p.locator('[data-section=profession-open]').count(), 0);
++    await p.getByLabel('Adjust skill', { exact: true }).selectOption('Swim');
++    await exact('Add adjustment').click();
++    assert.equal((await agent()).adjust.Swim, 10);
++    await exact('Remove Swim').click();
++    assert.deepEqual((await agent()).adjust, {});
++    await exact('Undo').last().click();
++    assert.deepEqual((await agent()).adjust, { Swim: 10 });
++    await p.getByLabel(/^Bond 1, score/).fill('Sam');
++    await exact('Roll motivation 2').click();
++    assert.equal((await agent()).motivations.length, 2);
++    await p.locator('label.choice', { hasText: 'Things Man Was Not' }).click();
++    assert.equal((await p.saved()).live, null, 'no sheet before the character is complete');
++    await p.getByLabel('New disorder (p. 72)').fill('Amnesia');
++    await p.keyboard.press('Tab'); // closes the suggestions, which hide the page behind them
++    await exact('Roll Name').click();
++    const made = await p.saved();
++    assert.deepEqual([made.live.disorders, made.live.hp], [['Amnesia'], 11], 'the sheet starts when the character is complete');
++    await p.getByLabel('CON Constitution').fill('15');
++    await p.getByLabel('CON Constitution').blur();
++    assert.equal((await p.saved()).live.hp, 13, 'the sheet follows until it is played');
++    await p.getByLabel('CON Constitution').fill('12');
++    await p.getByLabel('CON Constitution').blur();
++    await p.button(/^4 Details/).click();
++    await exact('Live sheet').click();
++    await p.locator('.sheet').waitFor();
++    await exact('Decrease HP').click();
++    await exact('Edit agent').click();
++    await p.locator('.create').waitFor();
++    assert.equal(await p.evaluate(() => location.hash), '#details', 'the creator opens at the last step');
++    const before = await p.saved();
++    await p.locator('body').press('Alt+i');
++    const chooser = p.waitForEvent('filechooser');
++    await p.getByRole('alertdialog').getByRole('button', { name: 'Import', exact: true }).click();
++    const other = { ...character, stats: { ...character.stats, STR: 3, CON: 3 }, details: { ...before.character.details, name: 'Grace' } };
++    await (await chooser).setFiles({ name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(other)) });
++    await p.getByRole('heading', { level: 1, name: 'Grace' }).or(p.getByText('Imported an agent')).first().waitFor();
++    assert.equal((await agent()).details.name, 'Grace');
++    assert.equal((await p.saved()).live.hp, 3);
++    await exact('Undo').last().click();
++    assert.deepEqual(await p.saved(), before, 'the undo also gives back the HP that the weaker Agent cut off');
++    assert.deepEqual(p.errors, []);
++  }
++
++  // Delta Green: "Undo roll" on a played Agent gives back what lower scores cut off
++  {
++    const played = { ...sheet, hp: 9, checked: ['Law'] };
++    const p = await open('delta-green/theme.html', { store: { character: { ...character, statMethod: 'roll' }, live: played } });
++    await p.button('Edit agent').click();
++    const start = await p.saved();
++    await p.evaluate(() => (Math.random = () => 0)); // each die gives 1
++    await p.getByRole('button', { name: 'Roll six scores', exact: true }).click();
++    assert.equal((await p.saved()).live.hp, 3);
++    await p.getByRole('button', { name: 'Undo roll', exact: true }).click();
++    const back = await p.saved();
++    assert.deepEqual([back.live, back.character.stats], [start.live, start.character.stats], 'the roll undo gives back the sheet');
++    assert.deepEqual(p.errors, []);
++  }
++
++  // Delta Green: a complete Agent without a sheet, the panels, an old sheet link
++  {
++    const done = { ...character, professionId: 'custom', bonds: [{ name: 'Sam', note: '' }] };
++    done.custom = {
++      ...{ name: 'Clerk', bonds: 1, points: Array(10).fill(50) },
++      skills: ['Accounting', 'Bureaucracy', 'Demolitions', 'Disguise', 'Forensics', 'HUMINT', 'Law', 'Medicine', 'Pharmacy', 'SIGINT'],
++    };
++    done.bonus = Array(8).fill('Occult').fill('Search', 2).fill('Drive', 4).fill('Swim', 6);
++    const p = await open('delta-green/theme.html', { store: { character: done, live: null } });
++    assert.equal(await p.locator('.sheet').count(), 1, 'a complete Agent opens in the sheet');
++    await p.emulateMedia({ media: 'print' });
++    assert.deepEqual(
++      [await p.getByText('Accounting', { exact: true }).isVisible(), await p.getByText('Edit agent').isVisible()],
++      [true, false],
++      'print shows the skills and no buttons',
++    );
++    const q = await open('delta-green/theme.html?panels');
++    await q.locator('.box').first().waitFor();
++    const text = await q.locator('[data-section=handler]').innerText();
++    assert.match(text, /ALPHA\s*DEX 07/, 'initiative uses the DEX that is left');
++    assert.ok(!/Bo\b|Cy\b/.test(text), 'no sheet yet, or a damaged one');
++    await q.getByText('Show the quick rules').click();
++    assert.equal(await q.locator('[data-section=screen] .box').count(), 15);
++    await q.getByLabel('Sheet link').fill('nothing');
++    await q.button('Add sheet').click();
++    await q.getByText('That is not a sheet link.').waitFor();
++    const hash = Buffer.from(JSON.stringify({ c: character, l: { ...sheet, hp: 7 } })).toString('base64url');
++    const r = await q.context().newPage();
++    await r.goto(`${at}/delta-green/theme.html#sheet=${hash}`);
++    await r.getByRole('heading', { name: 'Ada' }).waitFor();
++    assert.match(await r.locator('main').innerText(), /HP 7/);
++    assert.equal(await r.getByRole('button', { name: 'Open in a new game' }).count(), 1);
++    assert.deepEqual([...p.errors, ...q.errors.filter((e) => !/ERR_|Failed to load/.test(e))], []);
++  }
 +  console.log('all passed');
 +  await browser.close();
 +  server.close();
@@ -569,12 +762,12 @@ index 00000000..911860dd
 +  });
 diff --git a/drafts/eslint.config.js b/drafts/eslint.config.js
 new file mode 100644
-index 00000000..48d8bcc6
+index 00000000..c24c1581
 --- /dev/null
 +++ b/drafts/eslint.config.js
 @@ -0,0 +1,36 @@
 +// The guard of a view. When an app has no old pages, its files join the root eslint.config.js.
-+// `npx eslint -c drafts/eslint.config.js apps/*/src/{character,agent,ship,crew,moves}.tsx apps/stonetop/src/playbooks`
++// `npx eslint -c drafts/eslint.config.js apps/*/src/{character,agent,creator,panels,ship,crew,moves}.tsx apps/stonetop/src/playbooks`
 +import tseslint from 'typescript-eslint';
 +import { defineConfig } from 'eslint/config';
 +
@@ -611,10 +804,10 @@ index 00000000..48d8bcc6
 +});
 diff --git a/drafts/html.cjs b/drafts/html.cjs
 new file mode 100644
-index 00000000..e9582e94
+index 00000000..4c57d0f4
 --- /dev/null
 +++ b/drafts/html.cjs
-@@ -0,0 +1,366 @@
+@@ -0,0 +1,380 @@
 +// The checks of the shared HTML: shapes, axe, keyboard, focus, live region, print, motion, zoom, pinned bar, hash. `node drafts/html.cjs`
 +const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright');
 +const http = require('node:http');
@@ -666,6 +859,17 @@ index 00000000..e9582e94
 +  playbook: 'fox',
 +  level: 1,
 +  data: { statDex: '2', statXp: '9', statLevel: '1', typeMoves: { 'fox-skill-at-arms': true } },
++};
++const agent = {
++  character: {
++    version: 1,
++    stats: { STR: 10, DEX: 10, CON: 10, INT: 10, POW: 10, CHA: 10 },
++    professionId: 'anthropologist',
++    bonus: Array(8).fill(''),
++    bonds: [{ name: 'Sam', note: '' }],
++    details: { name: 'Ada' },
++  },
++  live: { hp: 2, wp: 2, san: 40, bp: 40, bonds: [10, 10, 10, 10], checked: ['Law'], exhausted: true },
 +};
 +(async () => {
 +  await new Promise((r) => server.listen(0, r));
@@ -730,16 +934,19 @@ index 00000000..e9582e94
 +        ['mothership'],
 +        ['mothership', , '?p=s&s=0'],
 +        ['stonetop', fox],
++        ['delta-green'],
++        ['delta-green', agent],
++        ['delta-green', , '?panels'],
 +      ])
 +        for (const shape of ['long', 'stepper', 'tabs', 'long-pinned']) {
 +          const p = await open(`${app}/${shape}.html${query}`, { store, width: 400 });
-+          is(`axe ${app} ${query ? 'ship' : store ? 'sheet' : 'creator'} ${shape}`, await p.axe(), []);
++          is(`axe ${app} ${query || (store ? 'sheet' : 'creator')} ${shape}`, await p.axe(), []);
 +          if (app === 'mork-borg' && shape === 'long') (await make(p), is('axe mork-borg sheet long', await p.axe(), []));
 +          await p.context().close();
 +        }
 +    },
 +    async headings() {
-+      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['stonetop', fox]]) {
++      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['stonetop', fox], ['delta-green'], ['delta-green', agent]]) {
 +        const p = await open(`${app}/long.html`, { store });
 +        is(`headings ${app}`, [...new Set(await p.locator('h1,h2,h3,h4').evaluateAll((l) => l.map((h) => h.tagName)))].join(), 'H1,H2');
 +        is(`one h1 ${app}`, await p.locator('h1').count(), 1);
@@ -891,7 +1098,7 @@ index 00000000..e9582e94
 +      is('reduced motion stops all', await n(), [0, 'auto']);
 +    },
 +    async zoom() {
-+      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['stonetop', fox]])
++      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['stonetop', fox], ['delta-green'], ['delta-green', agent]])
 +        for (const [name, width, height] of [
 +          ['400 px', 400, 800],
 +          ['200% of 1280', 640, 400],
@@ -915,7 +1122,7 @@ index 00000000..e9582e94
 +        }
 +    },
 +    async pinned() {
-+      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['stonetop', fox]])
++      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['stonetop', fox], ['delta-green'], ['delta-green', agent]])
 +        for (const [name, width, height] of [
 +          ['400 px', 400, 700],
 +          ['200% zoom', 640, 400],
@@ -983,16 +1190,18 @@ index 00000000..e9582e94
 +})();
 diff --git a/drafts/mount.tsx b/drafts/mount.tsx
 new file mode 100644
-index 00000000..106f6a56
+index 00000000..830a76f0
 --- /dev/null
 +++ b/drafts/mount.tsx
-@@ -0,0 +1,59 @@
-+import { lazy, StrictMode, Suspense, type ComponentType } from 'react';
+@@ -0,0 +1,78 @@
++import { lazy, StrictMode, Suspense, useState, type ComponentType } from 'react';
 +import { createRoot } from 'react-dom/client';
 +import { BrowserRouter } from 'react-router-dom';
 +import { DiceJarFooter, SkipLink, ToastEntry, ToastProvider } from '@dice-jar/browser';
-+import type { AnyRecord } from '@dice-jar/app';
++import { useSectionProps, type AnyRecord, type Result, type Section } from '@dice-jar/app';
++import { z } from 'zod';
 +import { RecordsContext, RollsContext, type Stored } from '../packages/app/records';
++import { Sections } from '../packages/app/Sections';
 +
 +const ROLLS = [
 +  {
@@ -1007,12 +1216,29 @@ index 00000000..106f6a56
 +  { id: 'r2', characterId: 'y', characterName: '', label: 'd6', detail: '4 = 4', total: 4, createdAt: 1 },
 +];
 +
-+/** Stands in for startApp and Frame: `?p=<path>&s=<start>` makes or opens a record, sessionStorage is the store. */
-+export function mount(records: AnyRecord[], others: Record<string, Stored[]> = {}) {
++/** Stands in for the part of the Game page that shows `panels`. */
++function Panels({ sections }: { sections: Section<null>[] }) {
++  const [last, setLast] = useState<Result<null>>();
++  const props = useSectionProps(z.null(), null, () => {}, setLast);
++  return (
++    <>
++      <h1 className="page__title">Game</h1>
++      <output className="result">{last && `${last.label}: ${last.detail}`}</output>
++      <Sections label="Sections" sections={sections} props={props} />
++    </>
++  );
++}
++
++/** Stands in for startApp and Frame: `?p=<path>&s=<start>` makes or opens a record, `?panels` shows the panels, sessionStorage is the store. */
++export function mount(records: AnyRecord[], others: Record<string, Stored[]> = {}, panels?: () => Promise<{ default: Section<null>[] }>) {
 +  const q = new URLSearchParams(location.search);
 +  const record = records.find((r) => r.path === q.get('p')) ?? records[0]!;
 +  const write = (v: unknown) => Promise.resolve(sessionStorage.setItem(record.path, JSON.stringify(v)));
 +  const Page: ComponentType = lazy(async () => {
++    if (panels && q.has('panels')) {
++      const { default: sections } = await panels();
++      return { default: () => <Panels sections={sections} /> };
++    }
 +    const view = await record.load();
 +    const raw: unknown = JSON.parse(sessionStorage.getItem(record.path) ?? 'null') ?? view.empty(q.get('s') ?? undefined);
 +    document.body.dataset['starts'] = view
@@ -1114,10 +1340,10 @@ index 00000000..bbd53859
 +}
 diff --git a/drafts/vite.config.ts b/drafts/vite.config.ts
 new file mode 100644
-index 00000000..cb3efb1b
+index 00000000..9cfcab4e
 --- /dev/null
 +++ b/drafts/vite.config.ts
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,46 @@
 +// Builds the drafts of one game to drafts/dist: `APP=mork-borg npx vite build -c drafts/vite.config.ts`.
 +import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 +import { resolve } from 'node:path';
@@ -1151,6 +1377,7 @@ index 00000000..cb3efb1b
 +export default defineConfig({
 +  root: resolve(root, 'apps', app),
 +  base: './',
++  mode: 'emulator', // demo keys: a part that imports Firebase loads, and reaches no real project
 +  publicDir: false,
 +  plugins: [react(), pages()],
 +  resolve: { alias: { '@': resolve(root, 'apps', app, 'src') } },

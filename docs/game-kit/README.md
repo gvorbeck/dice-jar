@@ -21,6 +21,6 @@ The patches fit commit e28efd30 of `dev`. If `git apply` fails on a newer `dev`,
 
 ## State
 
-- Corpseroll and Flatline: complete.
-- Delta Green, Hearthfire: open. The issue lists what is missing.
+- Corpseroll, Flatline and Delta Green: complete.
+- Hearthfire: open. The issue lists what is missing.
 - Glyph Quest: no view yet. The simpler model writes it.

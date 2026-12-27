@@ -1,25 +1,32 @@
 diff --git a/apps/delta-green/draft/main.tsx b/apps/delta-green/draft/main.tsx
 new file mode 100644
-index 00000000..bc03ad86
+index 00000000..4c4c8a7d
 --- /dev/null
 +++ b/apps/delta-green/draft/main.tsx
-@@ -0,0 +1,16 @@
-+import { defineRecord } from '@dice-jar/app';
+@@ -0,0 +1,23 @@
++import { createRoot } from 'react-dom/client';
 +import { mount } from '../../../drafts/mount';
++import { game } from '../src/game';
++import { newCharacter } from '../src/model/character';
++import { freshLive } from '../src/model/live';
 +
-+mount([
-+  defineRecord({
-+    path: 'c',
-+    noun: 'Agent',
-+    plural: 'Agents',
-+    collection: 'agents',
-+    view: () => import('../src/agent'),
-+    card: (c, { live }) => ({
-+      title: c.codename || c.name,
-+      lines: [c.profession, ...(live ? [`HP ${live.hp} · WP ${live.wp} · SAN ${live.san}`] : [])],
-+    }),
-+  }),
-+]);
++/** Two Agents for the Handler panels: one hurt, one in creation. */
++const hurt = newCharacter();
++hurt.professionId = 'anthropologist';
++hurt.details.name = 'Ada';
++hurt.bonds = [{ name: 'Sam', note: '' }];
++const live = { ...freshLive(hurt), hp: 2, statLoss: { DEX: 3 } };
++const agents = [
++  { id: 'a', data: { name: 'Ada', codename: 'ALPHA', profession: 'Anthropologist', character: hurt, live } },
++  { id: 'b', data: { name: 'Bo', codename: '', profession: '', character: newCharacter(), live: null } },
++  { id: 'c', data: { name: 'Cy', codename: '', profession: '', character: { broken: true }, live } },
++];
++
++// The same split as `main.tsx` of step 8b: an old sheet link has its own page.
++if (location.hash.startsWith('#sheet=')) {
++  const { default: Shared } = await import('../src/custom/Shared');
++  createRoot(document.getElementById('root')!).render(<Shared hash={location.hash} />);
++} else mount(game.records, { c: agents }, game.panels);
 diff --git a/apps/delta-green/package.json b/apps/delta-green/package.json
 index ec3ce1ba..b1a8b060 100644
 --- a/apps/delta-green/package.json
@@ -45,69 +52,448 @@ index c343ff26..cc056795 100644
          </Win>
  
          <Win title={`STEP ${step + 1} // ${cur.title.toUpperCase()}`} right={`${step + 1}/${STEPS.length}`} headingRef={heading}>
+diff --git a/apps/delta-green/src/GmScreen.tsx b/apps/delta-green/src/GmScreen.tsx
+index c60eaffa..93966a9d 100644
+--- a/apps/delta-green/src/GmScreen.tsx
++++ b/apps/delta-green/src/GmScreen.tsx
+@@ -1,248 +1,6 @@
+ import { Win } from './ui/Win';
+ import { Panel } from './ui/Panel';
+-
+-/** A box of the screen: rows of ['Term: effect', value]. Paraphrased with page numbers, not copied, so the Handler goes to the book for detail. */
+-interface Box {
+-  title: string;
+-  page: string;
+-  rows: [string, string?][];
+-}
+-
+-const BOXES: Box[] = [
+-  {
+-    title: 'TESTS',
+-    page: 'pp. 42–45',
+-    rows: [
+-      ['No roll, skill: hobbyist, minor, major, graduate, master', '20/30/40/60/80%'],
+-      ['No roll, stat: anyone, most, average, gifted, prodigy', '3/5/9/13/17'],
+-      ['Unusual circumstances', '±20%'],
+-      ['Rare circumstances', '±40%'],
+-      ['Critical: 01, or a success on matching dice', '×2'],
+-      ['Fumble: 00, or a failure on matching dice'],
+-      ['Luck: pure chance', '50%'],
+-    ],
+-  },
+-  {
+-    title: 'OPPOSED & PURSUIT',
+-    page: 'p. 45',
+-    rows: [
+-      ['No roll: higher rating wins'],
+-      ['Both succeed: a critical wins, else the higher roll'],
+-      ['Both fail: nobody, or the lower roll (Handler picks)'],
+-      ['Pursuit: wins needed; wins cancel out', '1 / 2 / 3'],
+-      ['Pursuit, both fail: lower roll wins'],
+-      ['Pursuit critical: counts as two wins'],
+-    ],
+-  },
+-  {
+-    title: 'COMBAT TURN',
+-    page: 'pp. 50–54',
+-    rows: [
+-      ['Order: highest DEX first; ties together or Handler decides'],
+-      ['Aim: no roll; lost if hurt first', '+20% next'],
+-      ['Called shot: half / mostly covered', '−20% / −40%'],
+-      ['Disarm or pin: Unarmed Combat, hands free, in reach'],
+-      ['Pinned: only Escape (STR×5 or Unarmed, opposed)'],
+-      ['Melee vs. pinned target', '+20%'],
+-      ["Wait: act before anyone's next DEX turn"],
+-      ['Move: jog / run / sprint', '10 / 20 / 30 m'],
+-      ['Move with another action', '3 m'],
+-      ['Running or sprinting: DEX×5 or fall prone'],
+-    ],
+-  },
+-  {
+-    title: 'DEFENSE',
+-    page: 'pp. 53–54',
+-    rows: [
+-      ['Dodge or fight back: is the action; opposes all melee that turn'],
+-      ['Timing: may react early, not after acting'],
+-      ["None if: pinned, surprised, or can't see the attacker"],
+-      ['Dodge: vs. gunfire only reaches nearby cover; no damage'],
+-      ['Fight back: add an attack, called shot, disarm or pin'],
+-      ['Melee, disarm or pin: also defends until the next action'],
+-    ],
+-  },
+-  {
+-    title: 'TEST MODIFIERS',
+-    page: 'p. 53',
+-    rows: [
+-      ['Cap: bonuses +40% at most; penalties unlimited'],
+-      ['Always: 01 hits, 00 misses'],
+-      ['Point-blank (3 m) or laser sight', '+20%'],
+-      ['Target still, or pinned in melee', '+20%'],
+-      ['Aiming for a full turn', '+20%'],
+-      ['Explosive at a Kill Radius', '+20%'],
+-      ['Range: past base / past 2×', '−20% / −40%'],
+-      ['Visibility: smoke or darkness / almost none', '−20% / −40%'],
+-      ['Cover: half or small / mostly or tiny', '−20% / −40%'],
+-      ['Target: prone or running / car speed', '−20% / −40%'],
+-      ['Attacker: pepper spray, stun gun, exhausted', '−20%'],
+-      ['Attacker: tear gas, stun grenade', '−40%'],
+-    ],
+-  },
+-  {
+-    title: 'DAMAGE',
+-    page: 'pp. 55–60',
+-    rows: [
+-      ['Bare hands', '1D4−1'],
+-      ['Knife or hatchet', '1D4'],
+-      ['Combat knife or nightstick', '1D6'],
+-      ['Bat or machete', '1D8'],
+-      ['Small pistol / pistol', '1D8 / 1D10'],
+-      ['Carbine or big pistol', '1D12'],
+-      ['Rifle', '1D12+2'],
+-      ['Shotgun, close range', '2D8'],
+-      ['Auto-fire burst or spray', '10% Leth.'],
+-      ['Grenade', '15% Leth.'],
+-    ],
+-  },
+-  {
+-    title: 'WOUNDS & ARMOR',
+-    page: 'pp. 55–60',
+-    rows: [
+-      ['Stunned: half current HP in one hit; CON×5 each turn'],
+-      ['Unconscious: 2 HP or fewer; CON×5 or permanent injury'],
+-      ['Dead: 0 HP; HP never go below 0'],
+-      ['Armor and cover: subtract the rating from damage'],
+-      ['Body armor: no help vs. a Lethality hit'],
+-      ['Cover: Lethality fails; its dice still hit'],
+-      ['Ratings: vest, wall, thick wall', '3 / 5 / 10'],
+-    ],
+-  },
+-  {
+-    title: 'LETHALITY',
+-    page: 'pp. 57–60',
+-    rows: [
+-      ['Hit: d% at or under the rating; a human drops to 0 HP'],
+-      ['Miss: add the two dice as d10s (0 = 10)', '2–20 HP'],
+-      ['Critical: double the rating, and the damage on a miss'],
+-      ['Lethality rolls: never crit or fumble'],
+-      ['Kill Radius: one roll per target inside'],
+-      ['Suppressed: next action is cover or prone', 'or 1 SAN'],
+-      ['Rolling damage instead', '1D6 per 3%'],
+-    ],
+-  },
+-  {
+-    title: 'HEALING',
+-    page: 'pp. 55–56',
+-    rows: [
+-      ['First aid: once per injury; fumble hurts 1D4', '+1D4 HP'],
+-      ['Resuscitation: First Aid within CON minutes', '+1D4 HP'],
+-      ['Hospital: Surgery or Medicine weekly', '+1D4 HP'],
+-      ['Rest: CON×5 daily; crit 1D4, fumble −1', '+1 HP'],
+-      ['Other criticals: double'],
+-      ['After hospital: physical tests cost 1D4 HP until healed'],
+-      ['Lost stat points: return', '1 a day'],
+-    ],
+-  },
+-  {
+-    title: 'HAZARDS',
+-    page: 'pp. 60–62',
+-    rows: [
+-      ['Fire, candle', '1 a turn'],
+-      ['Fire, brand / campfire', '1D6 / 2D6'],
+-      ['Fire, bonfire or steam', '10% Leth.'],
+-      ['Catching fire: DEX×5 or half damage each turn'],
+-      ['Fall 1–3 m', '1D6'],
+-      ['Fall 1–3 m, uncontrolled', '2D6'],
+-      ['Fall past 3 m: Lethality per meter', '1%'],
+-      ['After a fall: CON×5 or stunned'],
+-      ['Poison: failed Lethality, CON×5 halves; crit 1 HP'],
+-      ['Disease: CON×5 each interval; pass halves and ends it; crit 0'],
+-      ['Poison or disease: a fumble doubles; hospital gives', '+20%'],
+-      ['Diseased: regain no HP'],
+-      ['Antidote: before onset, no harm; after, half'],
+-    ],
+-  },
+-  {
+-    title: 'SAN LOSS',
+-    page: 'pp. 66–68',
+-    rows: [
+-      ['Success: loss when failure is 1D6 or less', '0'],
+-      ['Success: loss when failure is 1D8 or 1D10', '1'],
+-      ['Critical: least loss; fumble: most'],
+-      ['In combat: one roll per kind of trauma per fight'],
+-      ['Ambushed; finding a corpse', '0/1'],
+-      ['Stabbed or shot; killing in self-defense', '0/1D4'],
+-      ["A Bond reduced to 0; a friend's remains", '0/1D4'],
+-      ['A Bond harmed or given a disorder', '1/1D4'],
+-      ['Down to 2 HP; killing in cold blood', '0/1D6'],
+-      ['A corpse walks; a violent supernatural effect', '0/1D6'],
+-      ['Learning a Bond was killed', '1/1D6'],
+-      ['Torture, suffered or inflicted', '0/1D8'],
+-      ['Seeing a Bond gruesomely killed', '1/1D8'],
+-      ['Violent supernatural assault', '1/1D8+'],
+-      ["Several victims: +1 each past the first, to the die's max"],
+-    ],
+-  },
+-  {
+-    title: 'INSANITY',
+-    page: 'pp. 68–75',
+-    rows: [
+-      ['Temporary insanity: 5+ SAN in one roll'],
+-      ['Flee: run for CON turns, then exhausted'],
+-      ['Struggle: fight the nearest threat until stopped'],
+-      ['Submit: catatonic; recalling it takes INT×5'],
+-      ['Talk down: Psychotherapy, in calm surroundings'],
+-      ['Breaking Point: new disorder', 'SAN − POW'],
+-      ['Adapted to violence: 3 losses in a row', '−1D6 CHA, Bonds'],
+-      ['Adapted to helplessness: 3 losses in a row', '−1D6 POW'],
+-      ['Reset: insanity or Breaking Point clears that count'],
+-      ['Unnatural: no adapting; 0 SAN is permanent'],
+-      ['Destroying it: regain its smallest SAN loss'],
+-    ],
+-  },
+-  {
+-    title: 'WILLPOWER',
+-    page: 'pp. 47, 74–75',
+-    rows: [
+-      ['1–2 WP: breakdown, all actions', '−20%'],
+-      ['0 WP: Handler controls the Agent; every test fails'],
+-      ["Full night's sleep, once a day", '+1D6 WP'],
+-      ['Playing up a motivation', '+1 WP'],
+-      ['First sleep after insanity or a new disorder: SAN test or no WP for 24 h'],
+-      ['Sedatives: +20% to that test; next day', '−20%'],
+-      ['Exhausted: lose 1D6 WP; tests', '−10/−20%'],
+-      ['Stimulants: hide the penalty, no sleep', '1D6 h'],
+-      ['Hard drugs: hide the penalty, no sleep', '2D6 h'],
+-      ['Project onto a Bond: −1D4 WP and Bond, −1D4 SAN loss'],
+-      ['Repress insanity: −1D4 WP and Bond, then SAN test'],
+-    ],
+-  },
+-  {
+-    title: 'EXPENSES',
+-    page: 'pp. 84, 89',
+-    rows: [
+-      ['Incidental: just pay'],
+-      ['Standard: INT×5 or Accounting', 'fail: Bond −1'],
+-      ['Unusual: always costs', 'Bond −1'],
+-      ['Major: INT×5 or Accounting', 'pass: each −1'],
+-      ['Major, failed: one Bond −1D4', 'rest −1'],
+-      ['Extreme: unaffordable; doing it anyway', 'each −1D4'],
+-      ['Wealthy: one category lower, +20% to the test'],
+-      ['Who pays: only Bonds outside Delta Green'],
+-    ],
+-  },
+-  {
+-    title: 'HOME',
+-    page: 'pp. 78–80',
+-    rows: [
+-      ['Back to Nature: SAN test, Bond −1', '+1D4 SAN'],
+-      ['Fulfill Responsibilities: SAN test', 'Bond +1D6'],
+-      ['Go to Therapy: Luck or Psychotherapy, Bond −1', 'truth +1D6'],
+-      ['Therapy, lying about the case', '+1D4 SAN'],
+-      ['Therapy, unnatural story doubted', '−20%'],
+-      ['Therapy critical: cures a disorder'],
+-      ['Improve: test two; each gain costs Bond −1', '+3D6% / +1'],
+-      ['New Bond: CHA×5, another Bond −1', 'half CHA'],
+-      ['Personal Motivation: SAN test, Bond −1', '+1 SAN'],
+-      ['Special Training: Bond −1'],
+-      ['Stay On the Case: secret clue roll, Bond −1', '1D6−3 SAN'],
+-      ['Study the Unnatural: raises Unnatural', 'Bond −1D4'],
+-      ['Cap: SAN never rises above POW×5 this way'],
+-    ],
+-  },
+-];
++import { SCREEN as BOXES } from './rules/data/screen';
+ 
+ /** 'Term: effect' shows the term as a heading; rows without a colon stay plain. */
+ function rule(text: string) {
 diff --git a/apps/delta-green/src/agent.tsx b/apps/delta-green/src/agent.tsx
 new file mode 100644
-index 00000000..a0a46aba
+index 00000000..cd953469
 --- /dev/null
 +++ b/apps/delta-green/src/agent.tsx
-@@ -0,0 +1,266 @@
+@@ -0,0 +1,419 @@
 +import { useEffect, useState } from 'react';
-+import { z } from 'zod';
-+import { Check, Counter, ErrorNote, Field, Hint, Select } from '@dice-jar/browser';
-+import { Action, defineView, Form, Row, Score, type SectionProps } from '@dice-jar/app';
-+import { nameOf, newCharacter } from '@/model/character';
++import { Check, CopyButton, Counter, ErrorNote, Field, Hint, Select } from '@dice-jar/browser';
++import { Action, defineView, Facts, Form, Row, Score, type Section, type SectionProps } from '@dice-jar/app';
++import { NOTATION_MAX_LENGTH, rollNotation } from '@dice-jar/dice';
 +import * as play from '@/model/actions';
++import { agentSchema, type Agent, type Played } from '@/model/agent';
++import { newCharacter } from '@/model/character';
 +import {
++  MAX_NOTES,
 +  SAN_KINDS,
 +  SAN_KIND_LABEL,
 +  SAN_LOSS,
++  advanceSkills,
 +  bondScoreOf,
++  canHeal,
 +  canInjuryTest,
-+  refreshSpent,
 +  capsOf,
 +  coreTests,
 +  effStat,
-+  freshLive,
++  followCharacter,
++  gainsText,
 +  loseSan,
 +  maxSanOf,
++  refreshSpent,
 +  setUnnatural,
 +  unnaturalOf,
 +  withBond,
 +  type SanKind,
 +} from '@/model/live';
-+import { activeBonds, filterSkills, skillsOf } from '@/rules';
++import { featureRows, fileRows, skillText } from '@/model/text';
++import { isBlankAgent, summary } from '@/model/summary';
++import { activeBonds, filterSkills, motivationsOf, skillsOf } from '@/rules';
 +import { STATS, STAT_NAMES, type Stat } from '@/rules/data/creation';
++import { lowHp, wpNote } from '@/rules/outcome';
++import { HeldLoss } from './custom/HeldLoss';
++import { steps } from './creator';
 +import { clearTable, setTable, useTable } from './table';
-+import { did, useTest, type Agent } from './tests';
++import { did, useTest } from './tests';
 +
-+type Props = SectionProps<Agent>;
++type Props = SectionProps<Played>;
 +
-+const bondOptions = ({ character }: Agent) =>
-+  activeBonds(character).map((b) => ({ value: String(b.i), label: b.name || `Bond ${b.i + 1}` }));
++const bondOptions = ({ character }: Played) => activeBonds(character).map((b) => ({ value: String(b.i), label: b.name }));
 +
 +/** Always open: what changes the next test, and the cost of a fumble. */
-+function Penalties({ record: { live }, act }: Props) {
++function Penalties({ record: { live: l }, act, up }: Props) {
 +  const { fumble, distracted } = useTable();
 +  useEffect(() => clearTable, []);
 +  const pay = (label: string, cost: play.Result) => {
 +    act(did(label, cost));
-+    setTable({ fumble: false });
++    setTable({ fumble: '' });
 +  };
 +  return (
 +    <>
-+      <Hint>{distracted ? 'Distracted: the next test is at −20%.' : 'No distraction.'}</Hint>
++      <Counter showMax label="Penalty %" value={l.penalty} step={10} max={60} onChange={(v) => up((d) => void (d.live.penalty = v))} />
++      <ErrorNote>{l.exhausted && "Exhausted: −20% to every test until a full night's sleep (p. 47)."}</ErrorNote>
++      <ErrorNote>{distracted && 'Distracted: the next test is at −20%.'}</ErrorNote>
++      <HeldLoss />
 +      {fumble && (
 +        <Row className="fumble">
-+          <Hint>Fumble (p. 44). The Handler picks a cost:</Hint>
-+          <Action onPress={() => pay('Strain', play.strain(live))}>Strain: −1D6 HP</Action>
-+          <Action onPress={() => pay('Burnout', play.burnout(live))}>Burnout: −1D6 WP</Action>
-+          <Action onPress={() => pay('Exhaustion', play.exhaust(live))}>Exhaustion</Action>
-+          <Action onPress={() => setTable({ fumble: false, distracted: true })}>Distraction: next test −20%</Action>
-+          <Action onPress={() => setTable({ fumble: false })}>Dismiss</Action>
++          <Hint>{`Fumble on ${fumble} (p. 44). The Handler picks a cost:`}</Hint>
++          <Action onPress={() => pay('Strain', play.strain(l))}>Strain: −1D6 HP</Action>
++          <Action onPress={() => pay('Burnout', play.burnout(l))}>Burnout: −1D6 WP</Action>
++          <Action onPress={() => pay('Exhaustion', play.exhaust(l))}>Exhaustion</Action>
++          <Action onPress={() => setTable({ fumble: '', distracted: true })}>Distraction: next test −20%</Action>
++          <Action onPress={() => setTable({ fumble: '' })}>Dismiss</Action>
++          <Hint>
++            Strain and burnout may instead cost 1D4 of STR, CON or DEX / INT, POW or CHA temporarily (use “lost” in Statistics). Alienation:
++            an NPC's CHA and Persuade tests auto-fail. Confusion: false information.
++          </Hint>
 +        </Row>
 +      )}
 +    </>
 +  );
++}
++
++function Vitals({ record, act, up }: Props) {
++  const { character: c, live: l } = record;
++  const test = useTest(record);
++  const [injury, setInjury] = useState<number>();
++  const caps = capsOf(c, l);
++  const handleTest = () => {
++    const t = test('CON×5 (injury)', effStat(c, l, 'CON') * 5);
++    const amount = play.lowestD10(t.roll);
++    const what = t.ok ? 'No permanent injury.' : `Permanent injury: the Handler picks a stat to lose ${amount} (p. 55).`;
++    act({ ...t.result, detail: `${t.result.detail}. ${what}`, change: (d) => void (d.live = play.spendInjuryTest(d.live)) });
++    setInjury(t.ok ? undefined : amount);
++  };
++  const handleInjury = (stat: Stat, amount: number) => () => {
++    act(did('Injury', play.applyInjury(c, l, stat, amount)));
++    setInjury(undefined);
++  };
++  return (
++    <>
++      <Counter
++        showMax
++        label="HP"
++        warn={lowHp(l.hp)}
++        value={l.hp}
++        max={caps.hp}
++        onChange={(v) => up((d) => void (d.live = refreshSpent({ ...d.live, hp: v })))}
++      />
++      <ErrorNote>{l.hp === 0 && '0 HP: dead. First Aid within CON minutes can resuscitate (p. 55).'}</ErrorNote>
++      <ErrorNote>
++        {l.hp > 0 &&
++          lowHp(l.hp) &&
++          '2 HP or fewer: unconscious. Make the CON×5 injury test, and SAN 0/1D6 (pp. 55, 67). A hit for half your HP also stuns.'}
++      </ErrorNote>
++      <Counter showMax label="WP" warn={!!wpNote(l.wp)} value={l.wp} max={caps.wp} onChange={(v) => up((d) => void (d.live.wp = v))} />
++      <ErrorNote>{l.wp === 0 && '0 WP: the Handler controls the Agent and no test can succeed (p. 47).'}</ErrorNote>
++      <ErrorNote>{l.wp > 0 && !!wpNote(l.wp) && '1–2 WP: emotional breakdown, −20% to everything (p. 47).'}</ErrorNote>
++      <Action off={!(l.hp > 0 && lowHp(l.hp) && canInjuryTest(l)) && 'Only at HP 1 or 2, once for each injury'} onPress={handleTest}>
++        CON×5 injury test
++      </Action>
++      {injury !== undefined && (
++        <Row className="injury">
++          <Hint>{`Permanent injury: lose ${injury} from`}</Hint>
++          {STATS.map((s) => (
++            <Action key={s} onPress={handleInjury(s, injury)}>
++              {s}
++            </Action>
++          ))}
++          <Action onPress={() => setInjury(undefined)}>Skip</Action>
++        </Row>
++      )}
++    </>
++  );
++}
++
++function Rest({ record, act, up }: Props) {
++  const { character: c, live: l } = record;
++  const test = useTest(record);
++  const { rest, sleep } = l.spent;
++  const once = 'Once a day: press New day';
++  const handleRest = () => {
++    const t = test('CON×5 (rest)', effStat(c, l, 'CON') * 5);
++    const live = refreshSpent(play.recuperate(c, l, t.outcome));
++    act({ ...t.result, detail: `${t.result.detail}. HP ${l.hp} → ${live.hp}`, change: (d) => void (d.live = live) });
++  };
++  return (
++    <Row>
++      <Action off={!canHeal(l) && 'First aid: again after more damage'} onPress={() => act(did('First aid', play.heal(c, l)))}>
++        Heal 1D4
++      </Action>
++      <Action off={rest && once} onPress={handleRest}>
++        Rest a day (CON×5)
++      </Action>
++      <Action off={sleep && once} onPress={() => act(did('Sleep', play.sleep(c, l)))}>
++        Full night's sleep
++      </Action>
++      {(rest || sleep) && (
++        <Action onPress={() => up((d) => void Object.assign(d.live.spent, { rest: false, sleep: false }))}>New day</Action>
++      )}
++    </Row>
++  );
++}
++
++function Statistics({ record, act, up }: Props) {
++  const { character: c, live: l } = record;
++  const test = useTest(record);
++  return coreTests({ c, l })
++    .filter((t) => t.id !== 'san')
++    .map((t) => {
++      const stat = STATS.find((s) => t.id === `stat:${s}`);
++      return (
++        <Score
++          key={t.id}
++          label={stat ? STAT_NAMES[stat] : t.label}
++          value={t.chance}
++          text={stat ? `${effStat(c, l, stat)} · ${t.chance}%` : `${t.chance}%`}
++          onRoll={() => act(test(t.label, t.chance, { flat: !!t.flat }).result)}
++        >
++          {stat && (
++            <Counter
++              label={`${stat} lost`}
++              value={l.statLoss[stat] ?? 0}
++              max={18}
++              onChange={(v) => up((d) => void (d.live.statLoss[stat] = v))}
++            />
++          )}
++        </Score>
++      );
++    });
 +}
 +
 +function Sanity({ record, act, up }: Props) {
@@ -116,8 +502,9 @@ index 00000000..a0a46aba
 +  const [kind, setKind] = useState<SanKind>('violence');
 +  const [loss, setLoss] = useState('0/1D4');
 +  const [pending, setPending] = useState<play.PendingSan>(); // waits for the choice of the player, also after another roll
++  const [picked, setPicked] = useState('');
 +  const bonds = bondOptions(record);
-+  const [bond, setBond] = useState(bonds[0]?.value ?? '');
++  const bond = (bonds.find((b) => b.value === picked) ?? bonds[0])?.value ?? '';
 +
 +  const handleLoss = () => {
 +    let t: ReturnType<typeof test> | undefined;
@@ -149,17 +536,24 @@ index 00000000..a0a46aba
 +        value={l.san}
 +        max={maxSanOf(c, l)}
 +        onChange={(v) => up((d) => void (d.live.san = v))}
-+        onRoll={() => act(test('SAN', l.san).result)}
++        onRoll={() => act(test('SAN test', l.san).result)}
 +      />
 +      <Counter label="Breaking pt" value={l.bp} onChange={(v) => up((d) => void (d.live.bp = v))} />
 +      <Counter
 +        showMax
 +        label="Unnatural"
++        note="Raises with exposure. Maximum SAN is 99 minus it (p. 15)."
 +        value={unnaturalOf(c, l)}
 +        max={99}
 +        onChange={(v) => up((d) => void (d.live = setUnnatural(c, d.live, v)))}
 +      />
 +      <ErrorNote>{l.san <= l.bp && 'SAN at or below breaking point.'}</ErrorNote>
++      <Facts
++        rows={[
++          { label: 'Adaptation to violence', value: `${l.adapt.v} of 3` },
++          { label: 'Adaptation to helplessness', value: `${l.adapt.h} of 3` },
++        ]}
++      />
 +      <Form action="Roll SAN loss" onSubmit={handleLoss}>
 +        <Select
 +          label="Trauma type"
@@ -167,9 +561,13 @@ index 00000000..a0a46aba
 +          onChange={setKind}
 +          options={SAN_KINDS.map((k) => ({ value: k, label: SAN_KIND_LABEL[k] }))}
 +        />
-+        <Field label="Loss" hint="Success/failure, like 0/1D4" value={loss} onChange={setLoss} />
++        <Field
++          label="Loss"
++          hint="Success/failure, like 0/1D4. Extra victims go on the failure die: 1D6+2, capped at 6."
++          value={loss}
++          onChange={setLoss}
++        />
 +      </Form>
-+      <Select label="Bond to strain" value={bond} onChange={setBond} options={bonds} />
 +      {pending && (
 +        <Row className="pending">
 +          <ErrorNote>{`${pending.amount} SAN to lose (${pending.kind}).`}</ErrorNote>
@@ -180,6 +578,7 @@ index 00000000..a0a46aba
 +          <Action onPress={() => setPending(undefined)}>Cancel</Action>
 +        </Row>
 +      )}
++      <Select visible label="Bond to strain" value={bond} onChange={setPicked} options={bonds} disabled={!bond} />
 +      <Action off={!bond && 'No Bonds'} onPress={handleRepress}>
 +        Repress insanity (1D4 WP)
 +      </Action>
@@ -187,72 +586,37 @@ index 00000000..a0a46aba
 +  );
 +}
 +
-+function Vitals({ record, act, up }: Props) {
-+  const { character: c, live: l } = record;
-+  const test = useTest(record);
-+  const [injury, setInjury] = useState<number>();
-+  const caps = capsOf(c, l);
-+  const handleTest = () => {
-+    const t = test('CON×5 (injury)', effStat(c, l, 'CON') * 5);
-+    act({ ...t.result, change: (d) => void (d.live = play.spendInjuryTest(d.live)) });
-+    setInjury(t.ok ? undefined : play.lowestD10(t.roll));
-+  };
-+  const handleInjury = (stat: Stat, amount: number) => () => {
-+    act(did('Injury', play.applyInjury(c, l, stat, amount)));
-+    setInjury(undefined);
++function Mind({ record: { character: c, live: l }, act }: Props) {
++  const [name, setName] = useState('');
++  const [picked, setPicked] = useState('');
++  const left = motivationsOf(c).filter((m) => !l.dropped.includes(m));
++  const lost = left.includes(picked) ? picked : '';
++  const handleAdd = () => {
++    act(did('Disorder', play.addDisorder(l, name.trim(), lost)));
++    setName('');
++    setPicked('');
 +  };
 +  return (
 +    <>
-+      <Counter
-+        showMax
-+        label="HP"
-+        value={l.hp}
-+        max={caps.hp}
-+        onChange={(v) => up((d) => void (d.live = refreshSpent({ ...d.live, hp: v })))}
++      <Facts
++        rows={[
++          { label: 'Motivations', value: left.join(' · ') || 'none left' },
++          { label: 'Disorders', value: l.disorders.join(' · ') || 'none' },
++        ]}
 +      />
-+      <Counter showMax label="WP" value={l.wp} max={caps.wp} onChange={(v) => up((d) => void (d.live.wp = v))} />
-+      <Action off={!(l.hp > 0 && l.hp <= 2 && canInjuryTest(l)) && 'Only at HP 1 or 2, once for each injury'} onPress={handleTest}>
-+        CON×5 injury test
-+      </Action>
-+      {injury !== undefined && (
-+        <Row>
-+          <Hint>{`Permanent injury: lose ${injury} from`}</Hint>
-+          {STATS.map((s) => (
-+            <Action key={s} onPress={handleInjury(s, injury)}>
-+              {s}
-+            </Action>
-+          ))}
-+        </Row>
-+      )}
++      <Hint>Each time the Breaking Point is reached, a disorder replaces one motivation (pp. 38, 69).</Hint>
++      <Form action="Add disorder" off={!name.trim() && 'Write its name'} onSubmit={handleAdd}>
++        <Field label="New disorder" max={100} value={name} onChange={setName} />
++        <Select
++          visible
++          label="Motivation it replaces"
++          value={lost}
++          onChange={setPicked}
++          options={[{ value: '', label: '— no motivation lost —' }, ...left.map((m) => ({ value: m, label: m }))]}
++        />
++      </Form>
 +    </>
 +  );
-+}
-+
-+function Statistics({ record, act, up }: Props) {
-+  const test = useTest(record);
-+  return coreTests({ c: record.character, l: record.live })
-+    .filter((t) => t.id !== 'san')
-+    .map((t) => {
-+      const stat = t.id.startsWith('stat:') ? (t.id.slice(5) as Stat) : undefined;
-+      return (
-+        <Score
-+          key={t.id}
-+          label={stat ? STAT_NAMES[stat] : t.label}
-+          value={t.chance}
-+          text={`${t.chance}%`}
-+          onRoll={() => act(test(t.label, t.chance, { flat: !!t.flat }).result)}
-+        >
-+          {stat && (
-+            <Counter
-+              label={`${stat} lost`}
-+              value={record.live.statLoss[stat] ?? 0}
-+              max={18}
-+              onChange={(v) => up((d) => void (d.live.statLoss[stat] = v))}
-+            />
-+          )}
-+        </Score>
-+      );
-+    });
 +}
 +
 +function Bonds({ record: { character: c, live: l }, up }: Props) {
@@ -274,16 +638,28 @@ index 00000000..a0a46aba
 +  const { character: c, live: l } = record;
 +  const test = useTest(record);
 +  const [find, setFind] = useState('');
++  const rows = filterSkills(
++    skillsOf(c, l.advance).filter((s) => s.total > 0),
++    find,
++  );
 +  const handleRoll = (key: string, chance: number) => () => {
 +    const t = test(key, chance);
 +    act({ ...t.result, ...(!t.ok && { change: (d) => void (d.live = play.checkSkill(d.live, key, chance)) }) });
 +  };
-+  const rows = skillsOf(c, l.advance).filter((s) => s.total > 0);
++  const handleEnd = () => {
++    const { live, gains } = advanceSkills(c, l);
++    const notes = [gains.length ? `${gainsText(gains)}.` : 'No checked skills could advance.'];
++    act(did('Skills advanced (p. 28)', { live, notes }));
++  };
 +  return (
 +    <>
-+      <Field label="Search skills" value={find} onChange={setFind} />
-+      {filterSkills(rows, find).map((s) => (
-+        <Score key={s.key} label={s.key} value={s.total} text={`${s.total}%`} onRoll={handleRoll(s.key, s.total)}>
++      <Action off={!l.checked.length && 'No checked skills'} onPress={handleEnd}>
++        {`End session: advance ${l.checked.length} checked`}
++      </Action>
++      <Field label="Search skills" type="search" value={find} onChange={setFind} />
++      {!rows.length && <Hint>{`No skill matches “${find}”.`}</Hint>}
++      {rows.map((s) => (
++        <Score key={s.key} label={s.key} value={s.total} text={skillText(s)} onRoll={handleRoll(s.key, s.total)}>
 +          {l.checked.includes(s.key) && (
 +            <Check selected onChange={() => up((d) => void (d.live = play.uncheckSkill(d.live, s.key)))}>
 +              Failed this session
@@ -295,38 +671,2166 @@ index 00000000..a0a46aba
 +  );
 +}
 +
-+const demo = (): Agent => {
-+  const character = newCharacter();
-+  character.professionId = 'anthropologist';
-+  character.details.name = 'A';
-+  character.bonds = [0, 1, 2, 3].map((i) => ({ name: `Person ${i}`, note: '' }));
-+  return { character, live: freshLive(character) };
++// shortcut: the roll shows here and not in the log, because the rules only accept d% tests from browsers; log it once they allow dice.
++// Step 10c makes a shared `Dice` section of it.
++function Dice({ act }: Props) {
++  const [text, setText] = useState('1D6');
++  const handleRoll = () => {
++    const r = rollNotation(text);
++    if (!r.ok) return act({ label: 'Dice', detail: r.error });
++    const { notation, breakdown, total } = r.outcome;
++    act({ label: notation.toUpperCase(), detail: `${breakdown} → ${Math.max(0, total)}` }); // like damage and loss, never below 0
++  };
++  return (
++    <Form action="Roll" onSubmit={handleRoll}>
++      <Field label="Dice" autoComplete="off" spellCheck={false} max={NOTATION_MAX_LENGTH} value={text} onChange={setText} />
++    </Form>
++  );
++}
++
++const File = ({ record: { character: c } }: Props) => <Facts rows={[...fileRows(c), ...featureRows(c)]} />;
++
++const Notes = ({ record, up }: Props) => (
++  <Field area rows={6} label="Notes" max={MAX_NOTES} value={record.live.notes} onChange={(v) => up((d) => void (d.live.notes = v))} />
++);
++
++const Share = () => (
++  <Row>
++    <CopyButton label="Copy agent link" text={() => location.origin + location.pathname} />
++    <Action onPress={() => print()}>Print / PDF</Action>
++  </Row>
++);
++
++const sheet: Section<Played>[] = [
++  { id: 'penalties', title: 'Penalties', source: 'pp. 44, 47', tab: false, Body: Penalties },
++  { id: 'vitals', title: 'Vitals', source: 'pp. 47, 55', Body: Vitals },
++  { id: 'rest', title: 'Healing and rest', source: 'pp. 47, 55', tab: 'Vitals', Body: Rest },
++  { id: 'dice', title: 'Dice roller', tab: 'Vitals', Body: Dice },
++  { id: 'stats', title: 'Statistics', Body: Statistics },
++  { id: 'sanity', title: 'Sanity', source: 'pp. 66–75', Body: Sanity },
++  { id: 'mind', title: 'Mind', source: 'pp. 38, 69', tab: 'Sanity', Body: Mind },
++  { id: 'bonds', title: 'Bonds', tab: 'Sanity', Body: Bonds },
++  { id: 'skills', title: 'Skills', source: 'p. 28', Body: Skills },
++  { id: 'file', title: 'Personnel file', tab: 'File', Body: File },
++  { id: 'notes', title: 'Notes', tab: 'File', Body: Notes },
++  { id: 'share', title: 'Link and print', tab: 'File', Body: Share },
++];
++
++// `store` comes in step 9c: the document holds two fields, `character` and `live`.
++export default defineView({
++  schema: agentSchema,
++  summary,
++  empty: (): Agent => ({ character: newCharacter(), live: null }),
++  isBlank: isBlankAgent,
++  create: {
++    steps,
++    finish: 'Live sheet',
++    edit: 'Edit agent',
++    isDone: (a) => !!a.live,
++    done: (a) => void (a.live ??= followCharacter(null, a.character, a.character)),
++  },
++  sheet: sheet as unknown as Section<Agent>[], // safe: `isDone` lets the sheet open only when `live` exists
++});
+diff --git a/apps/delta-green/src/creator.tsx b/apps/delta-green/src/creator.tsx
+new file mode 100644
+index 00000000..dc590831
+--- /dev/null
++++ b/apps/delta-green/src/creator.tsx
+@@ -0,0 +1,606 @@
++import { useEffect, useState } from 'react';
++import { useNavigate } from 'react-router-dom';
++import { ConfirmDialog, CopyButton, Field, Hint, NumField, Select, useJsonPicker, useLatest, useUndoToast } from '@dice-jar/browser';
++import { Action, Facts, Form, Items, Picks, Row, type Section, type SectionProps } from '@dice-jar/app';
++import { SkillPicker, TypeInput } from './custom/SkillPicker';
++import { useLastStep } from '@/lib/lastStep';
++import { exportJson } from '@/lib/savedAgent';
++import type { Agent } from '@/model/agent';
++import { DETAIL_FIELDS, MAX_LINE, MAX_NAME, type Character, type DetailKey } from '@/model/character';
++import { importJson } from '@/model/greenagent';
++import { followCharacter } from '@/model/live';
++import { asciiSheet } from '@/model/sheet';
++import { fileRows, skillText, statRows, tieRows } from '@/model/text';
++import {
++  CUSTOM_ID,
++  CUSTOM_MAX_RATING,
++  blocking,
++  bondCount,
++  customBudget,
++  customLeft,
++  derived,
++  duplicatesKit,
++  featureOf,
++  plural,
++  professionOf,
++  skillsOf,
++  slotsOf,
++  sum,
++  validate,
++  veteransOf,
++  type Alt,
++  type Slot,
++  type StepId,
++} from '@/rules';
++import {
++  PACKAGES,
++  POINT_BUY_TOTAL,
++  SAMPLE_BONDS,
++  STATS,
++  STAT_NAMES,
++  STAT_SETS,
++  UNNATURAL_DISORDERS,
++  VETERANS,
++  type Stat,
++} from '@/rules/data/creation';
++import { GROUP_LABEL, POSTINGS, PROFESSIONS, type Group } from '@/rules/data/professions';
++import {
++  BONUS_PICKS,
++  BONUS_POINTS,
++  MAX_CREATION_SKILL,
++  TYPED_SKILLS,
++  TYPE_SUGGESTIONS,
++  baseRating,
++  familyOf,
++  typeOf,
++} from '@/rules/data/skills';
++import {
++  canRollDetail,
++  chooseAlt,
++  rollDetail,
++  rollMotivation,
++  rollStats,
++  setLine,
++  setPackage,
++  setProfession,
++  setStatSet,
++  setVeterans,
++} from '@/rules/edit';
++
++type Props = SectionProps<Agent>;
++type Edit = (change: (c: Character) => void) => void;
++
++/** A change of the character. The live sheet follows it. */
++const editing =
++  ({ up }: Props): Edit =>
++  (change) =>
++    up((d) => {
++      const before = structuredClone(d.character);
++      change(d.character);
++      d.live = followCharacter(d.live, before, d.character);
++    });
++
++/** Undo of a change that can cut HP, SAN or Bonds. The sheet of before follows the character again, and later edits of other fields stay. */
++// shortcut: the undo drops play that another device saves between the change and the undo, drop the undo on such a save when the page receives them (step 9c)
++const puttingBack =
++  ({ up }: Props, { character, live }: Agent, fields: Partial<Character> = character) =>
++  () =>
++    up((d) => {
++      Object.assign(d.character, structuredClone(fields));
++      d.live = followCharacter(live, character, d.character);
++    });
++
++const TAB = { stats: 'Statistics', profession: 'Profession', bonds: 'Bonds', details: 'Details' } as const satisfies Record<StepId, string>;
++const issuesOf = (a: Agent, step: StepId) => validate(a.character).filter((i) => i.step === step);
++/** What a step still needs. It is the last section of the step, and it goes when the step is complete. */
++const openItems = (step: StepId): Section<Agent> => ({
++  id: `${step}-open`,
++  title: `${TAB[step]}: open items`,
++  tab: TAB[step],
++  when: (a) => issuesOf(a, step).length > 0,
++  missing: (a) =>
++    blocking(issuesOf(a, step))
++      .map((i) => i.msg.replace(/\.$/, ''))
++      .join('. '),
++  Body: ({ record }) => issuesOf(record, step).map((i) => <Hint key={i.msg}>{i.msg}</Hint>),
++});
++
++// ---- Statistics
++const METHODS = [
++  { value: 'roll', label: 'Roll 4D6, drop lowest' },
++  { value: 'points', label: `Divide ${POINT_BUY_TOTAL} points` },
++  { value: 'set', label: 'Assignable set' },
++] as const;
++const same = (a: Character['stats'], b: Character['stats']) => STATS.every((s) => a[s] === b[s]);
++
++function Scores(props: Props) {
++  const c = props.record.character;
++  const edit = editing(props);
++  // The Agent before the last rolls. Any other change of the scores ends the chance to undo.
++  const [rolled, setRolled] = useState<{ before: Agent; now: Character['stats'] }>();
++  const start = rolled && same(rolled.now, c.stats) ? rolled.before : undefined;
++  const before = start?.character.stats;
++  const handleRoll = () => {
++    const now = rollStats();
++    setRolled({ before: start ?? props.record, now });
++    edit((d) => void (d.stats = { ...now }));
++  };
++  return (
++    <>
++      <Picks label="Method" value={c.statMethod} onChange={(v) => edit((d) => void (d.statMethod = v))} options={METHODS} />
++      {c.statMethod === 'roll' && (
++        <Row>
++          <Action onPress={handleRoll}>Roll six scores</Action>
++          {start && <Action onPress={puttingBack(props, start, { stats: start.character.stats })}>Undo roll</Action>}
++        </Row>
++      )}
++      {c.statMethod === 'set' && (
++        <Row>
++          {STAT_SETS.map((s) => (
++            <Action key={s.id} onPress={() => edit((d) => setStatSet(d, s.id))}>
++              {`${s.name} (${s.values.join('/')})${c.statSet === s.id ? ', chosen' : ''}`}
++            </Action>
++          ))}
++        </Row>
++      )}
++      {c.statMethod === 'points' && <Hint>{`Total ${sum(STATS.map((s) => c.stats[s]))} / ${POINT_BUY_TOTAL}`}</Hint>}
++      {STATS.map((s) => (
++        <NumField
++          key={s}
++          label={`${s} ${STAT_NAMES[s]}`}
++          min={3}
++          max={18}
++          hint={[`Test ${c.stats[s] * 5}%`, featureOf(s, c.stats[s]), before && before[s] !== c.stats[s] && `was ${before[s]}`]
++            .filter(Boolean)
++            .join(' · ')}
++          value={c.stats[s]}
++          onChange={(v) => edit((d) => void (d.stats[s] = v))}
++        />
++      ))}
++    </>
++  );
++}
++
++const STAT_OPTIONS = STATS.map((s) => ({ value: s, label: s }));
++function Swap(props: Props) {
++  const c = props.record.character;
++  const [from, setFrom] = useState<Stat | ''>('');
++  const [to, setTo] = useState<Stat | ''>('');
++  const handleSwap = () => {
++    if (!from || !to) return;
++    const [a, b] = [c.stats[from], c.stats[to]];
++    editing(props)((d) => void Object.assign(d.stats, { [from]: b, [to]: a }));
++    props.act({ label: `${from} and ${to} swapped`, detail: `${from} ${b}, ${to} ${a}` });
++  };
++  return (
++    <Form action="Swap scores" off={(!from || !to || from === to) && 'Select two different stats'} onSubmit={handleSwap}>
++      <Select visible label="Swap" value={from} placeholder="Stat…" onChange={setFrom} options={STAT_OPTIONS} />
++      <Select visible label="With" value={to} placeholder="Stat…" onChange={setTo} options={STAT_OPTIONS} />
++    </Form>
++  );
++}
++
++function Derived({ record: { character: c } }: Props) {
++  const d = derived(c);
++  return (
++    <>
++      <Facts
++        rows={[
++          { label: 'Hit Points', value: `${d.hp} · (STR + CON) ÷ 2, rounded up` },
++          { label: 'Willpower Points', value: `${d.wp} · = POW` },
++          { label: 'Sanity Points', value: `${d.san} · POW × 5` },
++          { label: 'Breaking Point', value: `${d.bp} · SAN − POW` },
++          { label: 'Maximum SAN', value: `${d.maxSan} · 99 − Unnatural` },
++        ]}
++      />
++      {veteransOf(c).length > 0 && <Hint>Includes the Damaged Veteran adjustments of the step Details.</Hint>}
++    </>
++  );
++}
++
++// ---- Profession
++const altLabel = (a: Alt) => `${a.family}${a.type ? `(${a.type})` : a.askType ? ' (type)' : ''} ${a.rating}%`;
++
++/** One group of professions. The four groups are one choice. */
++function Professions({ options, label, ...props }: Props & { label: string; options: { value: string; label: string; text: string }[] }) {
++  const c = props.record.character;
++  const edit = editing(props);
++  const undoToast = useUndoToast();
++  const handlePick = (id: string) => {
++    const { professionId, orPicks, picks, types } = c;
++    edit((d) => setProfession(d, id));
++    if (picks.length || Object.keys(orPicks).length || Object.keys(types).length)
++      undoToast('Changed profession', puttingBack(props, props.record, { professionId, orPicks, picks, types }));
++  };
++  return <Picks label={label} value={c.professionId} onChange={handlePick} options={options} />;
++}
++const GROUPS: { id: Group | 'own'; title: string; options: { value: string; label: string; text: string }[] }[] = [
++  ...(['core', 'additional', 'agency'] as const).map((g) => ({
++    id: g,
++    title: GROUP_LABEL[g],
++    options: PROFESSIONS.filter((p) => p.group === g).map((p) => ({ value: p.id, label: p.name, text: plural(p.bonds, 'bond') })),
++  })),
++  { id: 'own', title: 'Your own profession', options: [{ value: CUSTOM_ID, label: 'Build a new profession', text: 'p. 26' }] },
++];
++
++/** The type of a skill that needs one, such as a language. */
++const SlotType = ({ slot, alt, ...props }: Props & { slot: Slot; alt: Alt }) => (
++  <TypeInput
++    label={`${alt.family} type`}
++    suggestions={TYPE_SUGGESTIONS[alt.family] ?? []}
++    value={props.record.character.types[slot.id] ?? ''}
++    onChange={(v) => editing(props)((d) => void (d.types[slot.id] = v))}
++  />
++);
++
++const kitFor = (a: Agent) => {
++  const p = a.character.professionId === CUSTOM_ID ? undefined : professionOf(a.character);
++  return p && { ...slotsOf(p), p };
++};
++function Kit(props: Props) {
++  const c = props.record.character;
++  const kit = kitFor(props.record);
++  if (!kit) return;
++  const { p, fixed } = kit;
++  const facts = [p.page, p.stats.length > 0 && `recommended ${p.stats.join(', ')} ≥ 10`, plural(p.bonds, 'bond')];
++  return (
++    <>
++      <Hint>{`${p.name}: ${facts.filter(Boolean).join(' · ')}`}</Hint>
++      {fixed.map((slot) => {
++        const at = c.orPicks[slot.id] ?? 0;
++        const alt = slot.alts[at] ?? slot.alts[0]!;
++        return (
++          <Row key={slot.id}>
++            {slot.alts.length === 1 ? (
++              <Hint>{altLabel(alt)}</Hint>
++            ) : (
++              <Picks
++                label={slot.alts.map(altLabel).join(' or ')}
++                value={String(at)}
++                onChange={(v) => editing(props)((d) => chooseAlt(d, slot.id, Number(v)))}
++                options={slot.alts.map((a, i) => ({ value: String(i), label: altLabel(a) }))}
++              />
++            )}
++            {alt.askType && <SlotType {...props} slot={slot} alt={alt} />}
++          </Row>
++        );
++      })}
++    </>
++  );
++}
++function Optional(props: Props) {
++  const c = props.record.character;
++  const kit = kitFor(props.record);
++  if (!kit) return;
++  return (
++    <>
++      <Hint>{`Choose ${kit.n} (${c.picks.length}/${kit.n})`}</Hint>
++      <Picks
++        label="Optional skills"
++        count={kit.n}
++        value={c.picks}
++        onChange={(picks) => editing(props)((d) => void (d.picks = picks))}
++        options={kit.options.map((o) => ({
++          value: o.id,
++          label: o.alts.map(altLabel).join(' / '),
++          off: duplicatesKit(c, o) && 'already have',
++        }))}
++      />
++      {kit.options
++        .filter((o) => c.picks.includes(o.id) && o.alts[0]!.askType)
++        .map((o) => (
++          <SlotType key={o.id} {...props} slot={o} alt={o.alts[0]!} />
++        ))}
++    </>
++  );
++}
++const postingsFor = (a: Agent) => POSTINGS.filter((x) => x.professions.includes(a.character.professionId));
++const Postings = ({ record }: Props) => (
++  <Facts rows={postingsFor(record).map((x) => ({ label: `${x.agency} ${x.unit} (${x.page})`, value: x.bonus.join(', ') }))} />
++);
++
++function OwnProfession(props: Props) {
++  const { custom } = props.record.character;
++  const edit = editing(props);
++  return (
++    <>
++      <Field label="Profession name" max={MAX_NAME} value={custom.name} onChange={(v) => edit((d) => void (d.custom.name = v))} />
++      <Select
++        visible
++        label="Number of Bonds"
++        value={String(custom.bonds)}
++        onChange={(v) => edit((d) => void (d.custom.bonds = Number(v)))}
++        options={['1', '2', '3', '4'].map((n) => ({ value: n, label: n }))}
++      />
++      <Hint>{`${customBudget(custom.bonds)} points · ${customLeft(props.record.character)} left · max ${CUSTOM_MAX_RATING}% each`}</Hint>
++      {custom.skills.map((key, i) => (
++        <Row key={i}>
++          <SkillPicker label={`Skill ${i + 1}`} value={key} onChange={(v) => edit((d) => void (d.custom.skills[i] = v))} />
++          <NumField
++            label={`Points ${i + 1}`}
++            max={CUSTOM_MAX_RATING}
++            value={custom.points[i] ?? 0}
++            onChange={(v) => edit((d) => void (d.custom.points[i] = v))}
++          />
++          {key && <Hint>{`→ ${baseRating(key) + (custom.points[i] ?? 0)}%`}</Hint>}
++        </Row>
++      ))}
++    </>
++  );
++}
++
++function Bonus(props: Props) {
++  const { bonusPackage, bonus } = props.record.character;
++  const edit = editing(props);
++  const undoToast = useUndoToast();
++  const handlePackage = (id: string) => {
++    edit((d) => setPackage(d, id));
++    if (id && bonus.some(Boolean)) undoToast('Replaced bonus skills', puttingBack(props, props.record, { bonusPackage, bonus }));
++  };
++  return (
++    <>
++      <Hint>{`Pick ${BONUS_PICKS} for +${BONUS_POINTS}% each, max ${MAX_CREATION_SKILL}%. Repeats stack. Not Unnatural.`}</Hint>
++      <Select
++        visible
++        label="Package (p. 27)"
++        value={bonusPackage}
++        onChange={handlePackage}
++        options={[{ value: '', label: '— custom —' }, ...PACKAGES.map((p) => ({ value: p.id, label: p.name }))]}
++      />
++      {bonus.map((key, i) => (
++        <SkillPicker key={i} label={`Bonus ${i + 1} (+${BONUS_POINTS})`} value={key} onChange={(v) => edit((d) => void (d.bonus[i] = v))} />
++      ))}
++    </>
++  );
++}
++
++function Adjust(props: Props) {
++  const { adjust } = props.record.character;
++  const edit = editing(props);
++  const [key, setKey] = useState('');
++  const open = !key ? 'Select a skill' : TYPED_SKILLS.includes(familyOf(key)) && !typeOf(key).trim() ? 'Write its type' : '';
++  const handleAdd = () => {
++    edit((d) => void (d.adjust[key] ??= 10));
++    setKey('');
++  };
++  return (
++    <>
++      <Hint>Agreed fudges, added to the total of the skill (±99). A positive one skips the 80% warning.</Hint>
++      <Items
++        label="Handler adjustments"
++        items={Object.entries(adjust)}
++        name={([skill]) => skill}
++        update={(change) => edit((d) => void (d.adjust = Object.fromEntries(change(Object.entries(d.adjust)))))}
++      >
++        {([skill, n]) => (
++          <NumField
++            aria-label={`${skill} adjustment`}
++            min={-99}
++            max={99}
++            value={n}
++            onChange={(v) => edit((d) => void (d.adjust[skill] = v))}
++          />
++        )}
++      </Items>
++      <Form action="Add adjustment" off={open} onSubmit={handleAdd}>
++        <SkillPicker label="Adjust skill" value={key} onChange={setKey} />
++      </Form>
++    </>
++  );
++}
++
++const chosenSkills = (a: Agent) => skillsOf(a.character).filter((s) => s.professional !== null || s.bonus || s.veteran || s.adjust);
++const SkillsSoFar = ({ record }: Props) => <Facts rows={chosenSkills(record).map((s) => ({ label: s.key, value: skillText(s) }))} />;
++
++// ---- Bonds and details
++function BondNames(props: Props) {
++  const c = props.record.character;
++  const score = derived(c).bondScore;
++  const set = (i: number, key: 'name' | 'note') => (v: string) =>
++    editing(props)((d) => {
++      while (d.bonds.length <= i) d.bonds.push({ name: '', note: '' });
++      d.bonds[i]![key] = v;
++    });
++  return (
++    <>
++      <Hint>{`Real people or groups. Each Bond starts at your CHA (${score}) and can never exceed it.`}</Hint>
++      {!professionOf(c) && <Hint>Choose a profession first.</Hint>}
++      {Array.from({ length: bondCount(c) }, (_, i) => (
++        <Row key={i}>
++          <Field label={`Bond ${i + 1}, score ${score}`} max={MAX_LINE} value={c.bonds[i]?.name ?? ''} onChange={set(i, 'name')} />
++          <Field label={`Note on Bond ${i + 1}`} max={MAX_LINE} value={c.bonds[i]?.note ?? ''} onChange={set(i, 'note')} />
++        </Row>
++      ))}
++      <Hint>{`Ideas: ${SAMPLE_BONDS.join(' · ')}`}</Hint>
++    </>
++  );
++}
++
++function Details(props: Props) {
++  const c = props.record.character;
++  const edit = editing(props);
++  const handleRoll = (key: DetailKey) => () => {
++    const value = rollDetail(c, key);
++    edit((d) => void (d.details[key] = value));
++  };
++  return DETAIL_FIELDS.map(({ key, label, max, prose }) => (
++    <Field
++      key={key}
++      label={label}
++      area={prose}
++      max={max}
++      slot={canRollDetail(c, key) && <Action onPress={handleRoll(key)}>{`Roll ${label.replace(' (optional)', '')}`}</Action>}
++      value={c.details[key]}
++      onChange={(v) => edit((d) => void (d.details[key] = v))}
++    />
++  ));
++}
++
++function Motivations(props: Props) {
++  const c = props.record.character;
++  const set = (i: number, value: string) => editing(props)((d) => setLine(d.motivations, i, value));
++  const handleRoll = (i: number) => () => {
++    const value = rollMotivation(c);
++    if (value) set(i, value);
++  };
++  return [0, 1, 2, 3, 4].map((i) => (
++    <Field
++      key={i}
++      label={`Motivation ${i + 1}`}
++      max={MAX_LINE}
++      slot={<Action onPress={handleRoll(i)}>{`Roll motivation ${i + 1}`}</Action>}
++      value={c.motivations[i] ?? ''}
++      onChange={(v) => set(i, v)}
++    />
++  ));
++}
++
++function Veterans(props: Props) {
++  const c = props.record.character;
++  const edit = editing(props);
++  const chosen = veteransOf(c);
++  const extra = chosen.find((v) => v.extraSkills)?.extraSkills;
++  return (
++    <>
++      <Picks
++        label="Damaged veteran"
++        count={VETERANS.length}
++        value={chosen.map((v) => v.id)}
++        onChange={(ids) => edit((d) => setVeterans(d, ids))}
++        options={VETERANS.map((v) => ({ value: v.id, label: v.name, text: v.effects.join('; ') }))}
++      />
++      {chosen.some((v) => v.id === 'unnatural') && (
++        <TypeInput
++          label="New disorder (p. 72)"
++          suggestions={UNNATURAL_DISORDERS}
++          value={c.disorder}
++          onChange={(v) => edit((d) => void (d.disorder = v))}
++        />
++      )}
++      {extra &&
++        Array.from({ length: extra.count }, (_, i) => (
++          <SkillPicker
++            key={i}
++            label={`+${extra.amount}% skill ${i + 1}`}
++            value={c.veteranSkills[i] ?? ''}
++            onChange={(v) => edit((d) => setLine(d.veteranSkills, i, v))}
++          />
++        ))}
++    </>
++  );
++}
++
++// ---- Review. A theme prints only the sections whose ID starts with "file".
++const Output = ({ record: { character: c } }: Props) => (
++  <>
++    <Hint>{blocking(validate(c)).length ? 'Incomplete' : 'Cleared'}</Hint>
++    {validate(c).map((i) => (
++      <Hint key={i.msg}>{`${TAB[i.step]}: ${i.msg}`}</Hint>
++    ))}
++    <Row>
++      <Action onPress={() => print()}>Print / PDF</Action>
++      <Action onPress={() => exportJson(c)}>Export JSON</Action>
++      <CopyButton label="Copy text" ok="Copied ✓" text={() => asciiSheet(c)} />
++    </Row>
++  </>
++);
++function StatFile({ record: { character: c } }: Props) {
++  const d = derived(c);
++  return <Facts rows={[...statRows(c), { label: 'Derived', value: `HP ${d.hp} · WP ${d.wp} · SAN ${d.san}/${d.maxSan} · BP ${d.bp}` }]} />;
++}
++const SkillFile = ({ record: { character: c } }: Props) => (
++  <Facts
++    rows={skillsOf(c)
++      .filter((s) => s.total > 0)
++      .map((s) => ({ label: s.key, value: skillText(s) }))}
++  />
++);
++
++/** On every step. Alt+I opens it too. */
++function Import(props: Props) {
++  useLastStep();
++  const [asking, setAsking] = useState(false);
++  const latest = useLatest(props.record);
++  const navigate = useNavigate();
++  const undoToast = useUndoToast();
++  const picker = useJsonPicker(async (file) => {
++    const agent = await importJson(file).catch(() => null);
++    if (!agent) return props.act({ label: 'Import', detail: 'Not a valid Agent file.' });
++    const before = latest.current;
++    editing(props)((d) => void Object.assign(d, agent));
++    void navigate('#scores');
++    undoToast('Imported an agent', puttingBack(props, before));
++  });
++  useEffect(() => {
++    const handleKey = (e: KeyboardEvent) => {
++      // Alt+key, never a bare letter, so typing and speech input can't trigger it (WCAG 2.1.4). Option+I is a dead key on macOS (î), so text fields are left alone.
++      if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyI') return;
++      if (e.target instanceof Element && e.target.matches('input, textarea, select, [contenteditable]')) return;
++      e.preventDefault();
++      setAsking(true);
++    };
++    addEventListener('keydown', handleKey);
++    return () => removeEventListener('keydown', handleKey);
++  }, []);
++  return (
++    <>
++      <Action onPress={() => setAsking(true)}>[Alt+I] Import agent</Action>
++      {picker.input}
++      <ConfirmDialog open={asking} title="Import an agent" confirm="Import" onClose={() => setAsking(false)} onConfirm={picker.open}>
++        Importing a file replaces this Agent. Continue?
++      </ConfirmDialog>
++    </>
++  );
++}
++
++export const steps: Section<Agent>[] = [
++  { id: 'import', title: 'Import', tab: false, Body: Import },
++  { id: 'scores', title: 'Statistics', source: 'p. 14', Body: Scores },
++  { id: 'swap', title: 'Swap two scores', tab: 'Statistics', Body: Swap },
++  { id: 'derived', title: 'Derived attributes', source: 'p. 18', tab: 'Statistics', Body: Derived },
++  openItems('stats'),
++  ...GROUPS.map(({ id, title, options }) => ({
++    id: `group-${id}`,
++    title,
++    source: 'pp. 20–28, 106–163',
++    tab: TAB.profession,
++    Body: (props: Props) => <Professions {...props} label={title} options={options} />,
++  })),
++  {
++    id: 'own',
++    title: 'New profession',
++    source: 'p. 26',
++    tab: TAB.profession,
++    when: (a) => a.character.professionId === CUSTOM_ID,
++    Body: OwnProfession,
++  },
++  { id: 'kit', title: 'Professional skills', tab: TAB.profession, when: (a) => !!kitFor(a), Body: Kit },
++  { id: 'optional', title: 'Optional skills', tab: TAB.profession, when: (a) => !!kitFor(a)?.n, Body: Optional },
++  {
++    id: 'postings',
++    title: 'Posting suggestions',
++    tab: TAB.profession,
++    when: (a) => postingsFor(a).length > 0,
++    Body: Postings,
++  },
++  { id: 'bonus', title: 'Bonus skill points', source: 'p. 27', tab: TAB.profession, Body: Bonus },
++  { id: 'adjust', title: 'Handler adjustments', tab: TAB.profession, Body: Adjust },
++  { id: 'so-far', title: 'Skills so far', tab: TAB.profession, when: (a) => chosenSkills(a).length > 0, Body: SkillsSoFar },
++  openItems('profession'),
++  { id: 'bonds', title: 'Bonds', source: 'p. 36', Body: BondNames },
++  openItems('bonds'),
++  { id: 'details', title: 'Details', source: 'pp. 36–38', Body: Details },
++  { id: 'motivations', title: 'Motivations, up to five', tab: TAB.details, Body: Motivations },
++  { id: 'veterans', title: 'Damaged veterans, optional', source: 'p. 38', tab: TAB.details, Body: Veterans },
++  openItems('details'),
++  { id: 'review', title: 'Review', Body: Output },
++  { id: 'file', title: 'Personnel file', tab: 'Review', Body: ({ record }) => <Facts rows={fileRows(record.character)} /> },
++  { id: 'file-stats', title: 'Scores', tab: 'Review', Body: StatFile },
++  { id: 'file-skills', title: 'Skills', tab: 'Review', Body: SkillFile },
++  {
++    id: 'file-ties',
++    title: 'Bonds and motivations',
++    tab: 'Review',
++    Body: ({ record: { character: c } }) => <Facts rows={tieRows(c, derived(c).bondScore)} />,
++  },
++];
+diff --git a/apps/delta-green/src/custom/Box.tsx b/apps/delta-green/src/custom/Box.tsx
+new file mode 100644
+index 00000000..a3fac16b
+--- /dev/null
++++ b/apps/delta-green/src/custom/Box.tsx
+@@ -0,0 +1,37 @@
++import type { ReactNode } from 'react';
++import { ScrollRegion } from '@/ui/ScrollRegion';
++
++/** Text on the left, and a value on the right. `warn` marks a line that needs attention. */
++interface Line {
++  left: ReactNode;
++  right?: ReactNode;
++  warn?: boolean;
++}
++export interface BoxRow extends Line {
++  key: string;
++  lines?: Line[];
++}
++
++/** One box of the Handler: a title, a page of the book and rows. `scroll` caps its height. */
++export function Box({ title, page, rows, scroll }: { title: string; page: string; rows: BoxRow[]; scroll?: boolean }) {
++  const list = (
++    <ul className="box__rows">
++      {rows.map((r) => (
++        <li key={r.key}>
++          {[r, ...(r.lines ?? [])].map((l, i) => (
++            <div key={i} className="box__pair" data-warn={l.warn || undefined}>
++              <span>{l.left}</span> {l.right !== undefined && <span>{l.right}</span>}
++            </div>
++          ))}
++        </li>
++      ))}
++    </ul>
++  );
++  return (
++    <div className="box">
++      <h3 className="box__title">{title}</h3>
++      <small>{page}</small>
++      {scroll ? <ScrollRegion label={`${title} (scrolls)`}>{list}</ScrollRegion> : list}
++    </div>
++  );
++}
+diff --git a/apps/delta-green/src/custom/Discord.tsx b/apps/delta-green/src/custom/Discord.tsx
+new file mode 100644
+index 00000000..2085cf16
+--- /dev/null
++++ b/apps/delta-green/src/custom/Discord.tsx
+@@ -0,0 +1,9 @@
++import { useParams } from 'react-router-dom';
++import { DiscordWebhook, useDiscordWebhook } from '@dice-jar/discord-bot/browser';
++import { app } from '@/lib/firebase';
++
++/** The webhook that posts the rolls of the game. Its URL never comes back from the server. */
++export default function Discord() {
++  const { gameId = '' } = useParams();
++  return <DiscordWebhook webhook={useDiscordWebhook(app, 'us-central1', gameId)} />;
++}
+diff --git a/apps/delta-green/src/custom/GmScreen.tsx b/apps/delta-green/src/custom/GmScreen.tsx
+new file mode 100644
+index 00000000..c9e04769
+--- /dev/null
++++ b/apps/delta-green/src/custom/GmScreen.tsx
+@@ -0,0 +1,27 @@
++import { SCREEN } from '@/rules/data/screen';
++import { Box } from './Box';
++
++/** 'Term: effect' marks the term. A row without a colon stays plain. */
++function rule(text: string) {
++  const at = text.indexOf(': ');
++  if (at < 0) return text;
++  return (
++    <>
++      <span className="box__term">{text.slice(0, at)}</span> {text.slice(at + 2)}
++    </>
++  );
++}
++
++/** Quick rules for the Handler, from the Agent's Handbook. Closed at first, because it is long. */
++export default function GmScreen() {
++  return (
++    <details>
++      <summary>Show the quick rules</summary>
++      <div className="boxes">
++        {SCREEN.map((b) => (
++          <Box key={b.title} title={b.title} page={b.page} rows={b.rows.map(([left, right]) => ({ key: left, left: rule(left), right }))} />
++        ))}
++      </div>
++    </details>
++  );
++}
+diff --git a/apps/delta-green/src/custom/HandlerPanels.tsx b/apps/delta-green/src/custom/HandlerPanels.tsx
+new file mode 100644
+index 00000000..664af3f8
+--- /dev/null
++++ b/apps/delta-green/src/custom/HandlerPanels.tsx
+@@ -0,0 +1,110 @@
++import type { ReactNode } from 'react';
++import { Link, useParams } from 'react-router-dom';
++import { EmptyState } from '@dice-jar/browser';
++import { useRecords } from '@dice-jar/app';
++import { characterUrl } from '@dice-jar/game-id';
++import { useHeldSan, type HeldSan } from '@/lib/games';
++import { adaptNote, bondScoreOf, capsOf, conditionsOf, effStat, sheetOf, topSkills } from '@/model/live';
++import { agentLabel } from '@/model/names';
++import { activeBonds } from '@/rules';
++import { bpNote, hpNote, pad2 } from '@/rules/outcome';
++import { Box, type BoxRow } from './Box';
++
++/** A row with a note under it when `note` is set. The whole row then needs attention. */
++const noted = (key: string, left: ReactNode, right: string, note: string): BoxRow => ({
++  key,
++  left,
++  right,
++  warn: !!note,
++  lines: note ? [{ left: note, warn: true }] : [],
++});
++
++function Boxes({ gameId = '', held = {} }: { gameId?: string; held?: Record<string, HeldSan> | undefined }) {
++  // An Agent in creation has no sheet yet, and a damaged one does not parse. Both are left out.
++  const sheets = (useRecords('c') ?? []).flatMap(({ id, data }) => {
++    const s = sheetOf(data['character'], data['live']);
++    if (!s) return [];
++    const name = agentLabel(data['codename'], data['name']);
++    return [{ ...s, id, name, dex: effStat(s.c, s.l, 'DEX'), link: <Link to={characterUrl(gameId, id)}>{name}</Link> }];
++  });
++  if (!sheets.length) return <EmptyState>No agent has a live sheet yet.</EmptyState>;
++  const conditions = sheets.map((s) => ({ s, ...conditionsOf(s.l) })).filter((x) => x.lines.length);
++
++  return (
++    <div className="boxes">
++      {/* Combat counts down by DEX as played (injury and temporary loss applied), highest first (p. 50). Ties keep creation order; the Handler breaks them. */}
++      <Box
++        title="Initiative"
++        page="p. 50"
++        rows={[...sheets].sort((a, b) => b.dex - a.dex).map((s) => ({ key: s.id, left: s.link, right: `DEX ${pad2(s.dex)}` }))}
++      />
++      <Box
++        title="Health"
++        page="p. 55"
++        rows={sheets.map((s) => {
++          const max = capsOf(s.c, s.l).hp;
++          return noted(s.id, s.link, `HP ${pad2(s.l.hp)}/${pad2(max)}`, hpNote(s.l.hp, max));
++        })}
++      />
++      {/* Adaptation sits here because a third loss of one kind adapts the Agent (p. 74). */}
++      <Box
++        title="Sanity"
++        page="pp. 64, 68, 74"
++        rows={sheets.map((s) => {
++          const h = held[s.id];
++          const notes = [bpNote(s.l.san, s.l.bp), h && `${h.amount} SAN loss (${h.kind}) waits on a Discord choice`];
++          const r = noted(s.id, s.link, `SAN ${pad2(s.l.san)} / BP ${pad2(s.l.bp)}`, notes.filter(Boolean).join(' · '));
++          const adapt = adaptNote(s.l);
++          return adapt ? { ...r, lines: [...(r.lines ?? []), { left: adapt }] } : r;
++        })}
++      />
++      {/* Only agents with something to report, so the one that needs attention stands out. */}
++      <Box
++        title="Conditions"
++        page="pp. 47, 55"
++        rows={
++          conditions.length
++            ? conditions.map(({ s, penalty, lines }) => ({
++                key: s.id,
++                left: s.link,
++                right: penalty ? `−${penalty}% to tests` : undefined,
++                warn: true,
++                lines: lines.map((left) => ({ left, warn: true })),
++              }))
++            : [{ key: 'none', left: 'No penalties or stat changes.' }]
++        }
++      />
++      <Box
++        title="Bonds and disorders"
++        page="pp. 36, 69"
++        rows={sheets.map((s) => ({
++          key: s.id,
++          left: s.link,
++          lines: [
++            ...activeBonds(s.c).map((b) => ({ left: b.name, right: pad2(bondScoreOf(s.c, s.l, b.i)) })),
++            ...s.l.disorders.map((d) => ({ left: d, warn: true })),
++          ],
++        }))}
++      />
++      <Box
++        title="Top skills"
++        page="p. 28"
++        scroll
++        rows={topSkills(sheets).map((t) => ({
++          key: t.key,
++          left: t.key,
++          right: `${pad2(t.total)}%`,
++          lines: [{ left: t.names.join(', ') }],
++        }))}
++      />
++    </div>
++  );
++}
++
++const WithHeld = ({ gameId }: { gameId: string }) => <Boxes gameId={gameId} held={useHeldSan(gameId).data} />;
++
++/** The Agents of the table at a glance. The test page has no game, so it shows no loss that Discord holds. */
++export default function HandlerPanels() {
++  const { gameId } = useParams();
++  return gameId ? <WithHeld gameId={gameId} /> : <Boxes />;
++}
+diff --git a/apps/delta-green/src/custom/HeldLoss.tsx b/apps/delta-green/src/custom/HeldLoss.tsx
+new file mode 100644
+index 00000000..e8839a28
+--- /dev/null
++++ b/apps/delta-green/src/custom/HeldLoss.tsx
+@@ -0,0 +1,19 @@
++import { useParams } from 'react-router-dom';
++import { ErrorNote } from '@dice-jar/browser';
++import { useHeldSan } from '@/lib/games';
++
++const Held = ({ gameId, id }: { gameId: string; id: string }) => {
++  const held = useHeldSan(gameId).data?.[id];
++  return (
++    <ErrorNote>
++      {held &&
++        `A ${held.amount} SAN loss (${held.kind}) is waiting on a choice in Discord: project it onto a Bond or take it. SAN drops once it is settled.`}
++    </ErrorNote>
++  );
 +};
 +
-+export default defineView({
-+  schema: z.custom<Agent>((raw) => typeof raw === 'object' && raw !== null && 'character' in raw), // the store of the app repairs older data
-+  summary: ({ character: c }) => ({ name: nameOf(c), codename: c.details.codename, profession: c.professionId }),
-+  empty: demo,
-+  isBlank: () => false,
-+  sheet: [
-+    { id: 'penalties', title: 'Penalties', source: 'p. 44', tab: false, Body: Penalties },
-+    { id: 'vitals', title: 'Vitals', Body: Vitals },
-+    { id: 'stats', title: 'Statistics', Body: Statistics },
-+    { id: 'sanity', title: 'Sanity', source: 'pp. 66–75', Body: Sanity },
-+    { id: 'bonds', title: 'Bonds', Body: Bonds },
-+    { id: 'skills', title: 'Skills', source: 'p. 28', Body: Skills },
++/** A SAN loss that the Discord bot holds for this Agent. It is not in the record. The test page has no game, so nothing shows there. */
++export function HeldLoss() {
++  const { gameId, id } = useParams();
++  return gameId && id && <Held gameId={gameId} id={id} />;
++}
+diff --git a/apps/delta-green/src/custom/Legal.tsx b/apps/delta-green/src/custom/Legal.tsx
+new file mode 100644
+index 00000000..f8b29dc8
+--- /dev/null
++++ b/apps/delta-green/src/custom/Legal.tsx
+@@ -0,0 +1,10 @@
++/** Moves here from `ui/`. */
++const Legal = () => (
++  <small className="legal dim">
++    Published by arrangement with the Delta Green Partnership. The intellectual property known as Delta Green is a trademark and copyright
++    owned by the Delta Green Partnership, who has licensed its use here. The contents of this document are ©
++    <a href="https://iamgarrett.com">J. Garrett Vorbeck</a>, excepting those elements that are components of the Delta Green intellectual
++    property.
++  </small>
++);
++export default Legal;
+diff --git a/apps/delta-green/src/custom/Shared.tsx b/apps/delta-green/src/custom/Shared.tsx
+new file mode 100644
+index 00000000..d96e6a70
+--- /dev/null
++++ b/apps/delta-green/src/custom/Shared.tsx
+@@ -0,0 +1,46 @@
++import { useState } from 'react';
++import { Button, ErrorNote, useRun } from '@dice-jar/browser';
++import { characterUrl, newGameId } from '@dice-jar/game-id';
++import { decodeSheet } from '@/model/live';
++import { nameOf } from '@/model/character';
++import { CODENAMES } from '@/rules/data/random';
++
++/** The page for an old `/#sheet=` link. The link itself holds the sheet, and no server has a copy. */
++export default function Shared({ hash }: { hash: string }) {
++  const [sheet] = useState(() => decodeSheet(hash));
++  const { busy, err, run } = useRun('Could not open the sheet. Check your connection and try again.');
++  const handleOpen = () =>
++    run(async () => {
++      if (!sheet) return;
++      const [{ createGame }, { createAgent }, { db }, { waitForPendingWrites }] = await Promise.all([
++        import('@/lib/games'),
++        import('@/lib/agents'),
++        import('@/lib/firebase'),
++        import('firebase/firestore'),
++      ]);
++      const gameId = newGameId(CODENAMES);
++      await createGame(gameId);
++      const id = createAgent(gameId, sheet.c, sheet.l);
++      await waitForPendingWrites(db); // the next line unloads the page, and a write that waits could go with it
++      location.assign(characterUrl(gameId, id)); // outside the router: this page takes its place
++    });
++  return (
++    <main className="page" id="main" tabIndex={-1} data-page="shared">
++      <h1 className="page__title">{sheet ? nameOf(sheet.c) : 'Damaged link'}</h1>
++      {sheet ? (
++        <>
++          <p>
++            This link holds a sheet with HP {sheet.l.hp}, WP {sheet.l.wp} and SAN {sheet.l.san}. A game keeps it for you and your table.
++          </p>
++          <Button onPress={handleOpen} disabled={busy}>
++            Open in a new game
++          </Button>
++          <ErrorNote>{err}</ErrorNote>
++        </>
++      ) : (
++        <p>This sheet link is not complete. Ask for a new copy of it.</p>
++      )}
++      <a href="/">Home</a>
++    </main>
++  );
++}
+diff --git a/apps/delta-green/src/custom/SkillPicker.tsx b/apps/delta-green/src/custom/SkillPicker.tsx
+new file mode 100644
+index 00000000..edb708ff
+--- /dev/null
++++ b/apps/delta-green/src/custom/SkillPicker.tsx
+@@ -0,0 +1,56 @@
++import { useContext } from 'react';
++import { ComboBox, ComboBoxStateContext, Input, Label, ListBox, ListBoxItem, Popover } from 'react-aria-components';
++import { Select } from '@dice-jar/browser';
++import { SKILL_FAMILIES, TYPED_SKILLS, TYPE_SUGGESTIONS, familyOf, makeKey, typeOf } from '@/rules/data/skills';
++
++/** Opens the list on click. Keyboard focus alone (tabbing past) stays quiet. */
++const ClickInput = () => {
++  const state = useContext(ComboBoxStateContext);
++  return <Input placeholder="type…" maxLength={100} onClick={() => state?.open(null, 'manual')} />;
++};
++
++type TypeInputProps = { label: string; suggestions: readonly string[]; value: string; onChange: (value: string) => void };
++/** Free text with suggestions. A ComboBox and not a <datalist>, so that the theme can style the list. */
++export function TypeInput({ label, suggestions, value, onChange }: TypeInputProps) {
++  const items = suggestions.map((id) => ({ id }));
++  // A value that already is a suggestion would filter the list down to itself, so the list shows everything.
++  const complete = items.some((i) => i.id.toLowerCase() === value.toLowerCase());
++  return (
++    <ComboBox
++      className="field combo"
++      allowsCustomValue
++      inputValue={value}
++      onInputChange={onChange}
++      defaultItems={items}
++      {...(complete && { defaultFilter: () => true })}
++    >
++      <Label className="field__label">{label}</Label>
++      <ClickInput />
++      <Popover className="popover">
++        <ListBox className="listbox">{(t: { id: string }) => <ListBoxItem className="option">{t.id}</ListBoxItem>}</ListBox>
++      </Popover>
++    </ComboBox>
++  );
++}
++
++const FAMILIES = [
++  { value: '', label: '— select —' },
++  ...SKILL_FAMILIES.filter((f) => f !== 'Unnatural').map((f) => ({ value: f, label: f })),
++];
++/** One skill as "Family(Type)". '' is not chosen. */
++export function SkillPicker({ label, value, onChange }: { label: string; value: string; onChange: (key: string) => void }) {
++  const family = familyOf(value);
++  return (
++    <div className="skill-picker">
++      <Select visible label={label} value={family} onChange={onChange} options={FAMILIES} />
++      {TYPED_SKILLS.includes(family) && (
++        <TypeInput
++          label={`${label} type`}
++          suggestions={TYPE_SUGGESTIONS[family] ?? []}
++          value={typeOf(value)}
++          onChange={(type) => onChange(makeKey(family, type))}
++        />
++      )}
++    </div>
++  );
++}
+diff --git a/apps/delta-green/src/game.ts b/apps/delta-green/src/game.ts
+new file mode 100644
+index 00000000..6448e12e
+--- /dev/null
++++ b/apps/delta-green/src/game.ts
+@@ -0,0 +1,45 @@
++import { defineGame, defineRecord } from '@dice-jar/app';
++import { readRoll, toEntry } from '@/lib/rollLog';
++import { agentLabel } from '@/model/names';
++import { lowHp, wpNote } from '@/rules/outcome';
++
++/** The numbers on the card. They are in the sheet and not in the summary, so the values are checked here. */
++const vitals = (live: unknown) => {
++  const { hp, wp, san } = (live ?? {}) as Record<string, unknown>;
++  return typeof hp === 'number' && typeof wp === 'number' && typeof san === 'number' ? { hp, wp, san } : undefined;
++};
++
++export const game = defineGame({
++  app: 'delta-green',
++  site: { name: 'YOURCODENA.ME', sep: ' // ' },
++  recentKey: 'dg.games',
++  idWords: () => import('@/rules/data/random').then((m) => m.CODENAMES),
++  records: [
++    defineRecord({
++      path: 'c',
++      noun: 'Agent',
++      plural: 'Agents',
++      collection: 'agents',
++      view: () => import('./agent'),
++      card: (c, { live }) => {
++        const v = vitals(live);
++        const about = [c.codename && c.name, c.profession].filter(Boolean).join(' · ') || 'Not started';
++        const note = v && wpNote(v.wp);
++        return {
++          title: agentLabel(c.codename, c.name),
++          lines: [about, v ? `HP ${v.hp} · WP ${v.wp}${note && ` (${note})`} · SAN ${v.san}` : 'Creation incomplete'],
++          warn: !!v && (lowHp(v.hp) || !!note),
++        };
++      },
++    }),
 +  ],
++  panels: () => import('./panels'),
++  rolls: {
++    log: async (rolls, { data, ...roll }) => {
++      const { addDoc, serverTimestamp } = await import('firebase/firestore');
++      return addDoc(rolls, { ...toEntry(roll, data), createdAt: serverTimestamp() });
++    },
++    read: readRoll,
++  },
++  legal: () => import('./custom/Legal'),
 +});
+diff --git a/apps/delta-green/src/lib/agents.ts b/apps/delta-green/src/lib/agents.ts
+index e7ec52c9..831cb0ce 100644
+--- a/apps/delta-green/src/lib/agents.ts
++++ b/apps/delta-green/src/lib/agents.ts
+@@ -2,21 +2,13 @@ import { doc, getDoc, setDoc, type Unsubscribe } from 'firebase/firestore';
+ import { newCharacter, parseCharacter, type Character } from '@/model/character';
+ import { characterFrom } from '@/model/greenagent';
+ import { advanceSkills, parseLive, type Live } from '@/model/live';
+-import { professionOf } from '@/rules';
+-import { diffPaths } from '@dice-jar/diff';
++import { isBlankAgent as isBlank, summary } from '@/model/summary';
+ import { DamagedSheet, backupId, createSaver, watchSaved, deleteIfBlank, readBackup } from '@dice-jar/firebase';
+ import { agentRef, agentsCol } from './games';
+ import { SITE } from './site';
+ 
+ // Kept apart from games.ts so the game page only loads the sheet model (and its rules) when an agent is created or opened.
+ 
+-/** Denormalized for the game page's list, so it never has to parse a whole sheet. */
+-const summary = (c: Character) => ({
+-  name: c.details.name.trim(),
+-  codename: c.details.codename.trim(),
+-  profession: professionOf(c)?.name ?? '',
+-});
+-
+ // shortcut: the write is not awaited (the promise only settles once the server acknowledges it, which never happens offline). The agent page
+ // reads it back from the local cache; a write the rules reject shows up there as "no such agent". Add a toast if that proves confusing.
+ export const createAgent = (g: string, c: Character = newCharacter(), live: Live | null = null) => {
+@@ -27,11 +19,10 @@ export const createAgent = (g: string, c: Character = newCharacter(), live: Live
+ 
+ const agentDoc = (c: Character, live: Live | null) => {
+   const now = Date.now();
+-  return { ...summary(c), character: c, live, createdAt: now, updatedAt: now };
++  return { ...summary({ character: c, live }), character: c, live, createdAt: now, updatedAt: now };
+ };
+ 
+-/** Nothing chosen or written yet: a new, untouched sheet with no live sheet. An agent left like this is deleted, so the game keeps no card nobody made. */
+-export const isBlankAgent = (c: Character, live: Live | null) => live == null && !diffPaths(newCharacter(), c).length;
++export const isBlankAgent = (c: Character, live: Live | null) => isBlank({ character: c, live });
+ 
+ /** Deletes the agent only if the stored one is still blank (see deleteIfBlank). */
+ export const deleteAgentIfBlank = (g: string, a: string) =>
+@@ -90,7 +81,7 @@ export const watchLive = (g: string, a: string, onRemote: (remote: Live, base: L
+     (remote, base) => onRemote(remote as Live, base),
+   );
+ 
+-export const saveCharacter = (g: string, a: string, c: Character) => saveField(g, a, 'character', c, summary(c));
++export const saveCharacter = (g: string, a: string, c: Character) => saveField(g, a, 'character', c, summary({ character: c, live: null }));
+ export const saveLive = (g: string, a: string, live: Live) => saveField(g, a, 'live', live);
+ 
+ /** One read, not a subscription: the open page is the source of truth while editing, so a snapshot echo can't clobber typing. */
+diff --git a/apps/delta-green/src/lib/lastStep.ts b/apps/delta-green/src/lib/lastStep.ts
+new file mode 100644
+index 00000000..e7c4a2a1
+--- /dev/null
++++ b/apps/delta-green/src/lib/lastStep.ts
+@@ -0,0 +1,20 @@
++import { useEffect, useEffectEvent } from 'react';
++import { useLocation, useNavigate, useParams } from 'react-router-dom';
++import { store } from '@dice-jar/browser';
++
++const KEY = 'dg.step';
++
++/** Opens the creator at the step where the player left the last Agent. One key, so a new Agent starts at step 1. */
++export function useLastStep() {
++  const { id = '' } = useParams();
++  const { hash } = useLocation();
++  const navigate = useNavigate();
++  const restore = useEffectEvent(() => {
++    const [agent, step] = (store.get(KEY) ?? '').split(' ');
++    if (!location.hash && agent === id && step?.startsWith('#')) void navigate(step, { replace: true });
++  });
++  useEffect(() => restore(), []);
++  useEffect(() => {
++    if (hash) store.set(KEY, `${id} ${hash}`);
++  }, [id, hash]);
++}
+diff --git a/apps/delta-green/src/lib/rollLog.test.ts b/apps/delta-green/src/lib/rollLog.test.ts
+new file mode 100644
+index 00000000..a8ac304f
+--- /dev/null
++++ b/apps/delta-green/src/lib/rollLog.test.ts
+@@ -0,0 +1,56 @@
++import { expect, it } from 'vitest';
++import { readRoll, toEntry } from './rollLog';
++
++const base = { agentId: 'a', agentName: 'ALPHA', createdAt: 5 };
++const read = (data: object) => {
++  const { label, detail, total } = readRoll('r', { ...base, ...data });
++  return [label, detail, total];
++};
++
++it('writes a test in the shape that the rules and the bot know', () => {
++  const roll = { characterId: 'a', characterName: 'ALPHA', label: 'Law', detail: 'x', total: 7 };
++  expect(toEntry(roll, { chance: 40, penalty: 20, outcome: 'success' })).toEqual({
++    agentId: 'a',
++    agentName: 'ALPHA',
++    label: 'Law',
++    roll: 7,
++    chance: 40,
++    penalty: 20,
++    outcome: 'success',
++  });
++});
++
++it('reads a test, and the dice and losses of the Discord bot', () => {
++  expect(readRoll('r', { ...base, label: 'Law', roll: 7, chance: 40, penalty: 20, outcome: 'success' })).toEqual({
++    id: 'r',
++    createdAt: 5,
++    characterId: 'a',
++    characterName: 'ALPHA',
++    label: 'Law 40% (−20)',
++    detail: '07 SUCCESS',
++    total: 7,
++  });
++  expect(
++    readRoll('r', { ...base, label: 'Law', roll: 7, chance: 40, penalty: 0, outcome: 'success', createdAt: { toMillis: () => 9 } })
++      .createdAt,
++  ).toBe(9);
++  expect(read({ kind: 'dice', label: '2D6+1', dice: [4, 4], mod: 1, roll: 9 })).toEqual(['2D6+1 (4+4+1)', '9', 9]);
++  const loss = {
++    kind: 'loss',
++    stat: 'SAN',
++    label: '0/1D6',
++    dice: [6],
++    mod: 0,
++    roll: 6,
++    from: 50,
++    to: 44,
++    notes: ['Insane'],
++    cause: 'violence',
++  };
++  expect(read(loss)).toEqual(['SAN loss 0/1D6 (violence)', '6: SAN 50 → 44. Insane', 6]);
++  expect(read({ kind: 'damage', label: '1D10', dice: [7], mod: 0, roll: 7, hpFrom: 11, hpTo: 4 })).toEqual([
++    'HP loss 1D10',
++    '7: HP 11 → 4. Stunned (p. 55)',
++    7,
++  ]);
++});
+diff --git a/apps/delta-green/src/lib/rollLog.ts b/apps/delta-green/src/lib/rollLog.ts
+new file mode 100644
+index 00000000..602c654c
+--- /dev/null
++++ b/apps/delta-green/src/lib/rollLog.ts
+@@ -0,0 +1,30 @@
++import type { DocumentData, Timestamp } from 'firebase/firestore';
++import type { Roll, RollDoc } from '@dice-jar/firebase';
++import { asLoss, diceLabel, pad2, testText, type RollEntry } from '@/rules/outcome';
++
++// The log of this game keeps its older shape: the Discord bot writes it too, and firestore.rules check it.
++
++/** A test as the log stores it. `data` is the `log` of the Result: chance, penalty and outcome. */
++export const toEntry = ({ characterId, characterName, label, total }: Roll, data: DocumentData = {}) => ({
++  agentId: characterId,
++  agentName: characterName,
++  label: label.slice(0, 120), // the cap of the rules
++  roll: total,
++  ...data,
++});
++
++/** A stored line as the shared log shows it: a d% test, or plain dice, HP or SAN lost from the Discord bot. */
++export function readRoll(id: string, data: DocumentData): RollDoc {
++  const r = data as RollEntry & { agentId: string; createdAt: number | Timestamp };
++  const createdAt = typeof r.createdAt === 'number' ? r.createdAt : r.createdAt.toMillis();
++  const base = { id, createdAt, characterId: r.agentId, characterName: r.agentName, total: r.roll };
++  if (!r.kind) return { ...base, label: testText(r.label, r.chance, r.penalty), detail: `${pad2(r.roll)} ${r.outcome.toUpperCase()}` };
++  if (r.kind === 'dice') return { ...base, label: diceLabel(r.label, r.dice, r.mod), detail: String(r.roll) };
++  const l = asLoss(r);
++  return {
++    ...base,
++    total: l.roll,
++    label: `${l.stat} loss ${diceLabel(l.label, l.dice, l.mod)}${l.cause ? ` (${l.cause})` : ''}`,
++    detail: [`${l.roll}: ${l.stat} ${l.from} → ${l.to}`, ...l.notes].join('. '),
++  };
++}
+diff --git a/apps/delta-green/src/model/agent.test.ts b/apps/delta-green/src/model/agent.test.ts
+new file mode 100644
+index 00000000..e90a9001
+--- /dev/null
++++ b/apps/delta-green/src/model/agent.test.ts
+@@ -0,0 +1,63 @@
++import { describe, expect, it } from 'vitest';
++import { derived } from '@/rules';
++import { agentSchema, type Agent } from './agent';
++import { newCharacter } from './character';
++import { freshLive } from './live';
++import { isBlankAgent, summary } from './summary';
++import { featureRows, fileRows, skillText, statRows, tieRows } from './text';
++
++const agent = (): Agent => {
++  const c = newCharacter();
++  Object.assign(c.details, { name: ' Ada ', codename: 'ALPHA' });
++  c.professionId = 'physician';
++  c.stats.STR = 17;
++  c.bonds = [
++    { name: 'Sam', note: 'brother' },
++    { name: 'Kim', note: '' },
++  ];
++  c.motivations = ['', 'Truth'];
++  Object.assign(c, { veteran: 'unnatural', disorder: 'Amnesia' });
++  return { character: c, live: null };
++};
++
++describe('the stored Agent', () => {
++  it('stays without a sheet while something is open, and opens the injury test above 2 HP (p. 55)', () => {
++    const a = agent();
++    expect(agentSchema.parse(a).live).toBeNull();
++    const live = freshLive(a.character);
++    live.spent.injuryHp = 2;
++    expect(agentSchema.parse({ ...a, live }).live?.spent.injuryHp).toBeNull();
++    expect(agentSchema.safeParse({ ...a, live: { ...live, hp: -1 } }).success).toBe(false);
++  });
++  it('has a summary, and is blank only when nothing was written', () => {
++    expect(summary(agent())).toEqual({ name: 'Ada', codename: 'ALPHA', profession: 'Physician' });
++    expect(isBlankAgent(agent())).toBe(false);
++    const blank = newCharacter();
++    expect(isBlankAgent({ character: blank, live: null })).toBe(true);
++    expect(isBlankAgent({ character: blank, live: freshLive(blank) })).toBe(false);
++  });
++});
++
++it('writes the personnel file as rows, each with its own label', () => {
++  const c = agent().character;
++  expect(fileRows(c)).toEqual([
++    { label: 'Profession', value: 'Physician' },
++    { label: 'Name', value: 'Ada' },
++    { label: 'Codename', value: 'ALPHA' },
++  ]);
++  expect(featureRows(c).map((r) => r.label)).toEqual(['Strength']);
++  expect(statRows(c)[0]!.value).toMatch(/^17 · ×5 = 85% · /);
++  const ties = tieRows(c, derived(c).bondScore);
++  expect(ties.slice(0, 4)).toEqual([
++    { label: 'Bond 1: Sam', value: '10 · brother' },
++    { label: 'Bond 2: Kim', value: 10 },
++    { label: 'Motivation 1', value: 'Truth' },
++    { label: 'Disorder', value: 'Amnesia' },
++  ]);
++  expect(ties.at(-1)!.value).toBe('☐ ☐ ☐');
++  expect(new Set(ties.map((r) => r.label)).size).toBe(ties.length);
++  expect(tieRows(newCharacter(), 10)[0]!.label).toMatch(/^SAN loss/);
++  const line = { key: 'Law', base: 0, professional: 40, bonus: 0, veteran: 0, adjust: -5, total: 35 };
++  expect(skillText(line)).toBe('35%, professional, adjusted -5');
++  expect(skillText({ ...line, professional: null, adjust: 0 })).toBe('35%');
++});
+diff --git a/apps/delta-green/src/model/agent.ts b/apps/delta-green/src/model/agent.ts
+new file mode 100644
+index 00000000..98dac773
+--- /dev/null
++++ b/apps/delta-green/src/model/agent.ts
+@@ -0,0 +1,19 @@
++import { z } from 'zod';
++import { characterSchema, type Character } from './character';
++import { followCharacter, liveSchema, refreshSpent, type Live } from './live';
++
++/** The record of an Agent. `live` is null until the character is complete. */
++export interface Agent {
++  character: Character;
++  live: Live | null;
++}
++/** What the sheet gets: the creator goes away only when `live` exists. */
++export interface Played extends Agent {
++  live: Live;
++}
++
++/** A complete Agent saved without a sheet gets one here, and HP above 2 opens the injury test again. */
++export const agentSchema = z.object({ character: characterSchema, live: liveSchema.nullable() }).transform(({ character, live }): Agent => {
++  const sheet = live ?? followCharacter(null, character, character);
++  return { character, live: sheet && refreshSpent(sheet) };
++});
+diff --git a/apps/delta-green/src/model/character.ts b/apps/delta-green/src/model/character.ts
+index c94d5b1c..b499e1f4 100644
+--- a/apps/delta-green/src/model/character.ts
++++ b/apps/delta-green/src/model/character.ts
+@@ -23,7 +23,7 @@ const emptyCustom = () => ({
+   points: Array<number>(CUSTOM_SKILLS).fill(0),
+ });
+ 
+-const characterSchema = z.object({
++export const characterSchema = z.object({
+   version: z.literal(CHARACTER_VERSION),
+   stats: z.object(Object.fromEntries(STATS.map((s) => [s, stat])) as Record<(typeof STATS)[number], typeof stat>),
+   statMethod: z.enum(['roll', 'points', 'set']).default('roll'),
+diff --git a/apps/delta-green/src/model/live.test.ts b/apps/delta-green/src/model/live.test.ts
+index fa3aef25..4e055027 100644
+--- a/apps/delta-green/src/model/live.test.ts
++++ b/apps/delta-green/src/model/live.test.ts
+@@ -3,6 +3,8 @@ import { newCharacter } from './character';
+ import {
+   parseLive,
+   reconcile,
++  followCharacter,
++  liveSchema,
+   advanceSkills,
+   maxSanOf,
+   setUnnatural,
+@@ -387,3 +389,46 @@ describe('stat tests use the stat as played, veteran reductions included (p. 38)
+     expect(chance(c, freshLive(c), 'stat:STR')).toBe(60);
+   });
+ });
++
++describe('the sheet follows the character', () => {
++  const complete = () => {
++    const c = newCharacter();
++    const skills = ['Accounting', 'Bureaucracy', 'Demolitions', 'Disguise', 'Forensics', 'HUMINT', 'Law', 'Medicine', 'Pharmacy', 'SIGINT'];
++    c.professionId = 'custom';
++    c.custom = { name: 'Clerk', bonds: 1, skills, points: Array<number>(10).fill(50) };
++    c.bonus = c.bonus
++      .map(() => 'Occult')
++      .fill('Search', 2)
++      .fill('Drive', 4)
++      .fill('Stealth', 6);
++    c.bonds = [{ name: 'Ada', note: '' }];
++    c.details.name = 'Grace';
++    return c;
++  };
++  it('starts only when the character is complete', () => {
++    const blank = newCharacter();
++    expect(followCharacter(null, blank, blank)).toBeNull();
++    const c = complete();
++    expect(followCharacter(null, blank, c)).toEqual(freshLive(c));
++  });
++  it('follows until it is played, then only the limits do', () => {
++    const before = complete();
++    const after = structuredClone(before);
++    after.stats.CON = 16;
++    const l = freshLive(before);
++    expect(followCharacter(l, before, after)?.hp).toBe(freshLive(after).hp);
++    const hurt = { ...l, hp: 3 };
++    expect(followCharacter(hurt, before, after)?.hp).toBe(3);
++  });
++});
++
++it('keeps every number of the sheet at 0 or more, whatever character it follows', () => {
++  const c = newCharacter();
++  c.stats = { STR: 3, DEX: 3, CON: 3, INT: 3, POW: 3, CHA: 3 };
++  const before = structuredClone(c);
++  before.stats.CHA = 18;
++  const live = { ...freshLive(before), statMod: { STR: -6, CON: -6, CHA: -6 }, advance: { Unnatural: 120 }, notes: 'played' };
++  const next = followCharacter(live, before, c)!;
++  expect([next.hp, next.san, Math.min(0, ...next.bonds)]).toEqual([0, 0, 0]);
++  expect(liveSchema.safeParse(next).success).toBe(true);
++});
+diff --git a/apps/delta-green/src/model/live.ts b/apps/delta-green/src/model/live.ts
+index e0bc17a3..955b3b70 100644
+--- a/apps/delta-green/src/model/live.ts
++++ b/apps/delta-green/src/model/live.ts
+@@ -1,6 +1,6 @@
+ import { z } from 'zod';
+ import { parseCharacter, type Character } from './character';
+-import { bondCount, canImprove, derived, disorderOf, rollExpr, skillsOf, veteransOf, wpPenalty } from '@/rules';
++import { blocking, bondCount, canImprove, derived, disorderOf, rollExpr, skillsOf, validate, veteransOf, wpPenalty } from '@/rules';
+ import { STATS, STAT_NAMES, type Stat } from '@/rules/data/creation';
+ import { MAX_SKILL } from '@/rules/data/skills';
+ 
+@@ -12,7 +12,7 @@ const hpMark = z.number().int().min(0).max(999).nullable();
+ const spentSchema = z.object({ healHp: hpMark, injuryHp: hpMark, rest: z.boolean(), sleep: z.boolean() });
+ const noneSpent = { healHp: null, injuryHp: null, rest: false, sleep: false };
+ const track = z.number().int().min(0).max(3);
+-const liveSchema = z.object({
++export const liveSchema = z.object({
+   hp: n,
+   wp: n,
+   san: n,
+@@ -100,6 +100,15 @@ export function reconcile(l: Live, c: Character): Live {
+     : next;
+ }
+ 
++/**
++ * The sheet of an Agent after the character changed. It starts when the character is complete. Until it is played it follows
++ * the character, so better stats do not leave HP and SAN at the old values. After that, only the limits follow.
++ */
++export function followCharacter(l: Live | null, before: Character, c: Character): Live | null {
++  if (!l) return blocking(validate(c)).length ? null : freshLive(c);
++  return untouched(l, before) ? freshLive(c) : reconcile(l, c);
++}
++
+ /** Each skill some agent has at 1% or more, with the best rating and every agent tied at it. */
+ export function topSkills(agents: { name: string; c: Character; l: Live }[]) {
+   const best = new Map<string, { total: number; names: string[] }>();
+@@ -115,7 +124,7 @@ export function topSkills(agents: { name: string; c: Character; l: Live }[]) {
+ 
+ /** Unnatural skill as played (veteran gain plus growth); it caps SAN at 99 minus itself (pp. 15, 68). */
+ export const unnaturalOf = (c: Character, l: Live) => skillsOf(c, l.advance).find((s) => s.key === 'Unnatural')?.total ?? 0;
+-export const maxSanOf = (c: Character, l: Live) => 99 - unnaturalOf(c, l);
++export const maxSanOf = (c: Character, l: Live) => Math.max(0, 99 - unnaturalOf(c, l));
+ /** SAN pulled down to the current maximum. */
+ const capSan = (c: Character, l: Live): Live => ({ ...l, san: Math.min(l.san, maxSanOf(c, l)) });
+ 
+diff --git a/apps/delta-green/src/model/session.test.ts b/apps/delta-green/src/model/session.test.ts
+new file mode 100644
+index 00000000..b717be18
+--- /dev/null
++++ b/apps/delta-green/src/model/session.test.ts
+@@ -0,0 +1,12 @@
++import { expect, it } from 'vitest';
++import { sessionText } from './session';
++
++const agents = [
++  { id: 'a', name: 'ALPHA' },
++  { id: 'b', name: 'BRAVO' },
++];
++it('names the gains and the agents that were not saved (p. 28)', () => {
++  expect(sessionText(agents, { gains: {}, failed: [] })).toBe('No agent had checked skills that could advance.');
++  expect(sessionText(agents, { gains: { a: [['Law', 2]], b: [] }, failed: [] })).toBe('Skills advanced. ALPHA: Law +2.');
++  expect(sessionText(agents, { gains: {}, failed: ['b'] })).toBe('Could not save BRAVO. Check your connection and press again.');
++});
+diff --git a/apps/delta-green/src/model/session.ts b/apps/delta-green/src/model/session.ts
+new file mode 100644
+index 00000000..5748ecf6
+--- /dev/null
++++ b/apps/delta-green/src/model/session.ts
+@@ -0,0 +1,16 @@
++import { gainsText } from './live';
++
++/** What the end of a session did, for the whole table. */
++export function sessionText(
++  agents: { id: string; name: string }[],
++  { gains, failed }: { gains: Record<string, [string, number][]>; failed: string[] },
++): string {
++  const lines = agents.flatMap(({ id, name }) => (gains[id]?.length ? [`${name}: ${gainsText(gains[id])}`] : []));
++  const missed = agents.filter((a) => failed.includes(a.id)).map((a) => a.name);
++  return [
++    lines.length ? `Skills advanced. ${lines.join('; ')}.` : !missed.length && 'No agent had checked skills that could advance.',
++    missed.length && `Could not save ${missed.join(', ')}. Check your connection and press again.`,
++  ]
++    .filter(Boolean)
++    .join(' ');
++}
+diff --git a/apps/delta-green/src/model/summary.ts b/apps/delta-green/src/model/summary.ts
+new file mode 100644
+index 00000000..80baf1a3
+--- /dev/null
++++ b/apps/delta-green/src/model/summary.ts
+@@ -0,0 +1,14 @@
++import { diffPaths } from '@dice-jar/diff';
++import { professionOf } from '@/rules';
++import type { Agent } from './agent';
++import { newCharacter } from './character';
++
++/** Beside the record in its document, for the list of the Game page, so that page never reads a whole sheet. */
++export const summary = ({ character: c }: Agent) => ({
++  name: c.details.name.trim(),
++  codename: c.details.codename.trim(),
++  profession: professionOf(c)?.name ?? '',
++});
++
++/** Nothing chosen or written yet. An Agent left like this is deleted, so the game keeps no card that nobody made. */
++export const isBlankAgent = ({ character, live }: Agent) => live === null && !diffPaths(newCharacter(), character).length;
+diff --git a/apps/delta-green/src/model/text.ts b/apps/delta-green/src/model/text.ts
+new file mode 100644
+index 00000000..6d03f3da
+--- /dev/null
++++ b/apps/delta-green/src/model/text.ts
+@@ -0,0 +1,38 @@
++import type { Fact } from '@dice-jar/app';
++import { activeBonds, disorderOf, featureOf, motivationsOf, professionOf, type SkillLine } from '@/rules';
++import { STATS, STAT_NAMES } from '@/rules/data/creation';
++import { DETAIL_FIELDS, type Character } from './character';
++import { adaptedBy } from './live';
++
++// The personnel file as rows to read. The Review step and the sheet both show it.
++
++/** "60%, professional, adjusted +5" */
++export const skillText = (s: SkillLine) =>
++  [`${s.total}%`, s.professional !== null && 'professional', s.adjust && `adjusted ${s.adjust > 0 ? '+' : ''}${s.adjust}`]
++    .filter(Boolean)
++    .join(', ');
++
++export const fileRows = (c: Character): Fact[] => [
++  { label: 'Profession', value: professionOf(c)?.name ?? '—' },
++  ...DETAIL_FIELDS.filter((f) => f.key === 'name' || c.details[f.key].trim()).map((f) => ({
++    label: f.label.replace(' (optional)', ''),
++    value: c.details[f.key].trim() || '—',
++  })),
++];
++export const featureRows = (c: Character): Fact[] =>
++  STATS.flatMap((s) => {
++    const feature = featureOf(s, c.stats[s]);
++    return feature ? [{ label: STAT_NAMES[s], value: feature }] : [];
++  });
++export const statRows = (c: Character): Fact[] =>
++  STATS.map((s) => ({
++    label: `${s} ${STAT_NAMES[s]}`,
++    value: [c.stats[s], `×5 = ${c.stats[s] * 5}%`, featureOf(s, c.stats[s])].filter(Boolean).join(' · '),
++  }));
++export const tieRows = (c: Character, score: number): Fact[] => [
++  ...activeBonds(c).map((b, n) => ({ label: `Bond ${n + 1}: ${b.name}`, value: b.note ? `${score} · ${b.note}` : score })),
++  ...motivationsOf(c).map((m, n) => ({ label: `Motivation ${n + 1}`, value: m })),
++  ...(disorderOf(c) ? [{ label: 'Disorder', value: disorderOf(c) }] : []),
++  { label: 'SAN loss without insanity, violence', value: adaptedBy(c, 'v') ? 'Adapted' : '☐ ☐ ☐' },
++  { label: 'SAN loss without insanity, helplessness', value: adaptedBy(c, 'h') ? 'Adapted' : '☐ ☐ ☐' },
++];
+diff --git a/apps/delta-green/src/panels.tsx b/apps/delta-green/src/panels.tsx
+new file mode 100644
+index 00000000..fe1e5c94
+--- /dev/null
++++ b/apps/delta-green/src/panels.tsx
+@@ -0,0 +1,86 @@
++import { lazy, useState } from 'react';
++import { useNavigate, useParams } from 'react-router-dom';
++import { ErrorNote, Field, useRun } from '@dice-jar/browser';
++import { Action, Form, useRecords, type Section, type SectionProps } from '@dice-jar/app';
++import { characterUrl } from '@dice-jar/game-id';
++import { forgetSavedAgent, hasSavedAgent } from '@/lib/gameId';
++import { agentLabel } from '@/model/names';
++
++type Props = SectionProps<null>;
++const FAILED = 'Something went wrong. Check your connection and try again.';
++
++/** p. 28, for every Agent of the game. The Agents that could not be saved keep their checks, so a second press is safe. */
++function EndSession({ act }: Props) {
++  const { gameId = '' } = useParams();
++  const { busy, err, run } = useRun(FAILED);
++  const agents = (useRecords('c') ?? []).map(({ id, data }) => ({ id, name: agentLabel(data['codename'], data['name']) }));
++  const handleEnd = () =>
++    run(async () => {
++      const [{ advanceAll }, { sessionText }] = await Promise.all([import('@/lib/agents'), import('@/model/session')]);
++      const ids = agents.map((a) => a.id);
++      act({ label: 'End session (p. 28)', detail: sessionText(agents, await advanceAll(gameId, ids)) });
++    });
++  return (
++    <>
++      <Action
++        off={busy ? 'Saving…' : !agents.length && 'No agents yet'}
++        confirm="Every agent in this game gains 1D4 in each checked skill, and the checks are cleared (p. 28). This cannot be undone."
++        onPress={() => void handleEnd()}
++      >
++        End session: advance all checked skills
++      </Action>
++      <ErrorNote>{err}</ErrorNote>
++    </>
++  );
++}
++
++/** Two ways in that only this game has: the Agent of the old editor in this browser, and an old sheet link. */
++function AddAgent({ act }: Props) {
++  const { gameId = '' } = useParams();
++  const navigate = useNavigate();
++  const [link, setLink] = useState('');
++  const [saved, setSaved] = useState(hasSavedAgent);
++  const { busy, err, run } = useRun(FAILED);
++  const wait = busy && 'Adding…'; // a second press would add a second Agent
++  const say = (detail: string) => act({ label: 'Add an agent', detail });
++  const handleSaved = () =>
++    run(async () => {
++      const [{ createAgent }, { loadCharacter }] = await Promise.all([import('@/lib/agents'), import('@/lib/savedAgent')]);
++      const id = createAgent(gameId, loadCharacter());
++      forgetSavedAgent();
++      setSaved(false);
++      void navigate(characterUrl(gameId, id));
++    });
++  const handleLink = () =>
++    run(async () => {
++      const [{ createAgent }, { decodeSheet }] = await Promise.all([import('@/lib/agents'), import('@/model/live')]);
++      const text = link.trim();
++      const sheet = decodeSheet(text.slice(Math.max(0, text.indexOf('#sheet='))));
++      if (!sheet) return say('That is not a sheet link.');
++      createAgent(gameId, sheet.c, sheet.l); // with its live play
++      setLink('');
++      say('Added the sheet as a new agent.');
++    });
++  return (
++    <>
++      {saved && (
++        <Action off={wait} onPress={() => void handleSaved()}>
++          Add the agent saved in this browser
++        </Action>
++      )}
++      <Form action="Add sheet" off={wait || (!link.trim() && 'Paste a sheet link')} onSubmit={() => void handleLink()}>
++        <Field label="Sheet link" inputMode="url" autoComplete="off" spellCheck={false} value={link} onChange={setLink} />
++      </Form>
++      <ErrorNote>{err}</ErrorNote>
++    </>
++  );
++}
++
++const panels: Section<null>[] = [
++  { id: 'session', title: 'End of the session', source: 'p. 28', Body: EndSession },
++  { id: 'handler', title: 'Handler', Body: lazy(() => import('./custom/HandlerPanels')) },
++  { id: 'screen', title: 'GM screen', Body: lazy(() => import('./custom/GmScreen')) },
++  { id: 'discord', title: 'Discord', Body: lazy(() => import('./custom/Discord')) },
++  { id: 'add', title: 'Add an agent', Body: AddAgent },
++];
++export default panels;
+diff --git a/apps/delta-green/src/rules/data/screen.ts b/apps/delta-green/src/rules/data/screen.ts
+new file mode 100644
+index 00000000..f39860e7
+--- /dev/null
++++ b/apps/delta-green/src/rules/data/screen.ts
+@@ -0,0 +1,242 @@
++/** A box of the screen: rows of ['Term: effect', value]. Paraphrased with page numbers, not copied, so the Handler goes to the book for detail. */
++export interface ScreenBox {
++  title: string;
++  page: string;
++  rows: [string, string?][];
++}
++
++export const SCREEN: ScreenBox[] = [
++  {
++    title: 'TESTS',
++    page: 'pp. 42–45',
++    rows: [
++      ['No roll, skill: hobbyist, minor, major, graduate, master', '20/30/40/60/80%'],
++      ['No roll, stat: anyone, most, average, gifted, prodigy', '3/5/9/13/17'],
++      ['Unusual circumstances', '±20%'],
++      ['Rare circumstances', '±40%'],
++      ['Critical: 01, or a success on matching dice', '×2'],
++      ['Fumble: 00, or a failure on matching dice'],
++      ['Luck: pure chance', '50%'],
++    ],
++  },
++  {
++    title: 'OPPOSED & PURSUIT',
++    page: 'p. 45',
++    rows: [
++      ['No roll: higher rating wins'],
++      ['Both succeed: a critical wins, else the higher roll'],
++      ['Both fail: nobody, or the lower roll (Handler picks)'],
++      ['Pursuit: wins needed; wins cancel out', '1 / 2 / 3'],
++      ['Pursuit, both fail: lower roll wins'],
++      ['Pursuit critical: counts as two wins'],
++    ],
++  },
++  {
++    title: 'COMBAT TURN',
++    page: 'pp. 50–54',
++    rows: [
++      ['Order: highest DEX first; ties together or Handler decides'],
++      ['Aim: no roll; lost if hurt first', '+20% next'],
++      ['Called shot: half / mostly covered', '−20% / −40%'],
++      ['Disarm or pin: Unarmed Combat, hands free, in reach'],
++      ['Pinned: only Escape (STR×5 or Unarmed, opposed)'],
++      ['Melee vs. pinned target', '+20%'],
++      ["Wait: act before anyone's next DEX turn"],
++      ['Move: jog / run / sprint', '10 / 20 / 30 m'],
++      ['Move with another action', '3 m'],
++      ['Running or sprinting: DEX×5 or fall prone'],
++    ],
++  },
++  {
++    title: 'DEFENSE',
++    page: 'pp. 53–54',
++    rows: [
++      ['Dodge or fight back: is the action; opposes all melee that turn'],
++      ['Timing: may react early, not after acting'],
++      ["None if: pinned, surprised, or can't see the attacker"],
++      ['Dodge: vs. gunfire only reaches nearby cover; no damage'],
++      ['Fight back: add an attack, called shot, disarm or pin'],
++      ['Melee, disarm or pin: also defends until the next action'],
++    ],
++  },
++  {
++    title: 'TEST MODIFIERS',
++    page: 'p. 53',
++    rows: [
++      ['Cap: bonuses +40% at most; penalties unlimited'],
++      ['Always: 01 hits, 00 misses'],
++      ['Point-blank (3 m) or laser sight', '+20%'],
++      ['Target still, or pinned in melee', '+20%'],
++      ['Aiming for a full turn', '+20%'],
++      ['Explosive at a Kill Radius', '+20%'],
++      ['Range: past base / past 2×', '−20% / −40%'],
++      ['Visibility: smoke or darkness / almost none', '−20% / −40%'],
++      ['Cover: half or small / mostly or tiny', '−20% / −40%'],
++      ['Target: prone or running / car speed', '−20% / −40%'],
++      ['Attacker: pepper spray, stun gun, exhausted', '−20%'],
++      ['Attacker: tear gas, stun grenade', '−40%'],
++    ],
++  },
++  {
++    title: 'DAMAGE',
++    page: 'pp. 55–60',
++    rows: [
++      ['Bare hands', '1D4−1'],
++      ['Knife or hatchet', '1D4'],
++      ['Combat knife or nightstick', '1D6'],
++      ['Bat or machete', '1D8'],
++      ['Small pistol / pistol', '1D8 / 1D10'],
++      ['Carbine or big pistol', '1D12'],
++      ['Rifle', '1D12+2'],
++      ['Shotgun, close range', '2D8'],
++      ['Auto-fire burst or spray', '10% Leth.'],
++      ['Grenade', '15% Leth.'],
++    ],
++  },
++  {
++    title: 'WOUNDS & ARMOR',
++    page: 'pp. 55–60',
++    rows: [
++      ['Stunned: half current HP in one hit; CON×5 each turn'],
++      ['Unconscious: 2 HP or fewer; CON×5 or permanent injury'],
++      ['Dead: 0 HP; HP never go below 0'],
++      ['Armor and cover: subtract the rating from damage'],
++      ['Body armor: no help vs. a Lethality hit'],
++      ['Cover: Lethality fails; its dice still hit'],
++      ['Ratings: vest, wall, thick wall', '3 / 5 / 10'],
++    ],
++  },
++  {
++    title: 'LETHALITY',
++    page: 'pp. 57–60',
++    rows: [
++      ['Hit: d% at or under the rating; a human drops to 0 HP'],
++      ['Miss: add the two dice as d10s (0 = 10)', '2–20 HP'],
++      ['Critical: double the rating, and the damage on a miss'],
++      ['Lethality rolls: never crit or fumble'],
++      ['Kill Radius: one roll per target inside'],
++      ['Suppressed: next action is cover or prone', 'or 1 SAN'],
++      ['Rolling damage instead', '1D6 per 3%'],
++    ],
++  },
++  {
++    title: 'HEALING',
++    page: 'pp. 55–56',
++    rows: [
++      ['First aid: once per injury; fumble hurts 1D4', '+1D4 HP'],
++      ['Resuscitation: First Aid within CON minutes', '+1D4 HP'],
++      ['Hospital: Surgery or Medicine weekly', '+1D4 HP'],
++      ['Rest: CON×5 daily; crit 1D4, fumble −1', '+1 HP'],
++      ['Other criticals: double'],
++      ['After hospital: physical tests cost 1D4 HP until healed'],
++      ['Lost stat points: return', '1 a day'],
++    ],
++  },
++  {
++    title: 'HAZARDS',
++    page: 'pp. 60–62',
++    rows: [
++      ['Fire, candle', '1 a turn'],
++      ['Fire, brand / campfire', '1D6 / 2D6'],
++      ['Fire, bonfire or steam', '10% Leth.'],
++      ['Catching fire: DEX×5 or half damage each turn'],
++      ['Fall 1–3 m', '1D6'],
++      ['Fall 1–3 m, uncontrolled', '2D6'],
++      ['Fall past 3 m: Lethality per meter', '1%'],
++      ['After a fall: CON×5 or stunned'],
++      ['Poison: failed Lethality, CON×5 halves; crit 1 HP'],
++      ['Disease: CON×5 each interval; pass halves and ends it; crit 0'],
++      ['Poison or disease: a fumble doubles; hospital gives', '+20%'],
++      ['Diseased: regain no HP'],
++      ['Antidote: before onset, no harm; after, half'],
++    ],
++  },
++  {
++    title: 'SAN LOSS',
++    page: 'pp. 66–68',
++    rows: [
++      ['Success: loss when failure is 1D6 or less', '0'],
++      ['Success: loss when failure is 1D8 or 1D10', '1'],
++      ['Critical: least loss; fumble: most'],
++      ['In combat: one roll per kind of trauma per fight'],
++      ['Ambushed; finding a corpse', '0/1'],
++      ['Stabbed or shot; killing in self-defense', '0/1D4'],
++      ["A Bond reduced to 0; a friend's remains", '0/1D4'],
++      ['A Bond harmed or given a disorder', '1/1D4'],
++      ['Down to 2 HP; killing in cold blood', '0/1D6'],
++      ['A corpse walks; a violent supernatural effect', '0/1D6'],
++      ['Learning a Bond was killed', '1/1D6'],
++      ['Torture, suffered or inflicted', '0/1D8'],
++      ['Seeing a Bond gruesomely killed', '1/1D8'],
++      ['Violent supernatural assault', '1/1D8+'],
++      ["Several victims: +1 each past the first, to the die's max"],
++    ],
++  },
++  {
++    title: 'INSANITY',
++    page: 'pp. 68–75',
++    rows: [
++      ['Temporary insanity: 5+ SAN in one roll'],
++      ['Flee: run for CON turns, then exhausted'],
++      ['Struggle: fight the nearest threat until stopped'],
++      ['Submit: catatonic; recalling it takes INT×5'],
++      ['Talk down: Psychotherapy, in calm surroundings'],
++      ['Breaking Point: new disorder', 'SAN − POW'],
++      ['Adapted to violence: 3 losses in a row', '−1D6 CHA, Bonds'],
++      ['Adapted to helplessness: 3 losses in a row', '−1D6 POW'],
++      ['Reset: insanity or Breaking Point clears that count'],
++      ['Unnatural: no adapting; 0 SAN is permanent'],
++      ['Destroying it: regain its smallest SAN loss'],
++    ],
++  },
++  {
++    title: 'WILLPOWER',
++    page: 'pp. 47, 74–75',
++    rows: [
++      ['1–2 WP: breakdown, all actions', '−20%'],
++      ['0 WP: Handler controls the Agent; every test fails'],
++      ["Full night's sleep, once a day", '+1D6 WP'],
++      ['Playing up a motivation', '+1 WP'],
++      ['First sleep after insanity or a new disorder: SAN test or no WP for 24 h'],
++      ['Sedatives: +20% to that test; next day', '−20%'],
++      ['Exhausted: lose 1D6 WP; tests', '−10/−20%'],
++      ['Stimulants: hide the penalty, no sleep', '1D6 h'],
++      ['Hard drugs: hide the penalty, no sleep', '2D6 h'],
++      ['Project onto a Bond: −1D4 WP and Bond, −1D4 SAN loss'],
++      ['Repress insanity: −1D4 WP and Bond, then SAN test'],
++    ],
++  },
++  {
++    title: 'EXPENSES',
++    page: 'pp. 84, 89',
++    rows: [
++      ['Incidental: just pay'],
++      ['Standard: INT×5 or Accounting', 'fail: Bond −1'],
++      ['Unusual: always costs', 'Bond −1'],
++      ['Major: INT×5 or Accounting', 'pass: each −1'],
++      ['Major, failed: one Bond −1D4', 'rest −1'],
++      ['Extreme: unaffordable; doing it anyway', 'each −1D4'],
++      ['Wealthy: one category lower, +20% to the test'],
++      ['Who pays: only Bonds outside Delta Green'],
++    ],
++  },
++  {
++    title: 'HOME',
++    page: 'pp. 78–80',
++    rows: [
++      ['Back to Nature: SAN test, Bond −1', '+1D4 SAN'],
++      ['Fulfill Responsibilities: SAN test', 'Bond +1D6'],
++      ['Go to Therapy: Luck or Psychotherapy, Bond −1', 'truth +1D6'],
++      ['Therapy, lying about the case', '+1D4 SAN'],
++      ['Therapy, unnatural story doubted', '−20%'],
++      ['Therapy critical: cures a disorder'],
++      ['Improve: test two; each gain costs Bond −1', '+3D6% / +1'],
++      ['New Bond: CHA×5, another Bond −1', 'half CHA'],
++      ['Personal Motivation: SAN test, Bond −1', '+1 SAN'],
++      ['Special Training: Bond −1'],
++      ['Stay On the Case: secret clue roll, Bond −1', '1D6−3 SAN'],
++      ['Study the Unnatural: raises Unnatural', 'Bond −1D4'],
++      ['Cap: SAN never rises above POW×5 this way'],
++    ],
++  },
++];
+diff --git a/apps/delta-green/src/rules/edit.test.ts b/apps/delta-green/src/rules/edit.test.ts
+new file mode 100644
+index 00000000..45aa636a
+--- /dev/null
++++ b/apps/delta-green/src/rules/edit.test.ts
+@@ -0,0 +1,118 @@
++import { describe, expect, it } from 'vitest';
++import { DETAIL_FIELDS, newCharacter } from '@/model/character';
++import { kitOf, professionOf, slotsOf } from '.';
++import { STATS } from './data/creation';
++import { MOTIVATIONS } from './data/random';
++import { PROFESSIONS } from './data/professions';
++import {
++  chooseAlt,
++  canRollDetail,
++  rollDetail,
++  rollMotivation,
++  rollStats,
++  setLine,
++  setPackage,
++  setProfession,
++  setStatSet,
++  setVeterans,
++} from './edit';
++
++describe('statistics (p. 14)', () => {
++  it('rolls six scores from 3 to 18', () => {
++    const stats = rollStats();
++    expect(Object.keys(stats)).toEqual([...STATS]);
++    expect(Object.values(stats).every((n) => n >= 3 && n <= 18)).toBe(true);
++  });
++  it('fills the scores from a set, and ignores an unknown one', () => {
++    const c = newCharacter();
++    setStatSet(c, 'none');
++    expect(c).toEqual(newCharacter());
++    setStatSet(c, 'focused');
++    expect(c.statSet).toBe('focused');
++    expect(Object.values(c.stats)).not.toEqual(Object.values(newCharacter().stats));
++  });
++});
++
++it('a new profession clears the choices of the old kit', () => {
++  const c = newCharacter();
++  Object.assign(c, { professionId: 'anthropologist', orPicks: { f0: 1 }, picks: ['c0'], types: { c0: 'x' } });
++  setProfession(c, 'physician');
++  expect(c).toMatchObject({ professionId: 'physician', orPicks: {}, picks: [], types: {} });
++});
++
++it('a choice in the fixed kit clears an optional skill that it also gives (p. 20)', () => {
++  // The first profession with a fixed choice that repeats an optional skill, whatever the book calls it.
++  const found = PROFESSIONS.flatMap((p) => {
++    const { fixed, options } = slotsOf(p);
++    return fixed.flatMap((f) =>
++      f.alts.flatMap((a, i) => {
++        const o = options.find(
++          (x) => x.alts.length === 1 && !x.alts[0]!.askType && x.alts[0]!.family === a.family && x.alts[0]!.type === a.type,
++        );
++        return f.alts.length > 1 && o ? [{ id: p.id, slot: f.id, alt: i, option: o.id }] : [];
++      }),
++    );
++  })[0];
++  if (!found) throw new Error('no profession has one');
++  const c = newCharacter();
++  c.professionId = found.id;
++  c.orPicks[found.slot] = found.alt ? 0 : 1;
++  c.picks = [found.option];
++  expect(kitOf(c).some((k) => k.slot === found.option)).toBe(true);
++  chooseAlt(c, found.slot, found.alt);
++  expect(c.picks).toEqual([]);
++});
++
++it('a package fills the eight bonus skills, and "custom" leaves them', () => {
++  const c = newCharacter();
++  setPackage(c, 'nothing');
++  expect(c.bonus).toEqual(newCharacter().bonus);
++  c.bonusPackage = '';
++  setPackage(c, 'urban-explorer');
++  const filled = [...c.bonus];
++  expect(filled).toHaveLength(8);
++  expect(filled).toContain('Alertness');
++  expect(filled.join()).not.toMatch(/[*?]/);
++  setPackage(c, '');
++  expect(c).toMatchObject({ bonusPackage: '', bonus: filled });
++});
++
++it('an experience that goes takes its picks and its disorder along (p. 38)', () => {
++  const c = newCharacter();
++  setVeterans(c, ['unnatural', 'hard']);
++  expect([c.veteran, c.moreVeterans]).toEqual(['hard', ['unnatural']]);
++  Object.assign(c, { veteranSkills: ['Law'], disorder: 'Amnesia' });
++  setVeterans(c, ['hard', 'unnatural', 'violence']);
++  expect(c).toMatchObject({ veteranSkills: ['Law'], disorder: 'Amnesia' });
++  setVeterans(c, ['violence']);
++  expect(c).toMatchObject({ veteran: 'violence', moreVeterans: [], veteranSkills: [], disorder: '' });
++  setVeterans(c, []);
++  expect(c.veteran).toBe('');
++});
++
++it('sets a line past the end of a short list', () => {
++  const list = ['a'];
++  setLine(list, 2, 'c');
++  expect(list).toEqual(['a', '', 'c']);
++});
++
++it('has a table for each detail but the employer', () => {
++  const c = newCharacter();
++  c.professionId = 'physician';
++  const empty = DETAIL_FIELDS.filter((f) => canRollDetail(c, f.key) !== !!rollDetail(c, f.key) || !rollDetail(c, f.key));
++  expect(empty.map((f) => f.key)).toEqual(['employer']);
++});
++
++it('rolls details and motivations', () => {
++  const c = newCharacter();
++  expect(rollDetail(c, 'name')).toMatch(/\S \S/);
++  expect((['name', 'employer', 'rank'] as const).map((k) => canRollDetail(c, k))).toEqual([true, false, false]);
++  expect([rollDetail(c, 'rank'), rollDetail(c, 'education'), rollDetail(c, 'employer')]).toEqual(['', '', '']);
++  c.professionId = 'physician';
++  expect(canRollDetail(c, 'rank')).toBe(true);
++  expect(rollDetail(c, 'rank')).toBe(professionOf(c)!.name);
++  c.motivations = MOTIVATIONS.slice(1);
++  expect(rollMotivation(c)).toBe(MOTIVATIONS[0]);
++  c.motivations = [...MOTIVATIONS];
++  expect(rollMotivation(c)).toBeUndefined();
++});
+diff --git a/apps/delta-green/src/rules/edit.ts b/apps/delta-green/src/rules/edit.ts
+new file mode 100644
+index 00000000..bdb32c3b
+--- /dev/null
++++ b/apps/delta-green/src/rules/edit.ts
+@@ -0,0 +1,74 @@
++import type { Character, DetailKey } from '@/model/character';
++import { duplicatesKit, professionOf, roll4d6dl, slotsOf, veteransOf } from '.';
++import { PACKAGES, STATS, STAT_SETS, VETERANS } from './data/creation';
++import * as R from './data/random';
++import { randomInt } from '@dice-jar/game-id';
++
++// The changes of the editor that touch more than one field. Each one changes a draft. The rolls come first and return a value.
++
++export const rollStats = (): Character['stats'] => Object.fromEntries(STATS.map((s) => [s, roll4d6dl()])) as Character['stats'];
++
++export function setStatSet(c: Character, id: string) {
++  const set = STAT_SETS.find((s) => s.id === id);
++  if (!set) return;
++  c.statSet = id;
++  STATS.forEach((s, i) => (c.stats[s] = set.values[i]!));
++}
++
++/** The choices of the old kit do not fit the new one. */
++export const setProfession = (c: Character, id: string) => void Object.assign(c, { professionId: id, orPicks: {}, picks: [], types: {} });
++
++/** p. 20: an optional skill that the new choice also gives is cleared. */
++export function chooseAlt(c: Character, slot: string, alt: number) {
++  c.orPicks[slot] = alt;
++  const p = professionOf(c);
++  if (p) c.picks = c.picks.filter((id) => slotsOf(p).options.some((o) => o.id === id && !duplicatesKit(c, o)));
++}
++
++/** p. 27: a package fills the bonus skills. '' is "custom" and leaves them. */
++export function setPackage(c: Character, id: string) {
++  c.bonusPackage = id;
++  const pack = PACKAGES.find((p) => p.id === id);
++  if (pack) c.bonus = pack.skills.map((s) => (s === '?' ? '' : s.replaceAll('*', '')));
++}
++
++/** p. 38. What belonged to an experience that is gone must not come back with it. */
++export function setVeterans(c: Character, ids: readonly string[]) {
++  const gone = veteransOf(c).filter((v) => !ids.includes(v.id));
++  [c.veteran = '', ...c.moreVeterans] = VETERANS.map((v) => v.id).filter((id) => ids.includes(id));
++  if (gone.some((v) => v.extraSkills)) c.veteranSkills = [];
++  if (gone.some((v) => v.id === 'unnatural')) c.disorder = '';
++}
++
++/** Sets one line of a list that can be shorter than its form. */
++export const setLine = (list: string[], i: number, value: string) => {
++  while (list.length <= i) list.push('');
++  list[i] = value;
++};
++
++/** A motivation that the Agent does not have, or undefined when none is left. */
++export const rollMotivation = (c: Character): string | undefined => {
++  const free = R.MOTIVATIONS.filter((m) => !c.motivations.includes(m));
++  return free.length ? R.pick(free) : undefined;
++};
++
++const DETAILS: Partial<Record<DetailKey, (profession: string) => string>> = {
++  name: () => `${R.pick(R.FIRST)} ${R.pick(R.LAST)}`,
++  codename: () => R.pick(R.CODENAMES),
++  age: () => String(24 + randomInt(40)),
++  sex: () => R.pick(['Female', 'Male', 'Nonbinary']),
++  nationality: () => R.pick(R.NATIONALITIES),
++  rank: (p) => p,
++  education: (p) => p && `Trained and worked as ${p.toLowerCase()}.`,
++  appearance: () => R.pick(R.APPEARANCE),
++  personality: () => R.pick(R.PERSONALITY),
++  admires: () => R.pick(R.ADMIRES),
++  dislikes: () => R.pick(R.DISLIKES),
++  trust: () => R.pick(R.TRUST),
++  helps: () => R.pick(R.HELPS),
++};
++/** A random value for one detail. '' when there is none: the employer, or a rank with no profession. */
++export const rollDetail = (c: Character, key: DetailKey) => DETAILS[key]?.(professionOf(c)?.name ?? '') ?? '';
++/** The employer has no table. The rank and the education come from the profession. */
++export const canRollDetail = (c: Character, key: DetailKey) =>
++  !!DETAILS[key] && (!!professionOf(c) || !['rank', 'education'].includes(key));
+diff --git a/apps/delta-green/src/rules/index.ts b/apps/delta-green/src/rules/index.ts
+index 770bc22c..cb27fb8c 100644
+--- a/apps/delta-green/src/rules/index.ts
++++ b/apps/delta-green/src/rules/index.ts
+@@ -151,14 +151,14 @@ export function derived(c: Character) {
+   const all = veteransOf(c);
+   const total = (of: (v: (typeof all)[number]) => number | undefined) => sum(all.map((v) => of(v) ?? 0));
+   const { STR, CON, POW, CHA } = c.stats;
+-  // Several experiences together can cost more than a low POW gives.
++  // Several experiences together, or losses in play, can cost more than a low score gives.
+   const floor = (n: number) => Math.max(0, n);
+   const pow = floor(POW - total((v) => v.pow));
+   const baseSan = POW * 5;
+   const san = floor(baseSan - total((v) => (v.san === 'POW' ? pow : v.san)));
+   const unnatural = total((v) => v.unnatural);
+   return {
+-    hp: Math.ceil((STR + CON) / 2),
++    hp: floor(Math.ceil((STR + CON) / 2)),
+     wp: pow,
+     pow,
+     cha: CHA - total((v) => v.cha),
+@@ -167,7 +167,7 @@ export function derived(c: Character) {
+     // doesn't say which POW to subtract; ruling: the reduced one (60 − 9 = 51, not 48), matching how loseSan resets BP.
+     bp: floor((unnatural ? san : baseSan) - pow),
+     maxSan: 99 - unnatural,
+-    bondScore: CHA - total((v) => v.bonds),
++    bondScore: floor(CHA - total((v) => v.bonds)),
+   };
+ }
+ 
 diff --git a/apps/delta-green/src/table.ts b/apps/delta-green/src/table.ts
 new file mode 100644
-index 00000000..bcc9e88c
+index 00000000..108fabf0
 --- /dev/null
 +++ b/apps/delta-green/src/table.ts
 @@ -0,0 +1,16 @@
 +import { useSyncExternalStore } from 'react';
 +
-+/** What lies on the table and is not saved: a fumble that waits for its cost, and distraction (p. 44). Every section reads it. */
-+const clear = { fumble: false, distracted: false };
++/** What lies on the table and is not saved: the test that fumbled and waits for its cost, and distraction (p. 44). Every section reads it. */
++const clear = { fumble: '', distracted: false };
 +let table = clear;
 +const listeners = new Set<() => void>();
 +export const setTable = (next: Partial<typeof clear>) => {
@@ -341,36 +2845,32 @@ index 00000000..bcc9e88c
 +  );
 diff --git a/apps/delta-green/src/tests.ts b/apps/delta-green/src/tests.ts
 new file mode 100644
-index 00000000..d3fdbfa6
+index 00000000..194a15ef
 --- /dev/null
 +++ b/apps/delta-green/src/tests.ts
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,39 @@
 +import type { Result } from '@dice-jar/app';
-+import type { Character } from '@/model/character';
-+import type { Result as Played } from '@/model/actions';
-+import { sheetPenalty, type Live } from '@/model/live';
++import type { Result as Done } from '@/model/actions';
++import type { Played } from '@/model/agent';
++import { refreshSpent, sheetPenalty } from '@/model/live';
 +import { isSuccess, liveOutcome, rollD100, testOutcome, type Outcome } from '@/rules';
 +import { setTable, useTable } from './table';
 +
-+export interface Agent {
-+  character: Character;
-+  live: Live;
-+}
 +const TONE = { 'critical success': 'crit', success: 'success', failure: 'failure', fumble: 'fumble' } as const satisfies Record<
 +  Outcome,
 +  string
 +>;
 +
 +/** Rolls d% tests. It uses up distraction, and puts a fumble on the table. `flat`: Luck, with no penalties. */
-+export function useTest({ live }: Agent) {
++export function useTest({ live }: Played) {
 +  const { distracted } = useTable();
 +  return (label: string, base: number, { wp = live.wp, flat = false } = {}) => {
 +    const roll = rollD100();
 +    const { chance, pen, outcome } = flat
 +      ? { chance: base, pen: 0, outcome: testOutcome(roll, base) }
 +      : liveOutcome(roll, base, wp, sheetPenalty(live) + (distracted ? 20 : 0));
-+    setTable({ fumble: outcome === 'fumble', ...(!flat && { distracted: false }) });
-+    const result: Result<Agent> = {
++    setTable({ fumble: outcome === 'fumble' ? label : '', ...(!flat && { distracted: false }) });
++    const result: Result<Played> = {
 +      label,
 +      detail: `${chance}% ${outcome}`,
 +      total: roll,
@@ -382,18 +2882,24 @@ index 00000000..d3fdbfa6
 +}
 +
 +/** A play action, shown and applied. It is not a test, so it is not logged. */
-+export const did = (label: string, { live, notes }: Played): Result<Agent> => ({
++export const did = (label: string, { live, notes }: Done): Result<Played> => ({
 +  label,
 +  detail: notes.join(' '),
 +  // The rules of this app return a whole `live`. This is the one place that writes it.
-+  change: (d) => void (d.live = live),
++  change: (d) => void (d.live = refreshSpent(live)),
 +});
 diff --git a/apps/delta-green/src/theme.css b/apps/delta-green/src/theme.css
 new file mode 100644
-index 00000000..acb7f76b
+index 00000000..aaa05ba5
 --- /dev/null
 +++ b/apps/delta-green/src/theme.css
-@@ -0,0 +1,3 @@
+@@ -0,0 +1,9 @@
 +.steps__next {
 +  display: none;
++}
++@media print {
++  .create .section:not([data-section^='file']),
++  .btn:not(.score__roll) {
++    display: none;
++  }
 +}
