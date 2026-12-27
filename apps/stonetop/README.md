@@ -40,7 +40,7 @@ Use Node 24 (see `.nvmrc`). Install once, at the repo root:
 npm install
 ```
 
-To try the app with no Firebase project, run it against the local emulator. It needs Java 21 and no `.env`, and the data is gone when you stop it:
+To try the app with no Firebase project, run it against the local emulator. It needs Java 25 and no `.env`, and the data is gone when you stop it:
 
 ```bash
 npm run st:local
@@ -74,7 +74,7 @@ Other scripts (run with `-w apps/stonetop`):
 | `npm run preview`    | Serve the build                                                         |
 | `npm test`           | Run the tests once (Firebase is mocked, no `.env` needed)               |
 | `npm run check`      | Lint, typecheck, unused code (knip), unit tests with the coverage floor |
-| `npm run test:rules` | `firestore.rules` against the emulator (needs Java 21)                  |
+| `npm run test:rules` | `firestore.rules` against the emulator (needs Java 25)                  |
 | `npm run test:e2e`   | Playwright and the emulator; axe scan of each page, desktop and phone   |
 
 The admin scripts (`backup`, `restore`, `audit-backup`, `migrate-games`, `delete-game` and others) are described in [MIGRATION.md](MIGRATION.md).

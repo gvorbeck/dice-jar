@@ -55,14 +55,14 @@ npm run check
 
 `npm ci` also installs the git hooks. One app's script: `npm run dev -w apps/<app>`. To start an app's dev server: `npm run dj` (the landing page), `npm run dg` (delta-green), `npm run st` (stonetop), `npm run bf` (bfrpg), `npm run kn` (knave), `npm run mb` (mork-borg) or `npm run ms` (mothership).
 
-Add `:local` to any of those but `dj` (`npm run mb:local`) to run the app against a local Firestore emulator (and Auth for bfrpg) instead of its real Firebase project: no `.env` needed, nothing reaches production, and the data is gone when you stop it. It needs Java 21, and only one app at a time can run this way, since they share port 8080. The emulator UI is at http://127.0.0.1:4000. The fake config is the app's `.env.emulator`, the same one its browser tests use.
+Add `:local` to any of those but `dj` (`npm run mb:local`) to run the app against a local Firestore emulator (and Auth for bfrpg) instead of its real Firebase project: no `.env` needed, nothing reaches production, and the data is gone when you stop it. It needs Java 25, and only one app at a time can run this way, since they share port 8080. The emulator UI is at http://127.0.0.1:4000. The fake config is the app's `.env.emulator`, the same one its browser tests use.
 
 | Root script                                                                     |                                                                                                                                                    |
 | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run check`                                                                 | `prettier --check .`, `eslint .` (warnings fail it too), `knip`, the tests for `scripts/`, then `typecheck` and `test:coverage` in every workspace |
 | `npm run format`                                                                | Prettier, writing                                                                                                                                  |
 | `npm run lint` / `knip`                                                         | ESLint / unused files, exports and dependencies, whole repo                                                                                        |
-| `npm run build`, `test`, `typecheck`, `test:coverage`, `test:rules`, `test:e2e` | That script in every workspace that has it. `test:rules` and `test:e2e` need Java 21                                                               |
+| `npm run build`, `test`, `typecheck`, `test:coverage`, `test:rules`, `test:e2e` | That script in every workspace that has it. `test:rules` and `test:e2e` need Java 25                                                               |
 
 Every workspace uses the same script names: `dev`, `build`, `test`, `lint`, `typecheck`, `knip`, `test:coverage`, `test:rules`, `test:e2e`, `check`.
 
