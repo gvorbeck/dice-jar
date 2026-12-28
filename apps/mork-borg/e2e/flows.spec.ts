@@ -20,7 +20,7 @@ test('a character goes from creation to the roll log', async ({ page }) => {
   await expect(page.getByRole('status').filter({ hasText: '2d6+1' })).toBeVisible();
   await page.getByLabel('Dice', { exact: true }).fill('nope');
   await page.getByRole('button', { name: 'Roll dice' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /^\s*Dice:/ })).toBeVisible();
 
   await page.getByRole('link', { name: /Back to game/ }).click();
   await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));

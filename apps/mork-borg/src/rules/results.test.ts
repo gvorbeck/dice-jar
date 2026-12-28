@@ -8,7 +8,6 @@ import {
   broken,
   dailyPowers,
   damage,
-  freeRoll,
   infection,
   isArmored,
   newFlesh,
@@ -54,18 +53,6 @@ describe('tests and attacks (pp. 28-31)', () => {
   it('rolls the damage of the weapon', () => {
     dice(0.999);
     expect(damage(SWORD)).toMatchObject({ label: 'Damage with Sword', total: 6 });
-  });
-});
-
-describe('freeRoll', () => {
-  it('rolls the dice, or says why not', () => {
-    dice(0.999);
-    expect(freeRoll('2d6')).toMatchObject({ label: '2d6', total: 12 });
-    expect(freeRoll('sword')).toEqual(expect.any(String));
-  });
-  it('refuses a total that the log cannot hold', () => {
-    dice(0.999);
-    expect(freeRoll('d6+99999999')).toEqual(expect.any(String));
   });
 });
 

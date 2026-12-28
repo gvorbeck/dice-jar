@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Counter, ErrorNote, Field, Hint, NumField, Select } from '@dice-jar/browser';
 import { Action, Facts, Form, Items, Row, Score, defineView, type SectionProps } from '@dice-jar/app';
+import { freeRoll } from '@dice-jar/app/freeRoll';
 import {
   MAX_ITEMS,
   MAX_LINE,
@@ -47,7 +48,7 @@ import {
   type Ability,
 } from '@/rules';
 import { CAREERS } from '@/rules/data/careers';
-import { freeRoll, levelUp, rollCheck } from '@/rules/results';
+import { levelUp, rollCheck } from '@/rules/results';
 
 type Props = SectionProps<Character>;
 

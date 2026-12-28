@@ -1,7 +1,7 @@
 // Every expectation cites the Knave 2e page it comes from.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newCharacter, type Character } from '@/model/character';
-import { freeRoll, levelUp, rollCheck } from './results';
+import { levelUp, rollCheck } from './results';
 
 afterEach(() => vi.restoreAllMocks());
 /** Every die comes up with this share of its faces: 0 is a 1, 0.999 is the top. */
@@ -22,18 +22,6 @@ describe('rollCheck (pp. 6-7, 20)', () => {
   it('rolls without an ability', () => {
     dice(0);
     expect(rollCheck(hero, { ability: 'none', edge: 5, attack: true, target: 12 })).toMatchObject({ label: 'Attack', total: 6 });
-  });
-});
-
-describe('freeRoll', () => {
-  it('rolls the notation', () => {
-    dice(0.999);
-    expect(freeRoll('2d6+1')).toMatchObject({ label: '2d6+1', total: 13 });
-  });
-  it.each(['nope', '99999999+1'])('gives an error no total, so it is not logged: %s', (bad) => {
-    const r = freeRoll(bad);
-    expect(r.label).toBe('Dice');
-    expect(r.total).toBeUndefined();
   });
 });
 

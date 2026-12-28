@@ -1,6 +1,5 @@
-import { roll, rollNotation } from '@dice-jar/dice';
+import { roll } from '@dice-jar/dice';
 import type { Result } from '@dice-jar/app';
-import { MAX_TOTAL } from '@dice-jar/firebase/limits';
 import { MAX_ITEMS, MAX_SILVER, type Character } from '@/model/character';
 import {
   DEFAULT_DR,
@@ -42,14 +41,6 @@ export const damage = (w: Item): R => {
   const r = roll(weaponDice(w)!);
   return { label: `Damage with ${w.name}`, detail: `${r.notation} ${r.breakdown} = ${r.total}`, total: r.total };
 };
-/** Any dice, or the reason that the text is not a roll. */
-export const freeRoll = (dice: string): R | string => {
-  const r = rollNotation(dice);
-  if (!r.ok) return r.error;
-  const { notation, breakdown, total } = r.outcome;
-  return Math.abs(total) > MAX_TOTAL ? 'That total is too large to log.' : { label: notation, detail: `${breakdown} = ${total}`, total };
-};
-
 const lose = (n: number) => (c: Character) => void (c.hp = Math.max(MIN_HP, c.hp - n));
 export const isArmored = (c: Character) => c.armorTier > 0 || c.items.some(isShield);
 export const takeDamage = (c: Character, n: number, soak: boolean): R => {
