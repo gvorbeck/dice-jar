@@ -1,8 +1,7 @@
-import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
-const alias = { '@': resolve('src') }; // npm runs each script in the folder of its app
+const alias = { '@': '/src' }; // from the Vite root, the folder of the app, so it also works when Vite starts in another folder
 
 /** Vite and the unit tests. The coverage floor belongs to the app: raise it as tests are added, never lower it to make CI pass. */
 export const viteConfig = (thresholds: { lines: number; statements: number; branches: number; functions: number }) =>
