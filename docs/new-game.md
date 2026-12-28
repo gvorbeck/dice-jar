@@ -37,6 +37,7 @@ The line counts are those of the three apps above.
    - `field('hp')` binds a control to a field.
    - `up` makes a plain change. It is saved.
    - `act` takes what a rule returned. It is saved, shown and written to the roll log.
+   - The sheet has Undo without work. The button names the `label` of the result, or the field that changed.
 5. `src/game.ts`.
 6. `src/theme.css`. It sets every color and shape. The layout of a page is CSS too:
    - A long page shows every section. A page of steps hides each section without `data-current`.
