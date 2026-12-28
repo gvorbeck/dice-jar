@@ -22,10 +22,10 @@ index a75f4c7a..65680be9 100644
      "@fontsource/courier-prime": "^5.3.1",
 diff --git a/apps/mork-borg/src/character.tsx b/apps/mork-borg/src/character.tsx
 new file mode 100644
-index 00000000..36f7ded5
+index 00000000..53e8394f
 --- /dev/null
 +++ b/apps/mork-borg/src/character.tsx
-@@ -0,0 +1,453 @@
+@@ -0,0 +1,468 @@
 +import { useState } from 'react';
 +import { Check, Counter, EmptyState, ErrorNote, Field, Hint, NumField, Select } from '@dice-jar/browser';
 +import { Action, Facts, Form, Items, Picks, Row, Score, defineView, type SectionProps } from '@dice-jar/app';
@@ -181,6 +181,7 @@ index 00000000..36f7ded5
 +}
 +
 +function RollGear({ record, up }: Props) {
++  const armor = ARMOR[record.armor]!;
 +  const handleRoll = () => {
 +    const gear = newGear(record);
 +    up((c) => void Object.assign(c, gear));
@@ -194,7 +195,7 @@ index 00000000..36f7ded5
 +        <Facts
 +          rows={[
 +            { label: 'Silver', value: record.silver },
-+            { label: 'Armor', value: ARMOR[record.armor]!.name },
++            { label: 'Armor', value: armor.reduce ? `${armor.name} (−${armor.reduce} damage)` : armor.name },
 +            { label: 'Features', value: record.features.join(', ') || 'None' },
 +          ]}
 +        />
@@ -227,6 +228,7 @@ index 00000000..36f7ded5
 +  const [bad, setBad] = useState('');
 +  const ability = kind === 'test' ? picked : KIND_ABILITY[kind];
 +  const { dr, why } = testDr(record, kind, ability, base);
++  const abilities = ABILITY_OPTIONS.map((o) => ({ ...o, label: `${o.label} ${signed(record.abilities[o.value])}` }));
 +  const handleDice = () => {
 +    const r = freeRoll(dice);
 +    if (typeof r === 'string') return setBad(r);
@@ -237,7 +239,7 @@ index 00000000..36f7ded5
 +    <>
 +      <Form action="Roll d20" onSubmit={() => act(test(record, kind, ability, base))}>
 +        <Select visible label="Roll type" value={kind} options={KIND_OPTIONS} onChange={setKind} />
-+        {kind === 'test' && <Select visible label="Ability" value={picked} options={ABILITY_OPTIONS} onChange={setPicked} />}
++        {kind === 'test' && <Select visible label="Ability" value={picked} options={abilities} onChange={setPicked} />}
 +        <Select visible label="Difficulty" value={String(base)} options={DR_OPTIONS} onChange={(v) => setBase(Number(v))} />
 +      </Form>
 +      <Hint>{`DR${dr}${why && ` = ${why}`}`}</Hint>
@@ -404,8 +406,21 @@ index 00000000..36f7ded5
 +  );
 +}
 +
-+const about = (i: Item) =>
-+  [i.note, roomOf(i) > 0 && `adds room for ${roomOf(i)}`, !isCarried(i) && 'not carried'].filter(Boolean).join(' · ');
++/** A container takes no slot, and an animal or the wagon is not carried (p. 28). */
++const takesSlot = (i: Item) => isCarried(i) && !roomOf(i);
++/** The line under an item: its slot, its note, and what it does to the load. */
++const about = (c: Character, i: Item, index: number) => {
++  const slot = takesSlot(i) ? c.items.slice(0, index + 1).filter(takesSlot).length : 0;
++  return [
++    slot > 0 && `slot ${slot}`,
++    slot > capacity(c.abilities.str, c.items) && 'over the free load',
++    i.note,
++    roomOf(i) > 0 && `adds room for ${roomOf(i)}`,
++    !isCarried(i) && 'not carried',
++  ]
++    .filter(Boolean)
++    .join(' · ');
++};
 +
 +function Inventory({ record: c, up, act }: Props) {
 +  const [name, setName] = useState('');
@@ -428,9 +443,9 @@ index 00000000..36f7ded5
 +          : n > free && 'Overburdened: Strength and Agility tests are DR +2 (p. 28).'}
 +      </ErrorNote>
 +      <Items label="Inventory" items={c.items} name={(i) => i.name} update={update}>
-+        {(i) => (
++        {(i, index) => (
 +          <>
-+            {about(i) && <Hint>{about(i)}</Hint>}
++            <Hint>{about(c, i, index)}</Hint>
 +            {weaponDice(i) && (
 +              <>
 +                <Action onPress={() => act(attack(c, i))}>{isRanged(i) ? 'Shoot' : 'Strike'}</Action>

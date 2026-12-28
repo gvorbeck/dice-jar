@@ -22,10 +22,10 @@ index 00000000..82b19e37
 +The test `src/firestore.rules.test.ts` of three apps fails until step 2b of the plan: run it with `-u` to write `firestore.rules`.
 diff --git a/drafts/behavior.cjs b/drafts/behavior.cjs
 new file mode 100644
-index 00000000..287af149
+index 00000000..454e9511
 --- /dev/null
 +++ b/drafts/behavior.cjs
-@@ -0,0 +1,920 @@
+@@ -0,0 +1,937 @@
 +// The browser test: Build the four drafts first (drafts/vite.config.ts), then `node drafts/behavior.cjs`. The parts run side by side.
 +const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright');
 +const http = require('node:http');
@@ -162,7 +162,24 @@ index 00000000..287af149
 +        assert.equal(await c.locator('output').innerText(), String(n - 1), field);
 +        assert.equal((await long.saved())[['hp', 'omens', 'food'][i]], n - 1);
 +      }
++      // The slot of each item, and the mark over Strength + 8 (p. 28). A donkey and a sack take no slot
++      const change = async (next) => {
++        await long.waitForTimeout(900); // the last save is done
++        await long.evaluate((v) => sessionStorage.setItem('c', JSON.stringify({ ...JSON.parse(sessionStorage.getItem('c')), ...v })), next);
++        await long.reload();
++        await long.locator('.section').first().waitFor();
++      };
++      const things = ['Donkey', 'Knife', 'Rope', 'Torch', 'Crowbar', 'Mirror', 'Chain'].map((name) => ({ name, note: '' }));
++      const scores = { str: -3, agi: 1, pre: 0, tou: 0 };
++      const lines = () => inv.locator('.item .hint').allInnerTexts();
++      await change({ abilities: scores, armor: 2, armorTier: 2, items: things });
++      assert.deepEqual(await lines(), ['not carried', 'slot 1', 'slot 2', 'slot 3', 'slot 4', 'slot 5', 'slot 6 · over the free load']);
++      const abilities = await long.getByRole('combobox', { name: 'Ability' }).locator('option').allInnerTexts();
++      assert.deepEqual([abilities.includes('Strength −3'), abilities.includes('Agility +1')], [true, true], abilities.join());
 +      await long.screenshot({ path: `${dist}/corpseroll.png`, fullPage: true });
++      await change({ created: false, items: [{ name: 'Sack', note: '' }, ...things] });
++      assert.deepEqual((await lines()).slice(0, 3), ['adds room for 10', 'not carried', 'slot 1']);
++      await long.getByText(/\(−d\d+ damage\)/).waitFor();
 +      assert.deepEqual([...long.errors, ...paged.errors], []);
 +
 +      // Flatline: grouped tabs on a phone, all panels on a wide screen, the dial, a logged Wound
