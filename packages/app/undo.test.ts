@@ -22,6 +22,7 @@ it('names a step by what it changed, or by the rule that changed it', () => {
     'tired',
     'pack',
   ]);
+  expect(play({ lost: { 'left-arm:old': 1 } }).labels).toEqual(['lost']); // a key of the game is no name for a player
   expect(play({ hp: 4, hpMax: 8, tired: true }).labels).toEqual(['HP 5→4, hp max 9→8 +1']);
   expect(addStep([], { before: hero, after: { ...hero, hp: 1 }, label: 'Rest' })[0]!.label).toBe('Rest');
 });

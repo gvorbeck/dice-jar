@@ -14,10 +14,12 @@ const isText = ([, value]: Change) => typeof value === 'string';
 /** "hpMax" is "hp max", and a short name such as "hp" is written in capitals. */
 const words = (name: string) =>
   name.length < 4 ? name.toUpperCase() : name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/ [A-Z]/g, (c) => c.toLowerCase());
+const isWord = (key = '') => /^[a-z]+$/i.test(key);
+/** A name for each value. A key that is no word, such as the ID of an item, gives the name of what holds it. */
 const describe = (before: unknown, leaves: Change[]) => {
   const parts = leaves.map(([path, value]) => {
-    const name = words(path.at(-1) ?? '');
-    return typeof value === 'number' ? `${name} ${at(before, path) ?? 0}→${value}` : name;
+    const name = words(path.filter(isWord).at(-1) ?? '');
+    return typeof value === 'number' && isWord(path.at(-1)) ? `${name} ${at(before, path) ?? 0}→${value}` : name;
   });
   return parts.slice(0, 2).join(', ') + (parts.length > 2 ? ` +${parts.length - 2}` : '');
 };
