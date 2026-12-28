@@ -1,5 +1,7 @@
 # Import checklist
 
+For an app that is not made yet, start with [new-game.md](new-game.md). The list of readiness checks below is for both.
+
 Copy the app to `apps/<app>/` as it is, without `.git`, `node_modules`, `dist` or `.env`. Then follow these steps in order. They were rehearsed with delta-green, and every check passed afterwards.
 
 1. Delete the app's own `eslint.config.js`, `knip.jsonc`, `AGENTS.md`, `CLAUDE.md`, `.github/` and `package-lock.json`. The root versions replace them. Move its deploy workflow into the root `.github/workflows/` by hand. Do not copy it.
