@@ -6,15 +6,15 @@ import { chromium } from '@playwright/test';
 
 const dist = `${import.meta.dirname}/dist`;
 const server = http.createServer((q, s) => {
-  const f = dist + q.url.split('?')[0];
-  if (!fs.existsSync(f)) return s.writeHead(404).end();
+  const f = dist + new URL(q.url, 'http://x').pathname; // the parser removes each `..`
+  if (!fs.statSync(f, { throwIfNoEntry: false })?.isFile()) return s.writeHead(404).end();
   s.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : 'text/html' }).end(
     fs.readFileSync(f),
   );
 });
 (async () => {
-  await new Promise((r) => server.listen(0, r));
-  const at = `http://localhost:${server.address().port}`;
+  await new Promise((r) => server.listen(0, '127.0.0.1', r)); // this machine only
+  const at = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch();
   const open = async (path, { width = 1000, store } = {}) => {
     const context = await browser.newContext({ viewport: { width, height: 900 } });
@@ -667,6 +667,171 @@ const server = http.createServer((q, s) => {
         assert.equal(await q.button('Restore this backup').count(), 0);
       }
     },
+    async knave() {
+      // Glyph Quest: the creator. One tab of the stepper holds several sections
+      {
+        const p = await open('knave/stepper.html');
+        const press = (name) => p.getByRole('button', { name, exact: true }).click();
+        const tick = (name) => p.locator('label.choice', { hasText: name }).click();
+        const step = (name) => p.getByRole('navigation').getByRole('button', { name });
+        const next = (name) => press(`Next: ${name}`);
+        assert.equal(await p.visible(), 2, 'the abilities and the summary');
+        await step(/Gear complete/).waitFor();
+        await step(/Abilities has open items/).waitFor();
+        assert.ok(await p.button(/^Open sheet/).isDisabled());
+        for (let i = 0; i < 2; i++) await press('Increase STR strength');
+        await press('Increase CON constitution');
+        assert.ok(await p.button('Increase DEX dexterity').isDisabled(), 'three points at most');
+        await press('Clear');
+        await p.evaluate(() => ((window.random = Math.random), (Math.random = () => 0))); // each die gives 1
+        await press('Roll 3d6');
+        assert.deepEqual((await p.saved()).abilities.str, 3, 'the value saved is the value rolled');
+        await p.evaluate(() => (Math.random = window.random));
+        await press('Clear');
+        for (let i = 0; i < 2; i++) await press('Increase STR strength');
+        await press('Increase CON constitution');
+        await press('Roll hit points');
+        await step(/Abilities complete/).waitFor();
+
+        await next('Careers');
+        const second = p.getByLabel('Career 2', { exact: true });
+        assert.ok(await second.isDisabled(), 'the first career comes first');
+        assert.ok(await p.button(/^Roll career 2/).isDisabled());
+        await p.getByLabel('Career 1', { exact: true }).selectOption('acolyte');
+        assert.ok(await second.locator('option', { hasText: /^acolyte$/ }).isDisabled());
+        await second.selectOption('acrobat');
+        await p.getByLabel('Career 1', { exact: true }).selectOption('actor');
+        let c = await p.saved();
+        assert.deepEqual(
+          c.items.map((i) => i.name),
+          ['flash powder', 'balls', 'lamp oil', 'wig', 'makeup', 'costume'],
+          'a new career swaps its items',
+        );
+        await p.getByLabel('Career 1', { exact: true }).selectOption('acolyte');
+        await press('Roll career 2');
+        assert.equal((await p.saved()).careers.length, 2);
+        await second.selectOption('acrobat');
+
+        await next('Gear');
+        const slots = p.locator('[data-section=gear]').getByText(/^Slots:/);
+        await tick('Helmet');
+        await press('Roll coins');
+        assert.match(await slots.innerText(), /Slots: 7 of 11/);
+        const censer = p.getByRole('checkbox', { name: 'censer' });
+        assert.ok(await censer.isChecked(), 'the items of a career are packed');
+        const two = p.button(/^Add two-handed weapon/);
+        await two.click();
+        await two.click();
+        assert.match(await slots.innerText(), /11 of 11/);
+        assert.ok(await p.button(/^Add one-handed weapon/).isDisabled());
+        assert.ok(await p.getByRole('checkbox', { name: 'Shield' }).isDisabled());
+        assert.ok(await p.getByRole('checkbox', { name: 'Helmet' }).isEnabled(), 'what is carried can be left');
+        await p.getByLabel('New item').fill('idol');
+        assert.ok(await p.button(/^Add item/).isDisabled());
+        await tick('candlestick');
+        await p.button(/^Add item/).click();
+        assert.ok(await p.getByRole('checkbox', { name: 'candlestick' }).isDisabled());
+        await p.button('Remove idol').click();
+        await tick('candlestick');
+        await p
+          .button(/^Remove Two-handed/)
+          .first()
+          .click();
+        const draw = p.button(/^Draw a random spell book/);
+        assert.ok(await draw.isDisabled(), 'INT 0, so no spell book');
+        assert.match(await draw.innerText(), /One for each point of INT/);
+
+        await next('Details');
+        assert.match(await p.locator('.finish').innerText(), /Name your character$/);
+        await p.getByLabel('Name', { exact: true }).fill('Wren');
+        await p.getByLabel('Description').fill('Tall and grim');
+        await press('Open sheet');
+        await p.locator('.sheet').waitFor();
+        assert.equal((await p.saved()).created, true);
+        assert.deepEqual(p.errors, []);
+      }
+
+      // Glyph Quest: the sheet. Each roll of a rule is made once
+      {
+        const made = {
+          ...{ version: 1, created: true, name: 'Wren', description: 'Tall', careers: ['acolyte', 'acrobat'], level: 1, xp: 0 },
+          abilities: { str: 2, dex: 0, con: 1, int: 0, wis: 0, cha: 0 },
+          ...{ hp: 4, hpMax: 4, wounds: 0, coins: 40, notes: '' },
+          items: [
+            { name: 'candlestick', slots: 1, armor: false },
+            { name: 'Helmet', slots: 1, armor: true },
+          ],
+        };
+        const p = await open('knave/theme.html', { store: made });
+        const press = (name) => p.getByRole('button', { name, exact: true }).click();
+        const text = (id) => p.locator(`[data-section=${id}]`).innerText();
+        assert.match(await text('vitals'), /Armor Class\s*12[^]*Slots used\s*2 of 11/i);
+        assert.match(await text('character'), /1 Wretch[^]*acolyte, acrobat[^]*Tall/);
+        await press('Roll d20');
+        assert.match(await p.result(), /Check \(STR\): d20 \d+ \+ 2 STR = \d+ against 16/);
+        await p.getByLabel('Roll type').selectOption('attack');
+        await p.getByLabel('Advantage').selectOption('-5');
+        await p.getByLabel('Ability').selectOption('none');
+        await press('Roll d20');
+        assert.match(await p.result(), /Attack: d20 \d+ − 5 disadvantage = -?\d+ against 12/);
+        await p.getByLabel('Dice', { exact: true }).fill('2d6+1');
+        await press('Roll dice');
+        assert.match(await p.result(), /2d6\+1: /);
+        await p.getByLabel('Dice', { exact: true }).fill('nope');
+        await press('Roll dice');
+        assert.match(await p.result(), /^Dice: /);
+        assert.equal(await p.locator('.result__total').count(), 0, 'an error is not logged');
+
+        await press('Decrease HP');
+        await press('Rest: HP to maximum');
+        await press('Increase Wounds');
+        await press('Safe haven: heal a wound');
+        assert.ok(await p.button(/^Safe haven/).isDisabled());
+        for (let i = 0; i < 4; i++) await press('Decrease HP');
+        assert.match(await text('vitals'), /At 0 HP/);
+        for (let i = 0; i < 11; i++) await press('Increase Wounds');
+        assert.match(await text('vitals'), /this character is dead/);
+        assert.ok(await p.button(/^Rest/).isDisabled());
+
+        assert.equal(await p.locator('[data-section=level-up]').count(), 0);
+        await p.getByLabel('XP', { exact: true }).fill('1999.6');
+        await p.keyboard.press('Tab');
+        await p.locator('[data-section=level-up]').waitFor();
+        assert.ok(await p.button(/^Level up/).isDisabled());
+        for (const a of ['STR', 'DEX', 'INT']) await p.locator('label.choice', { hasText: new RegExp(`^${a} `) }).click();
+        assert.ok(await p.getByRole('checkbox', { name: /^WIS/ }).isEnabled());
+        await p.evaluate(() => (Math.random = () => 0.999));
+        await press('Level up');
+        assert.match(await p.result(), /Level 2: maximum HP 4 → 12/);
+        let c = await p.saved();
+        assert.deepEqual([c.level, c.hpMax, c.xp, c.abilities.str, c.abilities.int], [2, 12, 2000, 3, 1]);
+
+        await p.button('Remove candlestick').click();
+        await p.button('Undo').click();
+        assert.equal((await p.saved()).items[0].name, 'candlestick');
+        await p.getByRole('textbox', { name: 'Notes' }).fill('Owes the innkeeper');
+        await p.getByLabel('Name', { exact: true }).fill('');
+        await p.getByRole('heading', { level: 1, name: 'Unnamed' }).waitFor();
+        c = await p.saved();
+        assert.deepEqual([c.notes, c.name, c.created], ['Owes the innkeeper', '', true]);
+        await p.screenshot({ path: `${dist}/knave.png`, fullPage: true });
+
+        // Two scores left to raise: the panel asks for two
+        await p.evaluate(() => {
+          const c = JSON.parse(sessionStorage.getItem('c'));
+          const abilities = { str: 10, dex: 10, con: 10, int: 10, wis: 1, cha: 1 };
+          sessionStorage.setItem('c', JSON.stringify({ ...c, abilities, xp: 4000 }));
+        });
+        await p.reload();
+        assert.match(await text('level-up'), /two different abilities/);
+        assert.ok(await p.getByRole('checkbox', { name: /^STR 10/ }).isDisabled());
+        await press('Pick two at random and level up');
+        c = await p.saved();
+        assert.deepEqual([c.level, c.abilities.wis, c.abilities.cha], [3, 2, 2]);
+        await p.screenshot({ path: `${dist}/knave-sheet.png`, fullPage: true });
+        assert.deepEqual(p.errors, []);
+      }
+    },
     async deltaGreen() {
       // Delta Green
       const sheet = {
@@ -931,6 +1096,7 @@ const server = http.createServer((q, s) => {
     },
   };
   const only = process.argv[2]; // `node drafts/behavior.js hearthfire` runs one part
+  if (only && !T[only]) throw new Error(`no part ${only}`);
   await Promise.all(Object.keys(T).map((name) => (!only || only === name) && T[name]()));
   console.log('all passed');
   await browser.close();

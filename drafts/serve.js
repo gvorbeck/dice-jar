@@ -11,6 +11,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 /** The pages of each app that has a draft. */
 const PAGES = {
   'mork-borg': ['Corpseroll', { Character: '' }],
+  knave: ['Glyph Quest', { Character: '' }],
   mothership: ['Flatline', { Character: '', Ship: '?p=s&s=0' }],
   'delta-green': ['Delta Green', { Agent: '', 'Game panels': '?panels' }],
   stonetop: [

@@ -19,8 +19,7 @@ The plan is [issue 257](https://github.com/gvorbeck/dice-jar/issues/257). All of
 
 ## State
 
-- Corpseroll, Flatline, Delta Green and Hearthfire: complete. Six sections of Hearthfire in `custom/` are empty components that list their controls.
-- Glyph Quest: in progress.
+- All five games: complete. Six sections of Hearthfire in `custom/` are empty components that list their controls.
 
 ## Checks
 

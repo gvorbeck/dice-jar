@@ -1,0 +1,18 @@
+/* Look for the test only. A long page: every section shows. */
+body {
+  background: #111;
+  color: #eee;
+  font-family: Georgia;
+}
+.section {
+  border-top: 4px solid #c33;
+}
+.create .steps__next,
+.sheet .steps__next {
+  display: none;
+}
+@media print {
+  .section[data-section='rolls'] {
+    display: none;
+  }
+}

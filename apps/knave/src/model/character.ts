@@ -87,6 +87,13 @@ const open = (c: Character): [step: number, message: string][] => {
 
 export const missing = (c: Character) => open(c).map(([, message]) => message);
 
+/** What one creation step still has open, as one line. */
+export const missingAt = (step: number) => (c: Character) =>
+  open(c)
+    .filter(([s]) => s === step)
+    .map(([, message]) => message)
+    .join('. ') || false;
+
 /** For each creation step, in order: does it still have something open? */
 export const openSteps = (c: Character) => {
   const steps = new Set(open(c).map(([step]) => step));

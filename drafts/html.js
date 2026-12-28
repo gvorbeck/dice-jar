@@ -7,11 +7,12 @@ import { chromium } from '@playwright/test';
 const dist = `${import.meta.dirname}/dist`;
 const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const server = http.createServer((q, s) => {
-  const f = dist + q.url.split('?')[0];
-  if (!fs.existsSync(f)) return s.writeHead(404).end();
+  const f = dist + new URL(q.url, 'http://x').pathname; // the parser removes each `..`
+  if (!fs.statSync(f, { throwIfNoEntry: false })?.isFile()) return s.writeHead(404).end();
   s.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'text/html' }).end(fs.readFileSync(f));
 });
 let bad = 0;
+const pageErrors = [];
 const is = (what, got, want) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
   if (!ok) bad++;
@@ -52,6 +53,22 @@ const fox = {
   level: 1,
   data: { statDex: '2', statXp: '9', statLevel: '1', typeMoves: { 'fox-skill-at-arms': true } },
 };
+const knave = {
+  version: 1,
+  created: true,
+  name: 'Wren',
+  description: '',
+  abilities: { str: 1, dex: 0, con: 2, int: 0, wis: 0, cha: 0 },
+  careers: ['acolyte', 'acrobat'],
+  level: 1,
+  xp: 2000,
+  hp: 4,
+  hpMax: 4,
+  wounds: 0,
+  coins: 40,
+  items: [{ name: 'candlestick', slots: 1, armor: false }],
+  notes: '',
+};
 const agent = {
   character: {
     version: 1,
@@ -64,8 +81,8 @@ const agent = {
   live: { hp: 2, wp: 2, san: 40, bp: 40, bonds: [10, 10, 10, 10], checked: ['Law'], exhausted: true },
 };
 (async () => {
-  await new Promise((r) => server.listen(0, r));
-  const at = `http://localhost:${server.address().port}`;
+  await new Promise((r) => server.listen(0, '127.0.0.1', r)); // this machine only
+  const at = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch();
   const open = async (path, { width = 1000, height = 900, store } = {}) => {
     const context = await browser.newContext({ viewport: { width, height } });
@@ -73,6 +90,7 @@ const agent = {
     p.setDefaultTimeout(4000);
     p.errors = [];
     p.on('pageerror', (e) => p.errors.push(e.message));
+    p.on('pageerror', (e) => pageErrors.push(`${path}: ${e.message}`));
     if (store) await p.addInitScript((v) => sessionStorage.getItem('c') ?? sessionStorage.setItem('c', JSON.stringify(v)), store);
     await p.goto(`${at}/${path}`);
     await p.locator('.section').first().waitFor();
@@ -122,6 +140,8 @@ const agent = {
     async axe() {
       for (const [app, store, query = ''] of [
         ['mork-borg'],
+        ['knave'],
+        ['knave', knave],
         ['mothership', crew],
         ['mothership'],
         ['mothership', undefined, '?p=s&s=0'],
@@ -144,7 +164,15 @@ const agent = {
         }
     },
     async headings() {
-      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['stonetop', fox], ['delta-green'], ['delta-green', agent]]) {
+      for (const [app, store] of [
+        ['mork-borg'],
+        ['knave'],
+        ['knave', knave],
+        ['mothership', crew],
+        ['stonetop', fox],
+        ['delta-green'],
+        ['delta-green', agent],
+      ]) {
         const p = await open(`${app}/long.html`, { store });
         const own = app === 'stonetop' ? ',H3' : ''; // the names inside a section of Hearthfire, from custom/
         const tags = await p.locator('h1,h2,h3,h4').evaluateAll((l) => l.map((h) => h.tagName));
@@ -285,6 +313,9 @@ const agent = {
         const c = await open(`mork-borg/${shape}.html`);
         await c.emulateMedia({ media: 'print' });
         is(`print creator ${shape}`, (await c.visible()).length, 4);
+        const k = await open(`knave/${shape}.html`, { store: knave });
+        await k.emulateMedia({ media: 'print' });
+        is(`print knave ${shape} shows all`, (await k.visible()).length, 8);
       }
     },
     async motion() {
@@ -298,7 +329,15 @@ const agent = {
       is('reduced motion stops all', await n(), [0, 'auto']);
     },
     async zoom() {
-      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['stonetop', fox], ['delta-green'], ['delta-green', agent]])
+      for (const [app, store] of [
+        ['mork-borg'],
+        ['knave'],
+        ['knave', knave],
+        ['mothership', crew],
+        ['stonetop', fox],
+        ['delta-green'],
+        ['delta-green', agent],
+      ])
         for (const [name, width, height] of [
           ['400 px', 400, 800],
           ['200% of 1280', 640, 400],
@@ -322,7 +361,15 @@ const agent = {
         }
     },
     async pinned() {
-      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['stonetop', fox], ['delta-green'], ['delta-green', agent]])
+      for (const [app, store] of [
+        ['mork-borg'],
+        ['knave'],
+        ['knave', knave],
+        ['mothership', crew],
+        ['stonetop', fox],
+        ['delta-green'],
+        ['delta-green', agent],
+      ])
         for (const [name, width, height] of [
           ['400 px', 400, 700],
           ['200% zoom', 640, 400],
@@ -334,6 +381,7 @@ const agent = {
             await p.button('Take damage').click();
           }
           if (app === 'mothership') await p.button(/combat/).click();
+          if (app === 'knave' && store) await p.button('Roll d20').click();
           if (app === 'stonetop') {
             await p.locator('.move').first().waitFor();
             await p.locator('.move').getByRole('button', { name: 'Roll +DEX' }).first().click();
@@ -383,6 +431,8 @@ const agent = {
       console.log('FAIL', name, e.message.split('\n').slice(0, 4).join(' '));
     }
   }
+  is('no page errors', pageErrors, []);
+  if (process.argv[2]?.split(',').some((name) => !T[name])) is('each part name exists', process.argv[2], Object.keys(T).join());
   console.log(bad ? `${bad} failed` : 'all passed');
   await browser.close();
   server.close();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isBlank, isCreated, missing, newCharacter, openSteps, parseCharacter, summary, type Character } from './character';
+import { isBlank, isCreated, missing, missingAt, newCharacter, openSteps, parseCharacter, summary, type Character } from './character';
 
 /** A character with everything PC Creation (p. 4) asks for. */
 const done = (over: Partial<Character> = {}): Character => ({
@@ -96,4 +96,11 @@ describe('openSteps', () => {
     expect(openSteps(done({ items }))).toEqual([false, false, true, false]);
   });
   it('opens details for a name of spaces', () => expect(openSteps(done({ name: '  ' }))).toEqual([false, false, false, true]));
+});
+
+describe('missingAt', () => {
+  it('gives what one creation step has open, as one line', () => {
+    expect(missingAt(0)(newCharacter())).toBe('Place 3 ability points. Roll hit points');
+    expect(missingAt(2)(newCharacter())).toBe(false);
+  });
 });
