@@ -99,13 +99,6 @@
   --font-relic: 'Jacquard 24', 'Grenze Gotisch', serif;
   --font-scrawl: 'Rubik Wet Paint', 'Big Shoulders Display', Impact, sans-serif;
 }
-.grimoire {
-  font-family: var(--font-gothic);
-  font-size: 128px;
-  line-height: 0.82;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-}
 .title {
   font-family: var(--font-gothic);
   font-size: 64px;
@@ -117,13 +110,6 @@
   font-size: 34px;
   line-height: 1;
   font-weight: 700;
-}
-.scream {
-  font-family: var(--font-shout);
-  font-size: 112px;
-  line-height: 0.8;
-  font-weight: 900;
-  letter-spacing: -0.01em;
 }
 .banner {
   font-family: var(--font-shout);
@@ -145,31 +131,12 @@
   line-height: 24px;
   font-weight: 400;
 }
-.body-strong {
-  font-family: var(--font-text);
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 700;
-}
 .small,
 .hint {
   font-family: var(--font-text);
   font-size: 13px;
   line-height: 18px;
   font-weight: 400;
-}
-.ledger {
-  font-family: var(--font-ledger);
-  font-size: 15px;
-  line-height: 22px;
-  font-weight: 400;
-}
-.ledger-small {
-  font-family: var(--font-ledger);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
 }
 .numeral {
   font-family: var(--font-relic);

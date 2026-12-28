@@ -8,14 +8,15 @@ import { test } from 'node:test';
 const word = '[a-z][a-z0-9]*(?:-[a-z0-9]+)*';
 const bem = new RegExp(`^${word}(?:__${word})?(?:--${word})?$`);
 // Classes a library puts on its own elements. We can style them but not name them.
-const vendor = /^ProseMirror/;
+const vendor = /^(ProseMirror|tsqd-)/;
 
 const apps = resolve(import.meta.dirname, '../apps');
+const packages = resolve(import.meta.dirname, '../packages');
 
 const classesIn = (dir) => {
   const found = new Set();
   for (const file of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.css'))) {
-    const css = readFileSync(join(dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\/|"[^"]*"|'[^']*'|url\([^)]*\)/g, ''); // comments, strings and urls hold dots that are not classes
+    const css = readFileSync(join(dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\/|url\((?:"[^"]*"|'[^']*'|[^)]*)\)|"[^"]*"|'[^']*'/g, ''); // comments, strings and urls hold dots that are not classes
     for (const [, name] of css.matchAll(/\.([a-zA-Z_][\w-]*)/g)) found.add(name);
   }
   return found;
@@ -34,4 +35,22 @@ for (const app of readdirSync(apps, { withFileTypes: true }).filter((d) => d.isD
     assert.ok(classes.size > 0, `${app.name}: found no classes, so the scan is broken`);
     const bad = [...classes].filter((c) => !bem.test(c) && !vendor.test(c)).sort();
     assert.deepEqual(bad, [], `${app.name}: rename to block__element--modifier (docs/css-naming.md)`);
+  });
+
+const codeIn = (dir) =>
+  readdirSync(dir, { recursive: true })
+    .filter((f) => /\.tsx?$/.test(f) && !f.includes('node_modules') && !/\.test\./.test(f))
+    .map((f) => readFileSync(join(dir, f), 'utf8'))
+    .join('\n');
+
+// shortcut: a class counts as used when its name is anywhere in the code, also in a comment; upgrade if dead rules get past it.
+// shortcut: bfrpg and the landing page are not in the list; add them when they join the shared pages.
+for (const app of ['delta-green', 'knave', 'mork-borg', 'mothership', 'stonetop'])
+  test(`${app}: each class in the CSS is in the code`, () => {
+    const code = codeIn(join(apps, app, 'src')) + codeIn(packages);
+    // `score--${id}` in the code covers score--combat.
+    const used = (name) =>
+      new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(code) || (/--/.test(name) && code.includes(`${name.split('--')[0]}--\${`));
+    const dead = [...classesIn(join(apps, app, 'src'))].filter((c) => !used(c) && !vendor.test(c)).sort();
+    assert.deepEqual(dead, [], `${app}: delete the rules of these classes`);
   });

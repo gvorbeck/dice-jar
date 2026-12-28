@@ -158,10 +158,6 @@ footer p {
   font-size: 40px;
   line-height: 0.9;
 }
-.ledger,
-.said {
-  font-family: var(--font-ledger);
-}
 
 /* Home: one big bleeding field of bile */
 .hero {
@@ -457,9 +453,6 @@ fieldset.best {
 }
 .omens__row .pip {
   display: inline-block;
-}
-.pip[data-hovered] {
-  background: var(--signal);
 }
 .pip[data-focus-visible] {
   outline: var(--stroke-bar) solid var(--focus);

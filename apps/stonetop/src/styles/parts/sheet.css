@@ -416,12 +416,6 @@
   gap: var(--spacing-2);
 }
 
-.special-possessions-uses-label {
-  font-family: var(--font-serif);
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-}
-
 .special-possessions-sub-item__selectable {
   list-style: none;
   margin-left: calc(-1 * var(--spacing-4));

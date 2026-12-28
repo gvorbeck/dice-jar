@@ -312,30 +312,6 @@
     var(--glow-gold);
 }
 
-.arcana-card__base-moves {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-}
-
-.arcana-card__front-move {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-2);
-}
-
-.arcana-card__move-header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-1);
-}
-
-.arcana-card__move-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-2);
-}
-
 .arcana-card__marks-row {
   display: flex;
   align-items: center;
@@ -378,29 +354,6 @@
   letter-spacing: 0.06em;
   color: var(--text-secondary);
   text-align: center;
-}
-
-.arcana-card__mystery-moves {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-}
-
-.arcana-card__mystery-move-header {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--spacing-2);
-}
-
-/* Only the selectable (checkbox) header is clickable; granted moves render a static header. */
-label.arcana-card__mystery-move-header {
-  cursor: pointer;
-}
-
-.arcana-card__mystery-move-title {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .arcana-card__consequences-label {
@@ -524,10 +477,6 @@ label.arcana-card__mystery-move-header {
 
 .mt-6 {
   margin-top: var(--spacing-6);
-}
-
-.mt-8 {
-  margin-top: var(--spacing-8);
 }
 
 .no-shrink {

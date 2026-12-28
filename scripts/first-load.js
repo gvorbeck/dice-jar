@@ -1,5 +1,5 @@
 // The gzip size of the JavaScript and CSS that one page loads first: `node scripts/first-load.js <app> <page file>`, for example `mork-borg pages/Home.tsx`.
-// Build first: `npx vite build --manifest` in the app.
+// Build first: `npx vite build --manifest` in the app. `npm run first-load -- <app> <page file>` runs it too.
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 

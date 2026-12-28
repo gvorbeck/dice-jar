@@ -1,5 +1,4 @@
 /* ── ui/field ── */
-.field-label,
 .select__label {
   font-family: var(--font-sans);
   font-size: var(--text-xs);
