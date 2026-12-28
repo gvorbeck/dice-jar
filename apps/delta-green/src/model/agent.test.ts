@@ -58,6 +58,9 @@ describe('a save of someone else', () => {
     const open = played();
     expect(mergeAgents(open, open, { ...open, live: null }).live).toEqual(open.live);
   });
+  it('a check from Discord makes no half sheet for an Agent that has just lost its own', () => {
+    expect(mergeAgents(played(), { ...agent(), live: null }, played({ checked: ['Law'], hp: 2 })).live).toBeNull();
+  });
   it('checks of two writers add up', () => {
     const merged = mergeAgents(played({ checked: ['Law'] }), played({ checked: ['Law', 'Drive'] }), played({ checked: ['Law', 'Search'] }));
     expect(merged.live?.checked).toEqual(['Law', 'Drive', 'Search']);

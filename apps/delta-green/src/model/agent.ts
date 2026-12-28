@@ -30,7 +30,7 @@ export const SETS = ['live.checked'];
  */
 export function mergeAgents(base: Agent, local: Agent, remote: Agent): Agent {
   const first = !base.live && local.live && remote.live;
-  const merged = mergeRemote(first ? { ...base, live: freshLive(local.character) } : base, local, remote, SETS);
+  const merged = mergeRemote(first ? { ...base, live: freshLive(local.character) } : base, local, remote, local.live ? SETS : []);
   const live = remote.live ? merged.live : local.live;
   return { ...merged, live: live && refreshSpent(live) };
 }
