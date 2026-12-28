@@ -3,15 +3,19 @@ import { z } from 'zod';
 import type { Bound, Result, SectionProps } from './types';
 
 type Limits = { min?: number; max?: number };
-/** The limits that the schema gives to each field. A field without limits has none here. */
-const limitsOf = (schema: z.ZodType): Record<string, Limits> =>
-  Object.fromEntries(
-    Object.entries(z.toJSONSchema(schema, { unrepresentable: 'any' }).properties ?? {}).map(([name, p]) => {
-      if (typeof p === 'boolean') return [name, {}];
-      const max = p.maximum ?? p.maxLength;
-      return [name, { ...(p.minimum !== undefined && { min: p.minimum }), ...(max !== undefined && { max }) }];
+/** The limits that the schema gives to each number and text. Read from the schema itself: `toJSONSchema` adds 3 kB to every record page. */
+const limitsOf = (schema: z.ZodType): Record<string, Limits> => {
+  if (!(schema instanceof z.ZodObject)) return {};
+  return Object.fromEntries(
+    Object.entries(schema.shape).map(([name, field]) => {
+      const type = field instanceof z.ZodOptional || field instanceof z.ZodDefault ? field.unwrap() : field;
+      if (type instanceof z.ZodString) return [name, type.maxLength === null ? {} : { max: type.maxLength }];
+      if (!(type instanceof z.ZodNumber)) return [name, {}];
+      const { minValue: min, maxValue: max } = type;
+      return [name, { ...(Number.isFinite(min) && { min }), ...(Number.isFinite(max) && { max }) } as Limits];
     }),
   );
+};
 
 /** The record after a change, or null when the schema refuses it. */
 const changed = <R>(schema: z.ZodType<R>, record: R, change: (draft: R) => void): R | null => {
