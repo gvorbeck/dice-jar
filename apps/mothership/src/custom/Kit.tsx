@@ -1,11 +1,13 @@
-import { Button, Hint } from '@dice-jar/browser';
+import { pad } from '@dice-jar/pad';
+import { Button } from '@dice-jar/browser';
 import { Facts, type SectionProps } from '@dice-jar/app';
 import { damage, takeStimpak } from '@/lib/actions';
 import type { Character } from '@/model/character';
 import { armorPoints, damageReduction, isArmor, weaponsIn } from '@/rules';
 import { PATCHES } from '@/rules/data/patches';
 import { TRINKETS } from '@/rules/data/trinkets';
-import { Icon } from '@/ui/Icon';
+import { Icon } from './Icon';
+import { AtTerminal } from './Terminal';
 
 /** Tiles with an icon for each thing in use, so the markup belongs to the game. */
 export function Kit({ record: c, act }: SectionProps<Character>) {
@@ -39,14 +41,22 @@ export function Kit({ record: c, act }: SectionProps<Character>) {
           </Button>
         )}
       </div>
-      <Hint>Type ADD or DROP in the terminal to change the kit. ADD STIMPAK 2 adds Stimpaks.</Hint>
+      {other.length > 0 && (
+        <ul className="kit__other">
+          {other.map((item, i) => (
+            <li key={i}>{item}</li>
+          ))}
+        </ul>
+      )}
+      <p className="dim">
+        Type ADD or DROP <AtTerminal /> to change the kit. ADD STIMPAK 2 adds Stimpaks.
+      </p>
       <Facts
         rows={[
           { label: 'Items', value: c.gear.length + (c.stimpaks > 0 ? 1 : 0) },
-          { label: 'Other', value: other.join(', ') || 'Nothing' },
           { label: 'Trinket', value: TRINKETS[c.trinket] ?? '--' },
           { label: 'Patch', value: PATCHES[c.patch] ?? '--' },
-          { label: 'Credits', value: Math.max(0, c.credits) },
+          { label: 'Credits', value: pad(Math.max(0, c.credits), 6) },
         ]}
       />
     </>

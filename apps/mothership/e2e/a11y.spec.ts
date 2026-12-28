@@ -22,7 +22,7 @@ test('home, creation steps, sheet and crew page have no accessibility violations
   await expectAccessible(page);
   await page.getByRole('button', { name: 'CLOSE' }).click();
 
-  await page.getByRole('link', { name: '< BACK TO CREW' }).click();
+  await page.getByRole('link', { name: 'Back to crew' }).click();
   await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
   await expect(page.getByRole('heading', { name: 'CREW VITALS' })).toBeVisible();
   await expectAccessible(page);
@@ -32,9 +32,9 @@ test('home, creation steps, sheet and crew page have no accessibility violations
 test('the phone sheet has no accessibility violations', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await createCharacter(page);
-  await expect(page.getByRole('tablist', { name: 'Sheet sections' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('tab', { name: 'LOG' }).click();
+  await page.getByRole('button', { name: 'Log', exact: true }).click();
   await expectAccessible(page);
 });
 
@@ -49,7 +49,7 @@ test('the ship manifest and the crew page with a ship have no accessibility viol
   await page.getByRole('button', { name: 'Increase Incoming MDMG' }).click();
   await page.getByRole('button', { name: 'TAKE HIT' }).click();
   await expectAccessible(page);
-  await page.getByRole('link', { name: '< BACK TO CREW' }).click();
+  await page.getByRole('link', { name: 'Back to crew' }).click();
   await expect(page.getByRole('heading', { name: 'SHIPS' })).toBeVisible();
   await expectAccessible(page);
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { scope } from '@/lib/scope';
 import type { Ship } from '@/model/ship';
-import { dots, useScreen } from './screen';
+import { dots, useScreen } from '@/lib/screen';
 
 const TURN = 4; // seconds for one turn of the sweep
 const PING = 3; // seconds from one transponder ping to the next

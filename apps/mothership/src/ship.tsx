@@ -20,7 +20,7 @@ import {
   weaponsOffline,
 } from '@/rules/ships';
 import { ShipTerminal } from './custom/Terminal';
-import { Scope } from './ui/Scope';
+import { Scope } from './custom/Scope';
 
 type Props = SectionProps<Ship>;
 

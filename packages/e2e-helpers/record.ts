@@ -18,10 +18,14 @@ interface Facts {
   counter: { label: string; name: string };
   /** A button of the sheet that rolls. */
   roll: string;
+  /** The sections that the first and the last link open. Default: the first and the last section. */
+  tabs?: [string, string];
 }
 
 /** The tests that the page of every record shares. `apps/<app>/e2e/game.spec.ts` calls it once for each record. */
-export const recordSuite = ({ project, path, collection, field, noun, stored, text, counter, roll }: Facts) => {
+export const recordSuite = (facts: Facts) => test.describe(facts.noun, () => suite(facts));
+
+const suite = ({ project, path, collection, field, noun, stored, text, counter, roll, tabs }: Facts) => {
   test.beforeEach(({ context }) => serveAlerts(context));
 
   /** A game with the stored record, written past the rules. A retry gets a new game. */
@@ -123,20 +127,23 @@ export const recordSuite = ({ project, path, collection, field, noun, stored, te
 
   test(`a link of the sheet opens its section, and Back returns to the one before`, async ({ page }) => {
     const { url } = await seed('hash');
+    await page.setViewportSize({ width: 390, height: 844 }); // a wide sheet may show every section and no links
     await page.goto(url);
     const links = page.getByRole('navigation', { name: 'Sections' }).getByRole('button');
     const sections = page.locator('main .section');
-    const [first, last] = [await sections.first().getAttribute('data-section'), await sections.last().getAttribute('data-section')];
+    const ends = [await sections.first().getAttribute('data-section'), await sections.last().getAttribute('data-section')];
+    const [first, last] = tabs ?? ends;
+    const opened = page.locator(`main [data-section="${last}"]`);
     await links.last().click();
     await expect(page).toHaveURL(new RegExp(`#${last}$`));
-    await expect(sections.last().getByRole('heading', { level: 2 })).toBeFocused();
+    await expect(opened.getByRole('heading', { level: 2 })).toBeFocused();
     await links.first().click();
     await expect(page).toHaveURL(new RegExp(`#${first}$`));
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`#${last}$`));
-    await expect(sections.last()).toHaveAttribute('data-current', 'true');
+    await expect(opened).toHaveAttribute('data-current', 'true');
     await page.reload();
-    await expect(sections.last().getByRole('heading', { level: 2 })).toBeFocused();
+    await expect(opened.getByRole('heading', { level: 2 })).toBeFocused();
   });
 
   test(`a printed ${noun} has every section, and none of the page around it`, async ({ page }) => {

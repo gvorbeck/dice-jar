@@ -2,11 +2,35 @@ import { useId, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Field, Modal } from '@dice-jar/browser';
 import { useRolls, type SectionProps } from '@dice-jar/app';
+import { isBad, logParts } from '@/lib/log';
 import { runCommand, runShipCommand } from '@/lib/actions';
 import { parseCommand, parseShipCommand } from '@/lib/command';
 import type { Character } from '@/model/character';
 import type { Ship } from '@/model/ship';
-import { LogText } from '@/ui/bits';
+
+/** Where a hint sends the player to type. The stylesheet shows one of the two: a phone keeps the terminal on the Log tab. */
+export const AtTerminal = () => (
+  <>
+    <span className="wide-only">in the terminal</span>
+    <span className="phone-only">on the LOG tab</span>
+  </>
+);
+
+/** A line of the log. Its result words have a color, or all of it when it reports harm. */
+const LogText = ({ text, who }: { text: string; who: string | undefined }) => (
+  <span className="log-text" data-alert={isBad(text) || undefined}>
+    {who && `${who} · `}
+    {logParts(text).map((p, i) =>
+      p.tone ? (
+        <span key={i} className="log-text__word" data-tone={p.tone}>
+          {p.text}
+        </span>
+      ) : (
+        p.text
+      ),
+    )}
+  </span>
+);
 
 type Commands = readonly (readonly [command: string, what: string])[];
 const KEEP = 8; // log lines on screen, as in the design

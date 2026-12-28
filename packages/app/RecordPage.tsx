@@ -65,7 +65,7 @@ function RecordPage<R, S>({
           <Fragment key={last.n}>
             {last.total !== undefined && <b className="result__total">{last.total}</b>}{' '}
             <span className="result__text">
-              <b className="result__label">{last.label}</b>: <RollDetail text={last.detail} />
+              <b className="result__label">{last.label}:</b> <RollDetail text={last.detail} />
             </span>
           </Fragment>
         )}

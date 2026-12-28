@@ -106,7 +106,7 @@ export default defineConfig(
   },
   {
     // The apps with no old pages. drafts/eslint.config.js checks the views of the others.
-    files: ['apps/mork-borg/src/**/*.tsx'],
+    files: ['apps/{mork-borg,mothership}/src/**/*.tsx'],
     ignores: ['apps/*/src/custom/**', '**/*.test.tsx'],
     rules: viewRules,
   },

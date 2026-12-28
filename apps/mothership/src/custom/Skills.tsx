@@ -12,8 +12,10 @@ export function Skills({ record }: SectionProps<Character>) {
       {owned
         .filter((name) => parent(name) === under)
         .map((name) => (
-          <li key={name} data-rank={skillByName(name)?.rank}>
-            {name} <span className="live">+{skillBonus(name)}</span>
+          <li key={name}>
+            <div className="skill" data-rank={skillByName(name)?.rank}>
+              {name} <span className="live">+{skillBonus(name)}</span>
+            </div>
             {owned.some((o) => parent(o) === name) && branch(name)}
           </li>
         ))}

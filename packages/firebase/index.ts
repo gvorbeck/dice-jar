@@ -302,8 +302,7 @@ interface SheetStore<T> {
 
 /**
  * Creates, loads and saves the sheets a game keeps as `{ ...summary, [field]: sheet, createdAt, updatedAt }`, one document each.
- * shortcut: an open sheet takes in another writer's saves only where the app calls `watch`. The shared record page of
- * `packages/app` always does, and Glyph Quest too. Flatline does not yet; it gets it with the shared page (issue #257).
+ * An open sheet takes in another writer's saves only where the app calls `watch`. The shared record page of `packages/app` always does.
  */
 export function sheetStore<T>({ collection, ref, parse, summary, field }: SheetStore<T>) {
   const saver = createSaver();

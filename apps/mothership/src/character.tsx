@@ -11,6 +11,7 @@ import {
   gearFrom,
   isOpen,
   leftToPick,
+  LOADOUT_ROWS,
   loadoutItems,
   maxWounds,
   pickClass,
@@ -244,7 +245,8 @@ function RollLoadout({ record: c, up }: Props) {
         rows={[
           { label: 'd10', value: c.loadout < 0 ? '--' : c.loadout },
           { label: 'Armor points', value: items.length ? armorPoints(items) : '--' },
-          { label: 'Items', value: items.join(', ') || '--' },
+          // As many rows as the longest loadout has, so a roll never moves the page.
+          ...Array.from({ length: LOADOUT_ROWS }, (_, i) => ({ label: `Item ${i + 1}`, value: items[i] ?? '--' })),
         ]}
       />
       <Action off={!hasClass(c) && 'Select a class first'} onPress={handleRoll}>

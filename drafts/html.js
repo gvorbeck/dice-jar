@@ -174,7 +174,7 @@ const agent = {
         ['delta-green', agent],
       ]) {
         const p = await open(`${app}/long.html`, { store });
-        const own = app === 'stonetop' ? ',H3' : ''; // the names inside a section of Hearthfire, from custom/
+        const own = ['mothership', 'stonetop'].includes(app) ? ',H3' : ''; // Stress in Flatline and the names in Hearthfire, from custom/
         const tags = await p.locator('h1,h2,h3,h4').evaluateAll((l) => l.map((h) => h.tagName));
         is(`headings ${app}`, [...new Set(tags)].join(), `H1,H2${own}`);
         is(`one h1 ${app}`, await p.locator('h1').count(), 1);

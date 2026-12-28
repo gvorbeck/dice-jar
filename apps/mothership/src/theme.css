@@ -1,41 +1,2095 @@
-/* Tabs on a phone, all panels on a wide screen. */
-body {
-  background: #021;
-  color: #8f8;
-  font-family: monospace;
+/* Flatline: a ship's biomonitor terminal. Green phosphor on near black, one live colour and one danger colour. */
+/* Primitives: the raw colours. Only the roles below use them. */
+:root {
+  --night: #161a16;
+  --hull: rgb(29 34 29 / 0.9);
+  --moss: #4d604a;
+  --pale: #e2ecdf;
+  --sage: #a7b7a4;
+  --mint: #98ffb0;
+  --coral: #ff897c;
+  --slate: #333d33;
+  --hull-lit: rgb(61 72 61 / 0.92);
+  --lichen: #74896f;
+  --frost: #f4faf1;
+  --fog: #cfdccb;
+  --mint-lit: #a8ffbd;
+  --coral-lit: #ffb0a6;
+  --void: #000;
 }
-@media screen and (width < 700px) {
-  .sheet .section:not([data-current]) {
-    display: none;
+/* Roles: what the app's CSS uses. Dark is the default theme. */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ground: var(--night); /* the page, and the fill of inputs and screens */
+  --panel: var(--hull);
+  --rule: var(--moss); /* borders, grid dots, empty cells */
+  --ink: var(--pale);
+  --ink-muted: var(--sage);
+  --live: var(--mint); /* live data only */
+  --alert: var(--coral); /* danger only */
+}
+[data-theme='light'] {
+  --ground: var(--slate);
+  --panel: var(--hull-lit);
+  --rule: var(--lichen);
+  --ink: var(--frost);
+  --ink-muted: var(--fog);
+  --live: var(--mint-lit);
+  --alert: var(--coral-lit);
+}
+:root {
+  --scanline: color-mix(in srgb, var(--void) 18%, transparent);
+  --scrim: color-mix(in srgb, var(--void) 75%, transparent);
+  --focus: var(--live);
+  --font-pixel: 'Press Start 2P', ui-monospace, monospace; /* names, headings, the Stress number, roll buttons */
+  --font-term: 'VT323', ui-monospace, monospace; /* everything else */
+  --stroke: 2px;
+  --bracket: 4px;
+  --gap: 20px;
+  --pad: 24px;
+  --target: 44px; /* the smallest touch target */
+  --priority-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l3 8h8l-6.5 5 2.5 8-7-5-7 5 2.5-8L1 9h8Z'/%3E%3C/svg%3E");
+  --hatch: repeating-linear-gradient(115deg, var(--rule) 0 3px, transparent 3px 7px);
+  /* The pixel icons that only the stylesheet draws, as masks, so that their colour is a token. */
+  --icon-strength: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath d='M0 2h1v4h-1zM1 1h1v6h-1zM2 3h4v2h-4zM6 1h1v6h-1zM7 2h1v4h-1z'/%3E%3C/svg%3E");
+  --icon-speed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h3v1h-3zM3 1h3v1h-3zM2 2h3v1h-3zM1 3h6v1h-6zM4 4h2v1h-2zM3 5h2v1h-2zM2 6h2v1h-2zM2 7h1v1h-1z'/%3E%3C/svg%3E");
+  --icon-intellect: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h4v1h-4zM1 1h2v1h-2zM4 1h3v1h-3zM0 2h3v1h-3zM4 2h4v1h-4zM0 3h2v1h-2zM3 3h2v1h-2zM6 3h2v1h-2zM0 4h4v1h-4zM5 4h3v1h-3zM1 5h6v1h-6zM3 6h2v1h-2zM3 7h2v1h-2z'/%3E%3C/svg%3E");
+  --icon-combat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath d='M0 1h7v1h-7zM0 2h8v1h-8zM0 3h7v1h-7zM2 4h1v1h-1zM4 4h3v1h-3zM4 5h2v1h-2zM4 6h2v1h-2zM4 7h2v1h-2z'/%3E%3C/svg%3E");
+  --icon-sanity: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath d='M2 1h4v1h-4zM1 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM3 3h2v1h-2zM7 3h1v1h-1zM0 4h1v1h-1zM3 4h2v1h-2zM7 4h1v1h-1zM1 5h1v1h-1zM6 5h1v1h-1zM2 6h4v1h-4z'/%3E%3C/svg%3E");
+  --icon-fear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h4v1h-4zM1 1h6v1h-6zM0 2h1v1h-1zM3 2h2v1h-2zM7 2h1v1h-1zM0 3h1v1h-1zM3 3h2v1h-2zM7 3h1v1h-1zM0 4h8v1h-8zM0 5h3v1h-3zM5 5h3v1h-3zM0 6h8v1h-8zM0 7h1v1h-1zM2 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
+  --icon-body: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath d='M1 1h2v1h-2zM5 1h2v1h-2zM0 2h8v1h-8zM0 3h8v1h-8zM1 4h6v1h-6zM2 5h4v1h-4zM3 6h2v1h-2z'/%3E%3C/svg%3E");
+  --icon-figure: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 15' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h3v1h-3zM3 1h5v1h-5zM3 2h1v1h-1zM7 2h1v1h-1zM3 3h5v1h-5zM4 4h3v1h-3zM2 5h7v1h-7zM1 6h9v1h-9zM0 7h2v1h-2zM3 7h5v1h-5zM9 7h2v1h-2zM0 8h2v1h-2zM3 8h5v1h-5zM9 8h2v1h-2zM0 9h2v1h-2zM3 9h5v1h-5zM9 9h2v1h-2zM3 10h5v1h-5zM3 11h2v1h-2zM6 11h2v1h-2zM3 12h2v1h-2zM6 12h2v1h-2zM3 13h2v1h-2zM6 13h2v1h-2zM2 14h3v1h-3zM6 14h3v1h-3z'/%3E%3C/svg%3E");
+  --icon-skull: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h5v1h-5zM0 1h7v1h-7zM0 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM0 4h3v1h-3zM4 4h3v1h-3zM1 5h5v1h-5zM1 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1z'/%3E%3C/svg%3E");
+}
+
+/* ---------- the page frame, type and the controls that every screen shares ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 20px/1.2 var(--font-term);
+}
+/* Scan lines over everything, never in the way of a click. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, var(--scanline) 0 1px, transparent 1px 3px);
+}
+#root {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  padding: var(--pad);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+#root > :is(header, main, footer) {
+  width: 100%;
+  max-width: var(--page-w);
+  margin-inline: auto;
+}
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+main:focus {
+  outline: none;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  line-height: 1.4;
+}
+h1 {
+  font-size: 24px;
+}
+h2 {
+  font-size: 12px;
+}
+h3 {
+  font-size: 10px;
+}
+p {
+  margin: 0;
+}
+a {
+  color: inherit;
+}
+a:hover {
+  color: var(--live);
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-muted) var(--ground);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  border-radius: 0;
+}
+/* The chevron sits as far in from the right as the text does from the left. */
+.select__control {
+  position: relative;
+}
+.select__input {
+  appearance: none;
+  padding-right: 34px;
+}
+.select__control::after {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 8px;
+  height: 8px;
+  border-right: var(--stroke) solid var(--ink);
+  border-bottom: var(--stroke) solid var(--ink);
+  transform: translateY(-75%) rotate(45deg);
+  pointer-events: none;
+  content: '';
+}
+input,
+textarea,
+select {
+  width: 100%;
+  background: var(--ground);
+  border: var(--stroke) solid var(--rule);
+  padding: 8px 10px;
+}
+.dim,
+.hint,
+.loading,
+.sub-list__empty,
+.counter__note {
+  color: var(--ink-muted);
+}
+.warn,
+.error-note,
+.sub-list__error,
+[data-warn] {
+  color: var(--alert);
+}
+.skip-link:focus {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 4;
+  padding: 8px 12px;
+  background: var(--ink);
+  color: var(--ground);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+/* Header bar and footer */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: var(--stroke) solid var(--rule);
+}
+.header__home {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 16px var(--font-pixel);
+  text-decoration: none;
+  text-transform: uppercase;
+}
+/* The pixel heart, drawn as a mask so that its colour is a token. */
+.header__home::before {
+  width: 32px;
+  height: 28px;
+  background: var(--live);
+  mask: url('./custom/logo.svg') center / contain no-repeat;
+  content: '';
+}
+.header__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-muted);
+}
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: var(--stroke) solid var(--rule);
+  color: var(--ink-muted);
+}
+.footer p {
+  margin: 0;
+}
+/* Buttons: clear, square, inverted on hover. */
+.btn,
+.steps__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--target);
+  min-width: var(--target);
+  padding: 6px 14px;
+  background: transparent;
+  border: var(--stroke) solid var(--rule);
+  cursor: pointer;
+  text-decoration: none;
+}
+:is(.btn, .steps__step):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ground);
+}
+/* Inside an inverted button, dim and live text take the button's ink too. */
+:is(.btn, .steps__step):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) * {
+  color: inherit;
+}
+.btn:is(:disabled, [data-disabled]) {
+  cursor: default;
+  opacity: 0.8;
+  color: var(--ink-muted);
+}
+.btn[data-full-width] {
+  width: 100%;
+}
+.btn__label {
+  display: contents;
+}
+/* While a button waits, its label keeps the width and a ring ticks round over it. */
+.btn {
+  position: relative;
+}
+.btn__label[data-loading] {
+  visibility: hidden;
+}
+.btn__spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 16px;
+  height: 16px;
+  border: var(--stroke) solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn__spinner {
+    animation: spin 1s steps(8) infinite;
   }
 }
-.sheet .steps__next {
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+/* A button that looks like a link: Commands, Close, the remove button of a list. */
+:is(.btn[data-variant='link'], .item__remove, .section .card__delete) {
+  border-color: transparent;
+  padding-inline: 6px;
+  text-decoration: underline;
+}
+:is(.btn[data-variant='link'], .item__remove, .section .card__delete):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--live);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+/* A panel: a border, four corner brackets, an inverse title tab with a slanted edge, a hatch stripe and a blinking LED. */
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--panel);
+  border: var(--stroke) solid var(--rule);
+}
+.panel::before,
+.panel::after,
+.panel__body::before,
+.panel__body::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 0 solid var(--ink);
+  pointer-events: none;
+}
+.panel::before {
+  top: calc(-1 * var(--bracket));
+  left: calc(-1 * var(--bracket));
+  border-width: var(--bracket) 0 0 var(--bracket);
+}
+.panel::after {
+  top: calc(-1 * var(--bracket));
+  right: calc(-1 * var(--bracket));
+  border-width: var(--bracket) var(--bracket) 0 0;
+}
+.panel__body::before {
+  bottom: calc(-1 * var(--bracket));
+  left: calc(-1 * var(--bracket));
+  border-width: 0 0 var(--bracket) var(--bracket);
+}
+.panel__body::after {
+  bottom: calc(-1 * var(--bracket));
+  right: calc(-1 * var(--bracket));
+  border-width: 0 var(--bracket) var(--bracket) 0;
+}
+.panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+/* Shared states and fields */
+.loading,
+.error-note,
+.hint {
+  margin: 0;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field__label {
+  color: var(--ink);
+}
+.field__error {
+  color: var(--alert);
+}
+/* Home */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-block: var(--pad);
+}
+.hero .page__title {
+  font-size: 40px;
+  text-transform: uppercase;
+}
+.hero__lede {
+  font-size: 26px;
+}
+/* A section has the look of .panel on the shared HTML: title tab, hatch stripe and LED in the first row, the body under them. */
+[data-page='home'] .sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+.section,
+.stress {
+  position: relative;
+  display: grid;
+  grid-template: auto 1fr / auto 1fr auto;
+  column-gap: 8px;
+  min-width: 0;
+  background: var(--panel);
+  border: var(--stroke) solid var(--rule);
+}
+.section__title {
+  padding: 10px 24px 8px 12px;
+  background: var(--ink);
+  color: var(--ground);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  text-transform: uppercase;
+}
+:is(.section, .stress)::before {
+  grid-area: 1 / 2;
+  margin: 9px 0;
+  background: var(--hatch);
+  content: '';
+}
+:is(.section, .stress)::after {
+  grid-area: 1 / 3;
+  place-self: center end;
+  width: 8px;
+  height: 8px;
+  margin-right: 10px;
+  background: var(--live);
+  animation: blink 1.6s steps(1) infinite;
+  content: '';
+}
+/* The page of the book, left of the LED. */
+.section__source {
+  grid-area: 1 / 3;
+  align-self: center;
+  margin-right: 26px;
+  color: var(--ink-muted);
+  font-size: inherit;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.section__body {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-top: var(--stroke) solid var(--rule);
+}
+/* The four corner brackets of a section and a card: two strokes in each corner. */
+:is(.section__body, .card)::before {
+  position: absolute;
+  inset: calc(-1 * var(--bracket));
+  --h: linear-gradient(var(--ink) 0 0) no-repeat;
+  background:
+    var(--h) 0 0 / 12px var(--bracket),
+    var(--h) 0 0 / var(--bracket) 12px,
+    var(--h) 100% 0 / 12px var(--bracket),
+    var(--h) 100% 0 / var(--bracket) 12px,
+    var(--h) 0 100% / 12px var(--bracket),
+    var(--h) 0 100% / var(--bracket) 12px,
+    var(--h) 100% 100% / 12px var(--bracket),
+    var(--h) 100% 100% / var(--bracket) 12px;
+  pointer-events: none;
+  content: '';
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 8px;
+  align-items: flex-start;
+}
+.form .field {
+  align-self: stretch;
+}
+:is([data-page='home'], [data-page='game']) .section .btn:not(.card__delete) {
+  border-color: var(--live);
+  text-transform: uppercase;
+}
+.recent {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recent a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+.recent a::before {
+  content: '> ' / '';
+  white-space: pre;
+}
+/* Crew page: cards and the terminal */
+.crew {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--gap);
+  align-items: start;
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.crew-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.crew-card .monitor {
+  position: relative;
+}
+/* The name's link covers the whole monitor, so a click anywhere on it opens the sheet. */
+.crew-card__name::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+/* The focus ring goes round the whole monitor, the area the link covers. */
+.crew-card__name:focus-visible {
+  outline: none;
+}
+.crew-card__name:focus-visible::after {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.crew-card__name {
+  color: var(--ink);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1.8;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.crew-card .monitor__mid {
+  font-size: inherit;
+  color: var(--ink-muted);
+}
+.crew-card__line[data-alert] {
+  color: var(--alert);
+}
+[data-page='game'] .sections {
+  display: grid;
+  gap: var(--gap);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: var(--gap);
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 14px;
+  border: var(--stroke) solid var(--rule);
+}
+.card__name {
+  color: var(--ink);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1.8;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.card__line {
+  text-transform: uppercase;
+}
+.card__delete {
+  align-self: flex-end;
+  margin-top: auto;
+}
+.card[data-warn] {
+  color: inherit;
+}
+.card[data-warn] .card__line:last-of-type {
+  color: var(--alert);
+}
+.log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.log__line {
+  overflow-wrap: anywhere;
+}
+.log__line::before {
+  content: '> ' / '';
+}
+.log__time {
+  color: var(--ink-muted);
+}
+/* A log line of Flatline has the check and the total in its text. */
+.log__label,
+.log__total {
   display: none;
 }
-@media (width >= 700px) {
-  .sheet nav {
-    display: none;
-  }
-  .sheet .sections {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 8px;
-  }
-  [data-section='vitals'] {
-    grid-column: 1 / -1;
-  }
+.log__word[data-tone='success'] {
+  color: var(--live);
 }
-.section {
-  border: 1px solid #8f8;
-  padding: 4px 8px;
+.log__word[data-tone='failure'] {
+  color: var(--alert);
+}
+.log-text[data-alert],
+.log-text__word[data-tone='alert'] {
+  color: var(--alert);
+}
+.log-text__word[data-tone='live'] {
+  color: var(--live);
+}
+.live {
+  color: var(--live);
+}
+/* A Check or a radio Choice from @dice-jar/browser: a bordered line with a mark, live when selected. */
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--target);
+  padding: 6px 12px;
+  border: var(--stroke) solid var(--rule);
+  cursor: pointer;
+}
+.choice[data-hovered]:not([data-disabled]) {
+  border-color: var(--ink-muted);
+}
+.choice[data-selected] {
+  border-color: var(--live);
+}
+.choice[data-focus-visible] {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.choice[data-disabled] {
+  cursor: default;
+  color: var(--ink-muted);
+}
+.choice__mark {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border: var(--stroke) solid var(--rule);
+}
+.choice[data-selected] .choice__mark {
+  border-color: var(--live);
+  background: var(--live);
+}
+/* A radio's mark keeps a dark ring inside its border, so it reads apart from a checkbox. */
+.choice--radio[data-selected] .choice__mark {
+  box-shadow: inset 0 0 0 2px var(--ground);
+}
+.trauma {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: var(--stroke) solid var(--rule);
+  background: var(--ground);
+}
+/* Shared controls: Counter, Tabs and Modal keep their own class names; these rules give them the look. */
+.counter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.counter__label {
+  flex: 1 1 auto;
+  text-transform: uppercase;
+}
+.counter__minus,
+.counter__plus {
+  min-width: var(--target);
+  min-height: var(--target);
+  background: transparent;
+  border: var(--stroke) solid var(--rule);
+  cursor: pointer;
+}
+.counter__minus:is(:hover, [data-hovered]):not(:disabled, [data-disabled]),
+.counter__plus:is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ground);
+}
+.counter__minus:is(:disabled, [data-disabled]),
+.counter__plus:is(:disabled, [data-disabled]) {
+  cursor: default;
+  color: var(--ink-muted);
+}
+.counter__value {
+  min-width: 3ch;
+  text-align: center;
+  font-size: 34px;
+  line-height: 1;
+}
+.modal {
+  --modal-gutter: 16px;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: var(--modal-gutter);
+  background: var(--scrim);
+}
+.modal__panel {
+  position: relative;
+  width: min(100%, 560px);
+  max-height: 100%;
+  padding: var(--pad);
+}
+.modal__dialog {
+  outline: none;
 }
 .dial {
-  width: 200px;
-}
-.dial path {
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 280px;
   fill: none;
-  stroke: #8f8;
+}
+.dial__rim,
+.dial__inner {
+  stroke: var(--rule);
+  stroke-width: 2;
+}
+.dial__inner {
+  stroke-dasharray: 3 4;
+}
+.dial__danger {
+  stroke: var(--alert);
+  stroke-width: 4;
+  opacity: 0.6;
+}
+.dial__fill {
+  stroke: var(--live);
+  stroke-width: 7;
+  opacity: 0.45;
+}
+.dial__tick {
+  stroke: var(--rule);
+  stroke-width: 2;
+}
+.dial__tick[data-long] {
+  stroke-width: 4;
+}
+.dial__tick[data-on] {
+  stroke: var(--live);
+}
+.dial__label {
+  fill: var(--ink-muted);
+  font-size: 14px;
+}
+.dial__needle,
+.dial__hub {
+  fill: var(--live);
+}
+.dial[data-hot] :is(.dial__fill, .dial__tick[data-on]) {
+  stroke: var(--alert);
+}
+.dial[data-hot] :is(.dial__needle, .dial__hub) {
+  fill: var(--alert);
+}
+.dial__needle {
+  transform-box: view-box;
+  transform-origin: 100px 100px;
+  animation: shake 1.7s ease-in-out infinite;
+}
+.dial__needle[data-shake='1'] {
+  --shake: 1.4deg;
+}
+.dial__needle[data-shake='2'] {
+  --shake: 2.6deg;
+}
+.dial__needle[data-shake='3'] {
+  --shake: 3.8deg;
+}
+.dial__needle[data-shake='4'] {
+  --shake: 5deg;
+}
+.dial__needle[data-shake='5'] {
+  --shake: 6.2deg;
+}
+@keyframes shake {
+  20% {
+    transform: rotate(var(--shake));
+  }
+  40% {
+    transform: rotate(calc(var(--shake) * -0.7));
+  }
+  60% {
+    transform: rotate(calc(var(--shake) * 0.5));
+  }
+  80% {
+    transform: rotate(calc(var(--shake) * -0.3));
+  }
+  90% {
+    transform: rotate(calc(var(--shake) * 0.1));
+  }
+}
+.kit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 .kit__tile {
+  display: flex;
+  justify-content: flex-start;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  background: var(--ground);
+  border: var(--stroke) solid var(--rule);
+  text-align: left;
+}
+.kit__tile .btn__label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.terminal__eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 22px;
+}
+.terminal__bar {
+  flex: 1;
+  height: 100%;
+  background: var(--live);
+  transform-origin: bottom;
+  animation: eq 0.9s steps(4) infinite alternate;
+}
+.terminal__bar:nth-child(3n) {
+  animation-duration: 0.7s;
+}
+.terminal__bar:nth-child(4n + 1) {
+  animation-duration: 1.2s;
+}
+.terminal__bar:nth-child(5n + 2) {
+  animation-delay: -0.4s;
+}
+@keyframes eq {
+  from {
+    transform: scaleY(0.15);
+  }
+}
+.terminal__log {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 240px;
+  margin: 0;
+  padding: 12px;
+  list-style: none;
+  background: var(--ground);
+  border: var(--stroke) solid var(--rule);
+  border-bottom: 0;
+  overflow-wrap: anywhere;
+}
+.terminal__prompt {
+  display: flex;
+  align-items: baseline;
+  gap: 1ch;
+  padding: 0 12px 10px;
+  background: var(--ground);
+  border: var(--stroke) solid var(--rule);
+  border-top: 0;
+  margin-top: -12px; /* closes the panel body gap: log and prompt read as one screen */
+}
+.terminal__prompt label {
+  flex: none;
+  color: var(--live);
+}
+.terminal__prompt input {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  caret-color: var(--live);
+  caret-shape: block;
+}
+.terminal__prompt:focus-within {
+  outline: var(--stroke) solid var(--live);
+  outline-offset: 2px;
+}
+.commands .btn {
+  position: absolute;
+  top: calc(var(--pad) - 12px);
+  right: var(--pad);
+}
+.commands h3 {
+  margin-right: 80px;
+  text-transform: uppercase;
+}
+.commands {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* The panel's corner brackets sit outside its box, so the list scrolls here, not on the panel. */
+  max-height: calc(100dvh - 2 * var(--modal-gutter) - 2 * var(--pad) - 2 * var(--stroke));
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.commands__list {
+  margin: 0;
+}
+.commands__list div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-block: 8px;
+  border-top: var(--stroke) solid var(--rule);
+}
+.commands__list dt {
+  flex: 0 0 190px;
+  color: var(--live);
+}
+.commands__list dd {
+  flex: 1 1 200px;
+  margin: 0;
+}
+/* Heart monitor: the panel border and brackets, no title tab. */
+.monitor__body {
+  gap: 8px;
+  padding: 12px;
+}
+.monitor__readout {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  line-height: 1;
+}
+.monitor__tag {
+  color: var(--ink-muted);
+}
+.monitor__mid {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 22px;
+}
+.monitor__rate {
+  font-size: 34px;
+  color: var(--live);
+}
+.monitor__rate[data-alert] {
+  color: var(--alert);
+}
+.monitor__screen {
+  background: var(--ground);
+  border: var(--stroke) solid var(--rule);
+}
+.monitor__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.monitor[data-size='sheet'] .monitor__screen {
+  height: 199px;
+}
+.monitor[data-size='card'] .monitor__screen {
+  height: 90px;
+}
+.monitor[data-size='home'] .monitor__screen {
+  height: 120px;
+}
+/* Sensor scope: the heart monitor's frame around a round screen. */
+.scope {
+  width: 240px;
+}
+.scope__screen {
+  aspect-ratio: 1;
+}
+.scope__status {
+  text-align: center;
+  color: var(--ink-muted);
+}
+.scope__status[data-alert] {
+  color: var(--alert);
+}
+.scope__status[data-blink] {
+  animation: blink 1s steps(1) infinite;
+}
+/* Premium: the shared SupporterSection, drawn as a panel */
+.supporter {
+  position: relative;
+  background: var(--panel);
+  border: var(--stroke) solid var(--rule);
+}
+.supporter__title {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  border-bottom: var(--stroke) solid var(--rule);
+}
+.supporter > :not([data-expanded]) > .supporter__title {
+  border-bottom: 0;
+}
+.supporter__title::after {
+  content: '';
+  flex: 1;
+  margin: 9px 10px 9px 0;
+  background: var(--hatch);
+}
+.supporter__toggle {
+  all: unset;
+  padding: 10px 24px 8px 12px;
+  background: var(--ink);
+  color: var(--ground);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+/* The reset above drops the global focus ring, and the tab's clip-path would cut one, so the ring goes round the whole bar. */
+.supporter__title:has(> .supporter__toggle:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+/* The whole bar opens and closes the section. */
+.supporter__toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.supporter__toggle::before {
+  content: '[+] ' / ''; /* the empty alt text keeps the mark out of the button's name */
+}
+.supporter__toggle[aria-expanded='true']::before {
+  content: '[-] ' / '';
+}
+.supporter__form,
+.game-lock__form,
+.locked-game__form,
+.locked-game__reset-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 20px;
+  padding: 14px;
+}
+.supporter__status,
+.game-lock__status,
+.locked-game__text,
+.locked-game__reset-text {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.supporter__features {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.supporter__code,
+.game-lock__password,
+.locked-game__password,
+.locked-game__code,
+.locked-game__new-password {
+  flex: 1 1 16rem;
+}
+.supporter__form :is(.error-note, .supporter__links),
+.game-lock__form .error-note,
+.locked-game__form .error-note,
+.locked-game__reset-form .error-note {
+  flex-basis: 100%;
+}
+.supporter__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0;
+}
+/* The game password: the shared GameLockSection and LockedGame, one in a panel and one on its own page */
+.locked-game {
   display: grid;
+  gap: 14px;
+}
+/* The panel pads the password section, and on its own page the password screen has no panel. */
+.game-lock__form,
+.locked-game :is(.locked-game__form, .locked-game__reset-form) {
+  padding: 0;
+}
+.locked-game__reset-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* A priority star beside the crew of a premium game */
+.premium-mark {
+  display: inline-block;
+  margin-left: 0.6em;
+  width: 14px;
+  height: 14px;
+  background: var(--live);
+  -webkit-mask: var(--priority-star) center / contain no-repeat;
+  mask: var(--priority-star) center / contain no-repeat;
+}
+/* Premium: the shared GameBackup */
+.backup {
+  display: grid;
+  gap: 0.5rem;
+}
+.backup__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.backup__status {
+  margin: 0;
+}
+.backup__status:empty {
+  display: none;
+}
+/* Toasts: an Undo after a removal. At the top, since the bar of the last roll holds the foot of the page. */
+.toast-region {
+  position: fixed;
+  top: var(--gap);
+  right: var(--gap);
+  z-index: 20; /* above the dialog overlay */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(420px, calc(100vw - 2 * var(--gap)));
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 8px 8px 14px;
+  background: var(--ground);
+  border: var(--stroke) solid var(--live);
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toast-in 0.18s ease-out;
+  }
+  .toast[data-exiting] {
+    animation: toast-out 0.2s ease-in forwards;
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+  }
+}
+/* The moving backdrop sits behind the page and never takes a click. Its pause button closes the page. */
+.backdrop {
+  position: relative;
+  width: min(100%, var(--page-w) + 2 * var(--pad));
+  margin-inline: auto;
+  padding: 0 var(--pad) var(--pad);
+  text-align: right;
+}
+.backdrop__canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* ---------- the pages of a character and a ship ---------- */
+
+/* The title, its buttons and the error of a save share a row. The parts of the creator and of the sheet are items of the same box. */
+[data-page='record'] {
+  flex-flow: row wrap;
+  align-content: flex-start;
+  position: relative;
+}
+[data-page='record'] > *,
+:is(.sheet, .create) > :is(nav, .sections) {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+[data-page='record'] > .page__title {
+  flex-grow: 1;
+  flex-basis: min(100%, 420px);
+  align-self: center;
+  overflow-wrap: anywhere;
+}
+[data-page='record']:has(.sheet) > .page__title {
+  font-size: 28px;
+}
+.sheet {
+  display: contents;
+}
+.error-note:empty {
+  display: none;
+}
+[data-page='record'] > .error-note {
+  order: 1;
+}
+.create,
+.sheet > :is(nav, .sections) {
+  order: 2;
+}
+[data-page='record'] :is(.btn, .error-note, .facts dt),
+.section h3 {
+  text-transform: uppercase;
+}
+[data-page='record'] .section__body {
+  align-items: stretch;
+}
+:is(.sheet, .create) .panel__body {
+  gap: 12px;
+}
+[data-page='record'] .hint small {
+  font-size: inherit;
+}
+/* A long label takes a second line, so the buttons stay beside it. */
+[data-page='record'] .counter__label {
+  flex: 1 1 0;
+}
+.btn:has(.btn__why) {
+  flex-wrap: wrap;
+}
+.phone-only {
+  display: none;
+}
+
+/* The links: tabs on a phone, the steps of the creator */
+.steps {
+  gap: 8px;
+  margin: 0;
+}
+.steps li {
+  flex: 1 1 150px;
+}
+.steps__step {
+  width: 100%;
+  text-transform: uppercase;
+}
+.steps__step[aria-current='step'] {
+  border-color: var(--live);
+}
+.steps__number {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+}
+.create .steps__step {
+  justify-content: flex-start;
+}
+.sheet .steps__number {
+  display: none;
+}
+/* A box, full when the step is done. */
+.steps__flag {
+  width: 10px;
+  height: 10px;
+  margin-left: auto;
+  border: var(--stroke) solid var(--rule);
+}
+.steps__flag[data-ok] {
+  background: var(--live);
+  border-color: var(--live);
+}
+.steps__flag > [aria-hidden] {
+  display: none;
+}
+
+/* The last roll: a bar at the foot of the window. The text of a roll has the check and the total in it. */
+.result {
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 10px 14px;
+  background: var(--ground);
+  border: var(--stroke) solid var(--rule);
+}
+.result:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+}
+.result::before {
+  color: var(--ink-muted);
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  text-transform: uppercase;
+  content: 'Last roll' / '';
+}
+.result__label,
+.result__total {
+  display: none;
+}
+/* A line with no total is an error of the terminal. */
+.result:not(:has(.result__total)) {
+  color: var(--alert);
+}
+.result__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 24px;
+}
+@media screen {
+  .result:not(:empty) {
+    position: fixed;
+    inset: auto max(var(--pad), (100% - var(--page-w)) / 2) 12px;
+    z-index: 2;
+  }
+  /* room for the bar, so it never hides the control with the focus or the last lines of the page */
+  html:has(.result:not(:empty)) {
+    scroll-padding-bottom: 8rem;
+  }
+  body:has(.result:not(:empty)) {
+    padding-bottom: 5rem;
+  }
+}
+
+/* Facts: a name and a live value on each line */
+.facts {
+  margin: 0;
+}
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.facts dt {
+  flex: none;
+  max-width: 60%;
+}
+.facts dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--live);
+  overflow-wrap: anywhere;
+}
+/* A ruled sheet of paper */
+[data-page='record'] textarea {
+  min-height: 130px;
+  background-image: repeating-linear-gradient(transparent 0 25px, var(--rule) 25px 26px);
+  background-attachment: local;
+  line-height: 26px;
+}
+/* Roll buttons: a live border, and hatch from the label out to both ends. Panic check and Take hit are the same in alert. */
+:is(.create .section__body > .btn, .btn--panic, .form--hit .btn) {
+  padding: 0;
+  background: var(--hatch);
+  border-color: var(--tone, var(--live));
+  color: var(--tone, var(--live));
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1.6;
+}
+:is(.btn--panic, .form--hit .btn) {
+  --tone: var(--alert);
+}
+:is(.create .section__body > .btn, .btn--panic, .form--hit .btn) .btn__label {
+  display: block;
+  padding: 10px 12px;
+  background: var(--ground);
+}
+:is(.create .section__body > .btn, .btn--panic, .form--hit .btn):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
+  background: var(--tone, var(--live));
+  border-color: var(--tone, var(--live));
+}
+:is(.create .section__body > .btn, .btn--panic, .form--hit .btn):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) .btn__label {
+  background: none;
+}
+
+/* A score that rolls: icon, name, ten cells and the number to roll under */
+.score .btn,
+.score__roll {
+  width: 100%;
+}
+.score__roll .btn__label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+}
+.score__name {
+  text-transform: uppercase;
+}
+.score__value {
+  min-width: 2ch;
+  color: var(--live);
+  font-size: 36px;
+  line-height: 1;
+  text-align: right;
+}
+[data-record='c'] .score__roll .btn__label {
+  grid-template-columns: 32px 1fr 90px auto;
+}
+[data-record='c'] .score__roll .btn__label::before,
+[data-section='rolls'] .facts div::before {
+  width: 32px;
+  height: 32px;
+  background: currentcolor;
+  mask: var(--icon) center / contain no-repeat;
+  content: '';
+}
+[data-record='c'] .score__roll .btn__label::after {
+  grid-area: 1 / 3;
+  height: 10px;
+  /* ten cells of 9px, the lit ones over the dark ones */
+  background:
+    linear-gradient(var(--live) 0 0) no-repeat 0 0 / calc(round(var(--value) / 10, 1) * 9px) 100%,
+    color-mix(in srgb, var(--live) 18%, transparent);
+  mask: repeating-linear-gradient(90deg, var(--void) 0 6px, transparent 6px 9px);
+  content: '';
+}
+[data-record='c'] .score__value {
+  grid-area: 1 / 4;
+}
+:is(.score--strength, [data-section='rolls'] .facts div:nth-child(1)) {
+  --icon: var(--icon-strength);
+}
+:is(.score--speed, [data-section='rolls'] .facts div:nth-child(2)) {
+  --icon: var(--icon-speed);
+}
+:is(.score--intellect, [data-section='rolls'] .facts div:nth-child(3)) {
+  --icon: var(--icon-intellect);
+}
+:is(.score--combat, [data-section='rolls'] .facts div:nth-child(4)) {
+  --icon: var(--icon-combat);
+}
+:is(.score--sanity, [data-section='rolls'] .facts div:nth-child(5)) {
+  --icon: var(--icon-sanity);
+}
+:is(.score--fear, [data-section='rolls'] .facts div:nth-child(6)) {
+  --icon: var(--icon-fear);
+}
+:is(.score--body, [data-section='rolls'] .facts div:nth-child(7)) {
+  --icon: var(--icon-body);
+}
+
+:is([data-section='stats'], [data-section='saves']) .section__body {
+  gap: 8px;
+}
+
+/* ---------- the sheet of a character ---------- */
+
+/* The heart monitor and the Stress panel are two panels in one section, so the section has no box of its own. */
+[data-page='record'] :is([data-section='vitals'], [data-section='sensors']) {
+  display: block;
+  background: none;
+  border: 0;
+}
+[data-page='record'] :is([data-section='vitals'], [data-section='sensors'])::before,
+[data-page='record'] :is([data-section='vitals'], [data-section='sensors'])::after,
+[data-page='record'] :is([data-section='vitals'], [data-section='sensors']) > .section__body::before {
+  display: none;
+}
+[data-page='record'] :is([data-section='vitals'], [data-section='sensors']) > .section__title {
+  position: absolute;
+  clip-path: inset(50%);
+}
+[data-page='record'] :is([data-section='vitals'], [data-section='sensors']) > .section__body {
+  padding: 0;
+  border: 0;
+}
+[data-page='record'] [data-section='vitals'] > .section__body {
+  flex-flow: row wrap;
+  gap: var(--gap);
+}
+[data-page='record'] [data-section='vitals'] .monitor {
+  flex: 1 1 560px;
+}
+.stress {
+  flex: 1 1 340px;
+}
+.stress .section__title {
+  font-size: 12px;
+}
+/* The monitor beside it is taller, so the dial takes the spare height and the Panic button stays at the foot. */
+.stress__row {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.counter.counter--stress {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: center;
+}
+.counter.counter--stress .counter__label {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--ink-muted);
+}
+.counter.counter--stress .counter__value {
+  font-family: var(--font-pixel);
+  font-size: 32px;
+}
+
+/* Body: the scan of the figure beside the facts, a cell for each point of Health and a skull for each Wound */
+[data-section='body'] .facts {
+  order: -1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 114px;
+  padding-left: 104px;
+}
+[data-section='body'] .facts::before,
+[data-section='body'] .facts::after {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 90px;
+  height: 114px;
+  color: var(--live);
+  content: '';
+}
+[data-section='body'] .facts::before {
+  background: currentcolor;
+  mask: var(--icon-figure) center / 66px no-repeat;
+}
+/* the frame, with the scan line that runs down it */
+[data-section='body'] .facts::after {
+  border: var(--stroke) solid var(--rule);
+  background: linear-gradient(color-mix(in srgb, currentcolor 50%, transparent) 0 0) 0 0 / 100% 4px no-repeat;
+  animation: scan 2.8s linear infinite;
+}
+[data-section='body']:has(.counter__value[data-warn]) .facts::before,
+[data-section='body']:has(.counter__value[data-warn]) .facts::after {
+  color: var(--alert);
+}
+@keyframes scan {
+  to {
+    background-position: 0 100%;
+  }
+}
+.counter--health::before {
+  --cell: calc(100% / var(--max));
+  flex: 1 1 100%;
+  height: 16px;
+  background:
+    linear-gradient(var(--live) 0 0) no-repeat 0 0 / calc(var(--value) * var(--cell)) 100%,
+    var(--rule);
+  mask: repeating-linear-gradient(90deg, var(--void) 0 calc(var(--cell) - 3px), transparent calc(var(--cell) - 3px) var(--cell));
+  content: '';
+}
+.counter--health:has([data-warn])::before {
+  background:
+    linear-gradient(var(--alert) 0 0) no-repeat 0 0 / calc(var(--value) * var(--cell)) 100%,
+    var(--rule);
+}
+.counter--wounds .counter__label {
+  flex: 0 1 auto;
+}
+.counter--wounds .counter__label::after {
+  display: inline-block;
+  width: calc(var(--max) * 34px);
+  height: 28px;
+  margin-left: 8px;
+  vertical-align: middle;
+  background:
+    linear-gradient(var(--alert) 0 0) no-repeat 0 0 / calc(var(--value) * 34px) 100%,
+    var(--rule);
+  mask: var(--icon-skull) 0 0 / 34px 28px repeat-x;
+  content: '';
+}
+.counter--wounds .counter__minus {
+  margin-left: auto;
+}
+
+/* Kit */
+.kit__tile .btn__label,
+.kit__tile {
+  text-transform: uppercase;
+}
+.kit__other {
+  margin: 0;
+  padding-left: 20px;
+}
+[data-section='kit'] .facts dt {
+  color: var(--ink-muted);
+}
+[data-section='kit'] .facts dd {
+  text-align: right;
+}
+[data-section='kit'] .facts div:last-child dd {
+  color: var(--ink);
+  font-family: var(--font-pixel);
+  font-size: 18px;
+}
+
+/* Skills: a tree, with a pip for each rank */
+.skills {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.skills .skills {
+  margin: 6px 0 0 20px;
+  padding-left: 10px;
+  border-left: var(--stroke) solid var(--rule);
+}
+.skill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: var(--stroke) solid var(--rule);
+  text-transform: uppercase;
+}
+.skill .live {
+  margin-left: auto;
+}
+.skill::before {
+  flex: none;
+  width: 30px;
+  height: 8px;
+  background:
+    linear-gradient(var(--live) 0 0) no-repeat 0 0 / calc(var(--rank) * 11px) 100%,
+    var(--rule);
+  mask: repeating-linear-gradient(90deg, var(--void) 0 8px, transparent 8px 11px);
+  content: '';
+}
+.skill[data-rank='1'] {
+  --rank: 1;
+}
+.skill[data-rank='2'] {
+  --rank: 2;
+}
+.skill[data-rank='3'] {
+  --rank: 3;
+}
+
+/* Terminal: Commands stands in the title bar */
+.terminal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.terminal > .btn {
+  position: absolute;
+  top: -6px;
+  right: 20px;
+}
+[data-section='terminal'] .section__source {
+  margin: 0 96px 0 -8px;
+}
+.terminal__prompt .field {
+  flex: 1;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 1ch;
+}
+
+/* A phone: the monitor and Stress stay, and the links open one tab under them. */
+@media screen and (width <= 720px) {
+  /* the longest line of the Panic table takes six lines here */
+  .result__text {
+    font-size: 20px;
+  }
+  html:has(.result:not(:empty)) {
+    scroll-padding-bottom: 13rem;
+  }
+  body:has(.result:not(:empty)) {
+    padding-bottom: 12rem;
+  }
+  .wide-only {
+    display: none;
+  }
+  .phone-only {
+    display: inline;
+  }
+  [data-record='c'] .sheet .sections {
+    display: contents;
+  }
+  [data-record='c'] .sheet .section {
+    order: 3;
+    flex: 1 1 100%;
+  }
+  [data-record='c'] .sheet [data-section='vitals'] {
+    order: 1;
+  }
+  [data-record='c'] .sheet .section:not([data-current]) {
+    display: none;
+  }
+  .sheet .steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .sheet .steps__step {
+    padding-inline: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  [data-page='record'] [data-section='vitals'] .monitor[data-size='sheet'] .monitor__screen {
+    height: 110px;
+  }
+  /* the skulls and the word take the first line, the buttons the second */
+  [data-page='record'] .counter--wounds .counter__label {
+    flex-basis: 100%;
+  }
+  /* twenty cells in place of the dial */
+  .dial {
+    display: none;
+  }
+  .stress__row {
+    display: block;
+  }
+  .counter--stress::before {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 18px;
+    margin-bottom: 8px;
+    background:
+      linear-gradient(var(--live) 0 0) no-repeat 0 0 / calc(var(--value) * 5%) 100%,
+      var(--rule);
+    mask: repeating-linear-gradient(90deg, var(--void) 0 calc(5% - 2px), transparent calc(5% - 2px) 5%);
+    content: '';
+  }
+  .counter--stress:has([data-warn])::before {
+    background:
+      linear-gradient(var(--alert) 0 0) no-repeat 0 0 / calc(var(--value) * 5%) 100%,
+      var(--rule);
+  }
+  .counter.counter--stress {
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .counter--stress .counter__minus {
+    justify-self: end;
+  }
+  .counter--stress .counter__plus {
+    justify-self: start;
+  }
+}
+
+/* A wide screen: every panel at once, in two columns and then in three. */
+@media (width > 720px) {
+  .sheet > nav {
+    display: none;
+  }
+  [data-section='terminal'] .section__source {
+    margin: 0 112px 0 0;
+  }
+  [data-record='c'] .sheet .sections {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--gap);
+  }
+  [data-record='c'] .sheet :is([data-section='vitals'], [data-section='terminal'], [data-section='notes']) {
+    grid-column: 1 / -1;
+  }
+  .sheet [data-section='kit'] {
+    grid-area: 2 / 2 / span 2;
+  }
+  .sheet [data-section='stats'] {
+    grid-row: 2;
+  }
+  .sheet [data-section='saves'] {
+    grid-area: 3 / 1;
+  }
+  .sheet [data-section='body'],
+  [data-record='c'] .sheet [data-section='skills'] {
+    grid-row: 4;
+  }
+}
+@media (width >= 1100px) {
+  /* The flexible row takes the difference in height between the columns, so a panel sits right under the one above it. */
+  [data-record='c'] .sheet .sections {
+    grid-template: auto auto 1fr auto / repeat(3, minmax(0, 1fr));
+  }
+  .sheet [data-section='stats'] {
+    grid-area: 2 / 1;
+  }
+  .sheet [data-section='saves'] {
+    grid-area: 3 / 1 / span 2;
+  }
+  .sheet [data-section='body'] {
+    grid-area: 2 / 2 / span 2;
+  }
+  [data-record='c'] .sheet [data-section='skills'] {
+    grid-area: 4 / 2;
+  }
+  .sheet [data-section='kit'] {
+    grid-area: 2 / 3 / span 3;
+  }
+  [data-record='c'] .sheet [data-section='terminal'] {
+    grid-column: 1 / span 2;
+    align-self: stretch;
+  }
+  [data-record='c'] .sheet [data-section='notes'] {
+    grid-column: 3;
+  }
+}
+
+/* ---------- the ship ---------- */
+
+/* Panels fill columns top to bottom, so a short panel never leaves a gap under it. The terminal is as wide as the page. */
+[data-record='s'] .section:not(:last-child) {
+  margin-bottom: var(--gap);
+}
+@media (width > 720px) {
+  [data-record='s'] .sections {
+    columns: 340px;
+    column-gap: var(--gap);
+  }
+  /* inline-grid keeps a panel whole in its column, corner brackets included. */
+  [data-record='s'] .section:not(:first-child, :last-child) {
+    display: inline-grid;
+    width: 100%;
+    vertical-align: top;
+    break-inside: avoid;
+  }
+  [data-record='s'] [data-section='terminal'] {
+    column-span: all;
+  }
+  /* The scope stands beside the name. */
+  [data-record='s'] .page__title {
+    display: flex;
+    align-items: center;
+    min-height: 296px;
+    padding-right: 260px;
+  }
+  [data-record='s'] [data-section='sensors'] {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}
+@media screen and (width <= 720px) {
+  [data-record='s'] .sheet .steps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+/* Room for "999 / 999", so every counter's buttons line up down the panel. */
+[data-record='s'] .section__body > .counter .counter__value {
+  min-width: 7ch;
+}
+[data-record='s'] .counter__note {
+  flex: 1 1 100%;
+}
+.form--hit {
+  align-items: stretch;
+  gap: 12px;
+  padding: 12px;
+  border: var(--stroke) solid var(--rule);
+  background: var(--ground);
+}
+[data-record='s'] .form:not(.form--hit) {
+  flex-flow: row wrap;
+  align-items: flex-end;
+}
+[data-record='s'] .form > :is(.field, .select) {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+[data-record='s'] .choice {
+  text-transform: uppercase;
+}
+[data-section='megadamage'] .facts {
+  display: grid;
+  gap: 6px;
+}
+/* The effects of the damage: the name, then what it does */
+[data-section='megadamage'] .form--hit + .facts div {
+  display: block;
+}
+[data-section='megadamage'] .form--hit + .facts dt {
+  color: var(--alert);
+}
+[data-section='megadamage'] .form--hit + .facts dd {
+  color: var(--ink);
+}
+[data-section='megadamage'] .select__input {
+  margin-block: 6px;
+}
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+.items:empty {
+  display: none;
+}
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 8px;
+  overflow-wrap: anywhere;
+}
+.item__remove {
+  grid-area: 1 / 2;
+}
+
+/* ---------- the creator ---------- */
+
+.create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--gap);
+}
+.create > :is(nav, .sections, .finish) {
+  grid-column: 1 / -1;
+}
+.create .sections {
+  display: grid;
+  gap: var(--gap);
+}
+.create .section:not([data-current]) {
+  display: none;
+}
+.steps__next {
+  grid-column: 2;
+}
+.finish .btn {
+  width: 100%;
+}
+.finish .btn:not([data-disabled]) {
+  border-color: var(--live);
+  color: var(--live);
+}
+.picks,
+.create .section__body:has(> .choice) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 10px;
+}
+.create .section__body:has(> .choice) {
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+}
+.picks .choice {
+  align-items: flex-start;
+  padding-block: 10px;
+}
+/* The mark sits beside the first line. */
+.picks .choice__mark {
+  margin-top: 3px;
+}
+.pick {
+  display: grid;
+  gap: 4px;
+}
+.pick__label {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+.pick__text {
+  color: var(--ink-muted);
+  font-size: inherit;
+}
+.btn__why {
+  font-size: inherit;
+}
+.btn__why::before {
+  content: '· ' / '';
+}
+/* The rolled scores: a tile for each, four Stats and then three Saves */
+[data-section='rolls'] .facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 10px;
+}
+[data-section='rolls'] .facts div {
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--ground);
+  border: var(--stroke) solid var(--rule);
+}
+[data-section='rolls'] .facts dd {
+  margin-left: auto;
+  font-size: 40px;
+  line-height: 1;
+}
+[data-section='health'] .facts dd {
+  font-size: 34px;
+  line-height: 1;
+}
+[data-section='so-far'] .facts dt {
+  color: var(--ink-muted);
+}
+[data-section='so-far'] .facts dd {
+  text-align: right;
+}
+/* So far stands beside the step. The last row takes its spare height, so the sections of the step stay together. */
+@media (width > 960px) {
+  .create {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .create .sections {
+    grid-template: repeat(6, auto) 1fr / subgrid;
+    row-gap: 0;
+  }
+  .create .section {
+    grid-column: 1;
+    margin-bottom: var(--gap);
+  }
+  .create [data-section='so-far'] {
+    grid-area: 1 / 2 / span 7;
+    align-self: start;
+  }
+  /* the space under the last section is the space above the button */
+  .create .sections {
+    margin-bottom: calc(-1 * var(--gap));
+  }
+  .create > :is(.finish, .steps__next) {
+    grid-column: 1;
+    justify-self: end;
+  }
+  .create > .finish {
+    justify-self: stretch;
+  }
+}
+
+/* A printed sheet: black ink on white paper (from the existing primitives), no scanlines, no terminal and no page chrome. */
+@media print {
+  :root {
+    color-scheme: light;
+    --ground: var(--frost);
+    --panel: var(--frost);
+    --rule: var(--moss);
+    --ink: var(--void);
+    --ink-muted: var(--void);
+    --live: var(--void);
+    --alert: var(--void);
+    --scanline: transparent;
+  }
+  @page {
+    margin: 10mm;
+  }
+  [data-record='c'] .sheet [data-section='notes'] {
+    grid-column: 1 / -1;
+  }
+  .skip-link,
+  .header,
+  .footer,
+  .result,
+  .btn--print,
+  .btn--edit,
+  .sheet > nav,
+  [data-section='terminal'],
+  .backdrop {
+    display: none !important;
+  }
 }

@@ -1,4 +1,4 @@
-import { Monitor } from '@/ui/Monitor';
+import { Monitor } from './Monitor';
 
 /** The line and the heart monitor under the name on the Home page. */
 export default function Hero() {

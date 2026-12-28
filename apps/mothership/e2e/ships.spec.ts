@@ -1,7 +1,7 @@
 // Ships: added from the crew page, kept on a Ship Manifest page, rolled into the crew log (Shipbreaker's Toolkit).
 import { freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { choose, command, counter, log } from './helpers';
+import { choose, command, counter, log, result } from './helpers';
 
 /** Makes a crew and adds a book Freighter (SBT p. 14); ends on its manifest. */
 async function addFreighter(page: Page) {
@@ -16,8 +16,6 @@ async function addFreighter(page: Page) {
   return { gameUrl, shipUrl: new URL(page.url()).pathname };
 }
 
-const lastRoll = (page: Page) => page.getByRole('status').filter({ hasText: /^LAST ROLL/ });
-
 test('a book ship starts from its stat block, and its name and checks reach the server and the crew page', async ({ page, browser }) => {
   const { gameUrl, shipUrl } = await addFreighter(page);
   await expect(page.getByText('J1C-II').first()).toBeVisible();
@@ -26,8 +24,8 @@ test('a book ship starts from its stat block, and its name and checks reach the 
 
   await page.getByRole('textbox', { name: 'Ship Identifier' }).fill('Falstaff');
   await expect(page.getByRole('heading', { name: 'Falstaff' })).toBeVisible();
-  await page.getByRole('button', { name: /^SYSTEMS/ }).click();
-  await expect(lastRoll(page)).toContainText(/SYSTEMS \d\d VS 20\./);
+  await page.getByRole('button', { name: /^Systems/ }).click();
+  await expect(result(page)).toContainText(/SYSTEMS \d\d VS 20\./);
 
   const other = await freshPage(browser); // its own cache: only what the server has
   await expect(async () => {
@@ -36,7 +34,7 @@ test('a book ship starts from its stat block, and its name and checks reach the 
   }).toPass();
   await other.context().close();
 
-  await page.getByRole('link', { name: '< BACK TO CREW' }).click();
+  await page.getByRole('link', { name: 'Back to crew' }).click();
   await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
   const card = page.getByRole('listitem').filter({ hasText: 'FREIGHTER' });
   await expect(card).toContainText('J1C-II');
@@ -63,10 +61,10 @@ test('an upgrade changes the manifest when installed and back when removed, and 
   await page.getByRole('button', { name: 'Remove Increased MDMG Output' }).click();
   await expect(page.getByRole('button', { name: 'INSTALL' })).toBeEnabled();
 
-  await expect(page.getByRole('button', { name: /^BATTLE/ })).toContainText('20');
+  await expect(page.getByRole('button', { name: /^Battle/ })).toContainText('20');
   await page.getByRole('combobox', { name: 'Weapon to mount' }).selectOption('Laser Cannon');
   await page.getByRole('button', { name: 'MOUNT' }).click();
-  await expect(page.getByRole('button', { name: /^BATTLE/ })).toContainText('21');
+  await expect(page.getByRole('button', { name: /^Battle/ })).toContainText('21');
   await expect(page.getByRole('button', { name: 'MOUNT' })).toBeDisabled(); // the Freighter has 1 Hardpoint
 });
 
@@ -75,10 +73,10 @@ test('a hit adds Megadamage and lists its effects, and Weapons offline fails Bat
   await page.getByRole('button', { name: 'Increase Incoming MDMG' }).click();
   await page.getByRole('button', { name: 'TAKE HIT' }).click();
   await expect(counter(page, 'Megadamage')).toHaveText('2');
-  await expect(lastRoll(page)).toContainText('HIT FOR 2 MDMG. MEGADAMAGE 02: WEAPONS OFFLINE');
-  await expect(page.getByRole('list', { name: 'Megadamage effects' })).toContainText('WEAPONS OFFLINE');
-  await page.getByRole('button', { name: /^BATTLE/ }).click();
-  await expect(lastRoll(page)).toContainText('BATTLE: NO WEAPONS. AUTOMATIC FAILURE.');
+  await expect(result(page)).toContainText('HIT FOR 2 MDMG. MEGADAMAGE 02: WEAPONS OFFLINE');
+  await expect(page.getByRole('region', { name: 'Megadamage' }).getByRole('term').filter({ hasText: 'Weapons offline' })).toBeVisible();
+  await page.getByRole('button', { name: /^Battle/ }).click();
+  await expect(result(page)).toContainText('BATTLE: NO WEAPONS. AUTOMATIC FAILURE.');
 });
 
 test('starting repairs roll 1d5+1 issues once', async ({ page }) => {
@@ -99,24 +97,30 @@ test('the ship terminal runs ship commands, and sits across the whole page under
   await expect(counter(page, 'Megadamage')).toHaveText('2');
   await expect(log(page)).toContainText('HIT FOR 2 MDMG. MEGADAMAGE 02: WEAPONS OFFLINE');
   await command(page, 'fuel -1');
-  await expect(lastRoll(page)).toContainText('FUEL 9 OF 12. EMERGENCY FUEL LEAK: 1 MORE SPENT.');
+  await expect(result(page)).toContainText('FUEL 9 OF 12. EMERGENCY FUEL LEAK: 1 MORE SPENT.');
   await command(page, 'roll sys +');
-  await expect(lastRoll(page)).toContainText(/SYSTEMS \[\+\] \d\d VS 20, \d\d DROPPED\./);
+  await expect(result(page)).toContainText(/SYSTEMS \[\+\] \d\d VS 20, \d\d DROPPED\./);
   await command(page, 'add 40 crates of ore');
   await expect(page.getByRole('list', { name: 'Cargo' })).toContainText('40 crates of ore');
   await command(page, 'o2 -5');
-  await expect(log(page)).toContainText('LIFE SUPPORT IS ONLINE: NO O2 TO TRACK.');
+  await expect(result(page)).toContainText('LIFE SUPPORT IS ONLINE: NO O2 TO TRACK.');
 
-  const terminal = await page.locator('.terminal').boundingBox();
-  const panels = await page.locator('.manifest').boundingBox();
+  const terminal = await page.getByRole('region', { name: 'Terminal' }).boundingBox();
+  const panels = await page.locator('.sections').boundingBox();
+  const ends = await page
+    .locator('.section:not([data-section="terminal"])')
+    .evaluateAll((all) => all.map((e) => e.getBoundingClientRect().bottom + scrollY));
+  const scrolled = await page.evaluate(() => scrollY);
   expect(terminal!.width).toBeCloseTo(panels!.width, 0);
-  expect(terminal!.y).toBeGreaterThan(panels!.y + panels!.height);
+  expect(terminal!.y + scrolled).toBeGreaterThan(Math.max(...ends));
 });
 
 test('the sensor scope sits beside the ship name and follows the transponder and Megadamage', async ({ page }) => {
   await addFreighter(page);
-  const scope = page.locator('.sheet-head').getByRole('img', { name: /^Sensor scope/ });
+  const scope = page.getByRole('region', { name: 'Sensors' }).getByRole('img', { name: /^Sensor scope/ });
   await expect(scope).toHaveAccessibleName('Sensor scope: sweeping, transponder pinging');
+  const [frame, name] = [await page.locator('.scope').boundingBox(), await page.getByRole('heading', { level: 1 }).boundingBox()];
+  expect(frame!.y).toBeLessThan(name!.y + name!.height); // beside the name, not under it
   await expect(page.getByRole('checkbox', { name: 'TRANSPONDER' })).toBeChecked();
   await choose(page, 'TRANSPONDER');
   await expect(scope).toHaveAccessibleName('Sensor scope: sweeping, transponder silent');
@@ -130,7 +134,7 @@ test('the sensor scope sits beside the ship name and follows the transponder and
 
 test('a ship card on the crew page has the panel frame, corner brackets included, like a crew card', async ({ page }) => {
   await addFreighter(page);
-  await page.getByRole('link', { name: '< BACK TO CREW' }).click();
+  await page.getByRole('link', { name: 'Back to crew' }).click();
   const card = page.getByRole('listitem').filter({ hasText: 'FREIGHTER' });
   const corners = (at: Locator) =>
     at.evaluate((e) => {

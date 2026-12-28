@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useRecords, type Section } from '@dice-jar/app';
 import { characterUrl } from '@dice-jar/game-id';
 import { classById } from '@/rules/data/classes';
-import { Monitor } from '../ui/Monitor';
+import { Monitor } from './Monitor';
 
 /** A heart monitor for each character of the crew. A record of an older build can lack a value of the summary. */
 function Crew() {

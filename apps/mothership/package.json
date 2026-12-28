@@ -33,12 +33,10 @@
     "@dice-jar/admin": "*",
     "@dice-jar/browser": "*",
     "@dice-jar/clamp": "*",
-    "@dice-jar/cn": "*",
     "@dice-jar/dice": "*",
     "@dice-jar/e2e-helpers": "*",
     "@dice-jar/firebase": "*",
     "@dice-jar/game-id": "*",
-    "@dice-jar/pad": "*",
-    "@dice-jar/supporter": "*"
+    "@dice-jar/pad": "*"
   }
 }

@@ -3,7 +3,12 @@ import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(({ context }) => serveAlerts(context));
 
-const next = (page: Page) => page.getByRole('button', { name: 'NEXT >', exact: true }).click();
+async function next(page: Page) {
+  const button = page.getByRole('button', { name: /^Next: / });
+  const name = (await button.innerText()).replace(/^next: /i, '');
+  await button.click();
+  await expect(page.locator('.steps__step[aria-current="step"]')).toContainText(name, { ignoreCase: true });
+}
 /** Ticks a Check or a radio Choice: React Aria hides the input, so the click goes to its label. */
 export const choose = (page: Page, text: string | RegExp) => page.locator('label.choice', { hasText: text }).first().click();
 export const counter = (page: Page, name: string) => page.getByRole('group', { name, exact: true }).locator('output');
@@ -21,7 +26,7 @@ export async function startCharacter(page: Page, atStep?: (page: Page) => Promis
   await next(page);
 
   await atStep?.(page);
-  await choose(page, /^MARINE/);
+  await choose(page, /^Marine/);
   await page.getByRole('button', { name: 'ROLL HEALTH' }).click();
   await next(page);
 
@@ -50,8 +55,10 @@ export async function createCharacter(page: Page) {
   return { ...ids, characterUrl: page.url() };
 }
 
-/** The sheet terminal's roll log. */
-export const log = (page: Page) => page.getByRole('list', { name: 'TERMINAL', exact: true });
+/** The last roll or error, at the foot of the page. */
+export const result = (page: Page) => page.locator('.result');
+/** The roll log in the terminal of the sheet. */
+export const log = (page: Page) => page.getByRole('list', { name: 'Crew roll log', exact: true });
 
 /** Types a line at the terminal's prompt. */
 export async function command(page: Page, text: string) {

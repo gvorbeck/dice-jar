@@ -1,10 +1,10 @@
 import { clamp } from '@dice-jar/clamp';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { dots, useScreen } from './screen';
+import { dots, useScreen } from '@/lib/screen';
 import { carrier, carrierSpeed, JOLT, nextBeat, signal, vitals, type Beat } from '@/lib/vitals';
 
-/** Canvas heights from the design, as `data-size`: the desktop sheet, the phone sheet, a crew card and the home page. */
-type Size = 'sheet' | 'phone' | 'card' | 'home';
+/** Canvas heights from the design, as `data-size`: the sheet, a crew card and the home page. */
+type Size = 'sheet' | 'card' | 'home';
 
 const COLUMNS_PER_SECOND = 48;
 const SAMPLES = 4; // each column keeps the tallest of four samples, so narrow spikes still show
@@ -29,7 +29,7 @@ export const Monitor = ({
   jolt?: string | undefined;
   android: boolean;
   tag?: ReactNode;
-  mid?: string;
+  mid?: ReactNode;
   size: Size;
   children?: ReactNode;
 }) => {
