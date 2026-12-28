@@ -1,4 +1,4 @@
-import dryBones from '@/ui/dry-bones.jpg';
+import dryBones from './dry-bones.jpg';
 
 /** The engraving of the Home page. The stylesheet lays the name and the edition over its foot. */
 export default function Hero() {

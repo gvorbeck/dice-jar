@@ -1,18 +1,1321 @@
-/* Look for the test only. A long page: every section shows. */
+/* The look of the Knave 2e book: one-ink zine pages, blackletter headings, small-caps labels. The logo gradient is the only saturated colour. */
+:root {
+  color-scheme: light dark;
+  --font-display: 'UnifrakturCook', 'Pirata One', 'Grenze Gotisch', 'Old English Text MT', serif;
+  --font-body: 'Crimson Text', Georgia, 'Times New Roman', serif;
+  --font-label: 'Alegreya SC', var(--font-body);
+  --paper: #fbf8f3;
+  --panel: #f1ece3; /* boxes on the page */
+  --ink: #221f20;
+  --rule: #d1d3d4; /* callouts, table lines */
+  --on-ink: #fff; /* text on an --ink bar */
+  --dim: #5b5654;
+  --warn: #a4160f;
+  --focus: #1b4fd1;
+  --outline: #000; /* the logo's outline and drop shadow */
+  --on-accent: #fff;
+  --vignette: color-mix(in srgb, var(--cave-umber) 28%, transparent);
+  --grain-opacity: 0.22;
+  --grain-blend: multiply;
+  --cave-umber: #59524b; /* the vignette round the page */
+  --logo-red: #ec2826;
+  --logo-orange: #ec5726;
+  --logo-yellow: #f9a81a;
+  --gap: 1rem;
+  --page-w-read: 46rem; /* the reading width of text pages; wide pages use the shared --page-w */
+  --lift: 4px 4px 0 var(--ink); /* the logo's hard drop shadow, on boxes and buttons */
+  --border-thin: 1px;
+  --border: 2px;
+  --plate-width: 4px; /* the double rule round the home page plates */
+  --plate: var(--plate-width) double var(--ink);
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1a1819;
+    --panel: #242123;
+    --ink: #ede6da;
+    --vignette: color-mix(in srgb, var(--outline) 70%, transparent);
+    --grain-opacity: 0.09;
+    --grain-blend: screen;
+    --rule: #3b3a40;
+    --on-ink: #1a1819;
+    --dim: #b9b2a6;
+    --warn: #ff8f80;
+    --focus: #8fb0ff;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 body {
-  background: #111;
-  color: #eee;
-  font-family: Georgia;
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.125rem/1.3 var(--font-body);
 }
-.section {
-  border-top: 4px solid #c33;
+#root {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
 }
-.create .steps__next,
-.sheet .steps__next {
+/* Every page shares one left edge with the header; wide pages and the footer fill the column, others stop at a reading width. */
+#root > :is(main, footer) {
+  width: min(100% - 2rem, var(--page-w-read));
+  margin-left: max(1rem, calc((100% - var(--page-w)) / 2));
+}
+#root > :is(main:is([data-page='home'], [data-page='record']), footer) {
+  width: min(100% - 2rem, var(--page-w));
+}
+main :is(p, ul, ol) {
+  max-width: 44rem;
+}
+main:focus {
+  outline: none;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 400;
+}
+h1 {
+  font: 400 clamp(2.4rem, 8vw, 3.5rem) / 1 var(--font-display);
+  margin-block: 1.5rem 1rem;
+}
+h3 {
+  font: 700 1rem var(--font-label);
+  letter-spacing: 0.04em;
+  margin-top: 1rem;
+}
+p {
+  margin: 0.5rem 0;
+}
+a {
+  color: inherit;
+}
+section {
+  margin-block: 1.75rem;
+}
+ul,
+ol {
+  padding-left: 1.25rem;
+}
+code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+.counter__note,
+.header__saved,
+.section__source,
+.hint,
+.sub-list__empty,
+.loading {
+  color: var(--dim);
+}
+.warn,
+.error-note,
+.sub-list__error,
+[data-warn] {
+  color: var(--warn);
+}
+.skip-link:focus {
+  position: absolute;
+  left: 0.5rem;
+  top: 0.5rem;
+  z-index: 2;
+  padding: 0.25rem 0.75rem;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+/* Header and logo */
+.header {
+  padding: 0.75rem max(1rem, calc((100% - var(--page-w)) / 2));
+  border-bottom: 5px solid;
+  border-image: linear-gradient(90deg, var(--logo-red), var(--logo-orange), var(--logo-yellow)) 1;
+}
+.header__home {
+  font: 400 1.75rem / 1 var(--font-display);
+  text-decoration: none;
+}
+
+/* The home page as a spread: the titled engraving on one side, the ways in on the other */
+[data-page='home'] {
+  display: grid;
+  gap: 1.75rem 2.5rem;
+  align-content: start;
+  margin-block: 1.5rem;
+}
+@media (min-width: 52rem) {
+  [data-page='home'] {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+/* The engraving fills the rows picture to foot; the name and the edition lie on a plate over its foot. */
+.hero {
+  display: grid;
+  grid-template: [picture] 1fr [plate] auto auto [plate-end] 1.25rem [foot] auto auto / 1.25rem 1fr 1.25rem;
+}
+.hero__engraving {
+  display: contents;
+}
+.hero__engraving img {
+  display: block;
+  grid-area: picture / 1 / foot / -1;
+  width: 100%;
+  height: auto;
+  padding: 0.4rem;
+  background: var(--outline);
+  border: var(--plate);
+  box-shadow: var(--lift);
+  filter: sepia(0.2) contrast(1.1) brightness(0.92);
+}
+/* Black in both schemes, so the logo's colour reads against it */
+.hero::before {
+  content: '';
+  grid-area: plate / 2 / plate-end;
+  z-index: 1;
+  background: color-mix(in srgb, var(--outline) 86%, transparent);
+  border: var(--plate-width) double var(--on-accent);
+}
+.hero :is(.page__title, .hero__edition) {
+  z-index: 1;
+  grid-column: 2;
+  text-align: center;
+}
+.hero .page__title {
+  grid-row: 2;
+  margin: 1rem 0.5rem 0.5rem;
+  background: linear-gradient(var(--logo-red), var(--logo-orange) 45%, var(--logo-yellow));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: clamp(2.5rem, 10vw, 4.75rem);
+  line-height: 1.05;
+}
+.hero__edition {
+  grid-row: 3;
+  max-width: none;
+  margin: 0 0.5rem 1rem;
+  color: var(--on-accent);
+  font: 700 clamp(0.75rem, 2.5vw, 1rem) var(--font-label);
+  letter-spacing: 0.2em;
+}
+.hero__engraving figcaption {
+  grid-column: 1 / -1;
+  margin-top: 0.75rem;
+  color: var(--dim);
+  font: 700 0.8rem var(--font-label);
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+.hero .lede {
+  grid-column: 1 / -1;
+}
+[data-page='home'] .sections {
+  min-width: 0;
+}
+[data-page='home'] .section:first-child {
+  margin-top: 0;
+}
+[data-page='home'] .section:last-child {
+  margin-bottom: 0;
+}
+.lede {
+  font-size: 1.25rem;
+}
+footer {
+  color: var(--dim);
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 1.5rem;
+  border-top: var(--border-thin) solid var(--rule);
+  margin-top: 2rem;
+  font-size: 1rem;
+}
+footer p {
+  margin: 0;
+}
+
+/* The way back to the game, and what the saves do */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.15rem 0.8rem 0.15rem 0.6rem;
+  border: var(--border-thin) solid var(--ink);
+  background: var(--panel);
+  font: 700 0.95rem var(--font-label);
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.back::before {
+  content: '←' / '';
+  font-size: 1.2em;
+}
+.back:hover {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+/* The sheet: two columns of boxes, as the book sets its pages. The second one starts at the gear. */
+.section__source {
+  display: block;
+  margin-top: -0.35rem;
+  text-align: right;
+}
+.sheet > .btn {
+  margin-bottom: 0.75rem;
+}
+/* The links of the sheet: small, for a phone only. Every section shows, so none of them is "the open one". */
+.sheet .steps {
+  display: flex;
+  gap: 0.5rem;
+}
+.sheet .steps__step {
+  min-height: 2.25rem;
+  font-size: 0.9rem;
+}
+.sheet .steps__number {
   display: none;
 }
-@media print {
-  .section[data-section='rolls'] {
+[data-page='record'] .section {
+  margin-block: 0 1.75rem;
+}
+@media (min-width: 52rem) {
+  .sheet > nav {
     display: none;
+  }
+  /* beside the name */
+  main:has(.btn--print) {
+    position: relative;
+  }
+  main:has(.btn--print) .page__title {
+    padding-right: 10rem;
+  }
+  .btn.btn--print {
+    position: absolute;
+    top: 0.5rem;
+    right: 0;
+  }
+  .sheet .sections {
+    columns: 2;
+    column-gap: 2.5rem;
+  }
+  .sheet .section {
+    break-inside: avoid;
+  }
+  .sheet [data-section='gear'] {
+    break-before: column;
+  }
+}
+/* What stands under the name: no box, and its title is only for a screen reader */
+.sheet [data-section='character'] {
+  column-span: all;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.sheet [data-section='character']::after {
+  content: none;
+}
+.sheet [data-section='character'] .section__title {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.sheet [data-section='character'] .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2rem;
+  margin: 0;
+}
+.sheet [data-section='character'] .facts div:last-child dd {
+  font: inherit;
+}
+.sheet [data-section='character'] .facts div {
+  gap: 0.6rem;
+  border: 0;
+}
+
+/* The creator: one step at a time, and the character so far beside it, or below it on a phone */
+.create {
+  display: grid;
+  gap: 0 2.5rem;
+}
+.create .sections {
+  display: contents;
+}
+.create .section:not([data-current]) {
+  display: none;
+}
+.create > .btn {
+  justify-self: start;
+  margin-bottom: 1.75rem;
+}
+.finish {
+  margin-bottom: 1.75rem;
+}
+.create [data-section='so-far'] {
+  order: 1; /* it holds no control, so the order of the keyboard stays */
+}
+@media (min-width: 40rem) {
+  .create {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .create > *,
+  .create .section {
+    grid-column: 1 / 3;
+  }
+  .create :is([data-section='career-1'], [data-section='career-2'], [data-section='from-careers'] + [data-section='supplies']) {
+    grid-column: auto;
+  }
+  .create [data-section='from-careers'] {
+    grid-column: 1;
+  }
+}
+@media (min-width: 64rem) {
+  .create {
+    grid-template: repeat(12, auto) 1fr / repeat(3, minmax(0, 1fr));
+  }
+  .create > nav {
+    grid-column: 1 / -1;
+  }
+  .create [data-section='so-far'] {
+    grid-area: 2 / 3 / -1;
+    align-self: start;
+  }
+}
+
+/* The black bar above a table or box */
+.section__title,
+.supporter__title {
+  background: var(--ink);
+  color: var(--on-ink);
+  font: 700 0.95rem var(--font-label);
+  letter-spacing: 0.04em;
+  text-align: center;
+  padding: 0.2em 0.5em;
+  margin-bottom: 0.75rem;
+  box-shadow: 4px 4px 0 var(--rule);
+}
+
+/* Controls */
+.row,
+.form,
+.confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 0.75rem;
+  margin-block: 0.5rem;
+}
+.select__control {
+  display: contents;
+}
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: var(--border-thin) solid var(--ink);
+  border-radius: 0;
+  padding: 0.2rem 0.4rem;
+  min-height: 2.25rem;
+}
+textarea {
+  width: 100%;
+  min-height: 6rem;
+}
+.field,
+.select {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.field:has(textarea) {
+  width: 100%;
+}
+.field > label,
+.select__label,
+label.field {
+  font: 700 0.85rem var(--font-label);
+  letter-spacing: 0.04em;
+}
+/* The shared Button wraps its content in this span; it takes no box of its own. */
+.btn__label {
+  display: contents;
+}
+/* While a button waits, its label keeps the width and the spinner turns over it. */
+.btn__label[data-loading] {
+  visibility: hidden;
+}
+.btn__spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 1rem;
+  height: 1rem;
+  border: var(--border) solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn__spinner {
+    animation: spin 0.8s linear infinite;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+:is(.btn, .counter__minus, .counter__plus, .steps__step) {
+  position: relative;
+  font: 700 0.95rem var(--font-label);
+  letter-spacing: 0.04em;
+  color: inherit;
+  background: transparent;
+  border: var(--border) solid var(--ink);
+  border-radius: 0;
+  padding: 0.2rem 0.8rem;
+  min-height: 2.25rem;
+  min-width: 2.25rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.create .steps__step[aria-current='step'],
+.btn:is(.btn--new, .btn--finish),
+:where([data-section='rolls'] .form:first-child, [data-section='level-up'] .row) > .btn:first-of-type,
+[data-page='home'] .btn,
+.btn.confirm__yes {
+  background: var(--ink);
+  color: var(--on-ink);
+  box-shadow: 3px 3px 0 var(--logo-orange);
+}
+:is(.btn, .counter__minus, .counter__plus, .steps__step):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
+  box-shadow: 2px 2px 0 var(--ink);
+}
+:is(.btn, .counter__minus, .counter__plus, .steps__step):is(:hover, [data-hovered]):not(
+    :disabled,
+    [data-disabled],
+    .btn--new,
+    .btn--finish,
+    :where([data-section='rolls'] .form:first-child, [data-section='level-up'] .row) > .btn:first-of-type,
+    [data-page='home'] *,
+    .confirm__yes,
+    .create [aria-current='step']
+  ) {
+  background: var(--rule); /* the filled buttons are already dark, so they keep their fill */
+}
+:is(.btn, .counter__minus, .counter__plus, .steps__step):is(:active, [data-pressed]):not(:disabled, [data-disabled]) {
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.btn, .counter__minus, .counter__plus, .steps__step) {
+    transition: transform 0.08s;
+  }
+  :is(.btn, .counter__minus, .counter__plus, .steps__step):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
+    transform: translate(1px, 1px);
+  }
+  :is(.btn, .counter__minus, .counter__plus, .steps__step):is(:active, [data-pressed]):not(:disabled, [data-disabled]) {
+    transform: translate(3px, 3px);
+  }
+}
+:is(.btn, .counter__minus, .counter__plus, .steps__step):is(:disabled, [data-disabled]) {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+:is(
+  .btn,
+  .counter__minus,
+  .counter__plus,
+  .steps__step,
+  .supporter__toggle,
+  .locked-game__reset-toggle,
+  input,
+  textarea,
+  select,
+  a,
+  .choice
+):is(:focus-visible, [data-focus-visible]) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Checkboxes drawn as a square, like a line on the sheet */
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.25rem;
+  cursor: pointer;
+}
+.choice[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.choice .choice__mark {
+  width: 1.2rem;
+  height: 1.2rem;
+  border: var(--border) solid var(--ink);
+  flex: none;
+}
+.choice[data-selected] .choice__mark {
+  background: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--paper);
+}
+
+/* Creation steps: a strip of four, the open one filled */
+.steps {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+  max-width: none;
+  margin-block: 0.5rem 1.5rem;
+}
+.steps__step {
+  width: 100%;
+  min-height: 2.75rem;
+  justify-content: flex-start;
+  gap: 0.6rem;
+  font-size: 1rem;
+}
+.steps__number {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: var(--border) solid currentColor;
+  border-radius: 50%;
+  font: 400 1.1rem / 1 var(--font-display);
+}
+
+/* A step's status: the glyph (! or ✓) says it, colour only adds to it; the open step is dark, so the mark gets a paper chip there */
+.steps__flag {
+  margin-left: auto;
+  font-weight: 700;
+}
+.steps__step[aria-current='step'] .steps__flag {
+  background: var(--paper);
+  padding: 0 0.5ch;
+}
+.steps__step[aria-current='step'] .steps__flag[data-ok] {
+  color: var(--ink);
+}
+
+/* An instruction from the book, set apart from the controls */
+.create .section:not([data-section='gear']) .section__body > .hint:is(:first-child, [data-section='weapons'] *, .scores + *) {
+  max-width: none;
+  margin-block: 0.75rem 1rem;
+  padding: 0.6rem 0.9rem;
+  border-left: 6px solid;
+  border-image: linear-gradient(var(--logo-red), var(--logo-yellow)) 1;
+  background: var(--paper);
+  color: inherit;
+}
+.create .hint small,
+.sheet :is([data-section='gear'], [data-section='level-up'], [data-section='character']) .hint small {
+  font-size: inherit;
+}
+:is([data-section='gear'], [data-section='level-up'], [data-section='character']) .section__body > .hint,
+.create .row > .hint {
+  color: inherit;
+}
+.row > .hint {
+  align-self: center;
+  margin: 0;
+}
+/* The reason that a button is off */
+.btn__why {
+  margin-left: 0.5ch;
+  font-size: 0.85em;
+}
+.btn__why::before {
+  content: '· ' / '';
+}
+
+/* Six scores, each a box with its own buttons */
+[data-section='abilities'] .section__body {
+  container-type: inline-size;
+}
+/* 1, 2, 3 or 6 to a row, by the room the cards have, so the rows are always even */
+.create .scores {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem 1.25rem;
+  align-items: stretch;
+  margin-block: 1.25rem 1.5rem;
+}
+@container (min-width: 21rem) {
+  .create .scores {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@container (min-width: 31rem) {
+  .create .scores {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@container (min-width: 58rem) {
+  .create .scores {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+.counter.counter--card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: 'label label' 'num num' 'minus plus';
+  gap: 0.3rem 0.5rem;
+  justify-items: stretch;
+  margin: 0;
+  padding: 0.6rem;
+  text-align: center;
+  border: var(--border) solid var(--ink);
+  background: var(--panel);
+  box-shadow: var(--lift);
+}
+.counter.counter--card .counter__label {
+  grid-area: label;
+  min-width: 0;
+  font-size: 0.95rem;
+}
+.counter.counter--card output {
+  grid-area: num;
+  font-size: 3.75rem;
+}
+.counter.counter--card .counter__minus {
+  grid-area: minus;
+}
+.counter.counter--card .counter__plus {
+  grid-area: plus;
+}
+
+/* Ticks side by side when there is room */
+.create :is([data-section='armor'], [data-section='from-careers'], [data-section='supplies']) .section__body {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0 1.5rem;
+}
+/* The career: its name is the big line of the card */
+:is([data-section='career-1'], [data-section='career-2']) .facts {
+  display: block;
+}
+:is([data-section='career-1'], [data-section='career-2']) .facts div {
+  display: block;
+  border: 0;
+}
+:is([data-section='career-1'], [data-section='career-2']) .facts div:last-child dd {
+  font: inherit;
+}
+:is([data-section='career-1'], [data-section='career-2']) .select {
+  flex: 1 1 10rem;
+}
+
+/* Values that the player only reads */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.4rem 1rem;
+  margin: 0.75rem 0;
+}
+.facts div {
+  border-bottom: var(--border-thin) solid var(--rule);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.facts dt {
+  font: 700 0.85rem var(--font-label);
+  letter-spacing: 0.04em;
+}
+.facts dd {
+  margin: 0;
+  font: 400 1.5rem / 1.2 var(--font-display);
+}
+/* So far: the six scores as small boxes, then the rest in two columns */
+[data-section='so-far'] .facts {
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.4rem 0.35rem;
+}
+[data-section='so-far'] .facts div {
+  grid-column: span 3;
+}
+[data-section='so-far'] .facts div:nth-child(-n + 6) {
+  display: block;
+  grid-column: span 1;
+  border: var(--border-thin) solid var(--ink);
+  text-align: center;
+}
+[data-section='so-far'] .facts div:nth-child(-n + 6) dd {
+  font-size: 1.9rem;
+}
+[data-section='so-far'] .facts div:last-child {
+  display: block;
+  grid-column: 1 / -1;
+  border: 0;
+}
+[data-section='so-far'] .facts div:last-child dd {
+  font: inherit;
+}
+
+/* A number with − and + */
+.counter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.4rem;
+}
+.counter__label {
+  min-width: 11ch;
+  font: 700 1rem var(--font-label);
+  letter-spacing: 0.04em;
+}
+.counter output {
+  min-width: 2ch;
+  text-align: center;
+  font: 400 2rem / 1 var(--font-display);
+}
+
+/* The six abilities, as the book lists them */
+.sheet .scores {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  align-items: stretch;
+}
+@container (min-width: 31rem) {
+  .sheet .scores {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.score {
+  display: grid;
+  border: var(--border) solid var(--ink);
+  background: var(--panel);
+  box-shadow: var(--lift);
+  text-align: center;
+  padding: 0.35rem 0.1rem 0.2rem;
+}
+.score__roll {
+  display: grid;
+  align-content: space-between;
+}
+.score__name {
+  font: 700 0.8rem/1.1 var(--font-label);
+}
+.score__value {
+  font: 400 3rem / 1.05 var(--font-display);
+}
+
+/* Lists */
+.items,
+.cards,
+.log {
+  list-style: none;
+  padding: 0;
+}
+.items li,
+.card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding-block: 0.3rem;
+  border-bottom: var(--border-thin) solid var(--rule);
+}
+.items li > :first-child {
+  flex: 1 1 12rem;
+}
+
+main :is(.log, .items) {
+  max-width: none;
+}
+.card__line {
+  color: var(--dim);
+}
+.card {
+  position: relative;
+  padding-right: 6.5rem; /* the room of Delete, so that a long line wraps beside it */
+  min-height: 3rem;
+}
+.card__delete {
+  position: absolute;
+  right: 0;
+}
+.card[data-warn] {
+  color: inherit;
+}
+.card[data-warn] .card__line:last-of-type {
+  color: var(--warn);
+}
+/* When, who, what and the total in one row, and the detail under them */
+.log__line {
+  display: grid;
+  grid-template-columns: 7rem 1fr 1.5fr auto;
+  gap: 0 1rem;
+  padding: 0.25rem 0.5rem;
+  border-bottom: var(--border-thin) solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.log__time,
+.log__detail {
+  color: var(--dim);
+}
+.log__detail {
+  grid-area: 2 / 3;
+  font-size: smaller;
+}
+@media (max-width: 40rem) {
+  .log__line {
+    grid-template-columns: 1fr auto;
+  }
+  .log__time {
+    grid-area: 4 / 1;
+  }
+  .log__who {
+    grid-area: 1 / 1;
+  }
+  .log__label {
+    grid-area: 2 / 1;
+  }
+  .log__detail {
+    grid-area: 3 / 1;
+  }
+  .log__total {
+    grid-area: 1 / 2 / 5;
+  }
+}
+
+/* Premium: the shared SupporterSection */
+.supporter__title {
+  position: relative;
+}
+.supporter__toggle {
+  all: unset;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+/* The whole bar opens and closes the section. */
+.supporter__toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.supporter__toggle::before {
+  content: '▸ ' / ''; /* the empty alt text keeps the arrow out of the button's name */
+}
+.supporter__toggle[aria-expanded='true']::before {
+  content: '▾ ' / '';
+}
+/* Closed, the plate holds only its title bar. */
+.supporter:has(> :not([data-expanded])) {
+  padding-bottom: 0;
+}
+.supporter > :not([data-expanded]) > .supporter__title {
+  margin-bottom: 0;
+}
+.supporter__form,
+.game-lock__form,
+.locked-game__form,
+.locked-game__reset-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 1rem;
+}
+.supporter__status,
+.game-lock__status,
+.locked-game__text,
+.locked-game__reset-text {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.supporter__features {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.supporter__code,
+.game-lock__password,
+.locked-game__password,
+.locked-game__code,
+.locked-game__new-password {
+  flex: 1 1 16rem;
+}
+.supporter__form :is(.error-note, .supporter__links),
+.game-lock__form .error-note,
+.locked-game__form .error-note,
+.locked-game__reset-form .error-note {
+  flex-basis: 100%;
+}
+.supporter__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+}
+
+/* The game password: the shared GameLockSection and LockedGame, drawn like the premium section */
+.locked-game {
+  display: grid;
+  gap: 1rem;
+}
+.locked-game__reset-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Premium: the shared GameBackup */
+.backup {
+  display: grid;
+  gap: 0.5rem;
+}
+.backup__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.backup__status {
+  margin: 0;
+}
+.backup__status:empty {
+  display: none;
+}
+
+/* The last roll: a bar at the bottom edge from the first roll on */
+@media screen {
+  .result:not(:empty) {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-height: 8rem;
+    overflow: auto; /* only a very long roll of dice needs it */
+    padding: 0.5rem max(1rem, (100% - var(--page-w)) / 2);
+    border-top: var(--plate);
+    background: var(--panel);
+  }
+  /* room for the bar, so it never hides the control with the focus or the last lines of the page */
+  html:has(.result:not(:empty)) {
+    scroll-padding-bottom: 8rem;
+  }
+  body:has(.result:not(:empty)) {
+    padding-bottom: 8rem;
+  }
+}
+.result__total {
+  font: 400 3rem / 1 var(--font-display);
+  overflow: clip;
+}
+.result__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Toasts: an Undo after removing gear */
+.toast-region {
+  position: fixed;
+  right: var(--gap);
+  bottom: var(--gap);
+  z-index: 20; /* above the dialog overlay */
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: min(24rem, calc(100vw - 2 * var(--gap)));
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: 0.5rem 0.75rem;
+  background: var(--paper);
+  border: var(--border) solid var(--ink);
+  box-shadow: var(--lift);
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toast-in 0.18s ease-out;
+  }
+  .toast[data-exiting] {
+    animation: toast-out 0.2s ease-in forwards;
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Dialogs */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.55);
+}
+.modal__panel {
+  background: var(--paper);
+  border: var(--border) solid var(--ink);
+  max-width: min(100% - 2rem, 28rem);
+  padding: var(--gap);
+  box-shadow: var(--lift);
+}
+.modal__dialog {
+  outline: none;
+}
+
+/* Sticky only with room beside the step and height for the whole box, since it can't scroll */
+@media (min-width: 64rem) and (min-height: 50rem) {
+  .create [data-section='so-far'] {
+    position: sticky;
+    top: 1rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* The Discord panel: the shared DiscordWebhook */
+.discord-webhook {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.discord-webhook__status,
+.discord-webhook__hint,
+.discord-webhook__note,
+.discord-webhook .error-note {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.discord-webhook__status {
+  flex: 1 1 0;
+  min-width: 16ch;
+}
+.discord-webhook__form {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 1rem;
+}
+.discord-webhook__url {
+  flex: 1 1 16rem;
+}
+.discord-webhook__hint {
+  color: var(--dim);
+}
+
+/* The old-book layer: paper grain, engraved rules and drawn ornaments. Every shape is a mask or an inline drawing, so its colour is a token. */
+
+/* Grain over the whole page, and darkened edges, like a foxed plate */
+body {
+  background-image: radial-gradient(ellipse 120% 90% at 50% 35%, transparent 55%, var(--vignette) 100%);
+  background-attachment: fixed;
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 5; /* over the page, under dialogs */
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: var(--grain-blend);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* A title bar with engraved hatching either side of the words */
+.section__title,
+.supporter__title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.section__title::before,
+.section__title::after,
+.supporter__title::before,
+.supporter__title::after {
+  content: '';
+  flex: 1;
+  min-width: 1rem;
+  height: 0.6rem;
+  opacity: 0.7;
+  background: repeating-linear-gradient(-55deg, currentcolor 0 1px, transparent 1px 4px);
+}
+
+/* Every box is a ruled plate with a flourish in each corner */
+main section {
+  position: relative;
+  --corner-inset: var(--plate-width);
+  border: var(--plate);
+  background: var(--panel);
+  box-shadow: var(--lift);
+  padding: 0 1rem 1rem;
+}
+main section > .section__title,
+main .supporter__title {
+  margin: 0 -1rem 0.85rem;
+  box-shadow: none;
+}
+/* Each ornamented box holds its own corners; :where() so a box that is sticky stays sticky */
+:where(.modal__panel) {
+  position: relative;
+  --corner-inset: var(--border);
+}
+:is(main section, .modal__panel)::after,
+.hero::after {
+  --corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M0 0H24L17 3H9C6 3 3 6 3 9V17L0 24ZM6 6H14C11 7 10 9 10 10C9 10 7 11 6 14ZM14 11l3 3-3 3-3-3Z'/%3E%3C/svg%3E");
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--corner-inset, var(--border)));
+  z-index: 2;
+  pointer-events: none;
+  background: var(--ink);
+  -webkit-mask:
+    var(--corner) top left / 1.5rem no-repeat,
+    var(--corner-tr) top right / 1.5rem no-repeat,
+    var(--corner-bl) bottom left / 1.5rem no-repeat,
+    var(--corner-br) bottom right / 1.5rem no-repeat;
+  mask:
+    var(--corner) top left / 1.5rem no-repeat,
+    var(--corner-tr) top right / 1.5rem no-repeat,
+    var(--corner-bl) bottom left / 1.5rem no-repeat,
+    var(--corner-br) bottom right / 1.5rem no-repeat;
+}
+:root {
+  --corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath transform='matrix(-1 0 0 1 24 0)' d='M0 0H24L17 3H9C6 3 3 6 3 9V17L0 24ZM6 6H14C11 7 10 9 10 10C9 10 7 11 6 14ZM14 11l3 3-3 3-3-3Z'/%3E%3C/svg%3E");
+  --rule-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 16'%3E%3Cpath d='M0 8L130 7V9ZM320 8L190 9V7ZM160 0l8 8-8 8-8-8ZM141 4l4 4-4 4-4-4ZM179 4l4 4-4 4-4-4Z'/%3E%3C/svg%3E");
+  --frieze-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 24'%3E%3Cpath fill-rule='evenodd' d='M12 2C6.500 2 3 5.500 3 10c0 3 1.500 4.500 3 5.500V21h3v-2h2v2h2v-2h2v2h3v-5.500c1.500-1 3-2.500 3-5.500 0-4.500-3.500-8-9-8ZM8 9a2.300 2.300 0 1 0 .1 0ZM16 9a2.300 2.300 0 1 0 .1 0ZM12 13l1.500 3h-3ZM28 11h14v2H28ZM35 5l2 7-2 7-2-7Z'/%3E%3C/svg%3E");
+  --crown-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 6l5 5 5-8 5 8 5-5-2 12H4ZM4 20h16v2H4ZM12 9l2 3-2 3-2-3Z' fill-rule='evenodd'/%3E%3C/svg%3E");
+  --corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath transform='matrix(1 0 0 -1 0 24)' d='M0 0H24L17 3H9C6 3 3 6 3 9V17L0 24ZM6 6H14C11 7 10 9 10 10C9 10 7 11 6 14ZM14 11l3 3-3 3-3-3Z'/%3E%3C/svg%3E");
+  --corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath transform='matrix(-1 0 0 -1 24 24)' d='M0 0H24L17 3H9C6 3 3 6 3 9V17L0 24ZM6 6H14C11 7 10 9 10 10C9 10 7 11 6 14ZM14 11l3 3-3 3-3-3Z'/%3E%3C/svg%3E");
+}
+
+/* A drawn rule under each page title */
+main h1:not(.hero h1)::after {
+  content: '';
+  display: block;
+  width: min(100%, 20rem);
+  height: 1rem;
+  margin-top: 0.5rem;
+  background: var(--ink);
+  -webkit-mask: var(--rule-art) left center / contain no-repeat;
+  mask: var(--rule-art) left center / contain no-repeat;
+}
+
+/* A crown after the title of a premium game */
+.premium-mark {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-left: 0.3em;
+  vertical-align: 0.05em;
+  background: var(--ink);
+  -webkit-mask: var(--crown-art) center / contain no-repeat;
+  mask: var(--crown-art) center / contain no-repeat;
+}
+
+/* An illuminated first letter */
+.lede::first-letter {
+  float: left;
+  font: 400 3.4rem / 0.95 var(--font-display);
+  margin: 0.15rem 0.6rem 0 0;
+  padding: 0.15rem 0.45rem 0.35rem;
+  background: var(--ink);
+  color: var(--paper);
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+}
+.lede {
+  min-height: 4.5rem;
+}
+
+/* A frieze of skulls closes every page */
+footer {
+  border-top: 0;
+}
+footer::before {
+  content: '';
+  display: block;
+  height: 1.6rem;
+  margin-bottom: 0.75rem;
+  background: var(--ink);
+  opacity: 0.55;
+  /* `space` keeps whole tiles only: spare width goes between them, so none is cut off */
+  -webkit-mask: var(--frieze-art) left center / auto 100% space no-repeat;
+  mask: var(--frieze-art) left center / auto 100% space no-repeat;
+}
+
+/* The plate on the engraving is black in both schemes, so its corners are light. */
+.hero::after {
+  position: static;
+  grid-area: plate / 2 / plate-end;
+  margin: calc(-1 * var(--border));
+  background: var(--on-accent);
+}
+
+/* A printed sheet: light paper whatever the screen theme (tokens.css keeps dark mode to screens), and no page chrome. */
+@media print {
+  :root {
+    color-scheme: light;
+    --grain-opacity: 0;
+    --vignette: transparent;
+  }
+  @page {
+    margin: 10mm;
+  }
+  .skip-link,
+  .header,
+  footer,
+  .result,
+  nav,
+  .sheet > .btn,
+  [data-section='rolls'] {
+    display: none !important;
   }
 }

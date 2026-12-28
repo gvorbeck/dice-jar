@@ -1,17 +1,11 @@
-import { lazy, StrictMode, Suspense, useState, type ComponentType } from 'react';
+import { lazy, StrictMode, Suspense, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { blurOnLeave, Button, ErrorBoundary, GlobalAlerts, Loading, ToastEntry, ToastProvider, usePreload } from '@dice-jar/browser';
 import { reloadOnMissingChunk } from '@dice-jar/stale-build';
 import { GameContext } from './context';
 import { Notice } from './Frame';
-import type { AnyRecord, Game, Load } from './types';
-
-/** A page that the app still has itself. A step of the plan moves it here. */
-interface OldPage {
-  path: string;
-  load: Load<ComponentType>;
-}
+import type { AnyRecord, Game } from './types';
 
 const Crashed = () => (
   <Notice tab="Error" title="Something went wrong">
@@ -51,13 +45,12 @@ const loadRecord = async (record: AnyRecord) => {
   return { default: () => <OpenRecord record={record} view={view} store={store} /> };
 };
 
-function App({ game, home, old }: { game: Game; home: string; old: OldPage[] }) {
+function App({ game, home }: { game: Game; home: string }) {
   // Each page is its own file. All are fetched after the first render, so that one not opened yet also opens offline.
   const [{ pages, file, load }] = useState(() => {
     const all = [
       { path: '/', load: () => loadHome(game) },
       { path: '/g/:gameId', load: () => loadGame(game) },
-      ...old, // an old page comes before the shared page of the same link, so it wins
       ...game.records.map((record) => ({ path: `/g/:gameId/${record.path}/:id`, load: () => loadRecord(record) })),
     ];
     return {
@@ -88,14 +81,14 @@ function App({ game, home, old }: { game: Game; home: string; old: OldPage[] }) 
 }
 
 /** Starts a game app in `#root`. The Home page keeps the title of index.html. */
-export function startApp(game: Game, old: OldPage[] = []) {
+export function startApp(game: Game) {
   reloadOnMissingChunk();
   blurOnLeave();
   const home = document.title; // read once, before a page sets its own
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <BrowserRouter>
-        <App game={game} home={home} old={old} />
+        <App game={game} home={home} />
       </BrowserRouter>
     </StrictMode>,
   );

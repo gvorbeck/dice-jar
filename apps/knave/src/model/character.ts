@@ -3,9 +3,9 @@ import { ABILITIES, MAX_SCORE, START_POINTS, fits, slotCount, slotsUsed, type Ab
 
 /** Lengths the rules in firestore.rules also enforce. */
 export const MAX_LINE = 100;
-export const MAX_PROSE = 4000;
+const MAX_PROSE = 4000;
 export const MAX_ITEMS = 60;
-export const MAX_XP = 9_999_999;
+const MAX_XP = 9_999_999;
 
 const score = z.number().int().min(0).max(MAX_SCORE);
 const whole = (max: number) => z.number().int().min(0).max(max);
@@ -66,7 +66,6 @@ export const isBlank = (c: Character) =>
   !c.description.trim() &&
   !c.notes.trim();
 
-/** What still blocks the sheet, in the order the creation steps ask for it (p. 4). */
 /** p. 4: creation takes only what can be carried. */
 export const hasRoom = (c: Character, slots: number) => c.items.length < MAX_ITEMS && fits(c.items, c.coins, slots, c.abilities.con);
 
@@ -83,20 +82,12 @@ const open = (c: Character): [step: number, message: string][] => {
   return checks.filter((x): x is [number, string] => !!x[1]);
 };
 
-export const missing = (c: Character) => open(c).map(([, message]) => message);
-
 /** What one creation step still has open, as one line. */
 export const missingAt = (step: number) => (c: Character) =>
   open(c)
     .filter(([s]) => s === step)
     .map(([, message]) => message)
     .join('. ') || false;
-
-/** For each creation step, in order: does it still have something open? */
-export const openSteps = (c: Character) => {
-  const steps = new Set(open(c).map(([step]) => step));
-  return [0, 1, 2, 3].map((step) => steps.has(step));
-};
 
 /** The fields the game page lists, copied beside the sheet so listing never parses one. */
 export const summary = (c: Character) => ({

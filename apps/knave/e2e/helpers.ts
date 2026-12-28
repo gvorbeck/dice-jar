@@ -5,7 +5,9 @@ test.beforeEach(({ context }) => serveAlerts(context));
 
 // react-aria hides the real input under its label, so click the label like a person would.
 const choose = (page: Page, text: string | RegExp) => page.locator('label.choice', { hasText: text }).first().click();
-const next = (page: Page) => page.getByRole('button', { name: 'Next', exact: true }).click();
+const next = (page: Page) => page.getByRole('button', { name: /^Next: / }).click();
+export const openStep = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Creation steps' }).getByRole('button', { name }).click();
 export const hp = (page: Page) => page.getByRole('group', { name: 'HP', exact: true }).locator('output');
 
 /** Makes a game and a new character, and goes through every creation step but the last; ends on Details, unnamed. `atStep` runs on each step's page. */
@@ -19,7 +21,7 @@ export async function startCharacter(page: Page, atStep?: (page: Page) => Promis
   await atStep?.(page);
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Increase STR strength' }).click();
   await page.getByRole('button', { name: 'Increase CON constitution' }).click();
-  await page.getByRole('button', { name: 'Roll hit points' }).click();
+  await page.getByRole('button', { name: 'Roll hit points', exact: true }).click();
   await next(page);
 
   await atStep?.(page);

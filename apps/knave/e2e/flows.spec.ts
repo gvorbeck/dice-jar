@@ -2,7 +2,7 @@ import { adminDb, seedSupporterGame } from '@dice-jar/admin';
 import { freshPage } from '@dice-jar/e2e-helpers';
 import { newGame } from '@dice-jar/firebase';
 import { expect, test } from '@playwright/test';
-import { createCharacter, finishCharacter, hp, startCharacter } from './helpers';
+import { createCharacter, finishCharacter, hp, openStep, startCharacter } from './helpers';
 
 test('a character goes from creation to the roll log', async ({ page }) => {
   const { gameUrl } = await createCharacter(page);
@@ -17,7 +17,7 @@ test('a character goes from creation to the roll log', async ({ page }) => {
   await expect(page.getByRole('status').filter({ hasText: '2d6+1' })).toBeVisible();
   await page.getByLabel('Dice', { exact: true }).fill('nope');
   await page.getByRole('button', { name: 'Roll dice' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /^\s*Dice:/ })).toBeVisible();
 
   await page.getByRole('link', { name: /Back to game/ }).click();
   await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
@@ -37,7 +37,7 @@ test('each creation step says whether it still has open items', async ({ page })
   await expect(step('Details', 'has open items')).toBeVisible();
 
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Increase STR strength' }).click();
-  await page.getByRole('button', { name: 'Roll hit points' }).click();
+  await page.getByRole('button', { name: 'Roll hit points', exact: true }).click();
   await expect(step('Abilities', 'complete')).toBeVisible();
   await expect(step('Careers', 'has open items')).toBeVisible();
   // The open step is dark with a paper chip for its mark, so the mark needs its own ink.
@@ -60,7 +60,7 @@ test('each creation step says whether it still has open items', async ({ page })
     });
   expect(contrast).toBeGreaterThanOrEqual(3); // WCAG 1.4.11 for a graphic mark
 
-  await page.getByRole('button', { name: /Careers/ }).click();
+  await openStep(page, 'Careers');
   await page.getByLabel('Career 1', { exact: true }).selectOption('acolyte');
   await page.getByLabel('Career 2', { exact: true }).selectOption('acrobat');
   await expect(step('Careers', 'complete')).toBeVisible();
@@ -117,10 +117,10 @@ test('a character with the XP for the next level levels up', async ({ page }) =>
   await page.getByRole('textbox', { name: 'XP' }).fill('2000');
   await page.getByRole('textbox', { name: 'XP' }).press('Tab');
   await expect(page.getByRole('heading', { name: 'LEVEL UP' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Level up', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Level up/ })).toBeDisabled();
   for (const a of ['STR', 'DEX', 'INT']) await page.locator('label.choice', { hasText: new RegExp(`^${a} `) }).click();
   await page.getByRole('button', { name: 'Level up', exact: true }).click();
-  await expect(page.getByText(/Level 2 Lowlife/)).toBeVisible();
+  await expect(page.getByText(/^Level\s*2 Lowlife$/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Creation steps' })).toBeHidden(); // its rolls would overwrite a played sheet
   await expect(page.getByRole('heading', { name: 'LEVEL UP' })).toBeHidden();
 });
@@ -135,13 +135,13 @@ test('a sheet whose name was cleared still opens as the sheet, not the creator',
     await other.goto(characterUrl);
     await expect(other.getByRole('heading', { name: 'Unnamed' })).toBeVisible({ timeout: 1000 });
   }).toPass();
-  await expect(other.getByRole('heading', { name: 'Create a character' })).toBeHidden();
+  await expect(other.getByRole('navigation', { name: 'Creation steps' })).toBeHidden();
   await other.context().close();
 });
 
 test('the same career cannot be picked twice', async ({ page }) => {
   await startCharacter(page); // acolyte and acrobat
-  await page.getByRole('button', { name: /Careers/ }).click();
+  await openStep(page, 'Careers');
   const second = page.getByLabel('Career 2', { exact: true });
   await expect(second.locator('option', { hasText: /^acolyte$/ })).toBeDisabled();
   await expect(second.locator('option', { hasText: /^actor$/ })).toBeEnabled();
@@ -149,7 +149,7 @@ test('the same career cannot be picked twice', async ({ page }) => {
 
 test("a career's items are listed on Gear and can be left behind", async ({ page }) => {
   await startCharacter(page); // acolyte and acrobat
-  await page.getByRole('button', { name: /Gear/ }).click();
+  await openStep(page, 'Gear');
   const box = page.getByRole('checkbox', { name: 'candlestick' });
   await expect(box).toBeChecked();
   await expect(page.getByText(/Slots:\s*7 of/)).toBeVisible(); // six career items and the helmet
@@ -160,9 +160,9 @@ test("a career's items are listed on Gear and can be left behind", async ({ page
 
 test('changing a career swaps its items', async ({ page }) => {
   await startCharacter(page); // acolyte and acrobat
-  await page.getByRole('button', { name: /Careers/ }).click();
+  await openStep(page, 'Careers');
   await page.getByLabel('Career 1', { exact: true }).selectOption('actor');
-  await page.getByRole('button', { name: /Gear/ }).click();
+  await openStep(page, 'Gear');
   await expect(page.getByRole('checkbox', { name: 'wig' })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'candlestick' })).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: 'lamp oil' })).toBeChecked(); // the second career stays
@@ -170,7 +170,7 @@ test('changing a career swaps its items', async ({ page }) => {
 
 test('gear that does not fit in the free slots cannot be added', async ({ page }) => {
   await startCharacter(page); // CON 1 gives 11 slots; six career items and the helmet fill 7
-  await page.getByRole('button', { name: /Gear/ }).click();
+  await openStep(page, 'Gear');
   const twoHanded = page.getByRole('button', { name: /Add two-handed weapon/ });
   await twoHanded.click();
   await twoHanded.click();
@@ -231,7 +231,7 @@ test('leaving a character that looks blank in this tab keeps what another tab sa
 
   const stale = await freshPage(browser); // opens the character while it is still blank, and keeps that copy
   await stale.goto(characterUrl);
-  await expect(stale.getByRole('button', { name: 'Roll hit points' })).toBeVisible();
+  await expect(stale.getByRole('button', { name: 'Roll hit points', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Increase STR strength' }).click();
   await page.getByRole('link', { name: /Back to game/ }).click();
@@ -316,7 +316,7 @@ test('a level-up cannot spend a point on a score that is already 10', async ({ p
 });
 
 test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
-  const later = page.waitForResponse(/pages\/(Character\/)?Character\.tsx/);
+  const later = page.waitForResponse(/src\/character\.tsx/);
   await page.goto('/');
   await later;
 });

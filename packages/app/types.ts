@@ -4,7 +4,7 @@ import type { ZodType } from 'zod';
 import type { Roll, RollDoc, sheetStore } from '@dice-jar/firebase';
 
 /** A file that the browser loads when a page needs it. */
-export type Load<T> = () => Promise<{ default: T }>;
+type Load<T> = () => Promise<{ default: T }>;
 
 /** What a rule did. The page applies `change`, shows the result and writes it to the roll log. */
 export interface Result<R> {

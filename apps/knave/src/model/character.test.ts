@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isBlank, isCreated, missing, missingAt, newCharacter, openSteps, parseCharacter, summary, type Character } from './character';
+import { isBlank, isCreated, missingAt, newCharacter, parseCharacter, summary, type Character } from './character';
 
 /** A character with everything PC Creation (p. 4) asks for. */
 const done = (over: Partial<Character> = {}): Character => ({
@@ -21,21 +21,6 @@ describe('parseCharacter', () => {
     expect(() => parseCharacter({ ...c, careers: ['a', 'b', 'c'] })).toThrow();
     expect(() => parseCharacter({ ...c, version: 2 })).toThrow();
     expect(() => parseCharacter('x')).toThrow();
-  });
-});
-
-describe('missing', () => {
-  it('lists the steps of PC Creation in order for a new character', () => {
-    expect(missing(newCharacter())).toEqual(['Place 3 ability points', 'Choose two careers', 'Roll hit points', 'Name your character']);
-  });
-  it('is empty for a finished one', () => expect(missing(done())).toEqual([]));
-  it('wants a name that is more than spaces', () => expect(missing(done({ name: '  ' }))).toEqual(['Name your character']));
-  it('wants two different careers', () =>
-    expect(missing(done({ careers: ['acolyte', 'acolyte'] }))).toEqual(['Choose two different careers']));
-  it('allows only the gear the slots can carry (p. 4)', () => {
-    const items = Array.from({ length: 13 }, () => ({ name: 'rope', slots: 1, armor: false })); // CON 2 gives 12 slots
-    expect(missing(done({ items }))).toEqual(['Carry no more than your item slots']);
-    expect(missing(done({ items: items.slice(0, 12) }))).toEqual([]);
   });
 });
 
@@ -82,25 +67,22 @@ describe('isBlank', () => {
 });
 
 // PC Creation (p. 4): 0 abilities and hit points, 1 careers, 2 gear, 3 the finishing touches (the name).
-describe('openSteps', () => {
-  it('opens every step but gear for a new character', () => expect(openSteps(newCharacter())).toEqual([true, true, false, true]));
-  it('closes them all for a finished one', () => expect(openSteps(done())).toEqual([false, false, false, false]));
-  it('keeps abilities open until the hit points are rolled', () =>
-    expect(openSteps(done({ hpMax: 0 }))).toEqual([true, false, false, false]));
-  it('opens careers for one career, or for the same one twice', () => {
-    expect(openSteps(done({ careers: ['acolyte'] }))).toEqual([false, true, false, false]);
-    expect(openSteps(done({ careers: ['acolyte', 'acolyte'] }))).toEqual([false, true, false, false]);
-  });
-  it('opens gear for more than the slots can carry', () => {
-    const items = Array.from({ length: 13 }, () => ({ name: 'rope', slots: 1, armor: false }));
-    expect(openSteps(done({ items }))).toEqual([false, false, true, false]);
-  });
-  it('opens details for a name of spaces', () => expect(openSteps(done({ name: '  ' }))).toEqual([false, false, false, true]));
-});
-
 describe('missingAt', () => {
-  it('gives what one creation step has open, as one line', () => {
-    expect(missingAt(0)(newCharacter())).toBe('Place 3 ability points. Roll hit points');
-    expect(missingAt(2)(newCharacter())).toBe(false);
+  const each = (c: Character) => [0, 1, 2, 3].map((step) => missingAt(step)(c));
+  it('gives what each step of a new character has open, as one line', () =>
+    expect(each(newCharacter())).toEqual(['Place 3 ability points. Roll hit points', 'Choose two careers', false, 'Name your character']));
+  it('is false for a finished one', () => expect(each(done())).toEqual([false, false, false, false]));
+  it('keeps abilities open until the hit points are rolled', () =>
+    expect(each(done({ hpMax: 0 }))).toEqual(['Roll hit points', false, false, false]));
+  it('wants two careers, and two different ones', () => {
+    expect(each(done({ careers: ['acolyte'] }))).toEqual([false, 'Choose two careers', false, false]);
+    expect(each(done({ careers: ['acolyte', 'acolyte'] }))).toEqual([false, 'Choose two different careers', false, false]);
   });
+  it('allows only the gear the slots can carry', () => {
+    const items = Array.from({ length: 13 }, () => ({ name: 'rope', slots: 1, armor: false })); // CON 2 gives 12 slots
+    expect(each(done({ items }))).toEqual([false, false, 'Carry no more than your item slots', false]);
+    expect(each(done({ items: items.slice(0, 12) }))).toEqual([false, false, false, false]);
+  });
+  it('wants a name that is more than spaces', () =>
+    expect(each(done({ name: '  ' }))).toEqual([false, false, false, 'Name your character']));
 });

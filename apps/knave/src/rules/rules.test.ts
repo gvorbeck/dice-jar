@@ -12,7 +12,7 @@ import {
   fits,
   levelFor,
   raiseScores,
-  rerolledHp,
+  raisedHpMax,
   rollCareer,
   rollCoins,
   rollHp,
@@ -75,11 +75,9 @@ describe('leveling (p. 6)', () => {
   it('finds the level for XP', () => {
     expect([0, 1999, 2000, 124999, 125000, 500000, 9999999].map(levelFor)).toEqual([1, 1, 2, 7, 8, 10, 10]);
   });
-  it('rerolls HP with one d6 per level, or adds 1 to the last maximum when the roll is not higher', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.999); // every d6 is a 6
-    expect(rerolledHp(2, 5)).toBe(12);
-    vi.spyOn(Math, 'random').mockReturnValue(0); // every d6 is a 1
-    expect(rerolledHp(2, 5)).toBe(6);
+  it('takes the new roll of HP, or adds 1 to the last maximum when the roll is not higher', () => {
+    expect(raisedHpMax(12, 5)).toBe(12);
+    expect(raisedHpMax(2, 5)).toBe(6);
   });
   it('adds 1 to three different scores, never past 10', () => {
     const s = { str: 10, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };

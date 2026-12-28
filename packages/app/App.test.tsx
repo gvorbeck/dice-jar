@@ -2,11 +2,29 @@
 import { act, cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { defineGame, Frame, startApp } from './index';
+import { useParams } from 'react-router-dom';
+import { z } from 'zod';
+import { defineGame, defineRecord, defineView, startApp } from './index';
 
 vi.mock('./firebase', () => ({ app: {}, db: {} }));
 vi.mock('./Game', () => ({ default: ({ panels }: { panels?: { title: string }[] }) => <h1>Game page {panels?.[0]?.title}</h1> }));
+vi.mock('./store', () => ({ storeFor: () => ({}) }));
+vi.mock('./OpenRecord', () => ({
+  default: function Open() {
+    if (useParams()['id'] === 'broken') throw new Error('boom');
+    return <h1>Sheet page</h1>;
+  },
+}));
 
+const view = defineView({ schema: z.object({}), empty: () => ({}), isBlank: () => true, summary: () => ({}), sheet: [] });
+const hero = defineRecord({
+  path: 'c',
+  noun: 'Hero',
+  plural: 'Heroes',
+  collection: 'heroes',
+  view: () => Promise.resolve({ default: view }),
+  card: () => ({ title: 'Hero', lines: [] }),
+});
 const game = defineGame({
   app: 'tiny',
   site: { name: 'Tiny', sep: ' · ' },
@@ -14,30 +32,14 @@ const game = defineGame({
   idWords: () => Promise.resolve(['oak']),
   hero: () => Promise.resolve({ default: () => <p>Art</p> }),
   panels: () => Promise.resolve({ default: [{ id: 'crew', title: 'Crew', Body: () => null }] }),
-  records: [],
+  records: [hero],
   legal: () => <p>Free text.</p>,
 });
-const page = (text: string) => () =>
-  Promise.resolve({
-    default: () => (
-      <Frame page="game">
-        <h1>{text}</h1>
-      </Frame>
-    ),
-  });
-const Broken = () => {
-  throw new Error('boom');
-};
 const start = (path: string) => {
   history.replaceState(null, '', path);
   document.title = 'Tiny · A small game';
   document.body.innerHTML = '<div id="root"></div>';
-  return act(async () =>
-    startApp(game, [
-      { path: '/g/:gameId/c/:characterId', load: page('Sheet page') },
-      { path: '/broken', load: () => Promise.resolve({ default: Broken }) },
-    ]),
-  );
+  return act(async () => startApp(game));
 };
 
 beforeEach(() => void vi.stubGlobal('fetch', () => Promise.resolve({ ok: false })));
@@ -67,7 +69,7 @@ it('goes Home from an unknown path, and keeps the title of index.html there', as
 
 it('shows the error page when a page crashes, and its Home link leads out', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  await start('/broken');
+  await start('/g/oak/c/broken');
   expect(await screen.findByRole('heading', { level: 1, name: 'Something went wrong' })).toBeTruthy();
   expect(screen.getByRole('alert').textContent).toContain('Your saved work is not affected.');
   expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy();

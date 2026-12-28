@@ -19,7 +19,6 @@ export const levelFor = (xp: number) => LEVELS.filter((l) => xp >= l.xp).length;
 
 /** p. 6: a new level rolls HP with one more d6; a total not above the last maximum adds 1 to it instead. */
 export const raisedHpMax = (total: number, lastMax: number) => Math.max(total, lastMax + 1);
-export const rerolledHp = (level: number, lastMax: number) => raisedHpMax(roll(`${level}d6`).total, lastMax);
 /** p. 6: a level adds 1 to three different scores (10 is the most a score can be). */
 export const raiseScores = (s: Scores, picks: readonly Ability[]): Scores => {
   const out = { ...s };
