@@ -39,7 +39,8 @@ const start = (path: string) => {
   history.replaceState(null, '', path);
   document.title = 'Tiny · A small game';
   document.body.innerHTML = '<div id="root"></div>';
-  return act(async () => startApp(game));
+  const old = [{ path: '/g/:gameId/c/old', load: () => Promise.resolve({ default: () => <h1>Old page</h1> }) }];
+  return act(async () => startApp(game, old));
 };
 
 beforeEach(() => void vi.stubGlobal('fetch', () => Promise.resolve({ ok: false })));
@@ -52,6 +53,11 @@ afterEach(() => {
 it('shows the page of a route', async () => {
   await start('/g/oak/c/1');
   expect(await screen.findByRole('heading', { level: 1, name: 'Sheet page' })).toBeTruthy();
+});
+
+it('shows a page that the app still has in place of the shared page of the same link', async () => {
+  await start('/g/oak/c/old');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Old page' })).toBeTruthy();
 });
 
 it('gives the Game page the sections that only this game has', async () => {

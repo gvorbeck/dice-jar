@@ -35,7 +35,7 @@ export default function OpenRecord({ record, view, store }: Props) {
   if (isLocked(error))
     return (
       <Notice title={`Locked ${word}`}>
-        <LockedGame app={app} gameId={gameId} />
+        <LockedGame app={app} gameId={gameId} ownerReset={!!game.freePassword} />
       </Notice>
     );
   if (error)

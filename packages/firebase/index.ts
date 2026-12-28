@@ -296,8 +296,8 @@ interface SheetStore<T> {
   parse: (raw: unknown) => T;
   /** Fields copied beside the sheet for the game page's list, so it never has to parse a whole sheet. */
   summary: (sheet: T) => DocumentData;
-  /** The key the sheet is stored under, beside its summary. */
-  field: string;
+  /** The key the sheet is stored under, beside its summary. Absent: the sheet is the document itself. */
+  field?: string | undefined;
 }
 
 /**
@@ -307,13 +307,15 @@ interface SheetStore<T> {
 export function sheetStore<T>({ collection, ref, parse, summary, field }: SheetStore<T>) {
   const saver = createSaver();
   const slot = (g: string, id: string) => `${g}/${id}`;
+  const put = (sheet: T): DocumentData => ({ ...summary(sheet), ...(field ? { [field]: sheet } : sheet) });
+  const take = (d: DocumentData) => parse(field ? d[field] : d);
   return {
     // shortcut: the write is not awaited (the promise only settles once the server acknowledges it, which never happens offline). The character
     // page reads it back from the local cache; a write the rules reject shows up there as "no such character". Add a toast if that proves confusing.
     create: (g: string, sheet: T) => {
       const created = doc(collection(g));
       const now = Date.now();
-      setDoc(created, { ...summary(sheet), [field]: sheet, createdAt: now, updatedAt: now }).catch(console.error);
+      setDoc(created, { ...put(sheet), createdAt: now, updatedAt: now }).catch(console.error);
       return created.id;
     },
     /** Sends only the leaves this tab changed. */
@@ -321,7 +323,10 @@ export function sheetStore<T>({ collection, ref, parse, summary, field }: SheetS
       const base = saver.base(slot(g, id));
       // Else a tab that only took in someone else's save would write the summary and time again.
       if (base !== undefined && !diffPaths(base, sheet).length) return Promise.resolve();
-      return saver.save(ref(g, id), slot(g, id), sheet, { prefix: [field], extra: { ...summary(sheet), updatedAt: Date.now() } });
+      return saver.save(ref(g, id), slot(g, id), sheet, {
+        prefix: field ? [field] : [],
+        extra: { ...summary(sheet), updatedAt: Date.now() },
+      });
     },
     /** One read, not a subscription: the open page is the source of truth while editing, so a snapshot echo can't clobber typing. */
     load: async (g: string, id: string): Promise<T | null> => {
@@ -329,7 +334,7 @@ export function sheetStore<T>({ collection, ref, parse, summary, field }: SheetS
       if (!snap.exists()) return null;
       let sheet: T;
       try {
-        sheet = parse(snap.data()[field]);
+        sheet = take(snap.data());
       } catch {
         throw new DamagedSheet();
       }
@@ -342,18 +347,18 @@ export function sheetStore<T>({ collection, ref, parse, summary, field }: SheetS
         saver,
         ref(g, id),
         slot(g, id),
-        (snap) => parse(snap.get(field)),
+        (snap) => parse(field ? snap.get(field) : snap.data()),
         (remote, base) => onRemote(remote, (local) => mergeRemote(base, local, remote)),
       ),
     /** A character document from a game backup, made again from its sheet. Keeps the ID, so addCharacters can skip one the game already has. Throws for a sheet the app cannot read. */
     fromBackup: (d: DocumentData) => {
       // shortcut: one sheet the app cannot read refuses the whole file; skip and count such sheets if a backup ever holds one.
-      const sheet = parse(d[field]);
+      const sheet = take(d);
       const now = Date.now();
-      return { id: backupId(d), data: { ...summary(sheet), [field]: sheet, createdAt: now, updatedAt: now } };
+      return { id: backupId(d), data: { ...put(sheet), createdAt: now, updatedAt: now } };
     },
     /** Deletes the sheet only if what is stored still passes `blank` (see deleteIfBlank). */
-    deleteIfBlank: (g: string, id: string, blank: (sheet: T) => boolean) => deleteIfBlank(ref(g, id), (d) => blank(parse(d[field]))),
+    deleteIfBlank: (g: string, id: string, blank: (sheet: T) => boolean) => deleteIfBlank(ref(g, id), (d) => blank(take(d))),
   };
 }
 
@@ -373,7 +378,7 @@ const SCHEMA_VERSION = 1;
 /** The fields of a new game document, for `createGame` and for admin seeds, so the two never differ. */
 export const newGame = () => ({ createdAt: Date.now(), schemaVersion: SCHEMA_VERSION });
 
-interface GameStore<Card> {
+interface GameStore<Card, R> {
   /** The game document, its characters, one of them, and its roll log. The app owns every path. */
   game: (gameId: string) => DocumentReference;
   characters: (gameId: string) => CollectionReference;
@@ -383,6 +388,8 @@ interface GameStore<Card> {
   toCard: (id: string, d: DocumentData) => Card;
   /** The app's name in a backup file, so another app's file is refused. */
   app: string;
+  /** Reads a line of an older log. Absent: `toRoll`. */
+  readRoll?: ((id: string, d: DocumentData) => R & { id: string; createdAt: number }) | undefined;
 }
 
 /** A game backup file: every character document with its ID, and the roll log oldest first. Only the characters are restored. */
@@ -429,7 +436,9 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
   rolls,
   toCard,
   app,
-}: GameStore<Card>) {
+  readRoll = toRoll<R>,
+}: GameStore<Card, R>) {
+  type Line = R & { id: string; createdAt: number };
   // null: no such game. supporterUntil: when the game's premium ends (milliseconds), written only by the premium Functions.
   const subGame = (g: string, ok: (v: GameInfo | null) => void, bad: (e: Error) => void) =>
     watchDoc(
@@ -443,8 +452,7 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
       bad,
     );
   const subCharacters = (g: string, ok: (v: Card[]) => void, bad: (e: Error) => void) => watchAll(characters(g), toCard, ok, bad);
-  const subRolls = (g: string, ok: (v: (R & { id: string; createdAt: number })[]) => void, bad: (e: Error) => void) =>
-    watchNewest(rolls(g), toRoll<R>, ok, bad);
+  const subRolls = (g: string, ok: (v: Line[]) => void, bad: (e: Error) => void) => watchNewest(rolls(g), readRoll, ok, bad);
 
   return {
     /** Rejects with Error('taken') when the ID is in use. */
@@ -463,7 +471,11 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
     subRolls,
     /** The 50 rolls before `before` (milliseconds), newest first. */
     // shortcut: the server stamps microseconds, so a roll in the same millisecond as the oldest one shown is skipped; page by document if that ever matters.
-    olderRolls: (g: string, before: number) => readOlder(rolls(g), Timestamp.fromMillis(before), toRoll<R>),
+    olderRolls: async (g: string, before: number) => {
+      const page = await readOlder(rolls(g), Timestamp.fromMillis(before), readRoll);
+      // The oldest roll shown holds a number (see toRoll), so the page started again at the newest number: start after that roll.
+      return page[0] && page[0].createdAt >= before ? readOlder(rolls(g), before, readRoll) : page;
+    },
     /**
      * The whole game as a backup file, read from the server so an offline tab fails instead of saving only what it cached.
      * shortcut: reads every roll, fine at table size; page it or leave the rolls out if logs grow past a few thousand.

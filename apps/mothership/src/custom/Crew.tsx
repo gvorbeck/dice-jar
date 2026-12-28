@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import { useRecords, type Section } from '@dice-jar/app';
+import { useRecords, type Panel } from '@dice-jar/app';
 import { characterUrl } from '@dice-jar/game-id';
 import { classById } from '@/rules/data/classes';
 import { Monitor } from './Monitor';
@@ -40,5 +40,5 @@ function Crew() {
   );
 }
 
-const panels: Section<null>[] = [{ id: 'vitals', title: 'Crew vitals', Body: Crew }];
+const panels: Panel[] = [{ id: 'vitals', title: 'Crew vitals', first: true, Body: Crew }];
 export default panels;

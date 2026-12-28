@@ -6,7 +6,7 @@ export { Frame, Notice } from './Frame';
 export { useRecords, useRolls, type Stored } from './records';
 export { RollDetail } from './RollDetail';
 export { useSectionProps } from './useSectionProps';
-export type { AnyRecord, Bound, Result, Section, SectionProps } from './types';
+export type { AnyRecord, Bound, Panel, Result, Section, SectionProps } from './types';
 
 export const defineGame = (game: Game) => game;
 export const defineView = <R, S>(view: RecordView<R, S>) => view;

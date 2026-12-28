@@ -29,10 +29,15 @@ export function GameTools({
   premium: boolean;
   locked: boolean;
 }) {
-  const { site, records, discord } = game;
+  const { site, records, discord, freePassword } = game;
+  const { noun, plural } = records[0]!; // the characters
+  const names: [string, string] = [noun.toLowerCase(), plural.toLowerCase()];
   const download = async () => downloadJson(`${gameId}.${slugifyGameId(site.name)}.json`, await store.exportGame(gameId));
   const loadReader = async () => {
-    const { fromBackup } = (await openStore(records[0]!)).store;
+    const { view, store: characters } = await openStore(records[0]!);
+    const { fromFile } = view;
+    if (fromFile) return (raw: unknown) => fromFile(raw, gameId);
+    const { fromBackup } = characters;
     if (!fromBackup) throw new Error('This record has no backup');
     return (raw: unknown) => readBackup(raw, site.name, gameId).map(fromBackup);
   };
@@ -46,17 +51,17 @@ export function GameTools({
             download={download}
             load={loadReader}
             add={(list) => store.addCharacters(gameId, list)}
-            noun={['character', 'characters']}
+            noun={names}
             fileLabel="Backup file"
           >
             <Hint>
-              A backup holds every character and the roll log. Adding from a file skips a character the game already has. The roll log is
+              A backup holds every {names[0]} and the roll log. Adding from a file skips a {names[0]} the game already has. The roll log is
               not restored.{left}
             </Hint>
           </GameBackup>
         </Block>
       )}
-      {sellsPremium() && premium && (
+      {(freePassword || (sellsPremium() && premium)) && (
         <Block id="password" title="Password">
           <GameLockSection app={app} gameId={gameId} locked={locked} />
         </Block>

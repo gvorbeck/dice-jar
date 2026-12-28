@@ -75,6 +75,17 @@ it('makes and deletes a record under its own collection', async () => {
   expect(deleted).toEqual(['games/oak/ships/x']);
 });
 
-it('refuses a record without `field` that has no store of its own', async () => {
-  await expect(openStore(record('n', 'notes'))).rejects.toThrow('needs its own store');
+it('makes a record without `field` as the document itself', async () => {
+  const { view, store } = await openStore(record('n', 'notes'));
+  await store.create('oak', view.empty());
+  expect(written).toEqual([['games/oak/notes/new', { name: '', createdAt: expect.any(Number), updatedAt: expect.any(Number) }]]);
+});
+
+it('backs up the first record of the game, and reads an older log with the reader of the game', () => {
+  const read = (id: string) => ({ id, characterId: '', characterName: '', label: 'Old', detail: '', total: 1, createdAt: 1 });
+  const agents = { ...game, records: [record('c', 'agents')], rolls: { log: async () => {}, read } };
+  const seen = vi.fn();
+  storeOf(agents).subRolls('oak', seen, vi.fn());
+  listeners.get('games/oak/rolls')!.ok(snap('r1'));
+  expect(seen).toHaveBeenCalledWith([read('r1')]);
 });

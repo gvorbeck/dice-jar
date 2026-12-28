@@ -11,6 +11,7 @@ export default function Home({ Hero }: { Hero?: ComponentType | undefined }) {
   const { game } = useGameFile();
   const word = game.words?.game ?? 'Game';
   const noun = word.toLowerCase();
+  const plural = (game.records[0]?.plural ?? 'Characters').toLowerCase();
   const nav = useNavigate();
   const [raw, setRaw] = useState('');
   const { busy, err, run } = useRun(`Could not create a ${noun}. Check your connection and try again.`);
@@ -39,7 +40,7 @@ export default function Home({ Hero }: { Hero?: ComponentType | undefined }) {
       <div className="sections">
         <Block id="start" title={`New ${noun}`}>
           <p>
-            A new {noun} gets an ID to share with your table. Anyone with the ID can see the {noun}, and change or delete its characters, so
+            A new {noun} gets an ID to share with your table. Anyone with the ID can see the {noun}, and change or delete its {plural}, so
             it works like an unlisted link.
           </p>
           <Button onPress={generate} disabled={busy}>

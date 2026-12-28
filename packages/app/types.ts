@@ -4,7 +4,7 @@ import type { ZodType } from 'zod';
 import type { Roll, RollDoc, sheetStore } from '@dice-jar/firebase';
 
 /** A file that the browser loads when a page needs it. */
-type Load<T> = () => Promise<{ default: T }>;
+export type Load<T> = () => Promise<{ default: T }>;
 
 /** What a rule did. The page applies `change`, shows the result and writes it to the roll log. */
 export interface Result<R> {
@@ -49,6 +49,12 @@ export interface Section<R> {
   Body: ComponentType<SectionProps<R>>;
 }
 
+/** A section of the Game page that only this game has. It has no record of its own. */
+export interface Panel extends Section<null> {
+  /** Stands above the lists of the page, and not under the roll log. */
+  first?: true;
+}
+
 /** The heavy half of a record: its own file, loaded when a page needs it. */
 export interface RecordView<R, S> {
   /** Reads a stored record, refuses a change that breaks a limit, and gives each control its limits. */
@@ -63,7 +69,11 @@ export interface RecordView<R, S> {
   sheet: Section<R>[];
   /** Only for older data. Absent: `sheetStore`. */
   store?: (at: Paths) => Store<R>;
+  /** Only for older files: reads the documents in a file. Absent: a file is the backup that every app writes. */
+  fromFile?: FileReader;
 }
+/** Throws for a file that the app cannot read. A document whose `id` the game already has is not added again. */
+type FileReader = (raw: unknown, gameId: string) => { id?: string | undefined; data: DocumentData }[];
 
 export interface Paths {
   collection: (gameId: string) => CollectionReference;
@@ -103,9 +113,11 @@ export interface Game {
   /** The art and the line of text at the top of the Home page. The page draws the name itself. */
   hero?: Load<ComponentType>;
   /** Sections of the Game page that only this game has. They read other records with `useRecords`. */
-  panels?: Load<Section<null>[]>;
+  panels?: Load<Panel[]>;
   /** The game has a Discord bot in its `functions/`. */
   discord?: true;
+  /** The game sells no premium and any game can have a password. Only the owner code resets one. */
+  freePassword?: true;
   /** Only for an older roll log. Absent: the shared one. */
   rolls?: {
     log: (rolls: CollectionReference, roll: Roll & { data?: DocumentData }) => Promise<unknown>;
@@ -126,6 +138,7 @@ export interface OpenView {
   /** Reads a stored record, as the store does. A draft has no store. */
   read: (stored: unknown) => unknown;
   store: (at: Paths) => Store<unknown>;
+  fromFile?: FileReader | undefined;
   Page: ComponentType<OpenProps<unknown>>;
 }
 

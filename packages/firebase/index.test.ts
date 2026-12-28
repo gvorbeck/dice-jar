@@ -320,16 +320,17 @@ describe('saveDoc', () => {
 
 describe('sheetStore', () => {
   type Sheet = { name: string; hp: number };
-  const store = sheetStore<Sheet>({
+  const parts = {
     collection: () => ref,
     ref: () => ref,
-    parse: (raw) => {
+    parse: (raw: unknown) => {
       if (!raw) throw new Error('not a sheet');
       return raw as Sheet;
     },
-    summary: (s) => ({ name: s.name }),
+    summary: (s: Sheet) => ({ name: s.name }),
     field: 'sheet',
-  });
+  };
+  const store = sheetStore<Sheet>(parts);
 
   it('creates a sheet under the key the app gives, with its summary beside it, and gives its ID at once', () => {
     expect(store.create('g', { name: 'Wren', hp: 1 })).toBe('new');
@@ -368,6 +369,19 @@ describe('sheetStore', () => {
 
   it('throws for a backed-up document whose sheet the app cannot read', () => {
     expect(() => store.fromBackup({ id: 'c1' })).toThrow();
+  });
+
+  it('keeps a sheet with no key of its own as the document itself, beside its summary', async () => {
+    const { field: _field, ...whole } = parts;
+    const plain = sheetStore<Sheet>(whole);
+    plain.create('g', { name: 'Wren', hp: 1 });
+    const made = { name: 'Wren', hp: 1, createdAt: expect.any(Number), updatedAt: expect.any(Number) };
+    expect(m.setDoc).toHaveBeenLastCalledWith({ id: 'new' }, made);
+    expect(plain.fromBackup({ id: 'c1', name: 'Wren', hp: 1 })).toMatchObject({ id: 'c1', data: { name: 'Wren', hp: 1 } });
+    m.getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ name: 'Wren', hp: 4 }) });
+    expect(await plain.load('g', 'c')).toEqual({ name: 'Wren', hp: 4 });
+    await plain.save('g', 'c', { name: 'Wren', hp: 3 });
+    expect(m.updateDoc).toHaveBeenLastCalledWith(ref, { segments: ['hp'] }, 3, 'name', 'Wren', 'updatedAt', expect.any(Number));
   });
 
   it('writes nothing for a sheet that is as the server has it, such as one that just took in a remote save', async () => {
@@ -544,6 +558,13 @@ describe('gameStore', () => {
     await games.olderRolls('g', 1234);
     expect(m.getDocsFromServer).toHaveBeenLastCalledWith({ path: 'app/g/log' });
     expect(m.constraints).toEqual([{ orderBy: 'createdAt', dir: 'desc' }, { startAfter: { millis: 1234 } }, { limit: 50 }]);
+  });
+
+  it('starts again from a number when the oldest roll shown is one: Firestore sorts those after every server time', async () => {
+    m.getDocsFromServer.mockResolvedValueOnce({ docs: [{ id: 'r9', data: () => ({ label: 'Shown', createdAt: 1240 }) }] });
+    m.getDocsFromServer.mockResolvedValueOnce({ docs: [{ id: 'r8', data: () => ({ label: 'Older', createdAt: 1200 }) }] });
+    expect(await games.olderRolls('g', 1234)).toEqual([{ id: 'r8', label: 'Older', createdAt: 1200 }]);
+    expect(m.constraints).toEqual([{ orderBy: 'createdAt', dir: 'desc' }, { startAfter: 1234 }, { limit: 50 }]);
   });
 
   it('deletes one character document', async () => {

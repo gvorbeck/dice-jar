@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, CopyButton, ErrorNote, Hint, Loading, rememberId, useRun, useSlow, useSub } from '@dice-jar/browser';
 import type { GameInfo } from '@dice-jar/firebase';
@@ -13,9 +13,9 @@ import { RecordList } from './RecordList';
 import { RecordsContext, RollsContext, type Lists } from './records';
 import { RollLog } from './RollLog';
 import { createGame, storeOf } from './store';
-import type { Result, Section, SectionProps } from './types';
+import type { Panel, Result, SectionProps } from './types';
 
-type Panels = Section<null>[] | undefined;
+type Panels = Panel[] | undefined;
 
 /** The page of one game: the sections of the game itself, a list for each record, the roll log and the tools. */
 export default function Game({ panels }: { panels?: Panels }) {
@@ -29,7 +29,7 @@ export default function Game({ panels }: { panels?: Panels }) {
   if (isLocked(info.error))
     return (
       <Notice tab={gameId} title={`Locked ${noun}`}>
-        <LockedGame app={app} gameId={gameId} />
+        <LockedGame app={app} gameId={gameId} ownerReset={!!game.freePassword} />
       </Notice>
     );
   if (info.error)
@@ -93,7 +93,9 @@ function Found({ gameId, info, store, panels }: { gameId: string; info: GameInfo
   const rolls = useSub(gameId, store.subRolls);
   const bought = usePremium(app, gameId, info.supporterUntil);
   const premium = bought || !sellsPremium();
+  const [last, setLast] = useState<Result<null>>();
   const [first] = game.records; // the characters: the free limit counts them
+  const plural = (first?.plural ?? 'Characters').toLowerCase();
   const held = first ? (lists[first.path]?.data?.length ?? 0) : 0;
   // shortcut: the character limit is checked in the browser only, so a determined player can get around it (issue #297).
   const full = !premium && held >= FREE_CHARACTERS && FREE_CHARACTERS_NOTE;
@@ -109,15 +111,16 @@ function Found({ gameId, info, store, panels }: { gameId: string; info: GameInfo
           </h1>
           <Hint>
             {info.locked
-              ? `Only players who typed the password can see the ${noun}, and change or delete its characters. Share the link and the password with your table.`
-              : `Anyone with this link can see the ${noun}, and change or delete its characters. Share it only with your table.`}
+              ? `Only players who typed the password can see the ${noun}, and change or delete its ${plural}. Share the link and the password with your table.`
+              : `Anyone with this link can see the ${noun}, and change or delete its ${plural}. Share it only with your table.`}
           </Hint>
           <div className="row">
             <code className="link">{link}</code>
             <CopyButton className="btn--copy" text={() => link} label={`Copy ${noun} link`} />
           </div>
           <div className="sections">
-            {panels && <PanelList panels={panels} />}
+            {panels && <output className="result">{last && `${last.label}: ${last.detail}`}</output>}
+            <PanelList panels={panels?.filter((p) => p.first)} act={setLast} />
             {game.records.map((r) => (
               <RecordList key={r.path} gameId={gameId} record={r} word={noun} full={r === first && full} />
             ))}
@@ -129,6 +132,7 @@ function Found({ gameId, info, store, panels }: { gameId: string; info: GameInfo
               whole={premium}
               records={game.records}
             />
+            <PanelList panels={panels?.filter((p) => !p.first)} act={setLast} />
             <GameTools gameId={gameId} game={game} store={store} premium={premium} locked={info.locked} />
           </div>
         </RollsContext>
@@ -137,19 +141,14 @@ function Found({ gameId, info, store, panels }: { gameId: string; info: GameInfo
   );
 }
 
-/** The sections that only this game has. They have no record of their own. */
-// shortcut: a result of a panel is shown here and not logged; the first panel that rolls (issue 257, step 8) logs it.
-function PanelList({ panels }: { panels: Section<null>[] }) {
-  const [last, setLast] = useState<Result<null>>();
-  const props: SectionProps<null> = { record: null, field: (name: never) => name, up: () => {}, act: setLast };
-  return (
-    <>
-      <output className="result">{last && `${last.label}: ${last.detail}`}</output>
-      {panels.map(({ id, title, source, Body }) => (
-        <Block key={id} id={id} title={title} source={source}>
-          <Body {...props} />
-        </Block>
-      ))}
-    </>
-  );
+/** The sections that only this game has. They have no record of their own, and what they do is shown and not logged. */
+function PanelList({ panels = [], act }: { panels: Panels; act: SectionProps<null>['act'] }) {
+  const props: SectionProps<null> = { record: null, field: (name: never) => name, up: () => {}, act };
+  return panels.map(({ id, title, source, Body }) => (
+    <Block key={id} id={id} title={title} source={source}>
+      <Suspense>
+        <Body {...props} />
+      </Suspense>
+    </Block>
+  ));
 }

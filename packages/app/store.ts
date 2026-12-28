@@ -21,7 +21,7 @@ const listed = (game: Game) => game.records.flatMap((r) => (r.collection ? [{ ..
 /** What the pages of a game read and write. */
 export function storeOf(game: Game) {
   const records = listed(game);
-  const characters = pathsOf('characters');
+  const characters = pathsOf(game.records[0]?.collection ?? 'characters'); // a backup holds the first record
   const { subGame, subRolls, olderRolls, logRoll, exportGame, addCharacters } = gameStore({
     game: gameRef,
     characters: characters.collection,
@@ -29,6 +29,7 @@ export function storeOf(game: Game) {
     rolls: (g) => collection(db, `games/${g}/rolls`),
     toCard: stored,
     app: game.site.name,
+    readRoll: game.rolls?.read,
   });
   return { subGame, subRolls, olderRolls, logRoll, exportGame, addCharacters, subRecords: subRecords(records) };
 }

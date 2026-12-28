@@ -106,7 +106,6 @@ export const openView = <R, S>(view: RecordView<R, S>, title: (record: R) => str
   read: (stored) => view.schema.parse(stored),
   store: (at) => {
     if (view.store) return view.store(at) as Store<unknown>;
-    if (!field) throw new Error('A record without `field` needs its own store');
     return sheetStore<R>({
       ...at,
       parse: (raw) => view.schema.parse(raw),
@@ -114,6 +113,7 @@ export const openView = <R, S>(view: RecordView<R, S>, title: (record: R) => str
       field,
     }) as Store<unknown>;
   },
+  fromFile: view.fromFile,
   Page: (props) => (
     <RecordPage
       view={view}

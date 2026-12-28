@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { RollDoc } from '@dice-jar/firebase';
 import { GameContext } from './context';
 import Game from './Game';
-import { defineGame, useRecords, type AnyRecord, type Section } from './index';
+import { defineGame, useRecords, type AnyRecord, type Panel } from './index';
 import type { Lists } from './records';
 
 type Ok<T> = (value: T) => void;
@@ -17,6 +17,7 @@ const fake = vi.hoisted(() => ({
   rolls: [] as unknown[],
   premium: false,
   starts: [] as { value: string; label: string }[],
+  fromFile: undefined as ((raw: unknown, game: string) => unknown[]) | undefined,
   olderRolls: vi.fn<(game: string, before: number) => Promise<unknown[]>>(),
   addCharacters: vi.fn<(game: string, list: unknown[]) => Promise<{ added: number; skipped: number }>>(),
   create: vi.fn<(game: string, record: unknown) => Promise<string>>(),
@@ -41,7 +42,7 @@ vi.mock('./store', () => ({
     addCharacters: fake.addCharacters,
   }),
   openStore: async () => ({
-    view: { starts: () => fake.starts, empty: (start?: string) => ({ start }) },
+    view: { starts: () => fake.starts, empty: (start?: string) => ({ start }), fromFile: fake.fromFile },
     store: { create: fake.create, fromBackup: (d: object) => ({ read: d }) },
   }),
 }));
@@ -50,7 +51,7 @@ vi.mock('@dice-jar/supporter', () => ({
   FREE_CHARACTERS: 5,
   FREE_CHARACTERS_NOTE: 'A free game holds 5 characters.',
   isLocked: (e?: Error) => e?.message === 'locked',
-  LockedGame: () => <p>Type the password</p>,
+  LockedGame: ({ ownerReset }: { ownerReset?: boolean }) => <p>Type the password{ownerReset && ' or the owner code'}</p>,
   usePremium: () => fake.premium,
   GameLockSection: () => <p>Lock</p>,
   SupporterSection: () => <p>Supporter</p>,
@@ -89,7 +90,7 @@ const roll = (over: Partial<RollDoc>): RollDoc => ({
   ...over,
 });
 const Where = () => <output data-testid="where">{useLocation().pathname}</output>;
-const show = (game = tiny, panels?: Section<null>[], id = 'oak') =>
+const show = (game = tiny, panels?: Panel[], id = 'oak') =>
   render(
     <MemoryRouter initialEntries={[`/g/${id}`]}>
       <GameContext value={{ home: 'Tiny', game }}>
@@ -113,6 +114,7 @@ beforeEach(() => {
     rolls: [],
     premium: false,
     starts: [],
+    fromFile: undefined,
   });
   fake.create.mockReset().mockResolvedValue('made');
   fake.createGame.mockReset().mockResolvedValue();
@@ -242,6 +244,28 @@ it('downloads a backup, and reads the characters of a file', async () => {
   await waitFor(() => expect(fake.addCharacters).toHaveBeenCalledWith('oak', [{ read: file.characters[0] }]));
 });
 
+it('reads a file with the reader of the record, and calls the records by their own name', async () => {
+  vi.stubEnv('VITE_SUPPORTER', '');
+  fake.fromFile = vi.fn(() => [{ data: { name: 'Lamp' } }]);
+  fake.addCharacters.mockResolvedValue({ added: 1, skipped: 0 });
+  show({ ...tiny, records: [record('c', 'Agent')] });
+  expect(screen.getByText(/change or delete its agents/)).toBeTruthy();
+  await userEvent.upload(screen.getByLabelText('Backup file'), new File(['{"old":1}'], 'oak.json', { type: 'application/json' }));
+  expect(await screen.findByText('Added 1 agent.')).toBeTruthy();
+  expect(fake.fromFile).toHaveBeenCalledWith({ old: 1 }, 'oak');
+  expect(fake.addCharacters).toHaveBeenCalledWith('oak', [{ data: { name: 'Lamp' } }]);
+});
+
+it('gives a game with free passwords the password part, and only the owner resets one', () => {
+  vi.stubEnv('VITE_SUPPORTER', '');
+  show({ ...tiny, freePassword: true });
+  expect(part('Password').getByText('Lock')).toBeTruthy();
+  cleanup();
+  fake.info = new Error('locked');
+  show({ ...tiny, freePassword: true });
+  expect(screen.getByText('Type the password or the owner code')).toBeTruthy();
+});
+
 it('pages back through the log of a premium game', async () => {
   fake.premium = true;
   fake.rolls = Array.from({ length: 50 }, (_, i) => roll({ id: `r${i}`, createdAt: 100 - i }));
@@ -295,14 +319,18 @@ it('does not call a record deleted while its list still loads', () => {
   expect(part('Roll log').getByRole('listitem').textContent).not.toContain('(deleted)');
 });
 
-it('shows the sections that only this game has first, with the live records and their results', async () => {
-  const Crew: Section<null>['Body'] = ({ act }) => {
+it('shows the sections that only this game has, above the lists or under the log, with the live records and their results', async () => {
+  const Crew: Panel['Body'] = ({ act }) => {
     const crew = useRecords('c');
     return <button onClick={() => act({ label: 'Watch', detail: `${crew?.length} awake` })}>Call the watch</button>;
   };
   fake.lists = { c: at([{ name: 'Karg' }]), s: at([]) };
-  show(tiny, [{ id: 'crew', title: 'Crew vitals', Body: Crew }]);
-  expect(screen.getAllByRole('heading', { level: 2 })[0]!.textContent).toBe('Crew vitals');
+  show(tiny, [
+    { id: 'rules', title: 'Quick rules', Body: () => null },
+    { id: 'crew', title: 'Crew vitals', first: true, Body: Crew },
+  ]);
+  const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+  expect(titles.slice(0, 5)).toEqual(['Crew vitals', 'Characters', 'Ships', 'Roll log', 'Quick rules']);
   await press('Call the watch');
   expect(screen.getByText('Watch: 1 awake')).toBeTruthy();
 });
