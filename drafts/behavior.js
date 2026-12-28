@@ -237,7 +237,7 @@ const server = http.createServer((q, s) => {
       // Corpseroll: one HTML, two shapes
       const long = await open('mork-borg/theme.html');
       const paged = await open('mork-borg/stepper.html');
-      const html = async (p) => (await p.locator('main').innerHTML()).replace(/react-aria\d+/g, 'react-aria');
+      const html = async (p) => (await p.locator('main').innerHTML()).replace(/react-aria-\w+/g, 'react-aria');
       assert.equal(await html(long), await html(paged), 'the HTML does not depend on the theme');
       assert.equal(await long.visible(), 4);
       assert.equal(await paged.visible(), 1);
