@@ -2,7 +2,7 @@ import { collection, deleteDoc, doc } from 'firebase/firestore';
 import { createOnce, gameStore, newGame, watchAll } from '@dice-jar/firebase';
 import { db } from './firebase';
 import type { Lists, Stored } from './records';
-import type { AnyRecord, Game, OpenView, Paths } from './types';
+import type { AnyRecord, Game, GameRoll, OpenView, Paths } from './types';
 
 const gameRef = (g: string) => doc(db, `games/${g}`);
 /** The paths of one kind of record: the documents of a collection under the game. */
@@ -22,15 +22,19 @@ const listed = (game: Game) => game.records.flatMap((r) => (r.collection ? [{ ..
 export function storeOf(game: Game) {
   const records = listed(game);
   const characters = pathsOf(game.records[0]?.collection ?? 'characters'); // a backup holds the first record
-  const { subGame, subRolls, olderRolls, logRoll, exportGame, addCharacters } = gameStore({
+  const rolls = (g: string) => collection(db, `games/${g}/rolls`);
+  const store = gameStore({
     game: gameRef,
     characters: characters.collection,
     character: characters.ref,
-    rolls: (g) => collection(db, `games/${g}/rolls`),
+    rolls,
     toCard: stored,
     app: game.site.name,
     readRoll: game.rolls?.read,
   });
+  const { subGame, subRolls, olderRolls, exportGame, addCharacters } = store;
+  const logRoll = (g: string, { data, ...roll }: GameRoll) =>
+    game.rolls ? game.rolls.log(rolls(g), { ...roll, ...(data && { data }) }) : store.logRoll(g, roll);
   return { subGame, subRolls, olderRolls, logRoll, exportGame, addCharacters, subRecords: subRecords(records) };
 }
 

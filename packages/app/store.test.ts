@@ -16,6 +16,7 @@ vi.mock('firebase/firestore', async (original) => ({
   query: (at: unknown) => at,
   orderBy: () => ({}),
   deleteDoc: async ({ path }: { path: string }) => void deleted.push(path),
+  addDoc: async ({ path }: { path: string }, data: object) => void written.push([path, data]),
   setDoc: async ({ path }: { path: string }, data: object) => void written.push([path, data]),
   onSnapshot: ({ path }: { path: string }, ...rest: unknown[]) => {
     const [ok, bad] = rest.filter((f) => typeof f === 'function');
@@ -88,4 +89,15 @@ it('backs up the first record of the game, and reads an older log with the reade
   storeOf(agents).subRolls('oak', seen, vi.fn());
   listeners.get('games/oak/rolls')!.ok(snap('r1'));
   expect(seen).toHaveBeenCalledWith([read('r1')]);
+});
+
+it('writes a roll with the writer of the game, or without the values of an older log', async () => {
+  const roll = { characterId: 'a', characterName: 'Ada', label: 'Swim', detail: 'ok', total: 7, data: { chance: 40 } };
+  const log = vi.fn(async () => {});
+  const read = () => ({}) as never;
+  await storeOf({ ...game, rolls: { log, read } }).logRoll('oak', roll);
+  expect(log).toHaveBeenCalledWith({ path: 'games/oak/rolls' }, roll);
+  await storeOf(game).logRoll('oak', roll);
+  const { data: _data, ...plain } = roll;
+  expect(written).toEqual([['games/oak/rolls', { ...plain, createdAt: expect.anything() }]]);
 });

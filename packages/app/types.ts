@@ -99,6 +99,9 @@ export type RecordDef<R, S> = {
   | { single: true; collection?: undefined }
 );
 
+/** A roll for the log. `data` is the `log` of its result. */
+export type GameRoll = Roll & { data?: DocumentData };
+
 /** What the light half of a game gives. */
 export interface Game {
   app: string;
@@ -120,7 +123,7 @@ export interface Game {
   freePassword?: true;
   /** Only for an older roll log. Absent: the shared one. */
   rolls?: {
-    log: (rolls: CollectionReference, roll: Roll & { data?: DocumentData }) => Promise<unknown>;
+    log: (rolls: CollectionReference, roll: GameRoll) => Promise<unknown>;
     read: (id: string, data: DocumentData) => RollDoc;
   };
   /** The credits and the license text of the footer. Not loaded on demand: the text is always on the page. */
@@ -152,7 +155,7 @@ export interface OpenProps<R> {
   /** Reports what someone else saved, with a merge into the open record. It stays the same function: a new one subscribes again. */
   watch: (onRemote: (remote: R, merge: (local: R) => R) => void) => () => void;
   deleteIfBlank: (isBlank: (record: R) => boolean) => Promise<void>;
-  log: (roll: Omit<Roll, 'characterId'>) => Promise<unknown>;
+  log: (roll: Omit<GameRoll, 'characterId'>) => Promise<unknown>;
   /** The link to the game. */
   back: ReactNode;
   canPrint: boolean;
