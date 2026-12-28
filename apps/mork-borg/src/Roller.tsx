@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { rollNotation } from '@dice-jar/dice';
-import { MAX_TOTAL, type Character } from '@/model/character';
+import { MAX_TOTAL } from '@dice-jar/firebase/limits';
+import type { Character } from '@/model/character';
 import { ABILITIES, ABILITY_NAMES, DEFAULT_DR, DRS, KIND_ABILITY, KIND_NAMES, signed, testDr, type Ability, type RollKind } from '@/rules';
 import { Select, ErrorNote, Button } from '@dice-jar/browser';
 

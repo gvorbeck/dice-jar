@@ -31,6 +31,7 @@ import {
   type DocumentSnapshot,
 } from 'firebase/firestore';
 import { REMOVED, at, diffPaths, setDelta, trackSaves, type Change, mergeRemote } from '@dice-jar/diff';
+import { MAX_DETAIL, MAX_LABEL } from './limits';
 
 // Config field -> the Vite env var it reads (see the app's .env.example). Fail loud at startup rather than as opaque Firestore errors.
 const envVars = {
@@ -450,12 +451,12 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
     /** Rejects with Error('taken') when the ID is in use. */
     createGame: (id: string) => createOnce(game(id), newGame()),
     deleteCharacter: (g: string, c: string) => deleteDoc(character(g, c)),
-    /** Server time, so devices with wrong clocks still log in order. Every app's rules cap a label at 120 characters and a breakdown at 1000. */
+    /** Server time, so devices with wrong clocks still log in order. The rules of every app cap the label and the breakdown. */
     logRoll: (g: string, r: R) =>
       addDoc(rolls(g), {
         ...r,
-        label: r.label.slice(0, 120),
-        ...(typeof r['detail'] === 'string' && { detail: r['detail'].slice(0, 1000) }),
+        label: r.label.slice(0, MAX_LABEL),
+        ...(typeof r['detail'] === 'string' && { detail: r['detail'].slice(0, MAX_DETAIL) }),
         createdAt: serverTimestamp(),
       }),
     subGame,

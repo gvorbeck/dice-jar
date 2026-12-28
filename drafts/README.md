@@ -14,7 +14,6 @@ The plan is [issue 257](https://github.com/gvorbeck/dice-jar/issues/257). All of
 
 - `packages/app`: the shared interface, controls, section list and record page. `draft.tsx` opens a draft without Firebase.
 - `apps/<app>/src`: the draft views. `apps/<app>/draft/main.tsx` lists the records of the app.
-- `apps/<app>/draft/firestore.rules.test.ts`: writes `firestore.rules` from the schemas. Step 2b moves it to `src/`. No check runs it before that step.
 - `drafts/`: the list, the shapes and the browser checks.
 
 ## State

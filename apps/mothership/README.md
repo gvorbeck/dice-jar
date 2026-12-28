@@ -122,7 +122,7 @@ Premium comes from a Polar subscription, the same as in Glyph Quest: the `suppor
 
 A ship works the same way: its first five fields are a copy of what the crew page lists, and `ship` is the manifest from the Shipbreaker's Toolkit (`src/model/ship.ts`). Anyone with the link can delete a ship, and that can't be undone. A roll from a ship keeps the ship's ID and name in `characterId` and `characterName`, so the log links to it.
 
-If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/store.test.ts` catches this: it records what the app writes and fails when a field isn't in the rules, or the sheet goes past its 30-key cap. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
+`firestore.rules` is written from the schemas in `src/model/`, so do not edit it. After a change of a schema, run `npx vitest run src/firestore.rules.test.ts -u` and read the diff of the rules. A new field is `.optional()` in the schema for one release, and the next release uses it. A sheet holds at most 30 keys. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
 
 ## Deploying
 

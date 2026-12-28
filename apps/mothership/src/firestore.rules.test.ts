@@ -1,10 +1,10 @@
 import { firestoreRules } from '@dice-jar/firebase/rules';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { schema } from '../src/model/character';
-import { schema as ship } from '../src/model/ship';
+import { schema } from './model/character';
+import { schema as ship } from './model/ship';
 
-// Step 2b moves this file to src/ and writes firestore.rules from it.
+// firestore.rules is written from the schemas. After a change of a schema: `npx vitest run src/firestore.rules.test.ts -u`, then read the diff.
 it('firestore.rules comes from the schemas', async () => {
   await expect(
     firestoreRules([

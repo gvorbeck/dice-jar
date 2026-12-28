@@ -122,7 +122,7 @@ The first five fields of a character are a copy of what the game page lists, so 
 
 The rules can't walk a list, so one gear item's fields are not bounded beyond the 60-item cap. They can't count documents either, so there's no cap on characters or rolls per game. App Check is the only thing that helps with that.
 
-If you add a field to a document you have to add it to that document's `hasOnly` list (or, for the sheet, to `validCharacter`) in `firestore.rules`. `src/lib/characters.test.ts` catches this: it records what the app writes and fails when a field isn't in the rules, or the sheet goes past its 30-key cap.
+`firestore.rules` is written from the schemas in `src/model/`, so do not edit it. After a change of a schema, run `npx vitest run src/firestore.rules.test.ts -u` and read the diff of the rules. A new field is `.optional()` in the schema for one release, and the next release uses it. A sheet holds at most 30 keys.
 
 When a character saves, it only sends the fields that changed since that tab last read or wrote them. Two people editing different parts of one sheet won't overwrite each other. If they edit the same field, whoever saves last wins. A sheet that's open takes in what someone else saved, such as damage from Discord; a field changed in both places keeps this tab's value.
 

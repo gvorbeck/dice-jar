@@ -1,7 +1,8 @@
 // The rules of the sheet as `Result`s: each rolls first, and its `change` computes from the draft.
 import { roll, rollNotation } from '@dice-jar/dice';
 import type { Result } from '@dice-jar/app';
-import { MAX_TOTAL, type Character } from '@/model/character';
+import { MAX_TOTAL } from '@dice-jar/firebase/limits';
+import type { Character } from '@/model/character';
 import { check, raisedHpMax, raiseScores, type Ability } from '.';
 
 type R = Result<Character>;

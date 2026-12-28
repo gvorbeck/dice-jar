@@ -9,8 +9,7 @@ const MAX_SKILLS = 20;
 /** Items in the kit, Stimpaks apart. */
 export const MAX_GEAR = 30;
 export const MAX_INJURIES = 20;
-/** The largest total a roll can log. */
-export const MAX_TOTAL = 9_999_999;
+export const MAX_CREDITS = 9_999_999;
 
 const whole = (max: number) => z.number().int().min(0).max(max);
 /** A table roll: -1 until rolled, then the row (0-99 on a d100, 0-9 on a d10). */
@@ -48,7 +47,7 @@ export const schema = z.object({
   trinket: row(99),
   patch: row(99),
   /** -1 until rolled. */
-  credits: z.number().int().min(-1).max(MAX_TOTAL),
+  credits: z.number().int().min(-1).max(MAX_CREDITS),
   stimpaks: whole(99),
   /** Stimpak doses taken; the player clears them when 24 hours have passed. */
   doses: whole(99),

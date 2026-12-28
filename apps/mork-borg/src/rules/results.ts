@@ -1,6 +1,7 @@
 import { roll, rollNotation } from '@dice-jar/dice';
 import type { Result } from '@dice-jar/app';
-import { MAX_ITEMS, MAX_SILVER, MAX_TOTAL, type Character } from '@/model/character';
+import { MAX_TOTAL } from '@dice-jar/firebase/limits';
+import { MAX_ITEMS, MAX_SILVER, type Character } from '@/model/character';
 import {
   DEFAULT_DR,
   REST,

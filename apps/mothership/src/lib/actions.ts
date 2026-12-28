@@ -1,7 +1,8 @@
 import { clamp } from '@dice-jar/clamp';
 import { pad } from '@dice-jar/pad';
 import { netMode, roll, rollNotation, type RollMode } from '@dice-jar/dice';
-import { MAX_GEAR, MAX_INJURIES, MAX_LINE, MAX_PROSE, MAX_TOTAL, type Character } from '@/model/character';
+import { MAX_TOTAL } from '@dice-jar/firebase/limits';
+import { MAX_CREDITS, MAX_GEAR, MAX_INJURIES, MAX_LINE, MAX_PROSE, type Character } from '@/model/character';
 import {
   check as checkResult,
   clampStress,
@@ -406,14 +407,14 @@ export const takeStimpak = (c: Character, rng: Rng = Math.random): Outcome => {
 };
 
 /** p. 6: credits (cr). The sheet holds no debt: debt is owed to lenders and raises Minimum Stress by 1 for each (WOM p. 50.1), so credits never go under 0. */
-// shortcut: credits stop at MAX_TOTAL (9,999,999cr), upgrade when a character holds tens of millions.
+// shortcut: credits stop at MAX_CREDITS (9,999,999cr), upgrade when a character holds tens of millions.
 const setCredits = (c: Character, to: number): Outcome => {
   const held = Math.max(0, c.credits);
   if (to < 0) return { line: `ONLY ${held}CR. CREDITS UNCHANGED.`, label: 'CREDITS', total: held, error: true };
-  const credits = Math.min(MAX_TOTAL, to);
+  const credits = Math.min(MAX_CREDITS, to);
   const change = credits - held;
   const note = change ? `CREDITS ${change < 0 ? '-' : '+'}${Math.abs(change)}.` : 'CREDITS UNCHANGED.';
-  const cap = to > MAX_TOTAL ? ` CREDITS STOP AT ${MAX_TOTAL}CR.` : '';
+  const cap = to > MAX_CREDITS ? ` CREDITS STOP AT ${MAX_CREDITS}CR.` : '';
   return {
     line: `${note} ${credits}CR.${cap}`,
     label: 'CREDITS',

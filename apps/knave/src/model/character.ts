@@ -6,8 +6,6 @@ export const MAX_LINE = 100;
 export const MAX_PROSE = 4000;
 export const MAX_ITEMS = 60;
 export const MAX_XP = 9_999_999;
-/** The largest total a roll can log. */
-export const MAX_TOTAL = 9_999_999;
 
 const score = z.number().int().min(0).max(MAX_SCORE);
 const whole = (max: number) => z.number().int().min(0).max(max);
