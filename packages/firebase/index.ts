@@ -266,7 +266,16 @@ export function watchSaved<T>(
   key: string,
   read: (snap: DocumentSnapshot) => T,
   onRemote: (remote: T, base: T) => void,
+  sets: string[] = [],
 ) {
+  /** The order of a set says nothing: the server appends what this tab adds again. */
+  const isNews = (base: T, remote: T) => {
+    const sameSet = ([path]: Change) => {
+      const { add, remove } = setDelta(at(base, path), at(remote, path));
+      return sets.includes(path.join('.')) && !add.length && !remove.length;
+    };
+    return !diffPaths(base, remote).every(sameSet);
+  };
   return onSnapshot(
     ref,
     // Also report the acknowledgement of a write: a change from someone else can arrive while this tab's write is in flight.
@@ -280,7 +289,7 @@ export function watchSaved<T>(
       } catch {
         return;
       }
-      if (base && !diffPaths(base, remote).length) return; // nothing new (key order doesn't matter)
+      if (base && !isNews(base, remote)) return; // key order doesn't matter
       saver.read(key, remote);
       onRemote(remote, base);
     },
@@ -362,6 +371,7 @@ export function sheetStore<T>({
         slot(g, id),
         (snap) => parse(field ? snap.get(field) : snap.data()),
         (remote, base) => onRemote(remote, (local) => merge(base, local, remote)),
+        sets,
       ),
     /** A character document from a game backup, made again from its sheet. Keeps the ID, so addCharacters can skip one the game already has. Throws for a sheet the app cannot read. */
     fromBackup: (d: DocumentData) => {

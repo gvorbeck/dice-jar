@@ -59,3 +59,10 @@ it('puts back what the step changed, and keeps the text typed after it', () => {
   const { steps } = play({ hp: 4, lost: { STR: 1 } });
   expect(undoStep(steps[0]!, { ...steps[0]!.after, notes: 'typed' })).toEqual({ ...hero, notes: 'typed' });
 });
+
+it('gives a new record when nothing is left to put back, because the page empties the old one', () => {
+  const [step] = addStep([], { before: hero, after: { ...hero, notes: 'rolled' }, label: 'Roll' });
+  const now = { ...hero, notes: 'typed' };
+  expect(undoStep(step!, now)).toEqual(now);
+  expect(undoStep(step!, now)).not.toBe(now);
+});

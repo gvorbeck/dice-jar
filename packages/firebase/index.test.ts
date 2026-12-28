@@ -443,6 +443,9 @@ describe('sheetStore', () => {
     next({ exists: () => true, metadata: {}, get: () => ({ name: 'Wren', checked: ['Law', 'Swim', 'Drive'] }) });
     const merge = onRemote.mock.calls[0]![1] as (local: Marked) => Marked;
     expect(merge({ name: 'Wren', checked: ['Swim'] })).toEqual({ name: 'Wren', checked: ['Swim', 'Drive'] });
+    // The server appends what is added again, so an own write comes back in another order. Nobody else saved.
+    next({ exists: () => true, metadata: {}, get: () => ({ name: 'Wren', checked: ['Drive', 'Swim', 'Law'] }) });
+    expect(onRemote).toHaveBeenCalledTimes(1);
   });
 
   it('merges with the rule of the game when it has one', async () => {

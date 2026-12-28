@@ -50,5 +50,5 @@ export function addStep<R>(steps: Step<R>[], { before, after, label }: Edit<R>):
   return [...steps, { before, after, label: label ?? describe(before, leaves) }].slice(-MOST);
 }
 
-/** The record without the change of `step`. What changed after it stays. */
-export const undoStep = <R>({ before, after }: Step<R>, now: R): R => mergeRemote(after, now, before);
+/** A new record without the change of `step`. What changed after it stays. */
+export const undoStep = <R>({ before, after }: Step<R>, now: R): R => ({ ...mergeRemote(after, now, before) });
