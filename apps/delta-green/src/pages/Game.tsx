@@ -32,8 +32,7 @@ import {
   useRolls,
   type RollDoc,
 } from '@/lib/games';
-import { gameUrl, isOpenableId, MIN_GAME_ID, withRandomEnding } from '@dice-jar/game-id';
-import { agentUrl } from '@/lib/urls';
+import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID, withRandomEnding } from '@dice-jar/game-id';
 import { forgetSavedAgent, hasSavedAgent, RECENT_GAMES } from '@/lib/gameId';
 import { ScrollRegion } from '@/ui/ScrollRegion';
 import { Win } from '@/ui/Win';
@@ -155,7 +154,7 @@ export default function Game() {
       const [{ createAgent }, { loadCharacter }] = await Promise.all([import('@/lib/agents'), import('@/lib/savedAgent')]);
       const id = createAgent(gameId, fromSaved ? loadCharacter() : undefined);
       if (fromSaved) forgetSavedAgent();
-      nav(agentUrl(gameId, id));
+      nav(characterUrl(gameId, id));
     });
 
   const [bad, setBad] = useState('');
@@ -261,7 +260,7 @@ export default function Game() {
               {list.map((a) => (
                 <li key={a.id}>
                   <div className="agents__info">
-                    <Link to={agentUrl(gameId, a.id)}>{a.label === UNNAMED ? <span className="redact">{UNNAMED}</span> : a.label}</Link>
+                    <Link to={characterUrl(gameId, a.id)}>{a.label === UNNAMED ? <span className="redact">{UNNAMED}</span> : a.label}</Link>
                     <span className="dim">{[a.codename && a.name, a.profession].filter(Boolean).join(' · ') || 'Not started'}</span>
                     {a.vitals ? (
                       <span>
@@ -346,7 +345,7 @@ export default function Game() {
                         {!r.agentId ? (
                           r.agentName
                         ) : has(r.agentId) ? (
-                          <Link to={agentUrl(gameId, r.agentId)}>{r.agentName}</Link>
+                          <Link to={characterUrl(gameId, r.agentId)}>{r.agentName}</Link>
                         ) : (
                           <span title="Deleted">
                             {r.agentName}

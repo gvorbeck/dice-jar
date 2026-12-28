@@ -28,7 +28,8 @@ Rules MCP server: `delta-green-rules`.
 | `/`                     | Open a game by ID or make a new one |
 | `/#sheet=...`           | Standalone sheet stored in the hash |
 | `/g/:gameId`            | A game's Agents and roll log        |
-| `/g/:gameId/a/:agentId` | One Agent, editor and live sheet    |
+| `/g/:gameId/c/:agentId` | One Agent, editor and live sheet    |
+| `/g/:gameId/a/:agentId` | Old address, forwards to `/c/`      |
 
 Anything else redirects to `/`.
 

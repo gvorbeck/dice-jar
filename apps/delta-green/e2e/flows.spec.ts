@@ -29,6 +29,19 @@ test('a new agent goes through creation and shows on the game page', async ({ pa
   await expect(page.getByRole('region', { name: 'SANITY' })).toContainText('SAN 55 / BP 44');
 });
 
+// Links from before the shared address of a character are in chats, so they keep working.
+test('an old link to an agent opens it at its new address, and Back does not stop on the old one', async ({ page }) => {
+  const { gameId, agentId, gameUrl } = await createAgent(page);
+  await savedHp(page, gameId, agentId, 13);
+  await expect(page).toHaveURL(new RegExp(`${gameUrl}/c/${agentId}$`));
+  await page.goto('/');
+  await page.goto(`${gameUrl}/a/${agentId}`);
+  await expect(hp(page)).toHaveText('13 / 13');
+  await expect(page).toHaveURL(new RegExp(`${gameUrl}/c/${agentId}$`));
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'Generate game' })).toBeVisible();
+});
+
 test('live sheet changes are saved to the server', async ({ page, browser }) => {
   const { gameId, agentId, agentUrl } = await createAgent(page);
   await savedHp(page, gameId, agentId, 13);
@@ -227,7 +240,7 @@ test('a Handler adjustment takes a typed skill like Foreign Language(Spanish)', 
   await page.goto('/');
   await page.getByRole('button', { name: 'Generate game' }).click();
   await page.getByRole('button', { name: 'New agent' }).click();
-  await page.waitForURL(/\/a\//);
+  await page.waitForURL(/\/c\//);
   await page.getByRole('button', { name: 'Next >' }).click();
   await page.getByLabel('Adjust skill', { exact: true }).selectOption('Foreign Language');
   await page.getByRole('combobox', { name: 'Adjust skill type' }).click();
@@ -240,7 +253,7 @@ test('a removed Handler adjustment can be brought back with Undo', async ({ page
   await page.goto('/');
   await page.getByRole('button', { name: 'Generate game' }).click();
   await page.getByRole('button', { name: 'New agent' }).click();
-  await page.waitForURL(/\/a\//);
+  await page.waitForURL(/\/c\//);
   await page.getByRole('button', { name: 'Next >' }).click();
   await page.getByLabel('Adjust skill', { exact: true }).selectOption('Accounting');
   const adjustment = page.getByRole('textbox', { name: 'Accounting adjustment' });
@@ -437,7 +450,7 @@ test('an agent left before anything is chosen or written leaves no card behind',
   await page.goto('/');
   await page.getByRole('button', { name: 'Generate game' }).click();
   await page.getByRole('button', { name: 'New agent' }).click();
-  await page.waitForURL(/\/g\/[^/]+\/a\/[^/]+$/);
+  await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
   await page.getByRole('link', { name: /^< Game/ }).click();
   await expect(page.getByText('No agents yet.')).toBeVisible();
 
@@ -452,9 +465,9 @@ test('leaving an agent that looks blank in this tab keeps what another tab saved
   await page.goto('/');
   await page.getByRole('button', { name: 'Generate game' }).click();
   await page.getByRole('button', { name: 'New agent' }).click();
-  await page.waitForURL(/\/g\/[^/]+\/a\/[^/]+$/);
+  await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
   const agentUrl = page.url();
-  const gameUrl = agentUrl.replace(/\/a\/[^/]+$/, '');
+  const gameUrl = agentUrl.replace(/\/c\/[^/]+$/, '');
 
   const stale = await freshPage(browser); // opens the agent while it is still blank, and keeps that copy
   await stale.goto(agentUrl);

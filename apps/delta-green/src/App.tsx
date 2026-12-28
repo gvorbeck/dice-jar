@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { GlobalAlerts, Loading, ToastEntry, ToastProvider, usePreload } from '@dice-jar/browser';
+import { characterUrl } from '@dice-jar/game-id';
 import { ErrorBoundary } from './ErrorBoundary';
 
 // Each page is its own chunk. All are fetched after the first render, so that one not opened yet also opens offline.
@@ -30,6 +31,12 @@ const Root = () => {
   return hash.startsWith('#sheet=') ? <Shared hash={hash} /> : <Home />;
 };
 
+// shortcut: forward old links, delete six months after the release that has it (a `planned` issue holds the date).
+const OldAgentLink = () => {
+  const { gameId = '', agentId = '' } = useParams();
+  return <Navigate to={characterUrl(gameId, agentId)} replace />;
+};
+
 export const App = () => {
   usePreload(loadPages);
   const { pathname } = useLocation();
@@ -41,7 +48,8 @@ export const App = () => {
           <Routes>
             <Route path="/" element={<Root />} />
             <Route path="/g/:gameId" element={<Game />} />
-            <Route path="/g/:gameId/a/:agentId" element={<Agent />} />
+            <Route path="/g/:gameId/c/:agentId" element={<Agent />} />
+            <Route path="/g/:gameId/a/:agentId" element={<OldAgentLink />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

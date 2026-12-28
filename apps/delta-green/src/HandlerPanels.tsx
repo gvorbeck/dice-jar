@@ -1,11 +1,11 @@
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { characterUrl } from '@dice-jar/game-id';
 import { Panel, type Row } from './ui/Panel';
 import { adaptNote, bondScoreOf, capsOf, conditionsOf, effStat, sheetOf, topSkills } from './model/live';
 import { activeBonds } from './rules';
 import { bpNote, hpNote, pad2 } from './rules/outcome';
 import type { AgentCard, HeldSan } from './lib/games';
-import { agentUrl } from './lib/urls';
 
 /** A row with a red note under it when `note` is set; the whole row turns red with it. */
 const noted = (key: string, left: ReactNode, right: string, note: string): Row => ({
@@ -31,7 +31,7 @@ export default function HandlerPanels({
     const sheets = agents.flatMap((a) => {
       const s = sheetOf(a.character, a.live);
       return s
-        ? [{ ...s, id: a.id, name: a.label, dex: effStat(s.c, s.l, 'DEX'), link: <Link to={agentUrl(gameId, a.id)}>{a.label}</Link> }]
+        ? [{ ...s, id: a.id, name: a.label, dex: effStat(s.c, s.l, 'DEX'), link: <Link to={characterUrl(gameId, a.id)}>{a.label}</Link> }]
         : [];
     });
     return { sheets, top: topSkills(sheets), conditions: sheets.map((s) => ({ s, ...conditionsOf(s.l) })).filter((x) => x.lines.length) };
