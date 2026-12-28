@@ -426,6 +426,39 @@ describe('sheetStore', () => {
     );
   });
 
+  it('sends an array that others add to as additions and removals, and merges it so', async () => {
+    type Marked = { name: string; checked: string[] };
+    const marked = sheetStore<Marked>({ ...parts, parse: (raw) => raw as Marked, summary: () => ({}), sets: ['checked'] });
+    const stored = { name: 'Wren', checked: ['Law'] };
+    m.getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ sheet: stored }) });
+    await marked.load('g', 'm');
+    m.batchUpdate.mockClear();
+    await marked.save('g', 'm', { name: 'Wren', checked: ['Law', 'Swim'] });
+    expect(m.batchUpdate.mock.calls).toEqual([
+      [ref, { segments: ['sheet', 'checked'] }, { union: ['Swim'] }, 'updatedAt', expect.any(Number)],
+    ]);
+    const onRemote = vi.fn();
+    marked.watch('g', 'm', onRemote);
+    const next = m.onSnapshot.mock.lastCall![2] as (s: unknown) => void;
+    next({ exists: () => true, metadata: {}, get: () => ({ name: 'Wren', checked: ['Law', 'Swim', 'Drive'] }) });
+    const merge = onRemote.mock.calls[0]![1] as (local: Marked) => Marked;
+    expect(merge({ name: 'Wren', checked: ['Swim'] })).toEqual({ name: 'Wren', checked: ['Swim', 'Drive'] });
+  });
+
+  it('merges with the rule of the game when it has one', async () => {
+    const rule = vi.fn(() => ({ name: 'ruled', hp: 0 }));
+    const ruled = sheetStore<Sheet>({ ...parts, merge: rule });
+    m.getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ sheet: { name: 'Wren', hp: 4 } }) });
+    await ruled.load('g', 'r');
+    const onRemote = vi.fn();
+    ruled.watch('g', 'r', onRemote);
+    const next = m.onSnapshot.mock.lastCall![2] as (s: unknown) => void;
+    next({ exists: () => true, metadata: {}, get: () => ({ name: 'Wren', hp: 1 }) });
+    const merge = onRemote.mock.calls[0]![1] as (local: Sheet) => Sheet;
+    expect(merge({ name: 'Bo', hp: 4 })).toEqual({ name: 'ruled', hp: 0 });
+    expect(rule).toHaveBeenCalledWith({ name: 'Wren', hp: 4 }, { name: 'Bo', hp: 4 }, { name: 'Wren', hp: 1 });
+  });
+
   describe('deleteIfBlank', () => {
     const blank = (s: Sheet) => !s.name;
     beforeEach(() => {

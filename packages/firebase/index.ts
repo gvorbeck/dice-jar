@@ -298,13 +298,25 @@ interface SheetStore<T> {
   summary: (sheet: T) => DocumentData;
   /** The key the sheet is stored under, beside its summary. Absent: the sheet is the document itself. */
   field?: string | undefined;
+  /** Dot paths, below the sheet, of arrays that other writers also add to: saved and merged as additions and removals. */
+  sets?: string[];
+  /** How a save of someone else goes into the open sheet. Absent: `mergeRemote`. `base` is what this tab last read or wrote. */
+  merge?: (base: T, local: T, remote: T) => T;
 }
 
 /**
  * Creates, loads and saves the sheets a game keeps as `{ ...summary, [field]: sheet, createdAt, updatedAt }`, one document each.
  * An open sheet takes in another writer's saves only where the app calls `watch`. The shared record page of `packages/app` always does.
  */
-export function sheetStore<T>({ collection, ref, parse, summary, field }: SheetStore<T>) {
+export function sheetStore<T>({
+  collection,
+  ref,
+  parse,
+  summary,
+  field,
+  sets,
+  merge = (base, local, remote) => mergeRemote(base, local, remote, sets),
+}: SheetStore<T>) {
   const saver = createSaver();
   const slot = (g: string, id: string) => `${g}/${id}`;
   const put = (sheet: T): DocumentData => ({ ...summary(sheet), ...(field ? { [field]: sheet } : sheet) });
@@ -325,6 +337,7 @@ export function sheetStore<T>({ collection, ref, parse, summary, field }: SheetS
       if (base !== undefined && !diffPaths(base, sheet).length) return Promise.resolve();
       return saver.save(ref(g, id), slot(g, id), sheet, {
         prefix: field ? [field] : [],
+        ...(sets && { sets }),
         extra: { ...summary(sheet), updatedAt: Date.now() },
       });
     },
@@ -348,7 +361,7 @@ export function sheetStore<T>({ collection, ref, parse, summary, field }: SheetS
         ref(g, id),
         slot(g, id),
         (snap) => parse(field ? snap.get(field) : snap.data()),
-        (remote, base) => onRemote(remote, (local) => mergeRemote(base, local, remote)),
+        (remote, base) => onRemote(remote, (local) => merge(base, local, remote)),
       ),
     /** A character document from a game backup, made again from its sheet. Keeps the ID, so addCharacters can skip one the game already has. Throws for a sheet the app cannot read. */
     fromBackup: (d: DocumentData) => {
