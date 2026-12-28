@@ -51,6 +51,19 @@ test('a crew card keeps all its text inside the monitor, and a click anywhere on
   await expect(page).toHaveURL(new RegExp(`${gameUrl}/c/[^/]+$`));
 });
 
+test('a roll button and the finish button have dark text on their light face under the pointer', async ({ page }) => {
+  await startCharacter(page);
+  const finish = page.getByRole('button', { name: 'Finish character' });
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Okafor');
+  await finish.hover();
+  await expect(finish).toHaveCSS('color', 'rgb(22, 26, 22)');
+  await finishCharacter(page);
+  const panic = page.getByRole('button', { name: 'Panic check' });
+  await panic.hover();
+  await expect(panic).toHaveCSS('background-color', 'rgb(255, 137, 124)');
+  await expect(panic).toHaveCSS('color', 'rgb(22, 26, 22)');
+});
+
 test('Finish character works only once creation is complete', async ({ page }) => {
   await startCharacter(page);
   await expect(page.getByRole('button', { name: 'FINISH CHARACTER' })).toBeDisabled();

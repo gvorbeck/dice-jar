@@ -1402,6 +1402,7 @@ select {
 :is(.create .section__body > .btn, .btn--panic, .form--hit .btn):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
   background: var(--tone, var(--live));
   border-color: var(--tone, var(--live));
+  color: var(--ground);
 }
 :is(.create .section__body > .btn, .btn--panic, .form--hit .btn):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) .btn__label {
   background: none;
@@ -1963,7 +1964,7 @@ select {
 .finish .btn {
   width: 100%;
 }
-.finish .btn:not([data-disabled]) {
+.finish .btn:not([data-disabled], :hover, [data-hovered]) {
   border-color: var(--live);
   color: var(--live);
 }

@@ -140,6 +140,21 @@ test('the sheet rolls from abilities and weapons, and shows the result', async (
   await expect(page.getByRole('status').filter({ hasText: `Damage with ${name}` })).toBeVisible();
 });
 
+test('an ability under the pointer is a light card with dark text, its note too, and the note rolls as well', async ({ page }) => {
+  await createCharacter(page);
+  await page.getByLabel('Armor', { exact: true }).selectOption({ label: 'Heavy armor' }); // tests Agility at a higher DR
+  const card = page.locator('.score', { has: page.getByRole('button', { name: /^Agility/ }) });
+  const note = card.getByText(/^tests at DR/);
+  await note.scrollIntoViewIfNeeded();
+  const box = (await note.boundingBox())!;
+  await page.mouse.move(box.x + 10, box.y + 5);
+  const dark = 'rgb(11, 10, 9)';
+  await expect(card).toHaveCSS('background-color', 'rgb(236, 228, 208)');
+  for (const text of [card.locator('.score__name'), card.locator('.score__value'), note]) await expect(text).toHaveCSS('color', dark);
+  await page.mouse.click(box.x + 10, box.y + 5);
+  await expect(page.getByRole('status').filter({ hasText: 'Test (AGI)' })).toBeVisible();
+});
+
 test('damage goes through the HP in one go', async ({ page }) => {
   await createCharacter(page);
   const before = Number(await counter(page, 'HP').textContent());

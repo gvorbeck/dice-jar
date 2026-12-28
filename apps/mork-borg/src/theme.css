@@ -830,6 +830,8 @@ li:nth-child(even) > .steps__step {
   }
 }
 .score {
+  display: grid;
+  grid-template-rows: 1fr auto; /* the button fills the card, down to its note */
   position: relative;
   background: var(--ground-raised);
   border: var(--stroke-bar) solid var(--rule-strong);
@@ -852,6 +854,15 @@ li:nth-child(even) > .steps__step {
   background: none;
   color: inherit;
   letter-spacing: 0;
+  align-items: start;
+  position: static;
+  transform: none;
+}
+/* the whole card is the button, with its note */
+.score__roll::after {
+  position: absolute;
+  inset: 0;
+  content: '';
 }
 .score .btn__label {
   display: grid;
@@ -871,6 +882,14 @@ li:nth-child(even) > .steps__step {
   line-height: 0.8;
   /* pink below 0 */
   color: color-mix(in srgb, var(--signal-text) calc(clamp(0, -1 * var(--value), 1) * 100%), var(--ink));
+}
+/* under the pointer the card is light, and all its text is dark */
+.score:has(.score__roll:hover) {
+  background: var(--ink);
+  color: var(--ground);
+}
+.score:has(.score__roll:hover) :is(.score__value, .hint) {
+  color: inherit;
 }
 .score .hint {
   margin: 0;
