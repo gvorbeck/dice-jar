@@ -15,9 +15,13 @@ export const defineRecord = <R, S>({ view, card, ...rest }: RecordDef<R, S>): An
   load: async () => {
     const [{ default: v }, { openView }] = await Promise.all([view(), import('./RecordPage')]);
     // The page title is the title of the card, from the document as the store writes it.
-    return openView(v, (record) => {
-      const summary = v.summary(record);
-      return card(summary, Object.assign({}, summary, rest.field ? { [rest.field]: record } : record)).title;
-    });
+    return openView(
+      v,
+      (record) => {
+        const summary = v.summary(record);
+        return card(summary, Object.assign({}, summary, rest.field ? { [rest.field]: record } : record)).title;
+      },
+      rest.field,
+    );
   },
 });

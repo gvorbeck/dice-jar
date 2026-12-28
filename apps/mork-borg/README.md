@@ -79,9 +79,9 @@ Other scripts (run with `-w apps/mork-borg`):
 ```
 src/
   main.tsx  fonts, stylesheets and routes. The root, the header and the footer come from packages/app
-  game.ts   the names and keys of the app
+  game.ts   the names and keys of the app, and its records: the path, the collection and the card of each
   custom/   the art of the home page, the credits of the footer
-  pages/    Game, Character (each loaded separately)
+  pages/    Character (loaded separately; `packages/app` has the home and game pages)
   rules/    the book's rules as functions (index.ts), its tables (data/tables.ts) and the classes (data/classes.ts)
   model/    the Zod schema of a character
   lib/      Firestore, diff saves

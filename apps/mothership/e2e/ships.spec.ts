@@ -1,6 +1,6 @@
 // Ships: added from the crew page, kept on a Ship Manifest page, rolled into the crew log (Shipbreaker's Toolkit).
 import { freshPage } from '@dice-jar/e2e-helpers';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { choose, command, counter, log } from './helpers';
 
 /** Makes a crew and adds a book Freighter (SBT p. 14); ends on its manifest. */
@@ -9,8 +9,9 @@ async function addFreighter(page: Page) {
   await page.getByRole('button', { name: 'CREATE CREW' }).click();
   await expect(page.getByRole('heading', { name: 'CREW VITALS' })).toBeVisible();
   const gameUrl = new URL(page.url()).pathname;
-  await page.getByRole('combobox', { name: 'Ship to add' }).selectOption({ label: 'Freighter (Valecore T9LC Platypus)' });
-  await page.getByRole('button', { name: 'ADD SHIP' }).click();
+  await page.getByRole('button', { name: 'NEW SHIP' }).click();
+  await page.getByRole('combobox', { name: 'Start with' }).selectOption({ label: 'Freighter (Valecore T9LC Platypus)' });
+  await page.getByRole('button', { name: 'CREATE SHIP' }).click();
   await page.waitForURL(/\/g\/[^/]+\/s\/[^/]+$/);
   return { gameUrl, shipUrl: new URL(page.url()).pathname };
 }
@@ -131,12 +132,15 @@ test('a ship card on the crew page has the panel frame, corner brackets included
   await addFreighter(page);
   await page.getByRole('link', { name: '< BACK TO CREW' }).click();
   const card = page.getByRole('listitem').filter({ hasText: 'FREIGHTER' });
-  const corners = await card.evaluate((li) =>
-    [li, li.querySelector('.panel__body')!].flatMap((e) =>
-      ['::before', '::after'].map((p) => getComputedStyle(e, p).borderTopWidth + getComputedStyle(e, p).borderBottomWidth),
-    ),
-  );
-  expect(corners).toEqual(['4px0px', '4px0px', '0px4px', '0px4px']);
+  const corners = (at: Locator) =>
+    at.evaluate((e) => {
+      const { backgroundSize, backgroundPosition } = getComputedStyle(e, '::before');
+      return { size: backgroundSize.split(', '), at: backgroundPosition.split(', ') };
+    });
+  // Each corner is two strokes, and a section has the same.
+  const strokes = ['0px 0px', '100% 0px', '0px 100%', '100% 100%'].flatMap((corner) => [corner, corner]);
+  expect(await corners(card)).toEqual({ size: Array(4).fill(['12px 4px', '4px 12px']).flat(), at: strokes });
+  expect(await corners(page.locator('.section__body').first())).toEqual(await corners(card));
 });
 
 test('Undo brings back a removed cargo line, weapon or upgrade, in its place and with its effect', async ({ page }) => {

@@ -348,7 +348,7 @@ label.field {
   box-shadow: 3px 3px 0 var(--ink);
 }
 :is(.btn, .counter__minus, .counter__plus, .steps__step)[aria-current='step'],
-.btn.btn--primary,
+.btn:is(.btn--primary, .btn--new),
 [data-page='home'] .btn,
 .btn.confirm__yes {
   background: var(--ink);
@@ -362,6 +362,7 @@ label.field {
     :disabled,
     [data-disabled],
     .btn--primary,
+    .btn--new,
     [data-page='home'] *,
     .confirm__yes,
     [aria-current='step']
@@ -666,12 +667,13 @@ ul.callout {
 
 /* Lists */
 .items,
-.characters {
+.cards,
+.log {
   list-style: none;
   padding: 0;
 }
 .items li,
-.characters li {
+.card {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -679,9 +681,67 @@ ul.callout {
   padding-block: 0.3rem;
   border-bottom: var(--border-thin) solid var(--rule);
 }
-.items li > :first-child,
-.characters li > :first-child {
+.items li > :first-child {
   flex: 1 1 12rem;
+}
+
+main .log {
+  max-width: none;
+}
+.card__line {
+  color: var(--dim);
+}
+.card {
+  position: relative;
+  padding-right: 6.5rem; /* the room of Delete, so that a long line wraps beside it */
+  min-height: 3rem;
+}
+.card__delete {
+  position: absolute;
+  right: 0;
+}
+.card[data-warn] {
+  color: inherit;
+}
+.card[data-warn] .card__line:last-of-type {
+  color: var(--warn);
+}
+/* When, who, what and the total in one row, and the detail under them */
+.log__line {
+  display: grid;
+  grid-template-columns: 7rem 1fr 1.5fr auto;
+  gap: 0 1rem;
+  padding: 0.25rem 0.5rem;
+  border-bottom: var(--border-thin) solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.log__time,
+.log__detail {
+  color: var(--dim);
+}
+.log__detail {
+  grid-area: 2 / 3;
+  font-size: smaller;
+}
+@media (max-width: 40rem) {
+  .log__line {
+    grid-template-columns: 1fr auto;
+  }
+  .log__time {
+    grid-area: 4 / 1;
+  }
+  .log__who {
+    grid-area: 1 / 1;
+  }
+  .log__label {
+    grid-area: 2 / 1;
+  }
+  .log__detail {
+    grid-area: 3 / 1;
+  }
+  .log__total {
+    grid-area: 1 / 2 / 5;
+  }
 }
 
 /* Premium: the shared SupporterSection */
@@ -825,27 +885,6 @@ ul.callout {
   to {
     opacity: 0;
   }
-}
-
-/* Tables */
-table {
-  border-collapse: collapse;
-  width: 100%;
-}
-th {
-  font: 700 0.85rem var(--font-label);
-  letter-spacing: 0.04em;
-  text-align: left;
-}
-th,
-td {
-  overflow-wrap: anywhere; /* a long roll breakdown wraps instead of scrolling the table */
-  padding: 0.25rem 0.5rem;
-  border-bottom: var(--border-thin) solid var(--rule);
-  vertical-align: top;
-}
-.num {
-  text-align: right;
 }
 
 /* Dialogs */

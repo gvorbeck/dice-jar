@@ -2,9 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { fromBook, newShip, type Ship } from '@/model/ship';
 import { BOOK_SHIPS, MAINTENANCE, MEGADAMAGE, SHIP_WEAPONS, UPGRADES } from './data/ships';
+import { designation } from './designation';
 import {
   battle,
-  designation,
   canInstall,
   install,
   megadamageEffects,

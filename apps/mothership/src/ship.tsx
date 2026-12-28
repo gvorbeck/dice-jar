@@ -6,11 +6,11 @@ import { hitShip, setMegadamage, shipCheck } from '@/lib/actions';
 import { run } from '@/lib/run';
 import { MAX_LINE } from '@/model/character';
 import { MAX_LIST, fromBook, newShip, schema, summary, type Ship } from '@/model/ship';
+import { designation } from '@/rules/designation';
 import { BOOK_SHIPS, SHIP_WEAPONS, UPGRADES } from '@/rules/data/ships';
 import {
   battle,
   canInstall,
-  designation,
   install,
   mdmgDealt,
   megadamageEffects,

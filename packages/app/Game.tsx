@@ -1,0 +1,155 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Button, CopyButton, ErrorNote, Hint, Loading, rememberId, useRun, useSlow, useSub } from '@dice-jar/browser';
+import type { GameInfo } from '@dice-jar/firebase';
+import { gameUrl, isOpenableId, MIN_GAME_ID, withRandomEnding } from '@dice-jar/game-id';
+import { FREE_CHARACTERS, FREE_CHARACTERS_NOTE, isLocked, LockedGame, usePremium } from '@dice-jar/supporter';
+import { Block } from './Block';
+import { useGameFile } from './context';
+import { app } from './firebase';
+import { Frame, Notice } from './Frame';
+import { GameTools, sellsPremium } from './GameTools';
+import { RecordList } from './RecordList';
+import { RecordsContext, RollsContext, type Lists } from './records';
+import { RollLog } from './RollLog';
+import { createGame, storeOf } from './store';
+import type { Result, Section, SectionProps } from './types';
+
+type Panels = Section<null>[] | undefined;
+
+/** The page of one game: the sections of the game itself, a list for each record, the roll log and the tools. */
+export default function Game({ panels }: { panels?: Panels }) {
+  const { gameId = '' } = useParams();
+  const { game } = useGameFile();
+  const [store] = useState(() => storeOf(game));
+  const info = useSub(gameId, store.subGame);
+  const slow = useSlow(gameId);
+  const noun = (game.words?.game ?? 'Game').toLowerCase();
+
+  if (isLocked(info.error))
+    return (
+      <Notice tab={gameId} title={`Locked ${noun}`}>
+        <LockedGame app={app} gameId={gameId} />
+      </Notice>
+    );
+  if (info.error)
+    return (
+      <Notice tab={gameId} title={`Cannot reach ${noun}`}>
+        <p className="warn">
+          Could not load {noun} {gameId}. Check your connection and reload.
+        </p>
+      </Notice>
+    );
+  if (info.data === undefined)
+    return (
+      <Frame page="game" title={gameId}>
+        <Loading what={noun} />
+        <ErrorNote>{slow && `Still trying to reach the ${noun}. Check your connection.`}</ErrorNote>
+      </Frame>
+    );
+  return info.data ? <Found gameId={gameId} info={info.data} store={store} panels={panels} /> : <Missing gameId={gameId} noun={noun} />;
+}
+
+/** No game has this ID. A typed ID gets a random ending, so that nobody finds the game by guessing its name. */
+function Missing({ gameId, noun }: { gameId: string; noun: string }) {
+  const nav = useNavigate();
+  const { busy, err, run } = useRun('Something went wrong. Check your connection and try again.');
+  const valid = isOpenableId(gameId);
+  const create = () =>
+    run(async () => {
+      const id = withRandomEnding(gameId);
+      await createGame(id);
+      void nav(gameUrl(id), { replace: true });
+    });
+  return (
+    <Notice tab={gameId} title={`No such ${noun}`}>
+      <p>
+        No {noun} has the ID <b>{gameId}</b>.
+      </p>
+      <div className="row">
+        <Button onPress={create} disabled={busy || !valid}>
+          Create {noun} {gameId}
+        </Button>
+        <Link className="btn" to="/">
+          Back
+        </Link>
+      </div>
+      <Hint>
+        {valid
+          ? 'The new ID gets a short random ending, so that it is hard to guess.'
+          : `IDs use lowercase letters, numbers and dashes, at least ${MIN_GAME_ID} characters.`}
+      </Hint>
+      <ErrorNote>{err}</ErrorNote>
+    </Notice>
+  );
+}
+
+const NO_LISTS: Lists = {};
+function Found({ gameId, info, store, panels }: { gameId: string; info: GameInfo; store: ReturnType<typeof storeOf>; panels: Panels }) {
+  const { game } = useGameFile();
+  const word = game.words?.game ?? 'Game';
+  const noun = word.toLowerCase();
+  const lists = useSub(gameId, store.subRecords).data ?? NO_LISTS;
+  const rolls = useSub(gameId, store.subRolls);
+  const bought = usePremium(app, gameId, info.supporterUntil);
+  const premium = bought || !sellsPremium();
+  const [first] = game.records; // the characters: the free limit counts them
+  const held = first ? (lists[first.path]?.data?.length ?? 0) : 0;
+  // shortcut: the character limit is checked in the browser only, so a determined player can get around it (issue #297).
+  const full = !premium && held >= FREE_CHARACTERS && FREE_CHARACTERS_NOTE;
+  const link = location.origin + gameUrl(gameId); // no query or hash the visitor arrived with
+  useEffect(() => rememberId(game.recentKey, gameId), [game.recentKey, gameId]);
+  return (
+    <Frame page="game" title={gameId}>
+      <RecordsContext value={lists}>
+        <RollsContext value={rolls.data}>
+          <h1 className="page__title">
+            {word} {gameId}
+            {bought && <span className="premium-mark" role="img" aria-label="Premium game" title="Premium game" />}
+          </h1>
+          <Hint>
+            {info.locked
+              ? `Only players who typed the password can see the ${noun}, and change or delete its characters. Share the link and the password with your table.`
+              : `Anyone with this link can see the ${noun}, and change or delete its characters. Share it only with your table.`}
+          </Hint>
+          <div className="row">
+            <code className="link">{link}</code>
+            <CopyButton className="btn--copy" text={() => link} label={`Copy ${noun} link`} />
+          </div>
+          <div className="sections">
+            {panels && <PanelList panels={panels} />}
+            {game.records.map((r) => (
+              <RecordList key={r.path} gameId={gameId} record={r} word={noun} full={r === first && full} />
+            ))}
+            <RollLog
+              gameId={gameId}
+              title={game.words?.log ?? 'Roll log'}
+              rolls={rolls}
+              older={store.olderRolls}
+              whole={premium}
+              records={game.records}
+            />
+            <GameTools gameId={gameId} game={game} store={store} premium={premium} locked={info.locked} />
+          </div>
+        </RollsContext>
+      </RecordsContext>
+    </Frame>
+  );
+}
+
+/** The sections that only this game has. They have no record of their own. */
+// shortcut: a result of a panel is shown here and not logged; the first panel that rolls (issue 257, step 8) logs it.
+function PanelList({ panels }: { panels: Section<null>[] }) {
+  const [last, setLast] = useState<Result<null>>();
+  const props: SectionProps<null> = { record: null, field: (name: never) => name, up: () => {}, act: setLast };
+  return (
+    <>
+      <output className="result">{last && `${last.label}: ${last.detail}`}</output>
+      {panels.map(({ id, title, source, Body }) => (
+        <Block key={id} id={id} title={title} source={source}>
+          <Body {...props} />
+        </Block>
+      ))}
+    </>
+  );
+}

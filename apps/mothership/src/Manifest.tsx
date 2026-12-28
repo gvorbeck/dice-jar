@@ -6,9 +6,9 @@ import { parseShipCommand } from '@/lib/command';
 import { MAX_LINE, MAX_PROSE } from '@/model/character';
 import { MAX_LIST, type Ship } from '@/model/ship';
 import { SHIP_WEAPONS, UPGRADES } from '@/rules/data/ships';
+import { designation } from '@/rules/designation';
 import {
   battle,
-  designation,
   canInstall,
   install,
   mdmgDealt,

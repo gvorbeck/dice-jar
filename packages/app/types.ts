@@ -65,13 +65,13 @@ export interface RecordView<R, S> {
   store?: (at: Paths) => Store<R>;
 }
 
-interface Paths {
+export interface Paths {
   collection: (gameId: string) => CollectionReference;
   ref: (gameId: string, id: string) => DocumentReference;
 }
 type Sheets<R> = ReturnType<typeof sheetStore<R>>;
-// PR #319 adds `watch` to `sheetStore`. Add 'watch' to this list in the step that makes RecordPage.
-type Store<R> = Pick<Sheets<R>, 'load' | 'save' | 'deleteIfBlank'> &
+// shortcut: add 'watch' to this list in the step that opens a live record (issue 257, step 5).
+export type Store<R> = Pick<Sheets<R>, 'load' | 'save' | 'deleteIfBlank'> &
   Partial<Pick<Sheets<R>, 'fromBackup'>> & { create: (gameId: string, record: R) => string | Promise<string> };
 
 /** The light half: what the Home and Game pages need. */
@@ -82,7 +82,7 @@ export type RecordDef<R, S> = {
   /** Absent: the record is the document itself, beside its summary. */
   field?: string;
   view: Load<RecordView<R, S>>;
-  /** `stored` is the whole document as it came, for a value that is not in the summary: check it before use. */
+  /** A document of an older build can lack a value of the summary, so give each one a default. `stored` is the whole document as it came, for a value that is not in the summary: check it before use. */
   card: (summary: S, stored: DocumentData) => { title: string; lines: string[]; warn?: boolean };
 } & (
   | { collection: string; single?: undefined }
@@ -99,11 +99,14 @@ export interface Game {
   /** The words that a new game ID is made of. */
   idWords: () => Promise<readonly string[]>;
   words?: Partial<{ game: string; newGame: string; log: string }>;
+  /** The first one is the character: the free limit counts it, and a backup holds it. */
   records: AnyRecord[];
   /** The art and the line of text at the top of the Home page. The page draws the name itself. */
   hero?: Load<ComponentType>;
   /** Sections of the Game page that only this game has. They read other records with `useRecords`. */
   panels?: Load<Section<null>[]>;
+  /** The game has a Discord bot in its `functions/`. */
+  discord?: true;
   /** Only for an older roll log. Absent: the shared one. */
   rolls?: {
     log: (rolls: CollectionReference, roll: Roll & { data?: DocumentData }) => Promise<unknown>;
@@ -121,5 +124,6 @@ export interface AnyRecord extends Pick<RecordDef<never, never>, 'path' | 'noun'
 export interface OpenView {
   starts: (cards: readonly unknown[]) => { value: string; label: string }[];
   empty: (start?: string) => unknown;
+  store: (at: Paths) => Store<unknown>;
   Page: ComponentType<{ raw: unknown; write: (record: unknown) => Promise<unknown> }>;
 }

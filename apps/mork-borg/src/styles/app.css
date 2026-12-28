@@ -182,18 +182,20 @@ footer p {
   font-weight: 700;
   font-size: 18px;
 }
-/* Each part of Home has a huge numeral behind its title and a slab bar under it, like .heading. */
+/* Each section has a huge numeral behind its title and a slab bar under it, like .heading. */
 [data-page='home'] .sections {
   display: grid;
   gap: 0 var(--space-7);
+}
+.sections {
   counter-reset: part;
 }
-[data-page='home'] .section {
+.section {
   position: relative;
   padding-top: var(--space-7);
   counter-increment: part;
 }
-[data-page='home'] .section::before {
+.section::before {
   content: counter(part, upper-roman) / '';
   position: absolute;
   left: 0;
@@ -205,7 +207,7 @@ footer p {
   opacity: 0.9;
   pointer-events: none;
 }
-[data-page='home'] .section__body::before {
+.section__body::before {
   content: '';
   display: block;
   height: var(--stroke-slab);
@@ -221,7 +223,7 @@ footer p {
   text-transform: uppercase;
 }
 @media (max-width: 30rem) {
-  [data-page='home'] .section::before {
+  .section::before {
     font-size: 120px;
   }
 }
@@ -518,38 +520,122 @@ fieldset.best {
 }
 
 /* Game page */
-ul.roster {
-  list-style: none;
-  padding: var(--space-5) 0;
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6) var(--space-5);
   margin: 0;
+  padding: var(--space-5) 0;
+  list-style: none;
 }
 .card {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  width: 300px;
   max-width: 100%;
+  padding: 0 var(--space-5) var(--space-5);
+  overflow: hidden;
+  background: var(--ground-raised);
+  border: var(--stroke-bar) solid var(--rule-strong);
+}
+.card:nth-child(odd) {
+  transform: rotate(var(--tilt-lean));
+}
+.card:nth-child(even) {
+  transform: rotate(calc(var(--tilt-lean) * -0.6));
 }
 .card__name {
-  color: inherit;
+  justify-self: stretch;
+  margin-inline: calc(-1 * var(--space-5));
+  padding: var(--space-4) var(--space-5) var(--space-3);
+  background: var(--ink);
+  color: var(--ground);
+  font-family: var(--font-gothic);
+  font-weight: 900;
+  font-size: 36px;
+  line-height: 0.88;
   text-decoration: none;
-  display: block;
   overflow-wrap: anywhere;
 }
 .card__name:hover {
-  color: inherit;
+  color: var(--ground);
   text-decoration: underline;
 }
-.card__body > .btn {
-  justify-self: start;
+.card__line {
+  overflow-wrap: anywhere;
 }
-.card__hpnum {
-  min-width: 0;
+.card[data-warn] {
+  color: inherit;
+  border-color: var(--signal);
 }
-.card[data-status='unfinished'] .card__head {
-  background: var(--ink-muted);
+.card[data-warn] .card__name {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+/* Broken or Dead */
+.card[data-warn] .card__line:last-of-type {
+  color: var(--signal-text);
+  font-family: var(--font-scrawl);
+  font-size: 40px;
+  line-height: 0.9;
 }
 .log {
   max-width: 40rem;
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  background: var(--ground-sunk);
+  border: var(--stroke-bar) solid var(--rule-strong);
+  font-family: var(--font-ledger);
 }
-.log__who a {
+.log__line {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--stroke-hair) dashed var(--rule);
+  overflow-wrap: anywhere;
+}
+.log__line:first-child {
+  background: var(--ground-raised);
+}
+.log__who {
+  grid-area: 1 / 1;
   color: inherit;
+  font-weight: 700;
+}
+.log__label {
+  grid-area: 1 / 2;
+  font-weight: 700;
+}
+.log__detail,
+.log__time {
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.log__time {
+  grid-area: 2 / 1;
+}
+.log__detail {
+  grid-area: 2 / 2;
+}
+/* The log of a sheet has no time. */
+.log__label + .log__detail {
+  grid-column: 1 / 3;
+}
+.log__total {
+  grid-area: 1 / 3 / 3;
+  align-self: center;
+  font-family: var(--font-relic);
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1;
 }
 
 /* Dialogs */
@@ -955,10 +1041,12 @@ ul.roster {
 .outcome {
   font-weight: 700;
 }
+.log__word[data-tone='success'],
 .outcome[data-outcome='success'],
 .last-roll[data-result='success'] .last-roll__num {
   color: var(--slab);
 }
+.log__word[data-tone='failure'],
 .outcome[data-outcome='failure'],
 .last-roll[data-result='failure'] .last-roll__num {
   color: var(--signal-text);

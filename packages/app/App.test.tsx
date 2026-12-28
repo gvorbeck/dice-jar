@@ -4,12 +4,16 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame, Frame, startApp } from './index';
 
+vi.mock('./firebase', () => ({ app: {}, db: {} }));
+vi.mock('./Game', () => ({ default: ({ panels }: { panels?: { title: string }[] }) => <h1>Game page {panels?.[0]?.title}</h1> }));
+
 const game = defineGame({
   app: 'tiny',
   site: { name: 'Tiny', sep: ' · ' },
   recentKey: 'tn.games',
   idWords: () => Promise.resolve(['oak']),
   hero: () => Promise.resolve({ default: () => <p>Art</p> }),
+  panels: () => Promise.resolve({ default: [{ id: 'crew', title: 'Crew', Body: () => null }] }),
   records: [],
   legal: () => <p>Free text.</p>,
 });
@@ -30,7 +34,7 @@ const start = (path: string) => {
   document.body.innerHTML = '<div id="root"></div>';
   return act(async () =>
     startApp(game, [
-      { path: '/g/:gameId', load: page('Game page') },
+      { path: '/g/:gameId/c/:characterId', load: page('Sheet page') },
       { path: '/broken', load: () => Promise.resolve({ default: Broken }) },
     ]),
   );
@@ -44,8 +48,13 @@ afterEach(() => {
 });
 
 it('shows the page of a route', async () => {
+  await start('/g/oak/c/1');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Sheet page' })).toBeTruthy();
+});
+
+it('gives the Game page the sections that only this game has', async () => {
   await start('/g/oak');
-  expect(await screen.findByRole('heading', { level: 1, name: 'Game page' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { level: 1, name: 'Game page Crew' })).toBeTruthy();
 });
 
 it('goes Home from an unknown path, and keeps the title of index.html there', async () => {

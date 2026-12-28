@@ -1,0 +1,340 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import type { DocumentData } from 'firebase/firestore';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { RollDoc } from '@dice-jar/firebase';
+import { GameContext } from './context';
+import Game from './Game';
+import { defineGame, useRecords, type AnyRecord, type Section } from './index';
+import type { Lists } from './records';
+
+type Ok<T> = (value: T) => void;
+const fake = vi.hoisted(() => ({
+  info: null as object | null | Error | undefined,
+  lists: {} as Record<string, unknown>,
+  rolls: [] as unknown[],
+  premium: false,
+  starts: [] as { value: string; label: string }[],
+  olderRolls: vi.fn<(game: string, before: number) => Promise<unknown[]>>(),
+  addCharacters: vi.fn<(game: string, list: unknown[]) => Promise<{ added: number; skipped: number }>>(),
+  create: vi.fn<(game: string, record: unknown) => Promise<string>>(),
+  createGame: vi.fn<(id: string) => Promise<void>>(),
+  deleteRecord: vi.fn<(record: unknown, game: string, id: string) => Promise<void>>(),
+}));
+const none = () => {};
+vi.mock('./firebase', () => ({ app: {}, db: {} }));
+vi.mock('./store', () => ({
+  createGame: fake.createGame,
+  deleteRecord: fake.deleteRecord,
+  storeOf: () => ({
+    subGame: (_: string, ok: Ok<unknown>, bad: Ok<Error>) => {
+      if (fake.info instanceof Error) bad(fake.info);
+      else if (fake.info !== undefined) ok(fake.info);
+      return none;
+    },
+    subRecords: (_: string, ok: Ok<unknown>) => (ok(fake.lists), none),
+    subRolls: (_: string, ok: Ok<unknown>) => (ok(fake.rolls), none),
+    olderRolls: fake.olderRolls,
+    exportGame: async () => ({ app: 'Tiny' }),
+    addCharacters: fake.addCharacters,
+  }),
+  openStore: async () => ({
+    view: { starts: () => fake.starts, empty: (start?: string) => ({ start }) },
+    store: { create: fake.create, fromBackup: (d: object) => ({ read: d }) },
+  }),
+}));
+vi.mock('@dice-jar/supporter', () => ({
+  REGION: 'us',
+  FREE_CHARACTERS: 5,
+  FREE_CHARACTERS_NOTE: 'A free game holds 5 characters.',
+  isLocked: (e?: Error) => e?.message === 'locked',
+  LockedGame: () => <p>Type the password</p>,
+  usePremium: () => fake.premium,
+  GameLockSection: () => <p>Lock</p>,
+  SupporterSection: () => <p>Supporter</p>,
+}));
+
+vi.mock('@dice-jar/discord-bot/browser', () => ({ useDiscordWebhook: () => ({}), DiscordWebhook: () => <p>Webhook</p> }));
+
+const record = (path: string, noun: string): AnyRecord => ({
+  path,
+  noun,
+  plural: `${noun}s`,
+  collection: `${noun.toLowerCase()}s`,
+  card: (summary) => {
+    const { name, hp } = summary as { name?: string; hp?: number };
+    return { title: name || 'Unnamed', lines: [`HP ${hp}`], warn: hp === 0 };
+  },
+  load: () => Promise.reject(new Error('not used')),
+});
+const tiny = defineGame({
+  app: 'tiny',
+  site: { name: 'Tiny', sep: ' · ' },
+  recentKey: 'tn.games',
+  idWords: async () => [],
+  records: [record('c', 'Character'), record('s', 'Ship')],
+  legal: () => null,
+});
+const at = (data: DocumentData[]): Lists[string] => ({ data: data.map((d, i) => ({ id: `id-${i}`, data: d })) });
+const roll = (over: Partial<RollDoc>): RollDoc => ({
+  id: 'r',
+  characterId: 'id-0',
+  characterName: 'Karg',
+  label: 'Jump',
+  detail: 'd20 4: failure',
+  total: 4,
+  createdAt: 1,
+  ...over,
+});
+const Where = () => <output data-testid="where">{useLocation().pathname}</output>;
+const show = (game = tiny, panels?: Section<null>[], id = 'oak') =>
+  render(
+    <MemoryRouter initialEntries={[`/g/${id}`]}>
+      <GameContext value={{ home: 'Tiny', game }}>
+        <Routes>
+          <Route path="/g/:gameId" element={<Game {...(panels && { panels })} />} />
+          <Route path="*" element={<p>Another page</p>} />
+        </Routes>
+        <Where />
+      </GameContext>
+    </MemoryRouter>,
+  );
+const where = () => screen.getByTestId('where').textContent;
+const part = (name: string) => within(screen.getByRole('region', { name }));
+const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
+
+beforeEach(() => {
+  vi.stubEnv('VITE_SUPPORTER', '1');
+  Object.assign(fake, {
+    info: { locked: false, supporterUntil: null },
+    lists: { c: at([]), s: at([]) },
+    rolls: [],
+    premium: false,
+    starts: [],
+  });
+  fake.create.mockReset().mockResolvedValue('made');
+  fake.createGame.mockReset().mockResolvedValue();
+  fake.deleteRecord.mockReset().mockResolvedValue();
+});
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+it('has a part for each record and the roll log, with the words of the game', () => {
+  show({ ...tiny, words: { game: 'Crew', log: 'Crew log' } });
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Crew oak');
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Characters', 'Ships', 'Crew log']);
+  expect(screen.getByRole('button', { name: 'Copy crew link' })).toBeTruthy();
+  expect(screen.getByText(/^Anyone with this link can see the crew/)).toBeTruthy();
+  expect(localStorage.getItem('tn.games')).toBe('["oak"]');
+});
+
+it('shows the card that the game defines, and marks a warning', () => {
+  fake.lists = { c: at([{ name: 'Karg', hp: 0 }, { hp: 3 }]), s: at([]) };
+  show();
+  const [karg, other] = part('Characters').getAllByRole('listitem');
+  expect(karg!.textContent).toBe('KargHP 0Delete');
+  expect(karg!.dataset['warn']).toBe('true');
+  expect(within(karg!).getByRole('link').getAttribute('href')).toBe('/g/oak/c/id-0');
+  expect(other!.dataset['warn']).toBeUndefined();
+  expect(within(other!).getByRole('button', { name: 'Delete Unnamed' })).toBeTruthy();
+});
+
+it('says that a list is empty, still loading or not reachable', () => {
+  fake.lists = { c: {}, s: { error: new Error('offline') } };
+  show();
+  expect(part('Characters').queryByText('No characters yet.')).toBeNull();
+  expect(part('Ships').getByText('Could not load ships. Reload to retry.')).toBeTruthy();
+});
+
+it('New makes a record and opens it', async () => {
+  show();
+  await press('New character');
+  await waitFor(() => expect(where()).toBe('/g/oak/c/made'));
+  expect(fake.create).toHaveBeenCalledWith('oak', { start: undefined });
+});
+
+it('New asks first when the record has a choice of starts, and Cancel puts the focus back', async () => {
+  fake.starts = [
+    { value: '', label: 'Blank' },
+    { value: '2', label: 'Freighter' },
+  ];
+  show();
+  await press('New ship');
+  const pick = await part('Ships').findByRole('combobox', { name: 'Start with' });
+  expect(document.activeElement).toBe(pick);
+  await press('Cancel');
+  expect(screen.queryByRole('combobox')).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'New ship' }));
+  await press('New ship');
+  await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Start with' }), 'Freighter');
+  await press('Create ship');
+  await waitFor(() => expect(where()).toBe('/g/oak/s/made'));
+  expect(fake.create).toHaveBeenCalledExactlyOnceWith('oak', { start: '2' });
+});
+
+it('New makes the first choice too, when its value is empty', async () => {
+  fake.starts = [{ value: '', label: 'Blank' }];
+  show();
+  await press('New ship');
+  await userEvent.click(await screen.findByRole('button', { name: 'Create ship' }));
+  await waitFor(() => expect(where()).toBe('/g/oak/s/made'));
+});
+
+it('stays and says so when a record cannot be made', async () => {
+  vi.spyOn(console, 'error').mockImplementation(none);
+  fake.create.mockRejectedValue(new Error('offline'));
+  show();
+  await press('New character');
+  expect((await screen.findByRole('alert')).textContent).toBe('Something went wrong. Check your connection and try again.');
+});
+
+it('deletes a record after a question, and says when it fails', async () => {
+  fake.lists = { c: at([]), s: at([{ name: 'Falstaff' }]) };
+  fake.deleteRecord.mockRejectedValue(new Error('denied'));
+  show();
+  await press('Delete Falstaff');
+  const ask = within(await screen.findByRole('alertdialog', { name: 'Delete this ship?' }));
+  expect(fake.deleteRecord).not.toHaveBeenCalled();
+  await userEvent.click(ask.getByRole('button', { name: 'Delete' }));
+  expect(fake.deleteRecord).toHaveBeenCalledWith(tiny.records[1], 'oak', 'id-0');
+  expect((await screen.findByRole('alert')).textContent).toBe('Could not delete the ship. Check your connection and try again.');
+});
+
+it('holds a free game to 5 characters, and not its ships', () => {
+  fake.lists = { c: at(Array(5).fill({ name: 'Seed' })), s: at([]) };
+  show();
+  expect(screen.getByRole('button', { name: 'New character' }).hasAttribute('disabled')).toBe(true);
+  expect(screen.getByText('A free game holds 5 characters.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'New ship' }).hasAttribute('disabled')).toBe(false);
+});
+
+it('gives premium its mark, the backup and the password, and names what the backup leaves out', () => {
+  fake.premium = true;
+  fake.info = { locked: true, supporterUntil: 1 };
+  fake.lists = { c: at(Array(5).fill({ name: 'Seed' })), s: at([]) };
+  show();
+  expect(screen.getByRole('img', { name: 'Premium game' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'New character' }).hasAttribute('disabled')).toBe(false);
+  expect(part('Backup').getByText(/Ships are not in the backup yet\.$/)).toBeTruthy();
+  expect(part('Password').getByText('Lock')).toBeTruthy();
+  expect(screen.getByText(/^Only players who typed the password/)).toBeTruthy();
+});
+
+it('downloads a backup, and reads the characters of a file', async () => {
+  const names: string[] = [];
+  vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: none }));
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    names.push(this.download);
+  });
+  fake.premium = true;
+  fake.addCharacters.mockResolvedValue({ added: 1, skipped: 0 });
+  show({ ...tiny, site: { name: 'Tiny Quest', sep: ' ' } });
+  await press('Download game backup');
+  await waitFor(() => expect(names).toEqual(['oak.tiny-quest.json']));
+  const file = { app: 'Tiny Quest', schemaVersion: 1, exportedAt: 1, gameId: 'oak', characters: [{ id: 'a', name: 'Karg' }], rolls: [] };
+  await userEvent.upload(screen.getByLabelText('Backup file'), new File([JSON.stringify(file)], 'oak.json', { type: 'application/json' }));
+  await waitFor(() => expect(fake.addCharacters).toHaveBeenCalledWith('oak', [{ read: file.characters[0] }]));
+});
+
+it('pages back through the log of a premium game', async () => {
+  fake.premium = true;
+  fake.rolls = Array.from({ length: 50 }, (_, i) => roll({ id: `r${i}`, createdAt: 100 - i }));
+  fake.olderRolls.mockResolvedValue([roll({ id: 'old', detail: 'the first', createdAt: 1 })]);
+  show();
+  await press('Show older rolls');
+  expect(await screen.findByText('the first')).toBeTruthy();
+  expect(fake.olderRolls).toHaveBeenCalledWith('oak', 51);
+});
+
+it('connects Discord in a premium game with a bot', async () => {
+  fake.premium = true;
+  show({ ...tiny, discord: true });
+  expect(await screen.findByText('Webhook')).toBeTruthy();
+  expect(part('Discord')).toBeTruthy();
+});
+
+it('gives every feature free, with no password and no mark, in a build that sells no premium', () => {
+  vi.stubEnv('VITE_SUPPORTER', '');
+  fake.lists = { c: at(Array(5).fill({ name: 'Seed' })), s: at([]) };
+  show();
+  expect(screen.getByRole('button', { name: 'New character' }).hasAttribute('disabled')).toBe(false);
+  expect(part('Backup').getByRole('button', { name: 'Download game backup' })).toBeTruthy();
+  expect(screen.queryByRole('region', { name: 'Password' })).toBeNull();
+  expect(screen.queryByText('Supporter')).toBeNull();
+  expect(screen.queryByRole('img', { name: 'Premium game' })).toBeNull();
+});
+
+it('links the rolls to the records of the game, marks the deleted ones and colors the result word', () => {
+  fake.lists = { c: at([]), s: at([{ name: 'Falstaff' }]) };
+  fake.rolls = [
+    roll({ id: 'a', characterName: 'Falstaff' }),
+    roll({ id: 'b', characterId: 'gone' }),
+    roll({ id: 'd', characterId: '', characterName: ' ', detail: 'Success' }),
+  ];
+  show();
+  const [ship, gone, nobody] = part('Roll log').getAllByRole('listitem');
+  expect(within(ship!).getByRole('link', { name: 'Falstaff' }).getAttribute('href')).toBe('/g/oak/s/id-0');
+  expect(within(ship!).getByText('failure').dataset['tone']).toBe('failure');
+  expect(gone!.textContent).toContain('Karg (deleted)');
+  expect(nobody!.textContent).toContain('Unnamed ');
+  expect(nobody!.textContent).not.toContain('(deleted)');
+  expect(within(nobody!).getByText('Success').dataset['tone']).toBe('success');
+  expect(screen.queryByRole('button', { name: 'Show older rolls' })).toBeNull();
+});
+
+it('does not call a record deleted while its list still loads', () => {
+  fake.lists = { c: {}, s: at([]) };
+  fake.rolls = [roll({})];
+  show();
+  expect(part('Roll log').getByRole('listitem').textContent).not.toContain('(deleted)');
+});
+
+it('shows the sections that only this game has first, with the live records and their results', async () => {
+  const Crew: Section<null>['Body'] = ({ act }) => {
+    const crew = useRecords('c');
+    return <button onClick={() => act({ label: 'Watch', detail: `${crew?.length} awake` })}>Call the watch</button>;
+  };
+  fake.lists = { c: at([{ name: 'Karg' }]), s: at([]) };
+  show(tiny, [{ id: 'crew', title: 'Crew vitals', Body: Crew }]);
+  expect(screen.getAllByRole('heading', { level: 2 })[0]!.textContent).toBe('Crew vitals');
+  await press('Call the watch');
+  expect(screen.getByText('Watch: 1 awake')).toBeTruthy();
+});
+
+it('makes a missing game with a random ending', async () => {
+  fake.info = null;
+  show();
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('No such game');
+  await press('Create game oak');
+  await waitFor(() => expect(where()).toMatch(/^\/g\/oak-[a-z0-9]{4}$/));
+  expect(where()).toBe(`/g/${fake.createGame.mock.calls[0]![0]}`);
+  expect(localStorage.getItem('tn.games')).toBeNull();
+});
+
+it('refuses an ID that no game can have', () => {
+  fake.info = null;
+  show(tiny, undefined, 'Oak');
+  expect(screen.getByRole('button', { name: 'Create game Oak' }).hasAttribute('disabled')).toBe(true);
+  expect(screen.getByText(/^IDs use lowercase letters/)).toBeTruthy();
+});
+
+it('says that a game is locked, not reachable or loading', () => {
+  fake.info = new Error('locked');
+  show();
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Locked game');
+  expect(screen.getByText('Type the password')).toBeTruthy();
+  cleanup();
+  fake.info = new Error('offline');
+  show();
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Cannot reach game');
+  cleanup();
+  fake.info = undefined;
+  show();
+  expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+});

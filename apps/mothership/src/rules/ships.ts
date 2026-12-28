@@ -14,10 +14,6 @@ export const upgradeByName = (name: string) => UPGRADES.find((u) => u.name === n
 export const battle = (s: Ship) =>
   Math.min(99, s.battleBase + s.weapons.reduce((sum, w) => sum + (weapon(w)?.bonus ?? 0), 0) + Math.min(10, s.fighters));
 
-const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V'];
-/** p. 6: Jump and Class together, as J1C-II. */
-export const designation = (s: Pick<Ship, 'jump' | 'shipClass'>) => `J${s.jump}C-${ROMAN[s.shipClass] ?? s.shipClass}`;
-
 /**
  * The Megadamage a hit deals: nothing until an offensive weapon is installed (p. 14), and nothing with a Laser Defense System alone
  * (pp. 23, 29). A Heavy Missile Launcher adds 1 (p. 29). '' when the ship deals none.

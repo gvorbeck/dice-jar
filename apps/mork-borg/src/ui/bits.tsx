@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { cn } from '@dice-jar/cn';
 
 // Small shared pieces with no react-aria, so the landing and game pages can use them without the form-control chunk.
 
@@ -42,9 +41,3 @@ export const Outcome = ({ text }: { text: string }) => (
     )}
   </>
 );
-
-/** One word across something that has ended. */
-export const Stamp = ({ children, className }: { children: string; className?: string }) => {
-  const cx = cn('rubber-stamp', 'rubber-stamp--signal', className);
-  return <span className={cx}>{children}</span>;
-};

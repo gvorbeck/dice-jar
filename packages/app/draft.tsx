@@ -5,7 +5,7 @@ import { ToastEntry, ToastProvider } from '@dice-jar/browser';
 import { GameContext } from './context';
 import { defineGame, Frame, useSectionProps, type AnyRecord, type Result, type Section } from './index';
 import { z } from 'zod';
-import { RecordsContext, RollsContext, type Stored } from './records';
+import { RecordsContext, RollsContext, type Lists, type Stored } from './records';
 import { Sections } from './Sections';
 
 const ROLLS = [
@@ -35,6 +35,8 @@ function Panels({ sections }: { sections: Section<null>[] }) {
 }
 
 const NONE = {};
+const asLists = (others: Record<string, Stored[]>): Lists =>
+  Object.fromEntries(Object.entries(others).map(([path, data]) => [path, { data }]));
 const game = defineGame({
   app: 'draft',
   site: { name: 'Game app', sep: ' · ' },
@@ -66,7 +68,7 @@ export function mount(
       .join('|');
     return { default: () => <view.Page raw={raw} write={write} /> };
   });
-  const Game = ({ children }: { children: ReactNode }) => <RecordsContext value={useOthers()}>{children}</RecordsContext>;
+  const Game = ({ children }: { children: ReactNode }) => <RecordsContext value={asLists(useOthers())}>{children}</RecordsContext>;
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <BrowserRouter>

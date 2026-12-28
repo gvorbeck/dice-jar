@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { adminDb, seedSupporterGame } from '@dice-jar/admin';
-import { answerCall, freshPage } from '@dice-jar/e2e-helpers';
+import { freshPage } from '@dice-jar/e2e-helpers';
 import { newGame } from '@dice-jar/firebase';
 import { expect, test } from '@playwright/test';
 import { choose, command, counter, log, createCharacter, finishCharacter, startCharacter } from './helpers';
@@ -38,7 +37,7 @@ test('a crew card keeps all its text inside the monitor, and a click anywhere on
   await expect(box.getByRole('link', { name: 'Okafor' })).toBeVisible();
   await expect(box.getByText('MARINE', { exact: true })).toBeVisible();
   await expect(box.getByText(/^HEALTH \d+ · STRESS \d+$/)).toBeVisible();
-  await box.getByRole('button', { name: 'Delete Okafor' }).click(); // Delete sits above the link that covers the box
+  await page.getByRole('button', { name: 'Delete Okafor' }).click(); // in the list under the monitors
   await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
   await box.click({ position: { x: 20, y: 70 } }); // on the trace, away from the name
@@ -66,7 +65,7 @@ test("an Android's monitor reads a signal in Hz, not a pulse", async ({ page }) 
   await startCharacter(page);
   await page.getByRole('link', { name: '< BACK TO CREW' }).click();
   await expect(page.getByRole('img', { name: /^Heart monitor: \d+ beats per minute/ })).toBeVisible(); // the Marine startCharacter makes
-  await page.getByRole('link', { name: 'UNNAMED' }).click();
+  await page.getByRole('link', { name: 'UNNAMED' }).first().click();
   await page.getByRole('button', { name: /^2 CLASS/ }).click();
   await choose(page, /^ANDROID/);
   await page.getByRole('link', { name: '< BACK TO CREW' }).click();
@@ -278,24 +277,6 @@ test('the creator asks one-of-a-list picks as radios and skills as checkboxes', 
   await expect(page.getByRole('checkbox', { name: /^Linguistics/ })).toBeVisible();
 });
 
-test('a new game offers no backup, a premium feature', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'CREATE CREW' }).click();
-  await expect(page.getByRole('button', { name: 'NEW CHARACTER' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Download game backup' })).toHaveCount(0);
-});
-
-test('a game page has a premium section, open while premium is off', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'CREATE CREW' }).click();
-  const premium = page.getByRole('region', { name: 'Premium', exact: true });
-  await expect(premium.getByText(/Premium is off/)).toBeVisible();
-  await expect(premium.getByRole('button', { name: 'Turn on' })).toBeVisible();
-  await expect(premium.getByRole('link', { name: 'Get a supporter code' })).toHaveAttribute('href', /^https:\/\/buy\.polar\.sh\/polar_cl_/);
-  await expect(premium.getByRole('link', { name: 'Manage subscription' })).toHaveAttribute('href', 'https://polar.sh/dice-jar/portal');
-  await expect(page.getByRole('img', { name: 'Premium game' })).toHaveCount(0);
-});
-
 test('the premium toggle shows a focus ring from the keyboard', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'CREATE CREW' }).click();
@@ -307,41 +288,6 @@ test('the premium toggle shows a focus ring from the keyboard', async ({ page })
   await expect(page.locator('.supporter__title')).toHaveCSS('outline-style', 'solid');
 });
 
-test('the Turn on button shows a spinner while the code is checked', async ({ page }) => {
-  let answer = () => {};
-  const asked = new Promise<void>((done) => (answer = done));
-  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
-  await page.route('**/supporterActivate', async (route) => {
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    await asked;
-    return route.fulfill({
-      status: 400,
-      headers: cors,
-      json: { error: { status: 'INVALID_ARGUMENT', message: 'That code is not valid.' } },
-    });
-  });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'CREATE CREW' }).click();
-  await page.getByLabel('Supporter code').fill('DICE-1');
-  await page.getByRole('button', { name: 'Turn on' }).click();
-  await expect(page.locator('.supporter__submit .btn__spinner')).toBeVisible();
-  answer();
-  await expect(page.getByText('That code is not valid.')).toBeVisible();
-  await expect(page.locator('.btn__spinner')).toHaveCount(0);
-});
-
-test('a game with premium is marked, and its premium section is last and closed', async ({ page }) => {
-  await seedSupporterGame(adminDb('demo-mothership').doc('games/e2e-premium'), newGame());
-  await page.goto('/g/e2e-premium');
-  await expect(page.locator('.header__status').getByRole('img', { name: 'Premium game' })).toBeVisible();
-  const premium = page.getByRole('region', { name: 'Premium: Active' });
-  await expect(page.locator('main section').last()).toHaveAttribute('aria-labelledby', (await premium.getAttribute('aria-labelledby'))!);
-  await expect(premium.getByText(/^Premium is on/)).toBeHidden();
-  await premium.getByRole('button', { name: 'Premium: Active' }).click();
-  await expect(premium.getByText(/^Premium is on for everyone in this game\./)).toBeVisible();
-  await expect(premium.getByRole('button', { name: 'Revoke' })).toBeVisible();
-});
-
 test('a sheet prints only when the game has premium', async ({ page }) => {
   const { gameId } = await createCharacter(page);
   const print = page.getByRole('button', { name: 'PRINT / PDF' });
@@ -350,150 +296,6 @@ test('a sheet prints only when the game has premium', async ({ page }) => {
   await page.evaluate(() => (window.print = () => document.body.setAttribute('data-printed', '')));
   await print.click();
   await expect(page.locator('body[data-printed]')).toHaveCount(1);
-});
-
-test('a game with premium downloads a backup, and its characters come back from the file without copies', async ({ page }) => {
-  const { gameId, gameUrl } = await createCharacter(page);
-  await page.getByRole('link', { name: '< BACK TO CREW' }).click(); // in-app, so the sheet's autosave flushes first
-  await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
-  await seedSupporterGame(adminDb('demo-mothership').doc(`games/${gameId}`), newGame());
-  const backup = page.getByRole('region', { name: 'BACKUP' });
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    backup.getByRole('button', { name: 'Download game backup' }).click(),
-  ]);
-  const path = await download.path();
-  expect(JSON.parse(readFileSync(path, 'utf8'))).toMatchObject({ gameId, characters: [{ name: 'Okafor' }] });
-  await backup.getByLabel('Backup file').setInputFiles(path);
-  await expect(backup.getByRole('status')).toHaveText('Added 0 characters. 1 character was already in this game.');
-  await page.getByRole('button', { name: 'Delete Okafor' }).click();
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect(page.getByText('No characters yet.')).toBeVisible();
-  await backup.getByLabel('Backup file').setInputFiles(path);
-  await expect(backup.getByRole('status')).toHaveText('Added 1 character.');
-  await expect(page.getByRole('link', { name: 'Okafor' })).toBeVisible();
-});
-
-// Rolls already in a game's log, oldest first, in the shape the rules allow.
-const seedRolls = async (gameId: string, count: number) => {
-  const rolls = adminDb('demo-mothership').collection(`games/${gameId}/rolls`);
-  const start = Date.now() - 60 * 60 * 1000;
-  await Promise.all(
-    Array.from({ length: count }, (_, i) =>
-      rolls.doc(`seed-${i}`).set({
-        characterId: 'nobody',
-        characterName: `Seed ${i}`,
-        label: 'Check',
-        detail: '',
-        total: 1,
-        createdAt: new Date(start + i * 1000),
-      }),
-    ),
-  );
-};
-
-test('the roll log shows the newest 50, and a game with premium pages back through every older roll', async ({ page }) => {
-  const rows = page.getByRole('region', { name: 'TERMINAL' }).getByRole('listitem');
-  const older = page.getByRole('button', { name: 'Show older rolls' });
-  const free = `free-log-${Date.now()}`; // a retry gets new games
-  const long = `long-log-${Date.now()}`;
-  await adminDb('demo-mothership').doc(`games/${free}`).set(newGame());
-  await seedRolls(free, 55);
-  await page.goto(`/g/${free}`);
-  await expect(rows).toHaveCount(50);
-  await expect(older).toHaveCount(0);
-
-  await seedSupporterGame(adminDb('demo-mothership').doc(`games/${long}`), newGame());
-  await seedRolls(long, 105);
-  await page.goto(`/g/${long}`);
-  await expect(rows).toHaveCount(50);
-  await older.click();
-  await expect(rows).toHaveCount(100);
-  await older.click();
-  await expect(rows).toHaveCount(105);
-  await expect(rows.last()).toContainText('Seed 0');
-  await expect(older).toHaveCount(0);
-});
-
-// Characters already in a game, written past the rules as an older game could have them.
-const seedCharacters = async (gameId: string, count: number) => {
-  const characters = adminDb('demo-mothership').collection(`games/${gameId}/characters`);
-  await Promise.all(
-    Array.from({ length: count }, (_, i) => characters.doc(`seed-${i}`).set({ name: `Seed ${i}`, createdAt: Date.now() + i })),
-  );
-};
-
-test('a free game holds 5 characters, keeps a sixth it already has, and premium lifts the limit', async ({ page }) => {
-  const add = page.getByRole('button', { name: 'NEW CHARACTER' });
-  const limit = page.getByText('A free game holds 5 characters. Premium removes the limit.');
-  const free = `free-cap-${Date.now()}`; // a retry gets new games
-  await adminDb('demo-mothership').doc(`games/${free}`).set(newGame());
-  await seedCharacters(free, 4);
-  await page.goto(`/g/${free}`);
-  await expect(add).toBeEnabled();
-  await expect(limit).toHaveCount(0);
-  await seedCharacters(free, 6); // over the limit, as a game from before it
-  await expect(page.getByRole('link', { name: 'Seed 5' })).toBeVisible();
-  await expect(add).toBeDisabled();
-  await expect(limit).toBeVisible();
-  await page.getByRole('button', { name: 'Delete Seed 5' }).click();
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect(page.getByRole('link', { name: 'Seed 5' })).toHaveCount(0);
-  await expect(add).toBeDisabled(); // the freed slot is past the limit
-
-  const premium = `premium-cap-${Date.now()}`;
-  await seedSupporterGame(adminDb('demo-mothership').doc(`games/${premium}`), newGame());
-  await seedCharacters(premium, 6);
-  await page.goto(`/g/${premium}`);
-  await expect(page.getByRole('link', { name: 'Seed 5' })).toBeVisible();
-  await expect(add).toBeEnabled();
-  await expect(limit).toHaveCount(0);
-});
-
-test('a locked game asks for its password, and the right one lets this browser in', async ({ page }) => {
-  const gameId = `e2e-locked-${Date.now()}`;
-  const game = adminDb('demo-mothership').doc(`games/${gameId}`);
-  await seedSupporterGame(game, newGame());
-  await game.update({ locked: true });
-  await answerCall(page, 'supporterRefresh', async () => ({ until: Date.now() + 60 * 60 * 1000 }));
-  await answerCall(page, 'gameUnlock', async (uid) => {
-    await game.collection('members').doc(uid).set({ at: Date.now() });
-    return { locked: true };
-  });
-  await page.goto(`/g/${gameId}/s/someship`);
-  await expect(page.getByRole('button', { name: 'Unlock' })).toBeVisible(); // a sheet in the game is locked too
-  await page.goto(`/g/${gameId}`);
-  await expect(page.getByRole('heading', { name: 'LOCKED CREW' })).toBeVisible();
-  await page.getByLabel('Password', { exact: true }).fill('open sesame');
-  await page.getByRole('button', { name: 'Unlock' }).click();
-  await expect(page.getByRole('heading', { name: 'CREW VITALS' })).toBeVisible();
-  await expect(page.getByText(/^Only players who typed the password/)).toBeVisible();
-});
-
-test('a premium game sets a password, and the browser that set it stays in', async ({ page }) => {
-  const gameId = `e2e-lock-${Date.now()}`;
-  const game = adminDb('demo-mothership').doc(`games/${gameId}`);
-  await seedSupporterGame(game, newGame());
-  await answerCall(page, 'gameLock', async (uid) => {
-    await game.collection('members').doc(uid).set({ at: Date.now() });
-    await game.update({ locked: true });
-    return { locked: true };
-  });
-  await page.goto(`/g/${gameId}`);
-  const lock = page.getByRole('region', { name: 'Password' });
-  await expect(lock.getByText(/^With a password, only players who type it/)).toBeVisible();
-  await lock.getByLabel('New password').fill('open sesame');
-  await lock.getByRole('button', { name: 'Set password' }).click();
-  await expect(lock.getByRole('button', { name: 'Remove password' })).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole('heading', { name: 'CREW VITALS' })).toBeVisible();
-});
-
-test('a crew that does not exist is created with a random ending', async ({ page }) => {
-  await page.goto('/g/brand-new-crew');
-  await page.getByRole('button', { name: 'CREATE CREW brand-new-crew' }).click();
-  await expect(page).toHaveURL(/\/g\/brand-new-crew-[a-z0-9]{4}$/);
-  await expect(page.getByRole('button', { name: 'COPY CREW LINK' })).toBeVisible();
 });
 
 test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {

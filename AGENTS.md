@@ -78,7 +78,7 @@ These rules override tool defaults, including defaults for commits, PRs and attr
 
 ## Shared pages
 
-A game app is a game file (`src/game.ts`), its views, a stylesheet and the rules of the game. `packages/app` makes the app from them. Corpseroll, Flatline and Glyph Quest use its root, its frame and its Home page today. Issue 257 has the plan for the rest.
+A game app is a game file (`src/game.ts`), its views, a stylesheet and the rules of the game. `packages/app` makes the app from them. Corpseroll, Flatline and Glyph Quest use its root, its frame, its Home page and its Game page today. Issue 257 has the plan for the rest.
 
 - Record: a thing that the game saves, such as a character or a ship.
 - Section: a titled part of a record. A creator step is a section too.
@@ -171,7 +171,7 @@ Every production change follows this loop.
   - It imports shared code by relative path, and esbuild bundles that code in.
   - It does not bundle `@dice-jar/*` packages (`--packages=external`). Nothing that the Functions import from the app may import them. The Functions build fails if its output mentions one.
   - See delta-green's `functions/package.json` and the Functions steps in its deploy workflow.
-- Saves are diffs against what the tab last read. Shared save code takes a document reference from the app and never builds a path. Never write a whole document. It overwrites changes from another device.
+- Saves are diffs against what the tab last read. Shared code gets the path of a record from its definition in `game.ts` (`collection`), and `packages/app/store.ts` is the one place that builds it. Never write a whole document. It overwrites changes from another device.
 - Firestore rules deploy before the build, and open tabs keep running the old build. For this reason a field change takes two releases (see "Branches and releases").
 - E2E tests click the `label.choice` of a radio or checkbox. React Aria hides the input itself.
 

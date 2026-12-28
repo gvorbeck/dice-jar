@@ -33,14 +33,25 @@ const loadHome = async (game: Game) => {
   return { default: () => <Home Hero={hero?.default} /> };
 };
 
+/** The page of a game, with the sections that only this game has. */
+const loadGame = async (game: Game) => {
+  const [{ default: GamePage }, panels] = await Promise.all([
+    import('./Game'),
+    game.panels?.(),
+    game.discord && import('./DiscordTool'), // only to have it here, so that the page also opens offline
+  ]);
+  return { default: () => <GamePage panels={panels?.default} /> };
+};
+
 function App({ game, home, old }: { game: Game; home: string; old: OldPage[] }) {
   // Each page is its own file. All are fetched after the first render, so that one not opened yet also opens offline.
   const [{ pages, file, load }] = useState(() => {
-    const all = [{ path: '/', load: () => loadHome(game) }, ...old];
+    const all = [{ path: '/', load: () => loadHome(game) }, { path: '/g/:gameId', load: () => loadGame(game) }, ...old];
     return {
       pages: all.map((p) => ({ path: p.path, Page: lazy(p.load) })),
       file: { game, home },
-      load: () => Promise.all(all.map((p) => p.load())),
+      // The views too, or New would need a connection.
+      load: () => Promise.all([...all, ...game.records].map((p) => p.load())),
     };
   });
   usePreload(load);

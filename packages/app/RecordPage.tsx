@@ -1,9 +1,10 @@
 import { Fragment, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSheetEdits } from '@dice-jar/browser';
+import { sheetStore } from '@dice-jar/firebase';
 import { Action } from './controls';
 import { Sections } from './Sections';
-import type { OpenView, RecordView, Result } from './types';
+import type { OpenView, RecordView, Result, Store } from './types';
 import { useSectionProps } from './useSectionProps';
 
 /** One open record: the creator until it is done, then the sheet. */
@@ -72,8 +73,18 @@ function RecordPage<R, S>({
 }
 
 /** A view with its types closed inside, for the shared pages. */
-export const openView = <R, S>(view: RecordView<R, S>, title: (record: R) => string): OpenView => ({
+export const openView = <R, S>(view: RecordView<R, S>, title: (record: R) => string, field = ''): OpenView => ({
   starts: (cards) => view.starts?.(cards as readonly S[]) ?? [],
   empty: view.empty,
+  store: (at) => {
+    if (view.store) return view.store(at) as Store<unknown>;
+    if (!field) throw new Error('A record without `field` needs its own store');
+    return sheetStore<R>({
+      ...at,
+      parse: (raw) => view.schema.parse(raw),
+      summary: (r) => view.summary(r) as object,
+      field,
+    }) as Store<unknown>;
+  },
   Page: ({ raw, write }) => <RecordPage view={view} title={title} init={view.schema.parse(raw)} write={write} />,
 });

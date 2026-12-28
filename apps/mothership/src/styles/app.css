@@ -252,9 +252,6 @@ select {
     transform: rotate(1turn);
   }
 }
-.btn[data-variant='primary'] {
-  border-color: var(--live);
-}
 /* Roll buttons: live border and text with a hatch stripe each side; Panic Check is the same in alert. */
 .btn[data-variant='roll'],
 .btn[data-variant='panic'] {
@@ -280,12 +277,12 @@ select {
   min-width: 18px;
 }
 /* A link that looks like text: COMMANDS, CLOSE. */
-.btn[data-variant='link'] {
+:is(.btn[data-variant='link'], .section .card__delete) {
   border-color: transparent;
   padding-inline: 6px;
   text-decoration: underline;
 }
-.btn[data-variant='link']:is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
+:is(.btn[data-variant='link'], .section .card__delete):is(:hover, [data-hovered]):not(:disabled, [data-disabled]) {
   background: transparent;
   border-color: transparent;
   color: var(--live);
@@ -470,8 +467,8 @@ select {
   padding: 14px;
   border-top: var(--stroke) solid var(--rule);
 }
-/* The four corner brackets of the section: two strokes in each corner. */
-.section__body::before {
+/* The four corner brackets of a section and a card: two strokes in each corner. */
+:is(.section__body, .card)::before {
   position: absolute;
   inset: calc(-1 * var(--bracket));
   --h: linear-gradient(var(--ink) 0 0) no-repeat;
@@ -497,7 +494,7 @@ select {
 .form .field {
   align-self: stretch;
 }
-.section .btn {
+.section .btn:not(.card__delete) {
   border-color: var(--live);
   text-transform: uppercase;
 }
@@ -520,19 +517,13 @@ select {
 }
 
 /* Crew page: cards and the terminal */
-.crew-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
 .crew {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
   gap: var(--gap);
   align-items: start;
-  margin: 0 0 var(--gap);
+  align-self: stretch;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -541,12 +532,6 @@ select {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-}
-.crew-card__foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
 }
 .crew-card .monitor {
   position: relative;
@@ -577,26 +562,32 @@ select {
   font-size: inherit;
   color: var(--ink-muted);
 }
-/* Above the link that covers the box, but only Delete takes clicks; the rest of the line still opens the sheet. */
-.crew-card__foot {
-  position: relative;
-  pointer-events: none;
-}
-.crew-card__foot .btn {
-  pointer-events: auto;
-}
 .crew-card__line[data-alert] {
   color: var(--alert);
 }
-.ships {
+[data-page='game'] .sections {
+  display: grid;
+  gap: var(--gap);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: var(--gap);
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 14px;
+  border: var(--stroke) solid var(--rule);
 }
-.ship-card__body {
-  gap: 8px;
-}
-.ship-card__name {
+.card__name {
   color: var(--ink);
   font-family: var(--font-pixel);
   font-size: 12px;
@@ -604,13 +595,17 @@ select {
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
-.ship-card__foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
+.card__line {
+  text-transform: uppercase;
 }
-.ship-card [data-alert] {
+.card__delete {
+  align-self: flex-end;
+  margin-top: auto;
+}
+.card[data-warn] {
+  color: inherit;
+}
+.card[data-warn] .card__line:last-of-type {
   color: var(--alert);
 }
 .log {
@@ -620,6 +615,23 @@ select {
 }
 .log__line {
   overflow-wrap: anywhere;
+}
+.log__line::before {
+  content: '> ' / '';
+}
+.log__time {
+  color: var(--ink-muted);
+}
+/* A log line of Flatline has the check and the total in its text. */
+.log__label,
+.log__total {
+  display: none;
+}
+.log__word[data-tone='success'] {
+  color: var(--live);
+}
+.log__word[data-tone='failure'] {
+  color: var(--alert);
 }
 .log-text[data-alert],
 .log-text__word[data-tone='alert'] {
@@ -1720,6 +1732,7 @@ select {
 /* A priority star beside the crew of a premium game */
 .premium-mark {
   display: inline-block;
+  margin-left: 0.6em;
   width: 14px;
   height: 14px;
   background: var(--live);

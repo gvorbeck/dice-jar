@@ -12,7 +12,6 @@ import { Backdrop } from './custom/Backdrop';
 import { game } from './game';
 
 startApp(game, [
-  { path: '/g/:gameId', load: () => import('./pages/Game') },
   { path: '/g/:gameId/c/:characterId', load: () => import('./pages/Character') },
   { path: '/g/:gameId/s/:shipId', load: () => import('./pages/Ship') },
 ]);

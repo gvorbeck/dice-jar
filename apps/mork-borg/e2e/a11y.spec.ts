@@ -16,7 +16,7 @@ test('home, creator, sheet and game page have no accessibility violations', asyn
 
   await page.getByRole('link', { name: /Back to game/ }).click();
   await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
-  await expect(page.getByRole('heading', { name: 'The party' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible();
   await expectAccessible(page);
   await expectDiceJarCredit(page);
 });

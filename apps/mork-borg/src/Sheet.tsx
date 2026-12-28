@@ -412,22 +412,21 @@ export function Sheet({
           <Roller c={c} onTest={(k, a, b) => test(k, a, b)} onDice={(label, detail, total) => act({ label, detail, total })} />
         </div>
         {rolls && rolls.length > 0 && (
-          <div className="log">
-            <div className="log__head micro-label">At the table, newest first</div>
-            <ol>
+          <>
+            <h3>At the table, newest first</h3>
+            <ol className="log">
               {rolls.map((r) => (
-                <li key={r.id}>
-                  <span className="log__who">
-                    {r.characterName || 'Unnamed'} · {r.label}
-                  </span>
-                  <span className="log__what">
+                <li key={r.id} className="log__line">
+                  <span className="log__who">{r.characterName || 'Unnamed'}</span>
+                  <span className="log__label">{r.label}</span>
+                  <span className="log__detail">
                     <Outcome text={r.detail} />
                   </span>
-                  <span className="log__res">{r.total}</span>
+                  <b className="log__total">{r.total}</b>
                 </li>
               ))}
             </ol>
-          </div>
+          </>
         )}
       </section>
 

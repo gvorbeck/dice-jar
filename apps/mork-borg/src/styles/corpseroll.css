@@ -18,12 +18,12 @@ body {
 }
 
 /* ---------- grain: the dirt on every slab ---------- */
-.grain,
+.card__name,
 .hero {
   position: relative;
   isolation: isolate;
 }
-.grain::after,
+.card__name::after,
 .hero::after {
   content: '';
   position: absolute;
@@ -133,21 +133,19 @@ body {
   --b-fg: var(--on-gore);
 }
 :where(.btn)[data-variant='ghost'],
-:where(.btn).confirm__no,
-:where(.btn).toast__action {
+:where(.btn):is(.btn--copy, .card__delete, .confirm__no, .toast__action) {
   --b-bg: transparent;
   --b-fg: var(--ink);
   box-shadow: none;
 }
 :where(.btn)[data-variant='ghost']:hover,
-:where(.btn).confirm__no:hover,
-:where(.btn).toast__action:hover {
+:where(.btn):is(.btn--copy, .card__delete, .confirm__no, .toast__action):hover {
   background: var(--ink);
   color: var(--ground);
   box-shadow: none;
 }
 :where(.btn)[data-size='sm'],
-:where(.btn).toast__action {
+:where(.btn):is(.btn--copy, .card__delete, .toast__action) {
   font-size: 14px;
   padding: var(--space-3) var(--space-4);
   box-shadow: none;
@@ -583,160 +581,4 @@ tr[data-over] td {
   border-bottom: 0;
   border-top: var(--stroke-bar) solid var(--rule-strong);
   font-weight: 700;
-}
-
-/* ---------- Stamp ---------- */
-.rubber-stamp {
-  display: inline-block;
-  font-family: var(--font-scrawl);
-  font-size: 72px;
-  line-height: 0.9;
-  color: var(--gore);
-  border: 6px double currentColor;
-  padding: 4px 18px 0;
-  transform: rotate(var(--tilt-fall));
-  text-transform: uppercase;
-  mix-blend-mode: normal;
-}
-.rubber-stamp--signal {
-  color: var(--signal-text);
-}
-
-/* ---------- CharacterCard ---------- */
-.card {
-  position: relative;
-  width: 300px;
-  background: var(--ground-raised);
-  border: var(--stroke-bar) solid var(--rule-strong);
-  overflow: hidden;
-}
-.card:nth-child(odd) {
-  transform: rotate(var(--tilt-lean));
-}
-.card:nth-child(even) {
-  transform: rotate(calc(var(--tilt-lean) * -0.6));
-}
-.card__head {
-  background: var(--ink);
-  color: var(--ground);
-  padding: var(--space-4) var(--space-5) var(--space-3);
-  position: relative;
-}
-.card__name {
-  font-family: var(--font-gothic);
-  font-weight: 900;
-  font-size: 36px;
-  line-height: 0.88;
-}
-.card__class {
-  display: block;
-  margin-top: var(--space-2);
-}
-.card__body {
-  padding: var(--space-4) var(--space-5) var(--space-5);
-  display: grid;
-  gap: var(--space-4);
-}
-.card__hp {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.card__hpnum {
-  font-family: var(--font-relic);
-  font-size: 40px;
-  line-height: 0.9;
-  min-width: 58px;
-}
-.card__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-.card[data-status='active'] {
-  box-shadow: var(--misprint-deep);
-}
-.card[data-status='broken'] {
-  border-color: var(--signal);
-}
-.card[data-status='broken'] .card__head {
-  background: var(--signal);
-  color: var(--on-signal);
-}
-.card[data-status='dead'] {
-  background: var(--ground-sunk);
-}
-.card[data-status='dead'] .card__head,
-.card[data-status='dead'] .card__body {
-  opacity: var(--opacity-dead);
-  filter: grayscale(1);
-}
-.card[data-status='dead'] .card__name {
-  text-decoration: line-through;
-  text-decoration-thickness: 4px;
-}
-.card__stamp {
-  position: absolute;
-  left: 50%;
-  top: 52%;
-  transform: translate(-50%, -50%);
-  z-index: 3;
-}
-.roster {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6) var(--space-5);
-  align-items: flex-start;
-  padding: var(--space-5);
-}
-
-/* ---------- RollLog ---------- */
-.log {
-  max-width: 460px;
-  background: var(--ground-sunk);
-  border: var(--stroke-bar) solid var(--rule-strong);
-  font-family: var(--font-ledger);
-}
-.log__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-3) var(--space-4);
-  background: var(--rule-strong);
-  color: var(--ground);
-}
-.log ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-height: 320px;
-  overflow: auto;
-}
-.log li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0 var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-bottom: var(--stroke-hair) dashed var(--rule);
-}
-.log__who {
-  font-weight: 700;
-  font-size: 15px;
-  line-height: 22px;
-}
-.log__what {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--ink-muted);
-}
-.log__res {
-  grid-row: 1 / 3;
-  grid-column: 2;
-  align-self: center;
-  font-family: var(--font-relic);
-  font-size: 40px;
-  line-height: 1;
-}
-.log li:first-child {
-  background: var(--ground-raised);
 }

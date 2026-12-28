@@ -1,4 +1,4 @@
 import { mount } from '@dice-jar/app/draft';
-import { records } from '../src/records';
+import { game } from '../src/game';
 
-mount(records);
+mount(game.records);

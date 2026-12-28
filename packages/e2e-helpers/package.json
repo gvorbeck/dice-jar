@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@axe-core/playwright": "^4.14.1"
+    "@axe-core/playwright": "^4.14.1",
+    "@dice-jar/admin": "*",
+    "@dice-jar/firebase": "*"
   },
   "devDependencies": {}
 }
