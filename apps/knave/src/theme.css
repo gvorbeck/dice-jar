@@ -846,7 +846,7 @@ label.field {
   border-bottom: var(--border-thin) solid var(--rule);
 }
 .items li > :first-child {
-  flex: 1 1 12rem;
+  flex: 1 1 8rem;
 }
 
 main :is(.log, .items) {
