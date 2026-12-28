@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { ScrollRegion } from '@/ui/ScrollRegion';
 
 /** Text on the left, and a value on the right. `warn` marks a line that needs attention. */
@@ -14,6 +14,7 @@ export interface BoxRow extends Line {
 
 /** One box of the Handler: a title, a page of the book and rows. `scroll` caps its height. */
 export function Box({ title, page, rows, scroll }: { title: string; page: string; rows: BoxRow[]; scroll?: boolean }) {
+  const id = useId();
   const list = (
     <ul className="box__rows">
       {rows.map((r) => (
@@ -28,10 +29,12 @@ export function Box({ title, page, rows, scroll }: { title: string; page: string
     </ul>
   );
   return (
-    <div className="box">
-      <h3 className="box__title">{title}</h3>
+    <section className="box" aria-labelledby={id}>
+      <h3 className="box__title" id={id}>
+        {title}
+      </h3>
       <small>{page}</small>
       {scroll ? <ScrollRegion label={`${title} (scrolls)`}>{list}</ScrollRegion> : list}
-    </div>
+    </section>
   );
 }

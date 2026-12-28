@@ -1,9 +1,9 @@
 import { lazy, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ErrorNote, Field, useRun } from '@dice-jar/browser';
-import { Action, Form, useRecords, type Section, type SectionProps } from '@dice-jar/app';
+import { Action, Form, useRecords, type Panel, type SectionProps } from '@dice-jar/app';
 import { characterUrl } from '@dice-jar/game-id';
-import { forgetSavedAgent, hasSavedAgent } from '@/lib/gameId';
+import { forgetSavedAgent, hasSavedAgent } from '@/lib/storage';
 import { agentLabel } from '@/model/names';
 
 type Props = SectionProps<null>;
@@ -39,10 +39,10 @@ function AddAgent({ act }: Props) {
   const { gameId = '' } = useParams();
   const navigate = useNavigate();
   const [link, setLink] = useState('');
+  const [bad, setBad] = useState('');
   const [saved, setSaved] = useState(hasSavedAgent);
   const { busy, err, run } = useRun(FAILED);
   const wait = busy && 'Adding…'; // a second press would add a second Agent
-  const say = (detail: string) => act({ label: 'Add an agent', detail });
   const handleSaved = () =>
     run(async () => {
       const [{ createAgent }, { loadCharacter }] = await Promise.all([import('@/lib/agents'), import('@/lib/savedAgent')]);
@@ -53,13 +53,14 @@ function AddAgent({ act }: Props) {
     });
   const handleLink = () =>
     run(async () => {
+      setBad('');
       const [{ createAgent }, { decodeSheet }] = await Promise.all([import('@/lib/agents'), import('@/model/live')]);
       const text = link.trim();
       const sheet = decodeSheet(text.slice(Math.max(0, text.indexOf('#sheet='))));
-      if (!sheet) return say('That is not a sheet link.');
+      if (!sheet) return setBad('That is not a sheet link.');
       createAgent(gameId, sheet.c, sheet.l); // with its live play
       setLink('');
-      say('Added the sheet as a new agent.');
+      act({ label: 'Add an agent', detail: 'Added the sheet as a new agent.' });
     });
   return (
     <>
@@ -71,16 +72,22 @@ function AddAgent({ act }: Props) {
       <Form action="Add sheet" off={wait || (!link.trim() && 'Paste a sheet link')} onSubmit={() => void handleLink()}>
         <Field label="Sheet link" inputMode="url" autoComplete="off" spellCheck={false} value={link} onChange={setLink} />
       </Form>
-      <ErrorNote>{err}</ErrorNote>
+      <ErrorNote>{bad || err}</ErrorNote>
     </>
   );
 }
 
-const panels: Section<null>[] = [
+// The page does not wait for these. They load at once, so that the page also opens offline.
+const loadHandler = () => import('./custom/HandlerPanels');
+const loadScreen = () => import('./custom/GmScreen');
+const loadDiscord = () => import('./custom/Discord');
+Promise.all([loadHandler(), loadScreen(), loadDiscord()]).catch(() => {}); // `lazy` reports a failed load
+
+const panels: Panel[] = [
   { id: 'session', title: 'End of the session', source: 'p. 28', Body: EndSession },
-  { id: 'handler', title: 'Handler', Body: lazy(() => import('./custom/HandlerPanels')) },
-  { id: 'screen', title: 'GM screen', Body: lazy(() => import('./custom/GmScreen')) },
-  { id: 'discord', title: 'Discord', Body: lazy(() => import('./custom/Discord')) },
+  { id: 'handler', title: 'Handler', Body: lazy(loadHandler) },
+  { id: 'screen', title: 'GM screen', Body: lazy(loadScreen) },
+  { id: 'discord', title: 'Discord', Body: lazy(loadDiscord) },
   { id: 'add', title: 'Add an agent', Body: AddAgent },
 ];
 export default panels;

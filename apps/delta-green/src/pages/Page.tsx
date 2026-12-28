@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { DiceJarFooter, useFocusMain, useSiteTitle } from '@dice-jar/browser';
 import { SITE } from '@/lib/site';
-import { Legal } from '@/ui/Legal';
+import { Legal } from '@/custom/Legal';
 import { MenuBar } from '@/ui/MenuBar';
 import { Win } from '@/ui/Win';
 

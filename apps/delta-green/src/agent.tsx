@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, CopyButton, Counter, ErrorNote, Field, Hint, Select } from '@dice-jar/browser';
 import { Action, defineView, Facts, Form, Row, Score, type Section, type SectionProps } from '@dice-jar/app';
 import { NOTATION_MAX_LENGTH, rollNotation } from '@dice-jar/dice';
+import { readImport } from '@/lib/agents';
 import * as play from '@/model/actions';
 import { agentSchema, type Agent, type Played } from '@/model/agent';
 import { newCharacter } from '@/model/character';
@@ -402,10 +403,10 @@ const sheet: Section<Played>[] = [
   { id: 'share', title: 'Link and print', tab: 'File', Body: Share },
 ];
 
-// `store` comes in step 9c: the document holds two fields, `character` and `live`.
 export default defineView({
   schema: agentSchema,
   summary,
+  fromFile: readImport,
   empty: (): Agent => ({ character: newCharacter(), live: null }),
   isBlank: isBlankAgent,
   create: {

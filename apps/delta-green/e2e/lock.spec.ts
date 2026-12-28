@@ -34,7 +34,6 @@ test('a game sets a password, and the browser that set it stays in', async ({ pa
     return { locked: true };
   });
   await page.goto(`/g/${id}`);
-  await page.getByRole('button', { name: /PASSWORD/ }).click();
   await page.getByLabel('New password').fill('open sesame');
   await page.getByRole('button', { name: 'Set password' }).click();
   await expect(page.getByRole('button', { name: 'Remove password' })).toBeVisible();

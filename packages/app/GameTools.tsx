@@ -55,8 +55,8 @@ export function GameTools({
             fileLabel="Backup file"
           >
             <Hint>
-              A backup holds every {names[0]} and the roll log. Adding from a file skips a {names[0]} the game already has. The roll log is
-              not restored.{left}
+              A backup holds every {names[0]} and the roll log. Adding from a file skips one that the game already has. The roll log is not
+              restored.{left}
             </Hint>
           </GameBackup>
         </Block>

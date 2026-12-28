@@ -2,6 +2,7 @@ import { defineGame, defineRecord } from '@dice-jar/app';
 import { readRoll, toEntry } from '@/lib/rollLog';
 import { agentLabel } from '@/model/names';
 import { lowHp, wpNote } from '@/rules/outcome';
+import { SITE } from '@/lib/site';
 import { Legal } from './custom/Legal';
 
 /** The numbers on the card. They are in the sheet and not in the summary, so the values are checked here. */
@@ -12,7 +13,7 @@ const vitals = (live: unknown) => {
 
 export const game = defineGame({
   app: 'delta-green',
-  site: { name: 'YOURCODENA.ME', sep: ' // ' },
+  site: SITE,
   recentKey: 'dg.games',
   idWords: () => import('@/rules/data/random').then((m) => m.CODENAMES),
   records: [
@@ -34,6 +35,8 @@ export const game = defineGame({
       },
     }),
   ],
+  hero: () => import('./custom/Hero'),
+  freePassword: true,
   panels: () => import('./panels'),
   rolls: {
     log: async (rolls, { data, ...roll }) => {

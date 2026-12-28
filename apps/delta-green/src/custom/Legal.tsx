@@ -1,4 +1,3 @@
-/** Moves here from `ui/`. */
 export const Legal = () => (
   <small className="legal dim">
     Published by arrangement with the Delta Green Partnership. The intellectual property known as Delta Green is a trademark and copyright

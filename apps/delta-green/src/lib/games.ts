@@ -1,11 +1,10 @@
-import { collection, doc, onSnapshot, type DocumentData } from 'firebase/firestore';
+import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { useSub, type Sub } from '@dice-jar/browser';
 import { gameStore } from '@dice-jar/firebase';
-import { agentLabel } from '@/model/names';
 import { db } from './firebase';
 import { SITE } from './site';
 import { agentPath, agentsPath, gamePath, pendingSanPath, rollsPath } from './paths';
-import type { RollEntry, TestEntry } from '@/rules/outcome';
+import type { TestEntry } from '@/rules/outcome';
 
 /*
  * Firestore layout (rules in firestore.rules):
@@ -20,43 +19,16 @@ export const agentsCol = (g: string) => collection(db, agentsPath(g));
 export const agentRef = (g: string, a: string) => doc(db, agentPath(g, a));
 const rollsCol = (g: string) => collection(db, rollsPath(g));
 
-/** A roll-log entry (a d% test, or plain dice / HP lost from the Discord bot; see rules/outcome.ts). agentId is '' when no Agent was claimed. */
-type Entry = RollEntry & { agentId: string };
-export type RollDoc = Entry & { id: string; createdAt: number };
-
-export interface AgentCard {
-  id: string;
-  /** What to call the agent: codename, else name. */ label: string;
-  name: string;
-  codename: string;
-  profession: string;
-  vitals: { hp: number; wp: number; san: number } | null;
-  character: unknown;
-  live: unknown;
-}
-const toAgent = (id: string, d: DocumentData): AgentCard => ({
-  id,
-  label: agentLabel(d['codename'], d['name']),
-  name: d['name'] ?? '',
-  codename: d['codename'] ?? '',
-  profession: d['profession'] ?? '',
-  vitals: d['live'] ? { hp: d['live'].hp, wp: d['live'].wp, san: d['live'].san } : null,
-  character: d['character'],
-  live: d['live'], // raw: HandlerPanels parses them
-});
-
-const store = gameStore<AgentCard, Entry>({
+const store = gameStore<null, TestEntry & { agentId: string }>({
   game: (g) => doc(db, gamePath(g)),
   characters: agentsCol,
   character: agentRef,
   rolls: rollsCol,
-  toCard: toAgent,
+  toCard: () => null,
   app: SITE.name,
 });
 /** Rejects with Error('taken') when the ID is in use. */
 export const createGame = store.createGame;
-export const deleteAgent = store.deleteCharacter;
-export const { exportGame, addCharacters } = store;
 /** The live sheet only logs d% tests; dice and damage entries come from the Discord bot. */
 export const logRoll: (g: string, r: Omit<TestEntry, 'kind'> & { agentId: string }) => Promise<unknown> = store.logRoll;
 
@@ -68,9 +40,5 @@ export interface HeldSan {
 const subHeld: Sub<Record<string, HeldSan>> = (g, ok, bad) =>
   onSnapshot(collection(db, pendingSanPath(g)), (s) => ok(Object.fromEntries(s.docs.map((d) => [d.id, d.data() as HeldSan]))), bad);
 
-/** data: the game, with its premium date, or null when it does not exist. */
-export const useGame = (g: string) => useSub(g, store.subGame);
-export const useAgents = (g: string) => useSub(g, store.subCharacters);
-export const useRolls = (g: string) => useSub(g, store.subRolls);
 /** data: held SAN losses by Agent ID. */
 export const useHeldSan = (g: string) => useSub(g, subHeld);

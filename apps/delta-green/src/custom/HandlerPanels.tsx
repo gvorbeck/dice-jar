@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { EmptyState } from '@dice-jar/browser';
 import { useRecords } from '@dice-jar/app';
 import { characterUrl } from '@dice-jar/game-id';
 import { useHeldSan, type HeldSan } from '@/lib/games';
@@ -27,7 +26,7 @@ function Boxes({ gameId = '', held = {} }: { gameId?: string; held?: Record<stri
     const name = agentLabel(data['codename'], data['name']);
     return [{ ...s, id, name, dex: effStat(s.c, s.l, 'DEX'), link: <Link to={characterUrl(gameId, id)}>{name}</Link> }];
   });
-  if (!sheets.length) return <EmptyState>No agent has a live sheet yet.</EmptyState>;
+  if (!sheets.length) return null; // the stylesheet hides a section with an empty body
   const conditions = sheets.map((s) => ({ s, ...conditionsOf(s.l) })).filter((x) => x.lines.length);
 
   return (
@@ -75,7 +74,7 @@ function Boxes({ gameId = '', held = {} }: { gameId?: string; held?: Record<stri
         }
       />
       <Box
-        title="Bonds and disorders"
+        title="Bonds & disorders"
         page="pp. 36, 69"
         rows={sheets.map((s) => ({
           key: s.id,

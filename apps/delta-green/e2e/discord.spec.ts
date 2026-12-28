@@ -35,7 +35,7 @@ test('damage from Discord lands on an open live sheet and in the roll log', asyn
   await expect(hp(page)).toHaveText('10 / 13'); // no reload: the open sheet merges the bot's write
   await page.goto(gameUrl);
   await expect(page.getByRole('listitem').filter({ hasText: 'Ada Rourke' })).toContainText('HP 10');
-  await expect(page.getByRole('row').filter({ hasText: 'HP loss' })).toContainText('HP 13 → 10');
+  await expect(page.getByRole('listitem').filter({ hasText: 'HP loss' })).toContainText('HP 13 → 10');
 });
 
 test('damage taken while the sheet is still being created is kept once it is finished', async ({ page }) => {

@@ -78,14 +78,20 @@ Other scripts (run with `-w apps/delta-green`):
 
 ```
 src/
-  pages/    Home, Game, Agent, Shared (each loaded separately)
+  main.tsx  the fonts, the stylesheets and the start of the app. Home, the game page, the header and the footer come from packages/app
+  game.ts   the names and keys of the app, and its record: the path, the collection and the card of an Agent
+  panels.tsx  the parts of the game page that only this app has: end of session, Handler boxes, GM screen, Discord, a sheet link
+  custom/   the art of the home page, the credits of the footer, and the components of the panels
+  pages/    Agent and Shared, the page of a standalone sheet (each loaded separately)
   steps/    the five creation steps
   rules/    test outcomes, and rules data (stats, professions, skills, codenames)
   model/    Zod schemas for the character and live sheet, roll actions, the text sheet
-  lib/      Firestore, game IDs, saved Agent, storage, titles
-  ui/       window chrome, menu bar, panels, legal text
-  styles/   tokens, app, print
-  Editor.tsx  LiveSheet.tsx  GmScreen.tsx  DiscordPanel.tsx  DiceRoller.tsx  ...
+  lib/      Firestore, the older roll log, the Agent saved in the browser, storage, titles
+  ui/       window chrome and menu bar of the sheet
+  theme.css the look of Home and the game page. The HTML it styles is in packages/app/contract.txt
+  styles/   tokens and controls, the look of the sheet, print
+  agent.tsx  creator.tsx  the next sheet and creator, shown by `npm run drafts`. The game page uses them to make an Agent and to read a file
+  Editor.tsx  LiveSheet.tsx  DiceRoller.tsx  ...
 firestore.rules
 functions/  Cloud Functions: the budget kill switch and the Discord bot
 docs/       plans in progress
@@ -106,7 +112,7 @@ locks/{gameId}                    { salt, hash, failures, failedSince }         
 games/{gameId}/members/{uid}      a browser that gave the password                  Functions only
 ```
 
-A game can carry a password (`locked`). The game page's Password window sets, changes or removes it (the shared `GameLockSection`), and a refused read shows the shared `LockedGame` in place of the page. `src/lib/firebase.ts` starts Firebase Auth at load, so a browser that gave the password stays in (anonymous sign-in, no account). Any game may have a password, because Delta Green has no premium. A forgotten password is reset only with the owner code. Ten wrong passwords in 15 minutes stop the tries on that game until the 15 minutes end. The Functions skip the rules, so `discordWebhook` and the bot ask for membership or the password themselves. The emulator scripts start no Functions emulator, so the password buttons fail locally.
+A game can carry a password (`locked`). The game page's Password part sets, changes or removes it (the shared `GameLockSection`), and a refused read shows the shared `LockedGame` in place of the page. `src/lib/firebase.ts` starts Firebase Auth at load, so a browser that gave the password stays in (anonymous sign-in, no account). Any game may have a password (`freePassword` in `src/game.ts`), because Delta Green has no premium. A forgotten password is reset only with the owner code. Ten wrong passwords in 15 minutes stop the tries on that game until the 15 minutes end. The Functions skip the rules, so `discordWebhook` and the bot ask for membership or the password themselves. The emulator scripts start no Functions emulator, so the password buttons fail locally.
 
 An Agent's past experiences (Agent's Handbook p. 38) are `character.veteran`, the first, and `character.moreVeterans`, the rest. The second field is apart from the first so that a tab on an older build still reads the Agent.
 

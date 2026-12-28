@@ -27,14 +27,14 @@ it('reads a test, and the dice and losses of the Discord bot', () => {
     characterId: 'a',
     characterName: 'ALPHA',
     label: 'Law 40% (−20)',
-    detail: '07 SUCCESS',
+    detail: 'SUCCESS',
     total: 7,
   });
   expect(
     readRoll('r', { ...base, label: 'Law', roll: 7, chance: 40, penalty: 0, outcome: 'success', createdAt: { toMillis: () => 9 } })
       .createdAt,
   ).toBe(9);
-  expect(read({ kind: 'dice', label: '2D6+1', dice: [4, 4], mod: 1, roll: 9 })).toEqual(['2D6+1 (4+4+1)', '9', 9]);
+  expect(read({ kind: 'dice', label: '2D6+1', dice: [4, 4], mod: 1, roll: 9 })).toEqual(['2D6+1 (4+4+1)', 'DICE', 9]);
   const loss = {
     kind: 'loss',
     stat: 'SAN',
@@ -47,10 +47,10 @@ it('reads a test, and the dice and losses of the Discord bot', () => {
     notes: ['Insane'],
     cause: 'violence',
   };
-  expect(read(loss)).toEqual(['SAN loss 0/1D6 (violence)', '6: SAN 50 → 44. Insane', 6]);
+  expect(read(loss)).toEqual(['SAN loss 0/1D6 (violence)', 'SAN 50 → 44. Insane', 6]);
   expect(read({ kind: 'damage', label: '1D10', dice: [7], mod: 0, roll: 7, hpFrom: 11, hpTo: 4 })).toEqual([
     'HP loss 1D10',
-    '7: HP 11 → 4. Stunned (p. 55)',
+    'HP 11 → 4. Stunned (p. 55)',
     7,
   ]);
 });
