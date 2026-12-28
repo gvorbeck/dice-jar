@@ -26,11 +26,13 @@ export const SETS = ['live.checked'];
 /**
  * Puts a save of someone else into the open Agent. When this tab has no sheet on the server yet, the other one started from the fresh
  * sheet (the Discord bot does so), so only what changed since then counts. An Agent still in creation takes that sheet whole.
+ * An open sheet never goes away: an undo of an import on another device saves an Agent without one.
  */
 export function mergeAgents(base: Agent, local: Agent, remote: Agent): Agent {
   const first = !base.live && local.live && remote.live;
   const merged = mergeRemote(first ? { ...base, live: freshLive(local.character) } : base, local, remote, SETS);
-  return { ...merged, live: merged.live && refreshSpent(merged.live) };
+  const live = remote.live ? merged.live : local.live;
+  return { ...merged, live: live && refreshSpent(live) };
 }
 
 /**

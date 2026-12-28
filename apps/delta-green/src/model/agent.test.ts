@@ -54,6 +54,10 @@ describe('a save of someone else', () => {
     expect(mergeAgents(open, open, { ...open, live: { ...live, hp: 2 } }).live?.hp).toBe(2);
     expect(mergeAgents(open, open, open)).toEqual(open);
   });
+  it('an open sheet stays when someone else goes back to an Agent without one', () => {
+    const open = played();
+    expect(mergeAgents(open, open, { ...open, live: null }).live).toEqual(open.live);
+  });
   it('checks of two writers add up', () => {
     const merged = mergeAgents(played({ checked: ['Law'] }), played({ checked: ['Law', 'Drive'] }), played({ checked: ['Law', 'Search'] }));
     expect(merged.live?.checked).toEqual(['Law', 'Drive', 'Search']);
