@@ -9,6 +9,7 @@ const read = (data: object) => {
 
 it('writes a test in the shape that the rules and the bot know', () => {
   const roll = { characterId: 'a', characterName: 'ALPHA', label: 'Law', detail: 'x', total: 7 };
+  expect(toEntry({ ...roll, label: 'x'.repeat(130) }).label).toHaveLength(120); // the cap of the rules
   expect(toEntry(roll, { chance: 40, penalty: 20, outcome: 'success' })).toEqual({
     agentId: 'a',
     agentName: 'ALPHA',

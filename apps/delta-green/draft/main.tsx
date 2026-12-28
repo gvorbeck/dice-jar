@@ -1,4 +1,3 @@
-import { createRoot } from 'react-dom/client';
 import { mount } from '@dice-jar/app/draft';
 import { game } from '../src/game';
 import { newCharacter } from '../src/model/character';
@@ -17,8 +16,4 @@ const agents = [
 ];
 const others = { c: agents };
 
-// The same split as `main.tsx` of step 8b: an old sheet link has its own page.
-if (location.hash.startsWith('#sheet=')) {
-  const { default: Shared } = await import('../src/custom/Shared');
-  createRoot(document.getElementById('root')!).render(<Shared hash={location.hash} />);
-} else mount(game.records, () => others, game.panels);
+mount(game.records, () => others, game.panels);

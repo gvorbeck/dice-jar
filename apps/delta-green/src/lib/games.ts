@@ -29,9 +29,6 @@ const store = gameStore<null, TestEntry & { agentId: string }>({
 });
 /** Rejects with Error('taken') when the ID is in use. */
 export const createGame = store.createGame;
-/** The live sheet only logs d% tests; dice and damage entries come from the Discord bot. */
-export const logRoll: (g: string, r: Omit<TestEntry, 'kind'> & { agentId: string }) => Promise<unknown> = store.logRoll;
-
 /** A SAN loss the Discord bot is holding until its player chooses (project onto a Bond or take it). */
 export interface HeldSan {
   amount: number;

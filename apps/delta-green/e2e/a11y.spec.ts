@@ -1,4 +1,4 @@
-// Every page, scanned with axe: the home page, each creation step, the review, the live sheet, the game page and a standalone sheet.
+// Every page, scanned with axe: the home page, each creation step, the review, the live sheet, the game page and the page of an old sheet link.
 import { expect, test } from '@playwright/test';
 import { expectAccessible, expectDiceJarCredit, expectSkipLink } from '@dice-jar/e2e-helpers';
 import { createAgent, finishAgent, startAgent } from './helpers';
@@ -17,17 +17,18 @@ test('home, creation steps, review, live sheet and game page have no accessibili
   await expectAccessible(page); // live sheet
   await expectDiceJarCredit(page);
 
-  await page.getByRole('link', { name: '< Game' }).click();
+  await page.getByRole('link', { name: /^Back to game/ }).click();
   await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
   await expect(page.getByRole('region', { name: 'SANITY' })).toBeVisible();
   await expectAccessible(page);
   await expectDiceJarCredit(page);
 });
 
-test('the review and a standalone sheet have no accessibility violations', async ({ page }) => {
+test('the review and the page of an old sheet link have no accessibility violations', async ({ page }) => {
   await createAgent(page);
   await page.getByRole('button', { name: 'Edit agent' }).click();
-  await expect(page.getByText('All steps complete')).toBeVisible();
+  await page.getByRole('button', { name: /Review/ }).click();
+  await expect(page.getByText('Cleared', { exact: true })).toBeVisible();
   await expectAccessible(page);
   await expectDiceJarCredit(page);
 
@@ -37,7 +38,7 @@ test('the review and a standalone sheet have no accessibility violations', async
   await expectAccessible(page);
   await expectDiceJarCredit(page);
   const [main, footer] = await Promise.all([page.getByRole('main').boundingBox(), page.getByRole('contentinfo').boundingBox()]);
-  expect(footer!.y).toBeGreaterThanOrEqual(main!.y + main!.height); // no menu bar here, and the footer must still come last
+  expect(footer!.y).toBeGreaterThanOrEqual(main!.y + main!.height); // the footer must come last
 });
 
 test('the home page, live sheet and game page have no accessibility violations in dark mode', async ({ page }) => {
@@ -47,7 +48,7 @@ test('the home page, live sheet and game page have no accessibility violations i
 
   const { gameUrl } = await createAgent(page);
   await expectAccessible(page);
-  await page.getByRole('link', { name: '< Game' }).click();
+  await page.getByRole('link', { name: /^Back to game/ }).click();
   await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
   await expect(page.getByRole('region', { name: 'SANITY' })).toBeVisible();
   await expectAccessible(page);

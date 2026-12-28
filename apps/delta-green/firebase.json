@@ -20,6 +20,10 @@
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
       {
+        "source": "/sheet",
+        "destination": "/index.html"
+      },
+      {
         "source": "/g/**",
         "destination": "/index.html"
       }

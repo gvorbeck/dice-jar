@@ -182,7 +182,7 @@ const server = http.createServer((q, s) => {
       await threats.getByRole('heading', { name: 'Crossed off' }).waitFor();
       await threats.getByRole('button', { name: 'Remove The Hollow Queen' }).click();
       assert.equal((await g.saved('gm')).threatList.length, 0);
-      await g.button('Undo').click();
+      await g.getByRole('button', { name: 'Undo', exact: true }).click();
       s = (await g.saved('gm')).threatList[0];
       assert.deepEqual([s.name, s.crossedOff, s.portents.length], ['The Hollow Queen', true, 10]);
       assert.deepEqual(g.errors, []);
@@ -224,7 +224,7 @@ const server = http.createServer((q, s) => {
         assert.match(await p.locator('.log').innerText(), /Unnamed\s+d6/i);
         const before = await p.saved();
         await p.button('Get better').click();
-        await p.button('Yes').click();
+        await p.getByRole('button', { name: 'Yes', exact: true }).click();
         await p.getByText(/^Max HP (stays \d|\d+ → )/).waitFor();
         const after = await p.saved();
         const text = await p.locator('[data-section=abilities]').innerText();
@@ -272,7 +272,7 @@ const server = http.createServer((q, s) => {
       );
       await long.button(`Remove ${before[1]}`).first().click();
       assert.deepEqual(await inv.locator('.item__name').allInnerTexts(), [before[0], ...before.slice(2), 'Knife']);
-      await long.button('Undo').click();
+      await long.getByRole('button', { name: 'Undo', exact: true }).click();
       assert.deepEqual(await inv.locator('.item__name').allInnerTexts(), [...before, 'Knife']);
 
       // Damage, rest, the reason on a button, a field with the limit of the schema
@@ -306,7 +306,7 @@ const server = http.createServer((q, s) => {
       assert.ok(await long.getByText('past a limit').isVisible());
       assert.equal((await long.saved()).items.length, 60);
       await long.button('Get better').click();
-      await long.button('Yes').click();
+      await long.getByRole('button', { name: 'Yes', exact: true }).click();
       assert.match(await long.result(), /Getting better/);
       for (const [i, field] of ['HP', 'Omens', 'Days of food'].entries()) {
         const c = long.getByRole('group', { name: field, exact: true });
@@ -681,7 +681,7 @@ const server = http.createServer((q, s) => {
         // A new background clears the choices, and Undo brings both back
         await pick('background', /^Vessel/);
         assert.deepEqual((await data()).backgroundChoices, []);
-        await p.button('Undo').click();
+        await p.getByRole('button', { name: 'Undo', exact: true }).click();
         s = await data();
         assert.deepEqual([s.background, s.backgroundChoices], ['initiate', ['seren']]);
         // Two possessions at most. The dogs open the Followers insert
@@ -716,11 +716,11 @@ const server = http.createServer((q, s) => {
         // The remove of Followers takes their data
         await p.button('Remove Followers').click();
         await p.getByText('permanently lost').waitFor();
-        await p.button('Yes').click();
+        await p.getByRole('button', { name: 'Yes', exact: true }).click();
         s = await data();
         assert.deepEqual([s.inserts, 'followers' in s.playbookFeatures], [['Revenant'], false]);
         await p.button('Remove Revenant').click();
-        await p.button('Yes').click();
+        await p.getByRole('button', { name: 'Yes', exact: true }).click();
         assert.ok(await at('instinct').getByRole('radio').first().isEnabled(), 'the playbook has its instinct again');
         assert.deepEqual(p.errors, []);
       }
@@ -790,7 +790,7 @@ const server = http.createServer((q, s) => {
         const at = (id) => p.locator(`[data-section=${id}]`);
         await p.button('Remove Distilling (whisky)').click();
         assert.deepEqual((await p.saved('steading')).removedFixedItems, ['Distilling (whisky)']);
-        await p.button('Undo').click();
+        await p.getByRole('button', { name: 'Undo', exact: true }).click();
         assert.deepEqual((await p.saved('steading')).removedFixedItems, []);
         await p.button('Add resource').click();
         await at('resources').getByRole('textbox', { name: 'What it is' }).pressSequentially('Salt');
@@ -806,7 +806,7 @@ const server = http.createServer((q, s) => {
         // A row that moves up keeps its own tags
         await p.button('Remove Place 1').click();
         assert.equal(await at('places').getByRole('textbox', { name: 'Tags' }).last().inputValue(), 'wet, old mill');
-        await p.button('Undo').last().click();
+        await p.getByRole('button', { name: 'Undo', exact: true }).last().click();
         await p.button('Increase Surplus').click();
         s = await p.saved('steading');
         assert.deepEqual([s.resources, s.surplus, s.places.length], [['Salt'], 2, 7]);
@@ -988,7 +988,7 @@ const server = http.createServer((q, s) => {
         assert.deepEqual([c.level, c.hpMax, c.xp, c.abilities.str, c.abilities.int], [2, 12, 2000, 3, 1]);
 
         await p.button('Remove candlestick').click();
-        await p.button('Undo').click();
+        await p.getByRole('button', { name: 'Undo', exact: true }).click();
         assert.equal((await p.saved()).items[0].name, 'candlestick');
         await p.getByRole('textbox', { name: 'Notes' }).fill('Owes the innkeeper');
         await p.getByLabel('Name', { exact: true }).fill('');
@@ -1029,7 +1029,7 @@ const server = http.createServer((q, s) => {
         motivations: ['Truth', 'Family'],
         details: { name: 'Ada' },
       };
-      const dg = await open('delta-green/theme.html', { store: { character, live: sheet } });
+      const dg = await open('delta-green/long.html', { store: { character, live: sheet } });
       await dg.evaluate(() => ((window.q = []), (Math.random = () => window.q.shift() ?? 0.5)));
       const dice = (...q) => dg.evaluate((v) => (window.q = v), q);
       const live = async () => (await dg.saved()).live;
@@ -1130,7 +1130,7 @@ const server = http.createServer((q, s) => {
 
       // Delta Green: the creator, from a blank Agent to the sheet and back
       {
-        const p = await open('delta-green/theme.html');
+        const p = await open('delta-green/long.html');
         const exact = (name) => p.getByRole('button', { name, exact: true });
         const agent = async () => (await p.saved()).character;
         await exact('Roll six scores').click();
@@ -1228,7 +1228,7 @@ const server = http.createServer((q, s) => {
       // Delta Green: "Undo roll" on a played Agent gives back what lower scores cut off
       {
         const played = { ...sheet, hp: 9, checked: ['Law'] };
-        const p = await open('delta-green/theme.html', { store: { character: { ...character, statMethod: 'roll' }, live: played } });
+        const p = await open('delta-green/long.html', { store: { character: { ...character, statMethod: 'roll' }, live: played } });
         await p.button('Edit agent').click();
         const start = await p.saved();
         await p.evaluate(() => (Math.random = () => 0)); // each die gives 1
@@ -1240,7 +1240,7 @@ const server = http.createServer((q, s) => {
         assert.deepEqual(p.errors, []);
       }
 
-      // Delta Green: a complete Agent without a sheet, the panels, an old sheet link
+      // Delta Green: a complete Agent without a sheet, and the panels
       {
         const done = { ...character, professionId: 'custom', bonds: [{ name: 'Sam', note: '' }] };
         done.custom = {
@@ -1256,7 +1256,7 @@ const server = http.createServer((q, s) => {
           [true, false],
           'print shows the skills and no buttons',
         );
-        const q = await open('delta-green/theme.html?panels');
+        const q = await open('delta-green/long.html?panels');
         await q.locator('.box').first().waitFor();
         const text = await q.locator('[data-section=handler]').innerText();
         assert.match(text, /ALPHA\s*DEX 07/, 'initiative uses the DEX that is left');
@@ -1266,12 +1266,6 @@ const server = http.createServer((q, s) => {
         await q.getByLabel('Sheet link').fill('nothing');
         await q.button('Add sheet').click();
         await q.getByText('That is not a sheet link.').waitFor();
-        const hash = Buffer.from(JSON.stringify({ c: character, l: { ...sheet, hp: 7 } })).toString('base64url');
-        const r = await q.context().newPage();
-        await r.goto(`${at}/delta-green/theme.html#sheet=${hash}`);
-        await r.getByRole('heading', { name: 'Ada' }).waitFor();
-        assert.match(await r.locator('main').innerText(), /HP 7/);
-        assert.equal(await r.getByRole('button', { name: 'Open in a new game' }).count(), 1);
         assert.deepEqual([...p.errors, ...q.errors.filter((e) => !/ERR_|Failed to load/.test(e))], []);
       }
     },

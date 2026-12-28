@@ -6,8 +6,8 @@ The plan is [issue 257](https://github.com/gvorbeck/dice-jar/issues/257). All of
 
 - `git fetch origin`, then `git switch claude/peaceful-mayer-tzmvce` and `npm install`.
 - `npm run drafts` builds the drafts and opens a list of them at <http://localhost:4300>. It needs no Firebase and no key. A new tab starts a new record.
-- `npm run mb`, `ms`, `kn`, `dg` and `st` (or `:local`) start the live apps from the same branch. They show the old pages until the plan moves a page into its app. `mb`, `ms` and `kn` show only the new pages. `dg` shows the old page for an Agent only.
-- The drafts have the controls and the HTML, but almost no style. The look of each app comes with its pages. Corpseroll, Flatline and Glyph Quest have their look.
+- `npm run mb`, `ms`, `kn`, `dg` and `st` (or `:local`) start the live apps from the same branch. They show the old pages until the plan moves a page into its app. `mb`, `ms`, `kn` and `dg` show only the new pages.
+- The drafts have the controls and the HTML, but almost no style. The look of each app comes with its pages. Corpseroll, Flatline, Glyph Quest and Delta Green have their look.
 - After a change of the code, stop `npm run drafts` and start it again.
 
 ## Content
@@ -24,4 +24,4 @@ The plan is [issue 257](https://github.com/gvorbeck/dice-jar/issues/257). All of
 
 - `npm run check`: the main gate. It covers the drafts too.
 - `npm run drafts -- --build`, then `node drafts/behavior.js` and `node drafts/html.js`: the browser checks.
-- `npx eslint -c drafts/eslint.config.js <view files>`: no raw HTML in a view, for the apps that still have old pages. The root lint checks Corpseroll.
+- `npx eslint -c drafts/eslint.config.js <view files>`: no raw HTML in a view, for the apps that still have old pages. The root lint checks the others.

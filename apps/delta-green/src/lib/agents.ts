@@ -1,32 +1,41 @@
-import { doc, getDoc, setDoc, type Unsubscribe } from 'firebase/firestore';
+import { DamagedSheet, readBackup, sheetStore } from '@dice-jar/firebase';
+import type { Paths } from '@dice-jar/app';
+import { mergeAgents, SETS, withSheet, type Agent } from '@/model/agent';
 import { newCharacter, parseCharacter, type Character } from '@/model/character';
 import { characterFrom } from '@/model/greenagent';
 import { advanceSkills, parseLive, type Live } from '@/model/live';
-import { isBlankAgent as isBlank, summary } from '@/model/summary';
-import { DamagedSheet, backupId, createSaver, watchSaved, deleteIfBlank, readBackup } from '@dice-jar/firebase';
+import { summary } from '@/model/summary';
 import { agentRef, agentsCol } from './games';
 import { SITE } from './site';
 
 // Kept apart from games.ts so the game page only loads the sheet model (and its rules) when an agent is created or opened.
 
-// shortcut: the write is not awaited (the promise only settles once the server acknowledges it, which never happens offline). The agent page
-// reads it back from the local cache; a write the rules reject shows up there as "no such agent". Add a toast if that proves confusing.
-export const createAgent = (g: string, c: Character = newCharacter(), live: Live | null = null) => {
-  const ref = doc(agentsCol(g));
-  setDoc(ref, agentDoc(c, live)).catch(console.error);
-  return ref.id;
+/** An Agent as its document holds it. `live` is null until the character is complete. */
+const readAgent = (raw: unknown): Agent => {
+  const { character, live } = raw as Record<string, unknown>;
+  return { character: parseCharacter(character), live: live ? parseLive(live) : null };
 };
 
-const agentDoc = (c: Character, live: Live | null) => {
-  const now = Date.now();
-  return { ...summary({ character: c, live }), character: c, live, createdAt: now, updatedAt: now };
+/**
+ * The shared store, with the sheet that a complete Agent always has. The store keeps the Agent as the server has it, so the first
+ * save sends a sheet that the page made whole.
+ * shortcut: if the Discord bot or another device writes the first sheet in the same second, the last write wins (`mergeAgents` takes in
+ * one that arrives first). A transaction would close it, but not offline.
+ */
+export const agentStore = (at: Paths) => {
+  const sheets = sheetStore<Agent>({ ...at, parse: readAgent, summary, sets: SETS, merge: mergeAgents });
+  return {
+    ...sheets,
+    load: async (g: string, id: string) => {
+      const agent = await sheets.load(g, id);
+      return agent && withSheet(agent);
+    },
+  };
 };
+export const agents = agentStore({ collection: agentsCol, ref: agentRef });
 
-export const isBlankAgent = (c: Character, live: Live | null) => isBlank({ character: c, live });
-
-/** Deletes the agent only if the stored one is still blank (see deleteIfBlank). */
-export const deleteAgentIfBlank = (g: string, a: string) =>
-  deleteIfBlank(agentRef(g, a), (d) => isBlankAgent(parseCharacter(d['character']), d['live']));
+export const createAgent = (g: string, character: Character = newCharacter(), live: Live | null = null) =>
+  agents.create(g, { character, live });
 
 /**
  * A game backup, an exported Agent or a Green Agent file → the Agent documents to add, with the IDs of this game's own backup (see readBackup).
@@ -43,63 +52,10 @@ export function readImport(raw: unknown, gameId: string) {
     : r?.characters
       ? readBackup(raw, SITE.name, gameId)
       : null;
-  if (!list) return [{ id: undefined, data: agentDoc(characterFrom(raw), null) }];
+  if (!list) return [{ id: undefined, data: agents.fromBackup({ character: characterFrom(raw), live: null }).data }];
   if (!list.length) throw new Error('no agents in file');
-  return list.map((a) => ({ id: backupId(a), data: agentDoc(parseCharacter(a['character']), a['live'] ? parseLive(a['live']) : null) }));
+  return list.map((a) => agents.fromBackup(a));
 }
-
-/** What this tab last read or wrote, per agent field. */
-const saver = createSaver();
-const slot = (g: string, a: string, field: string) => `${g}/${a}/${field}`;
-
-// Arrays in `live` that other writers also add to (the Discord bot checks failed skills): saved and merged as additions and removals, not replaced.
-export const LIVE_SETS = ['checked'];
-
-// shortcut: with no live sheet on the server yet, the first one is written whole, so if the Discord bot or another device writes
-// one in the same second, the last write wins (watchLive merges any that arrive first). A transaction would close it, but not offline.
-const saveField = (g: string, a: string, field: 'character' | 'live', value: unknown, extra: Record<string, unknown> = {}) =>
-  saver.save(agentRef(g, a), slot(g, a, field), value, {
-    prefix: [field],
-    extra: { updatedAt: Date.now(), ...extra },
-    ...(field === 'live' && { sets: LIVE_SETS }),
-  });
-
-/**
- * Calls `onRemote(remote, base)` whenever the agent's `live` on the server differs from what this tab last read or
- * wrote: someone else saved it (Discord damage, a skill checked from Discord, another device). The caller merges.
- * Own writes still in flight are skipped; their echo merges harmlessly because those leaves are local changes too.
- * `base` is null when this tab has no live sheet on the server yet: the remote one is someone else's first (the Discord bot
- * starts one from the fresh sheet), and remembering it makes this tab's next save send only its own changes, not a whole sheet.
- */
-export const watchLive = (g: string, a: string, onRemote: (remote: Live, base: Live | null) => void): Unsubscribe =>
-  watchSaved<Live | null>(
-    saver,
-    agentRef(g, a),
-    slot(g, a, 'live'),
-    (snap) => parseLive(snap.get('live')),
-    // Never null: a missing or unreadable `live` does not parse.
-    (remote, base) => onRemote(remote as Live, base),
-  );
-
-export const saveCharacter = (g: string, a: string, c: Character) => saveField(g, a, 'character', c, summary({ character: c, live: null }));
-export const saveLive = (g: string, a: string, live: Live) => saveField(g, a, 'live', live);
-
-/** One read, not a subscription: the open page is the source of truth while editing, so a snapshot echo can't clobber typing. */
-export const loadAgent = async (g: string, a: string): Promise<{ c: Character; live: Live | null } | null> => {
-  const snap = await getDoc(agentRef(g, a));
-  if (!snap.exists()) return null;
-  const d = snap.data();
-  let c: Character, live: Live | null;
-  try {
-    c = parseCharacter(d['character']);
-    live = d['live'] ? parseLive(d['live']) : null;
-  } catch {
-    throw new DamagedSheet();
-  }
-  saver.read(slot(g, a, 'character'), c);
-  saver.read(slot(g, a, 'live'), live);
-  return { c, live };
-};
 
 /**
  * End of session for every agent in the game (p. 28): each checked skill gains 1D4. Returns the gains of agents that had any,
@@ -111,14 +67,14 @@ export async function advanceAll(g: string, ids: string[]) {
   await Promise.all(
     ids.map(async (id) => {
       try {
-        const a = await loadAgent(g, id).catch((e) => {
+        const a = await agents.load(g, id).catch((e) => {
           if (e instanceof DamagedSheet) return null;
           throw e;
         });
         if (!a?.live?.checked.length) return;
-        const r = advanceSkills(a.c, a.live);
+        const r = advanceSkills(a.character, a.live);
         // shortcut: awaited, so offline the button stays busy until the writes reach the server; fine while the Handler runs it online.
-        await saveLive(g, id, r.live); // a diff: checks added from Discord meanwhile survive
+        await agents.save(g, id, { ...a, live: r.live }); // a diff: checks added from Discord meanwhile survive
         gains[id] = r.gains;
       } catch {
         failed.push(id);

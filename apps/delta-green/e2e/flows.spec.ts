@@ -3,19 +3,18 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { expectAccessible, expectSkipLink, serveAlerts } from '@dice-jar/e2e-helpers';
-import { agentDoc, createAgent, freshPage, hp, savedHp, serverHp, startAgent } from './helpers';
+import { agentDoc, createAgent, freshPage, hp, next, savedHp, serverHp, startAgent } from './helpers';
 import { newCharacter } from '../src/model/character';
 import { encodeSheet, freshLive } from '../src/model/live';
 
 test('a new agent goes through creation and shows on the game page', async ({ page }) => {
   const { gameUrl } = await createAgent(page);
   await expect(hp(page)).toHaveText('13 / 13');
-  await expect(page.getByRole('navigation', { name: 'Application' }).getByRole('link', { name: 'YOURCODENA.ME' })).toBeVisible(); // the live sheet keeps the way home
-  await page.getByRole('button', { name: /PERSONNEL FILE/ }).click(); // starts collapsed
-  await expect(page.getByRole('region', { name: 'PERSONNEL FILE' })).toContainText('Codename: LAMP');
-  await expect(page.getByRole('group', { name: 'Unnatural' })).toHaveAccessibleDescription(/maximum SAN is 99 minus it/); // counter notes reach screen readers
+  await expect(page.getByRole('banner').getByRole('link', { name: 'YOURCODENA.ME' })).toBeVisible(); // the live sheet keeps the way home
+  await expect(page.getByRole('region', { name: 'PERSONNEL FILE' })).toContainText(/Codename\s*LAMP/);
+  await expect(page.getByRole('group', { name: 'Unnatural' })).toHaveAccessibleDescription(/maximum SAN is 99 minus it/i); // counter notes reach screen readers
 
-  await page.getByRole('link', { name: '< Game' }).click();
+  await page.getByRole('link', { name: /^Back to game/ }).click();
   await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
   const row = page.getByRole('listitem').filter({ hasText: 'Ada Rourke' });
   await expect(row).toContainText('Physician');
@@ -84,7 +83,7 @@ test("a change saved elsewhere is not replayed over the player's own fix when th
   await savedHp(page, gameId, agentId, 13);
 
   await page.getByRole('button', { name: 'Edit agent' }).click();
-  await page.getByRole('button', { name: 'Live Sheet' }).click();
+  await page.getByRole('button', { name: 'Live sheet' }).click();
   await expect(hp(page)).toHaveText('13 / 13');
   await expect.poll(async () => (await agentDoc(gameId, agentId)).get('live.hp')).toBe(13);
 });
@@ -162,10 +161,10 @@ test('the live sheet rolls plain dice', async ({ page }) => {
   await createAgent(page);
   await page.getByLabel('Dice', { exact: true }).fill('2d6 + 1');
   await page.getByRole('button', { name: 'Roll', exact: true }).click();
-  await expect(page.locator('output').filter({ hasText: /^#1 2D6\+1 \[\d, \d\] \+ 1 → \d+$/ })).toBeVisible(); // typed loosely, shown normalized
+  await expect(page.locator('output').filter({ hasText: /^\s*2D6\+1: \[\d, \d\] \+ 1 → \d+$/ })).toBeVisible(); // typed loosely, shown normalized
   await page.getByLabel('Dice', { exact: true }).fill('nope');
   await page.getByRole('button', { name: 'Roll', exact: true }).click();
-  await expect(page.locator('output').filter({ hasText: /^#2 Unexpected "n"\.$/ })).toBeVisible();
+  await expect(page.locator('output').filter({ hasText: /^\s*Dice: Unexpected "n"\.$/ })).toBeVisible();
 });
 
 test('the Sanity box shows how far an agent is toward adapting', async ({ page }) => {
@@ -231,7 +230,7 @@ test('importing an agent file in the editor replaces the agent, and a bad file s
   await importFile(file('nope'));
   await expect(page.getByText('Not a valid Agent file.')).toBeVisible();
   await importFile(file(JSON.stringify({ ...fresh, details: { ...fresh.details, name: 'Imported Person' } })));
-  await expect(page.getByText('Agent: Imported Person')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Imported Person' })).toBeVisible();
   await expect(page.getByText('Not a valid Agent file.')).toBeHidden();
 });
 
@@ -240,12 +239,12 @@ test('a Handler adjustment takes a typed skill like Foreign Language(Spanish)', 
   await page.getByRole('button', { name: 'Generate game' }).click();
   await page.getByRole('button', { name: 'New agent' }).click();
   await page.waitForURL(/\/c\//);
-  await page.getByRole('button', { name: 'Next >' }).click();
+  await next(page);
   await page.getByLabel('Adjust skill', { exact: true }).selectOption('Foreign Language');
   await page.getByRole('combobox', { name: 'Adjust skill type' }).click();
   await page.keyboard.type('Spanish');
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(page.locator('.row.row--adjust')).toContainText('Foreign Language(Spanish)');
+  await page.getByRole('button', { name: 'Add adjustment' }).click();
+  await expect(page.getByRole('list', { name: 'Handler adjustments' }).getByRole('listitem')).toContainText('Foreign Language(Spanish)');
 });
 
 test('a removed Handler adjustment can be brought back with Undo', async ({ page }) => {
@@ -253,16 +252,21 @@ test('a removed Handler adjustment can be brought back with Undo', async ({ page
   await page.getByRole('button', { name: 'Generate game' }).click();
   await page.getByRole('button', { name: 'New agent' }).click();
   await page.waitForURL(/\/c\//);
-  await page.getByRole('button', { name: 'Next >' }).click();
+  await next(page);
   await page.getByLabel('Adjust skill', { exact: true }).selectOption('Accounting');
+  await page.getByRole('button', { name: 'Add adjustment' }).click();
   const adjustment = page.getByRole('textbox', { name: 'Accounting adjustment' });
   await adjustment.fill('15');
   await adjustment.blur();
 
-  await page.locator('.row.row--adjust').getByRole('button', { name: 'Remove' }).click();
-  await expect(page.locator('.row.row--adjust')).toBeHidden();
+  await page
+    .getByRole('list', { name: 'Handler adjustments' })
+    .getByRole('listitem')
+    .getByRole('button', { name: 'Remove Accounting' })
+    .click();
+  await expect(page.getByRole('list', { name: 'Handler adjustments' }).getByRole('listitem')).toBeHidden();
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.locator('.row.row--adjust')).toContainText('Accounting');
+  await expect(page.getByRole('list', { name: 'Handler adjustments' }).getByRole('listitem')).toContainText('Accounting');
   await expect(page.getByRole('textbox', { name: 'Accounting adjustment' })).toHaveValue('15');
 });
 
@@ -290,54 +294,31 @@ test('a game ID nobody created says so online, and can be created from there', a
 test("Luck is pure chance: the sheet's penalty does not touch it", async ({ page }) => {
   await createAgent(page);
   await page.getByRole('button', { name: 'Increase Penalty %' }).click();
-  await page.getByRole('button', { name: 'Luck', exact: true }).click();
-  await expect(page.locator('.rollbar [data-latest]')).toContainText('Luck 50%:');
+  await page.getByRole('button', { name: 'Luck 50%', exact: true }).click();
+  await expect(page.locator('.result')).toContainText('Luck: 50%');
 });
 
 test('undo drops a half-resolved SAN loss but keeps the typed loss', async ({ page }) => {
   await createAgent(page);
-  await page.getByLabel('SAN loss as success/failure, like 0/1D4').fill('0/1D6');
+  await page.getByRole('textbox', { name: 'Loss', exact: true }).fill('0/1D6');
   await page.getByRole('button', { name: 'Roll SAN loss' }).click();
   await expect(page.getByRole('button', { name: 'Apply', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Decrease HP' }).click();
   await page.getByRole('button', { name: /^Undo/ }).click();
   await expect(page.getByRole('button', { name: 'Apply', exact: true })).toHaveCount(0);
-  await expect(page.getByLabel('SAN loss as success/failure, like 0/1D4')).toHaveValue('0/1D6');
-});
-
-test('a standalone sheet keeps its changes in the link', async ({ page }) => {
-  const c = newCharacter();
-  c.details.name = 'Solo';
-  await page.goto('/' + encodeSheet(c, freshLive(c)));
-  await expect(hp(page)).toHaveText('10 / 10');
-  const before = page.url();
-  await page.getByRole('button', { name: 'Decrease HP' }).click();
-  await expect.poll(() => page.url()).not.toBe(before); // the link is the save file
-  await page.reload();
-  await expect(hp(page)).toHaveText('9 / 10');
-});
-
-test('a standalone sheet has the menu bar, and its logo asks before leaving the sheet', async ({ page }) => {
-  const c = newCharacter();
-  await page.goto('/' + encodeSheet(c, freshLive(c)));
-  await expect(hp(page)).toHaveText('10 / 10'); // past the loading fallback
-  await expectSkipLink(page);
-  const sheet = page.url();
-  await page.getByRole('navigation', { name: 'Application' }).getByRole('link', { name: 'YOURCODENA.ME' }).click();
-  await expect(page.getByRole('alertdialog', { name: 'Leave this sheet?' })).toBeVisible();
-  expect(page.url()).toBe(sheet); // nothing lost until Leave is confirmed
+  await expect(page.getByRole('textbox', { name: 'Loss', exact: true })).toHaveValue('0/1D6');
 });
 
 test('a SAN loss waiting for a decision keeps its buttons out of the announced region', async ({ page }) => {
   await createAgent(page);
   await page.getByRole('button', { name: 'Roll SAN loss' }).click();
   await expect(page.getByRole('button', { name: 'Apply', exact: true })).toBeVisible();
-  await expect(page.locator('[role=status]').getByRole('button')).toHaveCount(0);
+  await expect(page.locator('output, [role=status]').getByRole('button')).toHaveCount(0);
 });
 
 test('a game backup downloads, and its agents come back from the file without copies', async ({ page }) => {
   await createAgent(page);
-  await page.getByRole('link', { name: '< Game' }).click(); // in-app, so the sheet's autosave flushes first
+  await page.getByRole('link', { name: /^Back to game/ }).click(); // in-app, so the sheet's autosave flushes first
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download game backup' }).click()]);
   const path = await download.path();
   expect(JSON.parse(readFileSync(path, 'utf8')).characters).toHaveLength(1);
@@ -387,30 +368,31 @@ test('a standalone sheet link opens from the home page too, and one that holds n
   await expect(page.getByRole('button', { name: 'Generate game' })).toBeVisible();
   const c = newCharacter();
   await page.goto('/' + encodeSheet(c, { ...freshLive(c), hp: 7 })); // only the hash changes, so the browser loads nothing itself
-  await expect(hp(page)).toHaveText('7 / 10');
+  await expect(page.getByText('HP 7, WP 10 and SAN 50')).toBeVisible();
 });
 
-test('a sheet link that hits an error offers a way home', async ({ page }) => {
-  // The sheet writes itself as a link while it draws, so an error there breaks its page.
-  await page.addInitScript(() => {
-    window.btoa = () => {
-      throw new Error('broken on purpose');
-    };
-  });
+test('an old sheet link becomes an agent of a new game, live play and all', async ({ page }) => {
   const c = newCharacter();
-  await page.goto('/' + encodeSheet(c, freshLive(c)));
-  await expect(page.getByText('This page hit an error.')).toBeVisible();
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Generate game' })).toBeVisible();
+  c.details.name = 'Solo';
+  await page.goto('/' + encodeSheet(c, { ...freshLive(c), hp: 7, notes: 'Owes a favor' }));
+  await expect(page.getByRole('heading', { level: 1, name: 'Solo' })).toBeVisible();
+  await expectSkipLink(page);
+  await page.reload(); // the link keeps the sheet
+  await page.getByRole('button', { name: 'Open in a new game' }).click();
+  await expect(page).toHaveURL(/\/g\/[^/]+\/c\/[^/]+$/);
+  await expect(hp(page)).toHaveText('7 / 10');
+  await expect(page.getByRole('textbox', { name: 'Notes' })).toHaveValue('Owes a favor');
+  const [, gameId, agentId] = new URL(page.url()).pathname.match(/^\/g\/([^/]+)\/c\/([^/]+)$/)!;
+  await serverHp(gameId!, agentId!, 7);
 });
 
 test('an unfinished agent is listed redacted and cannot open the live sheet, and the review hides empty sections', async ({ page }) => {
   const { gameUrl } = await startAgent(page);
-  await page.getByRole('button', { name: /Review & output/i }).click();
-  await expect(page.getByRole('button', { name: 'Live sheet >' })).toBeDisabled();
-  await expect(page.getByText(/^Employer:/)).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Motivations' })).toHaveCount(0);
-  await page.getByRole('link', { name: /^< Game/ }).click();
+  await page.getByRole('button', { name: /Review/ }).click();
+  await expect(page.getByRole('button', { name: /^Live sheet/ })).toBeDisabled();
+  await expect(page.getByRole('region', { name: 'Personnel file' })).not.toContainText('Employer');
+  await expect(page.getByRole('region', { name: 'Bonds and motivations' })).not.toContainText('Motivation');
+  await page.getByRole('link', { name: /^Back to game/ }).click();
   await expect(page).toHaveURL(new RegExp(`${gameUrl}$`));
   await expect(page.locator('ul.cards .card__name')).toHaveText('Unnamed agent');
 });
@@ -419,13 +401,12 @@ test('open steps and the SAN loss alert are marked with attributes', async ({ pa
   await startAgent(page);
   await expect(page.locator('.steps__flag[data-warn]')).not.toHaveCount(0);
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Ada Rourke');
-  await page.getByRole('button', { name: 'Next >' }).click();
-  await expect(page.getByText('All steps complete')).toHaveAttribute('data-ok', 'true');
-  await page.getByRole('button', { name: 'Live Sheet' }).click();
-  await expect(page.locator('.alerts[data-active]')).toHaveCount(0);
+  await next(page);
+  await expect(page.locator('.steps__flag[data-ok]')).toHaveCount(5);
+  await page.getByRole('button', { name: 'Live sheet' }).click();
+  await expect(page.locator('.pending')).toHaveCount(0);
   await page.getByRole('button', { name: 'Roll SAN loss' }).click();
-  // A failed or fumbled SAN test also opens the sheet's own alert, so pick the loss panel by its text.
-  await expect(page.locator('.alerts[data-active]').filter({ hasText: 'SAN to lose' })).toBeVisible();
+  await expect(page.locator('.pending').filter({ hasText: 'SAN to lose' })).toBeVisible();
 });
 
 test('HP turns red at 2 or fewer, SAN only at the Breaking Point, and each roll replaces the latest one', async ({ page }) => {
@@ -436,10 +417,10 @@ test('HP turns red at 2 or fewer, SAN only at the Breaking Point, and each roll 
   await expect(hp(page)).toHaveAttribute('data-warn', 'true');
   await page.getByRole('button', { name: 'Increase HP' }).click();
   await expect(hp(page)).not.toHaveAttribute('data-warn');
-  await page.getByRole('button', { name: 'Luck', exact: true }).click();
-  await page.getByRole('button', { name: 'Luck', exact: true }).click();
-  await expect(page.locator('.rollbar [data-latest]')).toHaveCount(1);
-  await expect(page.locator('.rollbar > span')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Luck 50%', exact: true }).click();
+  await page.getByRole('button', { name: 'Luck 50%', exact: true }).click();
+  await expect(page.locator('.result__total')).toHaveCount(1);
+  await expect(page.locator('.result > *')).toHaveCount(2);
 });
 
 test('a bad file on the game page says so inside the backup box', async ({ page }) => {
@@ -480,13 +461,13 @@ test('an agent left before anything is chosen or written leaves no card behind',
   await page.getByRole('button', { name: 'Generate game' }).click();
   await page.getByRole('button', { name: 'New agent' }).click();
   await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
-  await page.getByRole('link', { name: /^< Game/ }).click();
+  await page.getByRole('link', { name: /^Back to game/ }).click();
   await expect(page.getByText('No agents yet.')).toBeVisible();
 
   await page.getByRole('button', { name: 'New agent' }).click();
   await page.locator('label.choice', { hasText: 'Assignable set' }).first().click();
   await page.getByRole('button', { name: /Well-rounded/ }).click();
-  await page.getByRole('link', { name: /^< Game/ }).click();
+  await page.getByRole('link', { name: /^Back to game/ }).click();
   await expect(page.locator('ul.cards .card__name')).toHaveText('Unnamed agent'); // stats chosen, so it stays
 });
 
@@ -505,14 +486,14 @@ test('leaving an agent that looks blank in this tab keeps what another tab saved
 
   await page.locator('label.choice', { hasText: 'Assignable set' }).first().click();
   await page.getByRole('button', { name: /Well-rounded/ }).click();
-  await page.getByRole('link', { name: /^< Game/ }).click();
+  await page.getByRole('link', { name: /^Back to game/ }).click();
   const server = await freshPage(browser); // its own cache: only what the server has
   await expect(async () => {
     await server.goto(gameUrl);
     await expect(server.locator('ul.cards .card__name')).toHaveText('Unnamed agent', { timeout: 1000 });
   }).toPass();
 
-  await stale.getByRole('link', { name: /^< Game/ }).click();
+  await stale.getByRole('link', { name: /^Back to game/ }).click();
   await stale.waitForTimeout(1500); // a wrong delete lands a moment after leaving
   await expect(stale.locator('ul.cards .card__name')).toHaveText('Unnamed agent');
   await stale.context().close();
@@ -526,8 +507,8 @@ test('the editor and the live sheet say when a change is still being saved', asy
   await expect(page.getByText(/· Saved/)).toBeVisible();
 
   await page.getByRole('textbox', { name: 'Codename (optional)' }).fill('LAMP');
-  await page.getByRole('button', { name: 'Next >' }).click();
-  await page.getByRole('button', { name: 'Live Sheet' }).click();
+  await next(page);
+  await page.getByRole('button', { name: 'Live sheet' }).click();
   await page.getByRole('button', { name: 'Decrease HP' }).click();
   await expect(page.getByText(/· Saving…/)).toBeVisible();
   await expect(page.getByText(/· Saved/)).toBeVisible();
@@ -535,7 +516,10 @@ test('the editor and the live sheet say when a change is still being saved', asy
 
 test('a new profession, a bonus package and an imported agent can each be undone', async ({ page }) => {
   await startAgent(page);
-  await page.getByRole('button', { name: /Profession.*skills/ }).click();
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: /Profession/ })
+    .click();
   const undo = () => page.getByRole('button', { name: 'Undo', exact: true }).last().click();
   const chosen = (name: RegExp) => page.locator('label.choice', { hasText: name }).first().locator('input');
 
@@ -559,10 +543,13 @@ test('a new profession, a bonus package and an imported agent can each be undone
   await page.getByRole('button', { name: 'Import', exact: true }).click();
   const body = JSON.stringify({ ...newCharacter(), details: { ...newCharacter().details, name: 'Imported Person' } });
   await page.locator('input[type=file]').setInputFiles({ name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(body) });
-  await expect(page.getByText('Agent: Imported Person')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Imported Person' })).toBeVisible();
   await undo();
-  await expect(page.getByText('Agent: Imported Person')).toBeHidden();
-  await page.getByRole('button', { name: /Profession.*skills/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Imported Person' })).toBeHidden();
+  await page
+    .getByRole('navigation')
+    .getByRole('button', { name: /Profession/ })
+    .click();
   await expect(chosen(/^Physician/)).toBeChecked();
 });
 
@@ -601,7 +588,7 @@ test('an agent can have two past experiences, and drop one', async ({ page }) =>
   await page.goto('/');
   await page.getByRole('button', { name: 'Generate game' }).click();
   await page.getByRole('button', { name: 'New agent' }).click();
-  await page.getByRole('button', { name: /Final details/ }).click();
+  await page.getByRole('button', { name: /Details/ }).click();
   const violence = page.locator('label.choice', { hasText: 'Extreme Violence' });
   const captivity = page.locator('label.choice', { hasText: 'Captivity' });
   await violence.click();
@@ -614,7 +601,7 @@ test('an agent can have two past experiences, and drop one', async ({ page }) =>
 });
 
 test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
-  const later = page.waitForResponse(/pages\/(Agent\/)?Agent\.tsx/);
+  const later = page.waitForResponse(/src\/agent\.tsx/);
   await page.goto('/');
   await later;
 });

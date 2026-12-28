@@ -5,7 +5,7 @@ import { Action, Facts, Form, Items, Picks, Row, type Section, type SectionProps
 import { SkillPicker, TypeInput } from './custom/SkillPicker';
 import { useLastStep } from '@/lib/lastStep';
 import { exportJson } from '@/lib/savedAgent';
-import type { Agent } from '@/model/agent';
+import { liveBefore, type Agent } from '@/model/agent';
 import { DETAIL_FIELDS, MAX_LINE, MAX_NAME, type Character, type DetailKey } from '@/model/character';
 import { importJson } from '@/model/greenagent';
 import { followCharacter } from '@/model/live';
@@ -82,14 +82,14 @@ const editing =
       d.live = followCharacter(d.live, before, d.character);
     });
 
-/** Undo of a change that can cut HP, SAN or Bonds. The sheet of before follows the character again, and later edits of other fields stay. */
-// shortcut: the undo drops play that another device saves between the change and the undo, drop the undo on such a save when the page receives them (step 9c)
+/** Undo of a change that can cut HP, SAN or Bonds. Later edits of other fields stay, and so does a hit from Discord. */
 const puttingBack =
-  ({ up }: Pick<Props, 'up'>, { character, live }: Agent, fields: Partial<Character> = character) =>
+  ({ up }: Pick<Props, 'up'>, before: Agent, fields: Partial<Character> = before.character) =>
   () =>
     up((d) => {
+      const now = structuredClone(d);
       Object.assign(d.character, structuredClone(fields));
-      d.live = followCharacter(live, character, d.character);
+      d.live = liveBefore(before, now, d.character);
     });
 
 const TAB = { stats: 'Statistics', profession: 'Profession', bonds: 'Bonds', details: 'Details' } as const satisfies Record<StepId, string>;
@@ -172,7 +172,7 @@ function Swap(props: Props) {
     if (!from || !to) return;
     const [a, b] = [c.stats[from], c.stats[to]];
     editing(props)((d) => void Object.assign(d.stats, { [from]: b, [to]: a }));
-    props.act({ label: `${from} and ${to} swapped`, detail: `${from} ${b}, ${to} ${a}` });
+    props.act({ label: `${from} and ${to} swapped`, detail: `${from} ${b}, ${to} ${a}.` });
   };
   return (
     <Form action="Swap scores" off={(!from || !to || from === to) && 'Select two different stats'} onSubmit={handleSwap}>
@@ -532,6 +532,7 @@ function Import(props: Props) {
     if (!agent) return props.act({ label: 'Import', detail: 'Not a valid Agent file.' });
     const before = latest.current;
     editing(props)((d) => void Object.assign(d, agent));
+    props.act({ label: 'Import', detail: 'The Agent of the file is here.' });
     void navigate('#scores');
     undoToast('Imported an agent', puttingBack(props, before));
   });

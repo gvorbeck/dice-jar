@@ -29,7 +29,7 @@ test.beforeEach(({ context }) => Promise.all([offline(context), serveAlerts(cont
 
 // react-aria hides the real input under its label, so click the label like a person would.
 const choose = (page: Page, text: string | RegExp) => page.locator('label.choice', { hasText: text }).first().click();
-const next = (page: Page) => page.getByRole('button', { name: 'Next >' }).click();
+export const next = (page: Page) => page.getByRole('button', { name: /^Next: / }).click();
 export const hp = (page: Page) => page.getByRole('group', { name: 'HP', exact: true }).locator('output');
 
 /** A page in a new browser context: its own offline cache, so it only sees what reached the server. */
@@ -60,7 +60,7 @@ export async function startAgent(page: Page, atStep?: (page: Page) => Promise<vo
   await next(page);
 
   await atStep?.(page);
-  for (const [i, b] of ['Sister', 'Old partner', 'Therapist'].entries()) await page.getByLabel(`Bond ${i + 1} — score 11`).fill(b);
+  for (const [i, b] of ['Sister', 'Old partner', 'Therapist'].entries()) await page.getByLabel(`Bond ${i + 1}, score 11`).fill(b);
   await next(page);
   return { gameId, agentId, gameUrl: `/g/${gameId}` };
 }
@@ -71,9 +71,10 @@ export async function finishAgent(page: Page) {
   await page.getByRole('textbox', { name: 'Codename (optional)' }).fill('LAMP');
   await next(page);
 
-  await expect(page.getByText('All steps complete')).toBeVisible();
-  await page.getByRole('button', { name: 'Live Sheet' }).click();
-  await expect(page.getByRole('heading', { name: /Live sheet \/\/ Ada Rourke/i })).toBeVisible();
+  await expect(page.getByText('Cleared', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Live sheet' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'LAMP' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Personnel file' })).toContainText('Ada Rourke');
 }
 
 /** A complete Physician (13 HP) in a new game, through every creation step; ends on the live sheet. */

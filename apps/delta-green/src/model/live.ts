@@ -166,8 +166,8 @@ export const refreshSpent = (l: Live): Live =>
 
 const sameRec = (a: Partial<Record<string, number>>, b: Partial<Record<string, number>>) =>
   [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => (a[k] ?? 0) === (b[k] ?? 0)); // a missing key means 0
-/** Same for undo purposes: only the sheet's numbers count. Notes are free text and `spent` follows HP. */
-export const sameState = (a: Live, b: Live) =>
+/** True when the numbers of two sheets are the same. Notes are free text, and `spent` follows HP. */
+const sameState = (a: Live, b: Live) =>
   a.hp === b.hp &&
   a.wp === b.wp &&
   a.san === b.san &&
@@ -180,56 +180,6 @@ export const sameState = (a: Live, b: Live) =>
   a.bonds.every((x, i) => x === b.bonds[i]) &&
   sameRec(a.statMod, b.statMod) &&
   sameRec(a.statLoss, b.statLoss);
-
-/** Short description of what changed between two states, for the Undo button: "HP 8→7", "SAN 37→33, WP 8→6 +1". */
-export function describeChange(a: Live, b: Live, bondNames: string[] = []): string {
-  const parts: string[] = [];
-  const num = (name: string, x: number, y: number) => {
-    if (x !== y) parts.push(`${name} ${x}→${y}`);
-  };
-  num('HP', a.hp, b.hp);
-  num('WP', a.wp, b.wp);
-  num('SAN', a.san, b.san);
-  num('BP', a.bp, b.bp);
-  num('Penalty', a.penalty, b.penalty);
-  if (a.exhausted !== b.exhausted) parts.push(b.exhausted ? 'exhausted' : 'rested');
-  b.bonds.forEach((y, i) => num(bondNames[i]?.trim() || `Bond ${i + 1}`, a.bonds[i] ?? y, y));
-  if (a.adapt.v !== b.adapt.v) parts.push('violence adaptation');
-  if (a.adapt.h !== b.adapt.h) parts.push('helplessness adaptation');
-  for (const st of STATS) {
-    num(`${st} (permanent)`, a.statMod[st] ?? 0, b.statMod[st] ?? 0);
-    num(`${st} lost`, a.statLoss[st] ?? 0, b.statLoss[st] ?? 0);
-  }
-  if (!parts.length) return 'last change';
-  return parts.length > 2 ? `${parts.slice(0, 2).join(', ')} +${parts.length - 2}` : parts.join(', ');
-}
-
-/** Undo history. Snapshots leave out Notes: undoing restores the numbers but keeps whatever is typed. */
-export class UndoStack {
-  private snaps: { snap: Omit<Live, 'notes'>; label: string }[] = [];
-  get size() {
-    return this.snaps.length;
-  }
-  /** What the next undo would revert, or null when there is nothing to undo. */
-  get label() {
-    return this.snaps.at(-1)?.label ?? null;
-  }
-  /** Remember `before` unless the change touched only notes or once-per-event flags. */
-  record(before: Live, after: Live, bondNames?: string[]) {
-    if (sameState(before, after)) return false;
-    const { notes: _notes, ...snap } = before;
-    this.snaps = [...this.snaps, { snap, label: describeChange(before, after, bondNames) }].slice(-30);
-    return true;
-  }
-  /** Forget every step: used when someone else's change arrives, so undo can't quietly revert it. */
-  clear() {
-    this.snaps = [];
-  }
-  undo(current: Live): Live | null {
-    const top = this.snaps.pop();
-    return top ? { ...top.snap, notes: current.notes } : null;
-  }
-}
 
 const mod = (l: Live, s: Stat) => l.statMod[s] ?? 0;
 /** The Agent with permanent stat changes applied; derive HP / WP caps from this. */

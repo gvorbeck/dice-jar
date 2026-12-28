@@ -1,3 +1,4 @@
+import { readyCharacter } from '../../test/stored';
 import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character';
 import {
@@ -14,12 +15,9 @@ import {
   untouched,
   loseSan,
   loseStat,
-  UndoStack,
   canHeal,
-  describeChange,
   canInjuryTest,
   refreshSpent,
-  sameState,
   withBond,
   topSkills,
   sheetOf,
@@ -128,65 +126,6 @@ describe('review fixes', () => {
     expect(healed.spent.injuryHp).toBeNull();
     expect(canInjuryTest({ ...healed, hp: 2 })).toBe(true); // a new drop to 2 is a new test
   });
-  it('does not count notes or spent flags as an undoable change', () => {
-    const l = freshLive(newCharacter());
-    expect(sameState(l, { ...l, notes: 'typing…', spent: { ...l.spent, rest: true, healHp: 3 } })).toBe(true);
-    expect(sameState(l, { ...l, hp: l.hp - 1 })).toBe(false);
-    expect(sameState(l, { ...l, bonds: [...l.bonds].map((b) => b - 1) })).toBe(false);
-  });
-  it('undoes changes in order, keeps typed notes, and skips notes-only edits', () => {
-    const stack = new UndoStack();
-    const a = { ...freshLive(newCharacter()), notes: 'a' };
-    const b = { ...a, hp: a.hp - 1, notes: 'b' };
-    const c2 = { ...b, san: b.san - 3, notes: 'c' };
-    expect(stack.record(a, { ...a, notes: 'typing' })).toBe(false);
-    expect(stack.record(a, b)).toBe(true);
-    expect(stack.record(b, c2)).toBe(true);
-    expect(stack.size).toBe(2);
-    expect(stack.undo({ ...c2, notes: 'latest notes' })).toMatchObject({ hp: b.hp, san: b.san, notes: 'latest notes' });
-    expect(stack.undo(b)).toMatchObject({ hp: a.hp, san: a.san });
-    expect(stack.undo(a)).toBeNull();
-  });
-  it('keeps at most 30 undo steps', () => {
-    const stack = new UndoStack();
-    let l = freshLive(newCharacter());
-    for (let i = 0; i < 40; i++) {
-      const next = { ...l, hp: l.hp + 1 };
-      stack.record(l, next);
-      l = next;
-    }
-    expect(stack.size).toBe(30);
-  });
-  it('describes a change for the Undo button', () => {
-    const a = freshLive(newCharacter());
-    expect(describeChange(a, { ...a, hp: a.hp - 1 })).toBe(`HP ${a.hp}→${a.hp - 1}`);
-    expect(describeChange(a, { ...a, san: a.san - 4, wp: a.wp - 2 })).toBe(`WP ${a.wp}→${a.wp - 2}, SAN ${a.san}→${a.san - 4}`);
-    expect(describeChange(a, { ...a, hp: 1, wp: 1, san: 1 })).toMatch(/\+1$/);
-    expect(describeChange(a, { ...a, statMod: { CHA: -3 } })).toBe('CHA (permanent) 0→-3');
-  });
-  it('labels each undo step with what it would revert', () => {
-    const stack = new UndoStack();
-    const a = freshLive(newCharacter());
-    expect(stack.label).toBeNull();
-    const b = { ...a, hp: a.hp - 1 };
-    stack.record(a, b);
-    expect(stack.label).toBe(`HP ${a.hp}→${b.hp}`);
-    stack.record(b, { ...b, san: b.san - 2 });
-    expect(stack.label).toBe(`SAN ${b.san}→${b.san - 2}`);
-    stack.undo(b);
-    expect(stack.label).toBe(`HP ${a.hp}→${b.hp}`);
-  });
-  it('names Bonds in the Undo label and falls back to a generic one', () => {
-    const a = { ...freshLive(newCharacter()), bonds: [8, 8] };
-    expect(describeChange(a, { ...a, bonds: [8, 5] }, ['Sam', 'Kay'])).toBe('Kay 8→5');
-    expect(describeChange(a, { ...a, bonds: [8, 5] }, ['', ''])).toBe('Bond 2 8→5');
-    expect(describeChange(a, { ...a, bonds: [8, 8, 8] })).toBe('last change'); // a longer array with no changed score
-  });
-  it('treats a missing stat key as 0 when comparing states', () => {
-    const a = freshLive(newCharacter());
-    expect(sameState(a, { ...a, statMod: { CHA: 0 }, statLoss: { STR: 0 } })).toBe(true);
-    expect(sameState(a, { ...a, statLoss: { STR: 1 } })).toBe(false);
-  });
 });
 
 it('a sheet is untouched until something is played or noted, so it can follow the character', () => {
@@ -195,6 +134,9 @@ it('a sheet is untouched until something is played or noted, so it can follow th
   expect(untouched(l, c)).toBe(true);
   expect(untouched({ ...l, hp: l.hp - 1 }, c)).toBe(false);
   expect(untouched({ ...l, notes: 'x' }, c)).toBe(false);
+  expect(untouched({ ...l, bonds: [1] }, c)).toBe(false);
+  expect(untouched({ ...l, statLoss: { STR: 1 } }, c)).toBe(false);
+  expect(untouched({ ...l, statLoss: { STR: 0 }, spent: { ...l.spent, rest: true } }, c)).toBe(true); // a missing stat is 0
   const stronger = { ...c, stats: { ...c.stats, POW: 14 } };
   expect(untouched(l, stronger)).toBe(false); // the sheet no longer matches a different character
   expect(freshLive(stronger).san).toBeGreaterThan(l.san);
@@ -391,28 +333,14 @@ describe('stat tests use the stat as played, veteran reductions included (p. 38)
 });
 
 describe('the sheet follows the character', () => {
-  const complete = () => {
-    const c = newCharacter();
-    const skills = ['Accounting', 'Bureaucracy', 'Demolitions', 'Disguise', 'Forensics', 'HUMINT', 'Law', 'Medicine', 'Pharmacy', 'SIGINT'];
-    c.professionId = 'custom';
-    c.custom = { name: 'Clerk', bonds: 1, skills, points: Array<number>(10).fill(50) };
-    c.bonus = c.bonus
-      .map(() => 'Occult')
-      .fill('Search', 2)
-      .fill('Drive', 4)
-      .fill('Stealth', 6);
-    c.bonds = [{ name: 'Ada', note: '' }];
-    c.details.name = 'Grace';
-    return c;
-  };
   it('starts only when the character is complete', () => {
     const blank = newCharacter();
     expect(followCharacter(null, blank, blank)).toBeNull();
-    const c = complete();
+    const c = readyCharacter();
     expect(followCharacter(null, blank, c)).toEqual(freshLive(c));
   });
   it('follows until it is played, then only the limits do', () => {
-    const before = complete();
+    const before = readyCharacter();
     const after = structuredClone(before);
     after.stats.CON = 16;
     const l = freshLive(before);

@@ -63,7 +63,7 @@ test('a SAN loss held in Discord shows on the live sheet and the Handler boxes u
   expect(choice?.content).toContain('Project it onto a Bond');
 
   await expect(page.getByText(/SAN loss \(unnatural\) is waiting on a choice in Discord/)).toBeVisible(); // no reload
-  await page.getByRole('link', { name: '< Game' }).click();
+  await page.getByRole('link', { name: /^Back to game/ }).click();
   const sanity = page.getByRole('region', { name: 'SANITY' });
   await expect(sanity).toContainText('waits on a Discord choice');
 

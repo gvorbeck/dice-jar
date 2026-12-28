@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { ScrollRegion } from '@/ui/ScrollRegion';
+import { ScrollRegion } from './ScrollRegion';
 
 /** Text on the left, and a value on the right. `warn` marks a line that needs attention. */
 interface Line {

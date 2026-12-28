@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
 import { Check, CopyButton, Counter, ErrorNote, Field, Hint, Select } from '@dice-jar/browser';
 import { Action, defineView, Facts, Form, Row, Score, type Section, type SectionProps } from '@dice-jar/app';
 import { NOTATION_MAX_LENGTH, rollNotation } from '@dice-jar/dice';
-import { readImport } from '@/lib/agents';
+import { agentStore, readImport } from '@/lib/agents';
 import * as play from '@/model/actions';
 import { agentSchema, type Agent, type Played } from '@/model/agent';
 import { newCharacter } from '@/model/character';
@@ -35,7 +36,7 @@ import { STATS, STAT_NAMES, type Stat } from '@/rules/data/creation';
 import { lowHp, wpNote } from '@/rules/outcome';
 import { HeldLoss } from './custom/HeldLoss';
 import { steps } from './creator';
-import { clearTable, setTable, useTable } from './table';
+import { openTable, setTable, useTable } from './table';
 import { did, useTest } from './tests';
 
 type Props = SectionProps<Played>;
@@ -45,7 +46,8 @@ const bondOptions = ({ character }: Played) => activeBonds(character).map((b) =>
 /** Always open: what changes the next test, and the cost of a fumble. */
 function Penalties({ record: { live: l }, act, up }: Props) {
   const { fumble, distracted } = useTable();
-  useEffect(() => clearTable, []);
+  const { id = '' } = useParams();
+  useEffect(() => void openTable(id), [id]);
   const pay = (label: string, cost: play.Result) => {
     act(did(label, cost));
     setTable({ fumble: '' });
@@ -187,7 +189,7 @@ function Sanity({ record, act, up }: Props) {
   const { character: c, live: l } = record;
   const test = useTest(record);
   const [kind, setKind] = useState<SanKind>('violence');
-  const [loss, setLoss] = useState('0/1D4');
+  const { loss } = useTable();
   const [pending, setPending] = useState<play.PendingSan>(); // waits for the choice of the player, also after another roll
   const [picked, setPicked] = useState('');
   const bonds = bondOptions(record);
@@ -252,7 +254,7 @@ function Sanity({ record, act, up }: Props) {
           label="Loss"
           hint="Success/failure, like 0/1D4. Extra victims go on the failure die: 1D6+2, capped at 6."
           value={loss}
-          onChange={setLoss}
+          onChange={(v) => setTable({ loss: v })}
         />
       </Form>
       {pending && (
@@ -384,7 +386,6 @@ const Notes = ({ record, up }: Props) => (
 const Share = () => (
   <Row>
     <CopyButton label="Copy agent link" text={() => location.origin + location.pathname} />
-    <Action onPress={() => print()}>Print / PDF</Action>
   </Row>
 );
 
@@ -400,12 +401,13 @@ const sheet: Section<Played>[] = [
   { id: 'skills', title: 'Skills', source: 'p. 28', Body: Skills },
   { id: 'file', title: 'Personnel file', tab: 'File', Body: File },
   { id: 'notes', title: 'Notes', tab: 'File', Body: Notes },
-  { id: 'share', title: 'Link and print', tab: 'File', Body: Share },
+  { id: 'share', title: 'Agent link', tab: 'File', Body: Share },
 ];
 
 export default defineView({
   schema: agentSchema,
   summary,
+  store: agentStore,
   fromFile: readImport,
   empty: (): Agent => ({ character: newCharacter(), live: null }),
   isBlank: isBlankAgent,

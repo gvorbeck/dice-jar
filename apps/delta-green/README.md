@@ -14,22 +14,24 @@ Rules MCP server: `delta-green-rules`.
 - A live sheet for play: HP, WP, SAN, Breaking Point, bonds, exhaustion, adaptation to violence and helplessness, temporary and permanent stat loss, disorders, and the skills you failed this session so they can improve afterward.
 - A roll log per game: percentile tests with penalties and outcome, plus dice rolls and HP/SAN lost from Discord. You can't edit or delete entries.
 - A live sheet left open picks up changes saved elsewhere (Discord, another device) without overwriting your own.
+- Undo on the live sheet, one step at a time. A change saved elsewhere clears the steps, so an undo never takes back a hit from Discord.
 - Discord: post a game's rolls to a channel through a webhook, and play from Discord with the `/dg` bot (tests, dice, damage, SAN loss with Bond projection, sheet). See [Discord bot](#discord-bot).
-- Game backup: download a game's Agents (sheets and live play) and roll log as one file, in the format every app shares (`exportGame` in `@dice-jar/firebase`). A game page can add Agents back from a backup, from one exported Agent or Green Agent file, or from a standalone sheet link. An Agent the game already has, by its ID, is not added again. A backup of another game adds its Agents with new IDs, because the Discord bot keys a held SAN loss by Agent ID alone. The roll log is saved in the file but not restored.
+- Game backup: download a game's Agents (sheets and live play) and roll log as one file, in the format every app shares (`exportGame` in `@dice-jar/firebase`). A game page can add Agents back from a backup, from one exported Agent or Green Agent file, or from an old sheet link. An Agent the game already has, by its ID, is not added again. A backup of another game adds its Agents with new IDs, because the Discord bot keys a held SAN loss by Agent ID alone. The roll log is saved in the file but not restored.
 - A SAN loss the Discord bot is holding for a player's projection choice shows on that Agent's live sheet and in the Handler's Sanity box.
-- Standalone sheets that live entirely in the URL hash (`/#sheet=...`). Nothing is stored on a server. If you lose the link you lose the Agent.
+- Old sheet links (`/#sheet=...`), which held a whole Agent in the address, still open. The page shows whose sheet it is and puts it into a new game.
 - A plain-text sheet, 30 columns wide, for pasting into chat. Also a print stylesheet.
 - The home page remembers the last five games you opened in this browser.
 
 ## Routes
 
-| Path                    |                                     |
-| ----------------------- | ----------------------------------- |
-| `/`                     | Open a game by ID or make a new one |
-| `/#sheet=...`           | Standalone sheet stored in the hash |
-| `/g/:gameId`            | A game's Agents and roll log        |
-| `/g/:gameId/c/:agentId` | One Agent, editor and live sheet    |
-| `/g/:gameId/a/:agentId` | Old address, forwards to `/c/`      |
+| Path                    |                                                  |
+| ----------------------- | ------------------------------------------------ |
+| `/`                     | Open a game by ID or make a new one              |
+| `/#sheet=...`           | An old sheet link, forwards to `/sheet`          |
+| `/sheet#sheet=...`      | The sheet of an old link, to put into a new game |
+| `/g/:gameId`            | A game's Agents and roll log                     |
+| `/g/:gameId/c/:agentId` | One Agent, editor and live sheet                 |
+| `/g/:gameId/a/:agentId` | Old address, forwards to `/c/`                   |
 
 Anything else redirects to `/`.
 
@@ -78,20 +80,17 @@ Other scripts (run with `-w apps/delta-green`):
 
 ```
 src/
-  main.tsx  the fonts, the stylesheets and the start of the app. Home, the game page, the header and the footer come from packages/app
+  main.tsx  the stylesheet and the start of the app. Every page comes from packages/app
   game.ts   the names and keys of the app, and its record: the path, the collection and the card of an Agent
+  agent.tsx  the sections of the live sheet
+  creator.tsx  the sections of the five creation steps
+  tests.ts  table.ts  a d% test of the sheet, and what lasts until the next one: a fumble, distraction, the typed SAN loss
   panels.tsx  the parts of the game page that only this app has: end of session, Handler boxes, GM screen, Discord, a sheet link
-  custom/   the art of the home page, the credits of the footer, and the components of the panels
-  pages/    Agent and Shared, the page of a standalone sheet (each loaded separately)
-  steps/    the five creation steps
+  custom/   the art of the home page, the credits of the footer, the skill picker, the page of an old sheet link, and the components of the panels
   rules/    test outcomes, and rules data (stats, professions, skills, codenames)
   model/    Zod schemas for the character and live sheet, roll actions, the text sheet
-  lib/      Firestore, the older roll log, the Agent saved in the browser, storage, titles
-  ui/       window chrome and menu bar of the sheet
-  theme.css the look of Home and the game page. The HTML it styles is in packages/app/contract.txt
-  styles/   tokens and controls, the look of the sheet, print
-  agent.tsx  creator.tsx  the next sheet and creator, shown by `npm run drafts`. The game page uses them to make an Agent and to read a file
-  Editor.tsx  LiveSheet.tsx  DiceRoller.tsx  ...
+  lib/      Firestore, the older roll log, the Agent in a file, the last step of the creator
+  theme.css the look: tokens, controls, pages, print. The HTML it styles is in packages/app/contract.txt
 firestore.rules
 functions/  Cloud Functions: the budget kill switch and the Discord bot
 docs/       plans in progress
