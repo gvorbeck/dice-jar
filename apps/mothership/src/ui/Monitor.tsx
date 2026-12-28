@@ -17,7 +17,7 @@ const SAMPLES = 4; // each column keeps the tallest of four samples, so narrow s
 export const Monitor = ({
   stress,
   flat = false,
-  jolt = 0,
+  jolt,
   android,
   tag = 'VITALS',
   mid,
@@ -26,7 +26,7 @@ export const Monitor = ({
 }: {
   stress: number;
   flat?: boolean;
-  jolt?: number;
+  jolt?: string | undefined;
   android: boolean;
   tag?: ReactNode;
   mid?: string;

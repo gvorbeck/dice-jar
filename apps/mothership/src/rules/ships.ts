@@ -25,6 +25,9 @@ export const mdmgDealt = (s: Ship) => {
   return extra ? `${s.mdmgBase}+${extra}` : s.mdmgBase;
 };
 
+/** p. 35: at 06 life support goes offline. With O2 on the manifest, it is offline already. */
+export const losesAir = (s: Ship, megadamage: number) => megadamage >= 6 && s.oxygen < 0;
+
 /** p. 35: Hull ignores a smaller hit; a hit at least as large breaks it and the rest goes through. At 9 the ship is destroyed. */
 export const takeMegadamage = (s: Ship, hit: number) =>
   hit < s.hull ? { hull: s.hull, megadamage: s.megadamage } : { hull: 0, megadamage: Math.min(9, s.megadamage + hit - s.hull) };

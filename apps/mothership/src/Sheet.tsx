@@ -1,23 +1,25 @@
 import { useState, type ReactNode } from 'react';
 import { pad } from '@dice-jar/pad';
 import { Button, Counter, Field, Tab, TabList, TabPanel, TabPanels, Tabs } from '@dice-jar/browser';
-import {
-  check,
-  damage,
-  panicCheck,
-  runCommand,
-  setHealth,
-  setStress,
-  setWounds,
-  takeWound,
-  takeStimpak,
-  type Outcome,
-} from '@/lib/actions';
+import { check, damage, panicCheck, runCommand, setHealth, takeWound, takeStimpak } from '@/lib/actions';
 import { parseCommand } from '@/lib/command';
+import type { Result } from '@dice-jar/app';
 import type { RollDoc } from '@dice-jar/firebase';
 import { usePhone, useWide } from '@/lib/usePhone';
 import { MAX_PROSE, allSkills, type Character } from '@/model/character';
-import { armorPoints, atMaxWounds, classOf, damageReduction, isArmor, maxWounds, save, skillBonus, stat, weaponsIn } from '@/rules';
+import {
+  armorPoints,
+  atMaxWounds,
+  classOf,
+  damageReduction,
+  isArmor,
+  maxWounds,
+  save,
+  skillBonus,
+  stat,
+  takeHealth,
+  weaponsIn,
+} from '@/rules';
 import { SAVES, STATS, type Save, type Stat } from '@/rules/data/classes';
 import { PATCHES } from '@/rules/data/patches';
 import { skillByName } from '@/rules/data/skills';
@@ -31,7 +33,7 @@ import { COMMANDS, execute, LastRoll, Terminal, useLog } from './Terminal';
 
 const LOW_HEALTH = 5; // the figure and the Health bar turn to alert at or below this: a look, not a rule
 
-type Act = (o: Outcome, typed?: boolean) => void;
+type Act = (result: Result<Character>) => void;
 
 /** The live sheet: every panel at once on a wide screen, one section at a time on a phone. */
 export function Sheet({
@@ -54,15 +56,22 @@ export function Sheet({
   const dying = atMaxWounds(c);
 
   // A plain button change shows on the sheet itself; a roll, a Wound and anything typed go to the crew log.
-  const act: Act = (o, typed = false) => {
-    if (o.error) return say(o.line, true);
-    if (o.set) up((d) => void Object.assign(d, o.set));
-    if (o.jolt) setJolt((j) => j + 1);
-    if (typed || !o.quiet) onRoll(o.label, o.line, o.total);
+  const act: Act = ({ label, detail, total, change, tone }) => {
+    if (total === undefined) return say(detail, true);
+    if (change) up(change);
+    if (tone === 'failure') setJolt((j) => j + 1);
+    onRoll(label, detail, total);
   };
   const mid = [k?.name.toUpperCase(), c.pronouns.trim().toUpperCase(), !phone && `HIGH SCORE ${c.highScore}`].filter(Boolean).join(' · ');
   const monitor = (
-    <Monitor stress={c.stress} flat={dying} android={c.className === 'android'} jolt={jolt} mid={mid} size={phone ? 'phone' : 'sheet'}>
+    <Monitor
+      stress={c.stress}
+      flat={dying}
+      android={c.className === 'android'}
+      jolt={jolt ? String(jolt) : undefined}
+      mid={mid}
+      size={phone ? 'phone' : 'sheet'}
+    >
       <TraumaResponse c={c} />
     </Monitor>
   );
@@ -81,7 +90,7 @@ export function Sheet({
       {phone ? (
         <div className="sheet" data-phone>
           {monitor}
-          <StressPanel c={c} act={act} phone />
+          <StressPanel c={c} up={up} act={act} phone />
           <Tabs defaultValue="sheet" className="sheet__tabs">
             <TabList aria-label="Sheet sections">
               <Tab value="sheet">SHEET</Tab>
@@ -93,7 +102,7 @@ export function Sheet({
               <TabPanel value="sheet" className="sheet__stack">
                 <Scores c={c} act={act} title="STATS" keys={STATS} />
                 <Scores c={c} act={act} title="SAVES" keys={SAVES} />
-                <BodyPanel c={c} act={act} />
+                <BodyPanel c={c} up={up} act={act} />
               </TabPanel>
               <TabPanel value="skills" className="sheet__stack">
                 <SkillsPanel c={c} />
@@ -112,9 +121,9 @@ export function Sheet({
         <div className="sheet">
           <div className="sheet__top">
             {monitor}
-            <StressPanel c={c} act={act} phone={false} />
+            <StressPanel c={c} up={up} act={act} phone={false} />
           </div>
-          <Columns c={c} act={act} />
+          <Columns c={c} up={up} act={act} />
           <div className="sheet__bottom">
             {terminal}
             <NotesPanel c={c} up={up} />
@@ -127,11 +136,11 @@ export function Sheet({
 }
 
 /** The panels in columns, balanced by hand so a short panel sits under its neighbour: three columns when wide, two otherwise. */
-function Columns({ c, act }: { c: Character; act: Act }) {
+function Columns({ c, up, act }: { c: Character; up: Up; act: Act }) {
   const wide = useWide();
   const stats = <Scores key="stats" c={c} act={act} title="STATS" keys={STATS} />;
   const saves = <Scores key="saves" c={c} act={act} title="SAVES" keys={SAVES} />;
-  const body = <BodyPanel key="body" c={c} act={act} />;
+  const body = <BodyPanel key="body" c={c} up={up} act={act} />;
   const kit = <KitPanel key="kit" c={c} act={act} phone={false} />;
   const skills = <SkillsPanel key="skills" c={c} />;
   // shortcut: panels move to new parents when the window crosses the wide breakpoint, so they remount and lose focus; upgrade if a panel gets state worth keeping.
@@ -155,7 +164,7 @@ function Columns({ c, act }: { c: Character; act: Act }) {
 /** Where a hint sends the player to type: a phone keeps the terminal on the LOG tab. */
 const terminalAt = (phone: boolean) => (phone ? 'on the LOG tab' : 'in the terminal');
 
-function StressPanel({ c, act, phone }: { c: Character; act: Act; phone: boolean }) {
+function StressPanel({ c, up, act, phone }: { c: Character; up: Up; act: Act; phone: boolean }) {
   const hot = c.stress >= 15 || undefined;
   return (
     <Panel title="STRESS" code={`MIN ${c.minStress}`} className="stress">
@@ -176,7 +185,7 @@ function StressPanel({ c, act, phone }: { c: Character; act: Act; phone: boolean
           min={c.minStress}
           max={20}
           warn={!!hot}
-          onChange={(v) => act(setStress(c, v))}
+          onChange={(v) => up((d) => void (d.stress = v))}
         />
       </div>
       <p className="dim">Minimum Stress: type MIN +1 or MIN -1 {terminalAt(phone)}.</p>
@@ -213,7 +222,7 @@ function Scores({ c, act, title, keys }: { c: Character; act: Act; title: string
   );
 }
 
-function BodyPanel({ c, act }: { c: Character; act: Act }) {
+function BodyPanel({ c, up, act }: { c: Character; up: Up; act: Act }) {
   const max = maxWounds(c);
   const alert = c.health <= LOW_HEALTH || atMaxWounds(c) || undefined;
   const dr = damageReduction(c.gear);
@@ -259,14 +268,21 @@ function BodyPanel({ c, act }: { c: Character; act: Act }) {
           {atMaxWounds(c) && <p className="warn">DEATH SAVE</p>}
         </div>
       </div>
-      <Counter label="Health" value={c.health} max={c.healthMax} showMax warn={!!alert} onChange={(v) => act(setHealth(c, v))} />
+      <Counter
+        label="Health"
+        value={c.health}
+        max={c.healthMax}
+        showMax
+        warn={!!alert}
+        onChange={(v) => (takeHealth(c, v).wounded ? act(setHealth(c, v)) : up((d) => void (d.health = v)))}
+      />
       <Counter
         label="Wounds"
         value={c.wounds}
         max={max}
         showMax
         warn={atMaxWounds(c)}
-        onChange={(v) => act(v > c.wounds ? takeWound(c) : setWounds(c, v))}
+        onChange={(v) => (v > c.wounds ? act(takeWound(c)) : up((d) => void (d.wounds = v)))}
       />
     </Panel>
   );

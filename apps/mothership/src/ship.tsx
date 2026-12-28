@@ -3,7 +3,6 @@ import { Check, Counter, ErrorNote, Field, Hint, Select } from '@dice-jar/browse
 import { Action, Facts, Form, Items, Score, defineView, type SectionProps } from '@dice-jar/app';
 import { pad } from '@dice-jar/pad';
 import { hitShip, setMegadamage, shipCheck } from '@/lib/actions';
-import { run } from '@/lib/run';
 import { MAX_LINE } from '@/model/character';
 import { MAX_LIST, fromBook, newShip, schema, summary, type Ship } from '@/model/ship';
 import { designation } from '@/rules/designation';
@@ -12,6 +11,7 @@ import {
   battle,
   canInstall,
   install,
+  losesAir,
   mdmgDealt,
   megadamageEffects,
   rollStartingRepairs,
@@ -68,13 +68,12 @@ function Manifest({ record, field }: Props) {
   );
 }
 
-function Stats(props: Props) {
-  const { record: s, field } = props;
+function Stats({ record: s, field, act }: Props) {
   return (
     <>
-      <Score label="Thrusters" value={s.thrusters} onRoll={() => run(props, shipCheck(s, 'thrusters'))} />
-      <Score label="Battle" value={battle(s)} onRoll={() => run(props, shipCheck(s, 'battle'))} />
-      <Score label="Systems" value={s.systems} onRoll={() => run(props, shipCheck(s, 'systems'))} />
+      <Score label="Thrusters" value={s.thrusters} onRoll={() => act(shipCheck(s, 'thrusters'))} />
+      <Score label="Battle" value={battle(s)} onRoll={() => act(shipCheck(s, 'battle'))} />
+      <Score label="Systems" value={s.systems} onRoll={() => act(shipCheck(s, 'systems'))} />
       <Hint>A failure gives everyone aboard 1 Stress (p. 6). Battle adds weapons and Fighters to its base (p. 29).</Hint>
       <Counter {...field('thrusters')} label="Thrusters" />
       <Counter {...field('battleBase')} label="Battle base" />
@@ -86,17 +85,18 @@ function Stats(props: Props) {
 
 const MDMG_OPTIONS = (['1', '1d5', '1d10'] as const).map((value) => ({ value, label: value }));
 
-function Megadamage(props: Props) {
-  const { record: s, field, up } = props;
+function Megadamage({ record: s, field, up, act }: Props) {
   const [hit, setHit] = useState(1);
   const effects = megadamageEffects(s);
+  // Life support that goes offline rolls the O2 left, so that press is logged. Any other one is a plain change.
+  const handleMegadamage = (to: number) => (losesAir(s, to) ? act(setMegadamage(s, to)) : field('megadamage').onChange(to));
   const handleMax = (max: number) => up((d) => void Object.assign(d, { hullMax: max, hull: Math.min(d.hull, max) }));
   return (
     <>
-      <Counter {...field('megadamage')} label="Megadamage" warn={s.megadamage > 0} onChange={(to) => run(props, setMegadamage(s, to))} />
+      <Counter {...field('megadamage')} label="Megadamage" warn={s.megadamage > 0} onChange={handleMegadamage} />
       <Counter {...field('hull')} label="Hull" max={s.hullMax} showMax />
       <Counter {...field('hullMax')} label="Maximum Hull" onChange={handleMax} />
-      <Form className="form--hit" action="Take hit" onSubmit={() => run(props, hitShip(s, hit))}>
+      <Form className="form--hit" action="Take hit" onSubmit={() => act(hitShip(s, hit))}>
         <Counter label="Incoming MDMG" value={hit} min={1} max={9} onChange={setHit} />
       </Form>
       {effects.length ? (

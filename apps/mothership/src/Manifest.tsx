@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { pad } from '@dice-jar/pad';
 import { Button, Check, Counter, Field, Select, useUndoableRemove, useUndoToast } from '@dice-jar/browser';
-import { hitShip, runShipCommand, setMegadamage, shipCheck, type ShipOutcome } from '@/lib/actions';
+import { hitShip, runShipCommand, setMegadamage, shipCheck } from '@/lib/actions';
 import { parseShipCommand } from '@/lib/command';
 import { MAX_LINE, MAX_PROSE } from '@/model/character';
 import { MAX_LIST, type Ship } from '@/model/ship';
@@ -11,6 +11,7 @@ import {
   battle,
   canInstall,
   install,
+  losesAir,
   mdmgDealt,
   megadamageEffects,
   rollStartingRepairs,
@@ -19,6 +20,7 @@ import {
   weaponsOffline,
 } from '@/rules/ships';
 import { RollButton, type Up } from '@/ui';
+import type { Result } from '@dice-jar/app';
 import type { RollDoc } from '@dice-jar/firebase';
 import { Panel } from '@/ui/bits';
 import { execute, LastRoll, Terminal, useLog } from './Terminal';
@@ -26,7 +28,7 @@ import { execute, LastRoll, Terminal, useLog } from './Terminal';
 // The Ship Manifest (Shipbreaker's Toolkit pp. 4-5, 42), as panels like the character sheet's. Every page cite is that book's.
 
 type Roll = (label: string, detail: string, total: number) => void;
-type Act = (o: ShipOutcome, typed?: boolean) => void;
+type Act = (result: Result<Ship>) => void;
 type Props = { s: Ship; up: Up<Ship> };
 
 const COMMANDS: readonly [string, string][] = [
@@ -64,10 +66,10 @@ export function Manifest({
 }: Props & { shipId: string; rolls: readonly RollDoc[] | undefined; onRoll: Roll }) {
   const { lines, say, clear } = useLog(rolls, shipId, 'LINK ESTABLISHED. SHIP SYSTEMS ONLINE.');
   // A roll, a hit and anything typed go to the crew log; a plain change stays on the manifest, and an error on this page.
-  const act: Act = (o, typed = false) => {
-    if (o.error) return say(o.line, true);
-    if (o.set) up((d) => void Object.assign(d, o.set));
-    if (typed || !o.quiet) onRoll(o.label, o.line, o.total);
+  const act: Act = ({ label, detail, total, change }) => {
+    if (total === undefined) return say(detail, true);
+    if (change) up(change);
+    onRoll(label, detail, total);
   };
   return (
     <div className="ship">
@@ -161,7 +163,13 @@ function DamagePanel({ s, up, act }: Props & { act: Act }) {
   const take = () => act(hitShip(s, hit));
   return (
     <Panel title="MEGADAMAGE" code={`MDMG ${pad(s.megadamage, 2)}`}>
-      <Counter label="Megadamage" value={s.megadamage} max={9} warn={s.megadamage > 0} onChange={(v) => act(setMegadamage(s, v))} />
+      <Counter
+        label="Megadamage"
+        value={s.megadamage}
+        max={9}
+        warn={s.megadamage > 0}
+        onChange={(v) => (losesAir(s, v) ? act(setMegadamage(s, v)) : up((d) => void (d.megadamage = v)))}
+      />
       <Counter label="Hull" value={s.hull} max={s.hullMax} showMax onChange={(v) => up((d) => void (d.hull = v))} />
       <Counter
         label="Maximum Hull"
@@ -327,7 +335,7 @@ function RepairsPanel({ s, up, act }: Props & { act: Act }) {
     up((d) => {
       for (const r of issues) (r.major ? d.repairsMajor : d.repairsMinor).push(r.text);
     });
-    act({ line: `STARTING REPAIRS: ${issues.length} MAINTENANCE ISSUES.`, label: 'REPAIRS', total: issues.length });
+    act({ detail: `STARTING REPAIRS: ${issues.length} MAINTENANCE ISSUES.`, label: 'REPAIRS', total: issues.length });
   };
   return (
     <Panel title="REPAIRS">

@@ -1,7 +1,6 @@
 import { Check, Counter, ErrorNote, Field, Hint } from '@dice-jar/browser';
 import { Action, Facts, Picks, Row, Score, defineView, type Fact, type SectionProps } from '@dice-jar/app';
-import { check, setHealth, setWounds, takeWound } from '@/lib/actions';
-import { run } from '@/lib/run';
+import { check, setHealth, takeWound } from '@/lib/actions';
 import { allSkills, isBlank, isCreated, newCharacter, schema, summary, type Character } from '@/model/character';
 import {
   armorPoints,
@@ -25,6 +24,7 @@ import {
   skillsOfRank,
   stat,
   stimpaksIn,
+  takeHealth,
   togglePick,
 } from '@/rules';
 import { CLASSES, SAVES, STATS } from '@/rules/data/classes';
@@ -308,37 +308,20 @@ function SoFar({ record: c }: Props) {
   return <Facts rows={rows} />;
 }
 
-function Stats(props: Props) {
-  return STATS.map((id) => (
-    <Score
-      key={id}
-      label={id}
-      value={stat(props.record, id)}
-      className={`score--${id}`}
-      onRoll={() => run(props, check(props.record, id))}
-    />
-  ));
+function Stats({ record: c, act }: Props) {
+  return STATS.map((id) => <Score key={id} label={id} value={stat(c, id)} className={`score--${id}`} onRoll={() => act(check(c, id))} />);
 }
 
-function Saves(props: Props) {
-  return SAVES.map((id) => (
-    <Score
-      key={id}
-      label={id}
-      value={save(props.record, id)}
-      className={`score--${id}`}
-      onRoll={() => run(props, check(props.record, id))}
-    />
-  ));
+function Saves({ record: c, act }: Props) {
+  return SAVES.map((id) => <Score key={id} label={id} value={save(c, id)} className={`score--${id}`} onRoll={() => act(check(c, id))} />);
 }
 
-function Body(props: Props) {
-  const { record: c, field } = props;
+function Body({ record: c, field, act }: Props) {
   const max = maxWounds(c);
   const dr = damageReduction(c.gear);
-  // Health at zero gives a Wound (p. 28.2), and a Wound is logged, so both counters run a rule.
-  const handleHealth = (to: number) => run(props, setHealth(c, to));
-  const handleWounds = (to: number) => run(props, to > c.wounds ? takeWound(c) : setWounds(c, to));
+  // A Wound is logged, and any other press is a plain change. Health at zero gives a Wound (p. 28.2).
+  const handleHealth = (to: number) => (takeHealth(c, to).wounded ? act(setHealth(c, to)) : field('health').onChange(to));
+  const handleWounds = (to: number) => (to > c.wounds ? act(takeWound(c)) : field('wounds').onChange(to));
   return (
     <>
       <Counter

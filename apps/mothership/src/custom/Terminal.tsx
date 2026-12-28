@@ -4,7 +4,6 @@ import { Button, Field, Modal } from '@dice-jar/browser';
 import { useRolls, type SectionProps } from '@dice-jar/app';
 import { runCommand, runShipCommand } from '@/lib/actions';
 import { parseCommand, parseShipCommand } from '@/lib/command';
-import { run } from '@/lib/run';
 import type { Character } from '@/model/character';
 import type { Ship } from '@/model/ship';
 import { LogText } from '@/ui/bits';
@@ -81,26 +80,26 @@ function Terminal({ commands, seed, exec }: { commands: Commands; seed: string; 
   );
 }
 
-export function CrewTerminal(props: SectionProps<Character>) {
+export function CrewTerminal({ record, act }: SectionProps<Character>) {
   const exec = (text: string) => {
-    const cmd = parseCommand(text, props.record);
+    const cmd = parseCommand(text, record);
     if (!cmd) return;
-    if ('error' in cmd) return props.act({ label: 'ERROR', detail: cmd.error });
+    if ('error' in cmd) return act({ label: 'ERROR', detail: cmd.error });
     if (cmd.do === 'clear' || cmd.do === 'help') return cmd.do;
-    const outcome = runCommand(cmd, props.record);
-    if (outcome) run(props, outcome, true);
+    const result = runCommand(cmd, record);
+    if (result) act(result);
   };
   return <Terminal commands={COMMANDS} seed="LINK ESTABLISHED. BIOMONITOR ONLINE." exec={exec} />;
 }
 
-export function ShipTerminal(props: SectionProps<Ship>) {
+export function ShipTerminal({ record, act }: SectionProps<Ship>) {
   const exec = (text: string) => {
     const cmd = parseShipCommand(text);
     if (!cmd) return;
-    if ('error' in cmd) return props.act({ label: 'ERROR', detail: cmd.error });
+    if ('error' in cmd) return act({ label: 'ERROR', detail: cmd.error });
     if (cmd.do === 'clear' || cmd.do === 'help') return cmd.do;
-    const outcome = runShipCommand(cmd, props.record);
-    if (outcome) run(props, outcome, true);
+    const result = runShipCommand(cmd, record);
+    if (result) act(result);
   };
   return <Terminal commands={SHIP_COMMANDS} seed="LINK ESTABLISHED. SHIP SYSTEMS ONLINE." exec={exec} />;
 }

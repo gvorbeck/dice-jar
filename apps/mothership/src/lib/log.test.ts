@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isBad, logParts } from './log';
+import type { RollDoc } from '@dice-jar/firebase';
+import { isBad, lastPanic, logParts } from './log';
 
 describe('logParts', () => {
   it('marks the result words: SUCCESS and YOU HOLD IT TOGETHER live, FAILURE, FAILED and PANIC. alert', () => {
@@ -44,5 +45,25 @@ describe('isBad', () => {
       'FEAR SAVE 71 VS 45. FAILURE.',
     ])
       expect(isBad(line), line).toBe(false);
+  });
+});
+
+describe('lastPanic', () => {
+  const roll = (id: string, createdAt: number, detail: string, characterId = 'okafor'): RollDoc => ({
+    ...{ id, createdAt, detail, characterId },
+    ...{ characterName: '', label: '', total: 3 },
+  });
+  const panicked = 'PANIC CHECK 3 VS STRESS 7. PANIC. 03 JUMPY.';
+  it('is the newest failed Panic Check of the character since the page opened', () => {
+    const rolls = [
+      roll('e', 9, 'FEAR SAVE 12 VS 40. SUCCESS.'),
+      roll('d', 8, 'PANIC CHECK 18 VS STRESS 7. YOU HOLD IT TOGETHER.'),
+      roll('c', 7, panicked, 'someone else'),
+      roll('b', 6, panicked),
+      roll('a', 5, panicked),
+    ];
+    expect(lastPanic(rolls, 'okafor', 5)).toBe('b');
+    expect(lastPanic(rolls, 'okafor', 7)).toBeUndefined();
+    expect(lastPanic(undefined, 'okafor', 0)).toBeUndefined();
   });
 });

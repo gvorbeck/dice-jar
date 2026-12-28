@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { Button, Modal } from '@dice-jar/browser';
+import type { Result } from '@dice-jar/app';
 import type { RollDoc } from '@dice-jar/firebase';
 import { LogText, Panel } from '@/ui/bits';
 
@@ -13,23 +14,13 @@ export interface Line {
   alert?: boolean;
 }
 
-/** What a roll or a command reports: the log line, and the label and total kept in the crew log. An error stays on the page that made it. */
-export interface Said {
-  line: string;
-  label: string;
-  total: number;
-  error?: true;
-}
-/** A typed line, run: an outcome, CLEAR or HELP for the terminal itself, or null for an empty line. */
-export type Typed<O extends Said> = O | Said | 'clear' | 'help' | null;
+/** A typed line, run: a result, CLEAR or HELP for the terminal itself, or null for an empty line. */
+type Typed<R> = Result<R> | 'clear' | 'help' | null;
 
 /** A parsed command line, run with `run`. A parse error becomes an error line. */
-export const execute = <C extends { do: string }, O extends Said>(
-  cmd: C | { error: string } | null,
-  run: (cmd: C) => O | null,
-): Typed<O> => {
+export const execute = <C extends { do: string }, R>(cmd: C | { error: string } | null, run: (cmd: C) => Result<R> | null): Typed<R> => {
   if (!cmd) return null;
-  if ('error' in cmd) return { line: cmd.error, label: 'ERROR', total: 0, error: true };
+  if ('error' in cmd) return { detail: cmd.error, label: 'ERROR' };
   if (cmd.do === 'clear' || cmd.do === 'help') return cmd.do;
   return run(cmd);
 };
@@ -108,7 +99,7 @@ export const COMMANDS: readonly [string, string][] = [
 ];
 
 /** The roll log, the command prompt and the Commands dialog. Commands run through the same actions as the page's buttons. */
-export function Terminal<O extends Said>({
+export function Terminal<R>({
   commands,
   exec,
   lines,
@@ -116,9 +107,9 @@ export function Terminal<O extends Said>({
   clear,
 }: {
   commands: readonly [string, string][];
-  exec: (text: string) => Typed<O>;
+  exec: (text: string) => Typed<R>;
   lines: readonly Line[];
-  run: (o: O | Said, typed: boolean) => void;
+  run: (result: Result<R>) => void;
   clear: () => void;
 }) {
   const [text, setText] = useState('');
@@ -132,7 +123,7 @@ export function Terminal<O extends Said>({
     setText('');
     if (r === 'clear') return clear();
     if (r === 'help') return setHelp(true);
-    if (r) run(r, true);
+    if (r) run(r);
   };
 
   return (

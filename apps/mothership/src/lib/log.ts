@@ -1,3 +1,5 @@
+import type { RollDoc } from '@dice-jar/firebase';
+
 // How a roll log line is colored. The crew page reads lines back from Firestore, so the tone comes from the text alone.
 
 const RESULT = /(SUCCESS|YOU HOLD IT TOGETHER|FAILURE|FAILED|PANIC\.)/;
@@ -21,3 +23,7 @@ export const logParts = (line: string): { text: string; tone?: Tone }[] => {
 
 /** A crew log line with no result word that reports a Wound, an overdose or high Stress shows all in alert. Error lines are marked where they are made. */
 export const isBad = (line: string) => !RESULT.test(line) && HARM.test(line);
+
+/** The ID of the newest failed Panic Check of a character since the time `from`. `rolls` has the newest first. */
+export const lastPanic = (rolls: readonly RollDoc[] | undefined, characterId: string, from: number) =>
+  rolls?.find((r) => r.characterId === characterId && r.createdAt >= from && /^PANIC CHECK .*\. PANIC\. /.test(r.detail))?.id;

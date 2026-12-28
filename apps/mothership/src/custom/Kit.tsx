@@ -1,7 +1,6 @@
 import { Button, Hint } from '@dice-jar/browser';
 import { Facts, type SectionProps } from '@dice-jar/app';
 import { damage, takeStimpak } from '@/lib/actions';
-import { run } from '@/lib/run';
 import type { Character } from '@/model/character';
 import { armorPoints, damageReduction, isArmor, weaponsIn } from '@/rules';
 import { PATCHES } from '@/rules/data/patches';
@@ -9,8 +8,7 @@ import { TRINKETS } from '@/rules/data/trinkets';
 import { Icon } from '@/ui/Icon';
 
 /** Tiles with an icon for each thing in use, so the markup belongs to the game. */
-export function Kit(props: SectionProps<Character>) {
-  const { record: c } = props;
+export function Kit({ record: c, act }: SectionProps<Character>) {
   const weapons = weaponsIn(c.gear);
   const dr = damageReduction(c.gear);
   const armor = c.gear.find(isArmor);
@@ -19,7 +17,7 @@ export function Kit(props: SectionProps<Character>) {
     <>
       <div className="kit">
         {weapons.map((w) => (
-          <Button key={w.item} className="kit__tile" onPress={() => run(props, damage(w))}>
+          <Button key={w.item} className="kit__tile" onPress={() => act(damage(w))}>
             <Icon name={w.dmg === '1d5' ? 'knife' : 'rifle'} size={64} />
             {w.name} <span className="live">{w.dmg}</span>
           </Button>
@@ -35,7 +33,7 @@ export function Kit(props: SectionProps<Character>) {
           </div>
         )}
         {c.stimpaks > 0 && (
-          <Button className="kit__tile" onPress={() => run(props, takeStimpak(c))}>
+          <Button className="kit__tile" onPress={() => act(takeStimpak(c))}>
             <Icon name="stimpak" size={64} />
             Stimpak <span className="live">x{c.stimpaks}</span>
           </Button>
