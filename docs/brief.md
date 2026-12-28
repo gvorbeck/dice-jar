@@ -175,7 +175,7 @@ Write the monorepo's `AGENTS.md` as part of the scaffold, and a `CLAUDE.md` cont
 **Done means**
 
 - `npm run check` passes at the root.
-- If you touched an app's `firestore.rules`, `src/lib`, `src/pages` or Functions, or anything in `packages/`, `test:rules` and `test:e2e` pass for every affected app. Both need Java 21 on `PATH`.
+- If you touched an app's `firestore.rules`, `src/lib`, `src/pages` or Functions, or anything in `packages/`, `test:rules` and `test:e2e` pass for every affected app. Both need Java 25 on `PATH`.
 
 **Things that will trip you up**
 

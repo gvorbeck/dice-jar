@@ -533,3 +533,45 @@ test('a page not opened yet is fetched at the start, so it also opens without a 
   await page.goto('/');
   await later;
 });
+
+test('an open sheet takes in what someone else saves, such as damage from Discord', async ({ page }) => {
+  const { gameId, characterUrl } = await createCharacter(page);
+  const characterId = characterUrl.split('/').at(-1)!;
+  await expect(page.getByText('· Saved')).toBeVisible();
+  await adminDb('demo-knave').doc(`games/${gameId}/characters/${characterId}`).update({ 'character.hp': 0, hp: 0 });
+  await expect(hp(page)).toHaveText(/^0/);
+});
+
+test('a premium game connects a Discord webhook, and a free game has no Discord section', async ({ page }) => {
+  const sent: { url?: string }[] = [];
+  // The real Function is unreachable in tests, so a page route answers for it.
+  await page.route('**/discordWebhook', async (route) => {
+    const req = route.request();
+    const cors = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': (await req.headerValue('access-control-request-headers')) ?? '',
+    };
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const { data } = req.postDataJSON();
+    sent.push(data);
+    await route.fulfill({
+      headers: cors,
+      json: { result: data.url ? { connected: true, name: 'Table channel' } : { connected: false, name: '' } },
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.waitForURL(/\/g\/[^/]+$/);
+  const gameId = page.url().split('/').at(-1)!;
+  const section = page.getByRole('region', { name: 'DISCORD' });
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(section).toHaveCount(0);
+
+  await seedSupporterGame(adminDb('demo-knave').doc(`games/${gameId}`), newGame());
+  await section.getByLabel('Webhook URL', { exact: true }).fill('  https://discord.com/api/webhooks/1/abc  ');
+  await section.getByRole('button', { name: 'Connect' }).click();
+  await expect(section.getByText('Rolls post to Discord as')).toContainText('Table channel');
+  expect(sent.at(-1)?.url).toBe('https://discord.com/api/webhooks/1/abc'); // trimmed
+  await section.getByRole('button', { name: 'Disconnect' }).click();
+  await expect(section.getByText('Disconnected. Rolls no longer post to Discord.')).toBeVisible();
+});

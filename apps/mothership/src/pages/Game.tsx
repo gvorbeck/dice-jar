@@ -359,7 +359,11 @@ export default function Game() {
       {/* VITE_SUPPORTER turns premium on for a build: .env.production and .env.emulator set it (issue #135). */}
       {import.meta.env['VITE_SUPPORTER'] && (
         <>
-          {premium && <GameLockSection app={app} gameId={gameId} locked={game.data.locked} />}
+          {premium && (
+            <Panel title="PASSWORD" titleId="password">
+              <GameLockSection app={app} gameId={gameId} locked={game.data.locked} />
+            </Panel>
+          )}
           <SupporterSection
             app={app}
             gameId={gameId}

@@ -952,23 +952,11 @@ ul.roster {
 }
 
 /* Premium: the shared SupporterSection, titled like a SectionTitle */
-.supporter__title,
-.game-lock__title {
+.supporter__title {
   position: relative;
   margin-top: var(--space-7);
   padding-bottom: var(--space-4);
   border-bottom: var(--stroke-slab) solid var(--rule-strong);
-}
-.game-lock__title {
-  font-family: var(--font-gothic);
-  font-weight: 900;
-  font-size: clamp(36px, 7vw, 52px);
-  line-height: 0.9;
-  transform: rotate(var(--tilt-lean));
-  text-shadow: 3px 3px 0 var(--ground);
-}
-.game-lock__form {
-  margin-top: var(--space-5);
 }
 .supporter__toggle {
   all: unset;
@@ -1003,6 +991,10 @@ ul.roster {
   align-items: end;
   gap: var(--space-3) var(--space-5);
   margin-top: var(--space-5);
+}
+/* The section title spaces it, as for the backup. */
+.game-lock__form {
+  margin-top: 0;
 }
 .supporter__status,
 .game-lock__status,

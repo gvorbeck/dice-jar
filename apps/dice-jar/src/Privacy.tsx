@@ -7,7 +7,7 @@ export const Privacy = () => (
         <a href="/">Dice Jar</a>
       </p>
       <h1 className="legal__title">Privacy</h1>
-      <p>Updated 21 December 2026.</p>
+      <p>Updated 26 December 2026.</p>
       <p>
         This page covers dicejar.games and every Dice Jar app: YOURCODENA.ME, Hearthfire, Codex.Quest, Glyph Quest, Corpseroll and Flatline.
         J. Garrett Vorbeck makes them. The apps show no ads, use no analytics and set no tracking cookies. Your data is never sold.
@@ -18,14 +18,15 @@ export const Privacy = () => (
       <ul>
         <li>A game is a private link. Anyone who has the link can see and change the game, so share it only with your players.</li>
         <li>
-          A premium game can have a password. Then only the browsers that typed it can see or change the game. Each of these browsers gets
-          an anonymous Firebase sign-in: a random ID, with no name or email. The app stores the password only as a salted hash.
+          A premium game can have a password, and so can any YOURCODENA.ME game. Then only the browsers that typed it can see or change the
+          game. Each of these browsers gets an anonymous Firebase sign-in: a random ID, with no name or email. The app stores the password
+          only as a salted hash.
         </li>
         <li>The app stores what you type into a game: characters, notes and rolls. It asks for no name or email.</li>
         <li>Your browser keeps a list of the games you opened, in its local storage. The list stays on your device.</li>
         <li>
-          In YOURCODENA.ME, a game connected to Discord stores the channel&apos;s webhook address, the Discord server&apos;s ID and the
-          Discord user IDs of the players who claim an Agent.
+          In YOURCODENA.ME and Glyph Quest, a game connected to Discord stores the channel&apos;s webhook address, the Discord server&apos;s
+          ID and the Discord user IDs of the players who claim a character.
         </li>
       </ul>
 

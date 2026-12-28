@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ABILITIES, MAX_SCORE, START_POINTS, fits, slotCount, slotsUsed, type Ability } from '@/rules';
+import { ABILITIES, MAX_SCORE, START_POINTS, fits, slotCount, slotsUsed, type Ability } from '@/rules/core';
 
 /** Lengths the rules in firestore.rules also enforce. */
 export const MAX_LINE = 100;

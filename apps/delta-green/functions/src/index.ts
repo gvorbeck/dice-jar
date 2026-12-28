@@ -1,17 +1,19 @@
 import { initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
-import { defineString, projectID } from 'firebase-functions/params';
+import { defineSecret, defineString, projectID } from 'firebase-functions/params';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { shutOffOverBudget, type BudgetAlert } from '../../../../packages/budget/index';
-import { handle, privately, type Interaction } from './bot.js';
-import { isGameId } from '../../../../packages/game-id/index';
-import { gamePath, secretPath } from '../../src/lib/paths';
-import { formatEntry, isWebhookUrl, postWebhook, verifyDiscord, webhookName, type Roll } from './discord.js';
+import { handle } from './bot.js';
+import { endpoint, keepWarm } from '../../../../packages/discord-bot/bot';
+import { discordChannel } from '../../../../packages/discord-bot/webhook';
+import { gamePath, lockPath, membersPath, secretPath } from '../../src/lib/paths';
+import { lockFunctions } from '../../../../packages/supporter/server';
+import { formatEntry, type Roll } from './discord.js';
 
 // Cost caps for every Function in this project (docs/discord-plan.md, phase 0).
 // us-central1 because Firestore triggers must sit with the database, which is in nam5.
@@ -34,58 +36,37 @@ export const budgetKillSwitch = onMessagePublished<BudgetAlert>({ topic: 'budget
   ),
 );
 
-/** gameSecrets/{gameId}: { webhookUrl, webhookName, updatedAt }. Rules deny all browser access; only Functions read it. */
-const secretRef = (gameId: string) => db.doc(secretPath(gameId));
+// The game password: the Functions are made in packages/supporter/server.ts. Delta Green has no premium, so any game may have one.
+export const { gameLock, gameUnlock, gameLockReset } = lockFunctions(
+  { onCall, HttpsError, owner: defineSecret('OWNER_CODE') },
+  {
+    game: (g) => db.doc(gamePath(g)),
+    lock: (g) => db.doc(lockPath(g)),
+    member: (g, uid) => db.doc(`${membersPath(g)}/${uid}`),
+    members: (g) => db.collection(membersPath(g)),
+    transaction: (fn) => db.runTransaction(fn),
+    deleteField: FieldValue.delete(),
+  },
+);
 
-/**
- * The game page's Discord panel. `url` omitted: report status. `url: ''`: disconnect.
- * Otherwise check the URL with Discord, post a hello, and save it. The URL is never sent back.
- * shortcut: anyone with the game link can change the webhook until phase 2b adds a Handler role.
- */
-export const discordWebhook = onCall<{ gameId?: unknown; url?: unknown }>({ enforceAppCheck: true }, async (req) => {
-  const { gameId, url } = req.data ?? {};
-  if (typeof gameId !== 'string' || !isGameId(gameId)) throw new HttpsError('invalid-argument', 'Bad game ID.');
-  if (!(await db.doc(gamePath(gameId)).get()).exists) throw new HttpsError('not-found', 'No such game.');
-
-  if (url === undefined) {
-    const s = (await secretRef(gameId).get()).data();
-    return { connected: Boolean(s?.['webhookUrl']), name: s?.['webhookName'] ?? '' };
-  }
-  if (url === '') {
-    await secretRef(gameId).delete();
-    return { connected: false, name: '' };
-  }
-  if (typeof url !== 'string' || !isWebhookUrl(url.trim())) throw new HttpsError('invalid-argument', "That isn't a Discord webhook URL.");
-
-  const hook = url.trim();
-  const name = await webhookName(hook);
-  if (name === null) throw new HttpsError('failed-precondition', "Discord doesn't recognise that webhook. Was it deleted?");
-  const status = await postWebhook(hook, `Connected to YOURCODENA.ME game \`${gameId}\`. Rolls from this game will post here.`);
-  if (status !== 204) throw new HttpsError('unavailable', `Discord refused the test message (${status}). Try again in a minute.`);
-
-  await secretRef(gameId).set({ webhookUrl: hook, webhookName: name, updatedAt: Date.now() });
-  return { connected: true, name };
+// The game page's Discord panel and the posts to its channel (packages/discord-bot/webhook.ts).
+const channel = discordChannel({
+  game: (g) => db.doc(gamePath(g)),
+  member: (g, uid) => db.doc(`${membersPath(g)}/${uid}`),
+  secret: (g) => db.doc(secretPath(g)),
+  hello: (g) => `Connected to YOURCODENA.ME game \`${g}\`. Rolls from this game will post here.`,
+  deleteField: FieldValue.delete(),
+  HttpsError,
+  warn: (message, data) => logger.warn(message, data),
 });
-
-/**
- * Posts to a game's dice channel through its webhook, if connected. Never retries: the bot already gave the player
- * a private copy, and the roll log keeps every entry. A webhook deleted in Discord is forgotten.
- */
-async function toDiceChannel(gameId: string, content: string) {
-  const ref = secretRef(gameId);
-  const url = (await ref.get()).get('webhookUrl') as string | undefined;
-  if (!url) return;
-  const status = await postWebhook(url, content);
-  if (status === 404) await ref.update({ webhookUrl: FieldValue.delete() });
-  else if (status !== 204) logger.warn('Discord did not take a post', { gameId, status });
-}
+export const discordWebhook = onCall({ enforceAppCheck: true }, channel.panel);
 
 /** Posts each new roll-log entry (d% tests, plain dice, damage taken) to the game's Discord channel. */
 export const rollToDiscord = onDocumentCreated('games/{gameId}/rolls/{rollId}', async (event) => {
   const roll = event.data?.data() as (Roll & { answered?: boolean; testLine?: string }) | undefined;
   if (!roll || roll.answered) return; // /dg rolls with no webhook: the bot already answered in its channel
   // A SAN loss carries the SAN test that decided it, so the two post as one message in the right order.
-  await toDiceChannel(event.params.gameId, roll.testLine ? `${roll.testLine}\n${formatEntry(roll)}` : formatEntry(roll));
+  await channel.post(event.params.gameId, roll.testLine ? `${roll.testLine}\n${formatEntry(roll)}` : formatEntry(roll));
 });
 
 const discordPublicKey = defineString('DISCORD_PUBLIC_KEY', {
@@ -93,28 +74,16 @@ const discordPublicKey = defineString('DISCORD_PUBLIC_KEY', {
 });
 
 /** Discord's Interactions Endpoint for /dg (functions/src/bot.ts). Only requests signed with the app's key get through. */
-export const discordBot = onRequest({ invoker: 'public' }, async (req, res) => {
-  if (req.method !== 'POST') {
-    res.status(405).end();
-    return;
-  }
-  if (!verifyDiscord(discordPublicKey.value(), req.get('X-Signature-Ed25519') ?? '', req.get('X-Signature-Timestamp') ?? '', req.rawBody)) {
-    res.status(401).send('Bad signature');
-    return;
-  }
-  try {
-    res.json(await handle(req.body as Interaction));
-  } catch (e) {
-    logger.error('discordBot failed', e);
-    res.json(privately('Something went wrong. Try again.'));
-  }
-});
+export const discordBot = onRequest(
+  { invoker: 'public' },
+  endpoint(
+    () => discordPublicKey.value(),
+    handle,
+    (message, error) => logger.error(message, error),
+  ),
+);
 
-/**
- * Discord gives the bot 3 seconds, and a cold start alone took 2–9 s in the Oct 2026 logs (every one after 17+ idle
- * minutes), so the first command after a break often failed while its write still landed. Cloud Run keeps an idle
- * instance for about 15 minutes; a ping every 5 keeps one warm. Each ping is a 405, well inside the free tier.
- */
-export const keepBotWarm = onSchedule({ schedule: 'every 5 minutes', retryCount: 0, maxInstances: 1 }, async () => {
-  await fetch(`https://us-central1-${projectID.value()}.cloudfunctions.net/discordBot`, { signal: AbortSignal.timeout(8000) });
-});
+/** Keeps one instance warm (see keepWarm). */
+export const keepBotWarm = onSchedule({ schedule: 'every 5 minutes', retryCount: 0, maxInstances: 1 }, () =>
+  keepWarm('us-central1', projectID.value()),
+);

@@ -6,12 +6,17 @@
   "ignoreUnresolved": ["\\$ENTRY"], // the deploy workflow's shell variable, which knip reads as a file
   "workspaces": {
     ".": {},
+    // Imported by relative path, since a Functions bundle cannot take @dice-jar/*. Declared so CHANGED_SINCE runs see the users.
+    "packages/discord-bot": { "ignoreDependencies": ["@dice-jar/game-id", "@dice-jar/supporter"] },
     "apps/dice-jar": { "entry": ["e2e/*.spec.ts"] },
     "apps/delta-green": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
     "apps/stonetop": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "scripts/*.ts", "vitest.rules.config.ts"] },
     "apps/bfrpg": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "scripts/*.ts", "src/data/sample*.ts", "vitest.rules.config.ts"] },
     "apps/knave": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "scripts/*.ts", "vitest.rules.config.ts"] },
-    "apps/knave/functions": { "entry": ["src/**/*.test.ts"] },
+    "apps/knave/functions": {
+      "entry": ["src/registerCommands.ts", "src/**/*.test.ts"],
+      "ignoreDependencies": ["zod"],
+    },
     "apps/mork-borg": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
     "apps/mork-borg/functions": { "entry": ["src/**/*.test.ts"] },
     "apps/mothership": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },

@@ -22,10 +22,10 @@
   "dependencies": {
     "@fontsource/press-start-2p": "^5.3.1",
     "@fontsource/vt323": "^5.3.1",
-    "firebase": "^13.5.0",
+    "firebase": "^13.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.8",
     "zod": "^4.6.7"
   },
   "devDependencies": {

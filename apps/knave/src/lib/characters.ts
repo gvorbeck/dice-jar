@@ -10,6 +10,7 @@ const sheets = sheetStore<Character>({ collection: charactersCol, ref: character
 export const createCharacter = (g: string, c: Character = newCharacter()) => sheets.create(g, c);
 export const saveCharacter = sheets.save;
 export const loadCharacter = sheets.load;
+export const watchCharacter = sheets.watch;
 
 /** The character documents in a backup file, made again from their sheets. Throws for a file this app cannot read. */
 export const readBackupFile = (raw: unknown, gameId: string) => readBackup(raw, SITE.name, gameId).map(sheets.fromBackup);

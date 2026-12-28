@@ -5,6 +5,8 @@ import { Button, ErrorNote, Field, useRun } from '@dice-jar/browser';
 import { CHECKOUT_URL, PORTAL_URL } from './links';
 import { REGION } from './server';
 
+export { REGION };
+
 type Name = 'supporterActivate' | 'supporterRevoke' | 'supporterRefresh' | 'gameLock' | 'gameUnlock' | 'gameLockReset';
 
 // The Functions SDK loads on first use, so a game page that never calls a Function stays small.
@@ -173,11 +175,11 @@ export const isLocked = (error: unknown) => (error as { code?: string } | undefi
 
 /**
  * The password of a premium game: set, change or remove it. Only players who gave it can see or change the game.
- * Headless: `.game-lock` (a section, `data-locked` while a password is set), `.game-lock__title` (an h2), `.game-lock__form` with `.game-lock__status`,
+ * It has no box or title: the app puts it in the same box as its other sections.
+ * Headless: `.game-lock__form` with `.game-lock__status`,
  * `.game-lock__password` (a `Field`), `.game-lock__submit` and `.game-lock__remove` (`Button`s). The app styles them.
  */
 export function GameLockSection({ app, gameId, locked }: { app: FirebaseApp; gameId: string; locked: boolean }) {
-  const id = useId();
   const [password, setPassword] = useState('');
   const { busy, err, run } = useRun(errorText);
   const lock = (to: string) =>
@@ -191,46 +193,42 @@ export function GameLockSection({ app, gameId, locked }: { app: FirebaseApp; gam
     void lock(password);
   };
   return (
-    <section className="game-lock" data-locked={locked || undefined} aria-labelledby={id}>
-      <h2 className="game-lock__title" id={id}>
-        Password
-      </h2>
-      <form className="game-lock__form" onSubmit={submit}>
-        <p className="game-lock__status">
-          {locked ? 'A new password sends out every browser but this one.' : 'With a password, only players who type it can see the game.'}
-        </p>
-        <Field
-          className="game-lock__password"
-          label="New password"
-          type="password"
-          value={password}
-          onChange={setPassword}
-          max={200}
-          required
-          autoComplete="new-password"
-        />
-        <Button type="submit" className="game-lock__submit" loading={busy}>
-          {locked ? 'Change password' : 'Set password'}
+    <form className="game-lock__form" onSubmit={submit}>
+      <p className="game-lock__status">
+        {locked ? 'A new password sends out every browser but this one.' : 'With a password, only players who type it can see the game.'}
+      </p>
+      <Field
+        className="game-lock__password"
+        label="New password"
+        type="password"
+        value={password}
+        onChange={setPassword}
+        max={200}
+        required
+        autoComplete="new-password"
+      />
+      <Button type="submit" className="game-lock__submit" loading={busy}>
+        {locked ? 'Change password' : 'Set password'}
+      </Button>
+      {locked && (
+        <Button className="game-lock__remove" onPress={() => lock('')} disabled={busy}>
+          Remove password
         </Button>
-        {locked && (
-          <Button className="game-lock__remove" onPress={() => lock('')} disabled={busy}>
-            Remove password
-          </Button>
-        )}
-        <ErrorNote>{err}</ErrorNote>
-      </form>
-    </section>
+      )}
+      <ErrorNote>{err}</ErrorNote>
+    </form>
   );
 }
 
 /**
  * Shown in place of a locked game, or of a sheet in one: the password lets this browser in, and the supporter code sets a new one.
- * It asks the server once whether premium has ended, which opens the game. Each success reloads the page, as the refused reads do not start again.
+ * It asks the server once whether premium has ended, which opens the game. An app with no premium sets `ownerReset`: it asks nothing, and
+ * only the owner code resets. Each success reloads the page, as the refused reads do not start again.
  * Headless: `.locked-game`, `.locked-game__text`, `.locked-game__form`, `.locked-game__password` (a `Field`), `.locked-game__submit` (a `Button`),
  * `.locked-game__reset` (a disclosure) with `.locked-game__reset-toggle` (its button), `.locked-game__reset-form`, `.locked-game__reset-text`, `.locked-game__code` and
  * `.locked-game__new-password` (`Field`s) and `.locked-game__reset-submit` (a `Button`). The app styles them and gives the page its title.
  */
-export function LockedGame({ app, gameId }: { app: FirebaseApp; gameId: string }) {
+export function LockedGame({ app, gameId, ownerReset }: { app: FirebaseApp; gameId: string; ownerReset?: boolean }) {
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [fresh, setFresh] = useState('');
@@ -238,11 +236,12 @@ export function LockedGame({ app, gameId }: { app: FirebaseApp; gameId: string }
   const reset = useRun(errorText);
   useEffect(() => {
     // A refresh that finds premium over opens the game on the server; a failed one leaves the password screen.
+    if (ownerReset) return; // no premium, so no Function to ask
     call(app, 'supporterRefresh', { gameId }).then(
       (r) => (r as { until: number | null }).until === null && location.reload(),
       () => {},
     );
-  }, [app, gameId]);
+  }, [app, gameId, ownerReset]);
   const enter = (e: FormEvent) => {
     e.preventDefault();
     void unlock.run(async () => {
@@ -262,6 +261,8 @@ export function LockedGame({ app, gameId }: { app: FirebaseApp; gameId: string }
   return (
     <div className="locked-game">
       <p className="locked-game__text">This game has a password. Type it to see the game in this browser.</p>
+      {/* App Check refuses a read the same way a password does. */}
+      <p className="locked-game__text">No password on this game? Then turn off content blockers for this site and reload.</p>
       <form className="locked-game__form" onSubmit={enter}>
         <Field
           className="locked-game__password"
@@ -284,10 +285,14 @@ export function LockedGame({ app, gameId }: { app: FirebaseApp; gameId: string }
         </AriaButton>
         <DisclosurePanel>
           <form className="locked-game__reset-form" onSubmit={replace}>
-            <p className="locked-game__reset-text">The supporter code that turned on premium for this game sets a new password.</p>
+            <p className="locked-game__reset-text">
+              {ownerReset
+                ? 'Only the owner of this site can set a new password, with the owner code.'
+                : 'The supporter code that turned on premium for this game sets a new password.'}
+            </p>
             <Field
               className="locked-game__code"
-              label="Supporter code"
+              label={ownerReset ? 'Owner code' : 'Supporter code'}
               value={code}
               onChange={setCode}
               max={200}

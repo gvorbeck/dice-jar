@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { supporterFunctions } from './server';
+import { checkPassword, lockFunctions, refreshPremium, supporterFunctions } from './server';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = 1_800_000_000_000;
@@ -51,9 +51,13 @@ const build = (paths: Parameters<typeof supporterFunctions>[1], ownerCode = owne
     reset: (data: Data, uid?: string) => f.gameLockReset({ data, ...(uid && { auth: { uid } }) }),
   };
 };
-// Reads and writes at once, so a transaction here is the work done in order; a test makes the race by acting before the transaction starts.
-const transaction: Parameters<typeof supporterFunctions>[1]['transaction'] = (fn) =>
-  fn({ get: ((x: { get(): unknown }) => x.get()) as never, update: (d, data) => void d.update(data) });
+// One transaction at a time, as Firestore makes it look; a test makes a race by acting before the transaction starts.
+let queue: Promise<unknown> = Promise.resolve();
+const transaction: Parameters<typeof supporterFunctions>[1]['transaction'] = (fn) => {
+  const run = queue.then(() => fn({ get: ((x: { get(): unknown }) => x.get()) as never, update: (d, data) => void d.update(data) }));
+  queue = run.catch(() => {});
+  return run;
+};
 const paths: Parameters<typeof supporterFunctions>[1] = {
   game: (g) => ref(`games/${g}`),
   unlock: (k) => ref(`unlocks/${k}`),
@@ -438,5 +442,82 @@ describe('supporterFunctions', () => {
     const e = await store.activate({ gameId: 'g1', key: 'NOPE' }).catch((x: unknown) => x);
     expect(e).toBeInstanceOf(HttpsError);
     expect(e).toMatchObject({ code: 'not-found', message: 'That code is not valid, or its subscription has ended.' });
+  });
+});
+
+describe('the password of an app with no premium', () => {
+  const free = () => {
+    const f = lockFunctions({ onCall: sdk.onCall, HttpsError, owner }, paths);
+    return {
+      lock: (data: Data, uid: string) => f.gameLock({ data, auth: { uid } }),
+      unlock: (data: Data, uid: string) => f.gameUnlock({ data, auth: { uid } }),
+      reset: (data: Data, uid: string) => f.gameLockReset({ data, auth: { uid } }),
+    };
+  };
+
+  it('locks any game, and lets in a browser with the password', async () => {
+    await expect(free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1')).resolves.toEqual({ locked: true });
+    await expect(free().unlock({ gameId: 'g1', password: 'open sesame' }, 'u2')).resolves.toEqual({ locked: true });
+    await fails(free().lock({ gameId: 'g1', password: 'stranger danger' }, 'u3'), 'permission-denied');
+  });
+  it('takes only the owner code for a reset', async () => {
+    await free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    await fails(free().reset({ gameId: 'g1', key: 'CODE-A', password: 'fresh start' }, 'u9'), 'permission-denied');
+    await expect(free().reset({ gameId: 'g1', key: OWNER, password: 'fresh start' }, 'u9')).resolves.toEqual({ locked: true });
+    await expect(free().unlock({ gameId: 'g1', password: 'fresh start' }, 'u2')).resolves.toEqual({ locked: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it('refuses a new password with a space at either end, which Discord drops', async () => {
+    await fails(free().lock({ gameId: 'g1', password: 'open sesame ' }, 'u1'), 'invalid-argument');
+    await fails(free().lock({ gameId: 'g1', password: ' open sesame' }, 'u1'), 'invalid-argument');
+  });
+  it('checks a password for other server code, with the same limit on tries', async () => {
+    await free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    const lock = paths.lock('g1');
+    await expect(checkPassword(lock, 'open sesame', transaction)).resolves.toBe('ok');
+    for (let i = 0; i < 10; i++) await expect(checkPassword(lock, `guess ${i}`, transaction)).resolves.toBe('wrong');
+    await expect(checkPassword(lock, 'open sesame', transaction)).resolves.toBe('limit');
+  });
+  it('lets only 10 guesses of a burst through', async () => {
+    await free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    const results = await Promise.all(Array.from({ length: 30 }, (_, i) => checkPassword(paths.lock('g1'), `guess ${i}`, transaction)));
+    expect(results.filter((r) => r === 'wrong')).toHaveLength(10);
+    expect(results.filter((r) => r === 'limit')).toHaveLength(20);
+  });
+  // Runs `between` after the try is counted, before it comes off again.
+  const meanwhile = (between: () => void): typeof transaction => {
+    let calls = 0;
+    return (fn) => (++calls === 2 && between(), transaction(fn));
+  };
+  it('leaves the count of a password set meanwhile alone', async () => {
+    await free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    const changed = () => docs.set('locks/g1', { ...docs.get('locks/g1'), salt: 'new', failures: 0 });
+    await expect(checkPassword(paths.lock('g1'), 'open sesame', meanwhile(changed))).resolves.toBe('ok');
+    expect(docs.get('locks/g1')).toMatchObject({ failures: 0 });
+  });
+  it('lets the right password in when its try cannot come off', async () => {
+    await free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    const broken = () => {
+      throw new Error('ABORTED');
+    };
+    let calls = 0;
+    const flaky: typeof transaction = (fn) => (++calls === 2 ? Promise.resolve().then(broken) : transaction(fn));
+    await expect(checkPassword(paths.lock('g1'), 'open sesame', flaky)).resolves.toBe('ok');
+  });
+  it('does not count a right password as a try', async () => {
+    await free().lock({ gameId: 'g1', password: 'open sesame' }, 'u1');
+    for (let i = 0; i < 12; i++)
+      await expect(free().unlock({ gameId: 'g1', password: 'open sesame' }, `u${i}`)).resolves.toEqual({ locked: true });
+    expect(docs.get('locks/g1')).toMatchObject({ failures: 0 });
+  });
+});
+
+describe('refreshPremium', () => {
+  it('renews the lease for other server code, or ends it', async () => {
+    await store.activate({ gameId: 'g1', key: 'CODE-A' });
+    vi.setSystemTime(NOW + 2 * DAY);
+    await expect(refreshPremium(paths, 'g1', 'tok', OWNER)).resolves.toBe(NOW + 3 * DAY);
+    keys.delete('CODE-A');
+    await expect(refreshPremium(paths, 'g1', 'tok', OWNER)).resolves.toBeNull();
   });
 });

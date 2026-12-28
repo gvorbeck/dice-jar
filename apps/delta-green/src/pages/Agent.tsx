@@ -2,6 +2,8 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Loading, useDebouncedSave, useDeleteIfLeftBlank, useLoad, useSaveState, useWriteStatus, type SaveState } from '@dice-jar/browser';
 import { gameUrl } from '@dice-jar/game-id';
 import { Link, useParams } from 'react-router-dom';
+import { LockedGame, isLocked } from '@dice-jar/supporter';
+import { app } from '@/lib/firebase';
 import { Editor } from '@/Editor';
 import { LiveSheet, type RemoteLive } from '@/LiveSheet';
 import { LIVE_SETS, deleteAgentIfBlank, isBlankAgent, loadAgent, saveCharacter, saveLive, watchLive } from '@/lib/agents';
@@ -26,6 +28,12 @@ export default function Agent() {
       <Page>
         <Loading what="agent" lines={[28, 40, 18]} />
       </Page>
+    );
+  if (isLocked(s.error))
+    return (
+      <Notice title="LOCKED GAME">
+        <LockedGame app={app} gameId={gameId} ownerReset />
+      </Notice>
     );
   if (s.error || !s.data) {
     return (

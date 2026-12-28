@@ -1,71 +1,14 @@
-import { useState } from 'react';
+import { DiscordWebhook, useDiscordWebhook } from '@dice-jar/discord-bot/browser';
 import { Win } from './ui/Win';
-import { LineForm } from './ui/bits';
-import { ErrorNote, Hint, useLoad, useRun, Button } from '@dice-jar/browser';
-import { discordError, discordWebhook, type DiscordStatus } from './lib/discord';
+import { app } from './lib/firebase';
 
-/**
- * Game page panel, collapsed until its title is clicked: connect a Discord webhook so the game's rolls post to a channel.
- * The title shows CONNECTED when one is set. The URL never comes back from the server.
- */
+/** Game page panel, collapsed until its title is clicked. The title shows CONNECTED when a webhook is set. */
 export function DiscordPanel({ gameId }: { gameId: string }) {
-  const loaded = useLoad(gameId, (g) => discordWebhook(g));
-  const [saved, setSaved] = useState<{ gameId: string; s: DiscordStatus } | null>(null);
-  const status = saved?.gameId === gameId ? saved.s : loaded.data; // undefined while checking
-  const [url, setUrl] = useState('');
-  const [note, setNote] = useState('');
-  const { busy, err, run } = useRun(discordError);
-
-  const save = (next: string) =>
-    run(async () => {
-      setNote('');
-      const s = await discordWebhook(gameId, next);
-      setSaved({ gameId, s });
-      setUrl('');
-      setNote(s.connected ? 'Connected. Check the channel for a test message.' : 'Disconnected. Rolls no longer post to Discord.');
-    });
-  const submit = () => {
-    if (url.trim()) save(url.trim());
-  };
-  const connected = status?.connected;
-
+  const webhook = useDiscordWebhook(app, 'us-central1', gameId);
+  const connected = webhook.status?.connected;
   return (
     <Win title="DISCORD" collapsible right={connected && <span className="badge-ok">CONNECTED</span>}>
-      {status ? (
-        connected ? (
-          <div className="row">
-            <span>
-              Rolls post to Discord as <b>{status.name || 'your webhook'}</b>.
-            </span>
-            <Button onPress={() => save('')} disabled={busy}>
-              Disconnect
-            </Button>
-          </div>
-        ) : (
-          <p className="dim">Post this game's rolls to a Discord channel.</p>
-        )
-      ) : loaded.error ? (
-        <p className="warn">Couldn't check the Discord connection. Reload to retry.</p>
-      ) : (
-        <p className="dim" role="status">
-          Checking…
-        </p>
-      )}
-      {status && (
-        <LineForm url label={connected ? 'New webhook URL' : 'Webhook URL'} value={url} onChange={setUrl} onSubmit={submit} disabled={busy}>
-          <Button type="submit" disabled={busy || !url.trim()}>
-            {busy ? 'Checking…' : 'Connect'}
-          </Button>
-        </LineForm>
-      )}
-      <Hint>
-        In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL. It's stored on the server and never shown
-        here again. Anyone with the game link can change it.
-      </Hint>
-      <p className="ok" role="status">
-        {note}
-      </p>
-      <ErrorNote>{err}</ErrorNote>
+      <DiscordWebhook webhook={webhook} />
     </Win>
   );
 }

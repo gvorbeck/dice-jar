@@ -97,6 +97,7 @@ Every production change follows this loop.
 - A cloud session uses `gh api` (REST) for GitHub. GraphQL is refused.
 - Setup before the checks:
   - The default `node` is v22, and `npm ci` refuses it. Put Node 24 first: `export PATH=/opt/node24/bin:$PATH`.
+  - The default `java` is 21, and the emulators refuse it. Install Java 25: `apt-get install -y openjdk-25-jre-headless`. Run `apt-get update` first if the package is missing.
   - Run `npm ci` in each `apps/*/functions` directory too. Without it, knip in `npm run check` reports unused `firebase-admin` and `esbuild`.
   - If `test:e2e` fails with `Executable doesn't exist at /opt/pw-browsers/...`, the installed browser is a different build from the one Playwright wants. Link the names from the error to the installed build in a scratch directory, and set `PLAYWRIGHT_BROWSERS_PATH` to it. Example for build 1255 over 1243:
 
@@ -131,7 +132,7 @@ Every production change follows this loop.
 
 - `/code-review` finds no issues. Run it before every push, and again after each fix. Never push before it finds nothing.
 - `npm run check` passes at the root. It runs format, lint, unused code, the `scripts/` tests, then types and unit tests with coverage in every workspace.
-- If the change touches an app's `firestore.rules`, `src/lib`, `src/pages` or Functions, or anything in `packages/`: `npm run test:rules` and `npm run test:e2e` pass for every affected app (`npm run test:rules -w apps/<app>`). Both need Java 21 on `PATH`.
+- If the change touches an app's `firestore.rules`, `src/lib`, `src/pages` or Functions, or anything in `packages/`: `npm run test:rules` and `npm run test:e2e` pass for every affected app (`npm run test:rules -w apps/<app>`). Both need Java 25 on `PATH`.
 
 ## Common errors
 
