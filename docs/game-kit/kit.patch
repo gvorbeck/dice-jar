@@ -1,6 +1,6 @@
 diff --git a/drafts/README.md b/drafts/README.md
 new file mode 100644
-index 00000000..82b19e37
+index 0000000..8c60669
 --- /dev/null
 +++ b/drafts/README.md
 @@ -0,0 +1,16 @@
@@ -16,16 +16,16 @@ index 00000000..82b19e37
 +
 +- `npx tsc --noEmit -p apps/<app>`: the types.
 +- `npm run test -w packages/app`: the HTML contract.
-+- `APP=<app> npx vite build -c drafts/vite.config.ts` for `mork-borg`, `mothership`, `stonetop` and `delta-green`. Then `node drafts/behavior.cjs` and `node drafts/html.cjs`.
++- `APP=<app> npx vite build -c drafts/vite.config.ts` for `mork-borg`, `mothership`, `stonetop`, `delta-green` and `knave`. Then `node drafts/behavior.cjs` and `node drafts/html.cjs`.
 +- `npx eslint -c drafts/eslint.config.js <view files>`: no raw HTML in a view.
 +
 +The test `src/firestore.rules.test.ts` of three apps fails until step 2b of the plan: run it with `-u` to write `firestore.rules`.
 diff --git a/drafts/behavior.cjs b/drafts/behavior.cjs
 new file mode 100644
-index 00000000..454e9511
+index 0000000..c50fdd9
 --- /dev/null
 +++ b/drafts/behavior.cjs
-@@ -0,0 +1,937 @@
+@@ -0,0 +1,1103 @@
 +// The browser test: Build the four drafts first (drafts/vite.config.ts), then `node drafts/behavior.cjs`. The parts run side by side.
 +const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright');
 +const http = require('node:http');
@@ -33,15 +33,15 @@ index 00000000..454e9511
 +const assert = require('node:assert/strict');
 +const dist = `${__dirname}/dist`;
 +const server = http.createServer((q, s) => {
-+  const f = dist + q.url.split('?')[0];
-+  if (!fs.existsSync(f)) return s.writeHead(404).end();
++  const f = dist + new URL(q.url, 'http://x').pathname; // the parser removes each `..`
++  if (!fs.statSync(f, { throwIfNoEntry: false })?.isFile()) return s.writeHead(404).end();
 +  s.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : 'text/html' }).end(
 +    fs.readFileSync(f),
 +  );
 +});
 +(async () => {
-+  await new Promise((r) => server.listen(0, r));
-+  const at = `http://localhost:${server.address().port}`;
++  await new Promise((r) => server.listen(0, '127.0.0.1', r)); // this machine only
++  const at = `http://127.0.0.1:${server.address().port}`;
 +  const browser = await chromium.launch();
 +  const open = async (path, { width = 1000, store } = {}) => {
 +    const context = await browser.newContext({ viewport: { width, height: 900 } });
@@ -694,6 +694,171 @@ index 00000000..454e9511
 +        assert.equal(await q.button('Restore this backup').count(), 0);
 +      }
 +    },
++    async knave() {
++      // Glyph Quest: the creator. One tab of the stepper holds several sections
++      {
++        const p = await open('knave/stepper.html');
++        const press = (name) => p.getByRole('button', { name, exact: true }).click();
++        const tick = (name) => p.locator('label.choice', { hasText: name }).click();
++        const step = (name) => p.getByRole('navigation').getByRole('button', { name });
++        const next = (name) => press(`Next: ${name}`);
++        assert.equal(await p.visible(), 2, 'the abilities and the summary');
++        await step(/Gear complete/).waitFor();
++        await step(/Abilities has open items/).waitFor();
++        assert.ok(await p.button(/^Open sheet/).isDisabled());
++        for (let i = 0; i < 2; i++) await press('Increase STR strength');
++        await press('Increase CON constitution');
++        assert.ok(await p.button('Increase DEX dexterity').isDisabled(), 'three points at most');
++        await press('Clear');
++        await p.evaluate(() => ((window.random = Math.random), (Math.random = () => 0))); // each die gives 1
++        await press('Roll 3d6');
++        assert.deepEqual((await p.saved()).abilities.str, 3, 'the value saved is the value rolled');
++        await p.evaluate(() => (Math.random = window.random));
++        await press('Clear');
++        for (let i = 0; i < 2; i++) await press('Increase STR strength');
++        await press('Increase CON constitution');
++        await press('Roll hit points');
++        await step(/Abilities complete/).waitFor();
++
++        await next('Careers');
++        const second = p.getByLabel('Career 2', { exact: true });
++        assert.ok(await second.isDisabled(), 'the first career comes first');
++        assert.ok(await p.button(/^Roll career 2/).isDisabled());
++        await p.getByLabel('Career 1', { exact: true }).selectOption('acolyte');
++        assert.ok(await second.locator('option', { hasText: /^acolyte$/ }).isDisabled());
++        await second.selectOption('acrobat');
++        await p.getByLabel('Career 1', { exact: true }).selectOption('actor');
++        let c = await p.saved();
++        assert.deepEqual(
++          c.items.map((i) => i.name),
++          ['flash powder', 'balls', 'lamp oil', 'wig', 'makeup', 'costume'],
++          'a new career swaps its items',
++        );
++        await p.getByLabel('Career 1', { exact: true }).selectOption('acolyte');
++        await press('Roll career 2');
++        assert.equal((await p.saved()).careers.length, 2);
++        await second.selectOption('acrobat');
++
++        await next('Gear');
++        const slots = p.locator('[data-section=gear]').getByText(/^Slots:/);
++        await tick('Helmet');
++        await press('Roll coins');
++        assert.match(await slots.innerText(), /Slots: 7 of 11/);
++        const censer = p.getByRole('checkbox', { name: 'censer' });
++        assert.ok(await censer.isChecked(), 'the items of a career are packed');
++        const two = p.button(/^Add two-handed weapon/);
++        await two.click();
++        await two.click();
++        assert.match(await slots.innerText(), /11 of 11/);
++        assert.ok(await p.button(/^Add one-handed weapon/).isDisabled());
++        assert.ok(await p.getByRole('checkbox', { name: 'Shield' }).isDisabled());
++        assert.ok(await p.getByRole('checkbox', { name: 'Helmet' }).isEnabled(), 'what is carried can be left');
++        await p.getByLabel('New item').fill('idol');
++        assert.ok(await p.button(/^Add item/).isDisabled());
++        await tick('candlestick');
++        await p.button(/^Add item/).click();
++        assert.ok(await p.getByRole('checkbox', { name: 'candlestick' }).isDisabled());
++        await p.button('Remove idol').click();
++        await tick('candlestick');
++        await p
++          .button(/^Remove Two-handed/)
++          .first()
++          .click();
++        const draw = p.button(/^Draw a random spell book/);
++        assert.ok(await draw.isDisabled(), 'INT 0, so no spell book');
++        assert.match(await draw.innerText(), /One for each point of INT/);
++
++        await next('Details');
++        assert.match(await p.locator('.finish').innerText(), /Name your character$/);
++        await p.getByLabel('Name', { exact: true }).fill('Wren');
++        await p.getByLabel('Description').fill('Tall and grim');
++        await press('Open sheet');
++        await p.locator('.sheet').waitFor();
++        assert.equal((await p.saved()).created, true);
++        assert.deepEqual(p.errors, []);
++      }
++
++      // Glyph Quest: the sheet. Each roll of a rule is made once
++      {
++        const made = {
++          ...{ version: 1, created: true, name: 'Wren', description: 'Tall', careers: ['acolyte', 'acrobat'], level: 1, xp: 0 },
++          abilities: { str: 2, dex: 0, con: 1, int: 0, wis: 0, cha: 0 },
++          ...{ hp: 4, hpMax: 4, wounds: 0, coins: 40, notes: '' },
++          items: [
++            { name: 'candlestick', slots: 1, armor: false },
++            { name: 'Helmet', slots: 1, armor: true },
++          ],
++        };
++        const p = await open('knave/theme.html', { store: made });
++        const press = (name) => p.getByRole('button', { name, exact: true }).click();
++        const text = (id) => p.locator(`[data-section=${id}]`).innerText();
++        assert.match(await text('vitals'), /Armor Class\s*12[^]*Slots used\s*2 of 11/i);
++        assert.match(await text('character'), /1 Wretch[^]*acolyte, acrobat[^]*Tall/);
++        await press('Roll d20');
++        assert.match(await p.result(), /Check \(STR\): d20 \d+ \+ 2 STR = \d+ against 16/);
++        await p.getByLabel('Roll type').selectOption('attack');
++        await p.getByLabel('Advantage').selectOption('-5');
++        await p.getByLabel('Ability').selectOption('none');
++        await press('Roll d20');
++        assert.match(await p.result(), /Attack: d20 \d+ − 5 disadvantage = -?\d+ against 12/);
++        await p.getByLabel('Dice', { exact: true }).fill('2d6+1');
++        await press('Roll dice');
++        assert.match(await p.result(), /2d6\+1: /);
++        await p.getByLabel('Dice', { exact: true }).fill('nope');
++        await press('Roll dice');
++        assert.match(await p.result(), /^Dice: /);
++        assert.equal(await p.locator('.result__total').count(), 0, 'an error is not logged');
++
++        await press('Decrease HP');
++        await press('Rest: HP to maximum');
++        await press('Increase Wounds');
++        await press('Safe haven: heal a wound');
++        assert.ok(await p.button(/^Safe haven/).isDisabled());
++        for (let i = 0; i < 4; i++) await press('Decrease HP');
++        assert.match(await text('vitals'), /At 0 HP/);
++        for (let i = 0; i < 11; i++) await press('Increase Wounds');
++        assert.match(await text('vitals'), /this character is dead/);
++        assert.ok(await p.button(/^Rest/).isDisabled());
++
++        assert.equal(await p.locator('[data-section=level-up]').count(), 0);
++        await p.getByLabel('XP', { exact: true }).fill('1999.6');
++        await p.keyboard.press('Tab');
++        await p.locator('[data-section=level-up]').waitFor();
++        assert.ok(await p.button(/^Level up/).isDisabled());
++        for (const a of ['STR', 'DEX', 'INT']) await p.locator('label.choice', { hasText: new RegExp(`^${a} `) }).click();
++        assert.ok(await p.getByRole('checkbox', { name: /^WIS/ }).isEnabled());
++        await p.evaluate(() => (Math.random = () => 0.999));
++        await press('Level up');
++        assert.match(await p.result(), /Level 2: maximum HP 4 → 12/);
++        let c = await p.saved();
++        assert.deepEqual([c.level, c.hpMax, c.xp, c.abilities.str, c.abilities.int], [2, 12, 2000, 3, 1]);
++
++        await p.button('Remove candlestick').click();
++        await p.button('Undo').click();
++        assert.equal((await p.saved()).items[0].name, 'candlestick');
++        await p.getByRole('textbox', { name: 'Notes' }).fill('Owes the innkeeper');
++        await p.getByLabel('Name', { exact: true }).fill('');
++        await p.getByRole('heading', { level: 1, name: 'Unnamed' }).waitFor();
++        c = await p.saved();
++        assert.deepEqual([c.notes, c.name, c.created], ['Owes the innkeeper', '', true]);
++        await p.screenshot({ path: `${dist}/knave.png`, fullPage: true });
++
++        // Two scores left to raise: the panel asks for two
++        await p.evaluate(() => {
++          const c = JSON.parse(sessionStorage.getItem('c'));
++          const abilities = { str: 10, dex: 10, con: 10, int: 10, wis: 1, cha: 1 };
++          sessionStorage.setItem('c', JSON.stringify({ ...c, abilities, xp: 4000 }));
++        });
++        await p.reload();
++        assert.match(await text('level-up'), /two different abilities/);
++        assert.ok(await p.getByRole('checkbox', { name: /^STR 10/ }).isDisabled());
++        await press('Pick two at random and level up');
++        c = await p.saved();
++        assert.deepEqual([c.level, c.abilities.wis, c.abilities.cha], [3, 2, 2]);
++        await p.screenshot({ path: `${dist}/knave-sheet.png`, fullPage: true });
++        assert.deepEqual(p.errors, []);
++      }
++    },
 +    async deltaGreen() {
 +      // Delta Green
 +      const sheet = {
@@ -958,6 +1123,7 @@ index 00000000..454e9511
 +    },
 +  };
 +  const only = process.argv[2]; // `node drafts/behavior.cjs hearthfire` runs one part
++  if (only && !T[only]) throw new Error(`no part ${only}`);
 +  await Promise.all(Object.keys(T).map((name) => (!only || only === name) && T[name]()));
 +  console.log('all passed');
 +  await browser.close();
@@ -965,7 +1131,7 @@ index 00000000..454e9511
 +})().catch((e) => (console.error(e), process.exit(1)));
 diff --git a/drafts/dead-css.test.js b/drafts/dead-css.test.js
 new file mode 100644
-index 00000000..911860dd
+index 0000000..911860d
 --- /dev/null
 +++ b/drafts/dead-css.test.js
 @@ -0,0 +1,29 @@
@@ -1000,7 +1166,7 @@ index 00000000..911860dd
 +  });
 diff --git a/drafts/eslint.config.js b/drafts/eslint.config.js
 new file mode 100644
-index 00000000..d61e3439
+index 0000000..d61e343
 --- /dev/null
 +++ b/drafts/eslint.config.js
 @@ -0,0 +1,36 @@
@@ -1042,10 +1208,10 @@ index 00000000..d61e3439
 +});
 diff --git a/drafts/html.cjs b/drafts/html.cjs
 new file mode 100644
-index 00000000..c1a69e81
+index 0000000..8aad11e
 --- /dev/null
 +++ b/drafts/html.cjs
-@@ -0,0 +1,385 @@
+@@ -0,0 +1,435 @@
 +// The checks of the shared HTML: shapes, axe, keyboard, focus, live region, print, motion, zoom, pinned bar, hash. `node drafts/html.cjs`
 +const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright');
 +const http = require('node:http');
@@ -1053,11 +1219,12 @@ index 00000000..c1a69e81
 +const dist = `${__dirname}/dist`;
 +const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js', { paths: [`${__dirname}/..`] }), 'utf8');
 +const server = http.createServer((q, s) => {
-+  const f = dist + q.url.split('?')[0];
-+  if (!fs.existsSync(f)) return s.writeHead(404).end();
++  const f = dist + new URL(q.url, 'http://x').pathname; // the parser removes each `..`
++  if (!fs.statSync(f, { throwIfNoEntry: false })?.isFile()) return s.writeHead(404).end();
 +  s.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'text/html' }).end(fs.readFileSync(f));
 +});
 +let bad = 0;
++const pageErrors = [];
 +const is = (what, got, want) => {
 +  const ok = JSON.stringify(got) === JSON.stringify(want);
 +  if (!ok) bad++;
@@ -1098,6 +1265,22 @@ index 00000000..c1a69e81
 +  level: 1,
 +  data: { statDex: '2', statXp: '9', statLevel: '1', typeMoves: { 'fox-skill-at-arms': true } },
 +};
++const knave = {
++  version: 1,
++  created: true,
++  name: 'Wren',
++  description: '',
++  abilities: { str: 1, dex: 0, con: 2, int: 0, wis: 0, cha: 0 },
++  careers: ['acolyte', 'acrobat'],
++  level: 1,
++  xp: 2000,
++  hp: 4,
++  hpMax: 4,
++  wounds: 0,
++  coins: 40,
++  items: [{ name: 'candlestick', slots: 1, armor: false }],
++  notes: '',
++};
 +const agent = {
 +  character: {
 +    version: 1,
@@ -1110,8 +1293,8 @@ index 00000000..c1a69e81
 +  live: { hp: 2, wp: 2, san: 40, bp: 40, bonds: [10, 10, 10, 10], checked: ['Law'], exhausted: true },
 +};
 +(async () => {
-+  await new Promise((r) => server.listen(0, r));
-+  const at = `http://localhost:${server.address().port}`;
++  await new Promise((r) => server.listen(0, '127.0.0.1', r)); // this machine only
++  const at = `http://127.0.0.1:${server.address().port}`;
 +  const browser = await chromium.launch();
 +  const open = async (path, { width = 1000, height = 900, store, before } = {}) => {
 +    const context = await browser.newContext({ viewport: { width, height } });
@@ -1119,6 +1302,7 @@ index 00000000..c1a69e81
 +    p.setDefaultTimeout(4000);
 +    p.errors = [];
 +    p.on('pageerror', (e) => p.errors.push(e.message));
++    p.on('pageerror', (e) => pageErrors.push(`${path}: ${e.message}`));
 +    if (store) await p.addInitScript((v) => sessionStorage.getItem('c') ?? sessionStorage.setItem('c', JSON.stringify(v)), store);
 +    await p.goto(`${at}/${path}`);
 +    await p.locator('.section').first().waitFor();
@@ -1168,6 +1352,8 @@ index 00000000..c1a69e81
 +    async axe() {
 +      for (const [app, store, query = ''] of [
 +        ['mork-borg'],
++        ['knave'],
++        ['knave', knave],
 +        ['mothership', crew],
 +        ['mothership'],
 +        ['mothership', , '?p=s&s=0'],
@@ -1187,7 +1373,15 @@ index 00000000..c1a69e81
 +        }
 +    },
 +    async headings() {
-+      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['stonetop', fox], ['delta-green'], ['delta-green', agent]]) {
++      for (const [app, store] of [
++        ['mork-borg'],
++        ['knave'],
++        ['knave', knave],
++        ['mothership', crew],
++        ['stonetop', fox],
++        ['delta-green'],
++        ['delta-green', agent],
++      ]) {
 +        const p = await open(`${app}/long.html`, { store });
 +        const own = app === 'stonetop' ? ',H3' : ''; // the names inside a section of Hearthfire, from custom/
 +        const tags = await p.locator('h1,h2,h3,h4').evaluateAll((l) => l.map((h) => h.tagName));
@@ -1328,6 +1522,9 @@ index 00000000..c1a69e81
 +        const c = await open(`mork-borg/${shape}.html`);
 +        await c.emulateMedia({ media: 'print' });
 +        is(`print creator ${shape}`, (await c.visible()).length, 4);
++        const k = await open(`knave/${shape}.html`, { store: knave });
++        await k.emulateMedia({ media: 'print' });
++        is(`print knave ${shape} shows all`, (await k.visible()).length, 8);
 +      }
 +    },
 +    async motion() {
@@ -1341,7 +1538,15 @@ index 00000000..c1a69e81
 +      is('reduced motion stops all', await n(), [0, 'auto']);
 +    },
 +    async zoom() {
-+      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['stonetop', fox], ['delta-green'], ['delta-green', agent]])
++      for (const [app, store] of [
++        ['mork-borg'],
++        ['knave'],
++        ['knave', knave],
++        ['mothership', crew],
++        ['stonetop', fox],
++        ['delta-green'],
++        ['delta-green', agent],
++      ])
 +        for (const [name, width, height] of [
 +          ['400 px', 400, 800],
 +          ['200% of 1280', 640, 400],
@@ -1365,7 +1570,15 @@ index 00000000..c1a69e81
 +        }
 +    },
 +    async pinned() {
-+      for (const [app, store] of [['mork-borg'], ['mothership', crew], ['stonetop', fox], ['delta-green'], ['delta-green', agent]])
++      for (const [app, store] of [
++        ['mork-borg'],
++        ['knave'],
++        ['knave', knave],
++        ['mothership', crew],
++        ['stonetop', fox],
++        ['delta-green'],
++        ['delta-green', agent],
++      ])
 +        for (const [name, width, height] of [
 +          ['400 px', 400, 700],
 +          ['200% zoom', 640, 400],
@@ -1377,6 +1590,7 @@ index 00000000..c1a69e81
 +            await p.button('Take damage').click();
 +          }
 +          if (app === 'mothership') await p.button(/combat/).click();
++          if (app === 'knave' && store) await p.button('Roll d20').click();
 +          if (app === 'stonetop') {
 +            await p.locator('.move').first().waitFor();
 +            await p.locator('.move').getByRole('button', { name: 'Roll +DEX' }).first().click();
@@ -1426,6 +1640,8 @@ index 00000000..c1a69e81
 +      console.log('FAIL', name, e.message.split('\n').slice(0, 4).join(' '));
 +    }
 +  }
++  is('no page errors', pageErrors, []);
++  if (process.argv[2]?.split(',').some((name) => !T[name])) is('each part name exists', process.argv[2], Object.keys(T).join());
 +  console.log(bad ? `${bad} failed` : 'all passed');
 +  await browser.close();
 +  server.close();
@@ -1433,7 +1649,7 @@ index 00000000..c1a69e81
 +})();
 diff --git a/drafts/mount.tsx b/drafts/mount.tsx
 new file mode 100644
-index 00000000..830a76f0
+index 0000000..830a76f
 --- /dev/null
 +++ b/drafts/mount.tsx
 @@ -0,0 +1,78 @@
@@ -1517,7 +1733,7 @@ index 00000000..830a76f0
 +}
 diff --git a/drafts/shapes/long.css b/drafts/shapes/long.css
 new file mode 100644
-index 00000000..ca3d4225
+index 0000000..ca3d422
 --- /dev/null
 +++ b/drafts/shapes/long.css
 @@ -0,0 +1,4 @@
@@ -1527,7 +1743,7 @@ index 00000000..ca3d4225
 +}
 diff --git a/drafts/shapes/pinned.css b/drafts/shapes/pinned.css
 new file mode 100644
-index 00000000..e71eb35a
+index 0000000..e71eb35
 --- /dev/null
 +++ b/drafts/shapes/pinned.css
 @@ -0,0 +1,16 @@
@@ -1549,7 +1765,7 @@ index 00000000..e71eb35a
 +}
 diff --git a/drafts/shapes/stepper.css b/drafts/shapes/stepper.css
 new file mode 100644
-index 00000000..22a6a1c5
+index 0000000..22a6a1c
 --- /dev/null
 +++ b/drafts/shapes/stepper.css
 @@ -0,0 +1,6 @@
@@ -1561,7 +1777,7 @@ index 00000000..22a6a1c5
 +}
 diff --git a/drafts/shapes/tabs.css b/drafts/shapes/tabs.css
 new file mode 100644
-index 00000000..bbd53859
+index 0000000..bbd5385
 --- /dev/null
 +++ b/drafts/shapes/tabs.css
 @@ -0,0 +1,16 @@
@@ -1583,7 +1799,7 @@ index 00000000..bbd53859
 +}
 diff --git a/drafts/vite.config.ts b/drafts/vite.config.ts
 new file mode 100644
-index 00000000..9cfcab4e
+index 0000000..9cfcab4
 --- /dev/null
 +++ b/drafts/vite.config.ts
 @@ -0,0 +1,46 @@
@@ -1634,7 +1850,7 @@ index 00000000..9cfcab4e
 +  },
 +});
 diff --git a/package-lock.json b/package-lock.json
-index 8fbb9090..9b4e0e08 100644
+index 8fbb909..9b4e0e0 100644
 --- a/package-lock.json
 +++ b/package-lock.json
 @@ -71,6 +71,7 @@
@@ -1718,7 +1934,7 @@ index 8fbb9090..9b4e0e08 100644
          "firebase": "^13.5.1"
 diff --git a/packages/app/RecordPage.tsx b/packages/app/RecordPage.tsx
 new file mode 100644
-index 00000000..43b1bfc8
+index 0000000..43b1bfc
 --- /dev/null
 +++ b/packages/app/RecordPage.tsx
 @@ -0,0 +1,79 @@
@@ -1803,7 +2019,7 @@ index 00000000..43b1bfc8
 +});
 diff --git a/packages/app/Sections.tsx b/packages/app/Sections.tsx
 new file mode 100644
-index 00000000..3dec2d6c
+index 0000000..3dec2d6
 --- /dev/null
 +++ b/packages/app/Sections.tsx
 @@ -0,0 +1,72 @@
@@ -1881,7 +2097,7 @@ index 00000000..3dec2d6c
 +}
 diff --git a/packages/app/contract.test.tsx b/packages/app/contract.test.tsx
 new file mode 100644
-index 00000000..fc5da139
+index 0000000..fc5da13
 --- /dev/null
 +++ b/packages/app/contract.test.tsx
 @@ -0,0 +1,113 @@
@@ -2000,7 +2216,7 @@ index 00000000..fc5da139
 +});
 diff --git a/packages/app/contract.txt b/packages/app/contract.txt
 new file mode 100644
-index 00000000..d10922b8
+index 0000000..d10922b
 --- /dev/null
 +++ b/packages/app/contract.txt
 @@ -0,0 +1,134 @@
@@ -2140,7 +2356,7 @@ index 00000000..d10922b8
 +        div.section__body
 diff --git a/packages/app/controls.tsx b/packages/app/controls.tsx
 new file mode 100644
-index 00000000..ddfc9f6a
+index 0000000..ddfc9f6
 --- /dev/null
 +++ b/packages/app/controls.tsx
 @@ -0,0 +1,208 @@
@@ -2354,7 +2570,7 @@ index 00000000..ddfc9f6a
 +}
 diff --git a/packages/app/index.ts b/packages/app/index.ts
 new file mode 100644
-index 00000000..01e5aaae
+index 0000000..01e5aaa
 --- /dev/null
 +++ b/packages/app/index.ts
 @@ -0,0 +1,21 @@
@@ -2381,7 +2597,7 @@ index 00000000..01e5aaae
 +});
 diff --git a/packages/app/package.json b/packages/app/package.json
 new file mode 100644
-index 00000000..36edebc9
+index 0000000..36edebc
 --- /dev/null
 +++ b/packages/app/package.json
 @@ -0,0 +1,27 @@
@@ -2414,7 +2630,7 @@ index 00000000..36edebc9
 +}
 diff --git a/packages/app/records.ts b/packages/app/records.ts
 new file mode 100644
-index 00000000..6a9fb1ef
+index 0000000..6a9fb1e
 --- /dev/null
 +++ b/packages/app/records.ts
 @@ -0,0 +1,18 @@
@@ -2438,7 +2654,7 @@ index 00000000..6a9fb1ef
 +export const useRolls = (): readonly RollDoc[] | undefined => use(RollsContext);
 diff --git a/packages/app/structure.css b/packages/app/structure.css
 new file mode 100644
-index 00000000..7f11bff4
+index 0000000..7f11bff
 --- /dev/null
 +++ b/packages/app/structure.css
 @@ -0,0 +1,37 @@
@@ -2481,7 +2697,7 @@ index 00000000..7f11bff4
 +}
 diff --git a/packages/app/tsconfig.json b/packages/app/tsconfig.json
 new file mode 100644
-index 00000000..efba29d8
+index 0000000..efba29d
 --- /dev/null
 +++ b/packages/app/tsconfig.json
 @@ -0,0 +1,4 @@
@@ -2491,7 +2707,7 @@ index 00000000..efba29d8
 +}
 diff --git a/packages/app/types.ts b/packages/app/types.ts
 new file mode 100644
-index 00000000..71fe4c36
+index 0000000..71fe4c3
 --- /dev/null
 +++ b/packages/app/types.ts
 @@ -0,0 +1,124 @@
@@ -2621,7 +2837,7 @@ index 00000000..71fe4c36
 +}
 diff --git a/packages/app/useSectionProps.test.ts b/packages/app/useSectionProps.test.ts
 new file mode 100644
-index 00000000..7111be12
+index 0000000..7111be1
 --- /dev/null
 +++ b/packages/app/useSectionProps.test.ts
 @@ -0,0 +1,45 @@
@@ -2672,7 +2888,7 @@ index 00000000..7111be12
 +});
 diff --git a/packages/app/useSectionProps.ts b/packages/app/useSectionProps.ts
 new file mode 100644
-index 00000000..d077f748
+index 0000000..d077f74
 --- /dev/null
 +++ b/packages/app/useSectionProps.ts
 @@ -0,0 +1,54 @@
@@ -2732,7 +2948,7 @@ index 00000000..d077f748
 +}
 diff --git a/packages/app/vitest.config.ts b/packages/app/vitest.config.ts
 new file mode 100644
-index 00000000..86873f0c
+index 0000000..86873f0
 --- /dev/null
 +++ b/packages/app/vitest.config.ts
 @@ -0,0 +1,12 @@
@@ -2749,7 +2965,7 @@ index 00000000..86873f0c
 +  },
 +});
 diff --git a/packages/browser/Counter.tsx b/packages/browser/Counter.tsx
-index 7d2cf901..a431ec21 100644
+index 7d2cf90..a431ec2 100644
 --- a/packages/browser/Counter.tsx
 +++ b/packages/browser/Counter.tsx
 @@ -1,9 +1,18 @@
@@ -2780,7 +2996,7 @@ index 7d2cf901..a431ec21 100644
        role="group"
        aria-label={label}
 diff --git a/packages/browser/StepMark.test.tsx b/packages/browser/StepMark.test.tsx
-index 9d5366e1..8a9b37a6 100644
+index 9d5366e..8a9b37a 100644
 --- a/packages/browser/StepMark.test.tsx
 +++ b/packages/browser/StepMark.test.tsx
 @@ -25,7 +25,9 @@ describe('StepMark', () => {
@@ -2795,7 +3011,7 @@ index 9d5366e1..8a9b37a6 100644
      expect(screen.getByRole('button', { name: /Class.*has open items/ })).toBeTruthy();
    });
 diff --git a/packages/browser/StepNav.test.tsx b/packages/browser/StepNav.test.tsx
-index 4d98a624..7a43ca5d 100644
+index 4d98a62..7a43ca5 100644
 --- a/packages/browser/StepNav.test.tsx
 +++ b/packages/browser/StepNav.test.tsx
 @@ -8,7 +8,7 @@ afterEach(cleanup);
@@ -2826,7 +3042,7 @@ index 4d98a624..7a43ca5d 100644
    });
  });
 diff --git a/packages/browser/StepNav.tsx b/packages/browser/StepNav.tsx
-index 2eef33b2..ca432411 100644
+index 2eef33b..ca43241 100644
 --- a/packages/browser/StepNav.tsx
 +++ b/packages/browser/StepNav.tsx
 @@ -2,21 +2,23 @@ import type { ReactNode } from 'react';
@@ -2858,7 +3074,7 @@ index 2eef33b2..ca432411 100644
        {steps.map((s, i) => (
 diff --git a/packages/e2e-helpers/configs.ts b/packages/e2e-helpers/configs.ts
 new file mode 100644
-index 00000000..3580b9d8
+index 0000000..3580b9d
 --- /dev/null
 +++ b/packages/e2e-helpers/configs.ts
 @@ -0,0 +1,23 @@
@@ -2887,7 +3103,7 @@ index 00000000..3580b9d8
 +});
 diff --git a/packages/firebase/limits.ts b/packages/firebase/limits.ts
 new file mode 100644
-index 00000000..1d158825
+index 0000000..1d15882
 --- /dev/null
 +++ b/packages/firebase/limits.ts
 @@ -0,0 +1,4 @@
@@ -2896,7 +3112,7 @@ index 00000000..1d158825
 +export const MAX_DETAIL = 1000;
 +export const MAX_TOTAL = 9_999_999;
 diff --git a/packages/firebase/package.json b/packages/firebase/package.json
-index fceb9ae7..7727520f 100644
+index fceb9ae..7727520 100644
 --- a/packages/firebase/package.json
 +++ b/packages/firebase/package.json
 @@ -12,7 +12,8 @@
@@ -2911,7 +3127,7 @@ index fceb9ae7..7727520f 100644
      "firebase": "^13.5.1"
 diff --git a/packages/firebase/rules.ts b/packages/firebase/rules.ts
 new file mode 100644
-index 00000000..bb29dad0
+index 0000000..bb29dad
 --- /dev/null
 +++ b/packages/firebase/rules.ts
 @@ -0,0 +1,147 @@
@@ -3064,7 +3280,7 @@ index 00000000..bb29dad0
 +`;
 diff --git a/scripts/first-load.js b/scripts/first-load.js
 new file mode 100644
-index 00000000..80adc5e7
+index 0000000..80adc5e
 --- /dev/null
 +++ b/scripts/first-load.js
 @@ -0,0 +1,19 @@

@@ -22,4 +22,5 @@ The patches fit commit e28efd30 of `dev`. If `git apply` fails on a newer `dev`,
 ## State
 
 - Corpseroll, Flatline, Delta Green and Hearthfire: complete. Six sections of Hearthfire in `custom/` are empty components that list their controls.
-- Glyph Quest: no view yet. The simpler model writes it.
+- Glyph Quest `character.tsx`: complete. Nothing in `custom/` but `Legal.tsx`. The legal text is the text of the footer.
+- Glyph Quest: `apps/knave/package.json` does not list `@dice-jar/app` yet.
