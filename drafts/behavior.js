@@ -463,7 +463,7 @@ const server = http.createServer((q, s) => {
         await type('hp 9');
         assert.match(await p.result(), /^HEALTH: HEALTH SET TO 9/, 'no change is not logged');
         await type('min +1');
-        await p.getByText('Minimum Stress 3.').waitFor();
+        await p.getByText('MIN 3', { exact: true }).waitFor();
         await type('add flare gun');
         await type('add stimpak 2');
         await type('nonsense');
