@@ -1,0 +1,21 @@
+import type { AnyRecord, Game, RecordDef, RecordView } from './types';
+
+export { Action, Facts, Form, Items, Picks, Row, Score, type Fact, type PickOption } from './controls';
+export { useRecords, useRolls, type Stored } from './records';
+export { useSectionProps } from './useSectionProps';
+export type { AnyRecord, Bound, Result, Section, SectionProps } from './types';
+
+export const defineGame = (game: Game) => game;
+export const defineView = <R, S>(view: RecordView<R, S>) => view;
+export const defineRecord = <R, S>({ view, card, ...rest }: RecordDef<R, S>): AnyRecord => ({
+  ...rest,
+  card: (summary, stored) => card(summary as S, stored), // the page wrote it, from `summary` of the view
+  load: async () => {
+    const [{ default: v }, { openView }] = await Promise.all([view(), import('./RecordPage')]);
+    // The page title is the title of the card, from the document as the store writes it.
+    return openView(v, (record) => {
+      const summary = v.summary(record);
+      return card(summary, Object.assign({}, summary, rest.field ? { [rest.field]: record } : record)).title;
+    });
+  },
+});

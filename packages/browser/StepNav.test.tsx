@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 describe('StepNav', () => {
   it('lists the steps in a nav, with the current one marked', () => {
-    render(<StepNav steps={['Stats', 'Class']} step={1} onStep={() => {}} />);
+    render(<StepNav label="Creation steps" steps={['Stats', 'Class']} step={1} onStep={() => {}} />);
     const nav = screen.getByRole('navigation', { name: 'Creation steps' });
     const buttons = within(nav).getAllByRole('button');
     expect(buttons.map((b) => b.textContent)).toEqual(['1 Stats', '2 Class']);
@@ -20,13 +20,15 @@ describe('StepNav', () => {
 
   it('calls onStep with the step pressed', async () => {
     const onStep = vi.fn();
-    render(<StepNav steps={['Stats', 'Class']} step={0} onStep={onStep} />);
+    render(<StepNav label="Creation steps" steps={['Stats', 'Class']} step={0} onStep={onStep} />);
     await userEvent.click(screen.getByRole('button', { name: /Class/ }));
     expect(onStep).toHaveBeenCalledWith(1);
   });
 
   it('draws each step’s mark after its name', () => {
-    render(<StepNav steps={['Stats', 'Class']} step={0} onStep={() => {}} mark={(i) => (i === 0 ? 'done' : 'open')} />);
+    render(
+      <StepNav label="Creation steps" steps={['Stats', 'Class']} step={0} onStep={() => {}} mark={(i) => (i === 0 ? 'done' : 'open')} />,
+    );
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['1 Statsdone', '2 Classopen']);
   });
 });

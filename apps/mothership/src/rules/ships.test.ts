@@ -11,6 +11,7 @@ import {
   mdmgDealt,
   maintenanceIssue,
   rollStartingRepairs,
+  setUpgrades,
   takeMegadamage,
   uninstall,
 } from './ships';
@@ -166,6 +167,31 @@ describe('install and uninstall', () => {
     expect(s).toMatchObject({ systems: 95, upgrades: [] });
     expect(canInstall(ship({ systems: 84 }), 'Enhanced A.I.')).toBe(true);
     expect(canInstall(s, 'Bar with a view')).toBe(true);
+  });
+});
+
+describe('a new list of upgrades', () => {
+  const two = () => {
+    const s = ship({ systems: 20 });
+    install(s, 'Bar with a view');
+    install(s, 'Enhanced A.I.');
+    return s;
+  };
+  it('takes the effect of a removed upgrade off, and an Undo puts it back in its place (p. 28)', () => {
+    const s = two();
+    const before = structuredClone(s);
+    setUpgrades(s, ['Bar with a view']);
+    expect(s).toMatchObject({ systems: 20, upgrades: ['Bar with a view'] });
+    setUpgrades(s, ['Bar with a view', 'Enhanced A.I.']);
+    expect(s).toEqual(before);
+    setUpgrades(s, ['Enhanced A.I.']);
+    setUpgrades(s, ['Bar with a view', 'Enhanced A.I.']);
+    expect(s).toEqual(before);
+  });
+  it('changes nothing for an equal list', () => {
+    const s = two();
+    setUpgrades(s, [...s.upgrades]);
+    expect(s).toEqual(two());
   });
 });
 

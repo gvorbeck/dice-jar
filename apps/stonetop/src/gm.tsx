@@ -1,0 +1,91 @@
+import { lazy } from 'react';
+import { z } from 'zod';
+import { Field } from '@dice-jar/browser';
+import { defineView, type Section, type SectionProps } from '@dice-jar/app';
+import type { ContentLists } from '@/model';
+import { Book } from './custom/Rules';
+
+/** The part of the game document that only the GM page edits. */
+export interface GmPage {
+  content?: Partial<ContentLists>;
+  iWonder?: string;
+}
+type Props = SectionProps<GmPage>;
+
+/** A page of the book, with no control. */
+const page = (tab: string, title: string, name: keyof typeof import('./custom/GmBook')): Section<GmPage> => ({
+  id: name,
+  title,
+  tab,
+  Body: lazy(() => import('./custom/GmBook').then((m) => ({ default: m[name] }))),
+});
+
+export default defineView({
+  schema: z.custom<GmPage>((raw) => typeof raw === 'object' && raw !== null),
+  summary: () => ({ name: 'GM' }),
+  starts: () => [],
+  empty: (): GmPage => ({}),
+  isBlank: () => false,
+  sheet: [
+    page('Reference', 'Core Loop', 'CoreLoop'),
+    page('Reference', 'GM Moves', 'GmMoves'),
+    page('Reference', 'Threats', 'ThreatGuide'),
+    page('Reference', 'Principles', 'Principles'),
+    page('Reference', 'Damage & Debilities', 'DamageAndDebilities'),
+    page('Session', 'Flow of Play', 'FlowOfPlay'),
+    { id: 'wonder', title: 'I Wonder…', tab: 'Session', Body: Wonder },
+    { id: 'content', title: 'Content', tab: 'Session', Body: Content },
+    { id: 'threats', title: 'Threats in play', tab: 'Threats', Body: lazy(() => import('./custom/Threats')) },
+    page('World', 'Expeditions', 'Expeditions'),
+    page('World', 'Sites', 'Sites'),
+    page('World', 'Discoveries', 'Discoveries'),
+    page('World', 'Hazards', 'Hazards'),
+    page('World', 'Homefront', 'Homefront'),
+    page('World', 'Monsters', 'Monsters'),
+    page('World', 'NPCs', 'NPCs'),
+    page('World', 'Followers', 'Followers'),
+    { id: 'search', title: 'Move Search', Body: lazy(() => import('./move-search')) },
+    { id: 'notes', title: 'Notes', Body: lazy(() => import('./custom/Notes').then((m) => ({ default: m.GmNotes }))) },
+  ],
+});
+
+function Wonder({ record, up }: Props) {
+  return (
+    <>
+      <Book>
+        {
+          "Keep a running list of open questions that either…\n\n- you don't know how to answer yet, or\n- you want to answer via play.\n\nUpdate this list between each session."
+        }
+      </Book>
+      <Field label="Questions" area value={record.iWonder ?? ''} onChange={(v) => up((g) => void (g.iWonder = v))} />
+    </>
+  );
+}
+
+const LISTS = [
+  { key: 'excluded', label: 'Excluded content', hint: 'Not part of the game, on-camera or off' },
+  { key: 'veiled', label: 'Veiled content', hint: 'Part of the fiction, but only off-camera' },
+  { key: 'specialHandling', label: 'Special handling', hint: '' },
+] as const;
+
+function Content({ record, up }: Props) {
+  return (
+    <>
+      <Book>
+        {
+          "Keep this in sync with the steading playbook. Review it at the start of each session.\n\nWhen **anyone calls \"time out,\"** play stops. Step out of character, check in with each other, maybe take a break. Discuss what's wrong, player-to-player.\n\nIf **content was included that shouldn't have been**, acknowledge the mistake, fix the fiction, and move on.\n\nIf **someone realizes they need content to be excluded, veiled, or handled in a particular way**, then update the lists. Clarify specifics, now or later, but don't ask for reasons. Fix the fiction. Check in with the player(s). When everyone is ready, move on."
+        }
+      </Book>
+      {LISTS.map(({ key, label, hint }) => (
+        <Field
+          key={key}
+          label={label}
+          hint={hint}
+          area
+          value={record.content?.[key] ?? ''}
+          onChange={(v) => up((g) => void ((g.content ??= {})[key] = v))}
+        />
+      ))}
+    </>
+  );
+}

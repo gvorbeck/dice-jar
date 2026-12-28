@@ -2,21 +2,23 @@ import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 
 /**
- * A creator's step list: a nav of React Aria buttons, `ol.steps` > `li` > `.steps__step` with `.steps__number`, `.steps__name`
- * and the step's `mark`. The current step has `aria-current="step"`.
+ * The links of a creator or a sheet: a nav of React Aria buttons, `ol.steps` > `li` > `.steps__step` with `.steps__number`, `.steps__name`
+ * and the step's `mark`. The open one has `aria-current="step"`.
  */
 export const StepNav = ({
+  label,
   steps,
   step,
   onStep,
   mark,
 }: {
+  label: string;
   steps: readonly string[];
   step: number;
   onStep: (i: number) => void;
   mark?: (i: number) => ReactNode;
 }) => (
-  <nav aria-label="Creation steps">
+  <nav aria-label={label}>
     {/* list-style: none drops the list role in Safari, so it is set again. */}
     <ol className="steps" role="list">
       {steps.map((s, i) => (

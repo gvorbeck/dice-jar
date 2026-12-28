@@ -12,7 +12,8 @@
     "firebase": "^13.5.1"
   },
   "dependencies": {
-    "@dice-jar/diff": "*"
+    "@dice-jar/diff": "*",
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "firebase": "^13.5.1"

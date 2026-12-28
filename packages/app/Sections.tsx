@@ -1,0 +1,72 @@
+import { Suspense, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Button, Loading, StepMark, StepNav } from '@dice-jar/browser';
+import type { Section, SectionProps } from './types';
+
+const tabOf = <R,>(s: Section<R>) => s.tab ?? s.title;
+
+/** The links and the sections of a creator (with `label` "Creation steps") or of a sheet. CSS shows every section, or the open ones only. */
+export function Sections<R>({
+  sections,
+  label,
+  creator,
+  props,
+}: {
+  sections: Section<R>[];
+  label: string;
+  creator?: boolean;
+  props: SectionProps<R>;
+}) {
+  const { hash, key } = useLocation(); // the hash holds the open section, so Back and reload work
+  const navigate = useNavigate();
+  const shown = sections.filter((s) => !s.when || s.when(props.record));
+  // One link for each tab: the first section of the tab.
+  const links = shown.filter((s) => tabOf(s) !== false && s === shown.find((x) => tabOf(x) === tabOf(s)));
+  const target = shown.find((s) => `#${s.id}` === hash);
+  const at = Math.max(0, target ? links.findIndex((s) => tabOf(s) === tabOf(target)) : 0);
+  const current = links[at] && tabOf(links[at]);
+  const next = links[at + 1];
+  const isOpen = (tab: string | false) => shown.some((s) => tabOf(s) === tab && s.missing?.(props.record));
+  const open = (id: string) => void navigate(`#${id}`, { replace: `#${id}` === hash });
+  useEffect(() => document.getElementById(`section-${hash.slice(1)}`)?.focus(), [hash, key]); // key: the same link again
+  return (
+    <>
+      <StepNav
+        label={label}
+        steps={links.map((s) => String(tabOf(s)))}
+        step={at}
+        onStep={(i) => open(links[i]!.id)}
+        {...(creator && { mark: (i) => <StepMark open={isOpen(tabOf(links[i]!))} /> })}
+      />
+      <div className="sections">
+        {shown.map((s) => {
+          const { id, title, source, Body } = s;
+          return (
+            <section
+              key={id}
+              className="section"
+              data-section={id}
+              data-current={tabOf(s) === false || tabOf(s) === current || undefined}
+              aria-labelledby={`section-${id}`}
+            >
+              <h2 className="section__title" id={`section-${id}`} tabIndex={-1}>
+                {title}
+              </h2>
+              {source && <small className="section__source">{source}</small>}
+              <div className="section__body">
+                <Suspense fallback={<Loading />}>
+                  <Body {...props} />
+                </Suspense>
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      {creator && next && (
+        <Button className="steps__next" onPress={() => open(next.id)}>
+          Next: {tabOf(next)}
+        </Button>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,41 @@
+/* Tabs on a phone, all panels on a wide screen. */
+body {
+  background: #021;
+  color: #8f8;
+  font-family: monospace;
+}
+@media screen and (width < 700px) {
+  .sheet .section:not([data-current]) {
+    display: none;
+  }
+}
+.sheet .steps__next {
+  display: none;
+}
+@media (width >= 700px) {
+  .sheet nav {
+    display: none;
+  }
+  .sheet .sections {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  [data-section='vitals'] {
+    grid-column: 1 / -1;
+  }
+}
+.section {
+  border: 1px solid #8f8;
+  padding: 4px 8px;
+}
+.dial {
+  width: 200px;
+}
+.dial path {
+  fill: none;
+  stroke: #8f8;
+}
+.kit__tile {
+  display: grid;
+}

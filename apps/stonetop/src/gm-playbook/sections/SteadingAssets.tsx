@@ -1,3 +1,4 @@
+import { FIXED_ASSETS, HERD_OF_HORSES } from '@/rules/steading';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Heading, Text } from '@/ui';
 import { useOptimisticField } from '@/lib/useOptimisticField';
@@ -5,17 +6,6 @@ import { Field, useDebouncedSave } from '@dice-jar/browser';
 import { ImprovementList } from './ImprovementList';
 import { useRemovedFixedItems } from './useRemovedFixedItems';
 import type { SteadingData } from '@/model';
-
-const DRAFT_HORSES =
-  'A pair of hardy draft horses, followers (*large*, *powerful*, *keen-nosed*, *hardy*): HP 10 each; Damage d6+3 (*hand*, *close*, *forceful*); Instinct: to panic; Cost: care & grooming.';
-const HERD_OF_HORSES = 'A herd of horses';
-
-const FIXED_ASSETS: { id: string; label: string }[] = [
-  { id: 'draft-horses', label: DRAFT_HORSES },
-  { id: 'plows', label: 'A pair of horse-drawn plows, iron' },
-  { id: 'carts', label: 'A pair of carts (plus horse harness)' },
-  { id: 'wagon', label: 'A wagon (plus horse harness)' },
-];
 
 type CurrencyKey = 'silverPurses' | 'silverHandfuls' | 'silverCoins' | 'goldPurses' | 'goldHandfuls' | 'goldCoins';
 

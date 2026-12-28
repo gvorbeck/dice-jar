@@ -1,3 +1,4 @@
+import { STRANGE_APPETITE_PICKS } from '@/lib/insertSharedData';
 import { useCallback } from 'react';
 import { InsertLayout } from '../shared/InsertLayout';
 import { OptionSelect } from '../../sections/OptionSelect';
@@ -6,15 +7,6 @@ import { REVENANT_MOVES, REVENANT_CONSEQUENCE_LABELS } from '@/rules/moves/inser
 
 const STRANGE_APPETITES_ID = 'strange-appetites';
 const INSATIABLE_ID = 'insatiable';
-
-const STRANGE_APPETITE_PICKS = [
-  { value: 'blood', label: 'still-warm blood' },
-  { value: 'marrow', label: 'bone & marrow' },
-  { value: 'dying-breaths', label: 'dying breaths' },
-  { value: 'brains', label: 'brains' },
-  { value: 'rotting-meat', label: 'rotting meat' },
-  { value: 'eyes', label: 'eyes' },
-];
 
 const REVENANT_KEYS = {
   instinct: 'revenantInstinct',

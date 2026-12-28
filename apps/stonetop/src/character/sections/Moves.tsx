@@ -6,61 +6,13 @@ import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { Collapse, Text, Toggle } from '@/ui';
 import { Move } from '../Move';
 import { CustomMoves } from './CustomMoves';
-import type { MoveDefinition } from '@/model';
-import {
-  BASIC_MOVES,
-  SPECIAL_MOVES,
-  FOLLOWER_MOVES,
-  EXPEDITION_MOVES,
-  HOMEFRONT_MOVES,
-  BACKGROUND_FORCED_MOVES,
-  BACKGROUND_FORCED_CHECKLIST,
-} from '@/rules/moves';
+import { BACKGROUND_FORCED_MOVES, BACKGROUND_FORCED_CHECKLIST } from '@/rules/moves';
+import { MOVE_GROUPS, type MoveGroup } from '@/rules/moves/groups';
 import { getLockReason } from '@/lib/moveLockReason';
 import { getPlaybook } from '@/lib/constants';
 import type { PlaybookType, PlaybookSectionProps } from '@/model';
 
-interface MoveSectionProps {
-  label: string;
-  helperText: string;
-  moves: MoveDefinition[];
-  emptyText: string;
-}
-
-const STATIC_SECTIONS: MoveSectionProps[] = [
-  {
-    label: 'Basic Moves',
-    helperText: 'These are the most commonly triggered moves, the ones that can come up in many different contexts.',
-    moves: BASIC_MOVES,
-    emptyText: 'No basic moves yet.',
-  },
-  {
-    label: 'Special Moves',
-    helperText: 'These moves are always in play, but they either affect other moves or are triggered by very specific circumstances.',
-    moves: SPECIAL_MOVES,
-    emptyText: 'No special moves yet.',
-  },
-  {
-    label: 'Follower Moves',
-    helperText: 'These moves apply when you interact with your **followers** (page 64).',
-    moves: FOLLOWER_MOVES,
-    emptyText: 'No follower moves yet.',
-  },
-  {
-    label: 'Expedition Moves',
-    helperText: 'These moves apply when you prepare for, undertake, or return from an expedition.',
-    moves: EXPEDITION_MOVES,
-    emptyText: 'No expedition moves yet.',
-  },
-  {
-    label: 'Homefront Moves',
-    helperText: "These moves apply during downtime, or when you're interacting with a steading's population and resources.",
-    moves: HOMEFRONT_MOVES,
-    emptyText: 'No homefront moves yet.',
-  },
-];
-
-const MoveSection = ({ label, helperText, moves, emptyText }: MoveSectionProps) => (
+const MoveSection = ({ label, helperText, moves, emptyText }: MoveGroup) => (
   <Collapse label={label}>
     <Text color="muted" className="moves-helper-text">
       {helperText}
@@ -328,7 +280,7 @@ export const Moves = ({ playbook, data, onSave, level }: MovesProps) => {
   return (
     <PlaybookSection title="Moves">
       <div className="col gap-2">
-        {STATIC_SECTIONS.map((s) => (
+        {MOVE_GROUPS.map((s) => (
           <MoveSection key={s.label} {...s} />
         ))}
         <CustomMoves data={data} onSave={onSave} />

@@ -152,7 +152,7 @@ export function Editor({ agentId, c, issues, setC, gameId, saved, failed, onLive
       </ConfirmDialog>
       <div className="shell">
         <Win title="CREATION STEPS">
-          <StepNav steps={STEPS.map((s) => s.title)} step={step} onStep={setStep} mark={renderMark} />
+          <StepNav label="Creation steps" steps={STEPS.map((s) => s.title)} step={step} onStep={setStep} mark={renderMark} />
         </Win>
 
         <Win title={`STEP ${step + 1} // ${cur.title.toUpperCase()}`} right={`${step + 1}/${STEPS.length}`} headingRef={heading}>

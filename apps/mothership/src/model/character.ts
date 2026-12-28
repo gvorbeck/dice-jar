@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CLASSES, SAVES, STATS, type Stat } from '@/rules/data/classes';
+import { CLASSES, SAVES, STATS } from '@/rules/data/classes';
 import { classOf, classSkills, leftToPick, maxWounds } from '@/rules';
 
 /** Lengths the rules in firestore.rules also enforce. */
@@ -18,19 +18,19 @@ const row = (max: number) => z.number().int().min(-1).max(max);
 const scores = <K extends string>(keys: readonly K[]) =>
   z.object(Object.fromEntries(keys.map((k) => [k, whole(99)])) as Record<K, ReturnType<typeof whole>>);
 
-const schema = z.object({
+export const schema = z.object({
   version: z.literal(1),
   /** Set by Finish character; the creator shows until then. */
   created: z.boolean(),
   name: z.string().max(MAX_LINE),
   pronouns: z.string().max(MAX_LINE),
   notes: z.string().max(MAX_PROSE),
-  className: z.enum(['', ...CLASSES.map((c) => c.id)] as [string, ...string[]]),
+  className: z.enum(['', ...CLASSES.map((c) => c.id)]),
   /** The dice rolls before the class adjusts them; 0 until rolled. The totals come from `stats` and `saves` in rules. */
   stats: scores(STATS),
   saves: scores(SAVES),
   /** The Stat an Android takes -10 on, or a Scientist +5 on. */
-  pick: z.enum(['', ...STATS] as [string, ...string[]]),
+  pick: z.enum(['', ...STATS]),
   health: whole(999),
   healthMax: whole(999),
   wounds: whole(9),
@@ -56,7 +56,7 @@ const schema = z.object({
   conditions: z.string().max(MAX_PROSE),
 });
 
-export type Character = z.infer<typeof schema> & { className: '' | (typeof CLASSES)[number]['id']; pick: '' | Stat };
+export type Character = z.infer<typeof schema>;
 
 export const newCharacter = (): Character => ({
   version: 1,
@@ -88,7 +88,7 @@ export const newCharacter = (): Character => ({
 });
 
 /** Stored data is never trusted: throws when it isn't a sheet this version understands. */
-export const parseCharacter = (raw: unknown): Character => schema.parse(raw) as Character;
+export const parseCharacter = (raw: unknown): Character => schema.parse(raw);
 
 /** Set by Finish character. A flag, not a guess from the fields: every field stays editable after creation. */
 export const isCreated = (c: Character) => c.created;

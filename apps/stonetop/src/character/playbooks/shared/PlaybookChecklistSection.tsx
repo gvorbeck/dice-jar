@@ -179,6 +179,3 @@ const ChecklistWithAnswers = ({
 // so callers only supply content, not wiring.
 export const PlaybookChecklistSection = (props: PlaybookChecklistSectionProps) =>
   props.answerKey ? <ChecklistWithAnswers {...props} /> : <ChecklistOnly {...props} />;
-
-// Re-export the data shapes so per-playbook files can type their config.
-export type { ChecklistGroup, AnswerPromptConfig };

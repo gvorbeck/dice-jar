@@ -75,6 +75,13 @@ export const uninstall = (s: Ship, i: number) => {
   const [name] = s.upgrades.splice(i, 1);
   if (name !== undefined) apply(s, name, -1);
 };
+/** p. 28: the list with one upgrade more or one less, as Remove and its Undo give it. The manifest changes with it. */
+export const setUpgrades = (s: Ship, next: readonly string[]) => {
+  const at = s.upgrades.findIndex((name, i) => name !== next[i]);
+  const i = at < 0 ? s.upgrades.length : at;
+  if (next.length < s.upgrades.length) uninstall(s, i);
+  else if (next[i] !== undefined) install(s, next[i], i);
+};
 
 /** p. 39: rolls 23-33, 57-66 and 90-99 are Major Repairs, the rest Minor. */
 export const maintenanceIssue = (r: number) => ({

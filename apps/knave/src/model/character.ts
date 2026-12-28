@@ -13,7 +13,7 @@ const score = z.number().int().min(0).max(MAX_SCORE);
 const whole = (max: number) => z.number().int().min(0).max(max);
 const item = z.object({ name: z.string().max(MAX_LINE), slots: whole(99), armor: z.boolean() });
 
-const schema = z.object({
+export const schema = z.object({
   version: z.literal(1),
   created: z.boolean(),
   name: z.string().max(MAX_LINE),

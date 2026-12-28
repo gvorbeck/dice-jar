@@ -7,15 +7,13 @@ import { useLatest } from '@dice-jar/browser';
 import { db } from '@/lib/firebase';
 import { useSaveStatusOptional } from '@/ui/SaveStatus/SaveStatusContext';
 import { useToastOptional } from '@dice-jar/browser';
-import { SAVE_ERROR_MESSAGE } from '@dice-jar/browser';
 import { GAMES_COLLECTION } from '@/lib/constants';
 import { isBoolean, isNumber, isPlainObject, isRecord } from '@/lib/typeGuards';
 import { NOTES_CLIENT_ID, NOTES_STALE_MS } from '@/lib/sharedNotes';
 import { parseGameSession, parseSteading } from '@/lib/gameParsing';
 import {
-  FIRESTORE_ERROR_MESSAGES,
   friendlyFirestoreError,
-  isFirestoreError,
+  saveErrorMessage,
   mergeById,
   UserFacingError,
   patchCharacterData,
@@ -63,14 +61,6 @@ const nameMissingGame = (gameRef: ReturnType<typeof doc>) =>
     const snap = await tx.get(gameRef);
     if (snap.exists() && typeof snap.data()['name'] !== 'string') tx.update(gameRef, { name: '' });
   }).catch(() => {});
-
-// The line a failed save shows: the one a player can act on if there is one, else the generic one. The debounce hook's toast uses the same strings, so the Toast dedupe collapses the two.
-const saveErrorMessage = (error: unknown): string =>
-  error instanceof UserFacingError
-    ? error.message
-    : isFirestoreError(error) && FIRESTORE_ERROR_MESSAGES[error.code]
-      ? FIRESTORE_ERROR_MESSAGES[error.code]!
-      : SAVE_ERROR_MESSAGE;
 
 const stored = (snap: { docs: { id: string; data: () => unknown }[] }): Stored[] =>
   snap.docs.map((d) => ({ id: d.id, data: d.data() as Record<string, unknown> }));

@@ -1,0 +1,9 @@
+.steps__next {
+  display: none;
+}
+@media print {
+  .create .section:not([data-section^='file']),
+  .btn:not(.score__roll) {
+    display: none;
+  }
+}

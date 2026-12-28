@@ -14,7 +14,7 @@ const whole = (max: number) => z.number().int().min(0).max(max);
 const ability = z.number().int().min(MIN_ABILITY).max(MAX_ABILITY);
 const item = z.object({ name: z.string().max(MAX_LINE), note: z.string().max(MAX_LINE) });
 
-const schema = z.object({
+export const schema = z.object({
   version: z.literal(1),
   created: z.boolean(),
   name: z.string().max(MAX_LINE),

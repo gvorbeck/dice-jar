@@ -151,14 +151,14 @@ export function derived(c: Character) {
   const all = veteransOf(c);
   const total = (of: (v: (typeof all)[number]) => number | undefined) => sum(all.map((v) => of(v) ?? 0));
   const { STR, CON, POW, CHA } = c.stats;
-  // Several experiences together can cost more than a low POW gives.
+  // Several experiences together, or losses in play, can cost more than a low score gives.
   const floor = (n: number) => Math.max(0, n);
   const pow = floor(POW - total((v) => v.pow));
   const baseSan = POW * 5;
   const san = floor(baseSan - total((v) => (v.san === 'POW' ? pow : v.san)));
   const unnatural = total((v) => v.unnatural);
   return {
-    hp: Math.ceil((STR + CON) / 2),
+    hp: floor(Math.ceil((STR + CON) / 2)),
     wp: pow,
     pow,
     cha: CHA - total((v) => v.cha),
@@ -167,7 +167,7 @@ export function derived(c: Character) {
     // doesn't say which POW to subtract; ruling: the reduced one (60 − 9 = 51, not 48), matching how loseSan resets BP.
     bp: floor((unnatural ? san : baseSan) - pow),
     maxSan: 99 - unnatural,
-    bondScore: CHA - total((v) => v.bonds),
+    bondScore: floor(CHA - total((v) => v.bonds)),
   };
 }
 

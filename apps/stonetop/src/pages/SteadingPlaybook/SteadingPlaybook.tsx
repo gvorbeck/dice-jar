@@ -9,7 +9,8 @@ import { SharedNotes, type NotesActions } from '@/playbook/SharedNotes/SharedNot
 import { ScrollToTop, PageTabs, PlaybookColumns } from '@/ui';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
 import { buildGameNav } from '@/ui/PageHeader/gameNav';
-import { SteadingImprovementList, RESOURCES_CONFIG, FORTIFICATIONS_CONFIG } from '@/gm-playbook/sections/SteadingImprovementList';
+import { SteadingImprovementList } from '@/gm-playbook/sections/SteadingImprovementList';
+import { FORTIFICATIONS_CONFIG, RESOURCES_CONFIG } from '@/rules/steading';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { GameGuard } from '@/ui/GameGuard/GameGuard';
 import { DEFAULT_GAME_NAME, getPlaybook } from '@/lib/constants';

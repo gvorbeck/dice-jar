@@ -1,0 +1,7 @@
+/* long page */
+.steps__next {
+  display: none;
+}
+.move {
+  border-top: 1px solid;
+}

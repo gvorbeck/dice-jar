@@ -2,46 +2,8 @@ import { useCallback } from 'react';
 import { Checkbox, CheckboxGroup, Divider, Text } from '@/ui';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { usePlaybookChecked } from '@/lib/usePlaybookChecked';
+import { LEFTOVER_ITEMS, LOCATION_ITEMS, OUTCOME_ITEMS, TALE_ITEMS } from '@/rules/extras';
 import type { PlaybookSectionProps } from '@/model';
-
-const LOCATION_ITEMS = [
-  { id: 'tales-lost-great-wood', label: 'the Great Wood' },
-  { id: 'tales-lost-flats', label: 'the Flats' },
-  { id: 'tales-lost-steplands', label: 'the Steplands' },
-  { id: 'tales-lost-ferriers-fen', label: "Ferrier's Fen" },
-  { id: 'tales-lost-foothills', label: 'the Foothills' },
-  { id: 'tales-lost-huffel-peaks', label: 'the Huffel Peaks' },
-];
-
-const TALE_ITEMS = [
-  { id: 'tales-lost', label: '… got lost in (choose 1):' },
-  { id: 'tales-crinwin', label: '… were on watch when the crinwin raided' },
-  { id: 'tales-ruined-tower', label: '… dared each other to explore the Ruined Tower' },
-  { id: 'tales-hillfolk', label: '… managed to rile up a small band of Hillfolk' },
-  { id: 'tales-labyrinth', label: '… braved the Labyrinth, just a little' },
-  { id: 'tales-book', label: "… stole that crazy old man's book" },
-  { id: 'tales-barrow', label: '… went poking about the old Barrow Mounds' },
-];
-
-const OUTCOME_ITEMS = [
-  { id: 'outcome-running', label: '… running for your life from ___' },
-  { id: 'outcome-blow', label: '… landing a well-placed blow' },
-  { id: 'outcome-gathering', label: '… interrupting a strange, creepy gathering' },
-  { id: 'outcome-beast', label: "… stumbling on a beast, bigger'n anything" },
-  { id: 'outcome-treasure', label: '… with a sack full of treasure' },
-  { id: 'outcome-hire', label: '… getting ___ to fight them for you' },
-  { id: 'outcome-ghost', label: '… face to face with a ghost/Fae/demon' },
-  { id: 'outcome-runes', label: '… finding those strange old runes' },
-  { id: 'outcome-fellow', label: '… getting to know that fine-looking fellow/lady/person/couple' },
-];
-
-const LEFTOVER_ITEMS = [
-  { id: 'left-story', label: '… a story no one believes.' },
-  { id: 'left-scar', label: '… a nasty scar; wanna see?' },
-  { id: 'left-nightmare', label: '… the occasional nightmare.' },
-  { id: 'left-map', label: '… this map with runes no one can read.' },
-  { id: 'left-key', label: '… this key that opens who-knows-what.' },
-];
 
 type FoxTallTalesProps = PlaybookSectionProps;
 

@@ -1,0 +1,22 @@
+/* Look for the test only. A long page: every section shows. */
+body {
+  background: #111;
+  color: #eee;
+  font-family: Georgia;
+}
+.section {
+  border-top: 4px solid #f0e000;
+}
+.create .steps__next,
+.sheet .steps__next {
+  display: none;
+}
+.counter--hp::after {
+  --n: min(var(--max), 30);
+  content: '';
+  display: block;
+  height: 14px;
+  width: calc(var(--n) * 16px);
+  background: linear-gradient(90deg, #ff2e88 calc(var(--value) / var(--max) * 100%), #444 0);
+  mask: radial-gradient(circle 6px at 8px 7px, #000 98%, #0000) 0 0 / 16px 14px;
+}

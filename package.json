@@ -29,6 +29,7 @@
     "ms": "npm run dev -w apps/mothership -- --open",
     "ms:local": "npm run dev:local -w apps/mothership",
     "ms:local-sub": "npm run dev:local-sub -w apps/mothership",
+    "drafts": "node drafts/serve.js",
     "format": "prettier --write .",
     "lint": "eslint . --max-warnings 0",
     "knip": "knip",

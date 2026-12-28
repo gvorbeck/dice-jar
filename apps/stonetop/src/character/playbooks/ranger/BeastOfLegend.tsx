@@ -1,14 +1,6 @@
+import { BEAST_OF_LEGEND_ITEMS } from '@/rules/companion';
 import { CheckboxGroup, Text } from '@/ui';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
-
-const BEAST_OF_LEGEND_ITEMS = [
-  { id: 'bol-exceptional', label: 'They are *exceptional* (see Order Followers below)' },
-  { id: 'bol-hp-armor', label: 'They get +4 HP and +1 armor' },
-  { id: 'bol-unique', label: 'They develop a unique ability or trait' },
-].map((opt) => ({
-  id: opt.id,
-  label: opt.label,
-}));
 
 interface BeastOfLegendProps {
   beastOfLegend: Record<string, boolean>;

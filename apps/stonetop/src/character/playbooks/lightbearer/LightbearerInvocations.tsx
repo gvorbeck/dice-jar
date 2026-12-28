@@ -3,13 +3,8 @@ import { Text } from '@/ui';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { Move } from '../../Move';
 import { usePlaybookChecked } from '@/lib/usePlaybookChecked';
-import { LIGHTBEARER_INVOCATIONS } from '@/rules/moves/lightbearerInvocations';
+import { INVOCATION_INTRO, LIGHTBEARER_INVOCATIONS } from '@/rules/moves/lightbearerInvocations';
 import type { MoveDefinition, PlaybookSectionProps } from '@/model';
-
-const INTRO_LINES = [
-  'Lightbearer, you start knowing 2 Invocations. Each time you reach an even-numbered level, learn 1 new Invocation.',
-  "While one Invocation is *ongoing*, you can't use another. You can end an Invocation whenever you wish, and it will end immediately if your holy light is extinguished. An Invocation's range is equal to that of its light source.",
-];
 
 interface InvocationMoveProps {
   inv: MoveDefinition;
@@ -44,7 +39,7 @@ export const LightbearerInvocations = ({ data, onSave }: LightbearerInvocationsP
   return (
     <PlaybookSection title="Invocations">
       <div className="lightbearer-invocations-intro">
-        {INTRO_LINES.map((line) => (
+        {INVOCATION_INTRO.map((line) => (
           <Text key={line} font="serif" color="muted">
             {line}
           </Text>

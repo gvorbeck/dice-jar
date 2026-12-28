@@ -23,7 +23,7 @@ const emptyCustom = () => ({
   points: Array<number>(CUSTOM_SKILLS).fill(0),
 });
 
-const characterSchema = z.object({
+export const characterSchema = z.object({
   version: z.literal(CHARACTER_VERSION),
   stats: z.object(Object.fromEntries(STATS.map((s) => [s, stat])) as Record<(typeof STATS)[number], typeof stat>),
   statMethod: z.enum(['roll', 'points', 'set']).default('roll'),

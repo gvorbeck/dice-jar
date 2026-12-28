@@ -1,15 +1,9 @@
+import { SIZES } from '@/rules/steading';
 import { Button } from '@dice-jar/browser';
 import { useCallback, useId } from 'react';
 import { Heading, Text, Checkbox, Radio, Icon } from '@/ui';
 import { useOptimisticField } from '@/lib/useOptimisticField';
 import type { SteadingData, SteadingSize } from '@/model';
-
-const SIZES: { value: SteadingSize; label: string; description: string }[] = [
-  { value: 'hamlet', label: 'Hamlet', description: '<50 people' },
-  { value: 'village', label: 'Village', description: '150–350 people' },
-  { value: 'town', label: 'Town', description: '500–1500 people' },
-  { value: 'city', label: 'City', description: '2500+ people' },
-];
 
 interface StatStepperProps {
   label: string;

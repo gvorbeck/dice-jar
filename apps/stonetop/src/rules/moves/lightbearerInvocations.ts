@@ -201,3 +201,8 @@ export const LIGHTBEARER_INVOCATIONS: MoveDefinition[] = [
     ],
   },
 ];
+
+export const INVOCATION_INTRO = [
+  'Lightbearer, you start knowing 2 Invocations. Each time you reach an even-numbered level, learn 1 new Invocation.',
+  "While one Invocation is *ongoing*, you can't use another. You can end an Invocation whenever you wish, and it will end immediately if your holy light is extinguished. An Invocation's range is equal to that of its light source.",
+];

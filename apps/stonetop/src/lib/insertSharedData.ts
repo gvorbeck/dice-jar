@@ -45,3 +45,28 @@ export const INSERT_PURPOSE_OPTIONS = [
     ],
   },
 ] as const;
+
+export const THRALL_INSTINCT_OPTIONS = [
+  { value: 'fascination', label: 'FASCINATION', description: 'To explore your powers, your master, your new existence.' },
+  { value: 'resistance', label: 'RESISTANCE', description: 'To struggle against your master and cling to your humanity.' },
+  { value: 'shame', label: 'SHAME', description: 'To hide and deny your true nature.' },
+];
+
+export const THRALL_IMPULSE_OPTIONS = [
+  { value: 'impulse-conflict', label: 'Stoke conflict, confusion, distrust' },
+  { value: 'impulse-erode', label: 'Erode hope/faith/honor/self-image' },
+  { value: 'impulse-hide', label: 'Hide/bury/smother things or ideas' },
+  { value: 'impulse-deprive', label: 'Deprive others of what they need' },
+  { value: 'impulse-harm', label: 'Inflict harm, cruelly and unnecessarily' },
+  { value: 'impulse-desecrate', label: 'Desecrate/mutilate/ruin things of value' },
+  { value: 'impulse-shock', label: 'Shock/terrify/horrify others' },
+];
+
+export const STRANGE_APPETITE_PICKS = [
+  { value: 'blood', label: 'still-warm blood' },
+  { value: 'marrow', label: 'bone & marrow' },
+  { value: 'dying-breaths', label: 'dying breaths' },
+  { value: 'brains', label: 'brains' },
+  { value: 'rotting-meat', label: 'rotting meat' },
+  { value: 'eyes', label: 'eyes' },
+];
