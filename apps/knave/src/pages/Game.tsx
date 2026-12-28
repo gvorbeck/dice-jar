@@ -40,7 +40,7 @@ import {
   type CharacterCard,
 } from '@/lib/games';
 import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID, withRandomEnding } from '@dice-jar/game-id';
-import { RECENT_GAMES } from '@/lib/gameId';
+import { game as file } from '@/game';
 import { DiscordSection } from '@/DiscordSection';
 import { TableTitle } from '@/ui/bits';
 
@@ -66,7 +66,7 @@ export default function Game() {
   const has = (id: string) => !characters.data || characters.data.some((c) => c.id === id);
   const link = location.origin + gameUrl(gameId); // no query or hash the visitor arrived with
   useEffect(() => {
-    if (game.data) rememberId(RECENT_GAMES, gameId);
+    if (game.data) rememberId(file.recentKey, gameId);
   }, [game.data, gameId]);
 
   // Not awaited: the write only settles once the server acknowledges it, which never happens offline. The list updates from the local cache.

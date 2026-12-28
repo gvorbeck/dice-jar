@@ -12,7 +12,6 @@ import { startApp } from '@dice-jar/app';
 import { game } from './game';
 
 startApp(game, [
-  { path: '/', load: () => import('./pages/Home') },
   { path: '/g/:gameId', load: () => import('./pages/Game') },
   { path: '/g/:gameId/c/:characterId', load: () => import('./pages/Character') },
 ]);

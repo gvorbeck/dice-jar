@@ -80,11 +80,11 @@ Other scripts (run with `-w apps/mork-borg`):
 src/
   main.tsx  fonts, stylesheets and routes. The root, the header and the footer come from packages/app
   game.ts   the names and keys of the app
-  custom/   the credits of the footer
-  pages/    Home, Game, Character (each loaded separately)
+  custom/   the art of the home page, the credits of the footer
+  pages/    Game, Character (each loaded separately)
   rules/    the book's rules as functions (index.ts), its tables (data/tables.ts) and the classes (data/classes.ts)
   model/    the Zod schema of a character
-  lib/      Firestore, game IDs, diff saves
+  lib/      Firestore, diff saves
   ui/       form controls (react-aria) built from the design system, small shared pieces, the logo
   styles/   tokens.css and corpseroll.css from the Corpseroll design system, app.css for layout, print.css for a printed sheet
   Creator.tsx  Sheet.tsx  Inventory.tsx  Roller.tsx  Abilities.tsx

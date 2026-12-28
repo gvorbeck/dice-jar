@@ -126,19 +126,6 @@ test('a game that does not exist offers to create it', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /^Game brand-new-game-[a-z0-9]{4}$/ })).toBeVisible();
 });
 
-test('the home page opens a game by ID and remembers it', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
-  await expect(page).toHaveURL(/\/g\/[^/]+$/);
-  const id = new URL(page.url()).pathname.split('/').pop()!;
-  await expect(page.getByRole('heading', { name: `Game ${id}` })).toBeVisible();
-  await page.goto('/');
-  await expect(page.getByRole('link', { name: id })).toBeVisible();
-  await page.getByLabel('Game ID').fill(id);
-  await page.getByRole('button', { name: 'Open', exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/g/${id}$`));
-});
-
 test('a played sheet opens as the sheet, not the creator', async ({ page, browser }) => {
   const { characterUrl } = await createCharacter(page);
   const other = await freshPage(browser);

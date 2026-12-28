@@ -16,6 +16,7 @@
     "@dice-jar/browser": "*",
     "@dice-jar/cn": "*",
     "@dice-jar/firebase": "*",
+    "@dice-jar/game-id": "*",
     "@dice-jar/stale-build": "*",
     "@dice-jar/supporter": "*",
     "firebase": "^13.5.1",

@@ -5,16 +5,16 @@ import { cn } from '@dice-jar/cn';
 
 /** SectionTitle: the title over a huge numeral, closed by a slab bar. `id` labels the section. */
 export const SectionTitle = ({ index, id, kicker, children }: { index?: string; id: string; kicker?: string; children: ReactNode }) => (
-  <div className="section">
+  <div className="heading">
     {index && (
-      <span className="section__num" aria-hidden>
+      <span className="heading__num" aria-hidden>
         {index}
       </span>
     )}
     <h2 className="section__title" id={id}>
       {children}
     </h2>
-    {kicker && <span className="section__kicker micro-label">{kicker}</span>}
+    {kicker && <span className="heading__kicker micro-label">{kicker}</span>}
   </div>
 );
 

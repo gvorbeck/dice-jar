@@ -18,15 +18,19 @@ body::after {
 
 /* A title bar with engraved hatching either side of the words */
 .table-title,
+.section__title,
 .supporter__title {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
   letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 .table-title::before,
 .table-title::after,
+.section__title::before,
+.section__title::after,
 .supporter__title::before,
 .supporter__title::after {
   content: '';
@@ -46,7 +50,7 @@ main section {
   box-shadow: var(--lift);
   padding: 0 1rem 1rem;
 }
-main section > .table-title,
+main section > :is(.table-title, .section__title),
 main .supporter__title {
   margin: 0 -1rem 0.85rem;
   box-shadow: none;
@@ -68,7 +72,8 @@ main section section > .table-title {
   position: relative;
   --corner-inset: var(--border);
 }
-:is(main section, .so-far, .pick, .title-plate, .modal__panel)::after {
+:is(main section, .so-far, .pick, .modal__panel)::after,
+.hero::after {
   --corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M0 0H24L17 3H9C6 3 3 6 3 9V17L0 24ZM6 6H14C11 7 10 9 10 10C9 10 7 11 6 14ZM14 11l3 3-3 3-3-3Z'/%3E%3C/svg%3E");
   content: '';
   position: absolute;
@@ -97,7 +102,7 @@ main section section > .table-title {
 }
 
 /* A drawn rule under each page title */
-main h1:not(.title-plate__logo)::after {
+main h1:not(.hero h1)::after {
   content: '';
   display: block;
   width: min(100%, 20rem);
@@ -151,7 +156,10 @@ footer::before {
   mask: var(--frieze-art) left center / auto 100% space no-repeat;
 }
 
-/* The title plate sits on black whatever the scheme, so its corners are light */
-.title-plate::after {
+/* The plate on the engraving is black in both schemes, so its corners are light. */
+.hero::after {
+  position: static;
+  grid-area: plate / 2 / plate-end;
+  margin: calc(-1 * var(--border));
   background: var(--on-accent);
 }

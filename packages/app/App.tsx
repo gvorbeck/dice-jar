@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { blurOnLeave, Button, ErrorBoundary, GlobalAlerts, Loading, ToastEntry, ToastProvider, usePreload } from '@dice-jar/browser';
 import { reloadOnMissingChunk } from '@dice-jar/stale-build';
-import { FrameContext, Notice } from './Frame';
+import { GameContext } from './context';
+import { Notice } from './Frame';
 import type { Game, Load } from './types';
 
 /** A page that the app still has itself. A step of the plan moves it here. */
@@ -26,17 +27,26 @@ const Crashed = () => (
   </Notice>
 );
 
+/** Home and its art arrive together, so that the page never jumps. */
+const loadHome = async (game: Game) => {
+  const [{ default: Home }, hero] = await Promise.all([import('./Home'), game.hero?.()]);
+  return { default: () => <Home Hero={hero?.default} /> };
+};
+
 function App({ game, home, old }: { game: Game; home: string; old: OldPage[] }) {
   // Each page is its own file. All are fetched after the first render, so that one not opened yet also opens offline.
-  const [{ pages, frame, load }] = useState(() => ({
-    pages: old.map((p) => ({ path: p.path, Page: lazy(p.load) })),
-    frame: { site: { ...game.site, home }, Legal: game.legal },
-    load: () => Promise.all(old.map((p) => p.load())),
-  }));
+  const [{ pages, file, load }] = useState(() => {
+    const all = [{ path: '/', load: () => loadHome(game) }, ...old];
+    return {
+      pages: all.map((p) => ({ path: p.path, Page: lazy(p.load) })),
+      file: { game, home },
+      load: () => Promise.all(all.map((p) => p.load())),
+    };
+  });
   usePreload(load);
   const { pathname } = useLocation();
   return (
-    <FrameContext value={frame}>
+    <GameContext value={file}>
       <ToastProvider Entry={ToastEntry}>
         <GlobalAlerts app={game.app} />
         <ErrorBoundary key={pathname} fallback={<Crashed />}>
@@ -50,7 +60,7 @@ function App({ game, home, old }: { game: Game; home: string; old: OldPage[] }) 
           </Suspense>
         </ErrorBoundary>
       </ToastProvider>
-    </FrameContext>
+    </GameContext>
   );
 }
 

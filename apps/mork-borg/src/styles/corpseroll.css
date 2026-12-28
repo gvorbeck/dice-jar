@@ -18,11 +18,13 @@ body {
 }
 
 /* ---------- grain: the dirt on every slab ---------- */
-.grain {
+.grain,
+.hero {
   position: relative;
   isolation: isolate;
 }
-.grain::after {
+.grain::after,
+.hero::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -150,7 +152,7 @@ body {
   padding: var(--space-3) var(--space-4);
   box-shadow: none;
 }
-:where(.btn)[data-size='lg'] {
+[data-section='start'] :where(.btn) {
   font-size: 34px;
   padding: var(--space-5) var(--space-6);
 }
@@ -173,12 +175,12 @@ body {
 }
 
 /* ---------- SectionTitle ---------- */
-.section {
+.heading {
   position: relative;
   padding: var(--space-7) 0 var(--space-4);
   margin: 0;
 }
-.section__num {
+.heading__num {
   position: absolute;
   left: 0;
   top: 0;
@@ -202,13 +204,13 @@ body {
   transform: rotate(var(--tilt-lean));
   text-shadow: 3px 3px 0 var(--ground);
 }
-.section__kicker {
+.heading__kicker {
   position: relative;
   z-index: 1;
   display: block;
   margin: var(--space-3) 0 0 68px;
 }
-.section::after {
+.heading::after {
   content: '';
   display: block;
   height: var(--stroke-slab);

@@ -80,11 +80,11 @@ Other scripts (run with `-w apps/knave`):
 src/
   main.tsx  fonts, stylesheets and routes. The root, the header and the footer come from packages/app
   game.ts   the names and keys of the app
-  custom/   the credits of the footer
-  pages/    Home, Game, Character (each loaded separately)
+  custom/   the art of the home page, the credits of the footer
+  pages/    Game, Character (each loaded separately)
   rules/    the book's rules as functions (index.ts), and its tables (data/)
   model/    the Zod schema of a character
-  lib/      Firestore, game IDs, diff saves
+  lib/      Firestore, diff saves
   ui/       form controls (react-aria) and small shared pieces
   styles/   tokens and app CSS
   Creator.tsx  Sheet.tsx  Inventory.tsx  Roller.tsx

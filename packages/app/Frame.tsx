@@ -1,12 +1,7 @@
-import { createContext, useContext, type ComponentType, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { DiceJarFooter, SkipLink, useFocusMain, useSiteTitle, type Site } from '@dice-jar/browser';
-
-/** What the frame of every page needs from the game. `startApp` gives it. */
-export const FrameContext = createContext<{ site: Site; Legal: ComponentType }>({
-  site: { name: '', sep: '', home: '' },
-  Legal: () => null,
-});
+import { DiceJarFooter, SkipLink, useFocusMain, useSiteTitle } from '@dice-jar/browser';
+import { useGameFile } from './context';
 
 /**
  * Skip link, header, `<main>` and footer of every page. `page` and `record` are hooks for the stylesheet. `title` goes in the browser tab.
@@ -25,8 +20,11 @@ export const Frame = ({
   status?: ReactNode;
   children: ReactNode;
 }) => {
-  const { site, Legal } = useContext(FrameContext);
-  useSiteTitle(site, title);
+  const {
+    game: { site, legal: Legal },
+    home,
+  } = useGameFile();
+  useSiteTitle({ ...site, home }, title);
   useFocusMain();
   return (
     <>

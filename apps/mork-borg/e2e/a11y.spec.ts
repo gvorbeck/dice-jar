@@ -1,5 +1,5 @@
 // Every page, scanned with axe: the home page, the creator as it fills in, the sheet and the game page.
-import { expectAccessible, expectDiceJarCredit, expectSkipLink } from '@dice-jar/e2e-helpers';
+import { expectAccessible, expectDiceJarCredit } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
 import { finishCharacter, startCharacter } from './helpers';
 
@@ -19,10 +19,4 @@ test('home, creator, sheet and game page have no accessibility violations', asyn
   await expect(page.getByRole('heading', { name: 'The party' })).toBeVisible();
   await expectAccessible(page);
   await expectDiceJarCredit(page);
-});
-
-test('the skip link moves focus to the page', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Generate game' })).toBeVisible();
-  await expectSkipLink(page);
 });

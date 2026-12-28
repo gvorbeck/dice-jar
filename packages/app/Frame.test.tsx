@@ -2,16 +2,24 @@
 import { MemoryRouter } from 'react-router-dom';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, expect, it } from 'vitest';
-import { FrameContext, Frame, Notice } from './Frame';
+import { afterEach, expect, it, vi } from 'vitest';
+import { GameContext } from './context';
+import { Frame, Notice } from './Frame';
+import { defineGame } from './index';
 
 afterEach(cleanup);
+const game = defineGame({
+  app: 'tiny',
+  site: { name: 'Tiny', sep: ' · ' },
+  recentKey: 'tn.games',
+  idWords: () => Promise.resolve([]),
+  records: [],
+  legal: () => <p>Free text.</p>,
+});
 const show = (page: ReactNode) =>
   render(
     <MemoryRouter>
-      <FrameContext value={{ site: { name: 'Tiny', sep: ' · ', home: 'Tiny · A small game' }, Legal: () => <p>Free text.</p> }}>
-        {page}
-      </FrameContext>
+      <GameContext value={{ game, home: 'Tiny · A small game' }}>{page}</GameContext>
     </MemoryRouter>,
   );
 
@@ -50,4 +58,9 @@ it('a notice is a page with one title', () => {
   expect(screen.getByRole('heading', { level: 1, name: 'No such game' }).className).toBe('page__title');
   expect(screen.getByRole('main').dataset['page']).toBe('notice');
   expect(document.title).toBe('oak-1 · Tiny');
+});
+
+it('refuses to draw without the game file', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  expect(() => render(<Frame page="home">Hello</Frame>)).toThrow('GameContext');
 });

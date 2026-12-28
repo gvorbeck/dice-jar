@@ -82,11 +82,11 @@ Other scripts (run with `-w apps/mothership`):
 src/
   main.tsx  fonts, stylesheets and routes. The root, the header and the footer come from packages/app
   game.ts   the names and keys of the app
-  custom/   the credits of the footer, and the moving background with its pause button
-  pages/    Home, Game, Character, Ship (each loaded separately)
+  custom/   the art of the home page, the credits of the footer, the moving background with its pause button
+  pages/    Game, Character, Ship (each loaded separately)
   rules/    the books' rules as functions (index.ts for characters, ships.ts for ships), and their tables (data/)
   model/    the Zod schemas of a character and a ship
-  lib/      Firestore, crew IDs, terminal commands, sheet actions, the pause of the background and vitals
+  lib/      Firestore, terminal commands, sheet actions, the pause of the background and vitals
   ui/       the heart monitor, the sensor scope, icons, form pieces and small shared parts
   styles/   tokens and app CSS
   Creator.tsx  Sheet.tsx  Terminal.tsx  Dial.tsx  Manifest.tsx

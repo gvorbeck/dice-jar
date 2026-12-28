@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button, Loading, StepMark, StepNav } from '@dice-jar/browser';
+import { Block } from './Block';
 import type { Section, SectionProps } from './types';
 
 const tabOf = <R,>(s: Section<R>) => s.tab ?? s.title;
@@ -42,23 +43,11 @@ export function Sections<R>({
         {shown.map((s) => {
           const { id, title, source, Body } = s;
           return (
-            <section
-              key={id}
-              className="section"
-              data-section={id}
-              data-current={tabOf(s) === false || tabOf(s) === current || undefined}
-              aria-labelledby={`section-${id}`}
-            >
-              <h2 className="section__title" id={`section-${id}`} tabIndex={-1}>
-                {title}
-              </h2>
-              {source && <small className="section__source">{source}</small>}
-              <div className="section__body">
-                <Suspense fallback={<Loading />}>
-                  <Body record={props.record} field={props.field} up={props.up} act={props.act} />
-                </Suspense>
-              </div>
-            </section>
+            <Block key={id} id={id} title={title} source={source} current={tabOf(s) === false || tabOf(s) === current}>
+              <Suspense fallback={<Loading />}>
+                <Body record={props.record} field={props.field} up={props.up} act={props.act} />
+              </Suspense>
+            </Block>
           );
         })}
       </div>

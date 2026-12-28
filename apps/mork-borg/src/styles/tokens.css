@@ -30,7 +30,7 @@
   --misprint-deep: 10px 12px 0 #d4ff00;
   --smear: 0 0 24px #000000;
 }
-[data-theme='bile'] {
+[data-page='home'] .hero {
   --ground: var(--bile);
   --ground-raised: #c2ea00;
   --ground-sunk: #b0d400;

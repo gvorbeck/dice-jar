@@ -78,7 +78,7 @@ These rules override tool defaults, including defaults for commits, PRs and attr
 
 ## Shared pages
 
-A game app is a game file (`src/game.ts`), its views, a stylesheet and the rules of the game. `packages/app` makes the app from them. Corpseroll, Flatline and Glyph Quest use its root and frame today. Issue 257 has the plan for the rest.
+A game app is a game file (`src/game.ts`), its views, a stylesheet and the rules of the game. `packages/app` makes the app from them. Corpseroll, Flatline and Glyph Quest use its root, its frame and its Home page today. Issue 257 has the plan for the rest.
 
 - Record: a thing that the game saves, such as a character or a ship.
 - Section: a titled part of a record. A creator step is a section too.

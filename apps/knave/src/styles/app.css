@@ -97,37 +97,31 @@ code {
   font: 400 1.75rem / 1 var(--font-display);
   text-decoration: none;
 }
-.title-plate__logo {
-  background: linear-gradient(var(--logo-red), var(--logo-orange) 45%, var(--logo-yellow));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  font-size: clamp(2.5rem, 10vw, 4.75rem);
-  line-height: 1.05;
-  text-align: center;
-  margin: 0;
-}
 
 /* The home page as a spread: the titled engraving on one side, the ways in on the other */
-.spread {
+[data-page='home'] {
   display: grid;
   gap: 1.75rem 2.5rem;
+  align-content: start;
   margin-block: 1.5rem;
 }
 @media (min-width: 52rem) {
-  .spread {
+  [data-page='home'] {
     grid-template-columns: 1fr 1fr;
     align-items: start;
   }
 }
-.engraving {
-  margin: 0;
+/* The engraving fills the rows picture to foot; the name and the edition lie on a plate over its foot. */
+.hero {
+  display: grid;
+  grid-template: [picture] 1fr [plate] auto auto [plate-end] 1.25rem [foot] auto auto / 1.25rem 1fr 1.25rem;
 }
-.engraving__frame {
-  position: relative;
+.hero__engraving {
+  display: contents;
 }
-.engraving img {
+.hero__engraving img {
   display: block;
+  grid-area: picture / 1 / foot / -1;
   width: 100%;
   height: auto;
   padding: 0.4rem;
@@ -136,38 +130,55 @@ code {
   box-shadow: var(--lift);
   filter: sepia(0.2) contrast(1.1) brightness(0.92);
 }
-/* Laid over the foot of the engraving; black in both schemes, so the logo's colour reads against it */
-.title-plate {
-  position: absolute;
-  inset: auto 1.25rem 1.25rem;
-  display: grid;
-  justify-items: center;
-  gap: 0.5rem;
-  padding: 1rem 0.5rem;
+/* Black in both schemes, so the logo's colour reads against it */
+.hero::before {
+  content: '';
+  grid-area: plate / 2 / plate-end;
+  z-index: 1;
   background: color-mix(in srgb, var(--outline) 86%, transparent);
-  color: var(--on-accent);
   border: var(--plate-width) double var(--on-accent);
 }
-.title-plate__edition {
-  margin: 0;
-  font: 700 clamp(0.75rem, 2.5vw, 1rem) var(--font-label);
-  letter-spacing: 0.2em;
+.hero :is(.page__title, .hero__edition) {
+  z-index: 1;
+  grid-column: 2;
   text-align: center;
 }
-.engraving figcaption {
+.hero .page__title {
+  grid-row: 2;
+  margin: 1rem 0.5rem 0.5rem;
+  background: linear-gradient(var(--logo-red), var(--logo-orange) 45%, var(--logo-yellow));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: clamp(2.5rem, 10vw, 4.75rem);
+  line-height: 1.05;
+}
+.hero__edition {
+  grid-row: 3;
+  max-width: none;
+  margin: 0 0.5rem 1rem;
+  color: var(--on-accent);
+  font: 700 clamp(0.75rem, 2.5vw, 1rem) var(--font-label);
+  letter-spacing: 0.2em;
+}
+.hero__engraving figcaption {
+  grid-column: 1 / -1;
   margin-top: 0.75rem;
   color: var(--dim);
   font: 700 0.8rem var(--font-label);
   letter-spacing: 0.08em;
   text-align: center;
 }
-.doors {
+.hero .lede {
+  grid-column: 1 / -1;
+}
+[data-page='home'] .sections {
   min-width: 0;
 }
-.doors > .lede {
+[data-page='home'] .section:first-child {
   margin-top: 0;
 }
-.doors section:last-child {
+[data-page='home'] .section:last-child {
   margin-bottom: 0;
 }
 .lede {
@@ -235,6 +246,7 @@ footer p {
 
 /* The black bar above a table or box */
 .table-title,
+.section__title,
 .supporter__title {
   background: var(--ink);
   color: var(--on-ink);
@@ -248,6 +260,7 @@ footer p {
 
 /* Controls */
 .row,
+.form,
 .confirm__actions {
   display: flex;
   flex-wrap: wrap;
@@ -336,6 +349,7 @@ label.field {
 }
 :is(.btn, .counter__minus, .counter__plus, .steps__step)[aria-current='step'],
 .btn.btn--primary,
+[data-page='home'] .btn,
 .btn.confirm__yes {
   background: var(--ink);
   color: var(--on-ink);
@@ -348,6 +362,7 @@ label.field {
     :disabled,
     [data-disabled],
     .btn--primary,
+    [data-page='home'] *,
     .confirm__yes,
     [aria-current='step']
   ) {

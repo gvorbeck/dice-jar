@@ -2,7 +2,8 @@ import { lazy, StrictMode, Suspense, useState, type ComponentType, type ReactNod
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { ToastEntry, ToastProvider } from '@dice-jar/browser';
-import { Frame, useSectionProps, type AnyRecord, type Result, type Section } from './index';
+import { GameContext } from './context';
+import { defineGame, Frame, useSectionProps, type AnyRecord, type Result, type Section } from './index';
 import { z } from 'zod';
 import { RecordsContext, RollsContext, type Stored } from './records';
 import { Sections } from './Sections';
@@ -34,6 +35,14 @@ function Panels({ sections }: { sections: Section<null>[] }) {
 }
 
 const NONE = {};
+const game = defineGame({
+  app: 'draft',
+  site: { name: 'Game app', sep: ' · ' },
+  recentKey: 'draft.games',
+  idWords: () => Promise.resolve([]),
+  records: [],
+  legal: () => null,
+});
 
 /** Stands in for startApp: `?p=<path>&s=<start>` makes or opens a record, `?panels` shows the panels, sessionStorage is the store. `useOthers` is a hook: the other records of the game. */
 export function mount(
@@ -61,17 +70,19 @@ export function mount(
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <BrowserRouter>
-        <ToastProvider Entry={ToastEntry}>
-          <Frame page="record" record={record.path}>
-            <Suspense fallback="Loading">
-              <Game>
-                <RollsContext value={ROLLS}>
-                  <Page />
-                </RollsContext>
-              </Game>
-            </Suspense>
-          </Frame>
-        </ToastProvider>
+        <GameContext value={{ game, home: 'Draft' }}>
+          <ToastProvider Entry={ToastEntry}>
+            <Frame page="record" record={record.path}>
+              <Suspense fallback="Loading">
+                <Game>
+                  <RollsContext value={ROLLS}>
+                    <Page />
+                  </RollsContext>
+                </Game>
+              </Suspense>
+            </Frame>
+          </ToastProvider>
+        </GameContext>
       </BrowserRouter>
     </StrictMode>,
   );

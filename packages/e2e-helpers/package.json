@@ -2,7 +2,10 @@
   "name": "@dice-jar/e2e-helpers",
   "private": true,
   "type": "module",
-  "main": "index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./*": "./*.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },

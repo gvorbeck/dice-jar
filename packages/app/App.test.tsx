@@ -9,13 +9,14 @@ const game = defineGame({
   site: { name: 'Tiny', sep: ' · ' },
   recentKey: 'tn.games',
   idWords: () => Promise.resolve(['oak']),
+  hero: () => Promise.resolve({ default: () => <p>Art</p> }),
   records: [],
   legal: () => <p>Free text.</p>,
 });
 const page = (text: string) => () =>
   Promise.resolve({
     default: () => (
-      <Frame page="home">
+      <Frame page="game">
         <h1>{text}</h1>
       </Frame>
     ),
@@ -29,7 +30,6 @@ const start = (path: string) => {
   document.body.innerHTML = '<div id="root"></div>';
   return act(async () =>
     startApp(game, [
-      { path: '/', load: page('Home page') },
       { path: '/g/:gameId', load: page('Game page') },
       { path: '/broken', load: () => Promise.resolve({ default: Broken }) },
     ]),
@@ -50,7 +50,8 @@ it('shows the page of a route', async () => {
 
 it('goes Home from an unknown path, and keeps the title of index.html there', async () => {
   await start('/nowhere/at/all');
-  expect(await screen.findByRole('heading', { level: 1, name: 'Home page' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { level: 1, name: 'Tiny' })).toBeTruthy();
+  expect(screen.getByText('Art')).toBeTruthy();
   expect(location.pathname).toBe('/');
   expect(document.title).toBe('Tiny · A small game');
 });
@@ -63,5 +64,5 @@ it('shows the error page when a page crashes, and its Home link leads out', asyn
   expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy();
   expect(document.title).toBe('Error · Tiny');
   await userEvent.click(screen.getByRole('link', { name: 'Home' }));
-  expect(await screen.findByRole('heading', { level: 1, name: 'Home page' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { level: 1, name: 'Tiny' })).toBeTruthy();
 });
