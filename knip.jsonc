@@ -8,7 +8,7 @@
     // The drafts of issue #257 (drafts/README.md). A step that moves a draft into its app removes its entry here.
     ".": { "entry": ["drafts/*.{js,ts}", "scripts/first-load.js"] },
     "packages/app": { "entry": ["index.ts", "draft.tsx"] },
-    "packages/e2e-helpers": { "entry": ["index.ts", "configs.ts"] },
+    "packages/e2e-helpers": { "entry": ["index.ts", "configs.ts", "rules.ts"] },
     // Imported by relative path, since a Functions bundle cannot take @dice-jar/*. Declared so CHANGED_SINCE runs see the users.
     "packages/discord-bot": { "ignoreDependencies": ["@dice-jar/game-id", "@dice-jar/supporter"] },
     "apps/dice-jar": { "entry": ["e2e/*.spec.ts"] },
