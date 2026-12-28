@@ -2,6 +2,7 @@ import { defineGame, defineRecord } from '@dice-jar/app';
 import { readRoll, toEntry } from '@/lib/rollLog';
 import { agentLabel } from '@/model/names';
 import { lowHp, wpNote } from '@/rules/outcome';
+import { Legal } from './custom/Legal';
 
 /** The numbers on the card. They are in the sheet and not in the summary, so the values are checked here. */
 const vitals = (live: unknown) => {
@@ -41,5 +42,5 @@ export const game = defineGame({
     },
     read: readRoll,
   },
-  legal: () => import('./custom/Legal'),
+  legal: Legal,
 });

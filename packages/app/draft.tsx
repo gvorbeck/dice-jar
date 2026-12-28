@@ -1,8 +1,8 @@
 import { lazy, StrictMode, Suspense, useState, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { DiceJarFooter, SkipLink, ToastEntry, ToastProvider } from '@dice-jar/browser';
-import { useSectionProps, type AnyRecord, type Result, type Section } from './index';
+import { ToastEntry, ToastProvider } from '@dice-jar/browser';
+import { Frame, useSectionProps, type AnyRecord, type Result, type Section } from './index';
 import { z } from 'zod';
 import { RecordsContext, RollsContext, type Stored } from './records';
 import { Sections } from './Sections';
@@ -35,7 +35,7 @@ function Panels({ sections }: { sections: Section<null>[] }) {
 
 const NONE = {};
 
-/** Stands in for startApp and Frame: `?p=<path>&s=<start>` makes or opens a record, `?panels` shows the panels, sessionStorage is the store. `useOthers` is a hook: the other records of the game. */
+/** Stands in for startApp: `?p=<path>&s=<start>` makes or opens a record, `?panels` shows the panels, sessionStorage is the store. `useOthers` is a hook: the other records of the game. */
 export function mount(
   records: AnyRecord[],
   useOthers: () => Record<string, Stored[]> = () => NONE,
@@ -62,13 +62,7 @@ export function mount(
     <StrictMode>
       <BrowserRouter>
         <ToastProvider Entry={ToastEntry}>
-          <SkipLink className="skip-link" />
-          <header className="header">
-            <a className="header__home" href="/">
-              Game app
-            </a>
-          </header>
-          <main className="page" id="main" tabIndex={-1} data-page="record" data-record={record.path}>
+          <Frame page="record" record={record.path}>
             <Suspense fallback="Loading">
               <Game>
                 <RollsContext value={ROLLS}>
@@ -76,8 +70,7 @@ export function mount(
                 </RollsContext>
               </Game>
             </Suspense>
-          </main>
-          <DiceJarFooter className="footer" />
+          </Frame>
         </ToastProvider>
       </BrowserRouter>
     </StrictMode>,

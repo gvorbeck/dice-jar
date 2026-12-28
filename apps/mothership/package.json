@@ -39,7 +39,6 @@
     "@dice-jar/firebase": "*",
     "@dice-jar/game-id": "*",
     "@dice-jar/pad": "*",
-    "@dice-jar/stale-build": "*",
     "@dice-jar/supporter": "*"
   }
 }

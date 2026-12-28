@@ -375,7 +375,7 @@ export function Sheet({
   return (
     <>
       <div className="sheet-head">
-        <h1 className="page-title">{c.name.trim() || 'Unnamed'}</h1>
+        <h1 className="page__title">{c.name.trim() || 'Unnamed'}</h1>
         <Button variant="ghost" size="sm" onPress={() => setRenaming(!renaming)}>
           {renaming ? 'Done' : 'Rename'}
         </Button>

@@ -1,7 +1,9 @@
 import { Link, useParams } from 'react-router-dom';
 import { LockedGame, isLocked } from '@dice-jar/supporter';
 import { app } from '@/lib/firebase';
+import { crewStatus } from '@/ui/bits';
 import { saveText, useLoad, useSheetEdits, Loading } from '@dice-jar/browser';
+import { Frame, Notice } from '@dice-jar/app';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { gameUrl } from '@dice-jar/game-id';
 import { logRoll, useRolls } from '@/lib/games';
@@ -9,7 +11,6 @@ import { loadShip, saveShip } from '@/lib/ships';
 import type { Ship as Manifest_ } from '@/model/ship';
 import { Manifest } from '@/Manifest';
 import { Scope } from '@/ui/Scope';
-import { crewStatus, Notice, Page } from './Page';
 
 export default function Ship() {
   const { gameId = '', shipId = '' } = useParams();
@@ -18,9 +19,9 @@ export default function Ship() {
 
   if (!s.error && s.data === undefined)
     return (
-      <Page>
+      <Frame page="record" record="s">
         <Loading what="ship" />
-      </Page>
+      </Frame>
     );
   if (isLocked(s.error))
     return (
@@ -52,7 +53,7 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Manifest
   const rolls = useRolls(gameId).data;
   const { value: s, up, saved, failed, track } = useSheetEdits(init, (v: Manifest_) => saveShip(gameId, id, v), 'ship');
   return (
-    <Page title={s.name.trim() || 'Unnamed ship'} status={crewStatus(gameId, saveText(saved))}>
+    <Frame page="record" record="s" title={s.name.trim() || 'Unnamed ship'} status={crewStatus(gameId, saveText(saved))}>
       <Link className="back" to={gameUrl(gameId)}>
         &lt; BACK TO CREW
       </Link>
@@ -70,6 +71,6 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Manifest
         rolls={rolls}
         onRoll={(label, detail, total) => track('roll', logRoll(gameId, { characterId: id, characterName: s.name, label, detail, total }))}
       />
-    </Page>
+    </Frame>
   );
 }

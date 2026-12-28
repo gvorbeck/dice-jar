@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ErrorNote, Hint, recentIds, useRun, Button } from '@dice-jar/browser';
+import { Frame } from '@dice-jar/app';
 import { gameUrl, isOpenableId, MIN_GAME_ID, slugifyGameId } from '@dice-jar/game-id';
 import { makeGameId, RECENT_GAMES } from '@/lib/gameId';
 import { SectionTitle } from '@/ui/bits';
 import lockup from '@/ui/lockup-light.svg';
-import { Page } from './Page';
 
 export default function Home() {
   const nav = useNavigate();
@@ -27,7 +27,7 @@ export default function Home() {
     });
 
   return (
-    <Page masthead={false}>
+    <Frame page="home">
       <section className="hero grain" data-theme="bile" aria-label="Corpseroll">
         <h1 className="hero__title">
           <img className="hero__logo" src={lockup} width="609" height="160" alt="Corpseroll" />
@@ -83,6 +83,6 @@ export default function Home() {
           )}
         </section>
       </div>
-    </Page>
+    </Frame>
   );
 }

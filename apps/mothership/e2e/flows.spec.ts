@@ -333,7 +333,7 @@ test('the Turn on button shows a spinner while the code is checked', async ({ pa
 test('a game with premium is marked, and its premium section is last and closed', async ({ page }) => {
   await seedSupporterGame(adminDb('demo-mothership').doc('games/e2e-premium'), newGame());
   await page.goto('/g/e2e-premium');
-  await expect(page.locator('.topbar__status').getByRole('img', { name: 'Premium game' })).toBeVisible();
+  await expect(page.locator('.header__status').getByRole('img', { name: 'Premium game' })).toBeVisible();
   const premium = page.getByRole('region', { name: 'Premium: Active' });
   await expect(page.locator('main section').last()).toHaveAttribute('aria-labelledby', (await premium.getAttribute('aria-labelledby'))!);
   await expect(premium.getByText(/^Premium is on/)).toBeHidden();

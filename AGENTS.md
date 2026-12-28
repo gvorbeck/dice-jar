@@ -76,6 +76,37 @@ These rules override tool defaults, including defaults for commits, PRs and attr
 - Cut a branch from `origin/dev` with `--no-track`: `git switch -c <name> --no-track origin/dev`. Without it, Git makes the new branch track `dev`, and a plain push lands its commits on `dev` with no PR. The `pre-push` hook refuses any branch other than `dev` pushing onto `dev`. After the branch exists, `git status -sb` must not show `...origin/dev`.
 - Never create a git worktree. The owner does one change at a time in a local checkout and runs cloud sessions for parallel work. Do one change at a time on one branch in this checkout. If a second change is ready while the first is uncommitted, finish and report the first. Commit it before starting the second.
 
+## Shared pages
+
+A game app is a game file (`src/game.ts`), its views, a stylesheet and the rules of the game. `packages/app` makes the app from them. Corpseroll, Flatline and Glyph Quest use its root and frame today. Issue 257 has the plan for the rest.
+
+- Record: a thing that the game saves, such as a character or a ship.
+- Section: a titled part of a record. A creator step is a section too.
+- Control: a shared component. The package owns its HTML.
+- Rule: a function of the game. It reads a record and returns a `Result`. It never saves, shows or logs.
+
+Layers: `packages/browser`, `firebase`, `dice` → `packages/app` → `apps/<app>`. `scripts/app-layers.test.js` checks them.
+
+- `packages/app` never imports from an app and never holds the name of a game.
+- `packages/app/types.ts` imports types only.
+- `game.ts` is in the first download of every page. It loads heavy files with `import()`.
+
+A part that only one game has takes the first step of this list that works:
+
+1. CSS. Hearts, skulls and cells are one `Counter` with different looks.
+2. Shared controls that the game arranges. A ship is a second record.
+3. A component in `src/custom/`, with its own markup.
+4. A section of the Game page (`panels` in `game.ts`).
+
+Three guards:
+
+- No prop for one game. A shared control gets a new prop only when two games need it.
+- No second copy. When a second game needs a component from `custom/`, it moves to `packages/app` in the same PR.
+- One home for a fact. If one copy changes, the other does not, and something breaks, the two are one fact.
+  - Keep it in one place and import it.
+  - If a tool cannot import (`firestore.rules`), code writes the file, the file is committed, and a test fails when the two differ. Never edit such a file by hand.
+  - If nothing breaks, the two only look alike. Leave both.
+
 ## Test-first loop
 
 Every production change follows this loop.

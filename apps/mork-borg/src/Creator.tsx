@@ -23,7 +23,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
 
   return (
     <>
-      <h1 className="page-title">A new wretch</h1>
+      <h1 className="page__title">A new wretch</h1>
       <p className="lede">Everything here is rolled. It will not be fair.</p>
 
       <section aria-labelledby="class">

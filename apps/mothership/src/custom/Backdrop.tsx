@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-
-export type BackdropKind = 'space' | 'grid' | 'off';
+import { Button } from '@dice-jar/browser';
+import { usePaused } from '@/lib/backdrop';
 
 const FRAME_MS = 40; // about 25 frames a second
 
@@ -26,16 +26,16 @@ const line = (x: CanvasRenderingContext2D, a: number, b: number, c: number, d: n
 };
 const wrap = (n: number, m: number) => ((n % m) + m) % m;
 
-/** Stars, and drifting asteroids (`space`) or a grid floor (`grid`), behind the page. Decoration only: hidden from screen readers and clicks. */
-export const Backdrop = ({ kind, paused }: { kind: BackdropKind; paused: boolean }) => {
+/** Stars and drifting asteroids behind the page, and the button that pauses them. The drawing is decoration only: hidden from screen readers and clicks. */
+export const Backdrop = () => {
+  const [paused, togglePaused] = usePaused();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ kind, paused, draw: () => {} });
+  const live = useRef({ paused, draw: () => {} });
 
   useEffect(() => {
-    live.current.kind = kind;
     live.current.paused = paused;
     live.current.draw();
-  }, [kind, paused]);
+  }, [paused]);
 
   useEffect(() => {
     const c = canvas.current;
@@ -75,7 +75,6 @@ export const Backdrop = ({ kind, paused }: { kind: BackdropKind; paused: boolean
         seed();
       }
       x.clearRect(0, 0, W, H);
-      if (s.kind === 'off') return;
       const css = getComputedStyle(c);
       const ink = css.getPropertyValue('--ink');
       const muted = css.getPropertyValue('--ink-muted');
@@ -85,27 +84,14 @@ export const Backdrop = ({ kind, paused }: { kind: BackdropKind; paused: boolean
         const d = star.z === 2 ? 2 : 1;
         x.fillRect(star.x, wrap(star.y + t * [2, 5, 11][star.z]!, H) | 0, d, d);
       }
-      if (s.kind === 'grid') {
-        const horizon = H - Math.min(110, H * 0.4);
-        x.fillStyle = css.getPropertyValue('--live');
-        x.globalAlpha = 0.28;
-        line(x, 0, horizon, W, horizon);
-        for (let k = -12; k <= 12; k++) line(x, W / 2 + k * 9, horizon, W / 2 + k * 70, H);
-        for (let k = 0; k < 9; k++) {
-          const f = wrap(k / 9 + t * 0.08, 1);
-          const y = horizon + f * f * (H - horizon);
-          line(x, 0, y, W, y);
-        }
-      } else {
-        x.fillStyle = muted;
-        x.globalAlpha = 0.5;
-        for (const k of rocks) {
-          const cx = wrap(k.x + k.vx * t + 20, W + 40) - 20;
-          const cy = wrap(k.y + k.vy * t + 20, H + 40) - 20;
-          const a = k.spin * t;
-          const at = (p: Rock['pts'][number]) => [cx + Math.cos(p.a + a) * p.r, cy + Math.sin(p.a + a) * p.r] as const;
-          k.pts.forEach((p, i) => line(x, ...at(p), ...at(k.pts[(i + 1) % k.pts.length]!)));
-        }
+      x.fillStyle = muted;
+      x.globalAlpha = 0.5;
+      for (const k of rocks) {
+        const cx = wrap(k.x + k.vx * t + 20, W + 40) - 20;
+        const cy = wrap(k.y + k.vy * t + 20, H + 40) - 20;
+        const a = k.spin * t;
+        const at = (p: Rock['pts'][number]) => [cx + Math.cos(p.a + a) * p.r, cy + Math.sin(p.a + a) * p.r] as const;
+        k.pts.forEach((p, i) => line(x, ...at(p), ...at(k.pts[(i + 1) % k.pts.length]!)));
       }
       x.globalAlpha = 1;
     };
@@ -138,5 +124,10 @@ export const Backdrop = ({ kind, paused }: { kind: BackdropKind; paused: boolean
     };
   }, []);
 
-  return <canvas ref={canvas} className="backdrop" aria-hidden="true" />;
+  return (
+    <>
+      <canvas ref={canvas} className="backdrop__canvas" aria-hidden="true" />
+      <Button onPress={togglePaused}>BACKGROUND: {paused ? 'PAUSED' : 'MOVING'}</Button>
+    </>
+  );
 };

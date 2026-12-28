@@ -1,0 +1,15 @@
+/* The layout of the shared controls. Only the drafts read it: the old pages have some of these classes too. Step 5 of issue 257 moves it into structure.css. */
+:where(.steps, .row, .form, .item) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 1rem;
+}
+:where(.picks) {
+  display: grid;
+  gap: 0.5rem;
+}
+:where(.steps, .items) {
+  padding: 0;
+  list-style: none;
+}

@@ -15,7 +15,7 @@ const packages = resolve(import.meta.dirname, '../packages');
 
 const classesIn = (dir) => {
   const found = new Set();
-  for (const file of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.css'))) {
+  for (const file of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.css') && !/node_modules|coverage/.test(f))) {
     const css = readFileSync(join(dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\/|url\((?:"[^"]*"|'[^']*'|[^)]*)\)|"[^"]*"|'[^']*'/g, ''); // comments, strings and urls hold dots that are not classes
     for (const [, name] of css.matchAll(/\.([a-zA-Z_][\w-]*)/g)) found.add(name);
   }
@@ -29,12 +29,15 @@ test('the pattern accepts BEM names and rejects the rest', () => {
     assert.doesNotMatch(bad, bem, bad);
 });
 
-for (const app of readdirSync(apps, { withFileTypes: true }).filter((d) => d.isDirectory()))
-  test(`${app.name}'s CSS class names are BEM`, () => {
-    const classes = classesIn(join(apps, app.name, 'src'));
-    assert.ok(classes.size > 0, `${app.name}: found no classes, so the scan is broken`);
+const styled = readdirSync(apps, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => [d.name, join(apps, d.name, 'src')]);
+for (const [name, dir] of [...styled, ['packages/app', join(packages, 'app')]])
+  test(`${name}'s CSS class names are BEM`, () => {
+    const classes = classesIn(dir);
+    assert.ok(classes.size > 0, `${name}: found no classes, so the scan is broken`);
     const bad = [...classes].filter((c) => !bem.test(c) && !vendor.test(c)).sort();
-    assert.deepEqual(bad, [], `${app.name}: rename to block__element--modifier (docs/css-naming.md)`);
+    assert.deepEqual(bad, [], `${name}: rename to block__element--modifier (docs/css-naming.md)`);
   });
 
 const codeIn = (dir) =>

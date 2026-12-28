@@ -1,6 +1,5 @@
 // Pixel icons: one-pixel rectangles on a small grid, drawn crisp at any size. Decoration only, so screen readers skip them.
 const ICONS = {
-  logo: { w: 8, h: 7, d: 'M1 0h2v1H1zM5 0h2v1H5zM0 1h8v2H0zM1 3h6v1H1zM2 4h4v1H2zM3 5h2v1H3z' },
   strength: { w: 8, h: 8, d: 'M0 2h1v4h-1zM1 1h1v6h-1zM2 3h4v2h-4zM6 1h1v6h-1zM7 2h1v4h-1z' },
   speed: { w: 8, h: 8, d: 'M4 0h3v1h-3zM3 1h3v1h-3zM2 2h3v1h-3zM1 3h6v1h-6zM4 4h2v1h-2zM3 5h2v1h-2zM2 6h2v1h-2zM2 7h1v1h-1z' },
   intellect: {

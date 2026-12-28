@@ -738,10 +738,3 @@ tr[data-over] td {
 .log li:first-child {
   background: var(--ground-raised);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .btn,
-  .tile {
-    transition: none;
-  }
-}

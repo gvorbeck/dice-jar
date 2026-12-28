@@ -1,11 +1,11 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ErrorNote, Hint, recentIds, useRun, Button } from '@dice-jar/browser';
+import { Frame } from '@dice-jar/app';
 import { gameUrl, isOpenableId, MIN_GAME_ID, slugifyGameId } from '@dice-jar/game-id';
 import { makeGameId, RECENT_GAMES } from '@/lib/gameId';
 import { TableTitle } from '@/ui/bits';
 import dryBones from '@/ui/dry-bones.jpg';
-import { Page } from './Page';
 
 export default function Home() {
   const nav = useNavigate();
@@ -28,7 +28,7 @@ export default function Home() {
     });
 
   return (
-    <Page wide>
+    <Frame page="home">
       <div className="spread">
         <figure className="engraving">
           <div className="engraving__frame">
@@ -93,6 +93,6 @@ export default function Home() {
           </section>
         </div>
       </div>
-    </Page>
+    </Frame>
   );
 }

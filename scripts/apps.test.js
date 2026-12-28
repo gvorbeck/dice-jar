@@ -12,8 +12,15 @@ const sources = (dir) =>
     .filter((f) => /\.tsx$/.test(f) && !/\.test\.tsx$/.test(f))
     .map((f) => readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')); // comments don't count; a `//` inside a string is not one
 
+// An app on the shared frame draws no footer and sets no home title itself: Frame.tsx has the credit, startApp keeps the <title>.
+const onFrame = (app) => readFileSync(join(apps, app, 'src/main.tsx'), 'utf8').includes('startApp(');
+
+test('the shared frame shows "Another app pulled from the Dice Jar"', () => {
+  assert.ok(readFileSync(resolve(apps, '../packages/app/Frame.tsx'), 'utf8').includes('<DiceJarFooter'));
+});
+
 // shortcut: any file in src counts, not each page; the apps' e2e tests check every page, upgrade if a page ships without it.
-for (const app of gameApps)
+for (const app of gameApps.filter((a) => !onFrame(a.name)))
   test(`${app.name} shows "Another app pulled from the Dice Jar"`, () => {
     assert.ok(
       sources(join(apps, app.name, 'src')).some((s) => s.includes('<DiceJarFooter')),
@@ -50,7 +57,7 @@ for (const app of allApps)
   });
 
 // useSiteTitle shows SITE.home on the home page, so a tab doesn't change its title once the page loads.
-for (const app of gameApps)
+for (const app of gameApps.filter((a) => !onFrame(a.name)))
   test(`${app.name}'s home title in src/lib/site.ts is the <title> in index.html`, () => {
     const home = readFileSync(join(apps, app.name, 'src/lib/site.ts'), 'utf8').match(/home: '([^']+)'/)?.[1];
     assert.ok(home, `${app.name}: src/lib/site.ts must set SITE.home in single quotes`);

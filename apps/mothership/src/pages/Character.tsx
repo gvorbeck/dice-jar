@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { saveText, useDeleteIfLeftBlank, useLoad, useSheetEdits, Loading, Button } from '@dice-jar/browser';
+import { Frame, Notice } from '@dice-jar/app';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { LockedGame, isLocked, usePremium } from '@dice-jar/supporter';
 import { app } from '@/lib/firebase';
+import { crewStatus } from '@/ui/bits';
 import { deleteCharacterIfBlank, loadCharacter, saveCharacter } from '@/lib/characters';
 import { logRoll, useGame, useRolls } from '@/lib/games';
 import { gameUrl } from '@dice-jar/game-id';
 import { isBlank, isCreated, type Character as Sheet_ } from '@/model/character';
 import { Creator } from '@/Creator';
 import { Sheet } from '@/Sheet';
-import { crewStatus, Notice, Page } from './Page';
 
 export default function Character() {
   const { gameId = '', characterId = '' } = useParams();
@@ -19,9 +20,9 @@ export default function Character() {
 
   if (!s.error && s.data === undefined)
     return (
-      <Page>
+      <Frame page="record" record="c">
         <Loading what="character" />
-      </Page>
+      </Frame>
     );
   if (isLocked(s.error))
     return (
@@ -64,7 +65,7 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
     setMode('sheet');
   };
   return (
-    <Page title={c.name.trim() || 'Unnamed'} status={crewStatus(gameId, said)}>
+    <Frame page="record" record="c" title={c.name.trim() || 'Unnamed'} status={crewStatus(gameId, said)}>
       <Link className="back noprint" to={gameUrl(gameId)}>
         &lt; BACK TO CREW
       </Link>
@@ -94,6 +95,6 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
           />
         </>
       )}
-    </Page>
+    </Frame>
   );
 }

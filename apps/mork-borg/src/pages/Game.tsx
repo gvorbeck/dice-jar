@@ -17,6 +17,7 @@ import {
   Button,
   ConfirmDialog,
 } from '@dice-jar/browser';
+import { Frame, Notice } from '@dice-jar/app';
 import {
   FREE_CHARACTERS,
   FREE_CHARACTERS_NOTE,
@@ -41,7 +42,6 @@ import {
 import { characterUrl, gameUrl, isOpenableId, MIN_GAME_ID, withRandomEnding } from '@dice-jar/game-id';
 import { RECENT_GAMES } from '@/lib/gameId';
 import { Outcome, SectionTitle, Stamp, Tag } from '@/ui/bits';
-import { Notice, Page } from './Page';
 
 const FAILED = 'Something went wrong. Check your connection and try again.';
 
@@ -84,22 +84,22 @@ export default function Game() {
 
   if (isLocked(game.error))
     return (
-      <Notice page={gameId} title="Locked game">
+      <Notice tab={gameId} title="Locked game">
         <LockedGame app={app} gameId={gameId} />
       </Notice>
     );
   if (game.error)
     return (
-      <Notice page={gameId} title="Cannot reach game">
+      <Notice tab={gameId} title="Cannot reach game">
         <p className="warn">Could not load game {gameId}. Check your connection and reload.</p>
       </Notice>
     );
   if (game.data === undefined)
     return (
-      <Page title={gameId}>
+      <Frame page="game" title={gameId}>
         <Loading what="game" />
         <ErrorNote>{slow && 'Still trying to reach the game. Check your connection.'}</ErrorNote>
-      </Page>
+      </Frame>
     );
   if (!game.data) {
     const valid = isOpenableId(gameId);
@@ -111,7 +111,7 @@ export default function Game() {
         nav(gameUrl(id), { replace: true });
       });
     return (
-      <Notice page={gameId} title="No such game">
+      <Notice tab={gameId} title="No such game">
         <p>
           No game has the ID <b>{gameId}</b>.
         </p>
@@ -138,8 +138,8 @@ export default function Game() {
     return (raw: unknown) => readBackupFile(raw, gameId);
   };
   return (
-    <Page title={gameId}>
-      <h1 className="page-title">
+    <Frame page="game" title={gameId}>
+      <h1 className="page__title">
         Game {gameId}
         {import.meta.env['VITE_SUPPORTER'] && premium && (
           <span className="premium-mark" role="img" aria-label="Premium game" title="Premium game" />
@@ -309,6 +309,6 @@ export default function Game() {
           />
         </>
       )}
-    </Page>
+    </Frame>
   );
 }

@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "main": "index.ts",
+  "sideEffects": [
+    "*.css",
+    "./firebase.ts"
+  ],
   "scripts": {
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -12,6 +16,8 @@
     "@dice-jar/browser": "*",
     "@dice-jar/cn": "*",
     "@dice-jar/firebase": "*",
+    "@dice-jar/stale-build": "*",
+    "@dice-jar/supporter": "*",
     "firebase": "^13.5.1",
     "react-router-dom": "^7.18.8",
     "zod": "^4.6.7"

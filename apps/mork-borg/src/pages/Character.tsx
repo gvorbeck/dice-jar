@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Button, useDeleteIfLeftBlank, useLoad, useSheetEdits, Loading } from '@dice-jar/browser';
+import { Frame, Notice } from '@dice-jar/app';
 import { LockedGame, isLocked, usePremium } from '@dice-jar/supporter';
 import { app } from '@/lib/firebase';
 import { DamagedSheet } from '@dice-jar/firebase';
@@ -10,7 +11,6 @@ import { gameUrl } from '@dice-jar/game-id';
 import { isBlank, isCreated, type Character as Sheet_ } from '@/model/character';
 import { Creator } from '@/Creator';
 import { Sheet } from '@/Sheet';
-import { Notice, Page } from './Page';
 
 export default function Character() {
   const { gameId = '', characterId = '' } = useParams();
@@ -19,9 +19,9 @@ export default function Character() {
 
   if (!s.error && s.data === undefined)
     return (
-      <Page>
+      <Frame page="record" record="c">
         <Loading what="character" />
-      </Page>
+      </Frame>
     );
   if (isLocked(s.error))
     return (
@@ -63,7 +63,7 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
     setMode('sheet');
   };
   return (
-    <Page title={c.name.trim() || 'Unnamed'}>
+    <Frame page="record" record="c" title={c.name.trim() || 'Unnamed'}>
       <div className="sheet-tools noprint">
         <Link className="back" to={gameUrl(gameId)}>
           Back to game {gameId}
@@ -87,6 +87,6 @@ function Body({ gameId, id, init }: { gameId: string; id: string; init: Sheet_ }
           }
         />
       )}
-    </Page>
+    </Frame>
   );
 }

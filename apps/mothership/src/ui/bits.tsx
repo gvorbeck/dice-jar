@@ -4,6 +4,9 @@ import { isBad, logParts } from '@/lib/log';
 
 // Small shared pieces with no react-aria, so the landing and game pages can use them without the form-control chunk.
 
+/** The header's status on a crew's pages: the crew, then what its saves are doing, if anything. */
+export const crewStatus = (gameId: string, said = '') => `CREW ${gameId}${said && ` · ${said.toUpperCase()}`}`;
+
 /** Each LED starts its blink at a random point and runs a little faster or slower, so the panels on a page never blink in step. */
 const desync = (led: HTMLSpanElement | null) => {
   // getAnimations is missing where nothing animates (jsdom), and the list is empty when reduced motion turns the blink off.

@@ -1,6 +1,3 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
 import '@fontsource/grenze-gotisch/latin-700.css';
 import '@fontsource/grenze-gotisch/latin-800.css';
 import '@fontsource/grenze-gotisch/latin-900.css';
@@ -13,21 +10,16 @@ import '@fontsource/courier-prime/latin-700.css';
 import '@fontsource/jacquard-24/latin-400.css';
 import '@fontsource/rubik-wet-paint/latin-400.css';
 import '@dice-jar/browser/layout.css';
+import '@dice-jar/app/structure.css';
 import './styles/tokens.css';
 import './styles/corpseroll.css';
 import './styles/app.css';
 import './styles/print.css';
-import { App } from './App';
-import { blurOnLeave } from '@dice-jar/browser';
-import { reloadOnMissingChunk } from '@dice-jar/stale-build';
+import { startApp } from '@dice-jar/app';
+import { game } from './game';
 
-reloadOnMissingChunk();
-blurOnLeave();
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </StrictMode>,
-);
+startApp(game, [
+  { path: '/', load: () => import('./pages/Home') },
+  { path: '/g/:gameId', load: () => import('./pages/Game') },
+  { path: '/g/:gameId/c/:characterId', load: () => import('./pages/Character') },
+]);

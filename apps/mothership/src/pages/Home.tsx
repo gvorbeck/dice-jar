@@ -1,11 +1,11 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ErrorNote, Hint, recentIds, useRun, Button } from '@dice-jar/browser';
+import { Frame } from '@dice-jar/app';
 import { gameUrl, isOpenableId, MIN_GAME_ID, slugifyGameId } from '@dice-jar/game-id';
 import { makeGameId, RECENT_GAMES } from '@/lib/gameId';
 import { Panel } from '@/ui/bits';
 import { Monitor } from '@/ui/Monitor';
-import { Page } from './Page';
 
 export default function Home() {
   const nav = useNavigate();
@@ -28,7 +28,7 @@ export default function Home() {
     });
 
   return (
-    <Page status="NO ACCOUNTS. YOUR LINK IS YOUR KEY.">
+    <Frame page="home" status="NO ACCOUNTS. YOUR LINK IS YOUR KEY.">
       <div className="hero">
         <h1 className="hero__title">FLATLINE</h1>
         <p className="hero__lede">Character sheets and crew vitals for Mothership.</p>
@@ -78,6 +78,6 @@ export default function Home() {
           </Panel>
         )}
       </div>
-    </Page>
+    </Frame>
   );
 }

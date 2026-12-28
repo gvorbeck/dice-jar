@@ -76,7 +76,9 @@ test('the sheet blocks Open sheet until creation is complete', async ({ page }) 
 
 test('a creation counter is a card, and the home page is wide', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('main')).toHaveAttribute('data-wide', 'true');
+  const main = await page.getByRole('main').boundingBox();
+  const footer = await page.getByRole('contentinfo').boundingBox();
+  expect(main?.width).toBe(footer?.width); // the footer fills the column, and a reading page is narrower
   await page.getByRole('button', { name: 'Generate game' }).click();
   await page.getByRole('button', { name: 'New character' }).click();
   await expect(page.getByRole('group', { name: 'STR strength' })).toHaveClass(/counter--card/);

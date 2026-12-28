@@ -14,3 +14,13 @@ test('the home page and the crew page have the same width', async ({ page }) => 
   const crew = await page.locator('.page').boundingBox();
   expect(crew?.width).toBe(home?.width);
 });
+
+test('the background pauses from its button, stays paused on the next page, and does not print', async ({ page }) => {
+  await page.goto('/');
+  const background = page.getByRole('complementary', { name: 'Background' });
+  await background.getByRole('button', { name: 'BACKGROUND: MOVING' }).click();
+  await page.reload();
+  await expect(background.getByRole('button', { name: 'BACKGROUND: PAUSED' })).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(background).toBeHidden();
+});

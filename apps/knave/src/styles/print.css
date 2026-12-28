@@ -9,8 +9,8 @@
     margin: 10mm;
   }
   .noprint,
-  .skip,
-  .masthead,
+  .skip-link,
+  .header,
   footer {
     display: none !important;
   }

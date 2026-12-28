@@ -28,6 +28,10 @@ A component used by more than one app lives in `packages/` (`packages/browser` f
 - It brings no CSS, no tokens and no colors. Each app styles it with its own look.
 - It puts BEM classes and `data-*` attributes on its elements and accepts a `className` that is added to them. These names are the component's styling contract, so renaming one means updating every app that styles it.
 
+## Plain face
+
+`packages/app/structure.css` is the layout of the shared pages: no color, no font, no radius, no shadow. Every selector is in `:where()`, so any rule of an app wins. One rule is stronger on purpose: it stops all animations and transitions for a player who asks for less motion. An app writes no such rule for them.
+
 ## Layout tokens
 
 Layout tokens are the one kind of token that apps share. `packages/browser/layout.css` sets them, and every game app imports it in `main.tsx`. The Dice Jar landing page keeps its own layout. Today it has one token: `--page-w`, the width of the content column on every page, the home page included.

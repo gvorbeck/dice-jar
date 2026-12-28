@@ -14,12 +14,12 @@ body {
   display: grid;
   grid-template-rows: auto 1fr auto;
 }
-/* Every page shares one left edge with the masthead; wide pages and the footer fill the column, others stop at a reading width. */
+/* Every page shares one left edge with the header; wide pages and the footer fill the column, others stop at a reading width. */
 #root > :is(main, footer) {
   width: min(100% - 2rem, var(--page-w-read));
   margin-left: max(1rem, calc((100% - var(--page-w)) / 2));
 }
-#root > :is(main[data-wide], footer) {
+#root > :is(main:is([data-page='home'], [data-page='record']), footer) {
   width: min(100% - 2rem, var(--page-w));
 }
 main :is(p, ul, ol) {
@@ -77,35 +77,23 @@ code {
 [data-warn] {
   color: var(--warn);
 }
-.sr-only,
-.toast-announcer {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.skip {
+.skip-link:focus {
   position: absolute;
   left: 0.5rem;
-  top: -4rem;
+  top: 0.5rem;
   z-index: 2;
   padding: 0.25rem 0.75rem;
   background: var(--ink);
   color: var(--on-ink);
 }
-.skip:focus {
-  top: 0.5rem;
-}
 
-/* Masthead and logo */
-.masthead {
+/* Header and logo */
+.header {
   padding: 0.75rem max(1rem, calc((100% - var(--page-w)) / 2));
   border-bottom: 5px solid;
   border-image: linear-gradient(90deg, var(--logo-red), var(--logo-orange), var(--logo-yellow)) 1;
 }
-.masthead__wordmark {
+.header__home {
   font: 400 1.75rem / 1 var(--font-display);
   text-decoration: none;
 }
@@ -186,6 +174,7 @@ code {
   font-size: 1.25rem;
 }
 footer {
+  color: var(--dim);
   display: grid;
   gap: 0.5rem;
   padding-block: 1.5rem;

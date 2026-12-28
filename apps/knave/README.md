@@ -78,10 +78,13 @@ Other scripts (run with `-w apps/knave`):
 
 ```
 src/
+  main.tsx  fonts, stylesheets and routes. The root, the header and the footer come from packages/app
+  game.ts   the names and keys of the app
+  custom/   the credits of the footer
   pages/    Home, Game, Character (each loaded separately)
   rules/    the book's rules as functions (index.ts), and its tables (data/)
   model/    the Zod schema of a character
-  lib/      Firestore, game IDs, diff saves, titles
+  lib/      Firestore, game IDs, diff saves
   ui/       form controls (react-aria) and small shared pieces
   styles/   tokens and app CSS
   Creator.tsx  Sheet.tsx  Inventory.tsx  Roller.tsx
@@ -112,7 +115,7 @@ discordGuilds/{guildId}             { gameId, linkedBy, linkedAt, pass? }       
 discordClaims/{gameId}_{userId}     { gameId, userId, characterId, claimedAt }        Admin SDK only
 ```
 
-A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. In a premium game, the game page shows the shared `GameLockSection` (`packages/supporter/browser.tsx`) above the premium section: it sets, changes or removes the password through the `gameLock` Function, which signs the browser in anonymously first and makes it the only member. A read that the rules refuse shows the shared `LockedGame` in place of the page: the password goes to `gameUnlock`, which adds the browser to `members`, and "Forgot the password?" sends the supporter code (or the owner code) that holds the game's premium and a new password to `gameLockReset`. Ten wrong passwords in 15 minutes stop the tries on that game until the 15 minutes end. When premium ends, `supporterRefresh` and `supporterRevoke` remove `locked`, `members` and the lock, so the game opens again. `LockedGame` calls `supporterRefresh` once, so a locked game opens as soon as someone visits after premium ended. The app styles both components in `styles/app.css`. `src/lib/firebase.ts` starts Firebase Auth at load (`startAuth` in `@dice-jar/supporter/auth`), so a member's reads carry its sign-in.
+A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. In a premium game, the game page shows the shared `GameLockSection` (`packages/supporter/browser.tsx`) above the premium section: it sets, changes or removes the password through the `gameLock` Function, which signs the browser in anonymously first and makes it the only member. A read that the rules refuse shows the shared `LockedGame` in place of the page: the password goes to `gameUnlock`, which adds the browser to `members`, and "Forgot the password?" sends the supporter code (or the owner code) that holds the game's premium and a new password to `gameLockReset`. Ten wrong passwords in 15 minutes stop the tries on that game until the 15 minutes end. When premium ends, `supporterRefresh` and `supporterRevoke` remove `locked`, `members` and the lock, so the game opens again. `LockedGame` calls `supporterRefresh` once, so a locked game opens as soon as someone visits after premium ended. The app styles both components in `styles/app.css`. `packages/app/firebase.ts` starts Firebase Auth at load (`startAuth` in `@dice-jar/supporter/auth`), so a member's reads carry its sign-in.
 
 `supporterUntil` is the time premium ends, in milliseconds since 1970 (as `Date.now()` gives it). Only the Admin SDK (server access to Firebase that skips the rules) writes it. For a local game that has it, see `kn:local-sub` under "Running locally".
 

@@ -1,0 +1,69 @@
+import { lazy, StrictMode, Suspense, useState, type ComponentType } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { blurOnLeave, Button, ErrorBoundary, GlobalAlerts, Loading, ToastEntry, ToastProvider, usePreload } from '@dice-jar/browser';
+import { reloadOnMissingChunk } from '@dice-jar/stale-build';
+import { FrameContext, Notice } from './Frame';
+import type { Game, Load } from './types';
+
+/** A page that the app still has itself. A step of the plan moves it here. */
+interface OldPage {
+  path: string;
+  load: Load<ComponentType>;
+}
+
+const Crashed = () => (
+  <Notice tab="Error" title="Something went wrong">
+    <p className="warn" role="alert">
+      This page hit an error. Your saved work is not affected.
+    </p>
+    <div className="row">
+      <Button onPress={() => location.reload()}>Reload</Button>
+      <Link className="btn" to="/">
+        Home
+      </Link>
+    </div>
+  </Notice>
+);
+
+function App({ game, home, old }: { game: Game; home: string; old: OldPage[] }) {
+  // Each page is its own file. All are fetched after the first render, so that one not opened yet also opens offline.
+  const [{ pages, frame, load }] = useState(() => ({
+    pages: old.map((p) => ({ path: p.path, Page: lazy(p.load) })),
+    frame: { site: { ...game.site, home }, Legal: game.legal },
+    load: () => Promise.all(old.map((p) => p.load())),
+  }));
+  usePreload(load);
+  const { pathname } = useLocation();
+  return (
+    <FrameContext value={frame}>
+      <ToastProvider Entry={ToastEntry}>
+        <GlobalAlerts app={game.app} />
+        <ErrorBoundary key={pathname} fallback={<Crashed />}>
+          <Suspense fallback={<Loading />}>
+            <Routes>
+              {pages.map(({ path, Page }) => (
+                <Route key={path} path={path} element={<Page />} />
+              ))}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
+      </ToastProvider>
+    </FrameContext>
+  );
+}
+
+/** Starts a game app in `#root`. The Home page keeps the title of index.html. */
+export function startApp(game: Game, old: OldPage[]) {
+  reloadOnMissingChunk();
+  blurOnLeave();
+  const home = document.title; // read once, before a page sets its own
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <BrowserRouter>
+        <App game={game} home={home} old={old} />
+      </BrowserRouter>
+    </StrictMode>,
+  );
+}

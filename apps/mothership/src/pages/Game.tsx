@@ -18,6 +18,7 @@ import {
   Select,
   ConfirmDialog,
 } from '@dice-jar/browser';
+import { Frame, Notice } from '@dice-jar/app';
 import {
   FREE_CHARACTERS,
   FREE_CHARACTERS_NOTE,
@@ -49,9 +50,8 @@ import { RECENT_GAMES } from '@/lib/gameId';
 import { classById } from '@/rules/data/classes';
 import { BOOK_SHIPS } from '@/rules/data/ships';
 import { designation } from '@/rules/ships';
-import { LogText, Panel } from '@/ui/bits';
+import { crewStatus, LogText, Panel } from '@/ui/bits';
 import { Monitor } from '@/ui/Monitor';
-import { crewStatus, Notice, Page } from './Page';
 
 const FAILED = 'Something went wrong. Check your connection and try again.';
 
@@ -115,22 +115,22 @@ export default function Game() {
 
   if (isLocked(game.error))
     return (
-      <Notice page={gameId} title="LOCKED CREW">
+      <Notice tab={gameId} title="LOCKED CREW">
         <LockedGame app={app} gameId={gameId} />
       </Notice>
     );
   if (game.error)
     return (
-      <Notice page={gameId} title="NO SIGNAL">
+      <Notice tab={gameId} title="NO SIGNAL">
         <p className="warn">Could not load crew {gameId}. Check your connection and reload.</p>
       </Notice>
     );
   if (game.data === undefined)
     return (
-      <Page title={gameId}>
+      <Frame page="game" title={gameId}>
         <Loading what="crew" />
         <ErrorNote>{slow && 'Still trying to reach the crew. Check your connection.'}</ErrorNote>
-      </Page>
+      </Frame>
     );
   if (!game.data) {
     const valid = isOpenableId(gameId);
@@ -142,7 +142,7 @@ export default function Game() {
         nav(gameUrl(id), { replace: true });
       });
     return (
-      <Notice page={gameId} title="NO SUCH CREW">
+      <Notice tab={gameId} title="NO SUCH CREW">
         <p>
           No crew has the ID <b>{gameId}</b>.
         </p>
@@ -169,7 +169,8 @@ export default function Game() {
     return (raw: unknown) => readBackupFile(raw, gameId);
   };
   return (
-    <Page
+    <Frame
+      page="game"
       title={gameId}
       status={
         <>
@@ -378,6 +379,6 @@ export default function Game() {
           />
         </>
       )}
-    </Page>
+    </Frame>
   );
 }

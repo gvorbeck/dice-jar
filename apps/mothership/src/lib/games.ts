@@ -3,7 +3,7 @@ import { useSub } from '@dice-jar/browser';
 import { gameStore, watchAll } from '@dice-jar/firebase';
 import { gameUrl } from '@dice-jar/game-id';
 import { db } from './firebase';
-import { SITE } from './site';
+import { game } from '@/game';
 
 // The summary fields a character document keeps beside its sheet, so the game page lists characters without reading sheets.
 export interface CharacterCard {
@@ -57,7 +57,7 @@ const store = gameStore({
   character: characterRef,
   rolls: (g) => collection(db, `games/${g}/rolls`),
   toCard,
-  app: SITE.name,
+  app: game.site.name,
 });
 export const { createGame, deleteCharacter, logRoll, exportGame, addCharacters, olderRolls } = store;
 

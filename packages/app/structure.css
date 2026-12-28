@@ -11,20 +11,6 @@
   max-width: var(--page-w);
   margin-inline: auto;
 }
-:where(.steps, .row, .form, .item) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.5rem 1rem;
-}
-:where(.picks) {
-  display: grid;
-  gap: 0.5rem;
-}
-:where(.steps, .items) {
-  padding: 0;
-  list-style: none;
-}
 /* Every theme gets this for free, so no theme can forget it. */
 @media (prefers-reduced-motion: reduce) {
   *,

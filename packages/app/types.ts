@@ -4,7 +4,7 @@ import type { ZodType } from 'zod';
 import type { Roll, RollDoc, sheetStore } from '@dice-jar/firebase';
 
 /** A file that the browser loads when a page needs it. */
-type Load<T> = () => Promise<{ default: T }>;
+export type Load<T> = () => Promise<{ default: T }>;
 
 /** What a rule did. The page applies `change`, shows the result and writes it to the roll log. */
 export interface Result<R> {
@@ -109,7 +109,8 @@ export interface Game {
     log: (rolls: CollectionReference, roll: Roll & { data?: DocumentData }) => Promise<unknown>;
     read: (id: string, data: DocumentData) => RollDoc;
   };
-  legal: Load<ComponentType>;
+  /** The credits and the license text of the footer. Not loaded on demand: the text is always on the page. */
+  legal: ComponentType;
 }
 
 /** A record as the shared pages see it. `defineRecord` makes it, so the types of one game stay inside. A game never writes this type. */
