@@ -2,21 +2,10 @@ import { useState, useCallback, useMemo, memo, type MutableRefObject } from 'rea
 import { useUndoToast, Button, EmptyState } from '@dice-jar/browser';
 import { Text, Icon } from '@/ui';
 import { MAJOR_ARCANA } from '@/rules/arcana/major';
-import { applyConsequenceActions, hasConsequenceActions } from '@/lib/consequenceActions';
+import { newMajorEntry, toggleConsequence, withMarks } from '@/lib/majorArcana';
 import type { MajorArcanum, ArcanaMajorEntry, Creature, CharacterData } from '@/model';
 import { MajorArcanaCard } from './MajorArcanaCard';
 import { AddArcanaModal } from './AddArcanaModal';
-
-// Set an entry's marks and latch `everUnlocked` the first time marks reach the unlock threshold (the
-// tracker's `unlockAt`, or its `max` when unspecified). Once latched it never clears, so an arcanum that
-// erases all marks after each unlock keeps its Mysteries revealed. Never un-latches: erasing marks is
-// the intended flow, not a mistake to undo.
-export const withMarks = (entry: ArcanaMajorEntry, marksValue: number): ArcanaMajorEntry => {
-  const marksTracker = MAJOR_ARCANA.find((m) => m.id === entry.id)?.frontTrackers.find((t) => t.role === 'marks');
-  const threshold = marksTracker?.unlockAt ?? marksTracker?.max ?? 0;
-  const everUnlocked = entry.everUnlocked || (threshold > 0 && marksValue >= threshold);
-  return { ...entry, marksValue, everUnlocked };
-};
 
 interface MajorArcanaCardRowProps {
   entry: ArcanaMajorEntry;
@@ -128,13 +117,7 @@ export const MajorArcanaPanel = ({
 
   const handleAddMajor = useCallback(
     (arcanum: MajorArcanum) => {
-      const entry: ArcanaMajorEntry = {
-        id: arcanum.id,
-        marksValue: 0,
-        mysteryMovesChecked: {},
-        consequencesMarked: {},
-      };
-      saveMajor([...arcanaMajorRef.current, entry]);
+      saveMajor([...arcanaMajorRef.current, newMajorEntry(arcanum.id)]);
       setMajorModalOpen(false);
     },
     [saveMajor, arcanaMajorRef],
@@ -177,49 +160,17 @@ export const MajorArcanaPanel = ({
 
   const handleConsequenceToggle = useCallback(
     (id: string, consequenceId: string, checked: boolean) => {
-      const arcanum = MAJOR_ARCANA.find((m) => m.id === id);
-      // A consequence whose actions touch character fields (a debility, Armor/HP): compute the field
-      // patch, the signed stat deltas, and any cascade-cleared descendant ids up front, then persist
-      // once — not inside the map below, which React may run twice under StrictMode. The pre-toggle
-      // marked map is read from the ref so unchecking a parent reverses only actually-marked descendants.
-      const preToggle = arcanaMajorRef.current.find((a) => a.id === id);
-      const actionChange =
-        arcanum && hasConsequenceActions(arcanum, consequenceId)
-          ? applyConsequenceActions(arcanum, consequenceId, checked, preToggle?.consequencesMarked ?? {}, preToggle?.consequencesApplied)
-          : undefined;
-      saveMajor(
-        arcanaMajorRef.current.map((a) => {
-          if (a.id !== id) return a;
-          const consequencesMarked = { ...a.consequencesMarked, [consequenceId]: checked };
-          // Unchecking a parent cascades down: clear every descendant's mark boxes (its own id plus any
-          // multi-box `id#n` keys) so a child can't stay marked once its parent is gone.
-          for (const clearedId of actionChange?.clearedConsequenceIds ?? []) {
-            for (const key of Object.keys(consequencesMarked)) {
-              if (key === clearedId || key.startsWith(`${clearedId}#`)) {
-                consequencesMarked[key] = false;
-              }
-            }
-          }
-          if (actionChange) {
-            const applied = Object.keys(actionChange.appliedChange).length
-              ? { consequencesApplied: { ...a.consequencesApplied, ...actionChange.appliedChange } }
-              : {};
-            return { ...a, consequencesMarked, ...applied };
-          }
-          if (!consequenceId.startsWith('task-')) return { ...a, consequencesMarked };
-          // Tasks are authored in the description now (not a fixed marks.tasks array), so count the
-          // checked task-* keys directly rather than iterating a known length.
-          const marksValue = Object.entries(consequencesMarked).filter(([key, checked]) => key.startsWith('task-') && checked).length;
-          return { ...withMarks(a, marksValue), consequencesMarked };
-        }),
-      );
+      const current = arcanaMajorRef.current.find((a) => a.id === id);
+      if (!current) return;
+      const { entry, effects } = toggleConsequence(current, consequenceId, checked);
+      saveMajor(arcanaMajorRef.current.map((a) => (a.id === id ? entry : a)));
       // Persist the character-side effects. Failures already surface a toast via reportSave, so swallow
       // the rejection here to avoid an unhandled promise — the box stays as the player left it.
-      if (actionChange && Object.keys(actionChange.dataPatch).length > 0) {
-        saveCharacterData(actionChange.dataPatch).catch(() => {});
+      if (effects && Object.keys(effects.dataPatch).length > 0) {
+        saveCharacterData(effects.dataPatch).catch(() => {});
       }
-      if (actionChange && (actionChange.statDeltas.statArmor || actionChange.statDeltas.statHp)) {
-        adjustCharacterStats(actionChange.statDeltas).catch(() => {});
+      if (effects?.statDeltas.statArmor || effects?.statDeltas.statHp) {
+        adjustCharacterStats(effects.statDeltas).catch(() => {});
       }
     },
     [saveMajor, arcanaMajorRef, saveCharacterData, adjustCharacterStats],

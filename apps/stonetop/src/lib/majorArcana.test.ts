@@ -12,11 +12,33 @@ vi.mock('@/rules/arcana/major', () => ({
       description: '',
       frontTrackers: [{ id: 'marks', label: 'marks', max: 4, role: 'marks', unlockAt: 1 }],
     },
+    {
+      id: 'orb',
+      name: 'Orb',
+      description: '',
+      frontTrackers: [],
+      back: {
+        label: 'Back',
+        sections: [
+          {
+            label: 'Consequences',
+            content: [
+              { id: 'scales', value: '', actions: [{ type: 'armor', amount: 1 }] },
+              {
+                id: 'eye',
+                value: '',
+                children: [{ id: 'eye-a', value: '', checkboxes: 2, actions: [{ type: 'permanentDebility', debility: 'miserable' }] }],
+              },
+            ],
+          },
+        ],
+      },
+    },
     { id: 'no-marks', name: 'No marks', description: '', frontTrackers: [] },
   ],
 }));
 
-import { withMarks } from '../MajorArcanaPanel';
+import { toggleConsequence, withMarks } from './majorArcana';
 
 const entryFor = (id: string, overrides: Partial<ArcanaMajorEntry> = {}): ArcanaMajorEntry => ({
   id,
@@ -57,5 +79,34 @@ describe('withMarks', () => {
 
   it('does not latch when the arcanum has no marks tracker', () => {
     expect(withMarks(entryFor('no-marks'), 10).everUnlocked).toBe(false);
+  });
+});
+
+describe('toggleConsequence', () => {
+  it('counts the tasks of the front as marks', () => {
+    const one = toggleConsequence(entryFor('per-mark'), 'task-0', true);
+    expect(one.entry).toMatchObject({ marksValue: 1, everUnlocked: true, consequencesMarked: { 'task-0': true } });
+    expect(one.effects).toBeUndefined();
+    expect(toggleConsequence(one.entry, 'task-0', false).entry.marksValue).toBe(0);
+  });
+
+  it('gives armor once, and takes it back', () => {
+    const on = toggleConsequence(entryFor('orb'), 'scales', true);
+    expect(on.effects?.statDeltas).toEqual({ statArmor: 1 });
+    expect(toggleConsequence(on.entry, 'scales', false).effects?.statDeltas).toEqual({ statArmor: -1 });
+  });
+
+  it('clears each box of a child with its parent, and the debility that it gave', () => {
+    const marked = entryFor('orb', { consequencesMarked: { eye: true, 'eye-a': true, 'eye-a#1': true } });
+    const { entry, effects } = toggleConsequence(marked, 'eye', false);
+    expect(entry.consequencesMarked).toEqual({ eye: false, 'eye-a': false, 'eye-a#1': false });
+    expect(effects?.dataPatch).toMatchObject({ debilityMiserable: false });
+  });
+
+  it('only marks the box of a consequence without effects', () => {
+    expect(toggleConsequence(entryFor('orb'), 'eye', true).effects?.dataPatch ?? {}).toEqual({});
+    expect(toggleConsequence(entryFor('no-marks'), 'other', true)).toEqual({
+      entry: entryFor('no-marks', { consequencesMarked: { other: true } }),
+    });
   });
 });

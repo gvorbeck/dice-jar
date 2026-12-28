@@ -273,7 +273,7 @@ export const firestoreMockModule = () => {
   // Minimal transaction implementation: get() reads current state, set()/update()
   // mutate the store. No real isolation, but enough to exercise read-modify-write
   // logic (withCharacters, createGameWithId) deterministically.
-  const runTransaction = vi.fn(async (_db: unknown, updater: (tx: Transaction) => Promise<void>) => {
+  const runTransaction = vi.fn(async (_db: unknown, updater: (tx: Transaction) => Promise<unknown>) => {
     const tx: Transaction = {
       get: async (ref: Ref) => makeSnapshot(ref.path),
       set: (ref: Ref, data: DocData) => {
@@ -300,7 +300,7 @@ export const firestoreMockModule = () => {
         emit(ref.path);
       },
     };
-    await updater(tx);
+    return updater(tx);
   });
 
   const arrayUnion = vi.fn((...values: unknown[]): ArrayUnionOp => ({

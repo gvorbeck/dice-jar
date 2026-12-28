@@ -8,8 +8,8 @@ import { db } from '@/lib/firebase';
 import { useSaveStatusOptional } from '@/ui/SaveStatus/SaveStatusContext';
 import { useToastOptional } from '@dice-jar/browser';
 import { GAMES_COLLECTION } from '@/lib/constants';
-import { isBoolean, isNumber, isPlainObject, isRecord } from '@/lib/typeGuards';
-import { NOTES_CLIENT_ID, NOTES_STALE_MS } from '@/lib/sharedNotes';
+import { isBoolean, isPlainObject, isRecord } from '@/lib/typeGuards';
+import * as notes from '@/lib/notes';
 import { parseGameSession, parseSteading } from '@/lib/gameParsing';
 import {
   friendlyFirestoreError,
@@ -359,79 +359,27 @@ export const useGame = (gameId: string): UseGameResult => {
     [gameId, reportSave, refused],
   );
 
-  // Shared notes: a plain save (on blur) plus a typing lock so only one tab edits a given notes key at
-  // a time. Every write keys on `notes.<key>` / `notesLocks.<key>`, so notes for different pages never
-  // touch each other. Keys are 'gm', 'steading', or a character id (a UUID) — no dots.
+  // Shared notes: the writes are in lib/notes.ts. Keys are 'gm', 'steading', or a character id.
   const updateNotes = useCallback(
-    async (key: string, html: string) => {
-      await reportSave(() => updateDoc(gameRef, { [`notes.${key}`]: html }));
-    },
-    [gameRef, reportSave],
+    (key: string, html: string) => reportSave(() => notes.saveNotes(gameId, key, html)),
+    [gameId, reportSave],
   );
-
-  // Resolves true if this tab now holds the lock. Transactional so two tabs whose first keystrokes
-  // cross can't both win. The staleness check compares the holder's clock to ours — a skew of a few
-  // seconds only shortens or lengthens the abandoned-lock window, it can't break a live lock.
   const claimNotesLock = useCallback(
     async (key: string, quiet = false): Promise<boolean> => {
       let claimed = false;
-      const claim = () =>
-        runTransaction(db, async (tx) => {
-          // Reset per attempt — Firestore re-runs the updater when a concurrent write lands.
-          claimed = false;
-          const snap = await tx.get(gameRef);
-          if (!snap.exists()) throw new Error('Game not found — it may have been deleted.');
-          const locks = snap.data()['notesLocks'];
-          const lock = isPlainObject(locks) ? locks[key] : undefined;
-          const heldByOther =
-            isPlainObject(lock) && lock['clientId'] !== NOTES_CLIENT_ID && isNumber(lock['at']) && Date.now() - lock['at'] < NOTES_STALE_MS;
-          if (heldByOther) return;
-          tx.update(gameRef, { [`notesLocks.${key}`]: { clientId: NOTES_CLIENT_ID, at: Date.now() } });
-          claimed = true;
-        });
+      const claim = async () => {
+        claimed = await notes.claimNotes(gameId, key);
+      };
       await (quiet ? claim() : reportSave(claim));
       return claimed;
     },
-    [gameRef, reportSave],
+    [gameId, reportSave],
   );
-
-  // Heartbeat while typing. Deliberately not routed through reportSave: it fires every few seconds and
-  // isn't a user-visible save, and a missed beat is harmless (the release write clears the lock anyway).
-  const refreshNotesLock = useCallback(
-    async (key: string) => {
-      await runTransaction(db, async (tx) => {
-        const snap = await tx.get(gameRef);
-        if (!snap.exists()) return;
-        const locks = snap.data()['notesLocks'];
-        const lock = isPlainObject(locks) ? locks[key] : undefined;
-        // Only re-stamp our own lock — never extend (or recreate) one another tab has since taken.
-        if (!isPlainObject(lock) || lock['clientId'] !== NOTES_CLIENT_ID) return;
-        tx.update(gameRef, { [`notesLocks.${key}.at`]: Date.now() });
-      });
-    },
-    [gameRef],
-  );
-
-  // Save the final content and drop the lock in one write, so other tabs see the new text arrive in
-  // the same snapshot that re-enables their editor. The content is written even if another tab has
-  // since taken over an abandoned lock, so this tab's edit is never silently dropped.
+  // Not routed through reportSave: a missed beat is harmless, because the release write clears the lock anyway.
+  const refreshNotesLock = useCallback((key: string) => notes.refreshNotes(gameId, key), [gameId]);
   const releaseNotesLock = useCallback(
-    async (key: string, html: string) => {
-      await reportSave(() =>
-        runTransaction(db, async (tx) => {
-          const snap = await tx.get(gameRef);
-          if (!snap.exists()) throw new Error('Game not found — it may have been deleted.');
-          const locks = snap.data()['notesLocks'];
-          const lock = isPlainObject(locks) ? locks[key] : undefined;
-          const ours = isPlainObject(lock) && lock['clientId'] === NOTES_CLIENT_ID;
-          tx.update(gameRef, {
-            [`notes.${key}`]: html,
-            ...(ours ? { [`notesLocks.${key}`]: null } : {}),
-          });
-        }),
-      );
-    },
-    [gameRef, reportSave],
+    (key: string, html: string) => reportSave(() => notes.releaseNotes(gameId, key, html)),
+    [gameId, reportSave],
   );
 
   // Replace the whole game with a validated backup payload (see readImportFile). Deliberately an overwrite, not a merge:

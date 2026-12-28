@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo, memo, type MutableRefObject } from 'react';
 import { useUndoToast, Button, EmptyState, Tooltip } from '@dice-jar/browser';
 import { Text, Icon } from '@/ui';
+import { newMinorEntry } from '@/lib/minorArcana';
 import { MINOR_ARCANA } from '@/rules/arcana/minor';
 import type { MinorArcanum, ArcanaMinorEntry } from '@/model';
 import { MinorArcanaCard } from './MinorArcanaCard';
@@ -90,17 +91,7 @@ export const MinorArcanaPanel = ({ arcanaMinor, arcanaMinorRef, saveMinor, custo
 
   const handleAddMinor = useCallback(
     (arcanum: MinorArcanum) => {
-      const entry: ArcanaMinorEntry = { id: arcanum.id, requirementsChecked: {} };
-      if (arcanum.marksTracker) entry.marksValue = 0;
-      if (arcanum.move.tracker) entry.trackerValue = 0;
-      if (arcanum.move.follower) {
-        const count = arcanum.move.follower.hpCount ?? 1;
-        entry.followerHp = Array.from({ length: count }, () => arcanum.move.follower!.hp ?? 0);
-        if (arcanum.move.follower.loyaltyStart !== undefined) {
-          entry.followerLoyalty = arcanum.move.follower.loyaltyStart;
-        }
-      }
-      saveMinor([...arcanaMinorRef.current, entry]);
+      saveMinor([...arcanaMinorRef.current, newMinorEntry(arcanum)]);
       setMinorModalOpen(false);
     },
     [saveMinor, arcanaMinorRef],

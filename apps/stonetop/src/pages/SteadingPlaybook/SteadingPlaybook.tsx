@@ -13,7 +13,7 @@ import { SteadingImprovementList } from '@/gm-playbook/sections/SteadingImprovem
 import { FORTIFICATIONS_CONFIG, RESOURCES_CONFIG } from '@/rules/steading';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { GameGuard } from '@/ui/GameGuard/GameGuard';
-import { DEFAULT_GAME_NAME, getPlaybook } from '@/lib/constants';
+import { DEFAULT_GAME_NAME } from '@/lib/constants';
 import { SteadingStats } from '@/gm-playbook/sections/SteadingStats';
 import { SeasonsChange } from '@/gm-playbook/sections/SeasonsChange';
 import { SteadingImprovements } from '@/gm-playbook/sections/SteadingImprovements';
@@ -22,10 +22,10 @@ import { SteadingNPCs } from '@/gm-playbook/sections/SteadingNPCs/SteadingNPCs';
 import { RelationshipGraph } from '@/gm-playbook/sections/SteadingNPCs/RelationshipGraph';
 import { ReferenceNames, NpcTraits } from '@/gm-playbook/sections/SteadingReference';
 import { SteadingPlaces } from '@/gm-playbook/sections/SteadingPlaces/SteadingPlaces';
-import { activeFilter } from '@/gm-playbook/sections/SteadingNPCs/npcData';
+import { activeFilter, buildFilterGroups } from '@/gm-playbook/sections/SteadingNPCs/npcData';
 import { placesOf } from '@/gm-playbook/sections/SteadingPlaces/placeData';
-import type { GameSession, LoggedRoll, SteadingData, SteadingNPC } from '@/model';
-import { Select, type SelectGroup } from '@dice-jar/browser';
+import type { GameSession, LoggedRoll, SteadingData } from '@/model';
+import { Select } from '@dice-jar/browser';
 
 interface SteadingContentProps {
   g: GameSession;
@@ -62,25 +62,6 @@ const NpcFilterRow = ({ g, npcFilter, onFilterChange }: NpcFilterRowProps) => {
       )}
     </div>
   );
-};
-
-const buildFilterGroups = (g: GameSession): SelectGroup<string>[] => {
-  const residents = g.steading?.residents ?? [];
-  const neighbors = g.steading?.neighbors ?? [];
-  const allNpcs: SteadingNPC[] = [...residents, ...neighbors];
-  const referencedIds = new Set(allNpcs.flatMap((n) => (n.relationships ?? []).map((r) => r.targetId).filter(Boolean)));
-
-  const pcs = g.characters
-    .filter((c) => referencedIds.has(c.id))
-    .map((c) => ({ value: c.id, label: `${c.name} (${getPlaybook(c.playbook)?.label ?? c.playbook})` }));
-  const residentOpts = residents.filter((r) => referencedIds.has(r.id)).map((r) => ({ value: r.id, label: r.name }));
-  const neighborOpts = neighbors.filter((n) => referencedIds.has(n.id)).map((n) => ({ value: n.id, label: n.name }));
-
-  const groups: SelectGroup<string>[] = [];
-  if (pcs.length > 0) groups.push({ label: 'Player Characters', options: pcs });
-  if (residentOpts.length > 0) groups.push({ label: 'Stonetop Residents', options: residentOpts });
-  if (neighborOpts.length > 0) groups.push({ label: 'Notable Neighbors', options: neighborOpts });
-  return groups;
 };
 
 interface SteadingTabProps {
