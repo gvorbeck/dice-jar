@@ -1,4 +1,4 @@
-import { lazy, useState } from 'react';
+import { lazy } from 'react';
 import { z } from 'zod';
 import { Check, Counter, Field, Hint } from '@dice-jar/browser';
 import { Action, defineView, Items, Picks, type SectionProps } from '@dice-jar/app';
@@ -16,6 +16,7 @@ import {
   type SteadingImprovementListConfig,
 } from '@/rules/steading';
 import { Book, Marked, Name, Rules } from './custom/Rules';
+import { Tags } from './fields';
 
 type Props = SectionProps<SteadingData>;
 
@@ -29,22 +30,27 @@ export default defineView({
     { id: 'size', title: 'Size', tab: 'Steading', Body: Size },
     { id: 'numbers', title: 'Stats', tab: 'Steading', Body: Numbers },
     { id: 'debilities', title: 'Debilities', tab: 'Steading', Body: Debilities },
-    { id: 'resources', title: 'Resources', tab: 'Steading', Body: (props) => <Holdings {...props} config={RESOURCES_CONFIG} /> },
+    {
+      id: 'resources',
+      title: 'Resources',
+      tab: 'Steading',
+      Body: ({ record, up }) => <Holdings record={record} up={up} config={RESOURCES_CONFIG} />,
+    },
     {
       id: 'fortifications',
       title: 'Fortifications',
       tab: 'Steading',
-      Body: (props) => <Holdings {...props} config={FORTIFICATIONS_CONFIG} />,
+      Body: ({ record, up }) => <Holdings record={record} up={up} config={FORTIFICATIONS_CONFIG} />,
     },
     { id: 'assets', title: 'Assets', tab: 'Steading', Body: Assets },
     { id: 'places', title: 'Places of interest', tab: 'Steading', Body: Places },
     { id: 'seasons', title: 'Seasons Change', tab: 'Seasons', Body: Seasons },
     { id: 'improvements', title: 'Improvements', tab: 'Improvements', Body: Improvements },
     { id: 'more-improvements', title: 'Other improvements', tab: 'Improvements', Body: MoreImprovements },
-    { id: 'residents', title: 'Residents and neighbors', tab: 'People', Body: lazy(() => import('./custom/Residents')) },
+    { id: 'residents', title: 'Residents and neighbors', tab: 'People', Body: lazy(() => import('./residents')) },
     { id: 'relationships', title: 'Relationship map', tab: 'People', Body: lazy(() => import('./custom/RelationshipMap')) },
     { id: 'reference', title: 'Names and traits', tab: 'People', Body: lazy(() => import('./custom/NamesAndTraits')) },
-    { id: 'notes', title: 'Notes', Body: lazy(() => import('./custom/Notes')) },
+    { id: 'notes', title: 'Notes', Body: lazy(() => import('./custom/Notes').then((m) => ({ default: m.SteadingNotes }))) },
   ],
 });
 
@@ -127,7 +133,7 @@ function Debilities({ record, up }: Props) {
 }
 
 /** The items of the book that this steading still has. A removed one is in `removedFixedItems`, by its text. */
-function Given({ record, up, label, all }: Props & { label: string; all: string[] }) {
+function Given({ record, up, label, all }: Pick<Props, 'record' | 'up'> & { label: string; all: string[] }) {
   const kept = (s: SteadingData) => [...new Set(all)].filter((x) => !s.removedFixedItems?.includes(x));
   const handleUpdate = (change: (items: string[]) => string[]) =>
     up((s) => {
@@ -148,7 +154,7 @@ const plain = (text: string) => text.replaceAll('*', '');
 
 type OwnKey = 'resources' | 'fortifications' | 'assetsList';
 /** The list that the players write. */
-function Own({ record, up, list, label, add }: Props & { list: OwnKey; label: string; add: string }) {
+function Own({ record, up, list, label, add }: Pick<Props, 'record' | 'up'> & { list: OwnKey; label: string; add: string }) {
   const rows = (s: SteadingData) => (s[list] ?? []).map((text) => ({ text }));
   const items = rows(record);
   return (
@@ -170,16 +176,15 @@ const fromGm = (s: SteadingData, category: GmImprovement['category']) =>
   (s.gmImprovements ?? []).filter((x) => x.completed && x.category === category && x.title.trim()).map((x) => x.title);
 
 /** Resources and fortifications have the same parts. */
-function Holdings({ config, ...props }: Props & { config: SteadingImprovementListConfig }) {
-  const { record } = props;
+function Holdings({ record, up, config }: Pick<Props, 'record' | 'up'> & { config: SteadingImprovementListConfig }) {
   const done = config.improvementItems.filter((x) => record.improvements?.[x.id]);
   const shown = done.filter((x) => !done.some((y) => y.replaces === x.id));
   return (
     <>
-      <Given {...props} label={config.fieldKey} all={[...config.fixedItems, ...fromGm(record, config.gmCategory)]} />
+      <Given record={record} up={up} label={config.fieldKey} all={[...config.fixedItems, ...fromGm(record, config.gmCategory)]} />
       <Book>{shown.map((x) => `- ${x.label}`).join('\n')}</Book>
       {!!shown.length && <Hint>Added by a completed improvement</Hint>}
-      <Own {...props} list={config.fieldKey} label={config.itemLabel} add={config.addLabel} />
+      <Own record={record} up={up} list={config.fieldKey} label={config.itemLabel} add={config.addLabel} />
     </>
   );
 }
@@ -193,8 +198,7 @@ const COINS = [
   ['goldCoins', 'Gold: coins'],
 ] as const;
 
-function Assets(props: Props) {
-  const { record, up } = props;
+function Assets({ record, up }: Props) {
   const herd = record.improvements?.['herd-of-horses'];
   const fixed = FIXED_ASSETS.map((x) => (herd && x.id === 'draft-horses' ? HERD_OF_HORSES : x.label));
   return (
@@ -202,8 +206,8 @@ function Assets(props: Props) {
       <Hint>
         Owned by the residents of Stonetop in common. To take them on an expedition or otherwise put them at risk, you must Requisition.
       </Hint>
-      <Given {...props} label="assets" all={[...fixed, ...fromGm(record, 'asset')]} />
-      <Own {...props} list="assetsList" label="Custom asset" add="Add asset" />
+      <Given record={record} up={up} label="assets" all={[...fixed, ...fromGm(record, 'asset')]} />
+      <Own record={record} up={up} list="assetsList" label="Custom asset" add="Add asset" />
       {COINS.map(([key, label]) => (
         <Counter key={key} label={label} value={record[key] ?? 0} onChange={(v) => up((s) => void (s[key] = v))} />
       ))}
@@ -225,7 +229,7 @@ function Places({ record, up }: Props) {
         {(x) => (
           <>
             <Field label="Name" required value={x.name} onChange={(name) => patch(x.id, { name })} />
-            <Tags value={x.tags ?? []} onChange={(tags) => patch(x.id, { tags })} />
+            <Tags label="Tags" value={x.tags ?? []} onChange={(tags) => patch(x.id, { tags })} />
             <Field label="Notes" area value={x.notes ?? ''} onChange={(notes) => patch(x.id, { notes })} />
           </>
         )}
@@ -233,23 +237,6 @@ function Places({ record, up }: Props) {
       <Action onPress={handleAdd}>Add place</Action>
     </>
   );
-}
-
-const tagsIn = (text: string) =>
-  text
-    .split(',')
-    .map((x) => x.trim())
-    .filter(Boolean);
-
-/** The text stays as the player types it, until the tags change from elsewhere: another device, or a row that moved. */
-function Tags({ value, onChange }: { value: string[]; onChange: (tags: string[]) => void }) {
-  const [text, setText] = useState('');
-  const same = tagsIn(text).join() === value.join();
-  const handleText = (v: string) => {
-    setText(v);
-    onChange(tagsIn(v));
-  };
-  return <Field label="Tags" hint="With commas between them" value={same ? text : value.join(', ')} onChange={handleText} />;
 }
 
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
@@ -273,18 +260,18 @@ function Seasons({ record, up }: Props) {
   );
 }
 
-function Improvements(props: Props) {
+function Improvements({ record, up }: Props) {
   return (
     <>
       <Hint>Check an improvement when all requirements are met. The GM may reveal additional improvements in play.</Hint>
       {IMPROVEMENTS.map((x) => (
-        <OneImprovement key={x.id} {...props} item={x} />
+        <OneImprovement key={x.id} record={record} up={up} item={x} />
       ))}
     </>
   );
 }
 
-function OneImprovement({ record, up, item }: Props & { item: Improvement }) {
+function OneImprovement({ record, up, item }: Pick<Props, 'record' | 'up'> & { item: Improvement }) {
   const box = (key: string, label: string) => (
     <Check key={key} selected={!!record.improvements?.[key]} onChange={(v) => up((s) => void ((s.improvements ??= {})[key] = v))}>
       <Marked>{label}</Marked>

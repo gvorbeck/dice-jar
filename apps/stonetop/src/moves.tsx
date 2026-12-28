@@ -37,15 +37,19 @@ interface Box {
   why?: string | false;
   onChange: (on: boolean) => void;
 }
+interface BodyMarks {
+  on: Record<string, boolean>;
+  onChange: (id: string, on: boolean) => void;
+}
 interface Uses {
   value: number;
   onChange: (n: number) => void;
 }
 
 /** The moves of the playbook: the picked ones first, then by name. */
-export function Moves(props: Props) {
-  const { playbook, data } = props.record;
-  const level = levelOf(props.record);
+export function Moves({ record, up, act }: Props) {
+  const { playbook, data } = record;
+  const level = levelOf(record);
   const moves = usePlaybookMoves(playbook);
   const [onlyPicked, setOnlyPicked] = useState(false);
   if (!moves.length) return <Loading what="moves" />;
@@ -57,7 +61,7 @@ export function Moves(props: Props) {
       const on = !!given || !!taken[move.id];
       // A move that is taken can always go, also when it became locked later.
       const why = given || (!on && getLockReason(move, moves, level, taken).join(', '));
-      const onChange = (v: boolean) => props.up((c) => void ((c.data.typeMoves ??= {})[move.id] = v));
+      const onChange = (v: boolean) => up((c) => void ((c.data.typeMoves ??= {})[move.id] = v));
       return { move, pick: { on, why, onChange } };
     })
     .sort((a, b) => Number(b.pick.on) - Number(a.pick.on) || a.move.name.localeCompare(b.move.name))
@@ -70,7 +74,7 @@ export function Moves(props: Props) {
       </Check>
       {!rows.length && <EmptyState>No moves selected.</EmptyState>}
       {rows.map((x) => (
-        <Move key={x.move.id} {...props} move={x.move} pick={x.pick} />
+        <Move key={x.move.id} record={record} up={up} act={act} move={x.move} pick={x.pick} />
       ))}
     </>
   );
@@ -81,19 +85,18 @@ export const moveGroups: Section<Sheet>[] = MOVE_GROUPS.map(({ label, helperText
   id: label.toLowerCase().replaceAll(' ', '-'),
   title: label,
   tab: 'Common moves',
-  Body: (props) => (
+  Body: ({ record, up, act }) => (
     <>
       <Book>{helperText}</Book>
       {moves.map((move) => (
-        <Move key={move.id} {...props} move={move} />
+        <Move key={move.id} record={record} up={up} act={act} move={move} />
       ))}
     </>
   ),
 }));
 
 /** Moves that the player writes. Each line of the text is a paragraph, and its rolls work. */
-export function CustomMoves(props: Props) {
-  const { record, up } = props;
+export function CustomMoves({ record, up, act }: Props) {
   const [name, setName] = useState('');
   const [text, setText] = useState('');
   const moves = record.data.customMoves ?? [];
@@ -113,7 +116,7 @@ export function CustomMoves(props: Props) {
         name={(m) => m.name}
         update={(change) => up((c) => void (c.data.customMoves = change(c.data.customMoves ?? [])))}
       >
-        {(m) => <Move {...props} bare move={{ id: m.id, name: m.name, body: paragraphs(m.text) }} />}
+        {(m) => <Move record={record} up={up} act={act} bare move={{ id: m.id, name: m.name, body: paragraphs(m.text) }} />}
       </Items>
       <Form action="Add move" off={(!name.trim() || !text.trim()) && 'Name and text'} onSubmit={handleAdd}>
         <Field label="Move name" value={name} onChange={setName} />
@@ -130,16 +133,18 @@ const paragraphs = (text: string) =>
 
 /** One move: its box, its text, and what the player tracks while it is taken. */
 export function Move(
-  props: Props & {
+  props: Pick<Props, 'record' | 'up' | 'act'> & {
     move: MoveDefinition;
-    pick?: Box;
+    pick?: Box | undefined;
     /** Dots that are stored outside the moves of the playbook. */
-    uses?: Uses;
+    uses?: Uses | undefined;
+    /** Boxes in the text that are stored outside the moves of the playbook. */
+    marks?: BodyMarks;
     /** The name is already in the row around it. */
     bare?: boolean;
   },
 ) {
-  const { record, up, act, move, pick, uses, bare } = props;
+  const { record, up, act, move, pick, uses, marks, bare } = props;
   const { data } = record;
   const on = pick?.on ?? true;
   const [first, second] = move.rightControl ?? [];
@@ -172,7 +177,7 @@ export function Move(
       )}
       {move.body?.map((block, i) =>
         block.kind === 'checkbox' || block.kind === 'tracked' ? (
-          <Marks key={i} record={record} up={up} move={move} kind={block.kind} items={block.items} on={on} />
+          <Marks key={i} record={record} up={up} move={move} kind={block.kind} items={block.items} on={on} own={marks} />
         ) : (
           <Block key={i} block={block} />
         ),
@@ -185,8 +190,8 @@ export function Move(
                 Take {i + 2}
               </Check>
             ))}
-          {first && <Slot {...(uses ?? count('typeMoveUses'))} spec={first} name={move.name} />}
-          {second && <Slot {...count('typeMoveUses2')} spec={second} name={move.name} />}
+          {first && <Slot uses={uses ?? count('typeMoveUses')} spec={first} name={move.name} />}
+          {second && <Slot uses={count('typeMoveUses2')} spec={second} name={move.name} />}
           {move.takeNotes && (
             <Field
               label="Move that you chose"
@@ -211,7 +216,7 @@ export function Move(
 }
 
 /** What a move counts: one box, or dots. */
-function Slot({ spec, name, value, onChange }: Uses & { spec: RightControlSpec; name: string }) {
+function Slot({ spec, name, uses: { value, onChange } }: { spec: RightControlSpec; name: string; uses: Uses }) {
   if (spec.type === 'checkbox')
     return (
       <Check selected={value === 1} onChange={(v) => onChange(Number(v))}>
@@ -226,23 +231,26 @@ type MarksProps = Pick<Props, 'record' | 'up'> & {
   kind: 'checkbox' | 'tracked';
   items: { id: string; label: string }[];
   on: boolean;
+  own: BodyMarks | undefined;
 };
 /** The boxes inside a move. A `tracked` box stores the level at which it was marked, and there are as many marks as levels. */
-function Marks({ record, up, move, kind, items, on }: MarksProps) {
+function Marks({ record, up, move, kind, items, on, own }: MarksProps) {
   const { playbook, data } = record;
   const level = levelOf(record);
   const given = BACKGROUND_FORCED_CHECKLIST[playbook]?.[data.background ?? '']?.[move.id] ?? [];
   const levels = data.typeMoveCheckListLevels?.[move.id] ?? {};
   const spent = kind === 'tracked' && Object.keys(levels).length >= level;
   const handleMark = (id: string, v: boolean) =>
-    up((c) => {
-      if (kind === 'checkbox') return void (((c.data.typeMoveCheckList ??= {})[move.id] ??= {})[id] = v);
-      const marks = ((c.data.typeMoveCheckListLevels ??= {})[move.id] ??= {});
-      if (v) marks[id] = level;
-      else delete marks[id];
-    });
+    own
+      ? own.onChange(id, v)
+      : up((c) => {
+          if (kind === 'checkbox') return void (((c.data.typeMoveCheckList ??= {})[move.id] ??= {})[id] = v);
+          const marks = ((c.data.typeMoveCheckListLevels ??= {})[move.id] ??= {});
+          if (v) marks[id] = level;
+          else delete marks[id];
+        });
   return items.map(({ id, label }) => {
-    const marked = given.includes(id) || (kind === 'tracked' ? id in levels : !!data.typeMoveCheckList?.[move.id]?.[id]);
+    const marked = own?.on[id] || given.includes(id) || (kind === 'tracked' ? id in levels : !!data.typeMoveCheckList?.[move.id]?.[id]);
     return (
       <Check key={id} selected={marked} disabled={!on || given.includes(id) || (spent && !marked)} onChange={(v) => handleMark(id, v)}>
         <Marked>{label.replace('___', String(levels[id] ?? '___'))}</Marked>

@@ -19,7 +19,7 @@ The plan is [issue 257](https://github.com/gvorbeck/dice-jar/issues/257). All of
 
 ## State
 
-- All five games: complete. Six sections of Hearthfire in `custom/` are empty components that list their controls.
+- All five games: complete. The notes of Hearthfire save to `localStorage` (`apps/stonetop/draft/notes.ts`): two tabs show the lock.
 
 ## Checks
 

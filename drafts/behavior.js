@@ -16,14 +16,14 @@ const server = http.createServer((q, s) => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r)); // this machine only
   const at = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch();
-  const open = async (path, { width = 1000, store } = {}) => {
-    const context = await browser.newContext({ viewport: { width, height: 900 } });
+  const open = async (path, { width = 1000, store, key = 'c', context: shared } = {}) => {
+    const context = shared ?? (await browser.newContext({ viewport: { width, height: 900 } }));
     const p = await context.newPage();
     p.setDefaultTimeout(5000);
     p.errors = [];
     p.on('pageerror', (e) => p.errors.push(e.message));
     p.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && p.errors.push(m.text()));
-    if (store) await p.addInitScript((v) => sessionStorage.getItem('c') ?? sessionStorage.setItem('c', JSON.stringify(v)), store);
+    if (store) await p.addInitScript(([k, v]) => sessionStorage.getItem(k) ?? sessionStorage.setItem(k, JSON.stringify(v)), [key, store]);
     await p.goto(`${at}/${path}`);
     await p.locator('.section').first().waitFor();
     p.button = (name) => p.getByRole('button', { name });
@@ -34,6 +34,186 @@ const server = http.createServer((q, s) => {
   };
 
   const T = {
+    async arcana() {
+      const hero = (data) => ({ id: 'x', name: 'Wynn', playbook: 'seeker', level: 1, data });
+      // Minor: one way to unlock is enough, a follower has full HP, and an unknown one stays visible
+      const p = await open('stonetop/theme.html', { store: hero({ arcanaMinor: [{ id: 'gone', requirementsChecked: {} }] }) });
+      const minor = p.locator('[data-section=arcana-minor]');
+      await minor.getByText('This version cannot show it.').waitFor();
+      await minor.getByLabel('Add one of the minor arcana').selectOption('44');
+      await minor.getByRole('button', { name: 'Add', exact: true }).click();
+      const bottle = minor.locator('.item', { hasText: 'A silvery glass bottle' });
+      assert.equal(await bottle.getByText('Witch Bottle').count(), 0);
+      await bottle.locator('label', { hasText: 'find one who knows' }).click();
+      await bottle.getByRole('button', { name: 'Increase Sway' }).click();
+      assert.equal(await minor.getByLabel('Add one of the minor arcana').locator('option[value="44"]').count(), 0, 'only one of each');
+      let s = (await p.saved()).data;
+      assert.deepEqual(s.arcanaMinor[1], { id: '44', requirementsChecked: { req0: true }, trackerValue: 1 });
+      await minor.getByRole('button', { name: 'Add a random minor arcanum' }).click();
+      assert.equal((await p.saved()).data.arcanaMinor.length, 3, 'one roll adds one');
+
+      // An arcanum of the player: three kinds of parts, each saved in the list of all custom arcana
+      await minor.getByRole('button', { name: 'Create custom arcanum' }).click();
+      await minor.getByLabel('Name', { exact: true }).fill('Lantern');
+      for (const kind of ['text box', 'checkbox list', 'checkbox track']) await minor.getByRole('button', { name: `Add ${kind}` }).click();
+      for (const [i, label] of ['Notes', 'Steps', 'Oil'].entries()) await minor.getByLabel('Label').nth(i).fill(label);
+      assert.ok(await minor.getByRole('button', { name: /^Create/ }).isDisabled(), 'a list needs a line');
+      await minor.getByLabel('Checkboxes', { exact: true }).fill('Find it\nLight it');
+      await minor.getByRole('button', { name: 'Create', exact: true }).click();
+      const lantern = minor.locator('.items > .item', { hasText: 'Lantern' });
+      await lantern.locator('label', { hasText: 'Light it' }).click();
+      await lantern.getByRole('button', { name: 'Increase Oil' }).click();
+      await lantern.getByLabel('Notes').fill('Dim');
+      s = (await p.saved()).data.customArcana;
+      assert.deepEqual(
+        [s[0].tab, s[0].parts[0].value, s[0].parts[1].items.map((x) => x.checked), s[0].parts[2].value, s[0].parts[2].max],
+        ['minor', 'Dim', [false, true], 1, 3],
+      );
+      assert.deepEqual(p.errors, []);
+
+      // Major: a consequence gives armor once, opens its child, and takes both back
+      const marked = { id: 'staff-of-the-lidless-orb', marksValue: 5, everUnlocked: true, mysteryMovesChecked: {}, consequencesMarked: {} };
+      const m = await open('stonetop/theme.html', { store: hero({ statArmor: '1', arcanaMajor: [marked] }) });
+      const major = m.locator('[data-section=arcana-major]');
+      const box = (text) => major.locator('label', { hasText: text });
+      await box('scale-like protrusions').click();
+      assert.equal((await m.saved()).data.statArmor, '2');
+      await box('scale-like protrusions').click();
+      assert.equal((await m.saved()).data.statArmor, '1');
+      const child = major.getByRole('checkbox', { name: /Your other eye withers/ });
+      assert.ok(await child.isDisabled());
+      await box('One of your eyes becomes strange').click();
+      await box('Your other eye withers').click();
+      assert.equal((await m.saved()).data.debilityMiserable, true);
+      await box('One of your eyes becomes strange').click();
+      s = (await m.saved()).data;
+      assert.deepEqual([s.debilityMiserable, s.arcanaMajor[0].consequencesMarked['orb-eye-1a']], [false, false]);
+      assert.deepEqual(m.errors, []);
+
+      // Each major arcanum opens with all its boxes marked
+      const all = await open('stonetop/theme.html');
+      const names = await all.getByLabel('Add one of the major arcana').locator('option').allInnerTexts();
+      const add = all.locator('[data-section=arcana-major]');
+      for (const _ of names.slice(1)) {
+        await add.getByLabel('Add one of the major arcana').selectOption({ index: 1 });
+        await add.getByRole('button', { name: 'Add', exact: true }).click();
+      }
+      assert.equal(await add.locator('.items > .item').count(), names.length - 1);
+      const full = (await all.saved()).data.arcanaMajor.map((e) => ({ ...e, marksValue: 9, everUnlocked: true }));
+      const open9 = await open('stonetop/theme.html', { store: hero({ arcanaMajor: full }) });
+      const backs = open9.locator('[data-section=arcana-major]');
+      await backs.getByText('Consequences').first().waitFor();
+      const armor = backs.locator('.counter', { hasText: 'Armor (Made of stone)' });
+      await armor.getByRole('button', { name: /Increase/ }).click();
+      const saved = (await open9.saved()).data.arcanaMajor.find((e) => e.mysteryCreature).mysteryCreature;
+      assert.deepEqual([saved.armor, saved.hp, saved.name], ['5', '24', 'The Mighty Servant']);
+      assert.deepEqual([...all.errors, ...open9.errors], []);
+    },
+
+    async steading() {
+      const p = await open('stonetop/theme.html?p=steading');
+      const people = p.locator('[data-section=residents]');
+      const add = async (title, name) => {
+        await people.getByLabel(`New name: ${title}`).fill(name);
+        await people
+          .locator('form', { has: p.getByLabel(`New name: ${title}`) })
+          .getByRole('button', { name: 'Add', exact: true })
+          .click();
+      };
+      await people.locator('h3').first().waitFor();
+      const titles = await people.locator('h3').allInnerTexts();
+      await add(titles[0], 'Bryn');
+      await people.getByLabel('Name', { exact: true }).press('End');
+      await p.keyboard.type('ach');
+      assert.equal(await people.getByLabel('Name', { exact: true }).inputValue(), 'Brynach', 'the field keeps the focus');
+      await people.getByLabel('Occupation').fill('smith');
+      await people.getByLabel('Add a trait of the book').selectOption({ index: 1 });
+      await people.getByRole('button', { name: 'Add relationship' }).click();
+      assert.ok(await people.getByRole('button', { name: /^Add relationship/ }).isDisabled(), 'fill the empty one first');
+      const target = people.getByLabel('Linked to');
+      assert.equal(await target.locator('option', { hasText: 'Brynach' }).count(), 0, 'nobody is linked to themselves');
+      await people.getByLabel('Type').fill('rival');
+      await target.selectOption('pc::x');
+      await people.getByRole('button', { name: 'Done with Brynach' }).click();
+      assert.match(await people.innerText(), /rival: Wynn/);
+      await add(titles[1], 'Aled');
+      await people.getByRole('button', { name: 'Done with Aled' }).click();
+      let s = await p.saved('steading');
+      assert.deepEqual(
+        [s.residents[0].name, s.residents[0].occupation, s.residents[0].traits.length, s.residents[0].relationships[0].targetKind],
+        ['Brynach', 'smith', 1, 'pc'],
+      );
+      await people.getByLabel('Only people linked to').selectOption({ index: 1 });
+      assert.equal(await people.getByText('Aled', { exact: true }).count(), 0);
+      await people.getByRole('button', { name: 'Clear filter' }).click();
+      await people.locator('.item', { hasText: 'Aled' }).locator('label', { hasText: 'Dead' }).click();
+      s = await p.saved('steading');
+      assert.equal(s.neighbors[0].dead, true);
+      // A link to a person who is gone: the list shows the placeholder, and the first person can be chosen
+      const gone = await open('stonetop/theme.html?p=steading', {
+        key: 'steading',
+        store: {
+          residents: [{ id: 'a', name: 'Bryn', relationships: [{ id: 'r', type: 'rival', targetId: 'gone', targetKind: 'neighbor' }] }],
+        },
+      });
+      await gone.getByRole('button', { name: 'Edit Bryn' }).click();
+      assert.equal(await gone.getByLabel('Linked to').inputValue(), '');
+      await gone.getByLabel('Linked to').selectOption('pc::x');
+      assert.equal((await gone.saved('steading')).residents[0].relationships[0].targetId, 'x');
+      // The graph shows the link
+      const map = p.locator('[data-section=relationships]');
+      assert.match(await map.locator('svg.relationship-graph-svg').innerHTML(), /Brynach/);
+      assert.deepEqual(p.errors, []);
+
+      // Threats: groups, limits, an empty name is not saved, Undo of a removal
+      const g = await open('stonetop/theme.html?p=gm');
+      const threats = g.locator('[data-section=threats]');
+      await threats.getByLabel('Name of the new threat').fill('The Hollow King');
+      await threats.getByRole('button', { name: 'Add threat' }).click();
+      await threats.getByRole('textbox', { name: /^Name/ }).first().fill('');
+      await threats.getByText('Enter a name').first().waitFor();
+      assert.equal((await g.saved('gm')).threatList[0].name, 'The Hollow King');
+      await threats.getByRole('textbox', { name: /^Name/ }).first().fill('The Hollow Queen');
+      for (let i = 0; i < 10; i++) await threats.getByRole('button', { name: 'Add portent' }).click();
+      assert.ok(await threats.getByRole('button', { name: /^Add portent/ }).isDisabled());
+      await threats.getByLabel('Text of portent 1', { exact: true }).fill('Crows gather');
+      assert.match(await threats.innerText(), /Next: Crows gather/);
+      await threats.getByRole('button', { name: 'Cross off The Hollow Queen' }).click();
+      await threats.getByRole('heading', { name: 'Crossed off' }).waitFor();
+      await threats.getByRole('button', { name: 'Remove The Hollow Queen' }).click();
+      assert.equal((await g.saved('gm')).threatList.length, 0);
+      await g.button('Undo').click();
+      s = (await g.saved('gm')).threatList[0];
+      assert.deepEqual([s.name, s.crossedOff, s.portents.length], ['The Hollow Queen', true, 10]);
+      assert.deepEqual(g.errors, []);
+    },
+
+    async notes() {
+      const one = await open('stonetop/theme.html?p=gm');
+      const two = await open('stonetop/theme.html?p=gm', { context: one.context() });
+      const text = (p) => p.locator('[data-section=notes]').getByRole('textbox', { name: 'Notes' });
+      await text(one).click();
+      await one.keyboard.type('The mill burns');
+      await two.getByText('Someone is typing…').waitFor();
+      assert.equal(await text(two).getAttribute('contenteditable'), 'false');
+      await one.locator('h1').first().click(); // leaving the field saves, and keeps the lock
+      await two.getByText('The mill burns').waitFor();
+      await two.getByText('Someone is typing…').waitFor({ state: 'detached', timeout: 15000 });
+      await text(two).click();
+      await two.keyboard.press('End');
+      await two.keyboard.type(' down');
+      await one.getByText('Someone is typing…').waitFor();
+      await two.close({ runBeforeUnload: false });
+      // The notes of the steading and of a character are other notes
+      const s = await open('stonetop/theme.html?p=steading', { context: one.context() });
+      assert.equal(
+        await text(s)
+          .innerText()
+          .then((t) => t.trim()),
+        '',
+      );
+      assert.deepEqual([...one.errors, ...s.errors], []);
+    },
     async dice() {
       // Corpseroll: the rolls of the table, and what Get better changed
       {
@@ -682,6 +862,7 @@ const server = http.createServer((q, s) => {
         for (let i = 0; i < 2; i++) await press('Increase STR strength');
         await press('Increase CON constitution');
         assert.ok(await p.button('Increase DEX dexterity').isDisabled(), 'three points at most');
+        assert.equal(await p.getByRole('status').filter({ hasText: 'All points placed.' }).count(), 1, 'a screen reader says it');
         await press('Clear');
         await p.evaluate(() => ((window.random = Math.random), (Math.random = () => 0))); // each die gives 1
         await press('Roll 3d6');

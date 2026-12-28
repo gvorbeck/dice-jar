@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Field } from '@dice-jar/browser';
 import { Picks, type PickOption } from '@dice-jar/app';
 import type { RadioOption } from '@/model';
@@ -66,4 +67,31 @@ export function Checks({
       options={items.map(({ id, label: text, off }) => ({ value: id, label: <Marked>{text}</Marked>, off: off ?? false }))}
     />
   );
+}
+
+const tagsIn = (text: string) =>
+  text
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+/** The text stays as the player types it, until the tags change from elsewhere: another device, or a row that moved. */
+export function Tags({ label, value, onChange }: { label: string; value: string[]; onChange: (tags: string[]) => void }) {
+  const [text, setText] = useState('');
+  const same = tagsIn(text).join() === value.join();
+  const handleText = (v: string) => {
+    setText(v);
+    onChange(tagsIn(v));
+  };
+  return <Field label={label} hint="With commas between them" value={same ? text : value.join(', ')} onChange={handleText} />;
+}
+
+/** The name of a thing in a list. An empty one is not saved, because the thing has nothing else to find it by. */
+export function NameField({ value, max, onChange }: { value: string; max?: number; onChange: (name: string) => void }) {
+  const [empty, setEmpty] = useState(false);
+  const handleName = (v: string) => {
+    setEmpty(!v.trim());
+    if (v.trim()) onChange(v);
+  };
+  return <Field label="Name" required max={max} value={empty ? '' : value} error={empty && 'Enter a name'} onChange={handleName} />;
 }

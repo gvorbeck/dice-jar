@@ -54,8 +54,8 @@ export default defineView({
     { id: 'small', title: 'Small items', tab: 'Inventory', Body: SmallItems },
     { id: 'other', title: 'Other things', tab: 'Inventory', Body: OtherThings },
     { id: 'prosperity', title: 'Prosperity', tab: 'Inventory', Body: Prosperity },
-    { id: 'arcana-minor', title: 'Minor arcana', tab: 'Arcana', Body: lazy(() => import('./custom/MinorArcana')) },
-    { id: 'arcana-major', title: 'Major arcana', tab: 'Arcana', Body: lazy(() => import('./custom/MajorArcana')) },
+    { id: 'arcana-minor', title: 'Minor arcana', tab: 'Arcana', Body: lazy(() => import('./minor-arcana')) },
+    { id: 'arcana-major', title: 'Major arcana', tab: 'Arcana', Body: lazy(() => import('./major-arcana')) },
     ...only('lightbearer', [{ id: 'invocations', title: 'Invocations', Body: lazy(() => import('./invocations')) }]),
     ...only('ranger', [{ id: 'companion', title: 'Animal Companion', Body: lazy(() => import('./companion')) }]),
     ...only('marshal', [{ id: 'crew', title: 'Crew', Body: lazy(() => import('./crew')) }]),
@@ -69,7 +69,7 @@ export default defineView({
     ]),
     ...insertSections,
     { id: 'inserts', title: 'Inserts', Body: Inserts },
-    { id: 'notes', title: 'Notes', Body: lazy(() => import('./custom/Notes')) },
+    { id: 'notes', title: 'Notes', Body: lazy(() => import('./custom/Notes').then((m) => ({ default: m.CharacterNotes }))) },
   ],
 });
 

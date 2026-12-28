@@ -2,13 +2,15 @@ import { lazy } from 'react';
 import { z } from 'zod';
 import { Field } from '@dice-jar/browser';
 import { defineView, type Section, type SectionProps } from '@dice-jar/app';
-import type { ContentLists } from '@/model';
+import type { ContentLists, Threat } from '@/model';
 import { Book } from './custom/Rules';
 
 /** The part of the game document that only the GM page edits. */
 export interface GmPage {
   content?: Partial<ContentLists>;
   iWonder?: string;
+  /** One document each. The store of the app reads them into this list, and saves only the ones that changed. */
+  threatList?: Threat[];
 }
 type Props = SectionProps<GmPage>;
 
@@ -35,7 +37,7 @@ export default defineView({
     page('Session', 'Flow of Play', 'FlowOfPlay'),
     { id: 'wonder', title: 'I Wonder…', tab: 'Session', Body: Wonder },
     { id: 'content', title: 'Content', tab: 'Session', Body: Content },
-    { id: 'threats', title: 'Threats in play', tab: 'Threats', Body: lazy(() => import('./custom/Threats')) },
+    { id: 'threats', title: 'Threats in play', tab: 'Threats', Body: lazy(() => import('./threats')) },
     page('World', 'Expeditions', 'Expeditions'),
     page('World', 'Sites', 'Sites'),
     page('World', 'Discoveries', 'Discoveries'),
