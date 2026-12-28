@@ -1,22 +1,1413 @@
-/* Look for the test only. A long page: every section shows. */
+/* The look of Corpseroll: acid bile and pitch, blackletter titles over huge numerals, tilted cards. The layout of the controls is in structure.css. */
+
+/* ---------- tokens ---------- */
+:root {
+  --ground: var(--pitch);
+  --ground-raised: var(--soot);
+  --ground-sunk: #000000;
+  --ink: var(--bone);
+  --ink-muted: var(--dust);
+  --ink-ghost: var(--ash);
+  --slab: var(--bile);
+  --on-slab: var(--pitch);
+  --signal: var(--wound);
+  --on-signal: var(--pitch);
+  --signal-text: var(--wound);
+  --gore: var(--rust);
+  --on-gore: var(--bone);
+  --rule: var(--ash);
+  --rule-strong: var(--bone);
+  --focus: var(--wound);
+  --pitch: #0b0a09;
+  --soot: #1a1816;
+  --ash: #5e5a55;
+  --dust: #9a948b;
+  --bone: #ece4d0;
+  --bile: #d4ff00;
+  --wound: #ff2a6d;
+  --rust: #8a1c12;
+  --bruise: #3a0d0a;
+  --misprint: 5px 5px 0 #ff2a6d;
+  --misprint-deep: 10px 12px 0 #d4ff00;
+  --smear: 0 0 24px #000000;
+}
+[data-page='home'] .hero {
+  --ground: var(--bile);
+  --ground-raised: #c2ea00;
+  --ground-sunk: #b0d400;
+  --ink: var(--pitch);
+  --ink-muted: #2e3300;
+  --ink-ghost: #7c9500;
+  --slab: var(--pitch);
+  --on-slab: var(--bile);
+  --signal: var(--wound);
+  --on-signal: var(--pitch);
+  --signal-text: var(--rust);
+  --gore: var(--rust);
+  --on-gore: var(--bone);
+  --rule: #6f8500;
+  --rule-strong: var(--pitch);
+  --focus: var(--pitch);
+  --misprint: 5px 5px 0 #0b0a09;
+  --misprint-deep: 10px 12px 0 #ff2a6d;
+}
+:root {
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 20px;
+  --space-6: 32px;
+  --space-7: 52px;
+  --space-8: 84px;
+  --space-9: 136px;
+  --radius-none: 0;
+  --radius-pip: 50%;
+  --tilt-twitch: 0.6deg;
+  --tilt-lean: -1.4deg;
+  --tilt-heresy: -4deg;
+  --tilt-fall: -11deg;
+  --stroke-hair: 1px;
+  --stroke-bar: 3px;
+  --stroke-slab: 10px;
+  --opacity-grain: 0.22;
+  --opacity-dead: 0.45;
+  --font-gothic: 'Grenze Gotisch', 'UnifrakturCook', serif;
+  --font-shout: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif;
+  --thorn-crown: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1 21L2 3l5 8 2-10 3 9 3-9 2 10 5-8 1 18Z'/%3E%3C/svg%3E");
+  --font-text: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --font-ledger: 'Courier Prime', 'Courier New', monospace;
+  --font-relic: 'Jacquard 24', 'Grenze Gotisch', serif;
+  --font-scrawl: 'Rubik Wet Paint', 'Big Shoulders Display', Impact, sans-serif;
+}
+
+html,
 body {
-  background: #111;
-  color: #eee;
-  font-family: Georgia;
+  background: var(--ground);
+  color: var(--ink);
 }
-.section {
-  border-top: 4px solid #f0e000;
+body {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: 16px;
+  line-height: 24px;
+  -webkit-font-smoothing: antialiased;
 }
-.create .steps__next,
-.sheet .steps__next {
+::selection {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+#root {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr); /* so wide content stays inside the page instead of widening it */
+  overflow-x: clip; /* slabs and tilted titles bleed past the edge on purpose */
+}
+#root > :is(main, footer, .header) {
+  width: min(100% - 2 * var(--space-5), var(--page-w));
+  margin-inline: auto;
+}
+main {
+  padding-bottom: var(--space-8);
+}
+main:focus {
+  outline: none;
+}
+section {
+  margin-top: var(--space-7);
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0 0 var(--space-4);
+}
+
+a {
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+a:hover {
+  color: var(--signal-text);
+}
+:is(a, button, input, select, textarea, .choice):is(:focus-visible, [data-focus-visible]) {
+  outline: var(--stroke-bar) solid var(--focus);
+  outline-offset: 3px;
+}
+code {
+  font-family: var(--font-ledger);
+  overflow-wrap: anywhere;
+}
+ul {
+  padding-left: var(--space-5);
+}
+
+small {
+  font-size: inherit;
+}
+.hint,
+.loading {
+  color: var(--ink-muted);
+}
+.hint {
+  font-size: 13px;
+  line-height: 18px;
+}
+.warn,
+.error-note,
+.sub-list__error {
+  color: var(--signal-text);
+  font-weight: 700;
+}
+.skip-link:focus {
+  position: absolute;
+  left: var(--space-3);
+  top: var(--space-3);
+  z-index: 20;
+  padding: var(--space-3) var(--space-4);
+  background: var(--slab);
+  color: var(--on-slab);
+  font-family: var(--font-shout);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+/* The dirt on every slab */
+
+.card__name,
+.hero {
+  position: relative;
+  isolation: isolate;
+}
+.card__name::after,
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: var(--opacity-grain);
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.4 -.45'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* ---------- page ---------- */
+
+/* Header: the dark lockup in place of the name, a slab bar under it. Home has none: its hero carries the lockup. */
+.header {
+  padding-block: var(--space-4);
+  border-bottom: var(--stroke-slab) solid var(--slab);
+}
+#root:has(> [data-page='home']) .header {
   display: none;
 }
-.counter--hp::after {
-  --n: min(var(--max), 30);
+.header__status {
+  margin-top: var(--space-4);
+  color: var(--ink-muted);
+}
+.header__status,
+.back {
+  font-family: var(--font-shout);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.back::before {
+  content: '← ' / '';
+}
+.header__home {
+  display: block;
+  width: min(240px, 60vw);
+  aspect-ratio: 609 / 160;
+  overflow: hidden;
+  background: url('./custom/lockup-dark.svg') center / contain no-repeat;
+  color: transparent;
+}
+footer {
+  color: var(--ink-muted);
+  font-size: 14px;
+  line-height: 20px;
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-6);
+  border-top: var(--stroke-bar) solid var(--rule-strong);
+}
+footer p {
+  margin: 0;
+}
+
+.page__title {
+  font-family: var(--font-gothic);
+  font-weight: 900;
+  font-size: clamp(44px, 9vw, 96px);
+  line-height: 0.86;
+  margin-top: var(--space-6);
+  transform: rotate(var(--tilt-lean));
+  overflow-wrap: anywhere;
+}
+
+.section__title {
+  position: relative;
+  display: inline-block;
+  margin-left: 64px;
+  font-family: var(--font-gothic);
+  font-weight: 900;
+  font-size: clamp(36px, 7vw, 52px);
+  line-height: 0.9;
+  transform: rotate(var(--tilt-lean));
+  text-shadow: 3px 3px 0 var(--ground);
+  /* a ground-coloured outline drawn under the letters, so the title stays readable where it crosses the numeral */
+  -webkit-text-stroke: 8px var(--ground);
+  paint-order: stroke fill;
+}
+.section__source {
+  position: relative;
+  display: block;
+  margin: var(--space-3) 0 0 68px;
+}
+.section__source,
+.section__body h3,
+.counter__label,
+.select__label,
+.field__label,
+.score__name,
+.facts dt {
+  font-family: var(--font-shout);
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Home: one big bleeding field of bile. Its tokens are in tokens.css, its grain in corpseroll.css. */
+.hero {
+  background: var(--ground);
+  color: var(--ink);
+  margin: var(--space-6) calc(-1 * var(--space-5)) 0;
+  padding: var(--space-7) var(--space-5);
+  transform: rotate(calc(var(--tilt-heresy) / 4));
+}
+.hero .page__title {
+  width: min(609px, 100%);
+  aspect-ratio: 609 / 160;
+  margin: 0;
+  overflow: hidden;
+  background: url('./custom/lockup-light.svg') center / contain no-repeat;
+  color: transparent;
+  font-size: 24px;
+  transform: none;
+}
+.hero__lede {
+  max-width: 36rem;
+  margin-top: var(--space-5);
+  font-family: var(--font-text);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+/* Each section has a huge numeral behind its title and a slab bar under it. */
+[data-page='home'] .sections {
+  display: grid;
+  gap: 0 var(--space-7);
+}
+.sections {
+  counter-reset: part;
+}
+.section {
+  position: relative;
+  padding-top: var(--space-7);
+  counter-increment: part;
+}
+.section::before {
+  content: counter(part, upper-roman) / '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-family: var(--font-relic);
+  font-size: 168px;
+  line-height: 0.8;
+  color: var(--signal-text);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.section__body::before {
   content: '';
   display: block;
+  height: var(--stroke-slab);
+  margin-block: var(--space-4);
+  background: var(--rule-strong);
+}
+
+@media (max-width: 30rem) {
+  .section::before {
+    font-size: 120px;
+  }
+}
+
+@media (min-width: 52rem) {
+  [data-page='home'] .sections {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.recent {
+  font-family: var(--font-ledger);
+}
+
+/* The sheet: the roller over the whole width, then two columns. The second one starts at the gear. */
+@media (min-width: 64rem) {
+  .sheet .sections {
+    columns: 2;
+    column-gap: var(--space-7);
+  }
+  /* a column drops the margin at its top, so the space is inside the section */
+  .sheet .section:not([data-section='rolls']) {
+    margin-top: 0;
+    padding-top: calc(2 * var(--space-7));
+  }
+  .sheet .section:not([data-section='rolls'])::before {
+    top: var(--space-7);
+  }
+  .sheet [data-section='rolls'] {
+    column-span: all;
+  }
+  .sheet [data-section='gear'] {
+    break-before: column;
+  }
+}
+/* The creator and the sheet are long pages: every section shows. */
+/* .btn sets its display later in the file, so both classes are named. */
+.btn.steps__next {
+  display: none;
+}
+.steps {
+  gap: var(--space-3);
+  margin: var(--space-5) 0 0;
+}
+.steps__step {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--stroke-bar) solid var(--rule-strong);
+  border-radius: var(--radius-none);
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-shout);
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.3;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transform: rotate(var(--tilt-twitch));
+}
+li:nth-child(even) > .steps__step {
+  transform: rotate(calc(var(--tilt-twitch) * -1.6));
+}
+.steps__step:hover {
+  background: var(--slab);
+  color: var(--on-slab);
+}
+.steps__number {
+  display: none;
+}
+.steps__flag[data-warn] {
+  color: var(--signal-text);
+}
+.steps__step:hover .steps__flag {
+  color: inherit;
+}
+.finish {
+  margin-top: var(--space-7);
+}
+
+/* ---------- the last result: a bar at the bottom edge from the first roll on ---------- */
+.result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  background: var(--ground-raised);
+  border-top: var(--stroke-bar) solid var(--rule-strong);
+  font-family: var(--font-ledger);
+  font-size: 14px;
+  line-height: 20px;
+}
+@media screen {
+  .result:not(:empty) {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    max-height: 8rem;
+    overflow: auto;
+    padding: var(--space-3) max(var(--space-5), (100% - var(--page-w)) / 2);
+  }
+  /* room for the bar, so it never hides the control with the focus or the last lines of the page */
+  html:has(.result:not(:empty)) {
+    scroll-padding-bottom: 8rem;
+  }
+  body:has(.result:not(:empty)) {
+    padding-bottom: 8rem;
+  }
+}
+.result__total {
+  font-family: var(--font-relic);
+  font-size: 88px;
+  font-weight: 400;
+  line-height: 0.8;
+}
+.result__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.log__word {
+  font-weight: 700;
+}
+.result[data-tone='success'] .result__total,
+.log__word[data-tone='success'] {
+  color: var(--slab);
+}
+.result[data-tone='failure'] .result__total,
+.log__word[data-tone='failure'] {
+  color: var(--signal-text);
+}
+.result:is([data-tone='crit'], [data-tone='fumble'])::after {
+  content: 'Crit';
+  margin-left: auto;
+  padding: var(--space-2) var(--space-3);
+  background: var(--ink);
+  color: var(--ground);
+  font-family: var(--font-shout);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  transform: rotate(var(--tilt-twitch));
+}
+.result[data-tone='fumble']::after {
+  content: 'Fumble';
+}
+.result[data-tone='crit'] {
+  background: var(--slab);
+  color: var(--on-slab);
+}
+.result[data-tone='fumble'] {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+.result:is([data-tone='crit'], [data-tone='fumble']) .log__word {
+  color: inherit;
+}
+
+/* ---------- buttons ---------- */
+
+/* The shared Button wraps its content in this span; it takes no box of its own. */
+.btn__label {
+  display: contents;
+}
+/* While a button waits, its label keeps the width and a ring jerks round over it. */
+.btn__label[data-loading] {
+  visibility: hidden;
+}
+.btn__spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 18px;
+  height: 18px;
+  border: var(--stroke-bar) solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn__spinner {
+    animation: spin 0.8s steps(8) infinite;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.btn {
+  position: relative;
+  --b-bg: var(--slab);
+  --b-fg: var(--on-slab);
+  appearance: none;
+  cursor: pointer;
+  border: var(--stroke-bar) solid var(--rule-strong);
+  border-radius: var(--radius-none);
+  background: var(--b-bg);
+  color: var(--b-fg);
+  font-family: var(--font-shout);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 20px;
+  line-height: 1;
+  padding: var(--space-4) var(--space-5);
+  box-shadow: var(--misprint);
+  transition:
+    transform 0.06s steps(2),
+    box-shadow 0.06s steps(2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0 var(--signal);
+}
+.btn:active {
+  transform: translate(5px, 5px);
+  box-shadow: none;
+}
+.btn[data-disabled] {
+  cursor: not-allowed;
+  background: transparent;
+  color: var(--ink-ghost);
+  border-color: var(--ink-ghost);
+  border-style: dashed; /* "not yet" */
+  box-shadow: none;
+  transform: none;
+}
+.btn__why::before {
+  content: '· ' / '';
+}
+/* Every button in a section of a character is quiet. The loud ones: a big roll, the finish, the dice. */
+[data-page='record'] .section__body .btn,
+.card__delete.btn,
+.btn--copy.btn,
+.sheet > .btn,
+.toast__action,
+.confirm__no {
+  --b-bg: transparent;
+  --b-fg: var(--ink);
+  font-size: 14px;
+  padding: var(--space-3) var(--space-4);
+  box-shadow: none;
+}
+:is([data-page='record'] .section__body .btn, .card__delete, .btn--copy, .sheet > .btn, .toast__action, .confirm__no):hover:not(
+    [data-disabled]
+  ) {
+  background: var(--ink);
+  color: var(--ground);
+  box-shadow: none;
+}
+[data-page='record'] .create .section__body > .btn,
+[data-page='record'] [data-section='rolls'] .form:first-child .btn {
+  --b-bg: var(--slab);
+  --b-fg: var(--on-slab);
+  font-size: 20px;
+  padding: var(--space-4) var(--space-5);
+  box-shadow: var(--misprint);
+}
+[data-page] .btn[data-disabled] {
+  box-shadow: none;
+}
+[data-section='start'] .btn {
+  font-size: 34px;
+  padding: var(--space-5) var(--space-6);
+}
+:is(.create .section__body > .btn, [data-section='rolls'] .form:first-child .btn):hover:not([data-disabled]) {
+  background: var(--slab);
+  color: var(--on-slab);
+  box-shadow: 8px 8px 0 var(--signal);
+}
+/* These hurt someone. */
+.form--damage .btn:not([data-disabled]),
+.item .btn--strike {
+  --b-bg: var(--signal);
+  --b-fg: var(--on-signal);
+  border-color: var(--signal);
+}
+.confirm__yes {
+  --b-bg: var(--gore);
+  --b-fg: var(--on-gore);
+}
+
+/* ---------- controls ---------- */
+
+.row,
+.form {
+  gap: var(--space-4);
+  margin-block: var(--space-4);
+}
+.sheet :is(.row, .form) {
+  gap: var(--space-4) var(--space-5);
+  margin-block: var(--space-5);
+}
+.row > *,
+.form > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.field,
+.select {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 520px;
+}
+:is(.field, .select) :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-3);
+  font-family: var(--font-ledger);
+  font-size: 18px;
+  color: var(--ink);
+  background: var(--ground-sunk);
+  border: 0;
+  border-bottom: var(--stroke-bar) solid var(--rule-strong);
+  border-radius: var(--radius-none);
+  caret-color: var(--signal);
+}
+[data-page] .field input:not([inputmode='numeric']) {
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  font-size: 20px;
+  line-height: 28px;
+  border-bottom-width: var(--stroke-slab);
+}
+.field input[inputmode='numeric'] {
+  width: 8ch;
+}
+.section__body > .field {
+  margin-block: var(--space-5);
+}
+.field textarea {
+  min-height: 96px;
+  resize: vertical;
+  font-size: 15px;
+  line-height: 22px;
+  border-bottom-width: var(--stroke-slab);
+}
+.field ::placeholder {
+  color: var(--ink-ghost);
+  font-style: italic;
+}
+
+/* A number with − and + */
+.counter {
+  display: inline-grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.counter__label,
+.counter__note {
+  grid-column: 1 / -1;
+}
+.counter__value {
+  min-width: 2ch;
+  text-align: center;
+  font-family: var(--font-relic);
+  font-size: 40px;
+  line-height: 1;
+}
+.counter__note {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
+}
+.counter__minus,
+.counter__plus {
+  appearance: none;
+  cursor: pointer;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: var(--stroke-bar) solid var(--rule-strong);
+  border-radius: var(--radius-none);
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-ledger);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1;
+}
+:is(.counter__minus, .counter__plus):hover {
+  background: var(--slab);
+  color: var(--on-slab);
+}
+:is(.counter__minus, .counter__plus)[data-disabled] {
+  opacity: 0.35;
+  cursor: not-allowed;
+  background: var(--ground);
+  color: var(--ink);
+}
+/* Hit points: a huge number over pink pixel hearts, an empty outline for each lost one. Past 30, a heart stands for more than one point. */
+.counter--hp {
+  --n: min(var(--max), 30);
+  --heart: min(24px, 100cqw / var(--n));
+  container-type: inline-size;
+  flex: 1 1 60%;
+  position: relative;
+  padding-bottom: 30px;
+}
+.counter--hp .counter__value {
+  font-size: 88px;
+  line-height: 0.8;
+}
+.counter__value[data-warn] {
+  color: var(--signal-text);
+}
+.counter--hp::before,
+.counter--hp::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+}
+/* Two layers: the outlines, and the full hearts over them */
+.counter--hp::before,
+.counter--hp::after {
+  height: calc(var(--heart) * 0.75);
+  -webkit-mask: var(--mask) 0 0 / var(--heart) 100%;
+  mask: var(--mask) 0 0 / var(--heart) 100%;
+}
+.counter--hp::before {
+  --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 6' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h2v1H1zM4 0h2v1H4zM0 1h1v2H0zM3 1h1v1H3zM6 1h1v2H6zM1 3h1v1H1zM5 3h1v1H5zM2 4h1v1H2zM4 4h1v1H4zM3 5h1v1H3z'/%3E%3C/svg%3E");
+  width: calc(var(--heart) * var(--n));
+  background: var(--ink-ghost);
+}
+.counter--hp::after {
+  --mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 6' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h2v1H1zM4 0h2v1H4zM0 1h7v2H0zM1 3h5v1H1zM2 4h3v1H2zM3 5h1v1H3z'/%3E%3C/svg%3E");
+  width: calc(var(--heart) * round(var(--n) * max(var(--value), 0) / var(--max)));
+  background: var(--signal);
+}
+/* Flesh: the slab closes to a box */
+.sheet > .btn {
+  margin-top: var(--space-4);
+}
+.sheet [data-section='flesh'] .section__body {
+  margin-top: var(--space-4);
+  padding: 0 var(--space-5);
+  background: var(--ground-raised);
+  border: var(--stroke-bar) solid var(--rule-strong);
+  border-top-width: var(--stroke-slab);
+}
+.sheet [data-section='flesh'] .section__body::before {
+  display: none;
+}
+.sheet [data-section='flesh'] .section__body > * + :is(.row, .form) {
+  margin-top: 0;
+  padding-top: var(--space-5);
+  border-top: var(--stroke-hair) solid var(--rule);
+}
+/* Omens: a pip for each one, up to 12 */
+.counter--omens .counter__note {
+  grid-row: 4;
+}
+.counter--omens::after {
+  content: '';
+  grid-area: 3 / 1 / 4 / -1;
+  height: 36px;
+  width: calc(min(var(--value), 12) * 44px);
+  max-width: 100%;
+  background: radial-gradient(circle at 18px 18px, var(--ground) 0 8px, var(--ink) 9px 17px, transparent 18px) 0 0 / 44px 36px;
+}
+
+/* The abilities: four boxes with the modifier as the big number, two in a row on a phone */
+.scores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 148px));
+  align-items: stretch;
+  gap: var(--space-4);
+}
+@media (min-width: 40rem) {
+  .scores {
+    grid-template-columns: repeat(4, minmax(0, 148px));
+  }
+}
+.score {
+  position: relative;
+  background: var(--ground-raised);
+  border: var(--stroke-bar) solid var(--rule-strong);
+}
+.score:nth-child(odd) {
+  transform: rotate(var(--tilt-lean));
+}
+.score:nth-child(even) {
+  transform: rotate(calc(var(--tilt-lean) * -0.6));
+}
+/* The one under the pointer straightens up */
+.score:hover {
+  transform: none;
+  border-color: var(--slab);
+}
+.section__body .score .score__roll:not([data-disabled]) {
+  width: 100%;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  letter-spacing: 0;
+}
+.score .btn__label {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+}
+.score__name {
+  padding-bottom: var(--space-3);
+  border-bottom: var(--stroke-hair) solid var(--rule);
+}
+.score__value {
+  justify-self: end;
+  font-family: var(--font-relic);
+  font-size: 88px;
+  font-weight: 400;
+  line-height: 0.8;
+  /* pink below 0 */
+  color: color-mix(in srgb, var(--signal-text) calc(clamp(0, -1 * var(--value), 1) * 100%), var(--ink));
+}
+.score .hint {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-3);
+  font-family: var(--font-ledger);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+/* What the player reads: a label over its value */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5) var(--space-6);
+  margin-block: var(--space-5);
+}
+.facts dd {
+  margin: var(--space-2) 0 0;
+  font-weight: 700;
+}
+:is(.row--silver, [data-section='load'], [data-section='flesh'], [data-section='gear']) .facts dd {
+  font-family: var(--font-relic);
+  font-weight: 400;
+  font-size: 40px;
+  line-height: 1;
+}
+.row > .facts {
+  margin: 0;
+}
+
+/* Checkboxes and radios: react-aria hides the input under its label */
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 36px;
+  cursor: pointer;
+}
+.choice[data-disabled] {
+  opacity: var(--opacity-dead);
+  cursor: not-allowed;
+}
+.choice .choice__mark {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: var(--stroke-bar) solid var(--rule-strong);
+}
+.choice[data-selected] .choice__mark {
+  background: var(--slab);
+  box-shadow: inset 0 0 0 3px var(--ground);
+}
+
+.btn:focus-visible,
+.counter__minus:focus-visible,
+.counter__plus:focus-visible,
+.steps__step:focus-visible,
+.supporter__toggle:focus-visible {
+  outline: var(--stroke-bar) solid var(--focus);
+  outline-offset: 3px;
+}
+/* The classes: a tile for each, so every one is in sight. The chosen one is a slab. */
+[data-section='class'] .picks {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-3) var(--space-6);
+}
+.choice--radio {
+  align-items: flex-end;
+  min-height: 160px;
+  padding: var(--space-5);
+  background: var(--ground-raised);
+  border: var(--stroke-bar) solid var(--rule-strong);
+  transition: transform 0.08s steps(2);
+}
+.choice.choice--radio .choice__mark {
+  display: none;
+}
+.choice--radio:is([data-hovered], [data-selected]) {
+  transform: rotate(var(--tilt-lean));
+}
+.choice--radio[data-selected] {
+  background: var(--slab);
+  color: var(--on-slab);
+  border-color: var(--slab);
+  box-shadow: var(--misprint-deep);
+}
+.pick {
+  min-width: 0;
+}
+.choice--radio .pick__label {
+  display: block;
+  margin-bottom: var(--space-3);
+  font-family: var(--font-gothic);
+  font-weight: 900;
+  font-size: 35px;
+  line-height: 0.86;
+  overflow-wrap: anywhere;
+}
+.pick__text {
+  display: block;
+  padding-top: var(--space-3);
+  border-top: var(--stroke-hair) solid var(--rule);
+  font-family: var(--font-ledger);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 16px;
+}
+@media (max-width: 30rem) {
+  [data-section='class'] .picks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .choice--radio {
+    min-height: 0;
+    padding: var(--space-4);
+  }
+  .choice--radio .pick__label {
+    font-size: 24px;
+  }
+}
+
+/* What you carry: a ledger with one line for each thing */
+
+.items {
+  padding: 0;
+  margin-block: var(--space-5);
+  font-family: var(--font-ledger);
+  font-size: 15px;
+  line-height: 22px;
+}
+.items:focus {
+  outline: none;
+}
+.item {
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-block: var(--space-3);
+  border-bottom: var(--stroke-hair) solid var(--rule);
+}
+.item__name {
+  overflow-wrap: anywhere;
+}
+.item > .hint {
+  flex: 1 1 5rem;
+  min-width: 5rem;
+  margin: 0;
+  font-family: inherit;
+}
+
+/* The rules of the class: a raised panel with a slab bar down its side */
+.sheet [data-section='class'] .hint {
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  background: var(--ground-raised);
+  border-left: var(--stroke-slab) solid var(--slab);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* ---------- Game page ---------- */
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6) var(--space-5);
+  margin: 0;
+  padding: var(--space-5) 0;
+  list-style: none;
+}
+.card {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  width: 300px;
+  max-width: 100%;
+  padding: 0 var(--space-5) var(--space-5);
+  overflow: hidden;
+  background: var(--ground-raised);
+  border: var(--stroke-bar) solid var(--rule-strong);
+}
+.card:nth-child(odd) {
+  transform: rotate(var(--tilt-lean));
+}
+.card:nth-child(even) {
+  transform: rotate(calc(var(--tilt-lean) * -0.6));
+}
+.card__name {
+  justify-self: stretch;
+  margin-inline: calc(-1 * var(--space-5));
+  padding: var(--space-4) var(--space-5) var(--space-3);
+  background: var(--ink);
+  color: var(--ground);
+  font-family: var(--font-gothic);
+  font-weight: 900;
+  font-size: 36px;
+  line-height: 0.88;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.card__name:hover {
+  color: var(--ground);
+  text-decoration: underline;
+}
+.card__line {
+  overflow-wrap: anywhere;
+}
+.card[data-warn] {
+  color: inherit;
+  border-color: var(--signal);
+}
+.card[data-warn] .card__name {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+/* Broken or Dead */
+.card[data-warn] .card__line:last-of-type {
+  color: var(--signal-text);
+  font-family: var(--font-scrawl);
+  font-size: 40px;
+  line-height: 0.9;
+}
+.log {
+  max-width: 40rem;
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  background: var(--ground-sunk);
+  border: var(--stroke-bar) solid var(--rule-strong);
+  font-family: var(--font-ledger);
+}
+.log__line {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--stroke-hair) dashed var(--rule);
+  overflow-wrap: anywhere;
+}
+.log__line:first-child {
+  background: var(--ground-raised);
+}
+.log__who {
+  grid-area: 1 / 1;
+  color: inherit;
+  font-weight: 700;
+}
+.log__label {
+  grid-area: 1 / 2;
+  font-weight: 700;
+}
+.log__detail,
+.log__time {
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.log__time {
+  grid-area: 2 / 1;
+}
+.log__detail {
+  grid-area: 2 / 2;
+}
+/* The log of a sheet has no time. */
+.log__line:not(:has(.log__time)) .log__detail {
+  grid-column: 1 / 3;
+}
+.log__total {
+  grid-area: 1 / 3 / 3;
+  align-self: center;
+  font-family: var(--font-relic);
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* ---------- dialogs and toasts ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ground-sunk) 75%, transparent);
+}
+.modal__panel {
+  max-width: min(100% - 2 * var(--space-5), 28rem);
+  padding: var(--space-5);
+  background: var(--ground-raised);
+  border: var(--stroke-bar) solid var(--rule-strong);
+  box-shadow: var(--misprint);
+}
+.modal__dialog {
+  margin: 0;
+  outline: none;
+}
+.confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.confirm__title {
+  margin-top: 0;
+  font-family: var(--font-gothic);
+  font-weight: 900;
+  font-size: 34px;
+  line-height: 1;
+}
+
+/* Toasts: an Undo after dropping an item */
+.toast-region {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 20; /* above the dialog overlay */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: min(24rem, calc(100vw - 2 * var(--space-4)));
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  background: var(--ground-raised);
+  color: var(--ink);
+  border: 2px solid var(--rule-strong);
+  box-shadow: var(--misprint);
+  font-size: 14px;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast[data-exiting] {
+    animation: toast-out 0.2s ease-in forwards;
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* structure.css stops all motion; the tilt of a tile is not motion to it, so it stops here. */
+@media (prefers-reduced-motion: reduce) {
+  .choice--radio:is([data-hovered], [data-selected]) {
+    transform: none;
+  }
+}
+
+/* Scrollbars: a square slab thumb on a sunk track. Chromium and Safari take the ::-webkit rules; Firefox only has scrollbar-color. */
+@supports not selector(::-webkit-scrollbar) {
+  :root {
+    scrollbar-color: var(--slab) var(--ground-sunk);
+  }
+}
+::-webkit-scrollbar {
+  width: 14px;
   height: 14px;
-  width: calc(var(--n) * 16px);
-  background: linear-gradient(90deg, #ff2e88 calc(var(--value) / var(--max) * 100%), #444 0);
-  mask: radial-gradient(circle 6px at 8px 7px, #000 98%, #0000) 0 0 / 16px 14px;
+  background: var(--ground-sunk);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--slab);
+  border: var(--stroke-bar) solid var(--ground-sunk);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--signal);
+}
+::-webkit-scrollbar-corner {
+  background: var(--ground-sunk);
+}
+
+/* While a page's code loads: placed where the page's content will be, not in the corner */
+#root > .loading {
+  width: min(100% - 2 * var(--space-5), var(--page-w));
+  margin: var(--space-7) auto;
+}
+
+/* Premium: the shared SupporterSection, titled like a SectionTitle */
+.supporter__title {
+  position: relative;
+  margin-top: var(--space-7);
+  padding-bottom: var(--space-4);
+  border-bottom: var(--stroke-slab) solid var(--rule-strong);
+}
+.supporter__toggle {
+  all: unset;
+  display: inline-block;
+  font-family: var(--font-gothic);
+  font-weight: 900;
+  font-size: clamp(36px, 7vw, 52px);
+  line-height: 0.9;
+  transform: rotate(var(--tilt-lean));
+  text-shadow: 3px 3px 0 var(--ground);
+  cursor: pointer;
+}
+/* The whole title opens and closes the section. */
+.supporter__toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.supporter__toggle::before {
+  content: '+ ' / ''; /* the empty alt text keeps the mark out of the button's name */
+  color: var(--signal-text);
+}
+.supporter__toggle[aria-expanded='true']::before {
+  content: '\2212  ' / '';
+}
+.supporter__form,
+.game-lock__form,
+.locked-game__form,
+.locked-game__reset-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3) var(--space-5);
+  margin-top: var(--space-5);
+}
+/* The section title spaces it, as for the backup. */
+.game-lock__form {
+  margin-top: 0;
+}
+.supporter__status,
+.game-lock__status,
+.locked-game__text,
+.locked-game__reset-text {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.supporter__features {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.supporter__code,
+.game-lock__password,
+.locked-game__password,
+.locked-game__code,
+.locked-game__new-password {
+  flex: 1 1 16rem;
+}
+.supporter__form :is(.error-note, .supporter__links),
+.game-lock__form .error-note,
+.locked-game__form .error-note,
+.locked-game__reset-form .error-note {
+  flex-basis: 100%;
+}
+.supporter__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+
+/* The game password: the shared GameLockSection and LockedGame, drawn like the premium section */
+.locked-game {
+  display: grid;
+  gap: var(--space-5);
+}
+.locked-game__reset-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* A thorned crown after the title of a premium game */
+.premium-mark {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-left: 0.25em;
+  background: var(--signal);
+  transform: rotate(-8deg);
+  -webkit-mask: var(--thorn-crown) center / contain no-repeat;
+  mask: var(--thorn-crown) center / contain no-repeat;
+}
+
+/* Premium: the shared GameBackup */
+.backup {
+  display: grid;
+  gap: 0.5rem;
+}
+.backup__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.backup__status {
+  margin: 0;
+}
+.backup__status:empty {
+  display: none;
+}
+
+/* A printed sheet: dark ink on light paper (the "bone" look, from existing tokens), no grain or offset shadows, and no page chrome. */
+@media print {
+  :root {
+    color-scheme: light;
+    --ground: var(--bone);
+    --ground-raised: var(--bone);
+    --ground-sunk: var(--bone);
+    --ink: var(--pitch);
+    --ink-muted: var(--pitch);
+    --ink-ghost: var(--ash);
+    --slab: var(--pitch);
+    --on-slab: var(--bone);
+    --signal-text: var(--rust);
+    --rule: var(--ash);
+    --rule-strong: var(--pitch);
+    --misprint: none;
+    --misprint-deep: none;
+    --smear: none;
+    --opacity-grain: 0;
+  }
+  @page {
+    margin: 10mm;
+  }
+  .skip-link,
+  .header,
+  footer,
+  .result,
+  nav,
+  .sheet > .btn,
+  [data-section='rolls'] {
+    display: none !important;
+  }
+  /* the roller is the first section, so the count starts after it */
+  .sheet .sections {
+    counter-reset: part 1;
+  }
 }

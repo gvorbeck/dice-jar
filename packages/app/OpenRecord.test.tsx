@@ -1,0 +1,211 @@
+// @vitest-environment jsdom
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+import { Counter, Field, ToastEntry, ToastProvider } from '@dice-jar/browser';
+import { DamagedSheet } from '@dice-jar/firebase';
+import { GameContext } from './context';
+import { Action, defineGame, defineRecord, defineView, useRolls, type SectionProps } from './index';
+import OpenRecord from './OpenRecord';
+import type { Store } from './types';
+
+const fake = vi.hoisted(() => ({ premium: false, logRoll: vi.fn<(game: string, roll: object) => Promise<unknown>>() }));
+const none = () => {};
+vi.mock('./firebase', () => ({ app: {}, db: {} }));
+vi.mock('./store', () => ({
+  storeOf: () => ({
+    subGame: (_: string, ok: (v: object) => void) => (ok({ supporterUntil: null }), none),
+    subRolls: (_: string, ok: (v: object[]) => void) => (ok([{ id: 'r', label: 'Jump' }]), none),
+    logRoll: fake.logRoll,
+  }),
+}));
+vi.mock('@dice-jar/supporter', () => ({
+  isLocked: (e?: Error) => e?.message === 'locked',
+  LockedGame: () => <p>Type the password</p>,
+  usePremium: () => fake.premium,
+}));
+
+const schema = z.object({ name: z.string().max(9), hp: z.number().min(0).max(9), done: z.boolean() });
+type Hero = z.infer<typeof schema>;
+const Body = ({ field, act: play }: SectionProps<Hero>) => (
+  <>
+    <Field {...field('name')} label="Name" />
+    <Counter {...field('hp')} label="HP" />
+    <Action onPress={() => play({ label: 'Hit', detail: '2', total: 2, change: (d) => void (d.hp -= 2) })}>Hit</Action>
+    <Action onPress={() => play({ label: 'Oops', detail: 'Pick a stat' })}>Oops</Action>
+    <p>{useRolls()?.[0]?.label}</p>
+  </>
+);
+const hero = defineRecord({
+  path: 'c',
+  noun: 'Hero',
+  plural: 'Heroes',
+  collection: 'heroes',
+  field: 'hero',
+  card: (s) => ({ title: s.name || 'Unnamed', lines: [] }),
+  view: () =>
+    Promise.resolve({
+      default: defineView<Hero, Pick<Hero, 'name'>>({
+        schema,
+        empty: () => ({ name: '', hp: 1, done: false }),
+        isBlank: (r) => !r.name,
+        summary: ({ name }) => ({ name }),
+        create: { steps: [{ id: 'a', title: 'All', Body }], finish: 'Begin', isDone: (r) => r.done, done: (r) => void (r.done = true) },
+        sheet: [{ id: 'a', title: 'All', Body }],
+      }),
+    }),
+});
+const game = defineGame({
+  app: 'tiny',
+  site: { name: 'Tiny', sep: ' · ' },
+  recentKey: 'tn.games',
+  idWords: async () => [],
+  words: { game: 'Crew' },
+  records: [hero],
+  legal: () => null,
+});
+const store = {
+  load: vi.fn<(g: string, id: string) => Promise<Hero | null>>(),
+  save: vi.fn<(g: string, id: string, r: unknown) => Promise<void>>(),
+  watch: vi.fn<Store<Hero>['watch']>(),
+  deleteIfBlank: vi.fn<(g: string, id: string, blank: (r: Hero) => boolean) => Promise<void>>(),
+  create: () => 'new',
+};
+const show = async (hash = '') => {
+  const view = await hero.load();
+  const shown = render(
+    <MemoryRouter initialEntries={[`/g/oak/c/x1${hash}`]}>
+      <GameContext value={{ home: 'Tiny', game }}>
+        <ToastProvider Entry={ToastEntry}>
+          <Routes>
+            <Route path="/g/:gameId/c/:id" element={<OpenRecord record={hero} view={view} store={store as unknown as Store<unknown>} />} />
+            <Route path="/g/:gameId" element={<p>The game</p>} />
+          </Routes>
+          <Link to="/g/oak/c/x2">Other</Link>
+        </ToastProvider>
+      </GameContext>
+    </MemoryRouter>,
+  );
+  await act(async () => {}); // the load settles
+  return shown;
+};
+const heading = () => screen.getByRole('heading', { level: 1 }).textContent;
+const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+const ada = (over: Partial<Hero> = {}): Hero => ({ name: 'Ada', hp: 5, done: true, ...over });
+
+beforeEach(() => {
+  vi.stubEnv('VITE_SUPPORTER', '1');
+  vi.stubGlobal('scrollTo', vi.fn());
+  fake.premium = false;
+  fake.logRoll.mockReset().mockResolvedValue(null);
+  store.load.mockReset().mockResolvedValue(ada());
+  store.save.mockReset().mockResolvedValue();
+  store.watch.mockReset().mockReturnValue(none);
+  store.deleteIfBlank.mockReset().mockResolvedValue();
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+it('shows a loaded record with the way back, the tab title and the rolls of the game, and writes nothing', async () => {
+  const { unmount } = await show();
+  expect(store.load).toHaveBeenCalledWith('oak', 'x1');
+  expect(heading()).toBe('Ada');
+  expect(document.title).toBe('Ada · Tiny');
+  expect(screen.getByRole('link', { name: 'Back to crew oak' }).getAttribute('href')).toBe('/g/oak');
+  expect(screen.getByText('Jump')).toBeTruthy();
+  unmount();
+  await new Promise((done) => setTimeout(done));
+  expect(store.save).not.toHaveBeenCalled();
+  expect(store.deleteIfBlank).not.toHaveBeenCalled();
+});
+
+it('starts at the section in the link, or at the top of the page', async () => {
+  const { unmount } = await show('#a');
+  expect(document.activeElement?.id).toBe('section-a');
+  unmount();
+  await show();
+  expect(document.activeElement?.id).toBe('main');
+});
+
+it.each([
+  [new Error('locked'), 'Locked crew', 'Type the password'],
+  [new DamagedSheet(), 'Cannot open hero', "This hero's saved data is damaged and can't be opened."],
+  [new Error('offline'), 'Cannot open hero', 'This hero could not be loaded. Check your connection and reload.'],
+])('says why a record does not open: %s', async (error, title, text) => {
+  store.load.mockRejectedValue(error);
+  await show();
+  expect(heading()).toBe(title);
+  expect(screen.getByText(text)).toBeTruthy();
+});
+
+it('says that a record is not there', async () => {
+  store.load.mockResolvedValue(null);
+  await show();
+  expect(heading()).toBe('No such hero');
+  await userEvent.click(screen.getByRole('link', { name: 'Back to crew oak' }));
+  expect(screen.getByText('The game')).toBeTruthy();
+});
+
+it('shows that it loads, and says when a record is saved', async () => {
+  let arrive: (hero: Hero) => void = () => {};
+  store.load.mockReturnValue(new Promise((done) => (arrive = done)));
+  await show();
+  expect(screen.getByText(/Loading hero/)).toBeTruthy();
+  await act(async () => arrive(ada()));
+  await userEvent.type(screen.getByLabelText('Name'), 'm');
+  expect(screen.getByText('· Saving…')).toBeTruthy();
+  await screen.findByText('· Saved', {}, { timeout: 3000 });
+  expect(store.save.mock.calls).toEqual([['oak', 'x1', ada({ name: 'Adam' })]]);
+});
+
+it('logs a result that has a total, and says when the log did not take it', async () => {
+  await show();
+  await press('Oops');
+  expect(fake.logRoll).not.toHaveBeenCalled();
+  await press('Hit');
+  expect(fake.logRoll.mock.calls).toEqual([['oak', { characterId: 'x1', characterName: 'Ada', label: 'Hit', detail: '2', total: 2 }]]);
+  fake.logRoll.mockRejectedValue(new Error('denied'));
+  await press('Hit');
+  expect((await screen.findByRole('alert')).textContent).toBe('Not saved: check your connection and reload.');
+});
+
+it('takes in what someone else saved, and keeps a change of its own', async () => {
+  let remote: (hero: Hero, merge: (local: Hero) => Hero) => void = () => {};
+  store.watch.mockImplementation((_g, _id, onRemote) => ((remote = onRemote), none));
+  await show();
+  await press('Decrease HP');
+  act(() => remote(ada({ name: 'Bo' }), (local) => ({ ...local, name: 'Bo' })));
+  expect([heading(), screen.getByRole('group', { name: 'HP' }).querySelector('output')!.textContent]).toEqual(['Bo', '4']);
+  expect(store.watch).toHaveBeenCalledTimes(1);
+});
+
+it('asks the store to delete a record that is left blank, and opens the next one', async () => {
+  store.load.mockResolvedValueOnce(ada({ name: '', done: false }));
+  await show();
+  expect(heading()).toBe('Unnamed');
+  await userEvent.click(screen.getByRole('link', { name: 'Other' }));
+  await waitFor(() => expect(heading()).toBe('Ada'));
+  const [g, id, blank] = store.deleteIfBlank.mock.calls[0]!;
+  expect([g, id, blank(ada({ name: '' })), blank(ada())]).toEqual(['oak', 'x1', true, false]);
+});
+
+it('prints a sheet only with premium, and never the creator', async () => {
+  const print = vi.fn();
+  vi.stubGlobal('print', print);
+  const free = await show();
+  expect(screen.queryByRole('button', { name: 'Print / PDF' })).toBeNull();
+  free.unmount();
+  fake.premium = true;
+  const paid = await show();
+  await press('Print / PDF');
+  expect(print).toHaveBeenCalledOnce();
+  paid.unmount();
+  store.load.mockResolvedValue(ada({ done: false }));
+  await show();
+  expect(screen.queryByRole('button', { name: 'Print / PDF' })).toBeNull();
+});

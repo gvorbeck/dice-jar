@@ -2,7 +2,7 @@ import { collection, deleteDoc, doc } from 'firebase/firestore';
 import { createOnce, gameStore, newGame, watchAll } from '@dice-jar/firebase';
 import { db } from './firebase';
 import type { Lists, Stored } from './records';
-import type { AnyRecord, Game, Paths } from './types';
+import type { AnyRecord, Game, OpenView, Paths } from './types';
 
 const gameRef = (g: string) => doc(db, `games/${g}`);
 /** The paths of one kind of record: the documents of a collection under the game. */
@@ -18,11 +18,11 @@ const stored = (id: string, data: Stored['data']): Stored => ({ id, data });
 // shortcut: a `single` record (one for each game, in the game document) has no list here; the first game with one adds it.
 const listed = (game: Game) => game.records.flatMap((r) => (r.collection ? [{ ...r, at: pathsOf(r.collection) }] : []));
 
-/** What the Game page reads and writes. */
+/** What the pages of a game read and write. */
 export function storeOf(game: Game) {
   const records = listed(game);
   const characters = pathsOf('characters');
-  const { subGame, subRolls, olderRolls, exportGame, addCharacters } = gameStore({
+  const { subGame, subRolls, olderRolls, logRoll, exportGame, addCharacters } = gameStore({
     game: gameRef,
     characters: characters.collection,
     character: characters.ref,
@@ -30,7 +30,7 @@ export function storeOf(game: Game) {
     toCard: stored,
     app: game.site.name,
   });
-  return { subGame, subRolls, olderRolls, exportGame, addCharacters, subRecords: subRecords(records) };
+  return { subGame, subRolls, olderRolls, logRoll, exportGame, addCharacters, subRecords: subRecords(records) };
 }
 
 /** Every list of the game in one value. A list that is not in yet, or that failed, holds up no other one. */
@@ -50,9 +50,13 @@ const subRecords = (records: ReturnType<typeof listed>) => (g: string, ok: (list
 
 export const deleteRecord = ({ collection: name }: AnyRecord, g: string, id: string) => deleteDoc(pathsOf(name!).ref(g, id));
 
-/** The store of one kind of record. It loads the view, which has the shape of the record. */
-export async function openStore({ collection: name, load }: AnyRecord) {
+/** The store of one kind of record. The view has the shape of the record. */
+export function storeFor({ collection: name }: AnyRecord, view: OpenView) {
   if (!name) throw new Error('This record has no collection');
-  const view = await load();
-  return { view, store: view.store(pathsOf(name)) };
+  return view.store(pathsOf(name));
+}
+
+export async function openStore(record: AnyRecord) {
+  const view = await record.load();
+  return { view, store: storeFor(record, view) };
 }

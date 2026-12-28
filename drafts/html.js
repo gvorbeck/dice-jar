@@ -307,6 +307,7 @@ const agent = {
     async print() {
       for (const shape of ['long', 'stepper', 'tabs', 'stepper-pinned']) {
         const p = await open(`mothership/${shape}.html`, { store: crew, width: 400 });
+        await p.locator('button.score__roll').first().click(); // the bar is out of sight until the first roll
         await p.emulateMedia({ media: 'print' });
         is(`print ${shape} shows all`, (await p.visible()).length, 8);
         is(`print ${shape}: bar in the flow`, await p.locator('.result').evaluate((e) => getComputedStyle(e).position), 'static');

@@ -94,6 +94,19 @@ it('removes the item of the row, and Undo puts it back in its place', async () =
   expect(names()).toEqual(['Rope', 'Rope', 'Torch']);
 });
 
+it('a remove changes nothing when the row is gone from the current list', async () => {
+  const update = vi.fn();
+  render(
+    <ToastProvider Entry={ToastEntry}>
+      <Items label="Pack" items={['Rope', 'Torch']} name={(i) => i} update={update}>
+        {() => null}
+      </Items>
+    </ToastProvider>,
+  );
+  await press('Remove Torch');
+  expect(update.mock.calls[0]![0](['Rope'])).toEqual(['Rope']);
+});
+
 it('a row with an ID keeps the focus while its name changes', async () => {
   const People = () => {
     const [items, setItems] = useState([{ id: 'a', name: 'Bryn' }]);

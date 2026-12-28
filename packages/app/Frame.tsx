@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { DiceJarFooter, SkipLink, useFocusMain, useSiteTitle } from '@dice-jar/browser';
 import { useGameFile } from './context';
 
+/** Stands before the content of the page, so a section that the link names takes the focus after it. */
+const FocusMain = () => (useFocusMain(), null);
+
 /**
  * Skip link, header, `<main>` and footer of every page. `page` and `record` are hooks for the stylesheet. `title` goes in the browser tab.
  * `status` is the text beside the name: the game ID, and what the saves do.
@@ -25,7 +28,6 @@ export const Frame = ({
     home,
   } = useGameFile();
   useSiteTitle({ ...site, home }, title);
-  useFocusMain();
   return (
     <>
       <SkipLink className="skip-link" />
@@ -36,6 +38,7 @@ export const Frame = ({
         {status && <div className="header__status">{status}</div>}
       </header>
       <main className="page" id="main" tabIndex={-1} data-page={page} data-record={record}>
+        <FocusMain />
         {children}
       </main>
       <DiceJarFooter className="footer">

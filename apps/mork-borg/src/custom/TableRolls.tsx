@@ -1,19 +1,23 @@
-import { useRolls } from '@dice-jar/app';
+import { RollDetail, useRolls } from '@dice-jar/app';
 
-/** The newest rolls of the whole table, under the player's own roll. */
+/** The newest rolls of the whole table, under the player's own dice. */
 export function TableRolls() {
   const rolls = useRolls()?.slice(0, 4);
   if (!rolls?.length) return null;
   return (
-    <section className="table-rolls" aria-label="At the table, newest first">
-      <h3 className="table-rolls__title">At the table, newest first</h3>
-      <ol>
+    <>
+      <h3>At the table, newest first</h3>
+      <ol className="log">
         {rolls.map((r) => (
-          <li key={r.id}>
-            {r.characterName || 'Unnamed'} · {r.label}: {r.detail} <b>{r.total}</b>
+          <li key={r.id} className="log__line">
+            <span className="log__who">{r.characterName || 'Unnamed'}</span> <span className="log__label">{r.label}</span>{' '}
+            <b className="log__total">{r.total}</b>{' '}
+            <span className="log__detail">
+              <RollDetail text={r.detail} />
+            </span>
           </li>
         ))}
       </ol>
-    </section>
+    </>
   );
 }

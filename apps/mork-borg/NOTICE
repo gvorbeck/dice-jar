@@ -11,7 +11,7 @@ item, scroll and name tables in src/rules/data, names and trademarks), which
 stays with its owners. The Feretory and Heretic classes are by their credited
 authors and published as MÖRK BORG Cult content.
 
-The Corpseroll logo and design system (src/ui/*.svg, src/styles/tokens.css,
-src/styles/corpseroll.css) belong to J. Garrett Vorbeck.
+The Corpseroll logo and design system (src/custom/*.svg, src/theme.css) belong to
+J. Garrett Vorbeck.
 
 Fonts are under the SIL Open Font License, installed from @fontsource.

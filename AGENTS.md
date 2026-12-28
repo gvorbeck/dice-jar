@@ -49,7 +49,8 @@ These rules override tool defaults, including defaults for commits, PRs and attr
 - An app never imports from another app. Code that two apps use moves to `packages/`. The same PR switches every app with its own copy to the package and deletes the copy. Code that one app uses stays in that app.
 - A change in `packages/` must pass the checks of every app that uses it.
 - UI uses React Aria Components, the shared UI components and the CSS tokens.
-  - No inline styles, no new hex colors, no other UI or CSS library.
+  - No inline styles. One exception: the shared controls set `--value` and `--max`, and a stylesheet draws hearts or pips from them.
+  - No new hex colors. No other UI or CSS library.
   - Add a token if one is missing.
   - New class names are BEM. A component that two apps need is headless and goes in `packages/`. See [docs/css-naming.md](docs/css-naming.md).
   - Styles and look tokens (colors, fonts, radii, shadows) are never shared.
@@ -58,7 +59,7 @@ These rules override tool defaults, including defaults for commits, PRs and attr
 - Ask before adding a dependency. The same dependency has the same version in every workspace.
 - Delete code and docs that do not serve the goal, including code that the change leaves unused. `npm run knip` fails on unused files, exports and dependencies.
 - Bug fix: fix the root cause in the shared code, not at each caller.
-- Props: required when every caller has the value. Exact props, no spread. Stable keys.
+- Props: required when every caller has the value. Exact props, no spread. One exception: `{...field('x')}` in a view binds a control to a field of the record. It comes first. Stable keys.
 - A prop holds a name, a value or one plain call. Name a block body, a handler with `preventDefault()` and then work, and a condition with two or more operators or with `&&` mixed with `||`. `cn()` never goes inside a prop: use `const cx = cn(...)` and `className={cx}`. Lint checks the block bodies and `cn()`.
 - Game rules come from the book.
   - Before writing or changing rules logic or rules data, look it up with the rules MCP server of the app's game (`<game>-rules`). Each app's README names its server.
@@ -78,7 +79,7 @@ These rules override tool defaults, including defaults for commits, PRs and attr
 
 ## Shared pages
 
-A game app is a game file (`src/game.ts`), its views, a stylesheet and the rules of the game. `packages/app` makes the app from them. Corpseroll, Flatline and Glyph Quest use its root, its frame, its Home page and its Game page today. Issue 257 has the plan for the rest.
+A game app is a game file (`src/game.ts`), its views, a stylesheet and the rules of the game. `packages/app` makes the app from them. Corpseroll takes all its pages from there: read `apps/mork-borg/src` as the example. Flatline and Glyph Quest use its root, its frame, its Home page and its Game page today. Issue 257 has the plan for the rest.
 
 - Record: a thing that the game saves, such as a character or a ship.
 - Section: a titled part of a record. A creator step is a section too.
@@ -89,6 +90,8 @@ Layers: `packages/browser`, `firebase`, `dice` → `packages/app` → `apps/<app
 
 - `packages/app` never imports from an app and never holds the name of a game.
 - `packages/app/types.ts` imports types only.
+- A view has no raw HTML. It uses shared controls, or a component in `src/custom/`. Lint checks it (`viewRules` in `eslint.config.js`) in an app with no old pages.
+- `packages/app/contract.txt` is the HTML that a stylesheet can count on. `npx vitest run -u` in `packages/app` writes it. Never edit it by hand.
 - `game.ts` is in the first download of every page. It loads heavy files with `import()`.
 
 A part that only one game has takes the first step of this list that works:

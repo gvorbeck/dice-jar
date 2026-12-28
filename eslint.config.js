@@ -8,6 +8,42 @@ import { defineConfig } from 'eslint/config';
 
 const code = ['apps/*/src/**/*.{ts,tsx}', 'packages/*/*.{ts,tsx}'];
 
+/** A prop holds a name, a value or one plain call (issue #158). */
+const props = [
+  {
+    selector: "JSXAttribute > JSXExpressionContainer > ArrowFunctionExpression[body.type='BlockStatement']",
+    message: 'Name the handler first (handleX), then pass the name to the prop.',
+  },
+  {
+    selector: "JSXAttribute[name.name='className'] > JSXExpressionContainer > CallExpression[callee.name='cn']",
+    message: 'Put cn() in a variable (const cx = cn(...)) and pass className={cx}.',
+  },
+];
+
+/** The rules of a view: it is made of shared controls. */
+export const viewRules = {
+  'no-restricted-imports': [
+    'error',
+    { patterns: [{ group: ['react-aria-components', '**/packages/*'], message: 'Use a shared control.' }] },
+  ],
+  'no-restricted-syntax': [
+    'error',
+    {
+      selector: 'JSXOpeningElement > JSXIdentifier[name=/^[a-z]/]',
+      message: 'A view has no raw HTML. Use a control of @dice-jar/app or @dice-jar/browser, or put the part in custom/.',
+    },
+    {
+      selector: "JSXSpreadAttribute:not([argument.type='CallExpression'][argument.callee.name='field'])",
+      message: "{...field('x')} is the only spread. Name each other prop.",
+    },
+    {
+      selector: "JSXAttribute:not([name.name='key']) ~ JSXSpreadAttribute",
+      message: "Put {...field('x')} first, so that the props after it win.",
+    },
+    ...props, // a later block replaces the list of an earlier one
+  ],
+};
+
 export default defineConfig(
   {
     ignores: ['**/dist', '**/coverage', '**/test-results', '**/playwright-report', '**/node_modules', 'apps/*/functions/lib'],
@@ -62,22 +98,17 @@ export default defineConfig(
     },
   },
   {
-    // A prop holds a name, a value or one plain call (issue #158). The rule applies to an app once the app is fixed.
     files: ['apps/*/src/**/*.tsx', 'packages/*/*.tsx'],
     ignores: ['**/*.test.tsx', '**/__tests__/**'], // a test inlines what it needs
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "JSXAttribute > JSXExpressionContainer > ArrowFunctionExpression[body.type='BlockStatement']",
-          message: 'Name the handler first (handleX), then pass the name to the prop.',
-        },
-        {
-          selector: "JSXAttribute[name.name='className'] > JSXExpressionContainer > CallExpression[callee.name='cn']",
-          message: 'Put cn() in a variable (const cx = cn(...)) and pass className={cx}.',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...props],
     },
+  },
+  {
+    // The apps with no old pages. drafts/eslint.config.js checks the views of the others.
+    files: ['apps/mork-borg/src/**/*.tsx'],
+    ignores: ['apps/*/src/custom/**', '**/*.test.tsx'],
+    rules: viewRules,
   },
   prettier, // last, so formatting is Prettier's job alone
 );

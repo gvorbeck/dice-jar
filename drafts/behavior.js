@@ -217,11 +217,11 @@ const server = http.createServer((q, s) => {
     async dice() {
       // Corpseroll: the rolls of the table, and what Get better changed
       {
-        const p = await open('mork-borg/theme.html');
+        const p = await open('mork-borg/long.html');
         for (const name of ['Roll abilities and hit points', 'Roll your equipment', 'Begin'])
           await p.getByRole('button', { name, exact: true }).click();
-        assert.equal(await p.locator('.table-rolls li').count(), 2);
-        assert.match(await p.locator('.table-rolls').innerText(), /Unnamed · d6/);
+        assert.equal(await p.locator('.log__line').count(), 2);
+        assert.match(await p.locator('.log').innerText(), /Unnamed\s+d6/i);
         const before = await p.saved();
         await p.button('Get better').click();
         await p.button('Yes').click();
@@ -235,7 +235,7 @@ const server = http.createServer((q, s) => {
       }
 
       // Corpseroll: one HTML, two shapes
-      const long = await open('mork-borg/theme.html');
+      const long = await open('mork-borg/long.html');
       const paged = await open('mork-borg/stepper.html');
       const html = async (p) => (await p.locator('main').innerHTML()).replace(/react-aria\d*-\w+/g, 'react-aria');
       assert.equal(await html(long), await html(paged), 'the HTML does not depend on the theme');

@@ -32,12 +32,14 @@ A component used by more than one app lives in `packages/` (`packages/browser` f
 
 `packages/app/structure.css` is the layout of the shared pages: no color, no font, no radius, no shadow. Every selector is in `:where()`, so any rule of an app wins. One rule is stronger on purpose: it stops all animations and transitions for a player who asks for less motion. An app writes no such rule for them.
 
+`packages/app/contract.txt` is the HTML of the shared pages and controls, written by a test. A stylesheet uses the classes and attributes in it and no others. `--value` and `--max` on a `.counter`, and `--value` on a `.score`, hold the numbers: a stylesheet draws hearts, pips or a bar from them.
+
 ## Layout tokens
 
 Layout tokens are the one kind of token that apps share. `packages/browser/layout.css` sets them, and every game app imports it in `main.tsx`. The Dice Jar landing page keeps its own layout. Today it has one token: `--page-w`, the width of the content column on every page, the home page included.
 
-- Look tokens (colors, fonts, radii, shadows) stay in each app's `tokens.css`.
-- An app overrides a layout token with a plain `:root` rule in its own `tokens.css`. The line has a comment that says why. Stonetop does this for `--page-w`.
+- Look tokens (colors, fonts, radii, shadows) stay in each app: at the top of `src/theme.css`, or in `tokens.css` while the app has old pages.
+- An app overrides a layout token with a plain `:root` rule in the same file. The line has a comment that says why. Stonetop does this for `--page-w`.
 - A new layout token goes in `layout.css` only when two or more apps use the same value for the same job.
 
 An app that needs a different look styles the same names differently. An app that needs different behavior or markup does not use the shared component for that part.

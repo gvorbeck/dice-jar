@@ -1,8 +1,14 @@
+a.skip-link
+header.header
+  a.header__home
+  div.header__status
+    a
 main.page
   h1.page__title
   output.result[data-tone="success"]
     b.result__total
     span.result__text
+      b.result__label
   div.create
     nav[aria-label="Creation steps"]
       ol.steps[role="list"]
@@ -114,13 +120,27 @@ main.page
       button.btn.btn--finish[disabled]
         span.btn__label
           small.btn__why
+footer.footer
+  span
+    a
+    a
+    a
+    a
+    a
+    a
 
+a.skip-link
+header.header
+  a.header__home
+  div.header__status
+    a
 main.page
   h1.page__title
   output.result
-    span.result__text
   div.sheet
     button.btn.btn--edit
+      span.btn__label
+    button.btn.btn--print
       span.btn__label
     nav[aria-label="Sections"]
       ol.steps[role="list"]
@@ -132,3 +152,11 @@ main.page
       section.section[data-section="gear"][data-current]
         h2.section__title
         div.section__body
+footer.footer
+  span
+    a
+    a
+    a
+    a
+    a
+    a

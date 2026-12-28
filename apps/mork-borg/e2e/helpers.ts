@@ -16,10 +16,10 @@ export async function startCharacter(page: Page, cls = 'Heretical Priest', atSte
 
   await atStep?.(page);
   await page.locator('label.choice', { hasText: cls }).click();
-  await page.getByRole('button', { name: 'Roll abilities and hit points' }).click();
+  await page.getByRole('button', { name: 'Roll abilities and hit points', exact: true }).click();
   await atStep?.(page);
-  await page.getByRole('button', { name: 'Roll your equipment' }).click();
-  await expect(page.getByText(/silver/).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Roll your equipment', exact: true }).click();
+  await expect(page.getByText('Silver', { exact: true }).first()).toBeVisible();
   await atStep?.(page);
   return { gameId, characterId, gameUrl: `/g/${gameId}` };
 }
@@ -27,7 +27,7 @@ export async function startCharacter(page: Page, cls = 'Heretical Priest', atSte
 /** Names the character started by startCharacter and opens the sheet. */
 export async function finishCharacter(page: Page) {
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Karg');
-  await page.getByRole('button', { name: 'Begin' }).click();
+  await page.getByRole('button', { name: 'Begin', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Karg', level: 1 })).toBeVisible();
 }
 

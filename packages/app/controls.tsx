@@ -187,7 +187,11 @@ type ItemsProps<T> = {
 /** With an ID, a row stays the same row while its name changes, so a text field in it keeps the focus. */
 const keyOf = (item: unknown) => (typeof item === 'object' && item && 'id' in item && typeof item.id === 'string' ? item.id : undefined);
 
-/** A list that the player edits. Each row has a Remove button with Undo. */
+/**
+ * A list that the player edits. Each row has a Remove button with Undo. Remove works on the current list: a row that is gone changes nothing.
+ * shortcut: a record saves a list as one value, so of two devices that change it in the same second the last one wins. Give the list
+ * a store that merges by ID when a table loses items.
+ */
 export function Items<T>({ label, items, name, update, children }: ItemsProps<T>) {
   const remove = useUndoableRemove();
   const list = useRef<HTMLUListElement>(null);

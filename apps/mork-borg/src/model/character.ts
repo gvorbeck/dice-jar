@@ -4,7 +4,7 @@ import { CLASSES, classById } from '@/rules/data/classes';
 
 /** Lengths and caps the rules in firestore.rules also enforce. */
 export const MAX_LINE = 100;
-export const MAX_PROSE = 4000;
+const MAX_PROSE = 4000;
 export const MAX_ITEMS = 60;
 export const MAX_SILVER = 9_999_999;
 

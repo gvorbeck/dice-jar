@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type { CollectionReference, DocumentData, DocumentReference } from 'firebase/firestore';
 import type { ZodType } from 'zod';
 import type { Roll, RollDoc, sheetStore } from '@dice-jar/firebase';
@@ -70,8 +70,7 @@ export interface Paths {
   ref: (gameId: string, id: string) => DocumentReference;
 }
 type Sheets<R> = ReturnType<typeof sheetStore<R>>;
-// shortcut: add 'watch' to this list in the step that opens a live record (issue 257, step 5).
-export type Store<R> = Pick<Sheets<R>, 'load' | 'save' | 'deleteIfBlank'> &
+export type Store<R> = Pick<Sheets<R>, 'load' | 'save' | 'watch' | 'deleteIfBlank'> &
   Partial<Pick<Sheets<R>, 'fromBackup'>> & { create: (gameId: string, record: R) => string | Promise<string> };
 
 /** The light half: what the Home and Game pages need. */
@@ -124,6 +123,24 @@ export interface AnyRecord extends Pick<RecordDef<never, never>, 'path' | 'noun'
 export interface OpenView {
   starts: (cards: readonly unknown[]) => { value: string; label: string }[];
   empty: (start?: string) => unknown;
+  /** Reads a stored record, as the store does. A draft has no store. */
+  read: (stored: unknown) => unknown;
   store: (at: Paths) => Store<unknown>;
-  Page: ComponentType<{ raw: unknown; write: (record: unknown) => Promise<unknown> }>;
+  Page: ComponentType<OpenProps<unknown>>;
+}
+
+/** What an open record gets from the page that loaded it, or from a draft. */
+export interface OpenProps<R> {
+  /** The path of the record, for the stylesheet. */
+  path: string;
+  /** The record as it was loaded. */
+  init: R;
+  save: (record: R) => Promise<unknown>;
+  /** Reports what someone else saved, with a merge into the open record. It stays the same function: a new one subscribes again. */
+  watch: (onRemote: (remote: R, merge: (local: R) => R) => void) => () => void;
+  deleteIfBlank: (isBlank: (record: R) => boolean) => Promise<void>;
+  log: (roll: Omit<Roll, 'characterId'>) => Promise<unknown>;
+  /** The link to the game. */
+  back: ReactNode;
+  canPrint: boolean;
 }

@@ -16,7 +16,7 @@ const fakes = app === 'stonetop' ? { '@/lib/notes': resolve(root, 'apps/stonetop
 const pages = () => ({
   name: 'pages',
   closeBundle() {
-    const base = read('packages/browser/layout.css') + read('packages/app/structure.css') + read('packages/app/controls.css');
+    const base = read('packages/browser/layout.css') + read('packages/app/structure.css');
     const css: Record<string, string> = { plain: '', theme: read(`apps/${app}/src/theme.css`) };
     for (const name of ['long', 'stepper', 'tabs']) {
       css[name] = shape(name);

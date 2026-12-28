@@ -5,7 +5,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { Check, Counter, Field, Hint, NumField, Select, ToastEntry, ToastProvider } from '@dice-jar/browser';
-import { Action, Facts, Form, Items, Picks, Row, Score, defineRecord, defineView, type SectionProps } from './index';
+import { GameContext } from './context';
+import { Action, Facts, Form, Items, Picks, Row, Score, defineGame, defineRecord, defineView, type SectionProps } from './index';
 
 // The smallest game that has every shared control once. docs/new-game.md points to it.
 const schema = z.object({
@@ -89,15 +90,33 @@ const outline = (e: Element, depth = 0): string => {
   const line = [e.localName + own.join('') + attributes.join(''), ...numbers].join('  ');
   return [`${'  '.repeat(depth)}${line}`, ...[...e.children].map((c) => outline(c, depth + 1))].join('\n');
 };
+const none = () => Promise.resolve();
+const game = defineGame({
+  app: 'hero',
+  site: { name: 'Hero', sep: ' · ' },
+  recentKey: 'hero.games',
+  idWords: () => Promise.resolve([]),
+  records: [hero],
+  legal: () => null,
+});
 const page = async (done: boolean) => {
   const view = await hero.load();
   return render(
     <MemoryRouter>
-      <ToastProvider Entry={ToastEntry}>
-        <main className="page">
-          <view.Page raw={{ ...(view.empty() as Hero), done }} write={() => Promise.resolve()} />
-        </main>
-      </ToastProvider>
+      <GameContext value={{ game, home: 'App' }}>
+        <ToastProvider Entry={ToastEntry}>
+          <view.Page
+            path="c"
+            init={{ ...(view.empty() as Hero), done }}
+            save={none}
+            watch={() => () => {}}
+            deleteIfBlank={none}
+            log={none}
+            back={<a href="/g/x">Back</a>}
+            canPrint
+          />
+        </ToastProvider>
+      </GameContext>
     </MemoryRouter>,
   );
 };
@@ -106,8 +125,8 @@ const page = async (done: boolean) => {
 it('the HTML of a record page is contract.txt', async () => {
   const creator = await page(false);
   fireEvent.click(screen.getByRole('button', { name: /Might/ }));
-  const a = outline(creator.container.firstElementChild!);
+  const a = [...creator.container.children].map((e) => outline(e)).join('\n');
   creator.unmount();
   const sheet = await page(true);
-  await expect(`${a}\n\n${outline(sheet.container.firstElementChild!)}\n`).toMatchFileSnapshot('contract.txt');
+  await expect(`${a}\n\n${[...sheet.container.children].map((e) => outline(e)).join('\n')}\n`).toMatchFileSnapshot('contract.txt');
 });

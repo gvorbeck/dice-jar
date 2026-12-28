@@ -5,7 +5,7 @@ import { blurOnLeave, Button, ErrorBoundary, GlobalAlerts, Loading, ToastEntry, 
 import { reloadOnMissingChunk } from '@dice-jar/stale-build';
 import { GameContext } from './context';
 import { Notice } from './Frame';
-import type { Game, Load } from './types';
+import type { AnyRecord, Game, Load } from './types';
 
 /** A page that the app still has itself. A step of the plan moves it here. */
 interface OldPage {
@@ -43,15 +43,27 @@ const loadGame = async (game: Game) => {
   return { default: () => <GamePage panels={panels?.default} /> };
 };
 
+/** The page of one record. Its store lives as long as the tab: it knows what was read and what is on its way. */
+// shortcut: a `single` record has no ID in its link; the first game with one adds its route (issue 257, step 10).
+const loadRecord = async (record: AnyRecord) => {
+  const [{ default: OpenRecord }, { storeFor }, view] = await Promise.all([import('./OpenRecord'), import('./store'), record.load()]);
+  const store = storeFor(record, view);
+  return { default: () => <OpenRecord record={record} view={view} store={store} /> };
+};
+
 function App({ game, home, old }: { game: Game; home: string; old: OldPage[] }) {
   // Each page is its own file. All are fetched after the first render, so that one not opened yet also opens offline.
   const [{ pages, file, load }] = useState(() => {
-    const all = [{ path: '/', load: () => loadHome(game) }, { path: '/g/:gameId', load: () => loadGame(game) }, ...old];
+    const all = [
+      { path: '/', load: () => loadHome(game) },
+      { path: '/g/:gameId', load: () => loadGame(game) },
+      ...old, // an old page comes before the shared page of the same link, so it wins
+      ...game.records.map((record) => ({ path: `/g/:gameId/${record.path}/:id`, load: () => loadRecord(record) })),
+    ];
     return {
       pages: all.map((p) => ({ path: p.path, Page: lazy(p.load) })),
       file: { game, home },
-      // The views too, or New would need a connection.
-      load: () => Promise.all([...all, ...game.records].map((p) => p.load())),
+      load: () => Promise.all(all.map((p) => p.load())),
     };
   });
   usePreload(load);
@@ -76,7 +88,7 @@ function App({ game, home, old }: { game: Game; home: string; old: OldPage[] }) 
 }
 
 /** Starts a game app in `#root`. The Home page keeps the title of index.html. */
-export function startApp(game: Game, old: OldPage[]) {
+export function startApp(game: Game, old: OldPage[] = []) {
   reloadOnMissingChunk();
   blurOnLeave();
   const home = document.title; // read once, before a page sets its own

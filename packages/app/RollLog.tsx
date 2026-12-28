@@ -5,24 +5,10 @@ import type { RollDoc } from '@dice-jar/firebase';
 import { Block } from './Block';
 import { recordUrl } from './RecordList';
 import { RecordsContext } from './records';
+import { RollDetail } from './RollDetail';
 import type { AnyRecord } from './types';
 
 type Older = (gameId: string, before: number) => Promise<RollDoc[]>;
-
-/** The text of a roll. A theme can color its result words. */
-const Detail = ({ text }: { text: string }) => (
-  <>
-    {text.split(/\b(success|failure|failed)\b/i).map((part, i) =>
-      i % 2 ? (
-        <span key={i} className="log__word" data-tone={/^s/i.test(part) ? 'success' : 'failure'}>
-          {part}
-        </span>
-      ) : (
-        part
-      ),
-    )}
-  </>
-);
 
 /** The rolls of the table, newest first. `whole`: the game may read past the newest 50. */
 export function RollLog({
@@ -75,7 +61,7 @@ export function RollLog({
                     )}{' '}
                     <span className="log__label">{r.label}</span> <b className="log__total">{r.total}</b>{' '}
                     <span className="log__detail">
-                      <Detail text={r.detail} />
+                      <RollDetail text={r.detail} />
                     </span>
                   </li>
                 );

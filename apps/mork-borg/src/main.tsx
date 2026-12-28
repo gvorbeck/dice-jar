@@ -11,11 +11,8 @@ import '@fontsource/jacquard-24/latin-400.css';
 import '@fontsource/rubik-wet-paint/latin-400.css';
 import '@dice-jar/browser/layout.css';
 import '@dice-jar/app/structure.css';
-import './styles/tokens.css';
-import './styles/corpseroll.css';
-import './styles/app.css';
-import './styles/print.css';
+import './theme.css';
 import { startApp } from '@dice-jar/app';
 import { game } from './game';
 
-startApp(game, [{ path: '/g/:gameId/c/:characterId', load: () => import('./pages/Character') }]);
+startApp(game);

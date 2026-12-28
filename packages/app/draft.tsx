@@ -35,6 +35,8 @@ function Panels({ sections }: { sections: Section<null>[] }) {
 }
 
 const NONE = {};
+const ALONE = () => () => {}; // no one else has the draft
+const DONE = () => Promise.resolve();
 const asLists = (others: Record<string, Stored[]>): Lists =>
   Object.fromEntries(Object.entries(others).map(([path, data]) => [path, { data }]));
 const game = defineGame({
@@ -58,15 +60,25 @@ export function mount(
   const Page: ComponentType = lazy(async () => {
     if (panels && q.has('panels')) {
       const { default: sections } = await panels();
-      return { default: () => <Panels sections={sections} /> };
+      return {
+        default: () => (
+          <Frame page="game">
+            <Panels sections={sections} />
+          </Frame>
+        ),
+      };
     }
     const view = await record.load();
-    const raw: unknown = JSON.parse(sessionStorage.getItem(record.path) ?? 'null') ?? view.empty(q.get('s') ?? undefined);
+    const init = view.read(JSON.parse(sessionStorage.getItem(record.path) ?? 'null') ?? view.empty(q.get('s') ?? undefined));
     document.body.dataset['starts'] = view
       .starts([{ playbook: 'fox' }])
       .map((s) => s.label)
       .join('|');
-    return { default: () => <view.Page raw={raw} write={write} /> };
+    return {
+      default: () => (
+        <view.Page path={record.path} init={init} save={write} watch={ALONE} deleteIfBlank={DONE} log={DONE} back={null} canPrint={false} />
+      ),
+    };
   });
   const Game = ({ children }: { children: ReactNode }) => <RecordsContext value={asLists(useOthers())}>{children}</RecordsContext>;
   createRoot(document.getElementById('root')!).render(
@@ -74,15 +86,13 @@ export function mount(
       <BrowserRouter>
         <GameContext value={{ game, home: 'Draft' }}>
           <ToastProvider Entry={ToastEntry}>
-            <Frame page="record" record={record.path}>
-              <Suspense fallback="Loading">
-                <Game>
-                  <RollsContext value={ROLLS}>
-                    <Page />
-                  </RollsContext>
-                </Game>
-              </Suspense>
-            </Frame>
+            <Suspense fallback="Loading">
+              <Game>
+                <RollsContext value={ROLLS}>
+                  <Page />
+                </RollsContext>
+              </Game>
+            </Suspense>
           </ToastProvider>
         </GameContext>
       </BrowserRouter>

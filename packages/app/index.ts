@@ -4,6 +4,7 @@ export { startApp } from './App';
 export { Action, Facts, Form, Items, Picks, Row, Score, type Fact, type PickOption } from './controls';
 export { Frame, Notice } from './Frame';
 export { useRecords, useRolls, type Stored } from './records';
+export { RollDetail } from './RollDetail';
 export { useSectionProps } from './useSectionProps';
 export type { AnyRecord, Bound, Result, Section, SectionProps } from './types';
 

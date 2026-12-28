@@ -215,8 +215,9 @@ function Roller({ record, act }: Props) {
       </Form>
       <Hint>{`DR${dr}${why && ` = ${why}`}`}</Hint>
       <Form action="Roll dice" onSubmit={handleDice}>
-        <Field label="Dice" max={MAX_LINE} error={bad} value={dice} onChange={setDice} />
+        <Field label="Dice" max={MAX_LINE} value={dice} onChange={setDice} />
       </Form>
+      <ErrorNote>{bad}</ErrorNote>
       <TableRolls />
     </>
   );
@@ -418,7 +419,9 @@ function Inventory({ record: c, up, act }: Pick<Props, 'record' | 'up' | 'act'>)
             <Hint>{about(c, i, index)}</Hint>
             {weaponDice(i) && (
               <>
-                <Action onPress={() => act(attack(c, i))}>{isRanged(i) ? 'Shoot' : 'Strike'}</Action>
+                <Action className="btn--strike" onPress={() => act(attack(c, i))}>
+                  {isRanged(i) ? 'Shoot' : 'Strike'}
+                </Action>
                 <Action onPress={() => act(damage(i))}>{weaponDice(i)}</Action>
               </>
             )}
@@ -437,7 +440,12 @@ function Inventory({ record: c, up, act }: Pick<Props, 'record' | 'up' | 'act'>)
 function ClassNotes({ record }: Pick<Props, 'record'>) {
   const cls = classById(record.classId);
   if (!cls)
-    return <Hint>Without a class: d2 Omens, HP Toughness + d8, and two abilities roll 4d6 dropping the lowest (pp. 21, 27, 29, 37).</Hint>;
+    return (
+      <>
+        <Facts rows={[{ label: 'Class', value: 'Classless' }]} />
+        <Hint>Without a class: d2 Omens, HP Toughness + d8, and two abilities roll 4d6 dropping the lowest (pp. 21, 27, 29, 37).</Hint>
+      </>
+    );
   // A pick that is itself a thing you carry lives in the gear, so dropping it there drops it everywhere.
   const gifts = record.features.filter((f) => cls.table?.rows.find((r) => r.name === f)?.item !== true);
   return (
