@@ -142,6 +142,9 @@ main.page
       span.btn__label
     button.btn.btn--print
       span.btn__label
+    button.btn.btn--undo[disabled]
+      span.btn__label
+        small.btn__why
     nav[aria-label="Sections"]
       ol.steps[role="list"]
         li

@@ -1332,7 +1332,7 @@ select {
   display: none;
 }
 /* A line with no total is an error of the terminal. */
-.result:not(:has(.result__total)) {
+.result:not(:has(.result__total), [data-tone]) {
   color: var(--alert);
 }
 .result__text {
@@ -1861,8 +1861,9 @@ select {
   [data-record='s'] [data-section='terminal'] {
     column-span: all;
   }
-  /* The scope stands beside the name. */
-  [data-record='s'] .page__title {
+  /* The scope stands beside the name, and the buttons are below both. */
+  [data-page='record'][data-record='s'] > .page__title {
+    flex-basis: 100%;
     display: flex;
     align-items: center;
     min-height: 296px;
@@ -2088,6 +2089,7 @@ select {
   .result,
   .btn--print,
   .btn--edit,
+  .btn--undo,
   .sheet > nav,
   [data-section='terminal'],
   .backdrop {

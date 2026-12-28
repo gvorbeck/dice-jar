@@ -203,7 +203,7 @@ test('removed gear can be brought back with Undo', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Remove candlestick' }).click();
   await expect(row).toBeHidden();
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(row).toBeVisible();
 });
 

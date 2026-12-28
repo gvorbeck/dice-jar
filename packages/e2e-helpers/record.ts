@@ -92,6 +92,27 @@ const suite = ({ project, path, collection, field, noun, stored, text, counter, 
     expect((await read())[field][counter.name]).toBe(count + 1);
   });
 
+  test(`Undo puts the last change of a ${noun} back, and a save of someone else ends it`, async ({ page }) => {
+    const { url, ref, read } = await seed('undo');
+    await page.goto(url);
+    const undo = page.getByRole('button', { name: /^Undo/ });
+    await expect(undo).toBeDisabled();
+    await words(page).fill('Typed');
+    await less(page);
+    await expect(number(page)).toHaveText(String(count - 1));
+    await undo.click();
+    await expect(number(page)).toHaveText(String(count));
+    await expect(undo).toBeDisabled();
+    await expect(page.locator('main')).toBeFocused();
+    await expect.poll(async () => (await read())[field][text.name]).toBe('Typed');
+    await less(page);
+    await expect(page.getByText('· Saved')).toBeVisible();
+    await expect(undo).toBeEnabled();
+    await ref.update({ [`${field}.${counter.name}`]: count + 1 });
+    await expect(number(page)).toHaveText(String(count + 1));
+    await expect(undo).toBeDisabled();
+  });
+
   test(`a ${noun} that is damaged or not there says so, with a way back`, async ({ page }) => {
     const { url, gameUrl } = await seed('bad', { record: { ...stored, [field]: { version: 1 } } });
     await page.goto(url);

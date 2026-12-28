@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
+import type { Edit } from './undo';
 import type { Bound, Result, SectionProps } from './types';
 
 type Limits = { min?: number; max?: number };
@@ -25,29 +26,30 @@ const changed = <R>(schema: z.ZodType<R>, record: R, change: (draft: R) => void)
 };
 
 /**
- * What a section gets. `edit` saves a change, and `show` gets each result to show and log.
+ * What a section gets. `edit` saves a change and gets what it did, and `show` gets each result to show and log.
  * `RecordPage` uses it, and an old sheet too while its sections move one by one.
  */
 export function useSectionProps<R>(
   schema: z.ZodType<R>,
   record: R,
-  edit: (change: (draft: R) => void) => void,
+  edit: (change: (draft: R) => void, did: Edit<R>) => void,
   show: (result: Result<R>) => void,
 ): SectionProps<R> {
   const [limits] = useState(() => limitsOf(schema));
   const latest = useRef(record); // an Undo or a second press can come from an older render, so the check never uses `record`
   useEffect(() => void (latest.current = record), [record]);
   /** The one door for every change. False: the schema refuses it, and nothing is saved. */
-  const up = (change: (draft: R) => void) => {
+  const up = (change: (draft: R) => void, label?: string) => {
     const next = changed(schema, latest.current, change);
     if (next) {
+      const before = latest.current;
       latest.current = next;
-      edit(change);
+      edit(change, { before, after: next, label });
     } else show({ label: 'Nothing changed', detail: 'That is past a limit of the sheet.' });
     return next !== null;
   };
   const act = (result: Result<R>) => {
-    if (!result.change || up(result.change)) show(result);
+    if (!result.change || up(result.change, result.label)) show(result);
   };
   const field = <K extends keyof R & string>(name: K) => {
     const value = record[name];

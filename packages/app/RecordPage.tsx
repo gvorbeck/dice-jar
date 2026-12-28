@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ErrorNote, saveText, useDeleteIfLeftBlank, useSheetEdits } from '@dice-jar/browser';
 import { sheetStore } from '@dice-jar/firebase';
@@ -7,6 +7,7 @@ import { Frame } from './Frame';
 import { RollDetail } from './RollDetail';
 import { Sections } from './Sections';
 import type { OpenProps, OpenView, RecordView, Result, Store } from './types';
+import { addStep, undoStep, type Edit, type Step } from './undo';
 import { useSectionProps } from './useSectionProps';
 
 /** One open record: the creator until it is done, then the sheet. Its own state is what the player sees; each change is saved after it. */
@@ -23,24 +24,40 @@ function RecordPage<R, S>({
   canPrint,
 }: OpenProps<R> & { view: RecordView<R, S>; title: (record: R) => string }) {
   const { create } = view;
-  const { value: record, up: edit, saved, failed, track } = useSheetEdits(init, save, 'record', watch);
+  const [steps, setSteps] = useState<Step<R>[]>([]);
+  const [undone, setUndone] = useState(0);
+  // Someone else's save ends the undo, so that it never takes their change back.
+  const watchAll = useCallback<typeof watch>(
+    (onRemote) =>
+      watch((remote, merge) => {
+        setSteps([]);
+        onRemote(remote, merge);
+      }),
+    [watch],
+  );
+  const { value: record, up: edit, saved, failed, track } = useSheetEdits(init, save, 'record', watchAll);
   const name = title(record);
   const [last, setLast] = useState<Result<R> & { n: number }>();
   /** Shows a line. `n` makes new text each time, so that a screen reader also reads the same result twice. */
   const show = (result: Result<R>) => {
     setLast((old) => ({ ...result, n: (old?.n ?? 0) + 1 }));
-    const { label, detail, total } = result;
+    const { label, detail, total, log: data } = result;
     // A roll is never sent again, so its warning stays until a later roll is logged.
-    if (total !== undefined) void track('roll', log({ characterName: name, label, detail, total }));
+    if (total !== undefined) void track('roll', log({ characterName: name, label, detail, total, ...(data && { data }) }));
   };
   const [creating, setCreating] = useState(!!create && !create.isDone(init)); // read once: a change from a bot never moves the player
   const navigate = useNavigate();
   useDeleteIfLeftBlank(record, view.isBlank, () => deleteIfBlank(view.isBlank));
-  const props = useSectionProps(view.schema, record, edit, show);
+  const handleEdit = (change: (draft: R) => void, did: Edit<R>) => {
+    edit(change);
+    if (!creating) setSteps((old) => addStep(old, did));
+  };
+  const props = useSectionProps(view.schema, record, handleEdit, show);
   const open = create?.steps.map((s) => (!s.when || s.when(record)) && s.missing?.(record)).filter((m) => !!m) ?? [];
   /** Goes between the creator and the sheet. Like a new page, it starts at the top with the focus on <main>. */
   const turn = (to: boolean) => {
     setCreating(to);
+    setSteps([]);
     void navigate({ hash: '' });
     document.getElementById('main')?.focus();
     scrollTo(0, 0);
@@ -48,6 +65,19 @@ function RecordPage<R, S>({
   const handleFinish = () => {
     if (create) props.up(create.done);
     turn(false);
+  };
+  const step = steps.at(-1);
+  const handleUndo = () => {
+    if (!step) return;
+    edit((d) => {
+      const back = undoStep(step, d);
+      for (const key in d) delete d[key]; // the step can have made a key
+      Object.assign(d as object, back);
+    });
+    setSteps(steps.slice(0, -1));
+    setUndone(undone + 1);
+    show({ label: 'Undo', detail: `${step.label} is undone.`, tone: 'success' });
+    if (steps.length === 1) document.getElementById('main')?.focus({ preventScroll: true }); // the button goes off
   };
   const state = saveText(saved);
   const status = (
@@ -92,7 +122,11 @@ function RecordPage<R, S>({
               Print / PDF
             </Action>
           )}
-          <Sections key="sheet" label="Sections" sections={view.sheet} props={props} />
+          <Action className="btn--undo" off={!step && 'Nothing to undo'} onPress={handleUndo}>
+            {step ? `Undo: ${step.label}` : 'Undo'}
+          </Action>
+          {/* An undo starts each section again: a question that waits was asked about the state that is gone. */}
+          <Sections key={`sheet-${undone}`} label="Sections" sections={view.sheet} props={props} />
         </div>
       )}
     </Frame>

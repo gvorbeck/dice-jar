@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -29,12 +30,18 @@ vi.mock('@dice-jar/supporter', () => ({
 
 const schema = z.object({ name: z.string().max(9), hp: z.number().min(0).max(9), done: z.boolean() });
 type Hero = z.infer<typeof schema>;
+const Question = () => {
+  const [open, setOpen] = useState(false);
+  return open ? <p>Which stat?</p> : <Action onPress={() => setOpen(true)}>Ask</Action>;
+};
 const Body = ({ field, act: play }: SectionProps<Hero>) => (
   <>
+    <Question />
     <Field {...field('name')} label="Name" />
     <Counter {...field('hp')} label="HP" />
     <Action onPress={() => play({ label: 'Hit', detail: '2', total: 2, change: (d) => void (d.hp -= 2) })}>Hit</Action>
     <Action onPress={() => play({ label: 'Oops', detail: 'Pick a stat' })}>Oops</Action>
+    <Action onPress={() => play({ label: 'Old', detail: '', total: 2, log: { chance: 40 } })}>Old</Action>
     <p>{useRolls()?.[0]?.label}</p>
   </>
 );
@@ -174,6 +181,13 @@ it('logs a result that has a total, and says when the log did not take it', asyn
   expect((await screen.findByRole('alert')).textContent).toBe('Not saved: check your connection and reload.');
 });
 
+it('gives the values of an older log to the log', async () => {
+  store.load.mockResolvedValue(ada({ hp: 9 }));
+  await show();
+  await press('Old');
+  expect(fake.logRoll.mock.calls[0]![1]).toMatchObject({ label: 'Old', data: { chance: 40 } });
+});
+
 it('takes in what someone else saved, and keeps a change of its own', async () => {
   let remote: (hero: Hero, merge: (local: Hero) => Hero) => void = () => {};
   store.watch.mockImplementation((_g, _id, onRemote) => ((remote = onRemote), none));
@@ -182,6 +196,38 @@ it('takes in what someone else saved, and keeps a change of its own', async () =
   act(() => remote(ada({ name: 'Bo' }), (local) => ({ ...local, name: 'Bo' })));
   expect([heading(), screen.getByRole('group', { name: 'HP' }).querySelector('output')!.textContent]).toEqual(['Bo', '4']);
   expect(store.watch).toHaveBeenCalledTimes(1);
+});
+
+const hp = () => screen.getByRole('group', { name: 'HP' }).querySelector('output')!.textContent;
+const undo = () => screen.getByRole<HTMLButtonElement>('button', { name: /^Undo/ });
+
+it('puts back one change at a time, and says which', async () => {
+  await show();
+  expect([undo().disabled, undo().textContent]).toEqual([true, 'Undo Nothing to undo']);
+  await press('Decrease HP');
+  await press('Hit');
+  expect([hp(), undo().textContent]).toEqual(['2', 'Undo: Hit']);
+  await userEvent.type(screen.getByLabelText('Name'), 'm');
+  await userEvent.click(undo());
+  expect([hp(), undo().textContent, heading()]).toEqual(['4', 'Undo: HP 5→4', 'Adam']);
+  expect(document.querySelector('.result')!.textContent).toContain('Undo: Hit');
+  await userEvent.click(undo());
+  expect([hp(), undo().disabled]).toEqual(['5', true]);
+  expect(document.activeElement?.id).toBe('main'); // the button is off, and a focus on it would be lost
+});
+
+it('an undo closes what a section waits for, and a save of someone else ends the undo', async () => {
+  let remote: (hero: Hero, merge: (local: Hero) => Hero) => void = () => {};
+  store.watch.mockImplementation((_g, _id, onRemote) => ((remote = onRemote), none));
+  await show();
+  await press('Ask');
+  expect(screen.getByText('Which stat?')).toBeTruthy();
+  await press('Decrease HP');
+  await userEvent.click(undo());
+  expect(screen.queryByText('Which stat?')).toBeNull();
+  await press('Decrease HP');
+  act(() => remote(ada({ hp: 1 }), (local) => ({ ...local, hp: 1 })));
+  expect([hp(), undo().disabled]).toEqual(['1', true]);
 });
 
 it('asks the store to delete a record that is left blank, and opens the next one', async () => {

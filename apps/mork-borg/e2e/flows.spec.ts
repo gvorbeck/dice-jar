@@ -172,7 +172,7 @@ test('a dropped item can be put back, and silver cannot go below nothing', async
   const first = page.getByRole('button', { name: /^Remove / }).first();
   const item = (await first.getAttribute('aria-label'))!.replace('Remove ', '');
   await first.click();
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.getByRole('button', { name: `Remove ${item}` })).toBeVisible();
 
   await page.getByRole('textbox', { name: 'Amount' }).fill('99999');
