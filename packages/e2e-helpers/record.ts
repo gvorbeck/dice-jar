@@ -109,6 +109,7 @@ const suite = ({ project, path, collection, field, noun, stored, text, counter, 
     await page.goto(url);
     await page.getByRole('button', { name: roll, exact: true }).click();
     await expect(page.locator('.result:not(:empty)')).toBeInViewport();
+    expect(await page.locator('.result').evaluate((bar) => ((bar.scrollTop = 99), bar.scrollTop))).toBe(0); // no scroll bar
     await expectAccessible(page);
     const hidden: string[] = [];
     for (let i = 0; i < 60; i++) {

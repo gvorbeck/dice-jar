@@ -284,6 +284,24 @@ test('a sheet prints only when the game has premium', async ({ page }) => {
   await expect(page.locator('body[data-printed]')).toHaveCount(1);
 });
 
+test('a very long roll leaves the page in sight on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await createCharacter(page, 'Fanged Deserter');
+  await page.getByLabel('Dice', { exact: true }).fill('100d1000+100d1000');
+  await page.getByRole('button', { name: 'Roll dice' }).click();
+  const bar = page.locator('.result:not(:empty)');
+  await expect(bar).toContainText('100d1000');
+  expect((await bar.boundingBox())!.height).toBeLessThan(150);
+});
+
+test('the logo shows no text of its own under the pointer', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  const home = page.getByRole('banner').getByRole('link', { name: 'Corpseroll' });
+  await home.hover();
+  await expect(home).toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+});
+
 test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
   const later = page.waitForResponse(/app\/OpenRecord\.tsx/);
   await page.goto('/');
