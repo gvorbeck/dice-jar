@@ -107,14 +107,13 @@ const CLASS_OPTIONS = [
   ...CLASSES.map((c) => ({ value: c.id, label: c.name, text: `${c.source}. ${diceOf(c)}` })),
 ];
 
-function PickClass(props: Props) {
-  const { record, up } = props;
+function PickClass({ record, up }: Props) {
   // Each class rolls its own abilities, hit points and gear, so a new class starts the character over. The name stays.
   const handlePick = (id: Character['classId']) => up((c) => void Object.assign(c, newCharacter(id), { name: c.name }));
   return (
     <>
       <Picks label="Class" value={record.classId} options={CLASS_OPTIONS} onChange={handlePick} />
-      <ClassNotes {...props} />
+      <ClassNotes record={record} />
     </>
   );
 }
@@ -332,8 +331,7 @@ function Powers({ record, field, act }: Props) {
 
 const ARMOR_OPTIONS = ARMOR.map((a, i) => ({ value: String(i), label: a.name }));
 
-function Gear(props: Props) {
-  const { record: c, field, up } = props;
+function Gear({ record: c, field, up, act }: Props) {
   const [amount, setAmount] = useState(0);
   const armor = ARMOR[c.armor]!;
   const pay = (by: number) => {
@@ -373,7 +371,7 @@ function Gear(props: Props) {
       {armor.agility > 0 && (
         <Hint>{`Agility tests DR +${armor.agility}, defence DR +${armor.defence}. Crits and fumbles drop a tier (pp. 23, 31).`}</Hint>
       )}
-      <Inventory {...props} />
+      <Inventory record={c} up={up} act={act} />
     </>
   );
 }
@@ -394,7 +392,7 @@ const about = (c: Character, i: Item, index: number) => {
     .join(' · ');
 };
 
-function Inventory({ record: c, up, act }: Props) {
+function Inventory({ record: c, up, act }: Pick<Props, 'record' | 'up' | 'act'>) {
   const [name, setName] = useState('');
   const [note, setNote] = useState('');
   const n = carried(c.items);
@@ -436,7 +434,7 @@ function Inventory({ record: c, up, act }: Props) {
   );
 }
 
-function ClassNotes({ record }: Props) {
+function ClassNotes({ record }: Pick<Props, 'record'>) {
   const cls = classById(record.classId);
   if (!cls)
     return <Hint>Without a class: d2 Omens, HP Toughness + d8, and two abilities roll 4d6 dropping the lowest (pp. 21, 27, 29, 37).</Hint>;

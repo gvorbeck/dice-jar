@@ -25,10 +25,15 @@ const loadText = (load: number) => {
 };
 
 /** The uses of the main and the small items are in one list. Their IDs differ. */
-const usesOf = ({ record, up }: Props, id: string) => ({
-  value: record.data.inventoryUses?.[id] ?? 0,
-  onChange: (n: number) => up((c) => void ((c.data.inventoryUses ??= {})[id] = n)),
-});
+const Uses = ({ record, up, id, label, max }: Pick<Props, 'record' | 'up'> & { id: string; label: string; max: number }) => (
+  <Counter
+    className="counter--boxes"
+    label={label}
+    value={record.data.inventoryUses?.[id] ?? 0}
+    max={max}
+    onChange={(n) => up((c) => void ((c.data.inventoryUses ??= {})[id] = n))}
+  />
+);
 /** `**Extra oil** *(…)*` is "Extra oil". */
 const plain = (label: string) => label.replaceAll('*', '').split(/[,(]/)[0]!.trim();
 
@@ -83,7 +88,7 @@ export function Load(props: Props) {
               <Marked>{`${'◈'.repeat(id === 'shield' ? getShieldWeight(data) : weight)} ${label}`}</Marked>
             </Check>
             {on && max !== undefined && (
-              <Counter {...usesOf(props, id)} className="counter--boxes" label={`${plain(label)}: ${usesLabel ?? 'uses'}`} max={max} />
+              <Uses record={record} up={up} id={id} label={`${plain(label)}: ${usesLabel ?? 'uses'}`} max={max} />
             )}
           </Row>
         );
@@ -145,9 +150,7 @@ export function SmallItems(props: Props) {
               <Marked>{label}</Marked>
             </Check>
             {/* shortcut: uses are for one copy, so an item with uses has no count, upgrade if players carry two skins of whisky. */}
-            {on && uses !== undefined && (
-              <Counter {...usesOf(props, id)} className="counter--boxes" label={`${plain(label)}: uses`} max={uses} />
-            )}
+            {on && uses !== undefined && <Uses record={record} up={up} id={id} label={`${plain(label)}: uses`} max={uses} />}
             {on && uses === undefined && (
               <Counter
                 label={`${plain(label)}: how many`}

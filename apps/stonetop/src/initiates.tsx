@@ -10,14 +10,14 @@ type Props = SectionProps<Sheet>;
 /** The pronoun that the player writes. Its text is in `pronoun_text`. */
 const OWN = '___';
 
-export default function Initiates(props: Props) {
-  const chosen = props.record.data.backgroundChoices ?? [];
+export default function Initiates({ record, up }: Props) {
+  const chosen = record.data.backgroundChoices ?? [];
   const people = INITIATES.filter((i) => chosen.includes(i.value));
   if (!people.length) return <EmptyState>Choose your initiates in your background.</EmptyState>;
-  return people.map((who) => <Initiate key={who.value} {...props} who={who} />);
+  return people.map((who) => <Initiate key={who.value} record={record} up={up} who={who} />);
 }
 
-function Initiate({ record, up, who }: Props & { who: InitiateConfig }) {
+function Initiate({ record, up, who }: Pick<Props, 'record' | 'up'> & { who: InitiateConfig }) {
   const f = record.data.playbookFeatures ?? {};
   const edit = editFeatures(up);
   const id = who.value;

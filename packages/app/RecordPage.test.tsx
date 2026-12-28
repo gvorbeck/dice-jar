@@ -57,10 +57,15 @@ const panels: Section<null>[] = [
   { id: 'dice', title: 'Dice', Body: ({ act }) => <Action onPress={() => act({ label: 'd6', detail: '4', total: 4 })}>Roll</Action> },
 ];
 
+const PARTY = { c: [{ id: 'x', data: {} }] };
 const open = (query = '') => {
   history.replaceState(null, '', `/${query}`);
   document.body.innerHTML = '<div id="root"></div>';
-  mount([hero], { c: [{ id: 'x', data: {} }] }, () => Promise.resolve({ default: panels }));
+  mount(
+    [hero],
+    () => PARTY,
+    () => Promise.resolve({ default: panels }),
+  );
 };
 const press = async (name: RegExp | string) => userEvent.click(await screen.findByRole('button', { name }));
 const result = () => document.querySelector('.result')!.textContent;

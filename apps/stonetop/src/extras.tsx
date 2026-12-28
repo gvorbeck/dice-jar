@@ -19,10 +19,10 @@ export const extrasOf = (playbook: PlaybookType): Section<Sheet>[] =>
     id: extra.featureKey,
     title: extra.title,
     tab: 'Playbook',
-    Body: (props) => <Lists {...props} extra={extra} />,
+    Body: ({ record, up }) => <Lists record={record} up={up} extra={extra} />,
   }));
 
-function Lists({ record, up, extra }: Props & { extra: Extra }) {
+function Lists({ record, up, extra }: Pick<Props, 'record' | 'up'> & { extra: Extra }) {
   const { featureKey, answerKey, groups, title } = extra;
   const f = record.data.playbookFeatures ?? {};
   const edit = editFeatures(up);

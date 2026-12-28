@@ -9,6 +9,9 @@ const root = resolve(import.meta.dirname, '..');
 const read = (file: string) => readFileSync(resolve(root, file), 'utf8');
 const shape = (name: string) => read(`drafts/shapes/${name}.css`);
 
+/** The notes of Hearthfire save to Firestore. A draft page has none. */
+const fakes = app === 'stonetop' ? { '@/lib/notes': resolve(root, 'apps/stonetop/draft/notes.ts') } : {};
+
 /** One HTML page for each shape. The HTML is the same, only the CSS differs. */
 const pages = () => ({
   name: 'pages',
@@ -34,7 +37,7 @@ export default defineConfig({
   mode: 'emulator', // demo keys: a part that imports Firebase loads, and reaches no real project
   publicDir: false,
   plugins: [react(), pages()],
-  resolve: { alias: { '@': resolve(root, 'apps', app, 'src') } },
+  resolve: { alias: { ...fakes, '@': resolve(root, 'apps', app, 'src') } },
   build: {
     outDir: resolve(root, 'drafts/dist', app),
     emptyOutDir: true,

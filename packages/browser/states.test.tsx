@@ -39,6 +39,11 @@ it('wraps a hint in a small element and takes a class', () => {
   expect(container.innerHTML).toBe('<p class="hint noprint"><small>Tip</small></p>');
 });
 
+it('announces a live hint', () => {
+  render(<Hint live>2 points left</Hint>);
+  expect(screen.getByRole('status').textContent).toBe('2 points left');
+});
+
 it('does not announce a quiet placeholder', () => {
   const { container } = render(<Loading quiet />);
   expect(container.querySelector('[role]')).toBeNull();

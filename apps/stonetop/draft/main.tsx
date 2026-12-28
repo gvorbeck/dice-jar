@@ -1,7 +1,15 @@
+import { useMemo } from 'react';
 import { defineRecord } from '@dice-jar/app';
 import { mount } from '@dice-jar/app/draft';
+import { useNotes } from './notes';
 
 const character = (id: string, name: string, playbook: string) => ({ id, data: { id, name, playbook, level: 1 } });
+
+const PARTY = [character('x', 'Wynn', 'fox'), character('y', 'Rhosyn', 'judge'), character('z', '', 'ranger')];
+const useOthers = () => {
+  const notes = useNotes();
+  return useMemo(() => ({ c: PARTY, steading: [{ id: 'g', data: { steading: { prosperity: 1 }, ...notes } }] }), [notes]);
+};
 
 mount(
   [
@@ -32,9 +40,6 @@ mount(
       card: () => ({ title: 'GM', lines: [] }),
     }),
   ],
-  {
-    c: [character('x', 'Wynn', 'fox'), character('y', 'Rhosyn', 'judge'), character('z', '', 'ranger')],
-    steading: [{ id: 'g', data: { steading: { prosperity: 1 } } }],
-  },
+  useOthers,
   () => import('../src/panels'),
 );

@@ -43,11 +43,11 @@ export default function Followers({ record, up }: SectionProps<Sheet>) {
 }
 
 function Follower({ follower: x, save }: { follower: FollowerData; save: (change: (f: FollowerData) => void) => void }) {
-  const text = (key: TextKey) => ({ value: x[key] ?? '', onChange: (v: string) => save((f) => void (f[key] = v)) });
+  const set = (key: TextKey) => (v: string) => save((f) => void (f[key] = v));
   return (
     <>
-      <Field {...text('name')} label="Name" />
-      <Field {...text('tags')} label="Tags" />
+      <Field label="Name" value={x.name ?? ''} onChange={set('name')} />
+      <Field label="Tags" value={x.tags ?? ''} onChange={set('tags')} />
       <Check selected={!!x.exceptional} onChange={(v) => save((f) => void (f.exceptional = v))}>
         exceptional
       </Check>
@@ -56,9 +56,9 @@ function Follower({ follower: x, save }: { follower: FollowerData; save: (change
       </Check>
       <Counter label="HP" value={Number(x.hp ?? 0)} onChange={(n) => save((f) => void (f.hp = String(n)))} />
       <Counter label="Max HP" value={Number(x.maxHp ?? 0)} onChange={(n) => save((f) => void (f.maxHp = String(n)))} />
-      <Field {...text('armor')} label="Armor" />
-      <Field {...text('damage')} label="Damage" />
-      <Field {...text('instinct')} label="Instinct" placeholder="What trouble do they cause…" />
+      <Field label="Armor" value={x.armor ?? ''} onChange={set('armor')} />
+      <Field label="Damage" value={x.damage ?? ''} onChange={set('damage')} />
+      <Field label="Instinct" value={x.instinct ?? ''} onChange={set('instinct')} placeholder="What trouble do they cause…" />
       {[0, 1, 2].map((i) => (
         <Field
           key={i}
@@ -67,7 +67,7 @@ function Follower({ follower: x, save }: { follower: FollowerData; save: (change
           onChange={(v) => save((f) => void (f.moves = [0, 1, 2].map((n) => (n === i ? v : (f.moves?.[n] ?? '')))))}
         />
       ))}
-      <Field {...text('cost')} label="Cost" placeholder="What keeps them following…" />
+      <Field label="Cost" value={x.cost ?? ''} onChange={set('cost')} placeholder="What keeps them following…" />
       <Counter
         className="counter--boxes"
         label="Loyalty"
@@ -88,7 +88,7 @@ function Follower({ follower: x, save }: { follower: FollowerData; save: (change
           </Row>
         );
       })}
-      <Field {...text('notes')} label="Notes" area placeholder="Notes…" />
+      <Field label="Notes" value={x.notes ?? ''} onChange={set('notes')} area placeholder="Notes…" />
     </>
   );
 }

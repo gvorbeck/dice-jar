@@ -93,3 +93,21 @@ it('removes the item of the row, and Undo puts it back in its place', async () =
   await press('Undo');
   expect(names()).toEqual(['Rope', 'Rope', 'Torch']);
 });
+
+it('a row with an ID keeps the focus while its name changes', async () => {
+  const People = () => {
+    const [items, setItems] = useState([{ id: 'a', name: 'Bryn' }]);
+    return (
+      <Items label="People" items={items} name={(i) => i.name} update={setItems}>
+        {(i) => <input aria-label="Name" value={i.name} onChange={(e) => setItems([{ ...i, name: e.target.value }])} />}
+      </Items>
+    );
+  };
+  render(
+    <ToastProvider Entry={ToastEntry}>
+      <People />
+    </ToastProvider>,
+  );
+  await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'ach');
+  expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe('Brynach');
+});

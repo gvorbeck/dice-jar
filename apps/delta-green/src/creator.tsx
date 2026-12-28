@@ -70,9 +70,11 @@ import {
 type Props = SectionProps<Agent>;
 type Edit = (change: (c: Character) => void) => void;
 
+type Bare = Pick<Props, 'record' | 'up'>;
+
 /** A change of the character. The live sheet follows it. */
 const editing =
-  ({ up }: Props): Edit =>
+  ({ up }: Pick<Props, 'up'>): Edit =>
   (change) =>
     up((d) => {
       const before = structuredClone(d.character);
@@ -83,7 +85,7 @@ const editing =
 /** Undo of a change that can cut HP, SAN or Bonds. The sheet of before follows the character again, and later edits of other fields stay. */
 // shortcut: the undo drops play that another device saves between the change and the undo, drop the undo on such a save when the page receives them (step 9c)
 const puttingBack =
-  ({ up }: Props, { character, live }: Agent, fields: Partial<Character> = character) =>
+  ({ up }: Pick<Props, 'up'>, { character, live }: Agent, fields: Partial<Character> = character) =>
   () =>
     up((d) => {
       Object.assign(d.character, structuredClone(fields));
@@ -143,7 +145,7 @@ function Scores(props: Props) {
           ))}
         </Row>
       )}
-      {c.statMethod === 'points' && <Hint>{`Total ${sum(STATS.map((s) => c.stats[s]))} / ${POINT_BUY_TOTAL}`}</Hint>}
+      {c.statMethod === 'points' && <Hint live>{`Total ${sum(STATS.map((s) => c.stats[s]))} / ${POINT_BUY_TOTAL}`}</Hint>}
       {STATS.map((s) => (
         <NumField
           key={s}
@@ -202,15 +204,15 @@ function Derived({ record: { character: c } }: Props) {
 const altLabel = (a: Alt) => `${a.family}${a.type ? `(${a.type})` : a.askType ? ' (type)' : ''} ${a.rating}%`;
 
 /** One group of professions. The four groups are one choice. */
-function Professions({ options, label, ...props }: Props & { label: string; options: { value: string; label: string; text: string }[] }) {
-  const c = props.record.character;
-  const edit = editing(props);
+function Professions({ record, up, options, label }: Bare & { label: string; options: { value: string; label: string; text: string }[] }) {
+  const c = record.character;
+  const edit = editing({ up });
   const undoToast = useUndoToast();
   const handlePick = (id: string) => {
     const { professionId, orPicks, picks, types } = c;
     edit((d) => setProfession(d, id));
     if (picks.length || Object.keys(orPicks).length || Object.keys(types).length)
-      undoToast('Changed profession', puttingBack(props, props.record, { professionId, orPicks, picks, types }));
+      undoToast('Changed profession', puttingBack({ up }, record, { professionId, orPicks, picks, types }));
   };
   return <Picks label={label} value={c.professionId} onChange={handlePick} options={options} />;
 }
@@ -224,12 +226,12 @@ const GROUPS: { id: Group | 'own'; title: string; options: { value: string; labe
 ];
 
 /** The type of a skill that needs one, such as a language. */
-const SlotType = ({ slot, alt, ...props }: Props & { slot: Slot; alt: Alt }) => (
+const SlotType = ({ record, up, slot, alt }: Bare & { slot: Slot; alt: Alt }) => (
   <TypeInput
     label={`${alt.family} type`}
     suggestions={TYPE_SUGGESTIONS[alt.family] ?? []}
-    value={props.record.character.types[slot.id] ?? ''}
-    onChange={(v) => editing(props)((d) => void (d.types[slot.id] = v))}
+    value={record.character.types[slot.id] ?? ''}
+    onChange={(v) => editing({ up })((d) => void (d.types[slot.id] = v))}
   />
 );
 
@@ -261,7 +263,7 @@ function Kit(props: Props) {
                 options={slot.alts.map((a, i) => ({ value: String(i), label: altLabel(a) }))}
               />
             )}
-            {alt.askType && <SlotType {...props} slot={slot} alt={alt} />}
+            {alt.askType && <SlotType record={props.record} up={props.up} slot={slot} alt={alt} />}
           </Row>
         );
       })}
@@ -274,7 +276,7 @@ function Optional(props: Props) {
   if (!kit) return;
   return (
     <>
-      <Hint>{`Choose ${kit.n} (${c.picks.length}/${kit.n})`}</Hint>
+      <Hint live>{`Choose ${kit.n} (${c.picks.length}/${kit.n})`}</Hint>
       <Picks
         label="Optional skills"
         count={kit.n}
@@ -289,7 +291,7 @@ function Optional(props: Props) {
       {kit.options
         .filter((o) => c.picks.includes(o.id) && o.alts[0]!.askType)
         .map((o) => (
-          <SlotType key={o.id} {...props} slot={o} alt={o.alts[0]!} />
+          <SlotType key={o.id} record={props.record} up={props.up} slot={o} alt={o.alts[0]!} />
         ))}
     </>
   );
@@ -312,7 +314,9 @@ function OwnProfession(props: Props) {
         onChange={(v) => edit((d) => void (d.custom.bonds = Number(v)))}
         options={['1', '2', '3', '4'].map((n) => ({ value: n, label: n }))}
       />
-      <Hint>{`${customBudget(custom.bonds)} points · ${customLeft(props.record.character)} left · max ${CUSTOM_MAX_RATING}% each`}</Hint>
+      <Hint
+        live
+      >{`${customBudget(custom.bonds)} points · ${customLeft(props.record.character)} left · max ${CUSTOM_MAX_RATING}% each`}</Hint>
       {custom.skills.map((key, i) => (
         <Row key={i}>
           <SkillPicker label={`Skill ${i + 1}`} value={key} onChange={(v) => edit((d) => void (d.custom.skills[i] = v))} />
@@ -564,7 +568,7 @@ export const steps: Section<Agent>[] = [
     title,
     source: 'pp. 20–28, 106–163',
     tab: TAB.profession,
-    Body: (props: Props) => <Professions {...props} label={title} options={options} />,
+    Body: ({ record, up }: Props) => <Professions record={record} up={up} label={title} options={options} />,
   })),
   {
     id: 'own',

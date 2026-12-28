@@ -91,7 +91,7 @@ export default defineView({
         title: `${RANK_NAMES[rank]} +${BONUS[rank]}`,
         tab: 'Skills',
         when: hasClass,
-        Body: (props: Props) => <PickSkills {...props} rank={rank} />,
+        Body: ({ record, up }: Props) => <PickSkills record={record} up={up} rank={rank} />,
       })),
       {
         id: 'loadout',
@@ -209,13 +209,13 @@ function SkillPath({ record: c, up }: Props) {
           onChange={handlePath}
         />
       )}
-      <Hint>{`Left to pick: ${trained} Trained, ${expert} Expert, ${master} Master`}</Hint>
+      <Hint live>{`Left to pick: ${trained} Trained, ${expert} Expert, ${master} Master`}</Hint>
     </>
   );
 }
 
 /** The bonus skills of one rank. The skills of the class are not in the list, because they cannot go. */
-function PickSkills({ record: c, up, rank }: Props & { rank: Rank }) {
+function PickSkills({ record: c, up, rank }: Pick<Props, 'record' | 'up'> & { rank: Rank }) {
   const owned = allSkills(c);
   const skills = skillsOfRank(rank).filter((s) => !classSkills(c).includes(s.name));
   const left = Math.max(0, leftToPick(c)[rank - 1]!);

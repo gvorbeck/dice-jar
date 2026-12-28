@@ -81,8 +81,7 @@ const UNDEAD = {
 const NEEDS: Record<string, string> = { unstable: 'breakdown', insatiable: 'strange-appetites' };
 const APPETITE = 'appetite:';
 
-function Undead({ kind, ...props }: Props & { kind: keyof typeof UNDEAD }) {
-  const { record, up } = props;
+function Undead({ record, up, act, kind }: Pick<Props, 'record' | 'up' | 'act'> & { kind: keyof typeof UNDEAD }) {
   const f = record.data.playbookFeatures ?? {};
   const edit = editFeatures(up);
   const keys = UNDEAD[kind];
@@ -106,7 +105,7 @@ function Undead({ kind, ...props }: Props & { kind: keyof typeof UNDEAD }) {
       <Name>Moves</Name>
       <Hint>You gain all of the following:</Hint>
       {keys.moves.map((move) => (
-        <Move key={move.id} {...props} move={move} />
+        <Move key={move.id} record={record} up={up} act={act} move={move} />
       ))}
       <Name>Terrible Purpose</Name>
       <Picks
@@ -141,7 +140,9 @@ function Undead({ kind, ...props }: Props & { kind: keyof typeof UNDEAD }) {
       )}
       {kind === 'Ghost' && marks['poltergeist'] && (
         <Move
-          {...props}
+          record={record}
+          up={up}
+          act={act}
           move={POLTERGEIST_MOVE}
           uses={{ value: f.ghostPoltergeistFury ?? 0, onChange: (n) => edit((d) => void (d.ghostPoltergeistFury = n)) }}
         />
@@ -150,8 +151,7 @@ function Undead({ kind, ...props }: Props & { kind: keyof typeof UNDEAD }) {
   );
 }
 
-function Thrall(props: Props) {
-  const { record, up } = props;
+function Thrall({ record, up, act }: Props) {
   const f = record.data.playbookFeatures ?? {};
   const edit = editFeatures(up);
   const favor = { value: f.thrallFavor ?? 0, onChange: (n: number) => edit((d) => void (d.thrallFavor = n)) };
@@ -186,7 +186,7 @@ function Thrall(props: Props) {
       <Name>Moves</Name>
       <Hint>You gain all of the following:</Hint>
       {THRALL_MOVES.map((move) => (
-        <Move key={move.id} {...props} {...(move.id === 'thrall-favor' && { uses: favor })} move={move} />
+        <Move key={move.id} record={record} up={up} act={act} move={move} uses={move.id === 'thrall-favor' ? favor : undefined} />
       ))}
       <Name>Marks</Name>
       <Hint>
@@ -201,7 +201,7 @@ function Thrall(props: Props) {
           onChange: (v: boolean) => edit((d) => void ((d.thrallMarksGained ??= {})[mark.id] = v)),
         };
         return [
-          <Move key={mark.id} {...props} move={mark} pick={pick} />,
+          <Move key={mark.id} record={record} up={up} act={act} move={mark} pick={pick} />,
           <Check
             key={`${mark.id}-never`}
             selected={never}
@@ -219,8 +219,18 @@ const Unknown = () => <EmptyState>This version cannot show the insert. Load the 
 
 /** Each insert opens its own section. */
 export const insertSections: Section<Sheet>[] = [
-  { id: 'revenant', title: 'Revenant', when: has('Revenant'), Body: (props) => <Undead {...props} kind="Revenant" /> },
-  { id: 'ghost', title: 'Ghost', when: has('Ghost'), Body: (props) => <Undead {...props} kind="Ghost" /> },
+  {
+    id: 'revenant',
+    title: 'Revenant',
+    when: has('Revenant'),
+    Body: ({ record, up, act }) => <Undead record={record} up={up} act={act} kind="Revenant" />,
+  },
+  {
+    id: 'ghost',
+    title: 'Ghost',
+    when: has('Ghost'),
+    Body: ({ record, up, act }) => <Undead record={record} up={up} act={act} kind="Ghost" />,
+  },
   { id: 'thrall', title: 'Thrall', when: has('Thrall'), Body: Thrall },
   { id: 'followers', title: 'Followers', when: has('Followers'), Body: lazy(() => import('./followers')) },
   { id: 'unknown', title: 'Other inserts', when: (c) => !!c.data.inserts?.some((id) => !IDS.includes(id)), Body: Unknown },

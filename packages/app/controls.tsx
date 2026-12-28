@@ -184,6 +184,9 @@ type ItemsProps<T> = {
   /** What a row shows after the name. */
   children: (item: T, index: number) => ReactNode;
 };
+/** With an ID, a row stays the same row while its name changes, so a text field in it keeps the focus. */
+const keyOf = (item: unknown) => (typeof item === 'object' && item && 'id' in item && typeof item.id === 'string' ? item.id : undefined);
+
 /** A list that the player edits. Each row has a Remove button with Undo. */
 export function Items<T>({ label, items, name, update, children }: ItemsProps<T>) {
   const remove = useUndoableRemove();
@@ -195,7 +198,7 @@ export function Items<T>({ label, items, name, update, children }: ItemsProps<T>
   return (
     <ul ref={list} className="items" tabIndex={-1} aria-label={label}>
       {items.map((item, index) => (
-        <li key={`${name(item)}-${index}`} className="item">
+        <li key={keyOf(item) ?? `${name(item)}-${index}`} className="item">
           <span className="item__name">{name(item)}</span>
           {children(item, index)}
           <Button className="item__remove" aria-label={`Remove ${name(item)}`} onPress={() => handleRemove(item, index)}>

@@ -6,9 +6,9 @@ import { Book } from './custom/Rules';
 import { editFeatures } from './marks';
 import { Move } from './moves';
 
-export default function Invocations(props: SectionProps<Sheet>) {
-  const picked = props.record.data.playbookFeatures?.lightbearerInvocations ?? {};
-  const edit = editFeatures(props.up);
+export default function Invocations({ record, up, act }: SectionProps<Sheet>) {
+  const picked = record.data.playbookFeatures?.lightbearerInvocations ?? {};
+  const edit = editFeatures(up);
   const pick = (id: string) => ({
     on: !!picked[id],
     onChange: (v: boolean) => edit((f) => void ((f.lightbearerInvocations ??= {})[id] = v)),
@@ -19,7 +19,7 @@ export default function Invocations(props: SectionProps<Sheet>) {
       {[...LIGHTBEARER_INVOCATIONS]
         .sort((a, b) => Number(!!picked[b.id]) - Number(!!picked[a.id]))
         .map((move) => (
-          <Move key={move.id} {...props} move={move} pick={pick(move.id)} />
+          <Move key={move.id} record={record} up={up} act={act} move={move} pick={pick(move.id)} />
         ))}
     </>
   );

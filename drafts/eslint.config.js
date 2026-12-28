@@ -1,5 +1,5 @@
 // The guard of a view. When an app has no old pages, its files join the root eslint.config.js.
-// `npx eslint -c drafts/eslint.config.js apps/*/src/{character,agent,creator,panels,ship,crew,moves,steading,gm,move-search}.tsx apps/stonetop/src/{stats,playbook,extras,fields,possessions,inventory,companion,initiates,invocations,inserts,followers}.tsx`
+// `npx eslint -c drafts/eslint.config.js apps/*/src/{character,agent,creator,panels,ship,crew,moves,steading,gm,move-search}.tsx apps/stonetop/src/{stats,playbook,extras,fields,possessions,inventory,companion,initiates,invocations,inserts,followers,arcana,minor-arcana,major-arcana,residents,threats}.tsx`
 import tseslint from 'typescript-eslint';
 import { defineConfig } from 'eslint/config';
 
@@ -17,6 +17,10 @@ export default defineConfig({ linterOptions: { noInlineConfig: true } }, tseslin
       {
         selector: 'JSXOpeningElement > JSXIdentifier[name=/^[a-z]/]',
         message: 'A view has no raw HTML. Use a control of @dice-jar/app or @dice-jar/browser, or put the part in custom/.',
+      },
+      {
+        selector: "JSXSpreadAttribute:not([argument.type='CallExpression'][argument.callee.name='field'])",
+        message: "{...field('x')} is the only spread. Name each other prop.",
       },
       {
         selector: "JSXAttribute:not([name.name='key']) ~ JSXSpreadAttribute",

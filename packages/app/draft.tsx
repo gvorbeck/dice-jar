@@ -1,4 +1,4 @@
-import { lazy, StrictMode, Suspense, useState, type ComponentType } from 'react';
+import { lazy, StrictMode, Suspense, useState, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { DiceJarFooter, SkipLink, ToastEntry, ToastProvider } from '@dice-jar/browser';
@@ -33,8 +33,14 @@ function Panels({ sections }: { sections: Section<null>[] }) {
   );
 }
 
-/** Stands in for startApp and Frame: `?p=<path>&s=<start>` makes or opens a record, `?panels` shows the panels, sessionStorage is the store. */
-export function mount(records: AnyRecord[], others: Record<string, Stored[]> = {}, panels?: () => Promise<{ default: Section<null>[] }>) {
+const NONE = {};
+
+/** Stands in for startApp and Frame: `?p=<path>&s=<start>` makes or opens a record, `?panels` shows the panels, sessionStorage is the store. `useOthers` is a hook: the other records of the game. */
+export function mount(
+  records: AnyRecord[],
+  useOthers: () => Record<string, Stored[]> = () => NONE,
+  panels?: () => Promise<{ default: Section<null>[] }>,
+) {
   const q = new URLSearchParams(location.search);
   const record = records.find((r) => r.path === q.get('p')) ?? records[0]!;
   const write = (v: unknown) => Promise.resolve(sessionStorage.setItem(record.path, JSON.stringify(v)));
@@ -51,6 +57,7 @@ export function mount(records: AnyRecord[], others: Record<string, Stored[]> = {
       .join('|');
     return { default: () => <view.Page raw={raw} write={write} /> };
   });
+  const Game = ({ children }: { children: ReactNode }) => <RecordsContext value={useOthers()}>{children}</RecordsContext>;
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <BrowserRouter>
@@ -63,11 +70,11 @@ export function mount(records: AnyRecord[], others: Record<string, Stored[]> = {
           </header>
           <main className="page" id="main" tabIndex={-1} data-page="record" data-record={record.path}>
             <Suspense fallback="Loading">
-              <RecordsContext value={others}>
+              <Game>
                 <RollsContext value={ROLLS}>
                   <Page />
                 </RollsContext>
-              </RecordsContext>
+              </Game>
             </Suspense>
           </main>
           <DiceJarFooter className="footer" />

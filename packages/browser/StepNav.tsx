@@ -16,7 +16,7 @@ export const StepNav = ({
   steps: readonly string[];
   step: number;
   onStep: (i: number) => void;
-  mark?: (i: number) => ReactNode;
+  mark?: ((i: number) => ReactNode) | false | undefined;
 }) => (
   <nav aria-label={label}>
     {/* list-style: none drops the list role in Safari, so it is set again. */}
@@ -25,7 +25,7 @@ export const StepNav = ({
         <li key={s}>
           <Button className="steps__step" {...(i === step && { 'aria-current': 'step' as const })} onPress={() => onStep(i)}>
             <span className="steps__number">{i + 1}</span> <span className="steps__name">{s}</span>
-            {mark?.(i)}
+            {mark && mark(i)}
           </Button>
         </li>
       ))}

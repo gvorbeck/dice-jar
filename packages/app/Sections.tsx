@@ -36,7 +36,7 @@ export function Sections<R>({
         steps={links.map((s) => String(tabOf(s)))}
         step={at}
         onStep={(i) => open(links[i]!.id)}
-        {...(creator && { mark: (i) => <StepMark open={isOpen(tabOf(links[i]!))} /> })}
+        mark={creator && ((i) => <StepMark open={isOpen(tabOf(links[i]!))} />)}
       />
       <div className="sections">
         {shown.map((s) => {
@@ -55,7 +55,7 @@ export function Sections<R>({
               {source && <small className="section__source">{source}</small>}
               <div className="section__body">
                 <Suspense fallback={<Loading />}>
-                  <Body {...props} />
+                  <Body record={props.record} field={props.field} up={props.up} act={props.act} />
                 </Suspense>
               </div>
             </section>

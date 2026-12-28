@@ -119,7 +119,7 @@ function Megadamage(props: Props) {
 type ListKey = 'weapons' | 'craft' | 'cargo' | 'repairsMinor' | 'repairsMajor';
 /** Changes one list of the manifest. The schema refuses a list that is too long. */
 const updateOf =
-  ({ up }: Props, key: ListKey) =>
+  ({ up }: Pick<Props, 'up'>, key: ListKey) =>
   (change: (list: string[]) => string[]) =>
     up((d) => void (d[key] = change(d[key])));
 const same = (line: string) => line;
@@ -210,8 +210,8 @@ function Repairs(props: Props) {
   };
   return (
     <>
-      <Lines {...props} label="Minor repairs" list="repairsMinor" />
-      <Lines {...props} label="Major repairs" list="repairsMajor" />
+      <Lines record={props.record} up={props.up} label="Minor repairs" list="repairsMinor" />
+      <Lines record={props.record} up={props.up} label="Major repairs" list="repairsMajor" />
       <Action off={s.repairsMinor.length + s.repairsMajor.length > 0 && 'The ship has repairs'} onPress={handleRoll}>
         Roll starting repairs
       </Action>
@@ -223,17 +223,17 @@ function Repairs(props: Props) {
 function Cargo(props: Props) {
   return (
     <>
-      <Lines {...props} label="Small craft" list="craft" />
-      <Lines {...props} label="Cargo" list="cargo" />
+      <Lines record={props.record} up={props.up} label="Small craft" list="craft" />
+      <Lines record={props.record} up={props.up} label="Cargo" list="cargo" />
     </>
   );
 }
 
 /** A list of free lines, with a box to add one. */
-function Lines({ label, list, ...props }: Props & { label: string; list: ListKey }) {
+function Lines({ label, list, record, up }: Pick<Props, 'record' | 'up'> & { label: string; list: ListKey }) {
   const [text, setText] = useState('');
-  const items = props.record[list];
-  const update = updateOf(props, list);
+  const items = record[list];
+  const update = updateOf({ up }, list);
   const off = items.length >= MAX_LIST ? 'The list is full' : !text.trim() && 'Enter a line';
   const handleAdd = () => {
     update((lines) => [...lines, text.trim()]);

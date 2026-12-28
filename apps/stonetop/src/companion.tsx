@@ -13,18 +13,18 @@ import { Move } from './moves';
 
 type Props = SectionProps<Sheet>;
 
-export default function Companion(props: Props) {
+export default function Companion({ record, up, act }: Props) {
   return (
     <>
-      <Animal {...props} />
-      <Nature {...props} />
+      <Animal record={record} up={up} />
+      <Nature record={record} up={up} act={act} />
       <Name>Beast of Legend</Name>
-      <BeastOfLegend {...props} />
+      <BeastOfLegend record={record} up={up} />
     </>
   );
 }
 
-function Animal({ record, up }: Props) {
+function Animal({ record, up }: Pick<Props, 'record' | 'up'>) {
   const f = record.data.playbookFeatures ?? {};
   const edit = editFeatures(up);
   const type = ANIMAL_TYPES.find((t) => t.id === f.animalType);
@@ -109,8 +109,7 @@ function Options({ record, up, type }: Pick<Props, 'record' | 'up'> & { type: An
   );
 }
 
-function Nature(props: Props) {
-  const { record, up } = props;
+function Nature({ record, up, act }: Pick<Props, 'record' | 'up' | 'act'>) {
   const f = record.data.playbookFeatures ?? {};
   const edit = editFeatures(up);
   return (
@@ -129,12 +128,12 @@ function Nature(props: Props) {
         own={f.animalCostCustom}
         onChange={(v, own) => edit((d) => Object.assign(d, { animalCost: v, animalCostCustom: own }))}
       />
-      <Move {...props} move={LOYAL_TO_THE_END} />
+      <Move record={record} up={up} act={act} move={LOYAL_TO_THE_END} />
     </>
   );
 }
 
-function BeastOfLegend({ record, up }: Props) {
+function BeastOfLegend({ record, up }: Pick<Props, 'record' | 'up'>) {
   const edit = editFeatures(up);
   return (
     <>

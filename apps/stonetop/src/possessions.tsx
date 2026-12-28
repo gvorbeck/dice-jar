@@ -11,8 +11,8 @@ type Props = SectionProps<Sheet>;
 /** These possessions are followers, so they open the Followers insert. */
 const DOGS = ['mastiffs', 'hounds', 'good-dog'];
 
-export function Possessions(props: Props) {
-  const { data, playbook } = props.record;
+export function Possessions({ record, up }: Props) {
+  const { data, playbook } = record;
   const list = SPECIAL_POSSESSIONS_OPTIONS[playbook];
   if (!list) return null;
   const crime = playbook === 'fox' && data.background === FOX_LIFE_OF_CRIME_BACKGROUND;
@@ -28,14 +28,14 @@ export function Possessions(props: Props) {
         {note && ` (${note})`}
       </Hint>
       {list.items.map((p) => (
-        <Item key={p.id} {...props} item={p} given={given(p)} full={picked >= max} />
+        <Item key={p.id} record={record} up={up} item={p} given={given(p)} full={picked >= max} />
       ))}
     </>
   );
 }
 
 /** One possession: its box, and what the player tracks while it is picked. */
-function Item({ record, up, item: p, given, full }: Props & { item: Possession; given: boolean; full: boolean }) {
+function Item({ record, up, item: p, given, full }: Pick<Props, 'record' | 'up'> & { item: Possession; given: boolean; full: boolean }) {
   const { data } = record;
   const { stockKey } = p;
   const marks = data.specialPossessions ?? {};

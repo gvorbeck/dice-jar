@@ -15,9 +15,10 @@ const agents = [
   { id: 'b', data: { name: 'Bo', codename: '', profession: '', character: newCharacter(), live: null } },
   { id: 'c', data: { name: 'Cy', codename: '', profession: '', character: { broken: true }, live } },
 ];
+const others = { c: agents };
 
 // The same split as `main.tsx` of step 8b: an old sheet link has its own page.
 if (location.hash.startsWith('#sheet=')) {
   const { default: Shared } = await import('../src/custom/Shared');
   createRoot(document.getElementById('root')!).render(<Shared hash={location.hash} />);
-} else mount(game.records, { c: agents }, game.panels);
+} else mount(game.records, () => others, game.panels);

@@ -121,7 +121,7 @@ function RollFlesh({ record: c, up }: Props) {
       <Row>
         <Action onPress={handleScores}>Roll 3d6</Action>
         <Action onPress={() => up((d) => void ABILITIES.forEach((a) => (d.abilities[a] = 0)))}>Clear</Action>
-        <Hint>{left > 0 ? `${left} ${left === 1 ? 'point' : 'points'} left to place.` : 'All points placed.'}</Hint>
+        <Hint live>{left > 0 ? `${left} ${left === 1 ? 'point' : 'points'} left to place.` : 'All points placed.'}</Hint>
       </Row>
       <Row className="scores">
         {ABILITIES.map((a) => (
@@ -138,7 +138,7 @@ function RollFlesh({ record: c, up }: Props) {
       <Hint>{`You start at level 1 with 0 XP and ${slotCount(c.abilities.con)} item slots (10 + CON). Your hit points start as a d6.`}</Hint>
       <Row>
         <Action onPress={handleHp}>Roll hit points</Action>
-        <Hint>{c.hpMax ? `${c.hpMax} hit points` : 'Not rolled yet'}</Hint>
+        <Hint live>{c.hpMax ? `${c.hpMax} hit points` : 'Not rolled yet'}</Hint>
       </Row>
     </>
   );
@@ -200,7 +200,7 @@ function Coins({ record: c, up }: Props) {
       </Hint>
       <Row>
         <Action onPress={handleRoll}>Roll coins</Action>
-        <Hint>{`${c.coins} coins`}</Hint>
+        <Hint live>{`${c.coins} coins`}</Hint>
       </Row>
     </>
   );
