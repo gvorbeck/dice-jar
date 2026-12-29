@@ -1,10 +1,10 @@
-import { lazy } from 'react';
 import { z } from 'zod';
 import { Check, Counter, Field, Hint } from '@dice-jar/browser';
 import { Action, defineView, Items, Picks, type SectionProps } from '@dice-jar/app';
 import { placesOf } from '@/gm-playbook/sections/SteadingPlaces/placeData';
 import { IMPROVEMENTS, makeEmptyGmImprovement, type Improvement } from '@/gm-playbook/sections/steadingImprovementsData';
 import { generateId } from '@/lib/id';
+import { steadingStore } from '@/lib/steadingStore';
 import type { GmImprovement, SteadingData, SteadingPlace } from '@/model';
 import { HOMEFRONT_MOVES } from '@/rules/moves/homefront';
 import {
@@ -16,12 +16,15 @@ import {
   type SteadingImprovementListConfig,
 } from '@/rules/steading';
 import { Book, Marked, Name, Rules } from './custom/Rules';
+import { DiceDrawer } from './custom/DiceDrawer';
 import { Tags } from './fields';
+import { part } from './part';
 
 type Props = SectionProps<SteadingData>;
 
 export default defineView({
-  schema: z.custom<SteadingData>((raw) => typeof raw === 'object' && raw !== null), // the store of the app repairs older data first
+  schema: z.custom<SteadingData>((raw) => typeof raw === 'object' && raw !== null), // the store repairs older data first
+  store: steadingStore,
   summary: () => ({ name: 'Stonetop' }),
   starts: () => [],
   empty: (): SteadingData => ({}),
@@ -47,10 +50,11 @@ export default defineView({
     { id: 'seasons', title: 'Seasons Change', tab: 'Seasons', Body: Seasons },
     { id: 'improvements', title: 'Improvements', tab: 'Improvements', Body: Improvements },
     { id: 'more-improvements', title: 'Other improvements', tab: 'Improvements', Body: MoreImprovements },
-    { id: 'residents', title: 'Residents and neighbors', tab: 'People', Body: lazy(() => import('./residents')) },
-    { id: 'relationships', title: 'Relationship map', tab: 'People', Body: lazy(() => import('./custom/RelationshipMap')) },
-    { id: 'reference', title: 'Names and traits', tab: 'People', Body: lazy(() => import('./custom/NamesAndTraits')) },
-    { id: 'notes', title: 'Notes', Body: lazy(() => import('./custom/Notes').then((m) => ({ default: m.SteadingNotes }))) },
+    { id: 'npcs', title: 'Residents and neighbors', tab: 'People', Body: part(() => import('./residents')) },
+    { id: 'relationships', title: 'Relationship map', tab: 'People', Body: part(() => import('./custom/RelationshipMap')) },
+    { id: 'reference', title: 'Names and traits', tab: 'People', Body: part(() => import('./custom/NamesAndTraits')) },
+    { id: 'notes', title: 'Notes', tab: false, Body: part(() => import('./custom/Notes').then((m) => ({ default: m.SteadingNotes }))) },
+    { id: 'dice', title: 'Dice roller', tab: false, Body: DiceDrawer },
   ],
 });
 

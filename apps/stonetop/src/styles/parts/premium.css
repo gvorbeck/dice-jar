@@ -1,0 +1,134 @@
+/* Premium: the shared SupporterSection, a panel like the other game sections, last on the page */
+.supporter {
+  position: relative;
+  margin-top: var(--spacing-6);
+  background-color: var(--surface-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+.supporter__title {
+  position: relative;
+  margin: 0;
+  padding: var(--spacing-4) var(--spacing-6);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.supporter__toggle {
+  all: unset;
+  cursor: pointer;
+}
+.supporter__toggle:focus-visible,
+.locked-game__reset-toggle:focus-visible {
+  outline: 2px solid var(--color-gold-400);
+  outline-offset: 2px;
+}
+/* The whole title bar opens and closes the section. */
+.supporter__toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.supporter__toggle::before {
+  content: '\25B8  ' / ''; /* the empty alt text keeps the mark out of the button's name */
+  color: var(--text-accent);
+}
+.supporter__toggle[aria-expanded='true']::before {
+  content: '\25BE  ' / '';
+}
+.supporter__form,
+.game-lock__form,
+.locked-game__form,
+.locked-game__reset-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--spacing-3) var(--spacing-4);
+  padding: 0 var(--spacing-6) var(--spacing-6);
+}
+/* The game section pads the password form. */
+.game-lock__form {
+  padding: 0;
+}
+.supporter__status,
+.game-lock__status,
+.locked-game__text,
+.locked-game__reset-text {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+.supporter__features {
+  flex: 1 1 100%;
+  margin: 0;
+  padding-left: var(--spacing-5);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+.supporter__code,
+.game-lock__password,
+.locked-game__password,
+.locked-game__code,
+.locked-game__new-password {
+  flex: 1 1 16rem;
+}
+.supporter__form :is(.error-note, .supporter__links),
+.game-lock__form .error-note,
+.locked-game__form .error-note,
+.locked-game__reset-form .error-note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-xs);
+}
+.supporter__form .error-note,
+.game-lock__form .error-note,
+.locked-game__form .error-note,
+.locked-game__reset-form .error-note {
+  color: var(--color-danger);
+}
+.supporter__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-4);
+}
+
+/* The game password: the shared GameLockSection and LockedGame, drawn like the premium section */
+.locked-game {
+  display: grid;
+  gap: var(--spacing-4);
+}
+.locked-game__reset-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--text-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.locked-game__form,
+.locked-game__reset-form,
+.locked-game__text {
+  padding: 0;
+  font-size: var(--text-sm);
+}
+.supporter__links a {
+  color: var(--text-accent);
+}
+
+/* A hearth flame after the name of a premium game */
+.premium-mark {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-left: 0.3em;
+  vertical-align: -0.05em;
+  background: var(--text-accent);
+  -webkit-mask: var(--hearth-flame) center / contain no-repeat;
+  mask: var(--hearth-flame) center / contain no-repeat;
+}

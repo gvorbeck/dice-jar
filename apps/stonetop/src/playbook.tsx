@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Counter, ErrorNote, Field, Hint, useUndoToast } from '@dice-jar/browser';
 import { Picks, type SectionProps } from '@dice-jar/app';
-import { getPlaybook } from '@/lib/constants';
 import type { CharacterData, ChoiceConfig } from '@/model';
 import { APPEARANCE_OPTIONS } from '@/rules/characterCreation/appearanceOptions';
 import { BACKGROUND_OPTIONS } from '@/rules/characterCreation/backgroundOptions';
@@ -15,8 +14,6 @@ import { Book, Marked } from './custom/Rules';
 import { Checks, options, OrOwn } from './fields';
 
 type Props = SectionProps<Sheet>;
-
-export const About = ({ record }: Props) => <Book>{getPlaybook(record.playbook)?.description ?? ''}</Book>;
 
 /** The most choices at this level. A background can open its choices later. */
 const maxChoices = ({ max, levelGatedMax }: ChoiceConfig, level: number) =>

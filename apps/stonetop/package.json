@@ -49,11 +49,10 @@
     "@dice-jar/clamp": "*",
     "@dice-jar/cn": "*",
     "@dice-jar/dice": "*",
+    "@dice-jar/diff": "*",
     "@dice-jar/e2e-helpers": "*",
     "@dice-jar/firebase": "*",
     "@dice-jar/game-id": "*",
-    "@dice-jar/stale-build": "*",
-    "firebase-admin": "^14.7.0",
-    "@dice-jar/supporter": "*"
+    "firebase-admin": "^14.7.0"
   }
 }

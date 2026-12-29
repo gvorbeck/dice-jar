@@ -5,11 +5,14 @@ import { BACKGROUND_FORCED_MOVES, BACKGROUND_GRANTED_CREW_TAGS } from '@/rules/m
 import { COST_OPTIONS, CREW_DAMAGE_DICE, CREW_HP_BASE, CREW_SIZE, INSTINCT_OPTIONS, INVENTORY_ITEMS, TAG_ITEMS } from './rules/crew';
 import type { Sheet } from './character';
 import { editFeatures, onIds, toggle } from './marks';
+import { Marked, Name, Weight } from './custom/Rules';
 import { OrOwn } from './fields';
 import { useProsperity } from './prosperity';
 
 const VETERAN = 'marshal-veteran-crew';
 const HEROES = 'marshal-heroes-to-the-last';
+const ignore = () => {}; // the box is locked
+
 export default function Crew({ record, up }: SectionProps<Sheet>) {
   const { data } = record;
   const f = data.playbookFeatures ?? {};
@@ -50,13 +53,19 @@ export default function Crew({ record, up }: SectionProps<Sheet>) {
           { label: 'Tags you have', value: ['group', granted].filter(Boolean).join(', ') },
         ]}
       />
+      <Name>Tags</Name>
       <ErrorNote>{tags.length > maxTags && `${tags.length - maxTags} too many tags selected.`}</ErrorNote>
+      {granted && (
+        <Check disabled selected onChange={ignore}>
+          {granted} (From your background)
+        </Check>
+      )}
       <Picks
         label={`Pick ${maxTags} more tags`}
         count={maxTags}
         value={tags}
         onChange={(ids) => edit((d) => toggle((d.crewTags ??= {}), ids))}
-        options={TAG_ITEMS.map((t) => ({ value: t.id, label: t.label, off: t.id === granted && 'From your background' }))}
+        options={TAG_ITEMS.filter((t) => t.id !== granted).map((t) => ({ value: t.id, label: t.label }))}
       />
       {[0, 1].map((i) => (
         <Field
@@ -73,6 +82,7 @@ export default function Crew({ record, up }: SectionProps<Sheet>) {
       >
         exceptional (requires Heroes to the Last)
       </Check>
+      <Name>Instinct</Name>
       <OrOwn
         label="Instinct"
         options={INSTINCT_OPTIONS}
@@ -80,6 +90,7 @@ export default function Crew({ record, up }: SectionProps<Sheet>) {
         own={f.crewInstinctCustom}
         onChange={(v, own) => edit((d) => Object.assign(d, { crewInstinct: v, crewInstinctCustom: own }))}
       />
+      <Name>Cost</Name>
       <OrOwn
         label="Cost"
         options={COST_OPTIONS}
@@ -87,12 +98,13 @@ export default function Crew({ record, up }: SectionProps<Sheet>) {
         own={f.crewCostCustom}
         onChange={(v, own) => edit((d) => Object.assign(d, { crewCost: v, crewCostCustom: own }))}
       />
+      <Name>Inventory</Name>
       <Picks
         label="Inventory"
         count={Infinity}
         value={carried}
         onChange={(ids) => edit((d) => toggle((d.crewInventoryChecked ??= {}), ids))}
-        options={INVENTORY_ITEMS.map((x) => ({ value: x.id, label: `${'◈'.repeat(x.weight ?? 1)} ${x.label}` }))}
+        options={INVENTORY_ITEMS.map((x) => ({ value: x.id, label: <Marked>{`${'◈'.repeat(x.weight ?? 1)} ${x.label}`}</Marked> }))}
       />
       {carried.includes('supplies') &&
         people.map((_, i) => (
@@ -110,17 +122,18 @@ export default function Crew({ record, up }: SectionProps<Sheet>) {
         return (
           <Row key={i}>
             <Check selected={x.checked} onChange={(checked) => save({ ...x, checked })}>
-              {i < 4 ? '◈' : '◈◈'}
+              <Weight of={i < 4 ? 1 : 2}>{`Carry own item ${i + 1}`}</Weight>
             </Check>
             <Field label={`Own item ${i + 1}`} value={x.text} onChange={(text) => save({ text, checked: text.length > 0 })} />
           </Row>
         );
       })}
+      <Name>Individuals</Name>
       {people.map((x, i) => {
         const save = (patch: Partial<typeof x>) =>
           edit((d) => void (d.crewIndividuals = people.map((old, n) => ({ ...(d.crewIndividuals?.[n] ?? old), ...(n === i && patch) }))));
         return (
-          <Row key={i}>
+          <Row key={i} className="individual">
             <Field label={`Individual ${i + 1}`} value={x.name} onChange={(name) => save({ name })} />
             <Field label="Tag" value={x.tag} onChange={(tag) => save({ tag })} />
             <Field label="Traits" area value={x.traits} onChange={(traits) => save({ traits })} />

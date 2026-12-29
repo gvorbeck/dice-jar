@@ -1,7 +1,19 @@
 // Games live in subcollections (MIGRATION.md); a game still in the old shape is refused rather than shown half-empty.
 import { freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
-import { addCharacter, addStoredCharacter, createGame, createOldShapeGame, moveGame, serverGame } from './helpers';
+import {
+  addCharacter,
+  addStoredCharacter,
+  createGame,
+  createOldShapeGame,
+  moveGame,
+  party,
+  partyOrder,
+  removeCharacter,
+  serverGame,
+  startCharacter,
+  openTab,
+} from './helpers';
 
 test('a new game shows its party to another device, and that device can change it', async ({ page, browser }) => {
   const id = await createGame(page);
@@ -11,14 +23,14 @@ test('a new game shows its party to another device, and that device can change i
   await expect.poll(async () => (await serverGame(id)).characters.length).toBe(2); // the other device only sees what reached the server
   const other = await freshPage(browser);
   await other.goto(`/g/${id}`);
-  await expect(other.getByRole('link', { name: /The Blessed Playbook/ })).toBeVisible();
-  await expect(other.getByRole('link', { name: /The Fox Playbook/ })).toBeVisible();
+  await expect(party(other).getByRole('link', { name: 'The Blessed' })).toBeVisible();
+  await expect(party(other).getByRole('link', { name: 'The Fox' })).toBeVisible();
 
   await addCharacter(other, 'The Judge');
-  await expect(other.getByRole('link', { name: /The Judge Playbook/ })).toBeVisible();
+  await expect(party(other).getByRole('link', { name: 'The Judge' })).toBeVisible();
 
   // The first device sees the new character without reloading.
-  await expect(page.getByRole('link', { name: /The Judge Playbook/ })).toBeVisible();
+  await expect(party(page).getByRole('link', { name: 'The Judge' })).toBeVisible();
 
   const { game, characters } = await serverGame(id);
   expect(characters.map((c) => c.playbook)).toEqual(['blessed', 'fox', 'judge']);
@@ -31,17 +43,16 @@ test('the order of a new game party can be changed and is saved', async ({ page,
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
   await addCharacter(page, 'The Fox');
-  await expect(page.getByRole('link', { name: /The Fox Playbook/ })).toBeVisible();
+  await expect(party(page).getByRole('link', { name: 'The Fox' })).toBeVisible();
 
-  await page.getByRole('button', { name: /^Move The Blessed .* down$/ }).focus();
+  await page.getByRole('button', { name: /^Move The Blessed down$/ }).focus();
   await page.keyboard.press('Enter');
-  const links = (p: typeof page) => p.getByRole('gridcell').getByRole('link');
-  await expect(links(page).first()).toContainText('The Fox');
+  await expect(partyOrder(page).first()).toContainText('The Fox');
 
   await expect.poll(async () => (await serverGame(id)).characters.map((c) => c.playbook)).toEqual(['fox', 'blessed']);
   const other = await freshPage(browser);
   await other.goto(`/g/${id}`);
-  await expect(links(other).first()).toContainText('The Fox');
+  await expect(partyOrder(other).first()).toContainText('The Fox');
   expect((await serverGame(id)).characters.map((c) => c.playbook)).toEqual(['fox', 'blessed']);
   await other.context().close();
 });
@@ -50,14 +61,10 @@ test('a character can be removed from a new game', async ({ page }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
   await addCharacter(page, 'The Fox');
-  await expect(page.getByRole('link', { name: /The Fox Playbook/ })).toBeVisible();
+  await expect(party(page).getByRole('link', { name: 'The Fox' })).toBeVisible();
 
-  await page.getByRole('button', { name: /^Remove The Blessed/ }).click();
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: /^Remove/ })
-    .click();
-  await expect(page.getByRole('link', { name: /The Blessed Playbook/ })).toBeHidden();
+  await removeCharacter(page, 'The Blessed');
+  await expect(party(page).getByRole('link', { name: 'The Blessed' })).toBeHidden();
   await expect.poll(async () => (await serverGame(id)).characters.map((c) => c.playbook)).toEqual(['fox']);
 });
 
@@ -116,12 +123,12 @@ test('two devices that pick the same playbook at once make one character', async
   await other.goto(`/g/${id}`);
   // Both choose before either adds: the list drops a playbook once the party has it.
   for (const p of [page, other]) {
-    await p.getByRole('button', { name: 'Add Character Playbook' }).click();
-    await p.getByRole('dialog').getByLabel('Playbook').selectOption({ label: 'The Fox' });
+    await startCharacter(p, 'The Fox');
   }
-  await Promise.all([page, other].map((p) => p.getByRole('dialog').getByRole('button', { name: /^Add/ }).click()));
+  await Promise.all([page, other].map((p) => p.getByRole('button', { name: 'Create character' }).click()));
   await expect.poll(async () => (await serverGame(id)).characters.map((c) => c.playbook)).toEqual(['fox']);
-  await expect(other.getByRole('link', { name: /The Fox Playbook/ })).toHaveCount(1);
+  await other.goto(`/g/${id}`); // the device that was first is on the page of the character
+  await expect(party(other).getByRole('link', { name: 'The Fox' })).toHaveCount(1);
   await other.context().close();
 });
 
@@ -129,7 +136,8 @@ test('a playbook that is added again starts with no notes of the removed charact
   test.setTimeout(90_000);
   const id = await createGame(page);
   await addCharacter(page, 'The Fox');
-  await page.getByRole('link', { name: /The Fox Playbook/ }).click();
+  await party(page).getByRole('link', { name: 'The Fox' }).click();
+  await openTab(page, 'Notes');
   const notes = page.getByRole('textbox', { name: 'Notes', exact: true });
   await notes.click();
   await page.keyboard.type('Owes the miller');
@@ -138,11 +146,7 @@ test('a playbook that is added again starts with no notes of the removed charact
   await expect.poll(async () => JSON.stringify((await serverGame(id)).game?.['notes']), { timeout: 30_000 }).toContain('Owes the miller');
 
   await page.goto(`/g/${id}`);
-  await page.getByRole('button', { name: /^Remove The Fox/ }).click();
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: /^Remove/ })
-    .click();
+  await removeCharacter(page, 'The Fox');
   await expect.poll(async () => (await serverGame(id)).characters.length).toBe(0);
   await addCharacter(page, 'The Fox');
   expect((await serverGame(id)).game?.['notes']).toEqual({});
@@ -160,7 +164,7 @@ test('old links of a game go to its new address, keep the open tab, and Back doe
     await expect(page).toHaveURL(new RegExp(`/g/${id}${now}(#|$)`));
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.goBack();
-    await expect(page.getByRole('button', { name: 'Create Game' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Generate game' })).toBeVisible();
   }
 });
 
@@ -170,7 +174,7 @@ test('an old link to a playbook opens the character that has it, whatever its ID
   await addStoredCharacter(id, { id: 'char-1', name: 'Wren', playbook: 'blessed' });
   await page.goto(`/game/${id}/blessed#inventory`);
   await expect(page).toHaveURL(new RegExp(`/g/${id}/c/char-1#inventory$`));
-  await expect(page.getByRole('heading', { name: 'Wren' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Wren' })).toBeVisible();
 
   await page.goto(`/game/${id}/fox`);
   await expect(page).toHaveURL(new RegExp(`/g/${id}$`));

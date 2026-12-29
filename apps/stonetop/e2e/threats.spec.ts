@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { adminDb } from '@dice-jar/admin';
 import { backupGames } from '../scripts/backupCore.ts';
-import { createGame } from './helpers';
+import { createGame, undoRemoval } from './helpers';
 
 type Stored = {
   id: string;
@@ -23,23 +23,19 @@ test('a GM writes up a threat, keeps it up to date and crosses it off', async ({
   await page.goto(`/g/${id}/gm#threats`);
   await expect(page.getByText('No threats yet')).toBeVisible();
 
+  const name = page.getByRole('textbox', { name: 'Name of the new threat' });
+  await name.fill('The Blight');
+  await page.getByLabel('Type of the new threat').selectOption('affliction');
+  await page.getByLabel('Tracker of the new threat').selectOption('homefront');
   await page.getByRole('button', { name: 'Add threat' }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByRole('textbox', { name: /^Name/ }).fill('The Blight');
-  await dialog.getByLabel('Type').selectOption('affliction');
-  await dialog.getByLabel('Tracker').selectOption('homefront');
-  await dialog.getByRole('button', { name: 'Save threat' }).click();
-  await expect(dialog).toBeHidden();
+  await expect(name).toHaveValue('');
   await expect.poll(async () => (await serverThreats(id)).map((t) => t.name)).toEqual(['The Blight']);
 
-  const card = page.getByRole('button', { name: /The Blight/ });
-  await expect(page.getByRole('region', { name: 'Homefront' }).getByText('The Blight')).toBeVisible();
-  await card.click();
+  await expect(page.getByRole('list', { name: 'Homefront' }).getByText('The Blight', { exact: true })).toBeVisible();
   await page.getByRole('textbox', { name: 'Instinct' }).fill('to spread');
   await page.getByRole('button', { name: 'Add portent' }).click();
-  await page.getByRole('textbox', { name: 'Portent 1' }).fill('Crops fail');
-  await page.getByRole('textbox', { name: 'Portent 1' }).blur();
-  await page.locator('label.checkbox-label', { has: page.getByLabel('Portent 1 happened') }).click();
+  await page.getByRole('textbox', { name: 'Text of portent 1' }).fill('Crops fail');
+  await page.locator('label.choice', { hasText: 'Portent 1 happened' }).click();
   await expect
     .poll(async () => (await serverThreats(id))[0])
     .toMatchObject({ instinct: 'to spread', portents: [{ text: 'Crops fail', done: true }] });
@@ -48,32 +44,31 @@ test('a GM writes up a threat, keeps it up to date and crosses it off', async ({
   const backup = (await backupGames(adminDb('demo-stonetop'), { only: [id] }))[id]!;
   expect(backup['threatList']).toEqual([expect.objectContaining({ name: 'The Blight', instinct: 'to spread' })]);
 
-  await page.getByLabel('Tracker').selectOption('distant');
-  await expect(page.getByRole('region', { name: 'Distant' }).getByText('The Blight')).toBeVisible();
+  await page.getByLabel('Tracker', { exact: true }).selectOption('distant');
+  await expect(page.getByRole('list', { name: 'Distant' }).getByText('The Blight', { exact: true })).toBeVisible();
+  await expect.poll(async () => (await serverThreats(id))[0]?.tracker).toBe('distant');
 
   await page.reload();
-  await expect(page.getByRole('region', { name: 'Distant' }).getByText('The Blight')).toBeVisible();
-  await card.click();
-  await expect(page.getByRole('textbox', { name: 'Portent 1' })).toHaveValue('Crops fail');
+  await expect(page.getByRole('list', { name: 'Distant' }).getByText('The Blight', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit The Blight' }).click();
+  await expect(page.getByRole('textbox', { name: 'Text of portent 1' })).toHaveValue('Crops fail');
 
-  await page.getByRole('button', { name: 'Cross off' }).click();
+  await page.getByRole('button', { name: 'Cross off The Blight' }).click();
   await expect.poll(async () => (await serverThreats(id))[0]?.crossedOff).toBe(true);
-  await expect(page.getByRole('button', { name: /Crossed off \(1\)/ })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Crossed off' }).getByText('The Blight', { exact: true })).toBeVisible();
 });
 
 test('removing a threat can be undone', async ({ page }) => {
   const id = await createGame(page);
   await page.goto(`/g/${id}/gm#threats`);
+  await page.getByRole('textbox', { name: 'Name of the new threat' }).fill('Wolves');
   await page.getByRole('button', { name: 'Add threat' }).click();
-  await page.getByRole('dialog').getByRole('textbox', { name: /^Name/ }).fill('Wolves');
-  await page.getByRole('dialog').getByRole('button', { name: 'Save threat' }).click();
   await expect.poll(async () => (await serverThreats(id)).length).toBe(1);
 
-  await page.getByRole('button', { name: /Wolves/ }).click();
   await page.getByRole('button', { name: 'Remove Wolves' }).click();
   await expect.poll(async () => (await serverThreats(id)).length).toBe(0);
 
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await undoRemoval(page);
   await expect.poll(async () => (await serverThreats(id)).map((t) => t.name)).toEqual(['Wolves']);
-  await expect(page.getByRole('button', { name: /Wolves/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove Wolves' })).toBeVisible();
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { assembleGame, joinGame, splitGame, SCHEMA_VERSION } from '../gameShape';
+import { assembleGame, joinGame, splitGame } from '../gameShape';
+import { SCHEMA_VERSION } from '../schemaVersion';
 import { parseGameSession } from '../gameParsing';
 
 // A game as v1 stores it, with the awkward parts real data has: nested maps and arrays, a field this build

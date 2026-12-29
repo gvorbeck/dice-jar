@@ -6,13 +6,15 @@ Rules MCP server: `stonetop-rules`.
 
 ## What's in it
 
-- Shared games. You create a game and share its ID. A name you choose gets a short random ending, so that nobody can guess it. Anyone with the link can join. It's unlisted, not secret, so don't put anything in there you'd mind losing.
-- Character sheets: one digital playbook for each playbook the app supports. The fields save as you type. Each player can arrange the order of a sheet's sections, and that order is kept in their own browser only.
+- Shared games. You create a game and share its link. An ID you choose gets a short random ending, so that nobody can guess it. Anyone with the link can join. It's unlisted, not secret, so don't put anything in there you'd mind losing.
+- Character sheets: one digital playbook for each playbook the app supports. The fields save as you type.
 - Custom arcana. A player writes their own minor or major arcanum with a name, tags, a description, and any mix of text boxes, checkbox lists and checkbox tracks. It saves in the character's `data.customArcana`, marks included.
 - A GM playbook and a steading playbook for quick reference during play. The GM playbook has a Threats tab: write up each threat with its type, tracker, instinct, grim portents, impending doom and stakes, tick portents as they happen, move a threat between trackers, and cross it off when it ends.
-- Places and NPCs on the steading playbook. A place has a name, tags and notes. An NPC has tags and can link to a place. Both show their tags and notes in a list.
+- Places and NPCs on the steading playbook. A place has a name, tags and notes. An NPC has tags and relationships, and can link to a place. A map shows who is linked to whom.
+- Free dice on every page: the players' sheets, the GM playbook and the steading playbook. Each roll goes to the roll log.
 - Live sync. Firestore keeps every player's view up to date without a page refresh.
-- A roll log for each game. The server keeps every roll, and the game page shows the newest 50. A premium game pages back through older rolls, 50 at a time (`olderRolls` in `src/lib/gameV2.ts`). Only the browser holds a free game to 50: the rules let anyone read every roll.
+- One character for each playbook. The game page offers only the playbooks that nobody has, and the server refuses a second one. The list of characters has a grip and two buttons on each row, and they set the order for the whole table.
+- A roll log for each game. The server keeps every roll, and the game page shows the newest 50. A premium game pages back through older rolls, 50 at a time. Only the browser holds a free game to 50: the rules let anyone read every roll.
 - A free game holds 5 characters (`FREE_CHARACTERS` in `@dice-jar/supporter`). A game that already has more keeps them, but adds no more. Premium lifts the limit. The browser alone checks it (issue #297).
 - Premium, from a Polar subscription: game export and import, a print button on the character sheet, the whole roll log, and more than 5 characters, for everyone in a premium game.
 
@@ -20,15 +22,15 @@ Rules MCP server: `stonetop-rules`.
 
 | Path                        |                                                                         |
 | --------------------------- | ----------------------------------------------------------------------- |
-| `/`                         | Create or join a game                                                   |
-| `/g/:gameId`                | The party and session hub                                               |
+| `/`                         | Home: make a game, or open one by its ID                                |
+| `/g/:gameId`                | The game: name, links to the playbooks, characters, roll log            |
 | `/g/:gameId/gm`             | The GM playbook (tabs: Reference, Session, Threats, World, Move Search) |
-| `/g/:gameId/steading`       | The steading playbook                                                   |
+| `/g/:gameId/steading`       | The steading playbook (tabs: Steading, Seasons, Improvements, People)   |
 | `/g/:gameId/c/:characterId` | One character's sheet                                                   |
 
 The old addresses start with `/game/`. They forward to the new ones for six months after the release, because links are in chats. An old character link names the playbook, and the app finds the character that has it.
 
-Anything else shows a not-found page.
+Any other address in the app opens Home.
 
 ## Stack
 
@@ -85,15 +87,20 @@ The admin scripts (`backup`, `restore`, `audit-backup`, `migrate-games`, `delete
 
 ```
 src/
-  ui/         design-system kit and app chrome (Button, Input, PageLayout, Toast, GameGuard, RepeaterField, ...)
-  character/  character sheet sections and per-playbook overrides
-  gm-playbook/  GM and steading playbook sections
-  playbook/   parts shared by the playbook pages (notes editor, layout)
-  pages/      Home, Game, CharacterPlaybook, GmPlaybook, SteadingPlaybook, NotFound
-  lib/        non-visual code: hooks (useGame, useOptimisticField, ...), Firestore access, dice, parsing
+  main.tsx    starts the app with the shared pages, and lists the forwards of old links
+  game.ts     what the shared pages need to know about the game
+  panels.tsx  the sections that only this game has on the Game page
+  steading.tsx, residents.tsx     the steading playbook
+  gm.tsx, threats.tsx, move-search.tsx  the GM playbook
+  character.tsx  the character sheet: its sections and its tabs. Each section, such as `stats.tsx` or `moves.tsx`, has a file
+  custom/     components with their own markup: shared notes, dice drawer, relationship map, book pages, hero, credits, forwards of old links
+  theme.css   the look of the shared pages, and of the printed sheet
+  ui/         icons, and the text parts of the book pages (List, Table, Collapse, ...)
+  gm-playbook/  the book pages of the GM playbook, and the data of the steading's people, places and improvements
+  lib/        non-visual code: Firestore access (characterStore, steadingStore, gmStore, notes), dice, parsing
   model/      shared TypeScript types
   rules/      game data: moves, arcana, character creation
-  styles/     tokens.css and app.css (it imports parts/, in cascade order), imported once from main.tsx
+  styles/     tokens.css, app.css (it imports parts/, in cascade order) for the book pages and the shared controls, and print.css for the paper colors
 firestore.rules
 functions/    the budget kill switch, and the premium Functions (made in packages/supporter/server.ts)
 scripts/      admin scripts (backup, restore, migration), and local-sub.ts (seeds a premium game in the emulator)
@@ -121,7 +128,9 @@ The `id` of a character added online is its playbook name, so the server holds o
 
 A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. In a premium game, the game page shows the shared `GameLockSection` (`packages/supporter/browser.tsx`) above the premium section: it sets, changes or removes the password through the `gameLock` Function, which signs the browser in anonymously first and makes it the only member. A read that the rules refuse shows the shared `LockedGame` in place of the page: the password goes to `gameUnlock`, which adds the browser to `members`, and "Forgot the password?" sends the supporter code (or the owner code) that holds the game's premium and a new password to `gameLockReset`. Ten wrong passwords in 15 minutes stop the tries on that game until the 15 minutes end. When premium ends, `supporterRefresh` and `supporterRevoke` remove `locked`, `members` and the lock, so the game opens again. `LockedGame` calls `supporterRefresh` once, so a locked game opens as soon as someone visits after premium ended. The app styles both components in `styles/parts/`. `src/lib/firebase.ts` starts Firebase Auth at load (`startAuth` in `@dice-jar/supporter/auth`), so a member's reads carry its sign-in.
 
-A threat is one document of the GM playbook's threat manager. `type` is one of the eight threat types of the book: `affliction`, `beast`, `institution`, `macguffin`, `magical-entity`, `rabble`, `villain` or `wildcard`. `tracker` is `homefront`, `nearby` or `distant`. A threat holds at most 10 portents.
+The two playbooks save only what changed (`lib/steadingStore.ts`, `lib/gmStore.ts`). A plain field is written at once and waits on the device while there is no connection. The lists of people, places and improvements merge by `id` in a transaction, so two devices can add a resident at the same time. A transaction needs the server: without a connection, a changed list waits in the open tab, and the page shows "Saving…" until it is saved.
+
+A threat is one document of the GM playbook's Threats tab. `type` is one of the eight threat types of the book: `affliction`, `beast`, `institution`, `macguffin`, `magical-entity`, `rabble`, `villain` or `wildcard`. `tracker` is `homefront`, `nearby` or `distant`. A threat holds at most 10 portents.
 
 The game's `steading` holds `places`: a list of places, each with an `id`, a `name`, and optional `tags` and `notes`. An NPC in `residents` or `neighbors` has optional `tags` and a `placeId` that holds the id of a place. A steading that has no `places` yet shows the six starting places and the places of its old `placesOfInterest` list. The first save of any place writes the whole list. `placesOfInterest` is never written again.
 
@@ -147,7 +156,7 @@ The workflow needs these repository secrets: `STONETOP_FIREBASE_API_KEY`, `STONE
 | `gameUnlock`        | us-east1 | Lets a browser into a locked game with its password             |
 | `gameLockReset`     | us-east1 | Sets a new password with the code that holds the game's premium |
 
-Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). A browser cannot write `supporterUntil`: it is not in the rules' list of game fields. Premium features show only in builds with `VITE_SUPPORTER`, and only while `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/parts/`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A hearth flame after the game's name marks a premium game. While premium is on, the page header shows Export and Import. Export leaves `supporterUntil` out of the file, and Import keeps the value the game has, so premium stays with the game. The character sheet shows Print / PDF, which prints the open tab with `styles/print.css`.
+Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). A browser cannot write `supporterUntil`: it is not in the rules' list of game fields. Premium features show only in builds with `VITE_SUPPORTER`, and only while `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/parts/`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A hearth flame after the title marks a premium game. While premium is on, the game page has the section "Backup and restore". The export leaves `supporterUntil` out of the file, and a restore keeps the value the game has, so premium stays with the game. A restore replaces the whole game, and saves the game of now to a file first. The character sheet shows Print / PDF, which prints the open tab with `styles/print.css`.
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 

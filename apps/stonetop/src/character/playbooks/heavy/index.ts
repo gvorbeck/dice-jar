@@ -1,1 +1,0 @@
-export { HeavyViolence } from './HeavyViolence';

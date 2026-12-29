@@ -7,28 +7,60 @@ test.beforeEach(({ context }) => serveAlerts(context));
 
 /** Creates a game from the home page and returns its ID. Ends on the game page. */
 export const createGame = async (page: Page) => {
-  // The ID dialog used to open in the page's first render, making the header inert before React Aria checked its buttons.
+  // A dialog in the first render of a page makes the header inert before React Aria checks its buttons.
   const focusWarnings: string[] = [];
   page.on('console', (m) => m.text().includes('<Focusable>') && focusWarnings.push(m.text()));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Create Game' }).click();
+  await page.getByRole('button', { name: 'Generate game' }).click();
   await page.waitForURL(/\/g\/[^/]+$/);
-  await page.getByRole('button', { name: 'Got it' }).click(); // the new-game ID dialog
   await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible();
   expect(focusWarnings).toEqual([]);
   return new URL(page.url()).pathname.split('/').pop()!;
 };
 
-/** Adds a character with the given playbook label from the game page. */
+/** The list of characters on the game page. The roll log can hold a link with the same name. */
+export const party = (page: Page) => page.getByRole('region', { name: 'Characters', exact: true });
+
+/** The characters in the order of the party. */
+export const partyOrder = (page: Page) => party(page).getByRole('gridcell').getByRole('link');
+
+/** Opens the form of a new character and picks a playbook. */
+export const startCharacter = async (page: Page, playbook: string) => {
+  await party(page).getByRole('button', { name: 'New character' }).click();
+  await page.getByLabel('Start with').selectOption({ label: playbook });
+};
+
+/** Presses Delete on the card, then in the question. */
+export const removeCharacter = async (page: Page, name: string) => {
+  await party(page)
+    .getByRole('button', { name: `Delete ${name}` })
+    .click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+};
+
+/** Presses Undo in the message of a removal. A record page has an Undo button too. */
+export const undoRemoval = (page: Page) => page.locator('.toast').getByRole('button', { name: 'Undo' }).last().click();
+
+/** Opens a tab of a playbook. */
+export const openTab = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name, exact: true }).click();
+
+/** Adds a resident of the steading. Its row stays open for changes. */
+export const addResident = async (page: Page, name: string) => {
+  await page.getByRole('textbox', { name: 'New name: Residents of Stonetop' }).fill(name);
+  await page.keyboard.press('Enter');
+};
+
+/** Adds a character with the given playbook label from the game page, and comes back to that page. */
 export const addCharacter = async (page: Page, playbook: string) => {
   const id = new URL(page.url()).pathname.split('/')[2]!; // /g/<id>
   const before = (await serverGame(id)).characters.length;
-  await page.getByRole('button', { name: 'Add Character Playbook' }).click();
-  await page.getByRole('dialog').getByLabel('Playbook').selectOption({ label: playbook });
-  await page.getByRole('dialog').getByRole('button', { name: /^Add/ }).click();
-  await expect(page.getByRole('dialog')).toBeHidden();
-  // The save runs after the dialog closes. A reload or another device only sees what reached the server, and otherwise shows "Character not found".
+  await startCharacter(page, playbook);
+  await page.getByRole('button', { name: 'Create character' }).click();
+  await page.waitForURL(/\/c\/[^/]+$/); // a new character opens at once
   await expect.poll(async () => (await serverGame(id)).characters.length).toBe(before + 1);
+  await page.goBack();
+  await expect(party(page).getByRole('link', { name: playbook })).toBeVisible();
 };
 
 /** A game as the app created it before Release D: no schemaVersion, characters in the document. */

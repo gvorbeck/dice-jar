@@ -25,7 +25,6 @@ import type {
   LoggedRoll,
   NotesLock,
   NpcRelationship,
-  PlaybookFeatures,
   Portent,
   RollStat,
   SteadingData,
@@ -109,13 +108,9 @@ const parsePlaybookFeatures = (v: unknown): CharacterData['playbookFeatures'] | 
 };
 
 // CharacterData is the bulk of a character's persisted state (~50 fields) and the most-mutated
-// surface in the app; unlike Character/SteadingData above, it previously passed through
-// completely unvalidated. Several components (SpecialPossessions, MajorArcanaPanel, MarshalCrew)
-// call Object.entries() on these fields directly, so a malformed value crashes the sheet — and
-// since updateCharacterData deep-merges from whatever it last read, a bad value gets re-persisted
-// forever once it lands. As with the parsers above, an unrecognized field is dropped (falls back
-// to undefined) rather than failing the whole character.
-export const parseCharacterData = (v: unknown): CharacterData | undefined => {
+// surface in the app. Several sections call Object.entries() on these fields directly, so a malformed value would crash the sheet.
+// An unrecognized field is dropped (falls back to undefined) rather than failing the whole character.
+const parseCharacterData = (v: unknown): CharacterData | undefined => {
   if (!isPlainObject(v)) return undefined;
   const r = v;
   return defined<CharacterData>({
@@ -182,10 +177,6 @@ export const parseCharacterData = (v: unknown): CharacterData | undefined => {
       : undefined,
     arcanaMinor: filterByType(r['arcanaMinor'], isArcanaEntry) as ArcanaMinorEntry[] | undefined,
     arcanaMajor: filterByType(r['arcanaMajor'], isArcanaEntry) as ArcanaMajorEntry[] | undefined,
-    deleteFeatureKeys: filterByType(r['deleteFeatureKeys'], isString) as (keyof PlaybookFeatures)[] | undefined,
-    removedArcanaMinorIds: filterByType(r['removedArcanaMinorIds'], isString),
-    removedArcanaMajorIds: filterByType(r['removedArcanaMajorIds'], isString),
-    removedCustomArcanaIds: filterByType(r['removedCustomArcanaIds'], isString),
   });
 };
 
@@ -234,7 +225,13 @@ const parseNpc = (v: unknown): SteadingNPC | null => {
     pronouns: isString(v['pronouns']) ? v['pronouns'] : undefined,
     occupation: isString(v['occupation']) ? v['occupation'] : undefined,
     traits: filterByType(v['traits'], isString),
-    relationships: filterByType(v['relationships'], isNpcRelationship),
+    // Firestore gives the keys back in its own order, and a list is compared as text.
+    relationships: filterByType(v['relationships'], isNpcRelationship)?.map(({ id, type, targetId, targetKind }) => ({
+      id,
+      type,
+      targetId,
+      targetKind,
+    })),
     notes: isString(v['notes']) ? v['notes'] : undefined,
     tags: filterByType(v['tags'], isString),
     placeId: isString(v['placeId']) ? v['placeId'] : undefined,

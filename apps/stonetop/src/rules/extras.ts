@@ -31,7 +31,7 @@ export interface Extra {
   outro?: string;
 }
 
-export const HEAVY_VIOLENCE: Extra = {
+const HEAVY_VIOLENCE: Extra = {
   title: 'A History of Violence',
   featureKey: 'heavyViolence',
   intro: 'Just about everyone here talks about the time you… (pick 1 or 2)',
@@ -76,7 +76,7 @@ export const HEAVY_VIOLENCE: Extra = {
   ],
 };
 
-export const JUDGE_CHRONICLE: Extra = {
+const JUDGE_CHRONICLE: Extra = {
   title: 'The Chronicle',
   featureKey: 'judgeChronicle',
   intro:
@@ -110,7 +110,7 @@ export const JUDGE_CHRONICLE: Extra = {
   outro: 'Mark the location of the Chronicle on the Stonetop Playbook map.',
 };
 
-export const JUDGE_LAWKEEPER: Extra = {
+const JUDGE_LAWKEEPER: Extra = {
   title: 'The Lawkeeper',
   featureKey: 'judgeLawkeeper',
   intro: 'Her Judges say that Aratis has been with humanity since they first stacked one stone upon another and called it home.',
@@ -140,7 +140,7 @@ export const JUDGE_LAWKEEPER: Extra = {
   ],
 };
 
-export const LIGHTBEARER_PRAISE_THE_DAY: Extra = {
+const LIGHTBEARER_PRAISE_THE_DAY: Extra = {
   title: 'Praise the Day',
   featureKey: 'lightbearerPraiseTheDay',
   intro: 'You are the appointed servant of Helior the Daybringer, god of the sun and light, beacon of hope and mercy.',
@@ -208,7 +208,7 @@ export const LIGHTBEARER_PRAISE_THE_DAY: Extra = {
   ],
 };
 
-export const MARSHAL_WAR_STORIES: Extra = {
+const MARSHAL_WAR_STORIES: Extra = {
   title: 'War Stories',
   featureKey: 'marshalWarStories',
   introVariant: 'xs',
@@ -240,7 +240,7 @@ export const MARSHAL_WAR_STORIES: Extra = {
   ],
 };
 
-export const RANGER_SOMETHING_WICKED: Extra = {
+const RANGER_SOMETHING_WICKED: Extra = {
   title: 'Something Wicked This Way Comes',
   featureKey: 'rangerSomethingWicked',
   introVariant: 'xs',
@@ -271,7 +271,7 @@ export const RANGER_SOMETHING_WICKED: Extra = {
   ],
 };
 
-export const SEEKER_COLLECTION: Extra = {
+const SEEKER_COLLECTION: Extra = {
   title: 'Collection',
   featureKey: 'seekerCollection',
   introVariant: 'xs',
@@ -312,7 +312,7 @@ export const SEEKER_COLLECTION: Extra = {
   answerKey: 'seekerCollectionAnswers',
 };
 
-export const WOULD_BE_HERO_FEAR_ANGER: Extra = {
+const WOULD_BE_HERO_FEAR_ANGER: Extra = {
   title: 'Fear & Anger',
   featureKey: 'wouldBeHeroFearAnger',
   introVariant: 'xs',
@@ -357,7 +357,7 @@ export const WOULD_BE_HERO_FEAR_ANGER: Extra = {
   ],
 };
 
-export const LOCATION_ITEMS = [
+const LOCATION_ITEMS = [
   { id: 'tales-lost-great-wood', label: 'the Great Wood' },
   { id: 'tales-lost-flats', label: 'the Flats' },
   { id: 'tales-lost-steplands', label: 'the Steplands' },
@@ -366,7 +366,7 @@ export const LOCATION_ITEMS = [
   { id: 'tales-lost-huffel-peaks', label: 'the Huffel Peaks' },
 ];
 
-export const TALE_ITEMS = [
+const TALE_ITEMS = [
   { id: 'tales-lost', label: '… got lost in (choose 1):' },
   { id: 'tales-crinwin', label: '… were on watch when the crinwin raided' },
   { id: 'tales-ruined-tower', label: '… dared each other to explore the Ruined Tower' },
@@ -376,7 +376,7 @@ export const TALE_ITEMS = [
   { id: 'tales-barrow', label: '… went poking about the old Barrow Mounds' },
 ];
 
-export const OUTCOME_ITEMS = [
+const OUTCOME_ITEMS = [
   { id: 'outcome-running', label: '… running for your life from ___' },
   { id: 'outcome-blow', label: '… landing a well-placed blow' },
   { id: 'outcome-gathering', label: '… interrupting a strange, creepy gathering' },
@@ -388,7 +388,7 @@ export const OUTCOME_ITEMS = [
   { id: 'outcome-fellow', label: '… getting to know that fine-looking fellow/lady/person/couple' },
 ];
 
-export const LEFTOVER_ITEMS = [
+const LEFTOVER_ITEMS = [
   { id: 'left-story', label: '… a story no one believes.' },
   { id: 'left-scar', label: '… a nasty scar; wanna see?' },
   { id: 'left-nightmare', label: '… the occasional nightmare.' },

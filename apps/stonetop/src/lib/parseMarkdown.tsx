@@ -90,7 +90,9 @@ export const parseMarkdown = (markdown: string): React.ReactNode[] => {
         <List
           key={`block-${blockIndex}-${block.slice(0, 8)}`}
           variant="bullet"
-          items={lines.map((l) => parseInlineMarkdown(l.replace(/^-\s+/, '')))}
+          items={lines.map((l) => (
+            <span key={l}>{parseInlineMarkdown(l.replace(/^-\s+/, ''))}</span> // one item: a list line is a flex box
+          ))}
         />
       );
     }

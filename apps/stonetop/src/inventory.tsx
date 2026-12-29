@@ -9,8 +9,8 @@ import {
   SMALL_ITEMS,
   UNDEFINED_MAIN_COUNT,
   UNDEFINED_SMALL_COUNT,
-} from '@/character/sections/Inventory/inventoryData';
-import { useArcanaWeights } from '@/character/sections/Inventory/useArcanaWeights';
+} from '@/lib/inventoryData';
+import { useArcanaWeights } from '@/lib/useArcanaWeights';
 import type { CharacterData } from '@/model';
 import type { Sheet } from './character';
 import { Book, Marked, Name } from './custom/Rules';

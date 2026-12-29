@@ -1,12 +1,12 @@
 // Every page, scanned with axe: home, game, GM playbook, steading, a character sheet and the not-found page.
 import { expect, test } from '@playwright/test';
 import { expectAccessible, expectDiceJarCredit, expectSkipLink } from '@dice-jar/e2e-helpers';
-import { addCharacter, createGame } from './helpers';
+import { addCharacter, addResident, createGame, openTab, party } from './helpers';
 
 test('every page has no accessibility violations', async ({ page }) => {
-  test.slow(); // eight axe scans in one test overrun the 30 s default on a CI runner
+  test.setTimeout(120_000); // fifteen axe scans in one test overrun the 30 s default on a CI runner
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Create Game' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Generate game' })).toBeVisible();
   await expectAccessible(page);
   await expectDiceJarCredit(page);
 
@@ -21,24 +21,26 @@ test('every page has no accessibility violations', async ({ page }) => {
   await page.goto(`/g/${id}/c/blessed`);
   await expectAccessible(page);
   await expectDiceJarCredit(page);
-  await page.getByRole('button', { name: 'Arrange sections' }).click();
-  await expectAccessible(page); // the sheet with its move buttons showing
-  await page.getByRole('button', { name: 'Done arranging' }).click();
+  for (const tab of ['Moves', 'Common moves', 'Inventory', 'Arcana', 'Inserts', 'Notes']) {
+    await openTab(page, tab);
+    await expectAccessible(page);
+  }
 
   await page.goto(`/g/${id}/gm`);
   await expectAccessible(page);
   await expectDiceJarCredit(page);
 
   await page.goto(`/g/${id}/gm#threats`);
-  await page.getByRole('button', { name: 'Add threat' }).click();
-  await page.getByRole('dialog').getByRole('textbox', { name: /^Name/ }).fill('The Blight');
-  await page.getByRole('dialog').getByRole('button', { name: 'Save threat' }).click();
-  await page.getByRole('button', { name: /The Blight/ }).click();
+  await page.getByRole('textbox', { name: 'Name of the new threat' }).fill('The Blight');
+  await page.getByRole('button', { name: 'Add threat' }).click(); // it opens at once
   await page.getByRole('button', { name: 'Add portent' }).click();
   await expectAccessible(page); // a threat open, with a portent
 
   await page.goto(`/g/${id}/steading`);
   await expectAccessible(page);
+  await openTab(page, 'People');
+  await addResident(page, 'Mara');
+  await expectAccessible(page); // a person open
   await expectDiceJarCredit(page);
 
   await page.goto('/no/such/page');
@@ -59,12 +61,12 @@ test('home, game and a character sheet have no accessibility violations in dark 
 
 test('the skip link moves focus past the header, and navigating focuses the new page', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Create Game' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Generate game' })).toBeVisible();
   await expectSkipLink(page);
 
   await createGame(page);
   await addCharacter(page, 'The Blessed');
-  await page.getByRole('link', { name: /The Blessed Playbook/ }).click(); // an in-app navigation
+  await party(page).getByRole('link', { name: 'The Blessed' }).click(); // an in-app navigation
   await expect(page).toHaveURL(/\/blessed$/);
   await expect(page.getByRole('main')).toBeFocused();
 });

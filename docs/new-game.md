@@ -43,7 +43,7 @@ The line counts are those of the three apps above.
    - A long page shows every section. A page of steps hides each section without `data-current`.
    - Sections with the same `tab` open together. A section with `tab: false` is always open.
    - A rule for one section starts with `[data-page='record']`, `.create` or `.sheet`, because the Game page can have a section of the same name.
-   - `Dice` shares what it does, not how it looks. Give it a form that fits the game: slabs in Corpseroll, tiles in Glyph Quest, a keypad in Delta Green. The terminal of Flatline does the job of `Dice`.
+   - `Dice` shares what it does, not how it looks. Give it a form that fits the game: slabs in Corpseroll, tiles in Glyph Quest, a keypad in Delta Green, a drawer at the edge of the screen in Hearthfire (`src/custom/DiceDrawer.tsx`). The terminal of Flatline does the job of `Dice`.
 7. `e2e/`. `recordSuite` tests saving, two browsers, print, links and accessibility for each record.
 8. The readiness checks in [bringing-in-an-app.md](bringing-in-an-app.md).
 

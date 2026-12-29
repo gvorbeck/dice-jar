@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Check, Counter, EmptyState, Field, Hint, Loading, Select } from '@dice-jar/browser';
+import { useParams } from 'react-router-dom';
+import { Check, Counter, EmptyState, ErrorNote, Field, Hint, Loading, Select, useRun } from '@dice-jar/browser';
 import { Action, Form, Items, Row, type Section, type SectionProps } from '@dice-jar/app';
 import { netMode, type RollMode } from '@dice-jar/dice';
-import { BURN_BRIGHTLY_COST, canBurnBrightly } from '@/lib/burnBrightly';
+import { canBurnBrightly } from '@/lib/burnBrightly';
 import { getPlaybook } from '@/lib/constants';
 import { generateId } from '@/lib/id';
 import { getLockReason } from '@/lib/moveLockReason';
 import { parseMoveRoll } from '@/lib/parseMoveRoll';
 import { bandFor, remodeRoll, resolveRollStat, rollAction, type RollResult } from '@/lib/rollDice';
+import { payBurn } from '@/lib/payBurn';
 import { usePlaybookMoves } from '@/lib/usePlaybookMoves';
 import type { MoveDefinition, MoveRoll, RightControlSpec } from '@/model';
 import { levelOf } from '@/rules/level';
@@ -158,9 +160,10 @@ export function Move(
   const rolls = on && parseMoveRoll(move);
   const [adjust, setAdjust] = useState(0); // from gear or the GM, or the value of a resource that the sheet does not know
   const [rolled, setRolled] = useState<Rolled>(); // stays here, so that an older roll can be read again
-  const show = (x: Rolled, paid?: (draft: Sheet) => void) => {
+  const burning = useRun('The XP was not paid. Try again.');
+  const show = (x: Rolled) => {
     setRolled(x);
-    act({ ...read(x), ...(paid && { change: paid }) });
+    act(read(x));
   };
   const count = (store: 'typeMoveUses' | 'typeMoveUses2') => ({
     value: data[store]?.[move.id] ?? 0,
@@ -170,10 +173,14 @@ export function Move(
     <Row className="move">
       {pick ? (
         <Check selected={on} disabled={!!pick.why} onChange={pick.onChange}>
-          {move.name} {pick.why && `(${pick.why})`}
+          <Marked>{move.name}</Marked> {pick.why && `(${pick.why})`}
         </Check>
       ) : (
-        !bare && <Name>{move.name}</Name>
+        !bare && (
+          <Name>
+            <Marked>{move.name}</Marked>
+          </Name>
+        )
       )}
       {move.body?.map((block, i) =>
         block.kind === 'checkbox' || block.kind === 'tracked' ? (
@@ -203,11 +210,15 @@ export function Move(
           {rolls && <Counter label="Adjustment" value={adjust} min={-9} max={9} onChange={setAdjust} />}
           {rolls &&
             rolls.map((roll) => (
-              <Action key={roll.resource ?? roll.stat} onPress={() => show(rollMove(record, move, roll, adjust))}>
+              <Action
+                key={roll.resource ?? roll.stat}
+                off={burning.busy && 'One moment'}
+                onPress={() => show(rollMove(record, move, roll, adjust))}
+              >
                 Roll +{roll.resource ?? roll.stat}
               </Action>
             ))}
-          {rolled && <Again record={record} rolled={rolled} show={show} />}
+          {rolled && <Again record={record} rolled={rolled} show={show} burning={burning} />}
         </>
       )}
       {move.citation && <Hint>{move.citation}</Hint>}
@@ -294,26 +305,33 @@ const MODE_OPTIONS: { value: RollMode; label: string }[] = [
   { value: 'dis', label: 'Disadvantage' },
 ];
 
-type AgainProps = { record: Sheet; rolled: Rolled; show: (x: Rolled, paid?: (draft: Sheet) => void) => void };
+type AgainProps = { record: Sheet; rolled: Rolled; show: (x: Rolled) => void; burning: ReturnType<typeof useRun> };
 /** After the roll: read the same dice with (dis)advantage, or burn XP for +1 (Book 1, p. 231). */
-function Again({ record, rolled: x, show }: AgainProps) {
+function Again({ record, rolled: x, show, burning: { busy, err, run } }: AgainProps) {
+  const { gameId = '' } = useParams();
   // The choice of the player and a marked debility cancel each other.
   const handleMode = (chosen: RollMode) => {
     const dice = remodeRoll(x.dice, netMode(chosen, x.debility ? 'dis' : 'normal'), x.spare);
     show({ ...x, chosen, dice, spare: dice.dice[2] ?? x.dice.dice[2] ?? x.spare });
   };
-  const handleBurn = () => {
-    const dice = { ...x.dice, mod: x.dice.mod + 1, total: x.dice.total + 1 };
-    show({ ...x, dice, burned: true }, (c) => void (c.data.statXp = String(Number(c.data.statXp) - BURN_BRIGHTLY_COST)));
+  // The server takes the XP first, and the page hears of it. A payment that fails gives no bonus.
+  const handleBurn = async () => {
+    if (!(await run(() => payBurn(gameId, record.id, record.data.statXp)))) return;
+    show({ ...x, dice: { ...x.dice, mod: x.dice.mod + 1, total: x.dice.total + 1 }, burned: true });
   };
+  const why = (busy && 'One moment') || (!canBurnBrightly(record.data) && 'Not enough XP');
   return (
-    <Row>
-      <Select visible label="Read the dice" value={x.chosen} options={MODE_OPTIONS} onChange={handleMode} />
+    <Row className="again">
+      <Select visible disabled={busy} label="Read the dice" value={x.chosen} options={MODE_OPTIONS} onChange={handleMode} />
       {!x.burned && (
-        <Action off={!canBurnBrightly(record.data) && 'Not enough XP'} onPress={handleBurn}>
+        <Action off={why} onPress={handleBurn}>
           Burn Brightly (+1)
         </Action>
       )}
+      {x.debility && x.chosen !== 'dis' && (
+        <Hint>{x.chosen === 'adv' ? 'Advantage cancels your debility.' : 'Debility: disadvantage.'}</Hint>
+      )}
+      <ErrorNote>{err}</ErrorNote>
     </Row>
   );
 }

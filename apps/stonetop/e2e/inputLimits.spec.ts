@@ -10,11 +10,10 @@ test('a character name stops at its limit, and the name that fits is saved', asy
   await addCharacter(page, 'The Blessed');
   await page.goto(`/g/${id}/c/blessed`);
 
-  await page.getByRole('button', { name: 'Edit character name' }).click();
-  const field = page.getByRole('textbox', { name: 'Edit character name' });
-  await field.pressSequentially('n'.repeat(NAME_LIMIT + 20)); // typing replaces the selected old name
+  const field = page.getByRole('textbox', { name: 'Name', exact: true });
+  await field.fill('');
+  await field.pressSequentially('n'.repeat(NAME_LIMIT + 20));
   await expect(field).toHaveValue('n'.repeat(NAME_LIMIT));
-  await page.keyboard.press('Enter');
 
   await expect.poll(async () => (await serverGame(id)).characters[0]?.name).toBe('n'.repeat(NAME_LIMIT));
 });
@@ -25,7 +24,7 @@ test('dice notation stops at its limit, and a roll written at the limit reaches 
   await page.goto(`/g/${id}/c/blessed`);
   await page.getByRole('button', { name: 'Dice', exact: true }).click();
 
-  const field = page.getByLabel('Dice notation');
+  const field = page.getByRole('textbox', { name: 'Dice', exact: true });
   await field.pressSequentially('1'.repeat(NOTATION_LIMIT + 20));
   await expect(field).toHaveValue('1'.repeat(NOTATION_LIMIT));
 
