@@ -466,6 +466,7 @@ it('locks the tag of the background and does not count it, and warns about too m
 it('checks an own item of the crew when it gets text', async () => {
   show('crew', 'marshal', {});
   await type('Own item 2', 'R');
+  expect((await mark('Carry own item 2')).checked).toBe(true);
   expect(features().crewCustomItems![1]).toEqual({ text: 'R', checked: true });
   await userEvent.clear(await box('Own item 2'));
   expect(features().crewCustomItems![1]).toEqual({ text: '', checked: false });
@@ -535,6 +536,8 @@ it('changes a follower that has no ID yet, and keeps the others', async () => {
   expect(features().followers![1]!.loyalty).toBe(1);
   await userEvent.type(screen.getAllByRole('textbox', { name: 'Gear 4' })[0]!, 'X');
   expect(features().followers![0]!.gear![3]).toMatchObject({ text: 'X', weight: 2 });
+  await userEvent.click(screen.getAllByRole('checkbox', { name: 'Carry gear 4' })[0]!);
+  expect(features().followers![0]!.gear![3]!.checked).toBe(true);
   await press('Add Follower');
   expect(features().followers).toHaveLength(3);
 });

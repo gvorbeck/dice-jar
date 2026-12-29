@@ -2,7 +2,7 @@ import { Check, Counter, EmptyState, Field } from '@dice-jar/browser';
 import { Action, Items, Row, type SectionProps } from '@dice-jar/app';
 import { generateId } from '@/lib/id';
 import type { FollowerData, FollowerGearItem } from '@/model';
-import { Marked } from './custom/Rules';
+import { Weight } from './custom/Rules';
 import type { Sheet } from './character';
 import { editFeatures } from './marks';
 
@@ -83,7 +83,7 @@ function Follower({ follower: x, save }: { follower: FollowerData; save: (change
         return (
           <Row key={i} className="gear">
             <Check selected={item.checked} onChange={(checked) => change({ checked })}>
-              <Marked>{'◈'.repeat(item.weight)}</Marked>
+              <Weight of={item.weight}>{`Carry gear ${i + 1}`}</Weight>
             </Check>
             <Field label={`Gear ${i + 1}`} value={item.text} onChange={(v) => change({ text: v })} />
           </Row>

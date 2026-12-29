@@ -5,7 +5,7 @@ import { BACKGROUND_FORCED_MOVES, BACKGROUND_GRANTED_CREW_TAGS } from '@/rules/m
 import { COST_OPTIONS, CREW_DAMAGE_DICE, CREW_HP_BASE, CREW_SIZE, INSTINCT_OPTIONS, INVENTORY_ITEMS, TAG_ITEMS } from './rules/crew';
 import type { Sheet } from './character';
 import { editFeatures, onIds, toggle } from './marks';
-import { Marked, Name } from './custom/Rules';
+import { Marked, Name, Weight } from './custom/Rules';
 import { OrOwn } from './fields';
 import { useProsperity } from './prosperity';
 
@@ -122,7 +122,7 @@ export default function Crew({ record, up }: SectionProps<Sheet>) {
         return (
           <Row key={i}>
             <Check selected={x.checked} onChange={(checked) => save({ ...x, checked })}>
-              <Marked>{i < 4 ? '◈' : '◈◈'}</Marked>
+              <Weight of={i < 4 ? 1 : 2}>{`Carry own item ${i + 1}`}</Weight>
             </Check>
             <Field label={`Own item ${i + 1}`} value={x.text} onChange={(text) => save({ text, checked: text.length > 0 })} />
           </Row>

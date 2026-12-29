@@ -8,6 +8,14 @@ import { Divider, Icon, List, Text } from '@/ui';
 /** A line of the book with its marks, for the label of a control. */
 export const Marked = memo(({ children }: { children: string }) => <span className="marked">{parseInlineMarkdown(children)}</span>);
 
+/** The diamonds of a load, as the label of a box. A screen reader does not read the diamonds, so it gets `children`. */
+export const Weight = ({ of, children }: { of: number; children: string }) => (
+  <>
+    <Marked>{'◈'.repeat(of)}</Marked>
+    <span className="sr-only">{children}</span>
+  </>
+);
+
 /** Text of the book with its marks: paragraphs, lists and tables. */
 export const Book = memo(({ children }: { children: string }) => children && <div className="book">{parseMarkdown(children)}</div>);
 
