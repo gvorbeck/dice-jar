@@ -1,41 +1,28 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { Check, Counter, EmptyState, ErrorNote, Field, Hint, Loading, Select, useRun } from '@dice-jar/browser';
-import { Action, Form, Items, Row, type Section, type SectionProps } from '@dice-jar/app';
-import { netMode, type RollMode } from '@dice-jar/dice';
-import { canBurnBrightly } from '@/lib/burnBrightly';
+import { Check, Counter, EmptyState, Field, Hint, Loading } from '@dice-jar/browser';
+import { Form, Items, Row, type SectionProps } from '@dice-jar/app';
 import { getPlaybook } from '@/lib/constants';
 import { generateId } from '@/lib/id';
 import { getLockReason } from '@/lib/moveLockReason';
 import { parseMoveRoll } from '@/lib/parseMoveRoll';
-import { bandFor, remodeRoll, resolveRollStat, rollAction, type RollResult } from '@/lib/rollDice';
-import { payBurn } from '@/lib/payBurn';
 import { usePlaybookMoves } from '@/lib/usePlaybookMoves';
-import type { MoveDefinition, MoveRoll, RightControlSpec } from '@/model';
+import type { MoveDefinition, RightControlSpec } from '@/model';
 import { levelOf } from '@/rules/level';
 import { BACKGROUND_FORCED_CHECKLIST, BACKGROUND_FORCED_MOVES } from '@/rules/moves';
 import { MOVE_GROUPS } from '@/rules/moves/groups';
-import { Block, Book, Marked, Name } from './custom/Rules';
+import { Collapse, Text } from '@/ui';
+import { Roll } from './custom/Roll';
+import { Block, Citation, Idle, Marked, Name, Said } from './custom/Rules';
 import type { Sheet } from './character';
 
 type Props = SectionProps<Sheet>;
-interface Rolled {
-  id: string;
-  move: MoveDefinition;
-  on: MoveRoll;
-  dice: RollResult;
-  /** The third die, kept, so that a second look cannot get a better one. */
-  spare: number | null;
-  burned: boolean;
-  /** What the player picked, apart from the disadvantage of a marked debility. */
-  chosen: RollMode;
-  debility: boolean;
-}
-
+type Bare = Pick<Props, 'record' | 'up' | 'act'>;
 /** Where a move that the player picks stores its box. Absent: the character simply has the move. */
 interface Box {
   on: boolean;
-  /** A reason that the box cannot change now. */
+  /** Where the move comes from. The player cannot take it off. */
+  given?: string | false;
+  /** A reason that the player cannot take it now. */
   why?: string | false;
   onChange: (on: boolean) => void;
 }
@@ -48,32 +35,29 @@ interface Uses {
   onChange: (n: number) => void;
 }
 
+const BY_BACKGROUND = 'Required by your background';
 /** The moves of the playbook: the picked ones first, then by name. */
-export function Moves({ record, up, act }: Props) {
+function PlaybookMoves({ record, up, act, onlyPicked }: Bare & { onlyPicked: boolean }) {
   const { playbook, data } = record;
   const level = levelOf(record);
   const moves = usePlaybookMoves(playbook);
-  const [onlyPicked, setOnlyPicked] = useState(false);
   if (!moves.length) return <Loading what="moves" />;
   const forced = BACKGROUND_FORCED_MOVES[playbook]?.[data.background ?? ''] ?? [];
   const taken = { ...data.typeMoves, ...Object.fromEntries(forced.map((id) => [id, true])) };
   const rows = moves
     .map((move) => {
-      const given = move.startingMove ? 'Starting move' : forced.includes(move.id) && 'Required by your background';
+      const given = move.startingMove ? 'Starting move' : forced.includes(move.id) && BY_BACKGROUND;
       const on = !!given || !!taken[move.id];
       // A move that is taken can always go, also when it became locked later.
-      const why = given || (!on && getLockReason(move, moves, level, taken).join(', '));
+      const why = !on && getLockReason(move, moves, level, taken).join(', ');
       const onChange = (v: boolean) => up((c) => void ((c.data.typeMoves ??= {})[move.id] = v));
-      return { move, pick: { on, why, onChange } };
+      return { move, pick: { on, given, why, onChange } };
     })
     .sort((a, b) => Number(b.pick.on) - Number(a.pick.on) || a.move.name.localeCompare(b.move.name))
     .filter((x) => !onlyPicked || x.pick.on);
   return (
     <>
-      <Book>{getPlaybook(playbook)?.helperText ?? ''}</Book>
-      <Check selected={onlyPicked} onChange={setOnlyPicked}>
-        Selected only
-      </Check>
+      <Text color="muted">{getPlaybook(playbook)?.helperText ?? ''}</Text>
       {!rows.length && <EmptyState>No moves selected.</EmptyState>}
       {rows.map((x) => (
         <Move key={x.move.id} record={record} up={up} act={act} move={x.move} pick={x.pick} />
@@ -82,23 +66,36 @@ export function Moves({ record, up, act }: Props) {
   );
 }
 
-/** One section for each group of moves that every character has. */
-export const moveGroups: Section<Sheet>[] = MOVE_GROUPS.map(({ label, helperText, moves }) => ({
-  id: label.toLowerCase().replaceAll(' ', '-'),
-  title: label,
-  tab: 'Common moves',
-  Body: ({ record, up, act }) => (
+/** The moves that every character has are in closed groups. The moves of the playbook stay in sight. */
+export function Moves({ record, up, act }: Props) {
+  const [onlyPicked, setOnlyPicked] = useState(false);
+  const toggle = (
+    <Check selected={onlyPicked} onChange={setOnlyPicked}>
+      Selected only
+    </Check>
+  );
+  return (
     <>
-      <Book>{helperText}</Book>
-      {moves.map((move) => (
-        <Move key={move.id} record={record} up={up} act={act} move={move} />
+      {MOVE_GROUPS.map(({ label, helperText, moves }) => (
+        <Collapse key={label} label={label}>
+          <Text color="muted">{helperText}</Text>
+          {moves.map((move) => (
+            <Move key={move.id} record={record} up={up} act={act} move={move} />
+          ))}
+        </Collapse>
       ))}
+      <Collapse label="Custom Moves">
+        <CustomMoves record={record} up={up} act={act} />
+      </Collapse>
+      <Collapse label={`${getPlaybook(record.playbook)?.label} Moves`} defaultOpen action={toggle}>
+        <PlaybookMoves record={record} up={up} act={act} onlyPicked={onlyPicked} />
+      </Collapse>
     </>
-  ),
-}));
+  );
+}
 
 /** Moves that the player writes. Each line of the text is a paragraph, and its rolls work. */
-export function CustomMoves({ record, up, act }: Props) {
+function CustomMoves({ record, up, act }: Bare) {
   const [name, setName] = useState('');
   const [text, setText] = useState('');
   const moves = record.data.customMoves ?? [];
@@ -158,70 +155,61 @@ export function Move(
       takes[move.id] = (takes[move.id] ?? 0) ^ bit;
     });
   const rolls = on && parseMoveRoll(move);
-  const [adjust, setAdjust] = useState(0); // from gear or the GM, or the value of a resource that the sheet does not know
-  const [rolled, setRolled] = useState<Rolled>(); // stays here, so that an older roll can be read again
-  const burning = useRun('The XP was not paid. Try again.');
-  const show = (x: Rolled) => {
-    setRolled(x);
-    act(read(x));
-  };
   const count = (store: 'typeMoveUses' | 'typeMoveUses2') => ({
     value: data[store]?.[move.id] ?? 0,
     onChange: (n: number) => up((c) => void ((c.data[store] ??= {})[move.id] = n)),
   });
+  const name = <Marked>{move.name}</Marked>;
+  const reason = pick && (pick.given || pick.why);
   return (
     <Row className="move">
-      {pick ? (
-        <Check selected={on} disabled={!!pick.why} onChange={pick.onChange}>
-          <Marked>{move.name}</Marked> {pick.why && `(${pick.why})`}
-        </Check>
-      ) : (
-        !bare && (
-          <Name>
-            <Marked>{move.name}</Marked>
-          </Name>
-        )
-      )}
-      {move.body?.map((block, i) =>
-        block.kind === 'checkbox' || block.kind === 'tracked' ? (
-          <Marks key={i} record={record} up={up} move={move} kind={block.kind} items={block.items} on={on} own={marks} />
-        ) : (
-          <Block key={i} block={block} />
-        ),
-      )}
-      {on && (
-        <>
-          {pick &&
-            Array.from({ length: times }, (_, i) => (
-              <Check key={i} selected={!!(taken & (1 << i))} onChange={() => handleTake(1 << i)}>
-                Take {i + 2}
-              </Check>
-            ))}
-          {first && <Slot uses={uses ?? count('typeMoveUses')} spec={first} name={move.name} />}
-          {second && <Slot uses={count('typeMoveUses2')} spec={second} name={move.name} />}
-          {move.takeNotes && (
-            <Field
-              label="Move that you chose"
-              area
-              value={data.typeMoveTakeNotes?.[move.id] ?? ''}
-              onChange={(v) => up((c) => void ((c.data.typeMoveTakeNotes ??= {})[move.id] = v))}
-            />
+      {!bare && (
+        <Row className="move__head">
+          {pick ? (
+            <Check selected={on} disabled={!!reason} onChange={pick.onChange}>
+              {name} {reason && <Said>({reason})</Said>}
+            </Check>
+          ) : (
+            <Name>{name}</Name>
           )}
-          {rolls && <Counter label="Adjustment" value={adjust} min={-9} max={9} onChange={setAdjust} />}
-          {rolls &&
-            rolls.map((roll) => (
-              <Action
-                key={roll.resource ?? roll.stat}
-                off={burning.busy && 'One moment'}
-                onPress={() => show(rollMove(record, move, roll, adjust))}
-              >
-                Roll +{roll.resource ?? roll.stat}
-              </Action>
-            ))}
-          {rolled && <Again record={record} rolled={rolled} show={show} burning={burning} />}
-        </>
+          {pick && times > 0 && (
+            <Row className="takes">
+              {Array.from({ length: times }, (_, i) => (
+                <Check key={i} selected={on && !!(taken & (1 << i))} disabled={!on} onChange={() => handleTake(1 << i)}>
+                  <Said>Take {i + 2}</Said>
+                </Check>
+              ))}
+            </Row>
+          )}
+          <Idle off={!on}>
+            {first && <Slot uses={uses ?? count('typeMoveUses')} spec={first} name={move.name} />}
+            {second && <Slot uses={count('typeMoveUses2')} spec={second} name={move.name} />}
+          </Idle>
+        </Row>
       )}
-      {move.citation && <Hint>{move.citation}</Hint>}
+      <Row className="move__body">
+        {rolls && <Roll record={record} act={act} move={move} rolls={rolls} />}
+        {pick?.why && <Hint>{pick.why}</Hint>}
+        {pick?.given === BY_BACKGROUND && <Hint>{pick.given}</Hint>}
+        {move.body?.map((block, i) =>
+          block.kind === 'checkbox' || block.kind === 'tracked' ? (
+            <Marks key={i} record={record} up={up} move={move} kind={block.kind} items={block.items} on={on} own={marks} />
+          ) : (
+            <Block key={i} block={block} />
+          ),
+        )}
+        {move.takeNotes && (
+          <Field
+            label="Move that you chose"
+            placeholder="Note which move you chose…"
+            area
+            disabled={!on}
+            value={data.typeMoveTakeNotes?.[move.id] ?? ''}
+            onChange={(v) => up((c) => void ((c.data.typeMoveTakeNotes ??= {})[move.id] = v))}
+          />
+        )}
+        {move.citation && <Citation>{move.citation}</Citation>}
+      </Row>
     </Row>
   );
 }
@@ -231,10 +219,19 @@ function Slot({ spec, name, uses: { value, onChange } }: { spec: RightControlSpe
   if (spec.type === 'checkbox')
     return (
       <Check selected={value === 1} onChange={(v) => onChange(Number(v))}>
-        {spec.label ?? `${name} used`}
+        {spec.label ?? <Said>{name} used</Said>}
       </Check>
     );
-  return <Counter className="counter--boxes" label={spec.label ?? 'Uses'} value={value} max={spec.number ?? 1} onChange={onChange} />;
+  return (
+    <Counter
+      className="counter--boxes"
+      label={spec.label ?? 'Uses'}
+      note={spec.label ?? ''}
+      value={value}
+      max={spec.number ?? 1}
+      onChange={onChange}
+    />
+  );
 }
 
 type MarksProps = Pick<Props, 'record' | 'up'> & {
@@ -268,70 +265,4 @@ function Marks({ record, up, move, kind, items, on, own }: MarksProps) {
       </Check>
     );
   });
-}
-
-const rollMove = (c: Sheet, move: MoveDefinition, on: MoveRoll, adjust: number): Rolled => {
-  const { mod, debilityDisadvantage } = resolveRollStat(on.stat, c.data);
-  const dice = rollAction(mod + adjust, debilityDisadvantage ? 'dis' : 'normal');
-  return { id: crypto.randomUUID(), move, on, dice, spare: null, burned: false, chosen: 'normal', debility: debilityDisadvantage };
-};
-
-/** A reading of the dice. Each new one writes the same line of the log. */
-const read = (x: Rolled) => {
-  const { dice, mod, mode, total } = x.dice;
-  const band = bandFor(total, x.on.bands)?.label ?? null;
-  return {
-    label: x.move.name,
-    detail: `${dice.join(', ')} +${x.on.resource ?? x.on.stat} ${band ?? ''}`,
-    total,
-    tone: total >= 10 ? 'success' : total >= 7 ? 'partial' : 'failure',
-    log: {
-      id: x.id,
-      stat: x.on.stat,
-      ...(x.on.resource && { resource: x.on.resource }),
-      dice,
-      dropped: x.dice.dropped,
-      mod,
-      mode,
-      band,
-      burned: x.burned,
-    },
-  } as const;
-};
-
-const MODE_OPTIONS: { value: RollMode; label: string }[] = [
-  { value: 'normal', label: 'Normal' },
-  { value: 'adv', label: 'Advantage' },
-  { value: 'dis', label: 'Disadvantage' },
-];
-
-type AgainProps = { record: Sheet; rolled: Rolled; show: (x: Rolled) => void; burning: ReturnType<typeof useRun> };
-/** After the roll: read the same dice with (dis)advantage, or burn XP for +1 (Book 1, p. 231). */
-function Again({ record, rolled: x, show, burning: { busy, err, run } }: AgainProps) {
-  const { gameId = '' } = useParams();
-  // The choice of the player and a marked debility cancel each other.
-  const handleMode = (chosen: RollMode) => {
-    const dice = remodeRoll(x.dice, netMode(chosen, x.debility ? 'dis' : 'normal'), x.spare);
-    show({ ...x, chosen, dice, spare: dice.dice[2] ?? x.dice.dice[2] ?? x.spare });
-  };
-  // The server takes the XP first, and the page hears of it. A payment that fails gives no bonus.
-  const handleBurn = async () => {
-    if (!(await run(() => payBurn(gameId, record.id, record.data.statXp)))) return;
-    show({ ...x, dice: { ...x.dice, mod: x.dice.mod + 1, total: x.dice.total + 1 }, burned: true });
-  };
-  const why = (busy && 'One moment') || (!canBurnBrightly(record.data) && 'Not enough XP');
-  return (
-    <Row className="again">
-      <Select visible disabled={busy} label="Read the dice" value={x.chosen} options={MODE_OPTIONS} onChange={handleMode} />
-      {!x.burned && (
-        <Action off={why} onPress={handleBurn}>
-          Burn Brightly (+1)
-        </Action>
-      )}
-      {x.debility && x.chosen !== 'dis' && (
-        <Hint>{x.chosen === 'adv' ? 'Advantage cancels your debility.' : 'Debility: disadvantage.'}</Hint>
-      )}
-      <ErrorNote>{err}</ErrorNote>
-    </Row>
-  );
 }

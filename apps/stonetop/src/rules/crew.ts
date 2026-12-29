@@ -1,4 +1,4 @@
-// The lists of MarshalCrew.tsx, moved as they are (test copy).
+// The crew of the Marshal (Book 1, the Marshal playbook).
 import type { RadioOption } from '@/model';
 export const CREW_HP_BASE = 6;
 export const CREW_DAMAGE_DICE = ['d6', 'd8', 'd10'] as const;
@@ -104,4 +104,10 @@ export const INVENTORY_ITEMS: InventoryItem[] = [
     id: 'supplies',
     label: '**Supplies** *(4+Prosperity uses per crew member)*',
   },
+];
+
+export const CREW_PEOPLE = [
+  '**Names:** Aled, Culhwich, Eira, Gerat, Glaw, Harri, Lowri, Mervyn, Nesta',
+  '**Tags:** *animal-lover, big, bully, cynical, drunkard, eager, gambler, greedy, grumpy, gullible, heartthrob, honest, kind, lewd, little, naive, old, popular, proud, rookie, reckless, shameless, sharp-eyed, short-tempered*',
+  "**Traits:** __'s kid/sibling/parent/cousin/__, bald, crush on __, grudge against __, hates __, idolizes __, jokes, messy, missing eye/finger/hand/__, misses their kids, nightmares, recently married, religious, scars, skinny, sharp-tongued, sings, snores, tells tall tales, too serious, troubles at home, whistles, whittler",
 ];

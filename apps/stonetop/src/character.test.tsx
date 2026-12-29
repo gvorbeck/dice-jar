@@ -35,9 +35,9 @@ function Harness({ ids, start }: { ids: string[]; start: Sheet }) {
     return <Body key={id} {...props} />;
   });
 }
-const show = (ids: string | string[], playbook: PlaybookType, data: CharacterData = {}) =>
+const show = (ids: string | string[], playbook: PlaybookType, data: CharacterData = {}, hash = '') =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[hash]}>
       <ToastProvider Entry={ToastEntry}>
         <Suspense>
           <Harness ids={[ids].flat()} start={{ id: 'c', name: 'Wren', playbook, level: 1, data }} />
@@ -69,8 +69,9 @@ const dice = (...faces: number[]) => {
   let i = 0;
   vi.spyOn(Math, 'random').mockImplementation(() => (faces[i++ % faces.length]! - 1) / 6 + 0.001);
 };
-const read = (option: string) => userEvent.selectOptions(screen.getByRole('combobox', { name: 'Read the dice' }), option);
+const mode = (move: Awaited<ReturnType<typeof card>>, name: string) => move.getByRole('radio', { name });
 const last = () => acts.at(-1)!;
+const missing = (id: string) => view.sheet.find((s) => s.id === id)!.missing!(saved);
 
 beforeEach(() => {
   acts = [];
@@ -84,7 +85,7 @@ const STATS = { statStr: '2', statDex: '1', statInt: '1', statWis: '0', statCon:
 it('keeps each number as text, and an empty stat is not 0', async () => {
   show('stats', 'judge', { statXp: '0', statLevel: '1' });
   expect((await box('Strength')).value).toBe('');
-  expect(screen.getByText('All stat fields must be filled in before play.')).toBeTruthy();
+  expect(missing('stats')).toBe('All stat fields must be filled in before play.');
   await fill('Strength', '1');
   expect(now().statStr).toBe('1');
 });
@@ -129,7 +130,8 @@ it('raises the damage and the HP of the Would-Be Hero (Potential for Greatness)'
 
 // ---- Rolls. Clash rolls +STR (Book 1, p. 214).
 const clash = async (data: CharacterData = {}) => {
-  show('basic-moves', 'judge', { ...STATS, statXp: '8', ...data });
+  show('moves', 'judge', { ...STATS, statXp: '8', ...data });
+  await press('Basic Moves');
   return card('Clash');
 };
 const roll = async (move: Awaited<ReturnType<typeof card>>) => userEvent.click(move.getByRole('button', { name: 'Roll +STR' }));
@@ -154,11 +156,11 @@ it('reads the same dice again, keeps the third die, and changes the same line of
   dice(3, 4, 6, 1);
   const move = await clash();
   await roll(move);
-  await read('Advantage');
+  await userEvent.click(mode(move, 'Advantage'));
   expect(last()).toMatchObject({ total: 12, log: { mode: 'adv', dice: [3, 4, 6] } });
-  await read('Normal');
+  await userEvent.click(mode(move, 'Normal'));
   expect(last()).toMatchObject({ total: 9, log: { dice: [3, 4] } });
-  await read('Disadvantage');
+  await userEvent.click(mode(move, 'Disadvantage'));
   expect(last()).toMatchObject({ total: 9, log: { mode: 'dis', dice: [3, 4, 6] } });
   expect(new Set(acts.map((a) => a.log!['id'])).size).toBe(1);
 });
@@ -168,10 +170,10 @@ it('gives a marked debility disadvantage, and advantage cancels it', async () =>
   const move = await clash({ debilityWeakened: true });
   await roll(move);
   expect(last()).toMatchObject({ total: 9, log: { mode: 'dis', dice: [3, 4, 6] } });
-  expect(screen.getByText('Debility: disadvantage.')).toBeTruthy();
-  await read('Advantage');
+  expect(move.getByText('Debility: disadvantage.')).toBeTruthy();
+  await userEvent.click(mode(move, 'Advantage'));
   expect(last()).toMatchObject({ log: { mode: 'normal' } });
-  expect(screen.getByText('Advantage cancels your debility.')).toBeTruthy();
+  expect(move.getByText('Advantage cancels your debility.')).toBeTruthy();
 });
 
 it('burns once for each roll: the XP goes first, and the +1 stays with advantage (Book 1, p. 231)', async () => {
@@ -182,7 +184,7 @@ it('burns once for each roll: the XP goes first, and the +1 stays with advantage
   payBurn.mockReturnValueOnce(new Promise<void>((done) => (paid = done)));
   await press(/^Burn Brightly/);
   expect(screen.getByRole<HTMLButtonElement>('button', { name: /^Burn Brightly/ }).disabled).toBe(true);
-  expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Read the dice' }).disabled).toBe(true);
+  expect(mode(move, 'Advantage').matches(':disabled')).toBe(true);
   const again = move.getByRole<HTMLButtonElement>('button', { name: /^Roll \+STR/ });
   expect(again.disabled).toBe(true); // a new roll would get lost
   expect(acts).toHaveLength(1); // no bonus before the payment
@@ -190,7 +192,7 @@ it('burns once for each roll: the XP goes first, and the +1 stays with advantage
   expect(payBurn).toHaveBeenCalledExactlyOnceWith('', 'c', '8');
   expect(last()).toMatchObject({ total: 7, log: { burned: true } });
   expect(screen.queryByRole('button', { name: /^Burn Brightly/ })).toBeNull();
-  await read('Advantage');
+  await userEvent.click(mode(move, 'Advantage'));
   expect(last()).toMatchObject({ total: 10, log: { mode: 'adv', burned: true } });
   await roll(move);
   expect(last().log).toMatchObject({ burned: false });
@@ -212,11 +214,12 @@ it('gives nothing when the payment fails, and can try again', async () => {
 it('does not burn with too few XP', async () => {
   dice(3, 3);
   await roll(await clash({ statXp: '7' }));
-  expect(screen.getByRole<HTMLButtonElement>('button', { name: /^Burn Brightly/ }).disabled).toBe(true);
+  expect(screen.queryByRole('button', { name: /^Burn Brightly/ })).toBeNull();
 });
 
 it('has a button for each stat of a move with a choice', async () => {
-  show('basic-moves', 'judge', STATS);
+  show('moves', 'judge', STATS);
+  await press('Basic Moves');
   const move = await card('Defy Danger');
   expect(move.getAllByRole('button', { name: /^Roll \+/ })).toHaveLength(6);
   await userEvent.click(move.getByRole('button', { name: 'Roll +CHA' }));
@@ -253,7 +256,7 @@ it('puts the picked moves first, then goes by name, and can hide the others', as
   show('moves', 'fox', { typeMoves: { 'fox-skill-at-arms': true } });
   const names = async () => {
     await screen.findByRole('checkbox', { name: /^Skill at Arms/ });
-    return [...document.querySelectorAll('.move > .choice:first-child')].map((x) => x.textContent!.trim());
+    return [...document.querySelectorAll('.move__head > .choice')].map((x) => x.textContent!.trim());
   };
   const [first, ...rest] = await names();
   expect(first).toMatch(/^Skill at Arms/);
@@ -295,7 +298,8 @@ it('has a check on and locked that comes from the background', async () => {
 });
 
 it('adds an own move with a roll, and Undo brings a removed one back', async () => {
-  show('custom-moves', 'fox', {});
+  show('moves', 'fox', {});
+  await press('Custom Moves');
   const add = await screen.findByRole<HTMLButtonElement>('button', { name: /^Add move/ });
   await type('Move name', 'Whistle');
   await type(/^Move text/, '   ');
@@ -315,15 +319,19 @@ it('sorts the picked invocations first', async () => {
   show('invocations', 'lightbearer', {});
   await userEvent.click(await mark(/^Moth to a Flame/));
   expect(Object.values(features().lightbearerInvocations!)).toEqual([true]);
-  expect(document.querySelector('.move > .choice')!.textContent).toMatch(/^Moth to a Flame/);
+  expect(document.querySelector('.move__head > .choice')!.textContent).toMatch(/^Moth to a Flame/);
 });
 
 // ---- The parts of a playbook
-it('hides the note about a new invocation until the next level', async () => {
-  show('pc-playbook', 'lightbearer', { statLevel: '2' });
-  await press('Hide this note');
-  expect(features().lightbearerInvocationsBadgeDismissedAt).toBe(2);
-  expect(screen.queryByRole('button', { name: 'Hide this note' })).toBeNull();
+it('takes the dot for a new invocation from the tab once the player opens it, until the next level', async () => {
+  const { unmount } = show('invocations', 'lightbearer', { statLevel: '2' });
+  await mark(/^Moth to a Flame/);
+  expect(missing('invocations')).toBe('New Invocation available');
+  unmount();
+  show('invocations', 'lightbearer', { statLevel: '2' }, '#invocations');
+  await mark(/^Moth to a Flame/);
+  await waitFor(() => expect(features().lightbearerInvocationsBadgeDismissedAt).toBe(2));
+  expect(missing('invocations')).toBe(false);
 });
 
 it('clears the choices with a new background, and Undo brings both back', async () => {
@@ -354,7 +362,7 @@ it('makes the instinct read only while an insert or an arcanum replaces it', asy
   const playbookFeatures = { revenantInstinct: 'denial' };
   const { unmount } = show('instinct', 'fox', { inserts: ['Revenant'], playbookFeatures });
   expect(await screen.findByText('Replaced by your Revenant instinct')).toBeTruthy();
-  expect(screen.getAllByRole<HTMLInputElement>('radio').every((x) => x.disabled)).toBe(true);
+  expect(screen.queryAllByRole('radio')).toEqual([]);
   unmount();
   show('instinct', 'fox', { inserts: [], playbookFeatures }); // the insert is gone, its answers stay
   expect((await screen.findAllByRole<HTMLInputElement>('radio'))[0]!.disabled).toBe(false);
@@ -418,10 +426,11 @@ it('checks a list of a playbook, and stores its answers', async () => {
 
 // ---- Things
 it('counts the load, the uses and the copies', async () => {
+  const load = () => document.querySelector('.load-now')!.textContent; // the diamond is a drawing
   show(['inventory', 'small'], 'fox', {});
   await userEvent.click(await mark(/^Mess kit/));
   await userEvent.click(await mark(/^Sledge/));
-  expect(await screen.findByText('3 ◈, light load')).toBeTruthy();
+  await waitFor(() => expect(load()).toBe('3  — light load'));
   await userEvent.click(await mark(/^Awl/));
   await press('Increase Awl: how many');
   expect(now().inventorySmallCounts).toEqual({ awl: 2 });
@@ -432,7 +441,7 @@ it('counts the load, the uses and the copies', async () => {
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Weight' }), '2');
   await userEvent.click(await mark('Carried'));
   expect(now().inventoryPossessions).toEqual([{ checked: true, text: 'Drum', weight: 2 }]);
-  expect(screen.getByText('5 ◈, normal load')).toBeTruthy();
+  expect(load()).toBe('5  — normal load');
   await press('Remove Possession 1');
   await undo();
   expect(now().inventoryPossessions).toHaveLength(1);
@@ -446,11 +455,11 @@ it('needs both the move and its check for a bonus of the crew, and the backgroun
   unmount();
   show('crew', 'marshal', { typeMoveCheckList, background: 'scion' });
   expect(await screen.findByText('d8')).toBeTruthy();
-  expect(screen.getByRole('group', { name: 'HP' }).textContent).toContain('/ 8');
+  expect(screen.getByText('Max [8]')).toBeTruthy();
 });
 
 it('locks the tag of the background and does not count it, and warns about too many', async () => {
-  show('crew', 'marshal', {
+  show('crew-tags', 'marshal', {
     background: 'luminary',
     playbookFeatures: { crewTags: { devoted: true, archers: true, brave: true, hardy: true } },
   });
@@ -464,7 +473,7 @@ it('locks the tag of the background and does not count it, and warns about too m
 });
 
 it('checks an own item of the crew when it gets text', async () => {
-  show('crew', 'marshal', {});
+  show(['crew-inventory', 'crew-people'], 'marshal', {});
   await type('Own item 2', 'R');
   expect((await mark('Carry own item 2')).checked).toBe(true);
   expect(features().crewCustomItems![1]).toEqual({ text: 'R', checked: true });
@@ -475,7 +484,7 @@ it('checks an own item of the crew when it gets text', async () => {
 });
 
 it('counts supplies for each person of the crew: 4 + Prosperity', async () => {
-  show('crew', 'marshal', { playbookFeatures: { crewInventoryChecked: { supplies: true } } });
+  show('crew-inventory', 'marshal', { playbookFeatures: { crewInventoryChecked: { supplies: true } } });
   const more = await screen.findByRole<HTMLButtonElement>('button', { name: 'Increase Supplies, individual 1' });
   for (let i = 0; i < 4; i++) await userEvent.click(more);
   expect(features().crewSuppliesUses![0]).toBe(4);
@@ -484,14 +493,15 @@ it('counts supplies for each person of the crew: 4 + Prosperity', async () => {
 
 // ---- Companion and initiates
 it('gives the animal the numbers of its type, and keeps its options apart', async () => {
-  show('animal-companion', 'ranger', {});
+  show(['animal-type', 'animal-loyal'], 'ranger', {});
   await userEvent.click(await screen.findByRole('radio', { name: /^Bird/i }));
   expect(features()).toMatchObject({ animalType: 'bird', animalHp: '5', animalArmor: '1', animalDamage: 'd4' });
   const options = await screen.findByRole('group', { name: 'Options of the bird' });
   await userEvent.click(within(options).getAllByRole('checkbox')[0]!);
   expect(Object.keys(features().animalTypePicks!)[0]).toMatch(/^bird:/);
-  await type('Own option: what it is', 'X');
-  await userEvent.click(await mark('Own option'));
+  const bird = within(options.closest('fieldset')!); // the other types wait
+  await userEvent.type(bird.getByRole('textbox', { name: 'Own option: what it is' }), 'X');
+  await userEvent.click(bird.getByRole('checkbox', { name: 'Own option' }));
   expect(features()).toMatchObject({ animalTypeCustom: { bird: 'X' }, animalTypeCustomChecked: { bird: true } });
   dice(3, 4);
   await press('Roll +nothing'); // Loyal to the End (Book 1, p. 143)
@@ -499,22 +509,30 @@ it('gives the animal the numbers of its type, and keeps its options apart', asyn
 });
 
 it('has the initiates of the background only', async () => {
-  const sections = view.sheet.find((s) => s.id === 'initiates-of-danu')!;
-  const blessed = (background: string): Sheet => ({ id: 'c', name: '', playbook: 'blessed', level: 1, data: { background } });
+  const sections = view.sheet.find((s) => s.id === 'initiate-seren')!;
+  const blessed = (background: string): Sheet => ({
+    id: 'c',
+    name: '',
+    playbook: 'blessed',
+    level: 1,
+    data: { background, backgroundChoices: ['seren'] },
+  });
   expect([sections.when!(blessed('initiate')), sections.when!(blessed('vessel'))]).toEqual([true, false]);
-  show('initiates-of-danu', 'blessed', { background: 'initiate', backgroundChoices: ['seren'] });
+  show('initiate-seren', 'blessed', { background: 'initiate', backgroundChoices: ['seren'] });
   await press('Increase Loyalty');
   expect(features().initiateLoyalty).toEqual({ seren: 1 });
-  await press('Decrease HP');
-  expect(Object.keys(features().initiateHp!)).toEqual(['seren']);
+  await fill('HP (max 3)', '2');
+  expect(features().initiateHp).toEqual({ seren: '2' });
 });
 
 // ---- Inserts and followers
 it('adds an insert and removes it after a question, and the followers go with it', async () => {
   const playbookFeatures = { followers: [{ id: 'f', name: 'Bran' }] } as PlaybookFeatures;
-  show('inserts', 'fox', { inserts: ['Followers', 'New thing'], playbookFeatures });
-  expect(await screen.findByText('This version cannot show it.')).toBeTruthy();
-  await press('Add Ghost');
+  show(['inserts', 'Followers', 'unknown'], 'fox', { inserts: ['Followers', 'New thing'], playbookFeatures });
+  expect(await screen.findByText(/^This version cannot show the insert/)).toBeTruthy();
+  await press('Add an insert');
+  await userEvent.click(await screen.findByRole('radio', { name: 'Ghost' }));
+  await press('Add');
   await press('Remove Followers');
   expect(await screen.findByText(/All followers and their data will be permanently lost/)).toBeTruthy();
   await press('Cancel');
@@ -526,7 +544,7 @@ it('adds an insert and removes it after a question, and the followers go with it
 });
 
 it('changes a follower that has no ID yet, and keeps the others', async () => {
-  show('Followers', 'fox', {
+  show('Followers-list', 'fox', {
     inserts: ['Followers'],
     playbookFeatures: { followers: [{ name: 'Bran' }, { id: 'b', name: 'Cara' }] } as never,
   });
@@ -534,16 +552,16 @@ it('changes a follower that has no ID yet, and keeps the others', async () => {
   expect(features().followers!.map((f) => f.name)).toEqual(['Brano', 'Cara']);
   await userEvent.click(screen.getAllByRole('button', { name: 'Increase Loyalty' })[1]!);
   expect(features().followers![1]!.loyalty).toBe(1);
-  await userEvent.type(screen.getAllByRole('textbox', { name: 'Gear 4' })[0]!, 'X');
+  await userEvent.type(screen.getAllByRole('textbox', { name: 'Own item 4' })[0]!, 'X');
   expect(features().followers![0]!.gear![3]).toMatchObject({ text: 'X', weight: 2 });
-  await userEvent.click(screen.getAllByRole('checkbox', { name: 'Carry gear 4' })[0]!);
+  await userEvent.click(screen.getAllByRole('checkbox', { name: 'Carry own item 4' })[0]!);
   expect(features().followers![0]!.gear![3]!.checked).toBe(true);
   await press('Add Follower');
   expect(features().followers).toHaveLength(3);
 });
 
 it('opens a consequence of the Revenant with the one before it, and takes one appetite', async () => {
-  show('Revenant', 'fox', { inserts: ['Revenant'] });
+  show('Revenant-consequences', 'fox', { inserts: ['Revenant'] });
   expect((await mark(/^UNSTABLE/i)).disabled).toBe(true);
   await userEvent.click(await mark(/^BREAKDOWN/i));
   expect((await mark(/^UNSTABLE/i)).disabled).toBe(false);
@@ -557,10 +575,13 @@ it('opens a consequence of the Revenant with the one before it, and takes one ap
 it('adds a minor arcanum once, unlocks its move, and Undo brings a removed one back', async () => {
   show('arcana', 'fox', {});
   expect(await screen.findByText(/^No minor arcana yet/)).toBeTruthy();
-  await userEvent.selectOptions(await screen.findByRole('combobox', { name: /^Add one/ }), '3');
+  await press('Add Minor Arcanum');
+  await userEvent.click(await screen.findByRole('radio', { name: /^A small, strange book/ }));
   await press('Add');
   expect(screen.queryByText("Old Mother's Wine")).toBeNull();
-  expect(screen.queryByRole('option', { name: 'A small, strange book' })).toBeNull();
+  await press('Add Minor Arcanum');
+  expect(screen.queryByRole('radio', { name: /^A small, strange book/ })).toBeNull();
+  await press('Cancel');
   await userEvent.click(await mark(/^…need help from a Fae poet/)); // one of the two is enough
   expect(screen.getByText("Old Mother's Wine")).toBeTruthy();
   await press('Increase Lost memories');
@@ -581,7 +602,7 @@ it('keeps the move of a minor arcanum locked until each requirement is met', asy
 
 const ORB = { id: 'staff-of-the-lidless-orb', marksValue: 0, mysteryMovesChecked: {}, consequencesMarked: {} };
 it('unlocks the back of a major arcanum with its marks, and it stays open', async () => {
-  show('arcana-major', 'seeker', { arcanaMajor: [{ ...ORB, marksValue: 2 }] });
+  show('arcana', 'seeker', { arcanaMajor: [{ ...ORB, marksValue: 2 }] }, '#arcana&major');
   expect(await screen.findByText('See Through the Lidless Orb')).toBeTruthy(); // its first move is there at once
   expect(screen.queryByText('Power of the Lidless Orb')).toBeNull();
   await press('Increase Staff of the Lidless Orb: marks');
@@ -591,7 +612,7 @@ it('unlocks the back of a major arcanum with its marks, and it stays open', asyn
 });
 
 it('locks a debility with a consequence, and the mark above it takes both back', async () => {
-  show('arcana-major', 'seeker', { arcanaMajor: [{ ...ORB, marksValue: 5, everUnlocked: true }] });
+  show('arcana', 'seeker', { arcanaMajor: [{ ...ORB, marksValue: 5, everUnlocked: true }] }, '#arcana&major');
   expect((await mark(/^Your other eye withers/)).disabled).toBe(true);
   await userEvent.click(await mark(/^One of your eyes/));
   await userEvent.click(await mark(/^Your other eye withers/));
@@ -604,9 +625,9 @@ it('locks a debility with a consequence, and the mark above it takes both back',
 it('shows each major arcanum of the book', async () => {
   const { MAJOR_ARCANA } = await import('@/rules/arcana/major');
   const arcanaMajor = MAJOR_ARCANA.map(({ id }) => ({ ...ORB, id, marksValue: 99, everUnlocked: true }));
-  show('arcana-major', 'seeker', { arcanaMajor });
+  show('arcana', 'seeker', { arcanaMajor }, '#arcana&major');
   for (const { name } of MAJOR_ARCANA) expect((await screen.findAllByText(name)).length).toBeGreaterThan(0);
-  await userEvent.click((await screen.findAllByRole('button', { name: /^Increase HP/ }))[0] ?? document.body);
+  expect((await screen.findAllByRole('textbox', { name: /^HP/ })).length).toBeGreaterThan(0);
 });
 
 it('makes an own arcanum with the three kinds of parts', async () => {
@@ -615,14 +636,14 @@ it('makes an own arcanum with the three kinds of parts', async () => {
   const create = await screen.findByRole<HTMLButtonElement>('button', { name: /^Create/ });
   expect(create.disabled).toBe(true);
   await type('Name', 'Moon Lens');
-  await press('Add checkbox list');
+  await press('Checkbox list');
   expect(create.disabled).toBe(true); // a part without a label
-  await type('Label', 'Rites');
-  await type(/^Checkboxes/, 'Face east{Enter}Speak');
-  await press('Add checkbox track');
-  await userEvent.type(screen.getAllByRole('textbox', { name: 'Label' })[1]!, 'Charge');
-  await press('Add text box');
-  await userEvent.type(screen.getAllByRole('textbox', { name: 'Label' })[2]!, 'Notes');
+  await type('Checkbox list label', 'Rites');
+  await type('Checkboxes', 'Face east{Enter}Speak');
+  await press('Checkbox track');
+  await type('Checkbox track label', 'Charge');
+  await press('Text box');
+  await type('Text box label', 'Notes');
   await userEvent.click(create);
   await userEvent.click(await mark('Face east'));
   await press('Increase Charge');

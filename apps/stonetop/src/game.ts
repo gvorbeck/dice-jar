@@ -3,7 +3,7 @@ import { getPlaybook } from '@/lib/constants';
 import { SCHEMA_VERSION } from '@/lib/schemaVersion';
 import { readRoll, toLogged } from '@/lib/rollLog';
 import { SITE } from '@/lib/site';
-import { levelOf } from '@/rules/level';
+import { Header } from './custom/Header';
 import { Legal } from './custom/Legal';
 
 export const game = defineGame({
@@ -18,11 +18,13 @@ export const game = defineGame({
       plural: 'Characters',
       collection: 'characters',
       order: 'order',
+      lists: true,
       cards: () => import('./custom/Party'),
       view: () => import('./character'),
-      card: (c, { data, level = 1 }) => {
-        const playbook = getPlaybook(c.playbook)?.label ?? String(c.playbook);
-        return { title: String(c.name ?? '').trim() || playbook, lines: [`${playbook} · Level ${levelOf({ data, level })}`] };
+      card: (c) => {
+        const playbook = `${getPlaybook(c.playbook)?.label ?? String(c.playbook)} Playbook`;
+        const name = String(c.name ?? '').trim();
+        return { title: name || playbook, lines: name ? [playbook] : [] };
       },
     }),
     defineRecord({
@@ -31,6 +33,7 @@ export const game = defineGame({
       plural: 'Playbooks',
       single: true,
       view: () => import('./steading'),
+      lists: true,
       card: () => ({ title: 'Steading Playbook', lines: [] }),
     }),
     defineRecord({
@@ -39,6 +42,7 @@ export const game = defineGame({
       plural: 'Playbooks',
       single: true,
       view: () => import('./gm'),
+      lists: true,
       card: () => ({ title: 'GM Playbook', lines: [] }),
     }),
   ],
@@ -57,5 +61,6 @@ export const game = defineGame({
     },
     read: readRoll,
   },
+  header: Header,
   legal: Legal,
 });

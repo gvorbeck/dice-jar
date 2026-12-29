@@ -1,6 +1,6 @@
 import { Check, ErrorNote, Hint, NumField } from '@dice-jar/browser';
 import { Facts, Row, type SectionProps } from '@dice-jar/app';
-import { Ready } from './custom/Rules';
+import { Ready, Said } from './custom/Rules';
 import { getPlaybook, STAT_GROUPS, STATS } from '@/lib/constants';
 import { statCap } from '@/lib/statCap';
 import type { CharacterData } from '@/model';
@@ -8,6 +8,10 @@ import { levelOf, xpToLevel } from '@/rules/level';
 import type { Sheet } from './character';
 
 type NumName = (typeof STATS)[number]['field'] | 'statHp' | 'statArmor' | 'statXp' | 'statLevel';
+
+/** What the title says while a box is empty. HP, armor and XP start with a number. */
+export const statsMissing = ({ data }: Sheet) =>
+  STATS.some(({ field }) => !data[field]) && 'All stat fields must be filled in before play.';
 
 /** The app stores each number as text. Empty text is a box that nobody filled in, so it is not 0. */
 export function Stats({ record, up }: SectionProps<Sheet>) {
@@ -30,7 +34,6 @@ export function Stats({ record, up }: SectionProps<Sheet>) {
       <ErrorNote>
         {values.some((v) => Number(v) > cap) && `A stat is above +${cap}. Improved Stat stops at +2; Superior Stat (level 6) allows +3.`}
       </ErrorNote>
-      <ErrorNote>{values.includes('') && 'All stat fields must be filled in before play.'}</ErrorNote>
       {STAT_GROUPS.map(({ fields, debilityKey, debilityLockedKey, debilityLabel }) => (
         <Row key={debilityKey} className="stat-pair">
           {fields.map((s) => (
@@ -41,6 +44,7 @@ export function Stats({ record, up }: SectionProps<Sheet>) {
               up={up}
               name={s.field}
               label={s.label}
+              hint={`(${s.abbr})`}
               min={-9}
               max={Math.max(cap, Number(data[s.field] ?? 0))}
             />
@@ -50,16 +54,17 @@ export function Stats({ record, up }: SectionProps<Sheet>) {
             disabled={!!data[debilityLockedKey]}
             onChange={(v) => up((c) => void (c.data[debilityKey] = v))}
           >
-            {debilityLabel} ({fields.map((s) => s.abbr).join(', ')}){data[debilityLockedKey] && ' (permanent)'}
+            {debilityLabel} <Said>({fields.map((s) => s.abbr).join(', ')})</Said>
+            {data[debilityLockedKey] && ' (permanent)'}
           </Check>
         </Row>
       ))}
       <Row className="numbers">
         <Facts rows={[{ label: 'Damage', value: great?.['pfg-damage'] ? 'd8' : (book?.damage ?? '') }]} />
-        <Num data={data} up={up} name="statHp" label={`HP (max ${hpMax})`} />
-        <Num data={data} up={up} name="statArmor" label="Armor" />
-        <Num data={data} up={up} name="statXp" label="XP" />
-        <Num data={data} up={up} name="statLevel" label="Level" min={1} />
+        <Num data={data} up={up} name="statHp" label={`HP (max ${hpMax})`} start={String(hpMax)} />
+        <Num data={data} up={up} name="statArmor" label="Armor" start="0" />
+        <Num data={data} up={up} name="statXp" label="XP" start="0" />
+        <Num data={data} up={up} name="statLevel" label="Level" start="1" min={1} />
       </Row>
       {xp >= need ? (
         <Ready>{`Ready to level up! Spend ${need} XP during downtime at home to reach level ${level + 1}.`}</Ready>
@@ -70,13 +75,25 @@ export function Stats({ record, up }: SectionProps<Sheet>) {
   );
 }
 
-type NumProps = Pick<SectionProps<Sheet>, 'up'> & { data: CharacterData; name: NumName; label: string; min?: number; max?: number };
-const Num = ({ data, up, name, label, min = 0, max }: NumProps) => (
-  <NumField
-    label={label}
-    min={min}
-    max={max}
-    value={data[name] ? Number(data[name]) : undefined}
-    onChange={(v) => up((c) => void (c.data[name] = String(v)))}
-  />
-);
+type NumProps = Pick<SectionProps<Sheet>, 'up'> & {
+  data: CharacterData;
+  name: NumName;
+  label: string;
+  hint?: string;
+  start?: string;
+  min?: number;
+  max?: number;
+};
+const Num = ({ data, up, name, label, hint, start, min = 0, max }: NumProps) => {
+  const text = data[name] ?? start;
+  return (
+    <NumField
+      label={label}
+      hint={hint}
+      min={min}
+      max={max}
+      value={text ? Number(text) : undefined}
+      onChange={(v) => up((c) => void (c.data[name] = String(v)))}
+    />
+  );
+};

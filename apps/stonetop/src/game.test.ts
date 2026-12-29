@@ -9,13 +9,10 @@ import { game } from './game';
 const [character] = game.records;
 const card = (stored: object) => character!.card(stored, stored);
 
-it('gives a card the level that the sheet shows, and a name to a character without one', () => {
-  expect(card({ name: 'Wynn', playbook: 'fox', level: 1, data: { statLevel: '3' } })).toEqual({
-    title: 'Wynn',
-    lines: ['The Fox · Level 3'],
-  });
-  expect(card({ name: ' ', playbook: 'fox', level: 2 })).toEqual({ title: 'The Fox', lines: ['The Fox · Level 2'] });
-  expect(card({ playbook: 'gone' })).toEqual({ title: 'gone', lines: ['gone · Level 1'] });
+it('gives a card the name and the playbook, or the playbook alone', () => {
+  expect(card({ name: 'Wynn', playbook: 'fox', level: 1 })).toEqual({ title: 'Wynn', lines: ['The Fox Playbook'] });
+  expect(card({ name: ' ', playbook: 'fox', level: 2 })).toEqual({ title: 'The Fox Playbook', lines: [] });
+  expect(card({ playbook: 'gone' })).toEqual({ title: 'gone Playbook', lines: [] });
 });
 
 it('reads only a game in the shape of now, and makes one in it', () => {

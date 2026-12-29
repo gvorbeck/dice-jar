@@ -70,3 +70,6 @@ export const STRANGE_APPETITE_PICKS = [
   { value: 'rotting-meat', label: 'rotting meat' },
   { value: 'eyes', label: 'eyes' },
 ];
+
+/** The inserts, in the order of the list that adds one. An ID is stored in the character, so it never changes. */
+export const INSERTS = ['Revenant', 'Ghost', 'Thrall', 'Followers'];

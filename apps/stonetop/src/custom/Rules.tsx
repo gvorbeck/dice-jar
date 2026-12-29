@@ -8,22 +8,45 @@ import { Divider, Icon, List, Text } from '@/ui';
 /** A line of the book with its marks, for the label of a control. */
 export const Marked = memo(({ children }: { children: string }) => <span className="marked">{parseInlineMarkdown(children)}</span>);
 
-/** The diamonds of a load, as the label of a box. A screen reader does not read the diamonds, so it gets `children`. */
-export const Weight = ({ of, children }: { of: number; children: string }) => (
+/** The diamonds of a load, as the box itself. A screen reader does not read the diamonds: `children` says what the box is. */
+export const Weight = ({ of, on = false, children }: { of: number; on?: boolean; children?: string }) => (
   <>
-    <Marked>{'◈'.repeat(of)}</Marked>
-    <span className="sr-only">{children}</span>
+    <span className="weight">{parseInlineMarkdown((on ? '◈' : '◊').repeat(of))}</span>
+    {children && <Said>{children}</Said>}
   </>
 );
 
 /** Text of the book with its marks: paragraphs, lists and tables. */
 export const Book = memo(({ children }: { children: string }) => children && <div className="book">{parseMarkdown(children)}</div>);
 
+/** The picks of a folded section, as one line. The stylesheet hides it while the section is open. */
+export const Summary = ({ children }: { children: string }) => <p className="summary">{children}</p>;
+
+/** Controls that wait until the player picks the thing that they belong to. The browser turns off all that a fieldset holds. */
+export const Idle = ({ off, children }: { off: boolean; children: ReactNode }) => (
+  <fieldset className="idle" disabled={off}>
+    {children}
+  </fieldset>
+);
+
+/** Words that only a screen reader gets. */
+export const Said = ({ children }: { children: ReactNode }) => <span className="sr-only">{children}</span>;
+
+/** A fact of the book in one line: "Armor 1". */
+export const Fact = ({ label, children }: { label: string; children: string }) => (
+  <p className="fact">
+    <span className="fact__label">{label}</span> <Marked>{children}</Marked>
+  </p>
+);
+
 /** The name of a part of a section. */
 export const Name = ({ children }: { children: ReactNode }) => <h3 className="name">{children}</h3>;
 
 /** The line that tells the player to act on the sheet now. */
 export const Ready = ({ children }: { children: string }) => <p className="level-up">{children}</p>;
+
+/** Where a text comes from. */
+export const Citation = ({ children }: { children: string }) => <small className="move__citation">{children}</small>;
 
 /** One block of a move, as the book sets it. */
 export const Block = memo(({ block }: { block: MoveBlock }) => {
@@ -32,7 +55,9 @@ export const Block = memo(({ block }: { block: MoveBlock }) => {
     return (
       <div className="move__text" data-indent={block.indent || undefined}>
         {block.icon && <Icon name={block.icon} size="small" />}
-        <Text>{block.text}</Text>
+        <Text font="serif" color="muted" leading="tight">
+          {block.text}
+        </Text>
       </div>
     );
   if (block.kind === 'list') return <List variant="bullet" indent={block.indent} items={block.items} />;
@@ -42,10 +67,14 @@ export const Block = memo(({ block }: { block: MoveBlock }) => {
 /** A move to read: no box and no roll. */
 export const Rules = ({ move }: { move: MoveDefinition }) => (
   <div className="move">
-    <Name>{move.name}</Name>
-    {move.body?.map((block, i) => (
-      <Block key={i} block={block} />
-    ))}
-    {move.citation && <small>{move.citation}</small>}
+    <div className="move__head">
+      <Name>{move.name}</Name>
+    </div>
+    <div className="move__body">
+      {move.body?.map((block, i) => (
+        <Block key={i} block={block} />
+      ))}
+      {move.citation && <Citation>{move.citation}</Citation>}
+    </div>
   </div>
 );

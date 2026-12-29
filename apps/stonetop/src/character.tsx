@@ -1,23 +1,28 @@
+import type { ReactNode } from 'react';
 import { z } from 'zod';
-import { Hint } from '@dice-jar/browser';
-import { Action, defineView, Refusal, type Section, type SectionProps } from '@dice-jar/app';
+import { defineView, Refusal, type Section } from '@dice-jar/app';
 import { characterStore } from '@/lib/characterStore';
-import { getPlaybook, NAME_MAX_LENGTH, PLAYBOOKS } from '@/lib/constants';
 import { computeInvocationBadge } from '@/lib/useInvocationBadge';
+import { getPlaybook, NAME_MAX_LENGTH, PLAYBOOKS } from '@/lib/constants';
 import type { Character, CharacterData, PlaybookType } from '@/model';
 import { levelOf } from '@/rules/level';
+import { Icon } from '@/ui';
+import { Arcana } from './arcana';
+import { companionSections } from './companion';
+import { crewSections } from './crew';
+import { AddInsert } from './custom/AddInsert';
 import { DiceDrawer } from './custom/DiceDrawer';
-import { Emblem } from './custom/Emblem';
-import { Book } from './custom/Rules';
+import { PageHead } from './custom/PageHead';
 import { EarthMother, extrasOf, SacredPouch } from './extras';
-import { Inserts, insertSections } from './inserts';
-import { Load, OtherThings, Prosperity, SmallItems } from './inventory';
-import { editFeatures } from './marks';
-import { CustomMoves, moveGroups, Moves } from './moves';
-import { Appearance, Background, Instinct, Introductions, Origin } from './playbook';
+import { isOpen, PICK_ONE, UNRESOLVED } from './fields';
+import { initiateSections } from './initiates';
+import { insertSections } from './inserts';
+import { Load, Prosperity, SmallItems } from './inventory';
+import { Moves } from './moves';
+import { Appearance, Background, Instinct, instinctFrom, Introductions, lookOf, Origin } from './playbook';
 import { part } from './part';
-import { Possessions } from './possessions';
-import { Stats } from './stats';
+import { Possessions, possessionsOf } from './possessions';
+import { Stats, statsMissing } from './stats';
 
 /** Each player picks a different playbook, and the server has the last word: two players can press the button at once. */
 const create = async (gameId: string, sheet: Sheet, onRejected: (error: unknown) => void) => {
@@ -29,7 +34,7 @@ const create = async (gameId: string, sheet: Sheet, onRejected: (error: unknown)
 };
 
 export type Sheet = Character & { data: CharacterData };
-type Props = SectionProps<Sheet>;
+const MAIN = { tab: 'PC Playbook' };
 
 /** The sections of one playbook. */
 const only = (playbook: PlaybookType, sections: Section<Sheet>[]) =>
@@ -47,62 +52,91 @@ export default defineView({
   },
   store: (at) => ({ create, ...characterStore(at) }),
   isBlank: () => false, // a new character with only a playbook stays
+  Head,
   sheet: [
-    { id: 'pc-playbook', title: 'Character', tab: 'Playbook', Body: Story },
-    { id: 'stats', title: 'Stats', tab: 'Playbook', Body: Stats },
-    { id: 'background', title: 'Background', tab: 'Playbook', Body: Background },
-    { id: 'instinct', title: 'Instinct', tab: 'Playbook', Body: Instinct },
-    { id: 'appearance', title: 'Appearance', tab: 'Playbook', Body: Appearance },
-    { id: 'origin', title: 'Place of origin', tab: 'Playbook', Body: Origin },
+    { id: 'inserts', title: 'Add an insert', tab: false, Body: AddInsert }, // first, so that the focus goes from the tabs to the "+"
+    { ...MAIN, id: 'stats', title: 'Stats', missing: statsMissing, Body: Stats },
+    {
+      ...MAIN,
+      id: 'background',
+      title: 'Background',
+      ...PICK_ONE,
+      missing: (c) => isOpen(c.data.background) && UNRESOLVED,
+      Body: Background,
+    },
+    {
+      ...MAIN,
+      id: 'instinct',
+      title: 'Instinct',
+      ...PICK_ONE,
+      missing: (c) => !instinctFrom(c) && isOpen(c.data.instinct, c.data.instinctCustom) && UNRESOLVED,
+      Body: Instinct,
+    },
+    {
+      ...MAIN,
+      id: 'appearance',
+      title: 'Appearance',
+      ask: '1 on each line, or make something up',
+      fold: 'picks',
+      missing: (c) => lookOf(c).includes('') && UNRESOLVED,
+      Body: Appearance,
+    },
+    {
+      ...MAIN,
+      id: 'origin',
+      title: 'Place of Origin',
+      ...PICK_ONE,
+      missing: (c) => isOpen(c.data.placeOfOrigin) && UNRESOLVED,
+      Body: Origin,
+    },
+    { ...MAIN, id: 'moves', title: 'Moves', Body: Moves },
+    {
+      ...MAIN,
+      id: 'possessions',
+      title: 'Special Possessions',
+      ask: (c) => [`Choose ${possessionsOf(c).max}`, possessionsOf(c).note].filter(Boolean).join(', '),
+      fold: 'picks',
+      missing: (c) => possessionsOf(c).picked < possessionsOf(c).max && UNRESOLVED,
+      Body: Possessions,
+    },
     ...only('blessed', [
-      { id: 'earth-mother', title: 'The Earth Mother', tab: 'Playbook', Body: EarthMother },
-      { id: 'pouch', title: 'Sacred Pouch', tab: 'Playbook', Body: SacredPouch },
+      { ...MAIN, id: 'pouch', title: 'Sacred Pouch', Body: SacredPouch },
+      { ...MAIN, id: 'earth-mother', title: 'The Earth Mother', Body: EarthMother },
     ]),
     ...PLAYBOOKS.flatMap((p) => only(p.value, extrasOf(p.value))),
-    { id: 'possessions', title: 'Special Possessions', tab: 'Playbook', Body: Possessions },
-    { id: 'introductions', title: 'Introductions', tab: 'Playbook', Body: Introductions },
-    { id: 'moves', title: 'Moves', tab: 'Moves', Body: Moves },
-    { id: 'custom-moves', title: 'Custom moves', tab: 'Moves', Body: CustomMoves },
-    ...moveGroups,
-    { id: 'inventory', title: 'Load', tab: 'Inventory', Body: Load },
+    { ...MAIN, id: 'introductions', title: 'Introductions', fold: 'all', Body: Introductions },
+    { id: 'inventory', title: 'Inventory', Body: Load },
     { id: 'small', title: 'Small items', tab: 'Inventory', Body: SmallItems },
-    { id: 'other', title: 'Other things', tab: 'Inventory', Body: OtherThings },
     { id: 'prosperity', title: 'Prosperity', tab: 'Inventory', Body: Prosperity },
-    { id: 'arcana', title: 'Minor arcana', tab: 'Arcana', Body: part(() => import('./minor-arcana')) },
-    { id: 'arcana-major', title: 'Major arcana', tab: 'Arcana', Body: part(() => import('./major-arcana')) },
-    ...only('lightbearer', [{ id: 'invocations', title: 'Invocations', Body: part(() => import('./invocations')) }]),
-    ...only('ranger', [{ id: 'animal-companion', title: 'Animal Companion', Body: part(() => import('./companion')) }]),
-    ...only('marshal', [{ id: 'crew', title: 'Crew', Body: part(() => import('./crew')) }]),
-    ...only('blessed', [
+    { id: 'arcana', title: 'Arcana', Body: Arcana },
+    ...only('lightbearer', [
       {
-        id: 'initiates-of-danu',
-        title: 'Initiates of Danu',
-        when: (c) => c.data.background === 'initiate',
-        Body: part(() => import('./initiates')),
+        id: 'invocations',
+        title: 'Invocations',
+        missing: (c) => computeInvocationBadge(c.playbook, levelOf(c), c.data.playbookFeatures ?? {}) && 'New Invocation available',
+        Body: part(() => import('./invocations')),
       },
     ]),
+    ...only('ranger', companionSections),
+    ...only('marshal', crewSections),
+    ...only('blessed', initiateSections),
     ...insertSections,
-    { id: 'inserts', title: 'Inserts', Body: Inserts },
-    { id: 'notes', title: 'Notes', Body: part(() => import('./custom/Notes').then((m) => ({ default: m.CharacterNotes }))) },
+    // The notes are under each tab.
+    {
+      id: 'notes',
+      title: 'Notes',
+      tab: false,
+      Body: part(() => import('./custom/Notes').then((m) => ({ default: m.CharacterNotes }))),
+    },
     { id: 'dice', title: 'Dice roller', tab: false, Body: DiceDrawer },
   ],
 });
 
-function Story({ record, up }: Props) {
+function Head({ record, children }: { record: Sheet; children: ReactNode }) {
   const { value, label, description } = getPlaybook(record.playbook)!; // the store refuses a character without a known one
-  const level = levelOf(record);
-  const more = computeInvocationBadge(value, level, record.data.playbookFeatures ?? {});
-  const handleSeen = () => editFeatures(up)((f) => void (f.lightbearerInvocationsBadgeDismissedAt = level));
   return (
-    <>
-      <Emblem playbook={value} label={label} />
-      <Book>{description}</Book>
-      {more && (
-        <>
-          <Hint>A new Invocation can be selected.</Hint>
-          <Action onPress={handleSeen}>Hide this note</Action>
-        </>
-      )}
-    </>
+    <PageHead icon={<Icon playbookIcon={value} />} line={record.name.trim() && `${label} Playbook`} text={description}>
+      {children}
+    </PageHead>
   );
 }

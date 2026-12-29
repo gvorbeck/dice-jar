@@ -1,5 +1,5 @@
-import { Check, Counter, Field, Hint, Select } from '@dice-jar/browser';
-import { Action, Facts, Items, Row, type SectionProps } from '@dice-jar/app';
+import { Check, Counter, Field, Select } from '@dice-jar/browser';
+import { Action, Items, Row, type SectionProps } from '@dice-jar/app';
 import {
   computeTotalLoad,
   getShieldWeight,
@@ -12,17 +12,40 @@ import {
 } from '@/lib/inventoryData';
 import { useArcanaWeights } from '@/lib/useArcanaWeights';
 import type { CharacterData } from '@/model';
+import { Divider, Icon, List, Text } from '@/ui';
 import type { Sheet } from './character';
-import { Book, Marked, Name } from './custom/Rules';
+import { Marked, Name, Said, Weight } from './custom/Rules';
 import { useProsperity } from './prosperity';
 
 type Props = SectionProps<Sheet>;
 const EMPTY: never[] = [];
 
-const loadText = (load: number) => {
+/** A line of the book in this section. */
+export const Line = ({ children }: { children: string }) => (
+  <Text font="serif" color="muted" leading="normal">
+    {children}
+  </Text>
+);
+const LOADS = [
+  'For a **light load** *(quick & quiet)*, mark up to 3 ◈',
+  'For a **normal load**, mark 4–6 ◈',
+  'For a **heavy load** *(noisy, slow, hot, quick to tire)*, mark 7–9 ◈',
+];
+/** `load` is absent while the weights of the arcana load. */
+function LoadNow({ load }: { load: number | undefined }) {
+  if (load === undefined) return <LoadBadge band="unknown">calculating load…</LoadBadge>;
   const band = loadBand(load);
-  return `${load} ◈, ${band === 'overloaded' ? 'overloaded (slow, noisy, risk of injury)' : `${band} load`}`;
-};
+  return (
+    <LoadBadge
+      band={band}
+    >{`${load} ◈ — ${band === 'overloaded' ? 'overloaded (slow, noisy, risk of injury)' : `${band} load`}`}</LoadBadge>
+  );
+}
+const LoadBadge = ({ band, children }: { band: string; children: string }) => (
+  <Text as="span" font="serif" size="xs" weight="semibold" className="load-now" data-load={band} aria-live="polite">
+    {children}
+  </Text>
+);
 
 /** The uses of the main and the small items are in one list. Their IDs differ. */
 const Uses = ({ record, up, id, label, max }: Pick<Props, 'record' | 'up'> & { id: string; label: string; max: number }) => (
@@ -36,6 +59,13 @@ const Uses = ({ record, up, id, label, max }: Pick<Props, 'record' | 'up'> & { i
 );
 /** `**Extra oil** *(…)*` is "Extra oil". */
 const plain = (label: string) => label.replaceAll('*', '').split(/[,(]/)[0]!.trim();
+
+/** What a box of the pack holds. Its diamonds are the box. */
+export const Thing = ({ weight, on, children }: { weight: number; on: boolean; children: string }) => (
+  <>
+    <Weight of={weight} on={on} /> <Marked>{children}</Marked>
+  </>
+);
 
 export function Load(props: Props) {
   const { record, up } = props;
@@ -57,66 +87,87 @@ export function Load(props: Props) {
       return (
         weight && (
           <Check key={id} selected={!!carried} onChange={handleCarry}>
-            <Marked>{`${'◈'.repeat(weight)} **${name}** *(arcanum)*`}</Marked>
+            <Thing weight={weight} on={!!carried}>{`**${name}** *(arcanum)*`}</Thing>
           </Check>
         )
       );
     });
   return (
     <>
-      <Book>{'When you **Outfit**, mark a number of ◊ below, on specific items or Undefined.'}</Book>
-      <Book>{'For a **light load** *(quick & quiet)*, mark up to 3 ◈.'}</Book>
-      <Book>{'For a **normal load**, mark 4–6 ◈.'}</Book>
-      <Book>{'For a **heavy load** *(noisy, slow, hot, quick to tire)*, mark 7–9 ◈.'}</Book>
-      <Facts
-        rows={[{ label: 'Load', value: weights ? loadText(computeTotalLoad(data, weights.minor, weights.major)) : 'calculating load…' }]}
-      />
+      <Line>{'When you **Outfit**, mark a number of ◊ below, on specific items or Undefined.'}</Line>
+      <List variant="bullet" items={LOADS} />
+      <LoadNow load={weights ? computeTotalLoad(data, weights.minor, weights.major) : undefined} />
+      <Divider />
       <Counter
-        className="counter--boxes"
+        className="counter--boxes counter--loads"
         label="Undefined"
         value={data.inventoryUndefined ?? 0}
         max={UNDEFINED_MAIN_COUNT}
         onChange={(n) => up((c) => void (c.data.inventoryUndefined = n))}
       />
-      <Book>{'When you **Have What You Need**, move ◈ from here to ◊ below.'}</Book>
-      {MAIN_ITEMS.map(({ id, label, weight, uses, usesLabel }) => {
-        const on = !!data.inventoryChecked?.[id];
-        const max = id.startsWith('supplies-') ? 4 + prosperity : uses;
-        return (
-          <Row key={id}>
-            <Check selected={on} onChange={(v) => up((c) => void ((c.data.inventoryChecked ??= {})[id] = v))}>
-              <Marked>{`${'◈'.repeat(id === 'shield' ? getShieldWeight(data) : weight)} ${label}`}</Marked>
-            </Check>
-            {on && max !== undefined && (
-              <Uses record={record} up={up} id={id} label={`${plain(label)}: ${usesLabel ?? 'uses'}`} max={max} />
-            )}
-          </Row>
-        );
-      })}
-      <Name>Possessions, items, loot</Name>
-      {arcana('arcanaMinor', weights?.minor)}
-      {arcana('arcanaMajor', weights?.major)}
-      <Items label="Possessions, items, loot" items={possessions} name={(x) => `Possession ${possessions.indexOf(x) + 1}`} update={edit}>
-        {(x, i) => (
-          <>
-            <Check selected={x.checked} onChange={(checked) => patch(i, { checked })}>
-              Carried
-            </Check>
-            <Field label="What it is" value={x.text} onChange={(text) => patch(i, { text })} />
-            <Select
-              visible
-              label="Weight"
-              value={x.weight === 2 ? '2' : '1'}
-              options={[
-                { value: '1', label: '◈' },
-                { value: '2', label: '◈◈' },
-              ]}
-              onChange={(v) => patch(i, { weight: v === '2' ? 2 : 1 })}
-            />
-          </>
-        )}
-      </Items>
-      <Action onPress={() => edit((items) => [...items, { checked: false, text: '', weight: 1 }])}>Add possession</Action>
+      <Line>{'When you **Have What You Need**, move ◈ from here to ◊ below.'}</Line>
+      <Divider />
+      <Row className="pack">
+        {MAIN_ITEMS.map(({ id, label, weight, uses, usesLabel }) => {
+          const on = !!data.inventoryChecked?.[id];
+          const max = id.startsWith('supplies-') ? 4 + prosperity : uses;
+          return (
+            <Row key={id}>
+              <Check selected={on} onChange={(v) => up((c) => void ((c.data.inventoryChecked ??= {})[id] = v))}>
+                <Thing weight={id === 'shield' ? getShieldWeight(data) : weight} on={on}>
+                  {label}
+                </Thing>
+              </Check>
+              {on && max !== undefined && (
+                <Uses record={record} up={up} id={id} label={`${plain(label)}: ${usesLabel ?? 'uses'}`} max={max} />
+              )}
+            </Row>
+          );
+        })}
+      </Row>
+      <Divider />
+      <Row className="pack">
+        <Name>Possessions, items, loot</Name>
+        {arcana('arcanaMinor', weights?.minor)}
+        {arcana('arcanaMajor', weights?.major)}
+        <Items label="Possessions, items, loot" items={possessions} name={(x) => `Possession ${possessions.indexOf(x) + 1}`} update={edit}>
+          {(x, i) => (
+            <Row className="line">
+              <Check selected={x.checked} onChange={(checked) => patch(i, { checked })}>
+                <Weight of={x.weight} on={x.checked}>
+                  Carried
+                </Weight>
+              </Check>
+              <Field label="What it is" placeholder="Item…" value={x.text} onChange={(text) => patch(i, { text })} />
+              <Select
+                label="Weight"
+                value={x.weight === 2 ? '2' : '1'}
+                options={[
+                  { value: '1', label: '1 load' },
+                  { value: '2', label: '2 load' },
+                ]}
+                onChange={(v) => patch(i, { weight: v === '2' ? 2 : 1 })}
+              />
+            </Row>
+          )}
+        </Items>
+        <Action className="btn--quiet" onPress={() => edit((items) => [...items, { checked: false, text: '', weight: 1 }])}>
+          <Icon name="plus" size="small" /> Add possession
+        </Action>
+      </Row>
+      <Divider />
+      <Row className="unnamed">
+        <Name>
+          Other things <Marked>*(animals, kits, stashed items, etc.)*</Marked>
+        </Name>
+        <Field
+          label="Other things"
+          area
+          placeholder="Notes…"
+          value={data.inventoryOtherThings ?? ''}
+          onChange={(v) => up((c) => void (c.data.inventoryOtherThings = v))}
+        />
+      </Row>
     </>
   );
 }
@@ -131,48 +182,57 @@ export function SmallItems(props: Props) {
     edit((items) => items.map((x, i) => (i === index ? { ...x, ...next } : x)));
   return (
     <>
-      <Hint>Fit in a pocket, pouch, or boot.</Hint>
-      <Book>{'When you **Outfit**, mark □ below equal to 4+Prosperity.'}</Book>
+      <Line>Fit in a pocket, pouch, or boot.</Line>
+      <Line>{'When you **Outfit**, mark □ below equal to 4+Prosperity.'}</Line>
+      <Divider />
       <Counter
-        className="counter--boxes"
+        className="counter--boxes counter--loads"
         label="Undefined"
         value={data.inventorySmallUndefined ?? 0}
         max={UNDEFINED_SMALL_COUNT}
         onChange={(n) => up((c) => void (c.data.inventorySmallUndefined = n))}
       />
-      <Book>{'When you **Have What You Need**, move ◈ from here to items below, or expend supplies to mark an additional □.'}</Book>
-      {SMALL_ITEMS.map(({ id, label, uses }) => {
-        const on = !!data.inventorySmallChecked?.[id];
-        const handleMark = (v: boolean) => up((c) => markSmall(c.data, id, v));
-        return (
-          <Row key={id}>
-            <Check selected={on} onChange={handleMark}>
-              <Marked>{label}</Marked>
-            </Check>
-            {/* shortcut: uses are for one copy, so an item with uses has no count, upgrade if players carry two skins of whisky. */}
-            {on && uses !== undefined && <Uses record={record} up={up} id={id} label={`${plain(label)}: uses`} max={uses} />}
-            {on && uses === undefined && (
-              <Counter
-                label={`${plain(label)}: how many`}
-                value={data.inventorySmallCounts?.[id] ?? 1}
-                min={1}
-                onChange={(n) => up((c) => void ((c.data.inventorySmallCounts ??= {})[id] = n))}
-              />
-            )}
-          </Row>
-        );
-      })}
-      <Items label="Own small items" items={own} name={(x) => `Small item ${own.indexOf(x) + 1}`} update={edit}>
-        {(x, i) => (
-          <>
-            <Check selected={x.checked} onChange={(checked) => patch(i, { checked })}>
-              Carried
-            </Check>
-            <Field label="What it is" value={x.text} onChange={(text) => patch(i, { text })} />
-          </>
-        )}
-      </Items>
-      <Action onPress={() => edit((items) => [...items, { checked: false, text: '' }])}>Add small item</Action>
+      <Line>{'When you **Have What You Need**, move ◈ from here to items below, or expend supplies to mark an additional □.'}</Line>
+      <Divider />
+      <Row className="pack pack--small">
+        {SMALL_ITEMS.map(({ id, label, uses }) => {
+          const on = !!data.inventorySmallChecked?.[id];
+          const handleMark = (v: boolean) => up((c) => markSmall(c.data, id, v));
+          return (
+            <Row key={id}>
+              <Check selected={on} onChange={handleMark}>
+                <Marked>{label}</Marked>
+              </Check>
+              {/* shortcut: uses are for one copy, so an item with uses has no count, upgrade if players carry two skins of whisky. */}
+              {on && uses !== undefined && <Uses record={record} up={up} id={id} label={`${plain(label)}: uses`} max={uses} />}
+              {on && uses === undefined && (
+                <Counter
+                  className="counter--copies"
+                  label={`${plain(label)}: how many`}
+                  value={data.inventorySmallCounts?.[id] ?? 1}
+                  min={1}
+                  onChange={(n) => up((c) => void ((c.data.inventorySmallCounts ??= {})[id] = n))}
+                />
+              )}
+            </Row>
+          );
+        })}
+        <Items label="Own small items" items={own} name={(x) => `Small item ${own.indexOf(x) + 1}`} update={edit}>
+          {(x, i) => (
+            <Row className="line">
+              <Check selected={x.checked} onChange={(checked) => patch(i, { checked })}>
+                <Weight of={1} on={x.checked}>
+                  Carried
+                </Weight>
+              </Check>
+              <Field label="What it is" placeholder="Item…" value={x.text} onChange={(text) => patch(i, { text })} />
+            </Row>
+          )}
+        </Items>
+        <Action className="btn--quiet" onPress={() => edit((items) => [...items, { checked: false, text: '' }])}>
+          <Icon name="plus" size="small" /> Add small item
+        </Action>
+      </Row>
     </>
   );
 }
@@ -185,26 +245,24 @@ const markSmall = (data: CharacterData, id: string, on: boolean) => {
   if (data.inventoryUses?.[id]) data.inventoryUses[id] = 0;
 };
 
-export const OtherThings = ({ record, up }: Props) => (
-  <Field
-    label="Animals, kits, stashed items, etc."
-    area
-    value={record.data.inventoryOtherThings ?? ''}
-    onChange={(v) => up((c) => void (c.data.inventoryOtherThings = v))}
-  />
-);
-
 export function Prosperity() {
   const prosperity = useProsperity();
   return (
     <>
-      <Hint>Affects uses from Supplies, HP from Recover, and piercing on iron weapons. Set by the GM.</Hint>
-      <Facts
-        rows={[-1, 0, 1, 2].map((n) => ({
-          label: `${n > 0 ? '+' : ''}${n}${n === prosperity ? ' (now)' : ''}`,
-          value: PROSPERITY_NOTES[n] ?? '',
-        }))}
-      />
+      <Line>Affects uses from Supplies, HP from Recover, and piercing on iron weapons. Set by the GM.</Line>
+      <Row className="scale">
+        {[-1, 0, 1, 2].map((n) => (
+          <Row key={n} className={n === prosperity ? 'scale__step scale__step--now' : 'scale__step'}>
+            <Text as="span" font="serif" weight="bold">
+              {`${n > 0 ? '+' : ''}${n}`}
+              {n === prosperity && <Said> (now)</Said>}
+            </Text>
+            <Text as="span" font="serif" color="muted" italic>
+              {PROSPERITY_NOTES[n] ?? ''}
+            </Text>
+          </Row>
+        ))}
+      </Row>
     </>
   );
 }

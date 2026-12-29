@@ -1,6 +1,8 @@
 // The major arcana. The book text is in `rules/arcana/major.ts`. What a mark does is in `lib/majorArcana.ts`.
-import { Check, Counter, EmptyState, Hint } from '@dice-jar/browser';
-import { Facts, Items, Picks, type SectionProps } from '@dice-jar/app';
+import { Fragment } from 'react';
+import { cn } from '@dice-jar/cn';
+import { EmptyState, Field, Hint, NumField } from '@dice-jar/browser';
+import { Items, Picks, Row, type SectionProps } from '@dice-jar/app';
 import { consequenceMarkId, parseConsequenceMarks, parseDescriptionTasks } from '@/lib/arcanaParsing';
 import { useArcanumGating, type ArcanumGating } from '@/lib/useArcanumGating';
 import { getMarkedFollowerCost } from '@/lib/consequenceActions';
@@ -8,9 +10,9 @@ import { newMajorEntry, toggleConsequence, withMarks } from '@/lib/majorArcana';
 import { applyStatDeltas } from '@/lib/statDeltas';
 import type { ArcanaConsequence, ArcanaFollowerEntry, ArcanaMajorEntry, Creature, MajorArcanum, MoveDefinition } from '@/model';
 import { MAJOR_ARCANA } from '@/rules/arcana/major';
-import { AddArcanum, ArcanumFollower, CustomArcana, Tagged, Track } from './arcana';
+import { AddArcanum, ArcanumFollower, Boxes, CustomArcana, Tagged, Track } from './arcanum';
 import type { Sheet } from './character';
-import { Book, Marked, Name } from './custom/Rules';
+import { Book, Fact, Idle, Marked, Name } from './custom/Rules';
 import { editUnique } from './marks';
 import { Move } from './moves';
 
@@ -26,7 +28,12 @@ export default function MajorArcana({ record, up, act }: Props) {
     });
   return (
     <>
-      {!list.length && <EmptyState>No major arcana yet. Add one when your character is assigned their arcanum.</EmptyState>}
+      <Row>
+        <AddArcanum kind="Major" hint="e.g. staff, cloak, sword…" all={MAJOR_ARCANA} owned={list} onAdd={handleAdd} />
+      </Row>
+      {!list.length && !record.data.customArcana?.some((a) => a.tab === 'major') && (
+        <EmptyState>No major arcana yet. Add one when your character is assigned their arcanum.</EmptyState>
+      )}
       <Items
         label="Major arcana"
         items={list}
@@ -42,7 +49,6 @@ export default function MajorArcana({ record, up, act }: Props) {
           );
         }}
       </Items>
-      <AddArcanum noun="major arcana" all={MAJOR_ARCANA} owned={list} onAdd={handleAdd} />
       <CustomArcana record={record} up={up} tab="major" />
     </>
   );
@@ -88,15 +94,18 @@ function Arcanum({ record, up, act, arcanum, entry }: Pick<Props, 'record' | 'up
     <>
       <Tagged weight={arcanum.weight} tags={arcanum.tags} />
       <Book>{proseBefore}</Book>
-      {tasks?.map((task, i) => (
-        <Check key={i} selected={!!entry.consequencesMarked?.[`task-${i}`]} onChange={(v) => mark(`task-${i}`, v)}>
-          <Marked>{task}</Marked>
-        </Check>
-      ))}
-      {tasks && marks && <Hint live>{`${entry.marksValue} / ${marks.max} tasks completed`}</Hint>}
+      {tasks && marks && (
+        <Row className="tasks">
+          {tasks.map((task, i) => (
+            <Boxes key={i} text={task} on={[!!entry.consequencesMarked?.[`task-${i}`]]} onChange={(_, v) => mark(`task-${i}`, v)} />
+          ))}
+          <Hint live>{`${entry.marksValue} / ${marks.max} tasks completed`}</Hint>
+        </Row>
+      )}
       {!tasks && marks && (
-        <Track
-          label={`${arcanum.name}: ${marks.label}`}
+        <FrontTrack
+          label={marks.label}
+          name={`${arcanum.name}: ${marks.label}`}
           value={entry.marksValue}
           max={marks.max}
           onChange={(n) => edit((e) => withMarks(e, n))}
@@ -105,42 +114,68 @@ function Arcanum({ record, up, act, arcanum, entry }: Pick<Props, 'record' | 'up
       {arcanum.frontTrackers
         .filter((t) => t.role !== 'marks')
         .map((t) => (
-          <Track key={t.id} label={t.label} value={entry.trackerValues?.[t.id] ?? 0} max={t.max} onChange={track(t.id)} />
+          <FrontTrack
+            key={t.id}
+            label={t.label}
+            name={t.label}
+            value={entry.trackerValues?.[t.id] ?? 0}
+            max={t.max}
+            onChange={track(t.id)}
+          />
         ))}
       <Book>{proseAfter}</Book>
-      {arcanum.baseMoves?.map((move) => (
-        <ArcanumMove key={move.id} parts={parts} move={move} />
-      ))}
+      {arcanum.baseMoves && (
+        <Row className="columns">
+          {arcanum.baseMoves.map((move) => (
+            <ArcanumMove key={move.id} parts={parts} move={move} />
+          ))}
+        </Row>
+      )}
       {gating.unlocked && <Back parts={parts} />}
     </>
   );
 }
+
+type FrontTrackProps = { label: string; name: string; value: number; max: number; onChange: (n: number) => void };
+/** The dots on the front of the card, with their count beside them. */
+const FrontTrack = ({ label, name, value, max, onChange }: FrontTrackProps) => (
+  <Row className="front-track">
+    <Track label={name} value={value} max={max} onChange={onChange} />
+    <Hint>{`${value} / ${max} ${label}`}</Hint>
+  </Row>
+);
 
 /** The back of the card: moves, consequences and followers, in the order of the book. */
 function Back({ parts }: { parts: Parts }) {
   const { arcanum, gating } = parts;
   if (!arcanum.back) return null;
   return (
-    <>
+    <Row className="mystery mystery--major">
       <Name>{arcanum.back.label}</Name>
-      {arcanum.back.sections.flatMap(({ label, creature, content, note }) => [
-        <Name key={label}>{label}</Name>,
-        creature && gating.projectedCreature && (
-          <CreatureCard key={`${label}-creature`} parts={parts} creature={gating.projectedCreature} />
-        ),
-        ...content.map((item) =>
-          'follower' in item ? (
-            <BackFollower key={item.id} parts={parts} item={item} />
-          ) : 'value' in item ? (
-            <Consequence key={item.id} parts={parts} item={item} />
-          ) : (
-            <ArcanumMove key={item.id} parts={parts} move={item} />
-          ),
-        ),
-        <Book key={`${label}-note`}>{note ?? ''}</Book>,
-      ])}
-    </>
+      {arcanum.back.sections.map(({ label, creature, content, note }) => {
+        const cx = cn('mystery__part', content.every((x) => !('value' in x || 'follower' in x)) && 'columns');
+        return (
+          <Fragment key={label}>
+            <Name>{label}</Name>
+            {creature && gating.projectedCreature && <CreatureCard parts={parts} creature={gating.projectedCreature} />}
+            <Row className={cx}>
+              {content.map((item) => (
+                <BackItem key={item.id} parts={parts} item={item} />
+              ))}
+            </Row>
+            <Book>{note ?? ''}</Book>
+          </Fragment>
+        );
+      })}
+    </Row>
   );
+}
+
+type Item = NonNullable<MajorArcanum['back']>['sections'][number]['content'][number];
+function BackItem({ parts, item }: { parts: Parts; item: Item }) {
+  if ('follower' in item) return <BackFollower parts={parts} item={item} />;
+  if ('value' in item) return <Consequence parts={parts} item={item} />;
+  return <ArcanumMove parts={parts} move={item} />;
 }
 
 /** A move with its own box is a choice. Each other move comes with the arcanum, or with a number of marks. */
@@ -180,28 +215,39 @@ function Consequence({ parts, item, off = false }: { parts: Parts; item: ArcanaC
   const on = !!boxes[0];
   return (
     <>
-      {boxes.map((checked, i) => (
-        <Check key={i} selected={checked} disabled={off} onChange={(v) => mark(consequenceMarkId(id, i), v)}>
-          <Marked>{boxes.length > 1 ? `${text} (mark ${i + 1} of ${boxes.length})` : text}</Marked>
-        </Check>
-      ))}
-      {tracker && on && <Track label={tracker.label} value={entry.trackerValues?.[id] ?? 0} max={tracker.max} onChange={track(id)} />}
+      <Row className="consequence">
+        <Boxes text={text} on={boxes} off={off} onChange={(i, v) => mark(consequenceMarkId(id, i), v)} />
+        {tracker && (
+          <Idle off={!on}>
+            <Track label={tracker.label} value={entry.trackerValues?.[id] ?? 0} max={tracker.max} onChange={track(id)} />
+          </Idle>
+        )}
+      </Row>
       {table && (
-        <Picks
-          label={table.columnHeaders.join(', ')}
-          value={entry.consequenceTableChoice?.[id] ?? ''}
-          onChange={(row) => save((e) => void ((e.consequenceTableChoice ??= {})[id] = row))}
-          options={table.rows.map((row) => ({
-            value: row.id,
-            label: row.roll,
-            text: <Marked>{row.cells.join(' · ')}</Marked>,
-            off: !on && 'Mark the consequence first',
-          }))}
-        />
+        <Row className="roll-table">
+          {table.columnHeaders.map((head) => (
+            <Hint key={head}>{head}</Hint>
+          ))}
+          <Picks
+            label={table.columnHeaders.join(', ')}
+            value={entry.consequenceTableChoice?.[id] ?? ''}
+            onChange={(row) => save((e) => void ((e.consequenceTableChoice ??= {})[id] = row))}
+            options={table.rows.map((row) => ({
+              value: row.id,
+              label: row.roll,
+              text: row.cells.map((cell) => <Marked key={cell}>{cell}</Marked>),
+              off: !on && 'Mark the consequence first',
+            }))}
+          />
+        </Row>
       )}
-      {item.children?.map((child) => (
-        <Consequence key={child.id} parts={parts} item={child} off={!on} />
-      ))}
+      {item.children && (
+        <Row className="consequence__more">
+          {item.children.map((child) => (
+            <Consequence key={child.id} parts={parts} item={child} off={!on} />
+          ))}
+        </Row>
+      )}
     </>
   );
 }
@@ -229,27 +275,34 @@ function BackFollower({ parts, item: { id, follower, requiresConsequence: needs 
   );
 }
 
-/** The servant of the Mindgem. The marked consequences change its text. The player changes HP, armor and Loyalty. */
+/** The servant of the Mindgem. The marked consequences change its text. The player changes its name, HP, armor and Loyalty. */
 function CreatureCard({ parts: { save }, creature }: { parts: Parts; creature: Creature }) {
-  const set = (next: Pick<Partial<Creature>, 'hp' | 'armor' | 'loyalty'>) =>
+  const set = (next: Pick<Partial<Creature>, 'name' | 'hp' | 'armor' | 'loyalty'>) =>
     save((e) => void (e.mysteryCreature = { ...(e.mysteryCreature ?? creature), ...next }));
   return (
-    <>
-      <Tagged tags={creature.tags} />
-      <Facts rows={(creature.qualities ?? []).map((q) => ({ label: q.label, value: q.value.replaceAll('*', '') }))} />
-      <Counter
-        label={creature.hpMax ? `HP (max ${creature.hpMax})` : 'HP'}
-        value={Number(creature.hp ?? 0)}
-        onChange={(n) => set({ hp: String(n) })}
-      />
-      <Counter
-        label={creature.armorNote ? `Armor (${creature.armorNote})` : 'Armor'}
-        value={Number(creature.armor ?? 0)}
-        onChange={(n) => set({ armor: String(n) })}
-      />
-      {!creature.hideLoyalty && <Track label="Loyalty" value={creature.loyalty ?? 0} max={3} onChange={(loyalty) => set({ loyalty })} />}
-      <Book>{(creature.moves ?? []).map((move) => `- ${move}`).join('\n')}</Book>
-      <Book>{creature.notes ?? ''}</Book>
-    </>
+    <Row className="creature">
+      <Row className="creature__text">
+        <Field label="Creature name" placeholder="Name" value={creature.name ?? ''} onChange={(name) => set({ name })} />
+        <Tagged tags={creature.tags} />
+        {creature.qualities?.map((q) => (
+          <Fact key={q.label} label={q.label}>
+            {q.value}
+          </Fact>
+        ))}
+        {!creature.hideLoyalty && <Track label="Loyalty" value={creature.loyalty ?? 0} max={3} onChange={(loyalty) => set({ loyalty })} />}
+        <Hint>Moves</Hint>
+        <Book>{(creature.moves ?? []).map((move) => `- ${move}`).join('\n')}</Book>
+        <Book>{creature.notes ?? ''}</Book>
+      </Row>
+      <Row className="numbers">
+        <NumField
+          label="HP"
+          hint={creature.hpMax && `Max ${creature.hpMax}`}
+          value={Number(creature.hp ?? 0)}
+          onChange={(n) => set({ hp: String(n) })}
+        />
+        <NumField label="Armor" hint={creature.armorNote} value={Number(creature.armor ?? 0)} onChange={(n) => set({ armor: String(n) })} />
+      </Row>
+    </Row>
   );
 }

@@ -1,37 +1,33 @@
-import { Fragment } from 'react';
-import { Check, Counter, Field, Hint } from '@dice-jar/browser';
+import type { ReactNode } from 'react';
+import { Check, Counter, Field } from '@dice-jar/browser';
 import { Picks, Row, type SectionProps } from '@dice-jar/app';
 import { FOX_LIFE_OF_CRIME_BACKGROUND } from '@/rules/characterCreation/backgroundOptions';
 import { SPECIAL_POSSESSIONS_OPTIONS, type Possession, type PossessionSubItem } from '@/rules/characterCreation/specialPossessionsOptions';
 import { levelOf } from '@/rules/level';
 import type { Sheet } from './character';
-import { Marked } from './custom/Rules';
+import { Idle, Marked } from './custom/Rules';
 
 type Props = SectionProps<Sheet>;
 /** These possessions are followers, so they open the Followers insert. */
 const DOGS = ['mastiffs', 'hounds', 'good-dog'];
 
-export function Possessions({ record, up }: Props) {
-  const { data, playbook } = record;
-  const list = SPECIAL_POSSESSIONS_OPTIONS[playbook];
-  if (!list) return null;
+/** The most that this character can pick, how many are picked, and what the book says about it. */
+export function possessionsOf({ data, playbook }: Sheet) {
+  const { items = [], pickCount = 2, pickNote } = SPECIAL_POSSESSIONS_OPTIONS[playbook] ?? {};
   const crime = playbook === 'fox' && data.background === FOX_LIFE_OF_CRIME_BACKGROUND;
-  const max = crime ? 3 : (list.pickCount ?? 2);
-  const note = crime ? '+1 from A Life of Crime' : list.pickNote;
   const given = (p: Possession) =>
     !!p.isAlwaysSelected || (!!p.alwaysSelectedForBackground && p.alwaysSelectedForBackground === data.background);
-  const picked = list.items.filter((p) => !given(p) && data.specialPossessions?.[p.id]).length;
-  return (
-    <>
-      <Hint>
-        Choose {max}
-        {note && ` (${note})`}
-      </Hint>
-      {list.items.map((p) => (
-        <Item key={p.id} record={record} up={up} item={p} given={given(p)} full={picked >= max} />
-      ))}
-    </>
-  );
+  return {
+    items: items.map((p) => ({ item: p, given: given(p) })),
+    max: crime ? 3 : pickCount,
+    note: crime ? '+1 from A Life of Crime' : pickNote,
+    picked: items.filter((p) => !given(p) && data.specialPossessions?.[p.id]).length,
+  };
+}
+
+export function Possessions({ record, up }: Props) {
+  const { items, max, picked } = possessionsOf(record);
+  return items.map(({ item, given }) => <Item key={item.id} record={record} up={up} item={item} given={given} full={picked >= max} />);
 }
 
 /** One possession: its box, and what the player tracks while it is picked. */
@@ -45,14 +41,17 @@ function Item({ record, up, item: p, given, full }: Pick<Props, 'record' | 'up'>
       (c.data.specialPossessions ??= {})[p.id] = v;
       if (v && DOGS.includes(p.id) && !c.data.inserts?.includes('Followers')) (c.data.inserts ??= []).push('Followers');
     });
-  const uses = (id: string, label: string, max: number) => (
-    <Counter
-      className="counter--boxes"
-      label={label}
-      value={data.specialPossessionUses?.[id] ?? 0}
-      max={max}
-      onChange={(n) => up((c) => void ((c.data.specialPossessionUses ??= {})[id] = n))}
-    />
+  const uses = (id: string, name: string, max: number, text = '', off = !on) => (
+    <Idle off={off}>
+      <Counter
+        className="counter--boxes"
+        label={`${name}: ${text || 'uses'}`}
+        note={text}
+        value={data.specialPossessionUses?.[id] ?? 0}
+        max={max}
+        onChange={(n) => up((c) => void ((c.data.specialPossessionUses ??= {})[id] = n))}
+      />
+    </Idle>
   );
   const capacity = p.stockCapacity?.(levelOf(record), data) ?? 0;
   return (
@@ -60,18 +59,20 @@ function Item({ record, up, item: p, given, full }: Pick<Props, 'record' | 'up'>
       <Check selected={on} disabled={given || (!on && full)} onChange={handlePick}>
         <Marked>{p.label}</Marked>
       </Check>
-      {on && p.uses !== undefined && uses(p.id, `${p.name}: ${p.usesLabel ?? 'uses'}`, p.uses)}
+      {p.uses !== undefined && uses(p.id, p.name, p.uses, p.usesLabel)}
       {on && p.isCustom && (
         <Field
           label="Custom possession name"
+          placeholder="Describe possession…"
           value={data.specialPossessionCustom ?? ''}
           onChange={(v) => up((c) => void (c.data.specialPossessionCustom = v))}
         />
       )}
       {stockKey && (
         <Counter
-          className="counter--boxes"
+          className="counter--boxes counter--stock"
           label={`${p.name}: stock`}
+          note={p.stockLabel ?? 'Stock:'}
           value={Math.min(data[stockKey] ?? 0, capacity)}
           max={capacity}
           onChange={(n) => up((c) => void (c.data[stockKey] = n))}
@@ -87,7 +88,7 @@ type PartsProps = Pick<Props, 'up'> & {
   parts: PossessionSubItem[];
   marks: Record<string, boolean>;
   on: boolean;
-  uses: (id: string, label: string, max: number) => React.ReactNode;
+  uses: (id: string, name: string, max: number, text?: string, off?: boolean) => ReactNode;
 };
 /** What belongs to a possession: text, boxes, or one of many. */
 function Parts({ up, item: p, parts, marks, on, uses }: PartsProps) {
@@ -113,7 +114,7 @@ function Parts({ up, item: p, parts, marks, on, uses }: PartsProps) {
     );
   }
   return rows.map(({ key, label, selectable, uses: max, usesLabel }) => (
-    <Fragment key={key}>
+    <Row key={key} className="part">
       {selectable ? (
         <Check
           selected={on && !!marks[key]}
@@ -125,7 +126,7 @@ function Parts({ up, item: p, parts, marks, on, uses }: PartsProps) {
       ) : (
         <Marked>{label}</Marked>
       )}
-      {max !== undefined && on && (!selectable || marks[key]) && uses(key, `${label.replaceAll('*', '')}: ${usesLabel ?? 'uses'}`, max)}
-    </Fragment>
+      {max !== undefined && uses(key, label.replaceAll('*', ''), max, usesLabel, !on || (!!selectable && !marks[key]))}
+    </Row>
   ));
 }

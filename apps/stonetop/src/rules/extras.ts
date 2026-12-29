@@ -12,6 +12,8 @@ interface ChecklistGroup {
   max?: number;
   /** The group is off until this item is checked. */
   needs?: string;
+  /** The group goes on with the one before it, so only a screen reader gets its label. */
+  joined?: true;
   heading?: string;
   intro?: string;
   answerPrompts?: AnswerPrompt[];
@@ -400,10 +402,11 @@ const FOX_TALL_TALES: Extra = {
   title: 'Tall Tales',
   featureKey: 'foxTallTales',
   intro:
-    'Someone like you gets into all sorts of trouble, whether you mean to or not. Mix and match the following to come up with a couple of your more memorable adventures, and write them down in the space at the bottom of this column.',
+    'Someone like you gets into all sorts of trouble, whether you mean to or not. Mix and match the following to come up with a couple of your more memorable adventures, and write them down in the space at the bottom of this column.\n\nThere was that time that you… (choose 1 per tale)',
   groups: [
-    { label: 'There was that time that you… (choose 1 per tale)', items: TALE_ITEMS },
-    { label: '… got lost in (choose 1):', items: LOCATION_ITEMS, max: 1, needs: 'tales-lost' },
+    { label: 'There was that time that you… (choose 1 per tale)', items: TALE_ITEMS.slice(0, 1), joined: true },
+    { label: '… got lost in (choose 1):', items: LOCATION_ITEMS, max: 1, needs: 'tales-lost', joined: true },
+    { label: 'Other tales', items: TALE_ITEMS.slice(1), joined: true },
     { label: 'And you ended up… (choose 1 or 2 per tale)', items: OUTCOME_ITEMS },
     { label: "But all you've got left to show for it is…", items: LEFTOVER_ITEMS },
   ],

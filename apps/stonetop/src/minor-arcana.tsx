@@ -1,15 +1,16 @@
 // The minor arcana. The book text and the rules to unlock are in `rules/arcana/minor.ts` and `lib/minorArcana.ts`.
 import { Fragment } from 'react';
-import { Check, EmptyState, Field, Hint } from '@dice-jar/browser';
-import { Action, Items, type SectionProps } from '@dice-jar/app';
+import { EmptyState, Field, Hint } from '@dice-jar/browser';
+import { Items, Row, type SectionProps } from '@dice-jar/app';
 import { isMinorUnlocked, newMinorEntry, requirementKeys } from '@/lib/minorArcana';
 import type { ArcanaMinorEntry, MinorArcanum } from '@/model';
 import { MINOR_ARCANA } from '@/rules/arcana/minor';
-import { AddArcanum, ArcanumFollower, CustomArcana, Tagged, Track } from './arcana';
+import { AddArcanum, ArcanumFollower, Boxes, CustomArcana, Tagged, Track } from './arcanum';
 import type { Sheet } from './character';
-import { Book, Marked, Name } from './custom/Rules';
+import { DiceButton } from './custom/DiceButton';
+import { Book, Name } from './custom/Rules';
 import { editUnique } from './marks';
-import { Checks } from './fields';
+import { Checks } from './custom/Checks';
 
 type Props = SectionProps<Sheet>;
 type Save = (change: (entry: ArcanaMinorEntry) => void) => void;
@@ -29,7 +30,13 @@ export default function MinorArcana({ record, up }: Props) {
   };
   return (
     <>
-      {!list.length && <EmptyState>No minor arcana yet. Add one when your character discovers an arcanum.</EmptyState>}
+      <Row>
+        <AddArcanum kind="Minor" hint="e.g. scroll, wolf pelt, cave…" all={MINOR_ARCANA} owned={list} onAdd={handleAdd} />
+        <DiceButton label="Add a random minor arcanum" onPress={handleRandom} />
+      </Row>
+      {!list.length && !record.data.customArcana?.some((a) => a.tab === 'minor') && (
+        <EmptyState>No minor arcana yet. Add one when your character discovers an arcanum.</EmptyState>
+      )}
       <Items
         label="Minor arcana"
         items={list}
@@ -46,10 +53,6 @@ export default function MinorArcana({ record, up }: Props) {
           return arcanum ? <Arcanum arcanum={arcanum} entry={x} save={save} /> : <Hint>This version cannot show it.</Hint>;
         }}
       </Items>
-      <AddArcanum noun="minor arcana" all={MINOR_ARCANA} owned={list} onAdd={handleAdd} />
-      <Action off={list.length >= MINOR_ARCANA.length && 'None left'} onPress={handleRandom}>
-        Add a random minor arcanum
-      </Action>
       <CustomArcana record={record} up={up} tab="minor" />
     </>
   );
@@ -78,15 +81,11 @@ function Arcanum({ arcanum, entry, save }: EntryProps) {
         requirements.map((text, i) => (
           <Fragment key={i}>
             {divider?.index === i && <Hint>{divider.text}</Hint>}
-            {keys[i]!.map((key, n) => (
-              <Check
-                key={key}
-                selected={!!entry.requirementsChecked?.[key]}
-                onChange={(v) => save((e) => void ((e.requirementsChecked ??= {})[key] = v))}
-              >
-                <Marked>{keys[i]!.length > 1 ? `${text} (${n + 1} of ${keys[i]!.length})` : text}</Marked>
-              </Check>
-            ))}
+            <Boxes
+              text={text}
+              on={keys[i]!.map((key) => !!entry.requirementsChecked?.[key])}
+              onChange={(n, v) => save((e) => void ((e.requirementsChecked ??= {})[keys[i]![n]!] = v))}
+            />
           </Fragment>
         ))}
       <Book>{arcanum.requirementsNote ?? ''}</Book>
@@ -99,7 +98,7 @@ function Arcanum({ arcanum, entry, save }: EntryProps) {
 function Mystery({ arcanum: { move }, entry, save }: EntryProps) {
   const { tracker, statuses, notesField, follower } = move;
   return (
-    <>
+    <Row className="mystery">
       <Name>{move.name}</Name>
       {move.subtitle && <Hint>{move.subtitle}</Hint>}
       {tracker && (
@@ -132,6 +131,6 @@ function Mystery({ arcanum: { move }, entry, save }: EntryProps) {
           onLoyalty={(n) => save((e) => void (e.followerLoyalty = n))}
         />
       )}
-    </>
+    </Row>
   );
 }
