@@ -8,7 +8,7 @@ export interface DiscordStatus {
   name: string;
 }
 
-/** The `discordWebhook` Function (webhook.ts). No `url`: status. `''`: disconnect. The SDK loads on first use. */
+/** The `discordWebhook` Function (packages/discord-bot/webhook.ts). No `url`: status. `''`: disconnect. The SDK loads on first use. */
 async function ask(app: FirebaseApp, region: string, gameId: string, url?: string) {
   const { getFunctions, httpsCallable } = await import('firebase/functions');
   const call = httpsCallable<{ gameId: string; url?: string }, DiscordStatus>(getFunctions(app, region), 'discordWebhook');

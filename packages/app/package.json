@@ -15,7 +15,6 @@
   "dependencies": {
     "@dice-jar/browser": "*",
     "@dice-jar/dice": "*",
-    "@dice-jar/discord-bot": "*",
     "@dice-jar/firebase": "*",
     "@dice-jar/game-id": "*",
     "@dice-jar/supporter": "*",

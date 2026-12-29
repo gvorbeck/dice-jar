@@ -167,7 +167,7 @@ The bot answers a link command with a password privately, so the channel does no
 
 Each roll, damage and rest goes into the game's roll log. An open sheet shows the change.
 
-In a premium game, the game page has a Discord section (the shared `DiscordWebhook`, `packages/discord-bot`). A webhook connected there gets every roll made on the site. The bot's rolls then post there too, and the player gets a private copy where they typed. The address is stored in `gameSecrets/{gameId}`, and no browser reads it. Posting stops when premium ends, and starts again if premium comes back. `rollToDiscord` runs in `us-central1`, because the database is in `nam5`.
+In a premium game, the game page has a Discord section (the shared `DiscordWebhook`, `packages/app/DiscordWebhook.tsx`). A webhook connected there gets every roll made on the site. The bot's rolls then post there too, and the player gets a private copy where they typed. The address is stored in `gameSecrets/{gameId}`, and no browser reads it. Posting stops when premium ends, and starts again if premium comes back. `rollToDiscord` runs in `us-central1`, because the database is in `nam5`.
 
 The Discord application's public key is `DISCORD_PUBLIC_KEY` in `functions/.env.glyph-quest`. It is public, so it is committed. While it is empty the bot refuses every request. The one-time setup is in [docs/firebase-project.md](../../docs/firebase-project.md#6d-discord-bot-apps-with-discordbot). Register the command, and again after it changes:
 

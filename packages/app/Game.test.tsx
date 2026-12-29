@@ -59,7 +59,7 @@ vi.mock('./Premium', () => ({
   SupporterSection: () => <p>Supporter</p>,
 }));
 
-vi.mock('@dice-jar/discord-bot/browser', () => ({ useDiscordWebhook: () => ({}), DiscordWebhook: () => <p>Webhook</p> }));
+vi.mock('./DiscordWebhook', () => ({ useDiscordWebhook: () => ({}), DiscordWebhook: () => <p>Webhook</p> }));
 
 const record = (path: string, noun: string): AnyRecord => ({
   path,

@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { FirebaseApp } from 'firebase/app';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { DiscordWebhook, useDiscordWebhook } from './browser';
+import { DiscordWebhook, useDiscordWebhook } from './DiscordWebhook';
 
 const m = vi.hoisted(() => ({ calls: [] as { region: string; data: unknown }[], answer: vi.fn() }));
 vi.mock('firebase/functions', () => ({
