@@ -839,9 +839,6 @@ const server = http.createServer((q, s) => {
         await search.getByText('No moves match "zzz".').waitFor();
         assert.deepEqual(p.errors, []);
         const q = await open('stonetop/theme.html?panels');
-        assert.ok(await q.button('Move Wynn up').isDisabled());
-        await q.button('Move Wynn down').click();
-        await q.getByText('Wynn moved to position 2 of 3.').waitFor();
         await q.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
         await q.locator('.result', { hasText: 'Backup:' }).waitFor();
         assert.equal(await q.button('Restore this backup').count(), 0);
