@@ -107,6 +107,13 @@ interface SaveOptions {
  */
 export function createSaver() {
   const saves = trackSaves();
+  const leaving = new Map<string, Set<object>>();
+  const send = (key: string, next: unknown, write: () => Promise<void>) => {
+    const mark = {};
+    const marks = leaving.get(key) ?? new Set();
+    leaving.set(key, marks.add(mark));
+    return saves.send(key, next, write).finally(() => marks.delete(mark));
+  };
   const save = (
     ref: DocumentReference,
     key: string,
@@ -135,17 +142,21 @@ export function createSaver() {
     const pairs = [...main, ...Object.entries({ ...extra, ...stamped }).flat()];
     if (!pairs.length && !removals.length) return Promise.resolve();
     const sent = stamp ? { ...(next as object), ...stamped } : next;
-    if (!sets) return saves.send(key, sent, () => updateDoc(ref, ...(pairs as [string, unknown, ...unknown[]])));
+    if (!sets) return send(key, sent, () => updateDoc(ref, ...(pairs as [string, unknown, ...unknown[]])));
     // A union and a removal cannot touch one field in one update, so removals go in a second update of the same batch.
     const batch = writeBatch(ref.firestore);
     if (removals.length) batch.update(ref, ...(removals as [string, unknown, ...unknown[]]));
     if (pairs.length) batch.update(ref, ...(pairs as [string, unknown, ...unknown[]]));
-    return saves.send(key, sent, () => batch.commit());
+    return send(key, sent, () => batch.commit());
   };
   return {
     read: saves.read,
     /** What this tab last read or wrote under `key`; undefined when it has read nothing. */
     base: saves.base,
+    /** Whether a write under `key` was sent that the local copy of the document does not have yet. */
+    isLeaving: (key: string) => !!leaving.get(key)?.size,
+    /** The local copy has every write sent under `key`. */
+    left: (key: string) => leaving.get(key)?.clear(),
     save,
     /**
      * Saves a whole document, stamped with `updatedAt`: only the changed fields once this tab has read it, otherwise all of it.
@@ -159,7 +170,7 @@ export function createSaver() {
       }
       if (saves.base(key) !== undefined) return save(ref, key, next, { stamp: 'updatedAt' });
       const created = { ...next, updatedAt: Date.now() };
-      return saves.send(key, created, () => setDoc(ref, created));
+      return send(key, created, () => setDoc(ref, created));
     },
   };
 }
@@ -258,8 +269,7 @@ export const backupId = (d: DocumentData): string | undefined =>
 
 /**
  * Calls `onRemote(remote, base)` when the document holds something other than what this tab last read or wrote under `key`: someone
- * else saved it (the Discord bot, another device). The caller merges. Own writes still in flight are skipped; their echo merges harmlessly
- * because those leaves are local changes too. `read` throws for what cannot be read, and then the screen stays as it is.
+ * else saved it (the Discord bot, another device). The caller merges. Own writes still in flight are skipped. `read` throws for what cannot be read, and then the screen stays as it is.
  */
 export function watchSaved<T>(
   saver: ReturnType<typeof createSaver>,
@@ -283,7 +293,10 @@ export function watchSaved<T>(
     { includeMetadataChanges: true },
     (snap) => {
       const base = saver.base(key) as T | undefined;
-      if (snap.metadata.hasPendingWrites || !snap.exists() || base === undefined) return; // not loaded yet
+      if (snap.metadata.hasPendingWrites) saver.left(key);
+      // Before the local copy has a write, the answer to an older one looks like news. The answer to the new write brings all that is new.
+      if (snap.metadata.hasPendingWrites || saver.isLeaving(key)) return;
+      if (!snap.exists() || base === undefined) return; // not loaded yet
       let remote: T;
       try {
         remote = read(snap);

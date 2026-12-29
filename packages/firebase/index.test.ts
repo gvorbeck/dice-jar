@@ -434,6 +434,24 @@ describe('sheetStore', () => {
     );
   });
 
+  it('does not take the answer to an older save for news while the newer save is not in the local copy yet', async () => {
+    m.getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ sheet: { name: 'Wren', hp: 4 } }) });
+    await store.load('g', 'late');
+    const onRemote = vi.fn();
+    store.watch('g', 'late', onRemote);
+    const next = m.onSnapshot.mock.lastCall![2] as (s: unknown) => void;
+    const hear = (hp: number, hasPendingWrites = false) =>
+      next({ exists: () => true, metadata: { hasPendingWrites }, get: () => ({ name: 'Wren', hp }) });
+    await store.save('g', 'late', { name: 'Wren', hp: 3 });
+    m.updateDoc.mockReturnValueOnce(new Promise(() => {}));
+    void store.save('g', 'late', { name: 'Wren', hp: 2 });
+    hear(3); // the answer to the first save
+    expect(onRemote).not.toHaveBeenCalled();
+    hear(2, true); // now the local copy has the second one
+    hear(1); // someone else
+    expect(onRemote).toHaveBeenCalledTimes(1);
+  });
+
   it('sends an array that others add to as additions and removals, and merges it so', async () => {
     type Marked = { name: string; checked: string[] };
     const marked = sheetStore<Marked>({ ...parts, parse: (raw) => raw as Marked, summary: () => ({}), sets: ['checked'] });
