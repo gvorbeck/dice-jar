@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { PlaybookType } from '@/model';
 
-export const playbookIcons: Record<PlaybookType, { viewBox: string; paths: ReactNode }> = {
+const playbookIcons: Record<PlaybookType, { viewBox: string; paths: ReactNode }> = {
   blessed: {
     viewBox: '0 0 1940 2060',
     paths: (
@@ -96,4 +96,12 @@ export const playbookIcons: Record<PlaybookType, { viewBox: string; paths: React
   },
 };
 
-export type PlaybookIconName = keyof typeof playbookIcons;
+/** The drawing of a playbook. It has its own file, because it is large and only the page of a character shows it. */
+export function PlaybookIcon({ playbook }: { playbook: PlaybookType }) {
+  const { viewBox, paths } = playbookIcons[playbook];
+  return (
+    <svg viewBox={viewBox} fill="currentColor" aria-hidden="true">
+      {paths}
+    </svg>
+  );
+}

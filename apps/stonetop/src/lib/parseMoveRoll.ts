@@ -1,5 +1,5 @@
 import type { MoveDefinition, MoveRoll, RollBand, RollStat } from '@/model';
-import { STAT_ABBRS } from './constants';
+import { STAT_ABBRS } from './stats';
 
 // Whatever the prose says to roll against: one of the six PC stats, `nothing` (a bare 2d6), or a
 // resource the character sheet doesn't hold (+Favor, +Population, +Defenses, +STAT, …). The sheet can't

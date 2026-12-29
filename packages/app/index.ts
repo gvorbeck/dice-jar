@@ -5,6 +5,7 @@ export { Action, Facts, Form, Items, Picks, Row, Score, type Fact, type PickOpti
 export { Block } from './Block';
 export { Dice } from './Dice';
 export { Frame, Notice } from './Frame';
+export { Glyph } from './Glyph';
 export { NameTitle } from './NameTitle';
 export { Refusal, useGameDoc, useRecords, useRolls, type Stored } from './records';
 export { RollDetail } from './RollDetail';

@@ -1,8 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
+import { Glyph } from '@dice-jar/app';
 import { Button } from '@dice-jar/browser';
 import { SITE_BANNER } from '@/lib/siteBanner';
 import { useColorScheme } from '@/lib/useColorScheme';
-import { Icon } from '@/ui/Icon/Icon';
+
+// The header is in the first download of every page, so it does not take its drawings from the icons of the sheet.
+const SUN =
+  'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v3m0 14v3M4.22 4.22l2.12 2.12m11.32 11.32 2.12 2.12M2 12h3m14 0h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12';
+const Drawing = ({ active, d }: { active: boolean; d: string }) => (
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" data-active={active || undefined}>
+    <path d={d} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 
 /** The news line above the header of every page, and the switch between dark and light. */
 export function Header() {
@@ -16,7 +25,7 @@ export function Header() {
         </p>
       )}
       <label className="scheme">
-        <Icon name="moon" size="small" data-active={!light || undefined} />
+        <Drawing active={!light} d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
         <input
           type="checkbox"
           role="switch"
@@ -25,7 +34,7 @@ export function Header() {
           checked={light}
           onChange={toggle}
         />
-        <Icon name="sun" size="small" data-active={light || undefined} />
+        <Drawing active={light} d={SUN} />
       </label>
       <ToTop />
     </>
@@ -44,12 +53,7 @@ function ToTop() {
   return (
     <span ref={mark}>
       {away && (
-        <Button
-          className="to-top"
-          icon={<Icon name="chevron-up" />}
-          aria-label="Scroll to top"
-          onPress={() => window.scrollTo({ top: 0 })}
-        />
+        <Button className="to-top" icon={<Glyph name="chevron" />} aria-label="Scroll to top" onPress={() => window.scrollTo({ top: 0 })} />
       )}
     </span>
   );

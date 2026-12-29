@@ -1,7 +1,8 @@
 import { Check, ErrorNote, Hint, NumField } from '@dice-jar/browser';
 import { Facts, Row, type SectionProps } from '@dice-jar/app';
 import { Ready, Said } from './custom/Rules';
-import { getPlaybook, STAT_GROUPS, STATS } from '@/lib/constants';
+import { getPlaybook } from '@/lib/constants';
+import { STAT_GROUPS, STATS } from '@/lib/stats';
 import { statCap } from '@/lib/statCap';
 import type { CharacterData } from '@/model';
 import { levelOf, xpToLevel } from '@/rules/level';

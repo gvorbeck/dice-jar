@@ -1,6 +1,6 @@
 import { roll, type RollMode } from '@dice-jar/dice';
 import type { CharacterData, RollBand, RollStat } from '@/model';
-import { STATS } from './constants';
+import { STATS } from './stats';
 
 export interface RollResult {
   dice: number[]; // every die rolled, in roll order (2 normal, 3 adv/dis)

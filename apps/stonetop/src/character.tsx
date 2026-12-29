@@ -6,7 +6,7 @@ import { computeInvocationBadge } from '@/lib/useInvocationBadge';
 import { getPlaybook, NAME_MAX_LENGTH, PLAYBOOKS } from '@/lib/constants';
 import type { Character, CharacterData, PlaybookType } from '@/model';
 import { levelOf } from '@/rules/level';
-import { Icon } from '@/ui';
+import { PlaybookIcon } from '@/ui/Icon/PlaybookIcon';
 import { Arcana } from './arcana';
 import { companionSections } from './companion';
 import { crewSections } from './crew';
@@ -135,7 +135,7 @@ export default defineView({
 function Head({ record, children }: { record: Sheet; children: ReactNode }) {
   const { value, label, description } = getPlaybook(record.playbook)!; // the store refuses a character without a known one
   return (
-    <PageHead icon={<Icon playbookIcon={value} />} line={record.name.trim() && `${label} Playbook`} text={description}>
+    <PageHead icon={<PlaybookIcon playbook={value} />} line={record.name.trim() && `${label} Playbook`} text={description}>
       {children}
     </PageHead>
   );

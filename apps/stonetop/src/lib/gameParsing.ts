@@ -1,5 +1,6 @@
 import { clamp } from '@dice-jar/clamp';
-import { CUSTOM_TRACK_MAX, PLAYBOOKS, STAT_ABBRS } from '@/lib/constants';
+import { CUSTOM_TRACK_MAX, PLAYBOOKS } from '@/lib/constants';
+import { STAT_ABBRS } from '@/lib/stats';
 import { restoredLevel } from '@/lib/gameShape';
 import { THREAT_TRACKERS, THREAT_TYPES } from '@/rules/threats';
 import {

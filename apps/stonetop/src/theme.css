@@ -1095,6 +1095,11 @@
   background: var(--surface-raised);
   color: var(--text-accent);
 }
+.to-top .icon {
+  width: 20px;
+  height: 20px;
+  transform: rotate(180deg);
+}
 @media (min-width: 768px) {
   /* Two columns of boxes. The first box of the right column starts it. Lists that need the width take both. */
   .sheet > .sections {

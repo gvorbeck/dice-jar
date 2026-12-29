@@ -1,8 +1,4 @@
 import type { SVGProps } from 'react';
-import { playbookIcons } from './playbookIcons';
-import type { PlaybookIconName } from './playbookIcons';
-import { logoIcons } from './logoIcons';
-import type { LogoIconName } from './logoIcons';
 
 const icons = {
   'chevron-up': <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5" />,
@@ -132,20 +128,6 @@ const icons = {
       <circle cx="15" cy="17" r="1.25" fill="currentColor" stroke="none" />
     </>
   ),
-  sun: (
-    <>
-      <circle cx="12" cy="12" r="4" />
-      <line strokeLinecap="round" strokeLinejoin="round" x1="12" y1="2" x2="12" y2="5" />
-      <line strokeLinecap="round" strokeLinejoin="round" x1="12" y1="19" x2="12" y2="22" />
-      <line strokeLinecap="round" strokeLinejoin="round" x1="4.22" y1="4.22" x2="6.34" y2="6.34" />
-      <line strokeLinecap="round" strokeLinejoin="round" x1="17.66" y1="17.66" x2="19.78" y2="19.78" />
-      <line strokeLinecap="round" strokeLinejoin="round" x1="2" y1="12" x2="5" y2="12" />
-      <line strokeLinecap="round" strokeLinejoin="round" x1="19" y1="12" x2="22" y2="12" />
-      <line strokeLinecap="round" strokeLinejoin="round" x1="4.22" y1="19.78" x2="6.34" y2="17.66" />
-      <line strokeLinecap="round" strokeLinejoin="round" x1="17.66" y1="6.34" x2="19.78" y2="4.22" />
-    </>
-  ),
-  moon: <path strokeLinecap="round" strokeLinejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />,
   tombstone: (
     <>
       <path strokeLinecap="round" strokeLinejoin="round" d="M7 21V10a5 5 0 0 1 10 0v11H7Z" />
@@ -172,30 +154,9 @@ const sizeMap: Record<IconSize, number> = {
   large: 24,
 };
 
-type StrokeIconProps = SVGProps<SVGSVGElement> & { name: IconName; playbookIcon?: never; logoIcon?: never; size?: IconSize };
-type PlaybookIconProps = SVGProps<SVGSVGElement> & { playbookIcon: PlaybookIconName; name?: never; logoIcon?: never; size?: never };
-type LogoIconProps = SVGProps<SVGSVGElement> & { logoIcon: LogoIconName; name?: never; playbookIcon?: never; size?: never };
-type IconProps = StrokeIconProps | PlaybookIconProps | LogoIconProps;
+type IconProps = SVGProps<SVGSVGElement> & { name: IconName; size?: IconSize };
 
-export const Icon = ({ name, playbookIcon, logoIcon, size = 'medium', ...props }: IconProps) => {
-  if (logoIcon) {
-    const { viewBox, paths } = logoIcons[logoIcon];
-    return (
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox={viewBox} fill="currentColor" aria-hidden="true" {...props}>
-        {paths}
-      </svg>
-    );
-  }
-
-  if (playbookIcon) {
-    const { viewBox, paths } = playbookIcons[playbookIcon];
-    return (
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox={viewBox} fill="currentColor" aria-hidden="true" {...props}>
-        {paths}
-      </svg>
-    );
-  }
-
+export const Icon = ({ name, size = 'medium', ...props }: IconProps) => {
   const px = sizeMap[size];
   return (
     <svg
@@ -209,7 +170,7 @@ export const Icon = ({ name, playbookIcon, logoIcon, size = 'medium', ...props }
       aria-hidden="true"
       {...props}
     >
-      {icons[name as IconName]}
+      {icons[name]}
     </svg>
   );
 };
