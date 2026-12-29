@@ -26,7 +26,7 @@ test('home, creation steps, review, live sheet and game page have no accessibili
 
 test('the review and the page of an old sheet link have no accessibility violations', async ({ page }) => {
   await createAgent(page);
-  await page.getByRole('button', { name: 'Edit agent' }).click();
+  await page.getByRole('button', { name: 'Edit agent', exact: true }).click();
   await page.getByRole('button', { name: /Review/ }).click();
   await expect(page.getByText('Cleared', { exact: true })).toBeVisible();
   await expectAccessible(page);

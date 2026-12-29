@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Field, Hint } from '@dice-jar/browser';
+import { Hint } from '@dice-jar/browser';
 import { Action, defineView, Refusal, type Section, type SectionProps } from '@dice-jar/app';
 import { characterStore } from '@/lib/characterStore';
 import { getPlaybook, NAME_MAX_LENGTH, PLAYBOOKS } from '@/lib/constants';
@@ -37,6 +37,7 @@ const only = (playbook: PlaybookType, sections: Section<Sheet>[]) =>
 
 export default defineView({
   schema: z.custom<Sheet>((raw) => typeof raw === 'object' && raw !== null && 'playbook' in raw), // the store repairs older data first
+  name: { of: (c) => c.name, set: (c, name) => void (c.name = name), max: NAME_MAX_LENGTH },
   summary: (c) => ({ name: c.name, playbook: c.playbook, level: levelOf(c) }),
   // Each player picks a different playbook (Stonetop Book 1, p. 51).
   starts: (cards) => PLAYBOOKS.filter((p) => !cards.some((c) => c.playbook === p.value)),
@@ -47,7 +48,7 @@ export default defineView({
   store: (at) => ({ create, ...characterStore(at) }),
   isBlank: () => false, // a new character with only a playbook stays
   sheet: [
-    { id: 'pc-playbook', title: 'Character', tab: 'Playbook', Body: Name },
+    { id: 'pc-playbook', title: 'Character', tab: 'Playbook', Body: Story },
     { id: 'stats', title: 'Stats', tab: 'Playbook', Body: Stats },
     { id: 'background', title: 'Background', tab: 'Playbook', Body: Background },
     { id: 'instinct', title: 'Instinct', tab: 'Playbook', Body: Instinct },
@@ -87,7 +88,7 @@ export default defineView({
   ],
 });
 
-function Name({ record, field, up }: Props) {
+function Story({ record, up }: Props) {
   const { value, label, description } = getPlaybook(record.playbook)!; // the store refuses a character without a known one
   const level = levelOf(record);
   const more = computeInvocationBadge(value, level, record.data.playbookFeatures ?? {});
@@ -96,7 +97,6 @@ function Name({ record, field, up }: Props) {
     <>
       <Emblem playbook={value} label={label} />
       <Book>{description}</Book>
-      <Field {...field('name')} label="Name" placeholder={label} max={NAME_MAX_LENGTH} />
       {more && (
         <>
           <Hint>A new Invocation can be selected.</Hint>

@@ -1,5 +1,5 @@
 // Ships: added from the crew page, kept on a Ship Manifest page, rolled into the crew log (Shipbreaker's Toolkit).
-import { freshPage } from '@dice-jar/e2e-helpers';
+import { freshPage, rename } from '@dice-jar/e2e-helpers';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { choose, command, counter, log, result } from './helpers';
 
@@ -22,7 +22,7 @@ test('a book ship starts from its stat block, and its name and checks reach the 
   await expect(counter(page, 'Thrusters')).toHaveText('25');
   await expect(counter(page, 'Fuel')).toHaveText('12 / 12');
 
-  await page.getByRole('textbox', { name: 'Ship Identifier' }).fill('Falstaff');
+  await rename(page, 'ship', 'Falstaff');
   await expect(page.getByRole('heading', { name: 'Falstaff' })).toBeVisible();
   await page.getByRole('button', { name: /^Systems/ }).click();
   await expect(result(page)).toContainText(/SYSTEMS \d\d VS 20\./);
@@ -30,7 +30,7 @@ test('a book ship starts from its stat block, and its name and checks reach the 
   const other = await freshPage(browser); // its own cache: only what the server has
   await expect(async () => {
     await other.goto(shipUrl);
-    await expect(other.getByRole('textbox', { name: 'Ship Identifier' })).toHaveValue('Falstaff', { timeout: 1000 });
+    await expect(other.getByRole('heading', { name: 'Falstaff', level: 1 })).toBeVisible({ timeout: 1000 });
   }).toPass();
   await other.context().close();
 

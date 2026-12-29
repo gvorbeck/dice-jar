@@ -44,7 +44,7 @@ test('the ship manifest and the crew page with a ship have no accessibility viol
   await page.getByRole('button', { name: 'NEW SHIP' }).click();
   await page.getByRole('combobox', { name: 'Start with' }).selectOption({ label: 'Corvette (Gauss FAC-Grendel)' });
   await page.getByRole('button', { name: 'CREATE SHIP' }).click();
-  await expect(page.getByRole('textbox', { name: 'Ship Identifier' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit ship name' })).toBeVisible();
   await page.getByRole('button', { name: 'ROLL STARTING REPAIRS' }).click();
   await page.getByRole('button', { name: 'Increase Incoming MDMG' }).click();
   await page.getByRole('button', { name: 'TAKE HIT' }).click();

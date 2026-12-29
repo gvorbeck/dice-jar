@@ -65,6 +65,8 @@ export interface RecordView<R, S> {
   starts?: (cards: readonly S[]) => { value: string; label: string }[];
   empty: (start?: string) => R;
   isBlank: (record: R) => boolean;
+  /** Puts a pencil at the title of the sheet, to change the name there. `of` gives the stored name, and `set` writes a new one. */
+  name?: { of: (record: R) => string; set: (draft: R, name: string) => void; max: number };
   summary: (record: R) => S;
   /** Absent: the record opens as a sheet. `edit` is the button that opens the creator again. `done` is safe to run twice. */
   create?: { steps: Section<R>[]; finish: string; edit?: string; isDone: (record: R) => boolean; done: (draft: R) => void };

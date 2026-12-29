@@ -1,5 +1,5 @@
 import { adminDb, seedSupporterGame } from '@dice-jar/admin';
-import { freshPage } from '@dice-jar/e2e-helpers';
+import { freshPage, rename } from '@dice-jar/e2e-helpers';
 import { newGame } from '@dice-jar/firebase';
 import { expect, test } from '@playwright/test';
 import { counter, createCharacter, finishCharacter, startCharacter } from './helpers';
@@ -184,7 +184,7 @@ test('a dropped item can be put back, and silver cannot go below nothing', async
 
 test('the name is changed on the sheet', async ({ page }) => {
   await createCharacter(page);
-  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Grym');
+  await rename(page, 'character', 'Grym');
   await expect(page.getByRole('heading', { name: 'Grym', level: 1 })).toBeVisible();
   await expect(page.getByText('· Saved')).toBeVisible();
 });

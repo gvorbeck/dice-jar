@@ -28,6 +28,7 @@ const view = defineView<Hero, Pick<Hero, 'name'>>({
   empty: (start) => ({ name: start ?? '', hp: 1, done: false }),
   isBlank: (r) => !r.name,
   summary: ({ name }) => ({ name }),
+  name: { of: (r) => r.name, set: (r, name) => void (r.name = name), max: 9 },
   starts: () => [{ value: 'Ada', label: 'Ada' }],
   create: {
     steps: [
@@ -123,4 +124,19 @@ it('shows the panels of a game page', async () => {
 it('gives the game back as it is, with its types', () => {
   const game = { records: [hero] } as unknown as Parameters<typeof defineGame>[0];
   expect(defineGame(game)).toBe(game);
+});
+
+it('changes the name at the title of the sheet, and saves it', async () => {
+  sessionStorage.setItem('c', JSON.stringify({ name: 'Ada', hp: 1, done: true }));
+  open();
+  await press('Edit hero name');
+  await userEvent.keyboard('Bo{Enter}');
+  expect(title()).toBe('Bo');
+  await vi.waitFor(() => expect(JSON.parse(sessionStorage.getItem('c')!)).toEqual({ name: 'Bo', hp: 1, done: true }), 3000);
+});
+
+it('has no pencil in the creator, because the name is a step there', async () => {
+  open();
+  await screen.findByLabelText('Name');
+  expect(screen.queryByRole('button', { name: 'Edit hero name' })).toBeNull();
 });

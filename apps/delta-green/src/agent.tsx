@@ -6,7 +6,7 @@ import type { DiceRollOutcome } from '@dice-jar/dice';
 import { agentStore, readImport } from '@/lib/agents';
 import * as play from '@/model/actions';
 import { agentSchema, type Agent, type Played } from '@/model/agent';
-import { newCharacter } from '@/model/character';
+import { MAX_NAME, newCharacter } from '@/model/character';
 import {
   MAX_NOTES,
   SAN_KINDS,
@@ -397,6 +397,12 @@ const sheet: Section<Played>[] = [
 export default defineView({
   schema: agentSchema,
   summary,
+  // The title shows the codename, if there is one.
+  name: {
+    of: ({ character: { details: d } }) => d.codename || d.name,
+    set: ({ character: { details: d } }, name) => void (d[d.codename ? 'codename' : 'name'] = name),
+    max: MAX_NAME,
+  },
   store: agentStore,
   fromFile: readImport,
   empty: (): Agent => ({ character: newCharacter(), live: null }),

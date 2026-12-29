@@ -11,6 +11,22 @@
   max-width: var(--page-w);
   margin-inline: auto;
 }
+/* The pencil stands beside the name. The input is as wide as the page allows, in the font of the title. */
+:where(.name-title) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+:where(.name-title .page__title) {
+  min-width: 0;
+}
+:where(.name-title__input) {
+  width: 100%;
+}
+:where(.name-title__edit .icon) {
+  width: 1rem;
+  height: 1rem;
+}
 /* The layout of the shared controls */
 :where(.steps, .row, .form, .item) {
   display: flex;

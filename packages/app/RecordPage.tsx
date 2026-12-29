@@ -4,6 +4,7 @@ import { ErrorNote, saveText, useDeleteIfLeftBlank, useSheetEdits } from '@dice-
 import { sheetStore } from '@dice-jar/firebase';
 import { Action } from './controls';
 import { Frame } from './Frame';
+import { NameTitle } from './NameTitle';
 import { RollDetail } from './RollDetail';
 import { Sections } from './Sections';
 import type { OpenProps, OpenView, RecordView, Result, Store } from './types';
@@ -13,6 +14,7 @@ import { useSectionProps } from './useSectionProps';
 /** One open record: the creator until it is done, then the sheet. Its own state is what the player sees; each change is saved after it. */
 function RecordPage<R, S>({
   view,
+  noun,
   title,
   path,
   init,
@@ -22,8 +24,8 @@ function RecordPage<R, S>({
   log,
   back,
   canPrint,
-}: OpenProps<R> & { view: RecordView<R, S>; title: (record: R) => string }) {
-  const { create } = view;
+}: OpenProps<R> & { view: RecordView<R, S>; noun: string; title: (record: R) => string }) {
+  const { create, name: own } = view;
   const [steps, setSteps] = useState<Step<R>[]>([]);
   const [undone, setUndone] = useState(0);
   // Someone else's save ends the undo, so that it never takes their change back.
@@ -62,6 +64,7 @@ function RecordPage<R, S>({
     document.getElementById('main')?.focus();
     scrollTo(0, 0);
   };
+  const handleName = (to: string) => props.up((d) => own?.set(d, to));
   const handleFinish = () => {
     if (create) props.up(create.done);
     turn(false);
@@ -88,7 +91,13 @@ function RecordPage<R, S>({
   );
   return (
     <Frame page="record" record={path} title={name} status={status}>
-      <h1 className="page__title">{name}</h1>
+      {own && !creating ? (
+        <NameTitle what={noun} value={own.of(record)} max={own.max} onSave={handleName}>
+          {name}
+        </NameTitle>
+      ) : (
+        <h1 className="page__title">{name}</h1>
+      )}
       <ErrorNote>{failed}</ErrorNote>
       <output className="result" data-tone={last?.tone}>
         {last && (
@@ -134,7 +143,7 @@ function RecordPage<R, S>({
 }
 
 /** A view with its types closed inside, for the shared pages. */
-export const openView = <R, S>(view: RecordView<R, S>, title: (record: R) => string, field = ''): OpenView => ({
+export const openView = <R, S>(view: RecordView<R, S>, noun: string, title: (record: R) => string, field = ''): OpenView => ({
   starts: (cards) => view.starts?.(cards as readonly S[]) ?? [],
   empty: view.empty,
   read: (stored) => view.schema.parse(stored),
@@ -151,6 +160,7 @@ export const openView = <R, S>(view: RecordView<R, S>, title: (record: R) => str
   Page: (props) => (
     <RecordPage
       view={view}
+      noun={noun}
       title={title}
       path={props.path}
       init={props.init as R} // the store read it with the schema of this view

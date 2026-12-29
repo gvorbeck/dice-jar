@@ -119,7 +119,7 @@ test('the Commands dialog opens from HELP and gives focus back', async ({ page }
 
 test('Edit character opens the creator on the saved character', async ({ page }) => {
   await createCharacter(page);
-  await page.getByRole('button', { name: 'EDIT CHARACTER' }).click();
+  await page.getByRole('button', { name: 'Edit character', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Creation steps' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Roll Stats and Saves again' })).toBeVisible();
   await page.getByRole('button', { name: /^5 Identity/ }).click();

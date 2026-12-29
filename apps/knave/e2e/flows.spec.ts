@@ -1,5 +1,5 @@
 import { adminDb, seedSupporterGame } from '@dice-jar/admin';
-import { freshPage } from '@dice-jar/e2e-helpers';
+import { freshPage, rename } from '@dice-jar/e2e-helpers';
 import { newGame } from '@dice-jar/firebase';
 import { expect, test } from '@playwright/test';
 import { createCharacter, finishCharacter, hp, openStep, startCharacter } from './helpers';
@@ -127,7 +127,7 @@ test('a character with the XP for the next level levels up', async ({ page }) =>
 
 test('a sheet whose name was cleared still opens as the sheet, not the creator', async ({ page, browser }) => {
   const { characterUrl } = await createCharacter(page);
-  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('');
+  await rename(page, 'character', '');
   await expect(page.getByRole('heading', { name: 'Unnamed' })).toBeVisible();
 
   const other = await freshPage(browser); // its own cache: only what the server has

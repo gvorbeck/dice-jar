@@ -1576,3 +1576,8 @@ button.btn.score__roll {
     max-height: none;
   }
 }
+
+/* ── The pencil at the name ── */
+button.btn.name-title__edit {
+  border-color: transparent;
+}

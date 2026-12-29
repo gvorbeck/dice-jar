@@ -82,7 +82,7 @@ test("a change saved elsewhere is not replayed over the player's own fix when th
   await expect(hp(page)).toHaveText('13 / 13');
   await savedHp(page, gameId, agentId, 13);
 
-  await page.getByRole('button', { name: 'Edit agent' }).click();
+  await page.getByRole('button', { name: 'Edit agent', exact: true }).click();
   await page.getByRole('button', { name: 'Live sheet' }).click();
   await expect(hp(page)).toHaveText('13 / 13');
   await expect.poll(async () => (await agentDoc(gameId, agentId)).get('live.hp')).toBe(13);

@@ -56,6 +56,7 @@ export default defineView({
   schema,
   empty: newCharacter,
   isBlank,
+  name: { of: (c) => c.name, set: (c, name) => void (c.name = name), max: MAX_LINE },
   summary,
   create: {
     finish: 'Begin',
@@ -454,10 +455,5 @@ function ClassNotes({ record }: Pick<Props, 'record'>) {
 }
 
 function Notes({ field }: Props) {
-  return (
-    <>
-      <Field {...field('name')} label="Name" />
-      <Field {...field('notes')} label="Notes" area />
-    </>
-  );
+  return <Field {...field('notes')} label="Notes" area />;
 }

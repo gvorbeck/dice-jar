@@ -36,6 +36,7 @@ export default defineView({
     return book ? fromBook(book) : newShip();
   },
   isBlank: () => false,
+  name: { of: (c) => c.name, set: (c, name) => void (c.name = name), max: MAX_LINE },
   summary,
   sheet: [
     { id: 'sensors', title: 'Sensors', tab: false, Body: ({ record }) => <Scope s={record} /> },
@@ -56,7 +57,6 @@ function Manifest({ record, field }: Props) {
   return (
     <>
       <Facts rows={[{ label: 'Designation', value: designation(record) }]} />
-      <Field {...field('name')} label="Ship Identifier" />
       <Field {...field('captain')} label="Captain" />
       <Field {...field('make')} label="Make" />
       <Field {...field('model')} label="Model" />

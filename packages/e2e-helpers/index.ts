@@ -11,6 +11,13 @@ export const expectAccessible = async (page: Page) => {
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target} (${n.any[0]?.message ?? ''})`).join(' | ')}`)).toEqual([]);
 };
 
+/** Changes the name in the title of a page: the pencil, the input, Enter. `what` is the word of the button, as in "Edit ship name". */
+export const rename = async (page: Page, what: string, name: string) => {
+  await page.getByRole('button', { name: `Edit ${what} name` }).click();
+  await page.getByRole('textbox', { name: `Name of the ${what}` }).fill(name);
+  await page.keyboard.press('Enter');
+};
+
 /** Every game app's footer credits the Dice Jar (the landing page itself does not). */
 export const expectDiceJarCredit = (page: Page) =>
   expect(page.getByRole('link', { name: 'Dice Jar', exact: true })).toHaveAttribute('href', 'https://dicejar.games');

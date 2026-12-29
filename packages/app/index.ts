@@ -4,6 +4,7 @@ export { startApp } from './App';
 export { Action, Facts, Form, Items, Picks, Row, Score, type Fact, type PickOption } from './controls';
 export { Dice } from './Dice';
 export { Frame, Notice } from './Frame';
+export { NameTitle } from './NameTitle';
 export { Refusal, useGameDoc, useRecords, useRolls, type Stored } from './records';
 export { RollDetail } from './RollDetail';
 export { useSectionProps } from './useSectionProps';
@@ -19,6 +20,7 @@ export const defineRecord = <R, S>({ view, card, ...rest }: RecordDef<R, S>): An
     // The page title is the title of the card, from the document as the store writes it.
     return openView(
       v,
+      rest.noun.toLowerCase(),
       (record) => {
         const summary = v.summary(record);
         return card(summary, Object.assign({}, summary, rest.field ? { [rest.field]: record } : record)).title;

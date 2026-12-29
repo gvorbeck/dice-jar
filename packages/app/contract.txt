@@ -164,7 +164,12 @@ header.header
   div.header__status
     a
 main.page
-  h1.page__title
+  div.name-title
+    h1.page__title
+    button.btn.name-title__edit[aria-label="Edit hero name"]
+      span.btn__label
+        svg.icon
+          path
   output.result
   div.sheet
     button.btn.btn--edit

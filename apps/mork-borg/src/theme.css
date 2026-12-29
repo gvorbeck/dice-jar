@@ -1469,3 +1469,18 @@ li:nth-child(even) > .steps__step {
     counter-reset: part 1;
   }
 }
+
+/* ── The pencil at the name ── */
+.name-title__input {
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-bottom: var(--stroke-bar) solid var(--rule-strong);
+  caret-color: var(--signal);
+}
+.btn.name-title__edit {
+  color: var(--ink);
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}

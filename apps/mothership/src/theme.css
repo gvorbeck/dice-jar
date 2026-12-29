@@ -1222,13 +1222,13 @@ select {
   flex: 1 1 100%;
   min-width: 0;
 }
-[data-page='record'] > .page__title {
+[data-page='record'] > :is(.page__title, .name-title) {
   flex-grow: 1;
   flex-basis: min(100%, 420px);
   align-self: center;
   overflow-wrap: anywhere;
 }
-[data-page='record']:has(.sheet) > .page__title {
+[data-page='record']:has(.sheet) .page__title {
   font-size: 28px;
 }
 .sheet {
@@ -1862,10 +1862,8 @@ select {
     column-span: all;
   }
   /* The scope stands beside the name, and the buttons are below both. */
-  [data-page='record'][data-record='s'] > .page__title {
+  [data-page='record'][data-record='s'] > .name-title {
     flex-basis: 100%;
-    display: flex;
-    align-items: center;
     min-height: 296px;
     padding-right: 260px;
   }
@@ -2095,4 +2093,9 @@ select {
   .backdrop {
     display: none !important;
   }
+}
+
+/* ── The pencil at the name ── */
+button.btn.name-title__edit {
+  border-color: transparent;
 }

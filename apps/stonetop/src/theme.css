@@ -126,7 +126,7 @@
   overflow-wrap: anywhere;
 }
 .page :is(.link, .hint, .page__title) + .row,
-:is(.page__title, .game-name) + * {
+:is(.page__title, .name-title) + * {
   margin-top: var(--spacing-3);
 }
 
@@ -272,27 +272,17 @@
 }
 
 /* ── Game ── */
-.game-name {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-2);
-}
-.game-name__input {
-  width: 100%;
+.name-title__input {
   max-width: 32rem;
-  font-family: var(--font-serif);
-  font-size: var(--text-3xl);
-  line-height: 1.1;
-  color: var(--text-heading);
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--border-accent);
 }
-.game-name__input:focus-visible {
+.name-title__input:focus-visible {
   outline: 2px solid var(--color-gold-400);
   outline-offset: 2px;
 }
-.page .game-name__edit.btn {
+.page .name-title__edit.btn {
   padding: var(--spacing-2);
   border-color: transparent;
   color: var(--text-secondary);

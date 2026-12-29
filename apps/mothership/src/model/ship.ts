@@ -11,7 +11,7 @@ const lines = z.array(z.string().max(MAX_LINE)).max(MAX_LIST);
 // The Ship Manifest (Shipbreaker's Toolkit pp. 4-5, 42). Ranges leave room past the largest book ship, the Troopship (p. 25).
 export const schema = z.object({
   version: z.literal(1),
-  /** The Ship Identifier, its callsign. */
+  /** The Ship Identifier, its callsign. The title of the page has it. */
   name: z.string().max(MAX_LINE),
   captain: z.string().max(MAX_LINE),
   make: z.string().max(MAX_LINE),

@@ -63,6 +63,7 @@ export default defineView({
   schema,
   empty: newCharacter,
   isBlank,
+  name: { of: (c) => c.name, set: (c, name) => void (c.name = name), max: MAX_LINE },
   summary,
   create: {
     finish: 'Open sheet',
@@ -347,20 +348,11 @@ function Inventory({ record, up }: Props) {
   return <GearList record={record} up={up} onlyWhatFits={false} />;
 }
 
-/** Name and description, as the last step of the creator and the sheet both ask for them. */
-function DetailFields({ field }: Pick<Props, 'field'>) {
+function Finishing({ field }: Props) {
   return (
     <>
       <Field {...field('name')} label="Name" />
       <Field {...field('description')} label="Description" area />
-    </>
-  );
-}
-
-function Finishing({ field }: Props) {
-  return (
-    <>
-      <DetailFields field={field} />
       <Hint>The tables on pp. 54-59 have ideas for names and details.</Hint>
     </>
   );
@@ -531,7 +523,7 @@ function Roller({ record: c, act }: Props) {
 }
 
 function Details({ field }: Props) {
-  return <DetailFields field={field} />;
+  return <Field {...field('description')} label="Description" area />;
 }
 
 function Notes({ field }: Props) {

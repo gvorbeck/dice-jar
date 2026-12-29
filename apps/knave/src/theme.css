@@ -81,7 +81,8 @@ h3 {
   margin: 0;
   font-weight: 400;
 }
-h1 {
+h1,
+.name-title__input {
   font: 400 clamp(2.4rem, 8vw, 3.5rem) / 1 var(--font-display);
   margin-block: 1.5rem 1rem;
 }
@@ -1366,4 +1367,16 @@ footer::before {
   [data-section='rolls'] {
     display: none !important;
   }
+}
+
+/* ── The pencil at the name ── */
+.name-title__input {
+  margin-bottom: 2.5rem; /* the room of the drawn rule under the title */
+  border-width: 0 0 var(--border-thin);
+  padding: 0;
+}
+.btn.name-title__edit {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
 }

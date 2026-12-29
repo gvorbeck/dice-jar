@@ -8,7 +8,7 @@ const stored = vi.hoisted(() => ({ doc: {} as { name?: string } }));
 const renameGame = vi.hoisted(() => vi.fn<(game: string, name: string, onFail: (e: unknown) => void) => void>());
 const nameMissingGame = vi.hoisted(() => vi.fn<(game: string) => void>());
 vi.mock('@/lib/gameV2', () => ({ renameGame, nameMissingGame }));
-vi.mock('@dice-jar/app', () => ({ useGameDoc: () => stored.doc }));
+vi.mock('@dice-jar/app', async (actual) => ({ ...(await actual<object>()), useGameDoc: () => stored.doc }));
 
 const show = (doc: { name?: string }) => {
   stored.doc = doc;

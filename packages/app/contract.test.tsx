@@ -76,6 +76,7 @@ const hero = defineRecord({
         empty: () => ({ name: '', hp: 5, sworn: false, items: ['Rope'], done: false }),
         isBlank: () => false,
         summary: ({ name }) => ({ name }),
+        name: { of: (r) => r.name, set: (r, name) => void (r.name = name), max: 40 },
         create: { steps, finish: 'Begin', edit: 'Edit', isDone: (r) => r.done, done: (r) => void (r.done = true) },
         sheet: [{ id: 'gear', title: 'Gear', Body: () => null }],
       }),

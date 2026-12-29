@@ -1,7 +1,7 @@
 import { Check, Counter, ErrorNote, Field, Hint } from '@dice-jar/browser';
 import { Action, Facts, Picks, Row, Score, defineView, type Fact, type SectionProps } from '@dice-jar/app';
 import { check, setHealth, takeWound } from '@/lib/actions';
-import { allSkills, isBlank, isCreated, newCharacter, schema, summary, type Character } from '@/model/character';
+import { MAX_LINE, allSkills, isBlank, isCreated, newCharacter, schema, summary, type Character } from '@/model/character';
 import {
   armorPoints,
   atMaxWounds,
@@ -46,6 +46,7 @@ export default defineView({
   schema,
   empty: newCharacter,
   isBlank,
+  name: { of: (c) => c.name, set: (c, name) => void (c.name = name), max: MAX_LINE },
   summary,
   create: {
     finish: 'Finish character',

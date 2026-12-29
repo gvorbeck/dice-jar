@@ -10,10 +10,13 @@ test('a character name stops at its limit, and the name that fits is saved', asy
   await addCharacter(page, 'The Blessed');
   await page.goto(`/g/${id}/c/blessed`);
 
-  const field = page.getByRole('textbox', { name: 'Name', exact: true });
+  await page.getByRole('button', { name: 'Edit character name' }).click();
+  const field = page.getByRole('textbox', { name: 'Name of the character' });
   await field.fill('');
   await field.pressSequentially('n'.repeat(NAME_LIMIT + 20));
   await expect(field).toHaveValue('n'.repeat(NAME_LIMIT));
+  await field.press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('n'.repeat(NAME_LIMIT));
 
   await expect.poll(async () => (await serverGame(id)).characters[0]?.name).toBe('n'.repeat(NAME_LIMIT));
 });
