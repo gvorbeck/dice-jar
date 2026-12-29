@@ -234,7 +234,13 @@ const parseNpc = (v: unknown): SteadingNPC | null => {
     pronouns: isString(v['pronouns']) ? v['pronouns'] : undefined,
     occupation: isString(v['occupation']) ? v['occupation'] : undefined,
     traits: filterByType(v['traits'], isString),
-    relationships: filterByType(v['relationships'], isNpcRelationship),
+    // Firestore gives the keys back in its own order, and a list is compared as text.
+    relationships: filterByType(v['relationships'], isNpcRelationship)?.map(({ id, type, targetId, targetKind }) => ({
+      id,
+      type,
+      targetId,
+      targetKind,
+    })),
     notes: isString(v['notes']) ? v['notes'] : undefined,
     tags: filterByType(v['tags'], isString),
     placeId: isString(v['placeId']) ? v['placeId'] : undefined,
