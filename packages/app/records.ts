@@ -2,6 +2,9 @@ import { createContext, use } from 'react';
 import type { DocumentData } from 'firebase/firestore';
 import type { RollDoc } from '@dice-jar/firebase';
 
+/** A reason that a store does not make a record. The player reads the message. */
+export class Refusal extends Error {}
+
 export interface Stored {
   id: string;
   data: DocumentData;
@@ -13,6 +16,11 @@ export const RecordsContext = createContext<Lists>({});
 
 /** The other records of this game, live and as stored. undefined: not loaded yet. `path` is the path of the record. */
 export const useRecords = (path: string): Stored[] | undefined => use(RecordsContext)[path]?.data;
+
+export const GameDocContext = createContext<DocumentData>({});
+
+/** The document of this game, live and as stored: check a value before use. */
+export const useGameDoc = (): DocumentData => use(GameDocContext);
 
 export const RollsContext = createContext<readonly RollDoc[] | undefined>(undefined);
 

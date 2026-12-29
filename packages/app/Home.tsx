@@ -27,7 +27,7 @@ export default function Home({ Hero }: { Hero?: ComponentType | undefined }) {
     run(async () => {
       const [words, { createGame }] = await Promise.all([game.idWords(), import('./store')]);
       const id = newGameId(words.map(slugifyGameId));
-      await createGame(id);
+      await createGame(game, id);
       void nav(gameUrl(id));
     });
 

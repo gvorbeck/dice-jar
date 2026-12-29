@@ -246,7 +246,8 @@ export const watchAll = <T>(
   read: (id: string, data: DocumentData) => T,
   ok: (list: T[]) => void,
   bad: (e: Error) => void,
-) => onSnapshot(query(col, orderBy('createdAt')), (snap) => ok(snap.docs.map((d) => read(d.id, d.data()))), bad);
+  by = 'createdAt',
+) => onSnapshot(query(col, orderBy(by)), (snap) => ok(snap.docs.map((d) => read(d.id, d.data()))), bad);
 
 /** The stored sheet doesn't match the shape the app reads, so reloading won't help. */
 export class DamagedSheet extends Error {}
@@ -449,6 +450,8 @@ export interface GameInfo {
   supporterUntil: number | null;
   /** Whether the game has a password. Written only by the password Functions. */
   locked: boolean;
+  /** The whole document as it came. */
+  stored: DocumentData;
 }
 
 /** A game, its characters and its roll log, at the paths the app gives. */
@@ -469,7 +472,11 @@ export function gameStore<Card, R extends DocumentData & { label: string } = Rol
       (s) =>
         ok(
           s.exists()
-            ? { supporterUntil: (s.data()['supporterUntil'] as number | undefined) ?? null, locked: s.data()['locked'] === true }
+            ? {
+                supporterUntil: (s.data()['supporterUntil'] as number | undefined) ?? null,
+                locked: s.data()['locked'] === true,
+                stored: s.data(),
+              }
             : null,
         ),
       bad,

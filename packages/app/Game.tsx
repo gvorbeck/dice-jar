@@ -10,7 +10,7 @@ import { app } from './firebase';
 import { Frame, Notice } from './Frame';
 import { GameTools, sellsPremium } from './GameTools';
 import { RecordList } from './RecordList';
-import { RecordsContext, RollsContext, type Lists } from './records';
+import { GameDocContext, RecordsContext, RollsContext, type Lists } from './records';
 import { RollLog } from './RollLog';
 import { createGame, storeOf } from './store';
 import type { Panel, Result, SectionProps } from './types';
@@ -47,18 +47,25 @@ export default function Game({ panels }: { panels?: Panels }) {
         <ErrorNote>{slow && `Still trying to reach the ${noun}. Check your connection.`}</ErrorNote>
       </Frame>
     );
+  if (info.data && game.doc && !game.doc.readable(info.data.stored))
+    return (
+      <Notice tab={gameId} title={`Cannot open ${noun}`}>
+        <p className="warn">The data of this {noun} couldn't be read. Reload the page to get the newest version of the app.</p>
+      </Notice>
+    );
   return info.data ? <Found gameId={gameId} info={info.data} store={store} panels={panels} /> : <Missing gameId={gameId} noun={noun} />;
 }
 
 /** No game has this ID. A typed ID gets a random ending, so that nobody finds the game by guessing its name. */
 function Missing({ gameId, noun }: { gameId: string; noun: string }) {
+  const { game } = useGameFile();
   const nav = useNavigate();
   const { busy, err, run } = useRun('Something went wrong. Check your connection and try again.');
   const valid = isOpenableId(gameId);
   const create = () =>
     run(async () => {
       const id = withRandomEnding(gameId);
-      await createGame(id);
+      await createGame(game, id);
       void nav(gameUrl(id), { replace: true });
     });
   return (
@@ -99,44 +106,48 @@ function Found({ gameId, info, store, panels }: { gameId: string; info: GameInfo
   const held = first ? (lists[first.path]?.data?.length ?? 0) : 0;
   // shortcut: the character limit is checked in the browser only, so a determined player can get around it (issue #297).
   const full = !premium && held >= FREE_CHARACTERS && FREE_CHARACTERS_NOTE;
+  const own = panels?.filter((p) => premium || !p.premium);
   const link = location.origin + gameUrl(gameId); // no query or hash the visitor arrived with
   useEffect(() => rememberId(game.recentKey, gameId), [game.recentKey, gameId]);
   return (
     <Frame page="game" title={gameId}>
-      <RecordsContext value={lists}>
-        <RollsContext value={rolls.data}>
-          <h1 className="page__title">
-            {word} {gameId}
-            {bought && <span className="premium-mark" role="img" aria-label="Premium game" title="Premium game" />}
-          </h1>
-          <Hint>
-            {info.locked
-              ? `Only players who typed the password can see the ${noun}, and change or delete its ${plural}. Share the link and the password with your table.`
-              : `Anyone with this link can see the ${noun}, and change or delete its ${plural}. Share it only with your table.`}
-          </Hint>
-          <div className="row">
-            <code className="link">{link}</code>
-            <CopyButton className="btn--copy" text={() => link} label={`Copy ${noun} link`} />
-          </div>
-          <div className="sections">
-            {panels && <output className="result">{last && `${last.label}: ${last.detail}`}</output>}
-            <PanelList panels={panels?.filter((p) => p.first)} act={setLast} />
-            {game.records.map((r) => (
-              <RecordList key={r.path} gameId={gameId} record={r} word={noun} full={r === first && full} />
-            ))}
-            <RollLog
-              gameId={gameId}
-              title={game.words?.log ?? 'Roll log'}
-              rolls={rolls}
-              older={store.olderRolls}
-              whole={premium}
-              records={game.records}
-            />
-            <PanelList panels={panels?.filter((p) => !p.first)} act={setLast} />
-            <GameTools gameId={gameId} game={game} store={store} premium={premium} locked={info.locked} />
-          </div>
-        </RollsContext>
-      </RecordsContext>
+      <GameDocContext value={info.stored}>
+        <RecordsContext value={lists}>
+          <RollsContext value={rolls.data}>
+            <h1 className="page__title">
+              {word} {gameId}
+              {bought && <span className="premium-mark" role="img" aria-label="Premium game" title="Premium game" />}
+            </h1>
+            <Hint>
+              {info.locked
+                ? `Only players who typed the password can see the ${noun}, and change or delete its ${plural}. Share the link and the password with your table.`
+                : `Anyone with this link can see the ${noun}, and change or delete its ${plural}. Share it only with your table.`}
+            </Hint>
+            <div className="row">
+              <code className="link">{link}</code>
+              <CopyButton className="btn--copy" text={() => link} label={`Copy ${noun} link`} />
+            </div>
+            <div className="sections">
+              {panels && <output className="result">{last && `${last.label}: ${last.detail}`}</output>}
+              <PanelList panels={own?.filter((p) => p.first)} act={setLast} />
+              {game.records.map((r) => (
+                <RecordList key={r.path} gameId={gameId} record={r} word={noun} full={r === first && full} />
+              ))}
+              <RollLog
+                key={String(info.stored['restoreToken'])} // a restore replaces the log, so the older rolls on the page go
+                gameId={gameId}
+                title={game.words?.log ?? 'Roll log'}
+                rolls={rolls}
+                older={store.olderRolls}
+                whole={premium}
+                records={game.records}
+              />
+              <PanelList panels={own?.filter((p) => !p.first)} act={setLast} />
+              <GameTools gameId={gameId} game={game} store={store} premium={premium} locked={info.locked} />
+            </div>
+          </RollsContext>
+        </RecordsContext>
+      </GameDocContext>
     </Frame>
   );
 }

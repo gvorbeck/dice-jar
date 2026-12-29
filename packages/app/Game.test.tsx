@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { DocumentData } from 'firebase/firestore';
@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { RollDoc } from '@dice-jar/firebase';
 import { GameContext } from './context';
 import Game from './Game';
-import { defineGame, useRecords, type AnyRecord, type Panel } from './index';
+import { defineGame, Refusal, useGameDoc, useRecords, type AnyRecord, type Panel } from './index';
 import type { Lists } from './records';
 
 type Ok<T> = (value: T) => void;
@@ -21,7 +21,8 @@ const fake = vi.hoisted(() => ({
   olderRolls: vi.fn<(game: string, before: number) => Promise<unknown[]>>(),
   addCharacters: vi.fn<(game: string, list: unknown[]) => Promise<{ added: number; skipped: number }>>(),
   create: vi.fn<(game: string, record: unknown) => Promise<string>>(),
-  createGame: vi.fn<(id: string) => Promise<void>>(),
+  createGame: vi.fn<(game: unknown, id: string) => Promise<void>>(),
+  tell: undefined as Ok<object> | undefined,
   deleteRecord: vi.fn<(record: unknown, game: string, id: string) => Promise<void>>(),
 }));
 const none = () => {};
@@ -33,6 +34,7 @@ vi.mock('./store', () => ({
     subGame: (_: string, ok: Ok<unknown>, bad: Ok<Error>) => {
       if (fake.info instanceof Error) bad(fake.info);
       else if (fake.info !== undefined) ok(fake.info);
+      fake.tell = ok;
       return none;
     },
     subRecords: (_: string, ok: Ok<unknown>) => (ok(fake.lists), none),
@@ -109,7 +111,7 @@ const press = (name: string | RegExp) => userEvent.click(screen.getByRole('butto
 beforeEach(() => {
   vi.stubEnv('VITE_SUPPORTER', '1');
   Object.assign(fake, {
-    info: { locked: false, supporterUntil: null },
+    info: { locked: false, supporterUntil: null, stored: {} },
     lists: { c: at([]), s: at([]) },
     rolls: [],
     premium: false,
@@ -196,6 +198,13 @@ it('stays and says so when a record cannot be made', async () => {
   expect((await screen.findByRole('alert')).textContent).toBe('Something went wrong. Check your connection and try again.');
 });
 
+it('gives the reason of a store that refuses to make a record', async () => {
+  fake.create.mockRejectedValue(new Refusal('Another player has the fox.'));
+  show();
+  await press('New character');
+  expect((await screen.findByRole('alert')).textContent).toBe('Another player has the fox.');
+});
+
 it('deletes a record after a question, and says when it fails', async () => {
   fake.lists = { c: at([]), s: at([{ name: 'Falstaff' }]) };
   fake.deleteRecord.mockRejectedValue(new Error('denied'));
@@ -218,7 +227,7 @@ it('holds a free game to 5 characters, and not its ships', () => {
 
 it('gives premium its mark, the backup and the password, and names what the backup leaves out', () => {
   fake.premium = true;
-  fake.info = { locked: true, supporterUntil: 1 };
+  fake.info = { locked: true, supporterUntil: 1, stored: {} };
   fake.lists = { c: at(Array(5).fill({ name: 'Seed' })), s: at([]) };
   show();
   expect(screen.getByRole('img', { name: 'Premium game' })).toBeTruthy();
@@ -274,6 +283,17 @@ it('pages back through the log of a premium game', async () => {
   await press('Show older rolls');
   expect(await screen.findByText('the first')).toBeTruthy();
   expect(fake.olderRolls).toHaveBeenCalledWith('oak', 51);
+});
+
+it('drops the older rolls when a backup replaces the log', async () => {
+  fake.premium = true;
+  fake.rolls = Array.from({ length: 50 }, (_, i) => roll({ id: `r${i}`, createdAt: 100 - i }));
+  fake.olderRolls.mockResolvedValue([roll({ id: 'old', detail: 'the first', createdAt: 1 })]);
+  show();
+  await press('Show older rolls');
+  expect(await screen.findByText('the first')).toBeTruthy();
+  act(() => fake.tell!({ locked: false, supporterUntil: null, stored: { restoreToken: 'second' } }));
+  expect(screen.queryByText('the first')).toBeNull();
 });
 
 it('connects Discord in a premium game with a bot', async () => {
@@ -335,13 +355,41 @@ it('shows the sections that only this game has, above the lists or under the log
   expect(screen.getByText('Watch: 1 awake')).toBeTruthy();
 });
 
+it('gives a section the document of the game, and keeps a premium one for premium', () => {
+  const Name = () => <p>{String(useGameDoc()['name'])}</p>;
+  const panels: Panel[] = [
+    { id: 'name', title: 'Name', Body: Name },
+    { id: 'restore', title: 'Restore', premium: true, Body: () => null },
+  ];
+  fake.info = { locked: false, supporterUntil: null, stored: { name: 'Winter' } };
+  show({ ...tiny, ownBackup: true }, panels);
+  expect(part('Name').getByText('Winter')).toBeTruthy();
+  expect(screen.queryByRole('region', { name: 'Restore' })).toBeNull();
+  cleanup();
+  fake.premium = true;
+  show({ ...tiny, ownBackup: true }, panels);
+  expect(part('Restore')).toBeTruthy();
+  expect(screen.queryByRole('region', { name: 'Backup' })).toBeNull(); // the game has its own
+});
+
+it('does not show a game that this build cannot read', () => {
+  const doc = { fresh: () => ({}), readable: (d: DocumentData) => d['shape'] === 2 };
+  fake.info = { locked: false, supporterUntil: null, stored: { shape: 1 } };
+  show({ ...tiny, doc });
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Cannot open game');
+  cleanup();
+  fake.info = { locked: false, supporterUntil: null, stored: { shape: 2 } };
+  show({ ...tiny, doc });
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Game oak');
+});
+
 it('makes a missing game with a random ending', async () => {
   fake.info = null;
   show();
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('No such game');
   await press('Create game oak');
   await waitFor(() => expect(where()).toMatch(/^\/g\/oak-[a-z0-9]{4}$/));
-  expect(where()).toBe(`/g/${fake.createGame.mock.calls[0]![0]}`);
+  expect(where()).toBe(`/g/${fake.createGame.mock.calls[0]![1]}`);
   expect(localStorage.getItem('tn.games')).toBeNull();
 });
 

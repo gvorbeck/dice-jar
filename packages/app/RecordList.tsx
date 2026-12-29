@@ -4,11 +4,13 @@ import { Button, ConfirmDialog, ErrorNote, Hint, Select, SubList, useFocusAfterR
 import { gameUrl } from '@dice-jar/game-id';
 import { Block } from './Block';
 import { Form, Row } from './controls';
-import { RecordsContext } from './records';
+import { RecordsContext, Refusal } from './records';
 import { deleteRecord, openStore } from './store';
 import type { AnyRecord } from './types';
 
 export const recordUrl = (gameId: string, path: string, id: string) => `${gameUrl(gameId)}/${path}/${id}`;
+
+const failure = (e: unknown) => (e instanceof Refusal ? e.message : 'Something went wrong. Check your connection and try again.');
 
 /** The records of one kind: a card for each, and the way to make one. `full` says why the game takes no more. */
 export function RecordList({ gameId, record, word, full }: { gameId: string; record: AnyRecord; word: string; full: string | false }) {
@@ -16,7 +18,7 @@ export function RecordList({ gameId, record, word, full }: { gameId: string; rec
   const plural = record.plural.toLowerCase();
   const list = useContext(RecordsContext)[record.path] ?? {};
   const nav = useNavigate();
-  const { busy, err, run } = useRun('Something went wrong. Check your connection and try again.');
+  const { busy, err, run } = useRun(failure);
   const [starts, setStarts] = useState<{ value: string; label: string }[]>([]);
   const [pick, setPick] = useState('');
   const [doomed, setDoomed] = useState<{ id: string; title: string } | null>(null);

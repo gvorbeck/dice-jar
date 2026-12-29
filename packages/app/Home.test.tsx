@@ -8,7 +8,7 @@ import { GameContext } from './context';
 import Home from './Home';
 import { defineGame } from './index';
 
-const createGame = vi.hoisted(() => vi.fn<(id: string) => Promise<void>>());
+const createGame = vi.hoisted(() => vi.fn<(game: unknown, id: string) => Promise<void>>());
 vi.mock('./store', () => ({ createGame }));
 afterEach(() => {
   cleanup();
@@ -61,7 +61,7 @@ it('makes a game with an ID that a link can hold, and opens it', async () => {
   show();
   await userEvent.click(screen.getByRole('button', { name: 'Generate game' }));
   await waitFor(() => expect(where()).toMatch(/^\/g\//));
-  const id = createGame.mock.calls[0]![0];
+  const id = createGame.mock.calls[0]![1];
   expect(id).toMatch(/^(field-medicine|zero-g)-(field-medicine|zero-g)-[a-z0-9]{6}$/);
   expect(isOpenableId(id)).toBe(true);
   expect(where()).toBe(`/g/${id}`);

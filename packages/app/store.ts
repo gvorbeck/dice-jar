@@ -12,7 +12,7 @@ const pathsOf = (name: string): Paths => ({
 });
 
 /** Rejects with Error('taken') when the ID is in use. */
-export const createGame = (id: string) => createOnce(gameRef(id), newGame());
+export const createGame = ({ doc: own }: Game, id: string) => createOnce(gameRef(id), { ...newGame(), ...own?.fresh() });
 
 const stored = (id: string, data: Stored['data']): Stored => ({ id, data });
 // shortcut: a `single` record (one for each game, in the game document) has no list here; the first game with one adds it.
@@ -41,13 +41,14 @@ export function storeOf(game: Game) {
 /** Every list of the game in one value. A list that is not in yet, or that failed, holds up no other one. */
 const subRecords = (records: ReturnType<typeof listed>) => (g: string, ok: (lists: Lists) => void) => {
   let lists: Lists = {};
-  const stops = records.map(({ path, at }) => {
+  const stops = records.map(({ path, order, at }) => {
     const set = (list: Lists[string]) => ok((lists = { ...lists, [path]: list }));
     return watchAll(
       at.collection(g),
       stored,
       (data) => set({ data }),
       (error) => set({ error }),
+      order,
     );
   });
   return () => stops.forEach((stop) => stop());

@@ -558,6 +558,11 @@ describe('watchAll', () => {
     (m.onSnapshot.mock.lastCall!.at(-2) as (s: unknown) => void)({ docs: [{ id: 's1', data: () => ({ name: 'Falstaff' }) }] });
     expect(ok).toHaveBeenCalledWith([{ id: 's1', name: 'Falstaff' }]);
   });
+
+  it('lists in the order of another field for an app that has one', () => {
+    watchAll({ path: 'app/g/people' } as never, (id) => id, vi.fn(), vi.fn(), 'place');
+    expect(m.constraints.at(-1)).toEqual({ orderBy: 'place' });
+  });
 });
 
 it('readOlder reads the next 50 documents older than a time, from the server, newest first', async () => {
@@ -624,9 +629,13 @@ describe('gameStore', () => {
   it('gives the game with its premium date, or null when the game does not exist', () => {
     const { ok, next } = listen(games.subGame);
     next({ exists: () => true, data: () => ({ createdAt: 1 }), metadata: { fromCache: false } });
-    expect(ok).toHaveBeenLastCalledWith({ supporterUntil: null, locked: false });
+    expect(ok).toHaveBeenLastCalledWith({ supporterUntil: null, locked: false, stored: { createdAt: 1 } });
     next({ exists: () => true, data: () => ({ createdAt: 1, supporterUntil: 5, locked: true }), metadata: { fromCache: false } });
-    expect(ok).toHaveBeenLastCalledWith({ supporterUntil: 5, locked: true });
+    expect(ok).toHaveBeenLastCalledWith({
+      supporterUntil: 5,
+      locked: true,
+      stored: { createdAt: 1, supporterUntil: 5, locked: true },
+    });
     next({ exists: () => false, data: () => undefined, metadata: { fromCache: false } });
     expect(ok).toHaveBeenLastCalledWith(null);
   });

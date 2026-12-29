@@ -53,6 +53,8 @@ export interface Section<R> {
 export interface Panel extends Section<null> {
   /** Stands above the lists of the page, and not under the roll log. */
   first?: true;
+  /** Shows only in a game with premium. In a build that sells none, every game has it. */
+  premium?: true;
 }
 
 /** The heavy half of a record: its own file, loaded when a page needs it. */
@@ -90,6 +92,8 @@ export type RecordDef<R, S> = {
   plural: string;
   /** Absent: the record is the document itself, beside its summary. */
   field?: string;
+  /** Only for older data: the field that the list stands in order of. Absent: the time when a record was made. */
+  order?: string;
   view: Load<RecordView<R, S>>;
   /** A document of an older build can lack a value of the summary, so give each one a default. `stored` is the whole document as it came, for a value that is not in the summary: check it before use. */
   card: (summary: S, stored: DocumentData) => { title: string; lines: string[]; warn?: boolean };
@@ -121,6 +125,15 @@ export interface Game {
   discord?: true;
   /** The game sells no premium and any game can have a password. Only the owner code resets one. */
   freePassword?: true;
+  /** The game has its own backup, in `panels`. */
+  ownBackup?: true;
+  /** Only for older data: how the document of a game differs from the shared one. */
+  doc?: {
+    /** More fields of a new game. */
+    fresh: () => DocumentData;
+    /** False for a document that this build cannot read. The page then says so. */
+    readable: (stored: DocumentData) => boolean;
+  };
   /** Only for an older roll log. Absent: the shared one. */
   rolls?: {
     log: (rolls: CollectionReference, roll: GameRoll) => Promise<unknown>;
@@ -131,7 +144,7 @@ export interface Game {
 }
 
 /** A record as the shared pages see it. `defineRecord` makes it, so the types of one game stay inside. A game never writes this type. */
-export interface AnyRecord extends Pick<RecordDef<never, never>, 'path' | 'noun' | 'plural' | 'collection' | 'field' | 'single'> {
+export interface AnyRecord extends Pick<RecordDef<never, never>, 'path' | 'noun' | 'plural' | 'collection' | 'field' | 'order' | 'single'> {
   card: (summary: unknown, stored: DocumentData) => { title: string; lines: string[]; warn?: boolean };
   load: () => Promise<OpenView>;
 }

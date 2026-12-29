@@ -8,13 +8,16 @@ const listeners = vi.hoisted(() => new Map<string, { ok: (snap: unknown) => void
 const deleted = vi.hoisted((): string[] => []);
 const written = vi.hoisted((): [string, object][] => []);
 const stopped = vi.hoisted((): string[] => []);
+const orders = vi.hoisted((): unknown[] => []);
 vi.mock('./firebase', () => ({ app: {}, db: {} }));
 vi.mock('firebase/firestore', async (original) => ({
   ...(await original<object>()),
   collection: (_db: unknown, path: string) => ({ path }),
   doc: (parent: { path?: string }, path?: string) => ({ id: 'new', path: path ?? `${parent.path}/new` }),
   query: (at: unknown) => at,
-  orderBy: () => ({}),
+  orderBy: (field: string) => void orders.push(field),
+  runTransaction: (_db: unknown, run: (tx: object) => unknown) =>
+    run({ get: async () => ({ exists: () => false }), set: ({ path }: { path: string }, data: object) => written.push([path, data]) }),
   deleteDoc: async ({ path }: { path: string }) => void deleted.push(path),
   addDoc: async ({ path }: { path: string }, data: object) => void written.push([path, data]),
   setDoc: async ({ path }: { path: string }, data: object) => void written.push([path, data]),
@@ -24,7 +27,7 @@ vi.mock('firebase/firestore', async (original) => ({
     return () => void stopped.push(path);
   },
 }));
-const { deleteRecord, openStore, storeOf } = await import('./store');
+const { createGame, deleteRecord, openStore, storeOf } = await import('./store');
 
 const schema = z.object({ name: z.string() });
 const record = (path: string, collection: string, field?: string) =>
@@ -52,7 +55,7 @@ const snap = (...names: string[]): Snap => ({
   metadata: { fromCache: false },
 });
 beforeEach(() => {
-  for (const log of [deleted, written, stopped]) log.length = 0;
+  for (const log of [deleted, written, stopped, orders]) log.length = 0;
   listeners.clear();
 });
 
@@ -65,6 +68,20 @@ it('watches a list for each record, and one that fails holds up no other', () =>
   expect(seen).toHaveBeenLastCalledWith({ c: { data: [{ id: 'Karg', data: { name: 'Karg' } }] }, s: { error: new Error('denied') } });
   stop();
   expect(stopped).toEqual(['games/oak/characters', 'games/oak/ships']);
+});
+
+it('lists a record in the order of the field that it names', () => {
+  storeOf({ ...game, records: [record('c', 'characters'), { ...record('s', 'ships'), order: 'place' }] }).subRecords('oak', () => {});
+  expect(orders).toEqual(['createdAt', 'place']);
+});
+
+it('makes a game, with the fields that only this game has', async () => {
+  await createGame(game, 'oak');
+  await createGame({ ...game, doc: { fresh: () => ({ name: '', schemaVersion: 2 }), readable: () => true } }, 'elm');
+  expect(written).toEqual([
+    ['games/oak', { createdAt: expect.any(Number), schemaVersion: 1 }],
+    ['games/elm', { createdAt: expect.any(Number), schemaVersion: 2, name: '' }],
+  ]);
 });
 
 it('makes and deletes a record under its own collection', async () => {

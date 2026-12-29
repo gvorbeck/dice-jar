@@ -29,7 +29,7 @@ export function GameTools({
   premium: boolean;
   locked: boolean;
 }) {
-  const { site, records, discord, freePassword } = game;
+  const { site, records, discord, freePassword, ownBackup } = game;
   const { noun, plural } = records[0]!; // the characters
   const names: [string, string] = [noun.toLowerCase(), plural.toLowerCase()];
   const download = async () => downloadJson(`${gameId}.${slugifyGameId(site.name)}.json`, await store.exportGame(gameId));
@@ -45,7 +45,7 @@ export function GameTools({
   const left = records.slice(1).map((r) => ` ${r.plural} are not in the backup yet.`);
   return (
     <>
-      {premium && (
+      {premium && !ownBackup && (
         <Block id="backup" title="Backup">
           <GameBackup
             download={download}
