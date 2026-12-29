@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Counter, EmptyState, ErrorNote, Field, Hint, NumField, Select } from '@dice-jar/browser';
-import { Action, Facts, Form, Items, Picks, Row, Score, defineView, type SectionProps } from '@dice-jar/app';
+import { Action, Dice, Facts, Form, Items, Picks, Row, Score, defineView, type SectionProps } from '@dice-jar/app';
 import { freeRoll } from '@dice-jar/app/freeRoll';
 import { MAX_LINE, MAX_SILVER, className, isBlank, isCreated, newCharacter, schema, summary, type Character } from '@/model/character';
 import {
@@ -195,7 +195,6 @@ function Roller({ record, act }: Props) {
   const [kind, setKind] = useState<RollKind>('test');
   const [picked, setPicked] = useState<Ability>('str');
   const [base, setBase] = useState(DEFAULT_DR);
-  const [dice, setDice] = useState('d6');
   const ability = kind === 'test' ? picked : KIND_ABILITY[kind];
   const { dr, why } = testDr(record, kind, ability, base);
   const abilities = ABILITY_OPTIONS.map((o) => ({ ...o, label: `${o.label} ${signed(record.abilities[o.value])}` }));
@@ -207,9 +206,7 @@ function Roller({ record, act }: Props) {
         <Select visible label="Difficulty" value={String(base)} options={DR_OPTIONS} onChange={(v) => setBase(Number(v))} />
       </Form>
       <Hint>{`DR${dr}${why && ` = ${why}`}`}</Hint>
-      <Form action="Roll dice" onSubmit={() => act(freeRoll(dice))}>
-        <Field label="Dice" max={MAX_LINE} value={dice} onChange={setDice} />
-      </Form>
+      <Dice start="d6" onRoll={(dice) => act(freeRoll(dice))} />
       <TableRolls />
     </>
   );

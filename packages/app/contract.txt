@@ -111,6 +111,12 @@ main.page
           button.btn.btn--rest[disabled]
             span.btn__label
               small.btn__why
+          form.form
+            div.field
+              label.field__label
+              input
+            button.btn
+              span.btn__label
       section.section[data-section="gear"]
         h2.section__title
         div.section__body

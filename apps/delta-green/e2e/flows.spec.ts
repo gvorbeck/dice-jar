@@ -160,10 +160,10 @@ test('the GM screen opens to the rules boxes', async ({ page }) => {
 test('the live sheet rolls plain dice', async ({ page }) => {
   await createAgent(page);
   await page.getByLabel('Dice', { exact: true }).fill('2d6 + 1');
-  await page.getByRole('button', { name: 'Roll', exact: true }).click();
+  await page.getByRole('button', { name: 'Roll dice' }).click();
   await expect(page.locator('output').filter({ hasText: /^\s*2D6\+1: \[\d, \d\] \+ 1 → \d+$/ })).toBeVisible(); // typed loosely, shown normalized
   await page.getByLabel('Dice', { exact: true }).fill('nope');
-  await page.getByRole('button', { name: 'Roll', exact: true }).click();
+  await page.getByRole('button', { name: 'Roll dice' }).click();
   await expect(page.locator('output').filter({ hasText: /^\s*Dice: Unexpected "n"\.$/ })).toBeVisible();
 });
 

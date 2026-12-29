@@ -6,7 +6,7 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { Check, Counter, Field, Hint, NumField, Select, ToastEntry, ToastProvider } from '@dice-jar/browser';
 import { GameContext } from './context';
-import { Action, Facts, Form, Items, Picks, Row, Score, defineGame, defineRecord, defineView, type SectionProps } from './index';
+import { Action, Dice, Facts, Form, Items, Picks, Row, Score, defineGame, defineRecord, defineView, type SectionProps } from './index';
 
 // The smallest game that has every shared control once. docs/new-game.md points to it.
 const schema = z.object({
@@ -54,6 +54,7 @@ function All({ field, record, up, act }: SectionProps<Hero>) {
       <Action className="btn--rest" off="Already whole" onPress={() => {}}>
         Rest
       </Action>
+      <Dice onRoll={() => {}} />
     </>
   );
 }

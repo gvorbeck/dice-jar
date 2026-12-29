@@ -1116,7 +1116,7 @@ const server = http.createServer((q, s) => {
       await dg.button('Add disorder').click();
       assert.match(await dg.locator('[data-section=mind] .facts').innerText(), /Family\s*Disorders\s*Paranoia/);
       await dg.getByLabel('Dice', { exact: true }).fill('1d4-5');
-      await dg.button('Roll').and(dg.locator('[data-section=dice] button')).click();
+      await dg.button('Roll dice').click();
       assert.match(await dg.result(), /1D4-5: .* → 0/);
       await dg.button(/^End session: advance 1 checked/).click();
       assert.match(await dg.result(), /Anthropology \+\d/);

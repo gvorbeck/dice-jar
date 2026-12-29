@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Counter, ErrorNote, Field, Hint, NumField, Select } from '@dice-jar/browser';
-import { Action, Facts, Form, Items, Row, Score, defineView, type SectionProps } from '@dice-jar/app';
+import { Action, Dice, Facts, Form, Items, Row, Score, defineView, type SectionProps } from '@dice-jar/app';
 import { freeRoll } from '@dice-jar/app/freeRoll';
 import {
   MAX_ITEMS,
@@ -505,7 +505,6 @@ function Roller({ record: c, act }: Props) {
   const [edge, setEdge] = useState('0');
   const [difficulty, setDifficulty] = useState(DEFAULT_DIFFICULTY);
   const [ac, setAc] = useState(12);
-  const [dice, setDice] = useState('d6');
   const abilities = [
     ...ABILITIES.map((a) => ({ value: a, label: `${a.toUpperCase()} ${c.abilities[a]}` })),
     { value: 'none' as const, label: 'No ability' },
@@ -526,9 +525,7 @@ function Roller({ record: c, act }: Props) {
           <NumField label="Target Armor Class" value={ac} max={30} onChange={setAc} />
         )}
       </Form>
-      <Form action="Roll dice" onSubmit={() => act(freeRoll(dice))}>
-        <Field label="Dice" value={dice} onChange={setDice} />
-      </Form>
+      <Dice start="d6" onRoll={(dice) => act(freeRoll(dice))} />
     </>
   );
 }

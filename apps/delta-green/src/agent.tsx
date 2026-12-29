@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Check, CopyButton, Counter, ErrorNote, Field, Hint, Select } from '@dice-jar/browser';
-import { Action, defineView, Facts, Form, Row, Score, type Section, type SectionProps } from '@dice-jar/app';
-import { NOTATION_MAX_LENGTH, rollNotation } from '@dice-jar/dice';
+import { Action, defineView, Dice, Facts, Form, Row, Score, type Section, type SectionProps } from '@dice-jar/app';
+import { rollNotation } from '@dice-jar/dice';
 import { agentStore, readImport } from '@/lib/agents';
 import * as play from '@/model/actions';
 import { agentSchema, type Agent, type Played } from '@/model/agent';
@@ -361,20 +361,14 @@ function Skills({ record, act, up }: Props) {
 }
 
 // shortcut: the roll shows here and not in the log, because the rules only accept d% tests from browsers; log it once they allow dice.
-// Step 10c makes a shared `Dice` section of it.
-function Dice({ act }: Props) {
-  const [text, setText] = useState('1D6');
-  const handleRoll = () => {
+function FreeDice({ act }: Props) {
+  const handleRoll = (text: string) => {
     const r = rollNotation(text);
     if (!r.ok) return act({ label: 'Dice', detail: r.error });
     const { notation, breakdown, total } = r.outcome;
     act({ label: notation.toUpperCase(), detail: `${breakdown} → ${Math.max(0, total)}` }); // like damage and loss, never below 0
   };
-  return (
-    <Form action="Roll" onSubmit={handleRoll}>
-      <Field label="Dice" autoComplete="off" spellCheck={false} max={NOTATION_MAX_LENGTH} value={text} onChange={setText} />
-    </Form>
-  );
+  return <Dice start="1D6" onRoll={handleRoll} />;
 }
 
 const File = ({ record: { character: c } }: Props) => <Facts rows={[...fileRows(c), ...featureRows(c)]} />;
@@ -393,7 +387,7 @@ const sheet: Section<Played>[] = [
   { id: 'penalties', title: 'Penalties', source: 'pp. 44, 47', tab: false, Body: Penalties },
   { id: 'vitals', title: 'Vitals', source: 'pp. 47, 55', Body: Vitals },
   { id: 'rest', title: 'Healing and rest', source: 'pp. 47, 55', tab: 'Vitals', Body: Rest },
-  { id: 'dice', title: 'Dice roller', tab: 'Vitals', Body: Dice },
+  { id: 'dice', title: 'Dice roller', tab: 'Vitals', Body: FreeDice },
   { id: 'stats', title: 'Statistics', Body: Statistics },
   { id: 'sanity', title: 'Sanity', source: 'pp. 66–75', Body: Sanity },
   { id: 'mind', title: 'Mind', source: 'pp. 38, 69', tab: 'Sanity', Body: Mind },

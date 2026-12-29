@@ -2,11 +2,12 @@ import type { AnyRecord, Game, RecordDef, RecordView } from './types';
 
 export { startApp } from './App';
 export { Action, Facts, Form, Items, Picks, Row, Score, type Fact, type PickOption } from './controls';
+export { Dice } from './Dice';
 export { Frame, Notice } from './Frame';
-export { useRecords, useRolls, type Stored } from './records';
+export { Refusal, useGameDoc, useRecords, useRolls, type Stored } from './records';
 export { RollDetail } from './RollDetail';
 export { useSectionProps } from './useSectionProps';
-export type { AnyRecord, Bound, Panel, Paths, Result, Section, SectionProps } from './types';
+export type { GameRoll, AnyRecord, Bound, Panel, Paths, Result, Section, SectionProps } from './types';
 
 export const defineGame = (game: Game) => game;
 export const defineView = <R, S>(view: RecordView<R, S>) => view;
