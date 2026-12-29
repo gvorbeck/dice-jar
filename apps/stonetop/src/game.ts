@@ -32,6 +32,7 @@ export const game = defineGame({
   },
   ownBackup: true,
   hero: () => import('./custom/Hero'),
+  title: () => import('./custom/GameName'),
   panels: () => import('./panels'),
   rolls: {
     log: async (rolls, roll) => {

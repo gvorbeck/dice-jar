@@ -126,6 +126,8 @@ export interface Game {
   records: AnyRecord[];
   /** The art and the line of text at the top of the Home page. The page draws the name itself. */
   hero?: Load<ComponentType>;
+  /** Draws the `<h1>` of the Game page, for a game that has a name. `mark` is the premium mark, and it stands in the `<h1>`. Absent: the word and the ID. */
+  title?: Load<ComponentType<{ mark: ReactNode }>>;
   /** Sections of the Game page that only this game has. They read other records with `useRecords`. */
   panels?: Load<Panel[]>;
   /** The game has a Discord bot in its `functions/`. */

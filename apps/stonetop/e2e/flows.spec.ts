@@ -41,6 +41,21 @@ test('a character can be removed after confirming', async ({ page }) => {
   await expect(page.getByText('No characters yet.')).toBeVisible();
 });
 
+test('the pencil beside the name of a game renames it for everyone', async ({ page, browser }) => {
+  const id = await createGame(page);
+  await page.getByRole('button', { name: 'Edit game name' }).click();
+  await expectAccessible(page); // the title as an input
+  await page.keyboard.type('Winter at the hearth');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Edit game name' })).toBeFocused();
+  await expect(page.getByRole('heading', { level: 1, name: 'Winter at the hearth' })).toBeVisible();
+  await expect.poll(async () => (await serverGame(id)).game?.['name']).toBe('Winter at the hearth');
+  const other = await freshPage(browser);
+  await other.goto(`/g/${id}`);
+  await expect(other.getByRole('heading', { level: 1, name: 'Winter at the hearth' })).toBeVisible();
+  await other.context().close();
+});
+
 test('an existing game can be joined from the home page by its ID', async ({ page, browser }) => {
   const id = await createGame(page);
   const other = await freshPage(browser);

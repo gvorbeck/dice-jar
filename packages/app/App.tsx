@@ -38,13 +38,14 @@ const loadHome = async (game: Game) => {
 
 /** The page of a game, with the sections that only this game has. */
 const loadGame = async (game: Game) => {
-  const [{ default: GamePage }, panels, cards] = await Promise.all([
+  const [{ default: GamePage }, panels, title, cards] = await Promise.all([
     import('./Game'),
     game.panels?.(),
+    game.title?.(),
     Promise.all(game.records.map(async (r) => [r.path, (await r.cards?.())?.default] as const)),
     game.discord && import('./DiscordTool'), // only to have it here, so that the page also opens offline
   ]);
-  return { default: () => <GamePage panels={panels?.default} cards={cards} /> };
+  return { default: () => <GamePage panels={panels?.default} cards={cards} Title={title?.default} /> };
 };
 
 /** The page of one record. Its store lives as long as the tab: it knows what was read and what is on its way. */

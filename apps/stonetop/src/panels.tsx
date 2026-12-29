@@ -1,4 +1,4 @@
-import { lazy, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { gameUrl } from '@dice-jar/game-id';
 import { ErrorNote, Hint, useJsonPicker, useRun } from '@dice-jar/browser';
@@ -115,7 +115,6 @@ const factsOf = ({ envelope, summary }: Backup) => [
 ];
 
 const panels: Panel[] = [
-  { id: 'name', title: 'Name of the game', first: true, Body: lazy(() => import('./custom/GameName')) },
   { id: 'steading', title: 'Steading', first: true, Body: Steading },
   { id: 'gm', title: 'GM', first: true, Body: Gm },
   { id: 'restore', title: 'Backup and restore', premium: true, Body: Restore },

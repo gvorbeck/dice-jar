@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState, type ComponentType } from 'react';
+import { Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, CopyButton, ErrorNote, Hint, Loading, rememberId, useRun, useSlow, useSub } from '@dice-jar/browser';
 import type { GameInfo } from '@dice-jar/firebase';
@@ -19,9 +19,10 @@ type Panels = Panel[] | undefined;
 /** The lists that a game draws itself, by the path of the record. */
 type Cards = (readonly [path: string, List: ComponentType<CardsProps> | undefined])[];
 const PLAIN: Cards = [];
+type Title = ComponentType<{ mark: ReactNode }> | undefined;
 
 /** The page of one game: the sections of the game itself, a list for each record, the roll log and the tools. */
-export default function Game({ panels, cards = PLAIN }: { panels?: Panels; cards?: Cards }) {
+export default function Game({ panels, cards = PLAIN, Title }: { panels?: Panels; cards?: Cards; Title?: Title }) {
   const { gameId = '' } = useParams();
   const { game } = useGameFile();
   const [store] = useState(() => storeOf(game));
@@ -57,7 +58,7 @@ export default function Game({ panels, cards = PLAIN }: { panels?: Panels; cards
       </Notice>
     );
   return info.data ? (
-    <Found gameId={gameId} info={info.data} store={store} panels={panels} cards={cards} />
+    <Found gameId={gameId} info={info.data} store={store} panels={panels} cards={cards} Title={Title} />
   ) : (
     <Missing gameId={gameId} noun={noun} />
   );
@@ -105,8 +106,9 @@ interface FoundProps {
   store: ReturnType<typeof storeOf>;
   panels: Panels;
   cards: Cards;
+  Title: Title;
 }
-function Found({ gameId, info, store, panels, cards }: FoundProps) {
+function Found({ gameId, info, store, panels, cards, Title }: FoundProps) {
   const { game } = useGameFile();
   const word = game.words?.game ?? 'Game';
   const noun = word.toLowerCase();
@@ -120,6 +122,7 @@ function Found({ gameId, info, store, panels, cards }: FoundProps) {
   const held = first ? (lists[first.path]?.data?.length ?? 0) : 0;
   // shortcut: the character limit is checked in the browser only, so a determined player can get around it (issue #297).
   const full = !premium && held >= FREE_CHARACTERS && FREE_CHARACTERS_NOTE;
+  const mark = bought && <span className="premium-mark" role="img" aria-label="Premium game" title="Premium game" />;
   const own = panels?.filter((p) => premium || !p.premium);
   const link = location.origin + gameUrl(gameId); // no query or hash the visitor arrived with
   useEffect(() => rememberId(game.recentKey, gameId), [game.recentKey, gameId]);
@@ -128,10 +131,14 @@ function Found({ gameId, info, store, panels, cards }: FoundProps) {
       <GameDocContext value={info.stored}>
         <RecordsContext value={lists}>
           <RollsContext value={rolls.data}>
-            <h1 className="page__title">
-              {word} {gameId}
-              {bought && <span className="premium-mark" role="img" aria-label="Premium game" title="Premium game" />}
-            </h1>
+            {Title ? (
+              <Title mark={mark} />
+            ) : (
+              <h1 className="page__title">
+                {word} {gameId}
+                {mark}
+              </h1>
+            )}
             <Hint>
               {info.locked
                 ? `Only players who typed the password can see the ${noun}, and change or delete its ${plural}. Share the link and the password with your table.`

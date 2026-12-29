@@ -8,7 +8,14 @@ import { z } from 'zod';
 import { defineGame, defineRecord, defineView, startApp } from './index';
 
 vi.mock('./firebase', () => ({ app: {}, db: {} }));
-vi.mock('./Game', () => ({ default: ({ panels }: { panels?: { title: string }[] }) => <h1>Game page {panels?.[0]?.title}</h1> }));
+vi.mock('./Game', () => ({
+  default: ({ panels, Title }: { panels?: { title: string }[]; Title?: () => ReactNode }) => (
+    <>
+      <h1>Game page {panels?.[0]?.title}</h1>
+      {Title && <Title />}
+    </>
+  ),
+}));
 vi.mock('./store', () => ({ storeFor: () => ({}) }));
 vi.mock('./OpenRecord', () => ({
   default: function Open() {
@@ -33,6 +40,7 @@ const game = defineGame({
   idWords: () => Promise.resolve(['oak']),
   hero: () => Promise.resolve({ default: () => <p>Art</p> }),
   panels: () => Promise.resolve({ default: [{ id: 'crew', title: 'Crew', Body: () => null }] }),
+  title: () => Promise.resolve({ default: () => <p>Own title</p> }),
   records: [hero],
   legal: () => <p>Free text.</p>,
 });
@@ -78,9 +86,10 @@ it('keeps what the old pages need when a page goes, so a late save can still rep
   expect(gone).not.toHaveBeenCalled();
 });
 
-it('gives the Game page the sections that only this game has', async () => {
+it('gives the Game page the title and the sections that only this game has', async () => {
   await start('/g/oak');
   expect(await screen.findByRole('heading', { level: 1, name: 'Game page Crew' })).toBeTruthy();
+  expect(screen.getByText('Own title')).toBeTruthy();
 });
 
 it('goes Home from an unknown path, and keeps the title of index.html there', async () => {
