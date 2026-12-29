@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { copyLabel, copyNote, downloadJson, downloadText, store, useCopy } from './index';
+import { copyLabel, copyNote } from './copy';
+import { downloadJson, downloadText, store, useCopy } from './index';
 
 afterEach(() => {
   vi.restoreAllMocks();
