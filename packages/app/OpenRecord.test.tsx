@@ -8,16 +8,17 @@ import { z } from 'zod';
 import { Counter, Field, ToastEntry, ToastProvider } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { GameContext } from './context';
-import { Action, defineGame, defineRecord, defineView, useRolls, type SectionProps } from './index';
+import { Action, defineGame, defineRecord, defineView, useGameDoc, useRecords, useRolls, type SectionProps } from './index';
 import OpenRecord from './OpenRecord';
-import type { Store } from './types';
+import type { AnyRecord, Store } from './types';
 
 const fake = vi.hoisted(() => ({ premium: false, logRoll: vi.fn<(game: string, roll: object) => Promise<unknown>>() }));
 const none = () => {};
 vi.mock('./firebase', () => ({ app: {}, db: {} }));
 vi.mock('./store', () => ({
   storeOf: () => ({
-    subGame: (_: string, ok: (v: object) => void) => (ok({ supporterUntil: null }), none),
+    subGame: (_: string, ok: (v: object) => void) => (ok({ supporterUntil: null, stored: { name: 'Winter' } }), none),
+    subRecords: (_: string, ok: (v: object) => void) => (ok({ c: { data: [{ id: 'k', data: { name: 'Karg' } }] } }), none),
     subRolls: (_: string, ok: (v: object[]) => void) => (ok([{ id: 'r', label: 'Jump' }]), none),
     logRoll: fake.logRoll,
   }),
@@ -43,6 +44,8 @@ const Body = ({ field, act: play }: SectionProps<Hero>) => (
     <Action onPress={() => play({ label: 'Oops', detail: 'Pick a stat' })}>Oops</Action>
     <Action onPress={() => play({ label: 'Old', detail: '', total: 2, log: { chance: 40 } })}>Old</Action>
     <p>{useRolls()?.[0]?.label}</p>
+    <p>{String(useGameDoc()?.['name'])}</p>
+    <p>Party: {useRecords('c')?.map((r) => r.data['name']) ?? 'none'}</p>
   </>
 );
 const hero = defineRecord({
@@ -80,14 +83,20 @@ const store = {
   deleteIfBlank: vi.fn<(g: string, id: string, blank: (r: Hero) => boolean) => Promise<void>>(),
   create: () => 'new',
 };
-const show = async (hash = '') => {
+const show = async (hash = '', record: AnyRecord = hero, link = '/g/oak/c/x1') => {
   const view = await hero.load();
   const shown = render(
-    <MemoryRouter initialEntries={[`/g/oak/c/x1${hash}`]}>
+    <MemoryRouter initialEntries={[link + hash]}>
       <GameContext value={{ home: 'Tiny', game }}>
         <ToastProvider Entry={ToastEntry}>
           <Routes>
-            <Route path="/g/:gameId/c/:id" element={<OpenRecord record={hero} view={view} store={store as unknown as Store<unknown>} />} />
+            {['/g/:gameId/c/:id', '/g/:gameId/c'].map((path) => (
+              <Route
+                key={path}
+                path={path}
+                element={<OpenRecord record={record} view={view} store={store as unknown as Store<unknown>} />}
+              />
+            ))}
             <Route path="/g/:gameId" element={<p>The game</p>} />
           </Routes>
           <Link to="/g/oak/c/x2">Other</Link>
@@ -129,6 +138,24 @@ it('shows a loaded record with the way back, the tab title and the rolls of the 
   await new Promise((done) => setTimeout(done));
   expect(store.save).not.toHaveBeenCalled();
   expect(store.deleteIfBlank).not.toHaveBeenCalled();
+});
+
+it('gives a section the game document, and the lists only to a record that each game has once', async () => {
+  const { unmount } = await show();
+  expect(screen.getByText('Winter')).toBeTruthy();
+  expect(screen.getByText('Party: none')).toBeTruthy();
+  unmount();
+  const { collection: _, ...rest } = hero;
+  await show('', { ...rest, single: true }, '/g/oak/c');
+  expect(store.load).toHaveBeenLastCalledWith('oak', 'c');
+  expect(screen.getByText('Party: Karg')).toBeTruthy();
+});
+
+it('says that the game of such a record is not there', async () => {
+  store.load.mockResolvedValue(null);
+  await show('', { ...hero, single: true, collection: undefined }, '/g/oak/c');
+  expect(heading()).toBe('No such crew');
+  expect(screen.getByText('No crew has the ID oak.')).toBeTruthy();
 });
 
 it('starts at the section in the link, or at the top of the page', async () => {

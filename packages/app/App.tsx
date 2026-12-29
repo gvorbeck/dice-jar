@@ -49,7 +49,6 @@ const loadGame = async (game: Game) => {
 };
 
 /** The page of one record. Its store lives as long as the tab: it knows what was read and what is on its way. */
-// shortcut: a `single` record has no ID in its link; the first game with one adds its route (issue 257, step 10).
 const loadRecord = async (record: AnyRecord) => {
   const [{ default: OpenRecord }, { storeFor }, view] = await Promise.all([import('./OpenRecord'), import('./store'), record.load()]);
   const store = storeFor(record, view);
@@ -63,7 +62,10 @@ function App({ game, home, old, Around }: { game: Game; home: string; old: OldPa
       { path: '/', load: () => loadHome(game) },
       { path: '/g/:gameId', load: () => loadGame(game) },
       ...old, // an old page comes before the shared page of the same link, so it wins
-      ...game.records.map((record) => ({ path: `/g/:gameId/${record.path}/:id`, load: () => loadRecord(record) })),
+      ...game.records.map((record) => ({
+        path: `/g/:gameId/${record.path}${record.single ? '' : '/:id'}`,
+        load: () => loadRecord(record),
+      })),
     ];
     return {
       pages: all.map((p) => ({ path: p.path, Page: lazy(p.load) })),

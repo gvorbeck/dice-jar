@@ -15,7 +15,14 @@ const pathsOf = (name: string): Paths => ({
 export const createGame = ({ doc: own }: Game, id: string) => createOnce(gameRef(id), { ...newGame(), ...own?.fresh() });
 
 const stored = (id: string, data: Stored['data']): Stored => ({ id, data });
-// shortcut: a `single` record (one for each game, in the game document) has no list here; the first game with one adds it.
+/** A `single` record is in the game document. It is made with its game. */
+const inGame: Paths = {
+  collection: () => {
+    throw new Error('This record has no collection');
+  },
+  ref: gameRef,
+};
+/** The records that have a list. */
 const listed = (game: Game) => game.records.flatMap((r) => (r.collection ? [{ ...r, at: pathsOf(r.collection) }] : []));
 
 /** What the pages of a game read and write. */
@@ -57,10 +64,7 @@ const subRecords = (records: ReturnType<typeof listed>) => (g: string, ok: (list
 export const deleteRecord = ({ collection: name }: AnyRecord, g: string, id: string) => deleteDoc(pathsOf(name!).ref(g, id));
 
 /** The store of one kind of record. The view has the shape of the record. */
-export function storeFor({ collection: name }: AnyRecord, view: OpenView) {
-  if (!name) throw new Error('This record has no collection');
-  return view.store(pathsOf(name));
-}
+export const storeFor = ({ collection: name }: AnyRecord, view: OpenView) => view.store(name ? pathsOf(name) : inGame);
 
 export async function openStore(record: AnyRecord) {
   const view = await record.load();

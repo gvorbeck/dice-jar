@@ -118,7 +118,8 @@ function Found({ gameId, info, store, panels, cards, Title }: FoundProps) {
   const bought = usePremium(app, gameId, info.supporterUntil);
   const premium = bought || !sellsPremium();
   const [last, setLast] = useState<Result<null>>();
-  const [first] = game.records; // the characters: the free limit counts them
+  const records = game.records.filter((r) => !r.single); // the ones with a list
+  const [first] = records; // the characters: the free limit counts them
   const plural = (first?.plural ?? 'Characters').toLowerCase();
   const held = first ? (lists[first.path]?.data?.length ?? 0) : 0;
   // shortcut: the character limit is checked in the browser only, so a determined player can get around it (issue #297).
@@ -152,7 +153,7 @@ function Found({ gameId, info, store, panels, cards, Title }: FoundProps) {
             <div className="sections">
               {panels && <output className="result">{last && `${last.label}: ${last.detail}`}</output>}
               <PanelList panels={own?.filter((p) => p.first)} act={setLast} />
-              {game.records.map((r) => (
+              {records.map((r) => (
                 <RecordList
                   key={r.path}
                   gameId={gameId}
@@ -169,7 +170,7 @@ function Found({ gameId, info, store, panels, cards, Title }: FoundProps) {
                 rolls={rolls}
                 older={store.olderRolls}
                 whole={premium}
-                records={game.records}
+                records={records}
               />
               <PanelList panels={own?.filter((p) => !p.first)} act={setLast} />
               <GameTools gameId={gameId} game={game} store={store} premium={premium} locked={info.locked} />

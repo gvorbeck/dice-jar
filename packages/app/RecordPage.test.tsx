@@ -57,7 +57,7 @@ const panels: Section<null>[] = [
   { id: 'dice', title: 'Dice', Body: ({ act }) => <Action onPress={() => act({ label: 'd6', detail: '4', total: 4 })}>Roll</Action> },
 ];
 
-const PARTY = { c: [{ id: 'x', data: {} }] };
+const PARTY = { lists: { c: [{ id: 'x', data: {} }] } };
 const open = (query = '') => {
   history.replaceState(null, '', `/${query}`);
   document.body.innerHTML = '<div id="root"></div>';

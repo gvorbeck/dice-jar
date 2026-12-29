@@ -8,7 +8,7 @@ import { Icon } from '@/ui/Icon/Icon';
 /** The title of the Game page is what the table calls the game. The pencil turns it into an input. The GM playbook and the steading show the name too. */
 export default function GameName({ mark }: { mark: ReactNode }) {
   const { gameId = '' } = useParams();
-  const { name } = useGameDoc();
+  const name: unknown = useGameDoc()?.['name'];
   const stored = typeof name === 'string' ? name : undefined;
   const [typed, setTyped] = useState<string>();
   const [failed, setFailed] = useState(false);

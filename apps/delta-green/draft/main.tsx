@@ -14,6 +14,6 @@ const agents = [
   { id: 'b', data: { name: 'Bo', codename: '', profession: '', character: newCharacter(), live: null } },
   { id: 'c', data: { name: 'Cy', codename: '', profession: '', character: { broken: true }, live } },
 ];
-const others = { c: agents };
+const others = { lists: { c: agents } };
 
 mount(game.records, () => others, game.panels);

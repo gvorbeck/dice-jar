@@ -14,13 +14,16 @@ export type Lists = Record<string, { data?: Stored[]; error?: Error }>;
 
 export const RecordsContext = createContext<Lists>({});
 
-/** The other records of this game, live and as stored. undefined: not loaded yet. `path` is the path of the record. */
+/**
+ * The other records of this game, live and as stored. undefined: not loaded yet. `path` is the path of the record. The Game page and
+ * the page of a `single` record have them.
+ */
 export const useRecords = (path: string): Stored[] | undefined => use(RecordsContext)[path]?.data;
 
-export const GameDocContext = createContext<DocumentData>({});
+export const GameDocContext = createContext<DocumentData | undefined>(undefined);
 
-/** The document of this game, live and as stored: check a value before use. */
-export const useGameDoc = (): DocumentData => use(GameDocContext);
+/** The document of this game, live and as stored: check a value before use. undefined: not loaded yet, which only a record page sees. */
+export const useGameDoc = (): DocumentData | undefined => use(GameDocContext);
 
 export const RollsContext = createContext<readonly RollDoc[] | undefined>(undefined);
 

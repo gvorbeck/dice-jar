@@ -8,7 +8,7 @@ const character = (id: string, name: string, playbook: string) => ({ id, data: {
 const PARTY = [character('x', 'Wynn', 'fox'), character('y', 'Rhosyn', 'judge'), character('z', '', 'ranger')];
 const useOthers = () => {
   const notes = useNotes();
-  return useMemo(() => ({ c: PARTY, steading: [{ id: 'g', data: { steading: { prosperity: 1 }, ...notes } }] }), [notes]);
+  return useMemo(() => ({ lists: { c: PARTY }, doc: { steading: { prosperity: 1 }, ...notes } }), [notes]);
 };
 
 mount(

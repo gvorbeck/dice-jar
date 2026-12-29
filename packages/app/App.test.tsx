@@ -33,6 +33,14 @@ const hero = defineRecord({
   view: () => Promise.resolve({ default: view }),
   card: () => ({ title: 'Hero', lines: [] }),
 });
+const ship = defineRecord({
+  path: 'ship',
+  noun: 'Ship',
+  plural: 'Ships',
+  single: true,
+  view: () => Promise.resolve({ default: view }),
+  card: () => ({ title: 'Ship', lines: [] }),
+});
 const game = defineGame({
   app: 'tiny',
   site: { name: 'Tiny', sep: ' · ' },
@@ -41,7 +49,7 @@ const game = defineGame({
   hero: () => Promise.resolve({ default: () => <p>Art</p> }),
   panels: () => Promise.resolve({ default: [{ id: 'crew', title: 'Crew', Body: () => null }] }),
   title: () => Promise.resolve({ default: () => <p>Own title</p> }),
-  records: [hero],
+  records: [hero, ship],
   legal: () => <p>Free text.</p>,
 });
 const start = (path: string, Around?: ComponentType<{ children: ReactNode }>) => {
@@ -61,6 +69,11 @@ afterEach(() => {
 
 it('shows the page of a route', async () => {
   await start('/g/oak/c/1');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Sheet page' })).toBeTruthy();
+});
+
+it('opens a record that each game has once without an ID in the link', async () => {
+  await start('/g/oak/ship');
   expect(await screen.findByRole('heading', { level: 1, name: 'Sheet page' })).toBeTruthy();
 });
 

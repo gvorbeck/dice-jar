@@ -396,8 +396,17 @@ it('shows the sections that only this game has, above the lists or under the log
   expect(screen.getByText('Watch: 1 awake')).toBeTruthy();
 });
 
+it('has no list for a record that each game has once, and the log still knows who is deleted', () => {
+  const { collection: _, ...camp } = record('camp', 'Camp');
+  fake.lists = { c: at([{ name: 'Karg' }]) };
+  fake.rolls = [roll({ characterId: 'gone', characterName: 'Nix' })];
+  show({ ...tiny, records: [record('c', 'Character'), { ...camp, single: true }] });
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).not.toContain('Camps');
+  expect(part('Roll log').getByText('(deleted)')).toBeTruthy();
+});
+
 it('gives a section the document of the game, and keeps a premium one for premium', () => {
-  const Name = () => <p>{String(useGameDoc()['name'])}</p>;
+  const Name = () => <p>{String(useGameDoc()?.['name'])}</p>;
   const panels: Panel[] = [
     { id: 'name', title: 'Name', Body: Name },
     { id: 'restore', title: 'Restore', premium: true, Body: () => null },

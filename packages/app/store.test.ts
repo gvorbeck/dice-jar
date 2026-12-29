@@ -1,7 +1,7 @@
 // The paths that the shared pages read and write, and what reaches them. Firestore itself is faked.
 import { beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { defineGame, defineRecord, defineView } from './index';
+import { defineGame, defineRecord, defineView, type Paths } from './index';
 
 type Snap = { docs: { id: string; data: () => object }[]; metadata: { fromCache: boolean } };
 const listeners = vi.hoisted(() => new Map<string, { ok: (snap: unknown) => void; bad: (e: Error) => void }>());
@@ -27,7 +27,7 @@ vi.mock('firebase/firestore', async (original) => ({
     return () => void stopped.push(path);
   },
 }));
-const { createGame, deleteRecord, openStore, storeOf } = await import('./store');
+const { createGame, deleteRecord, openStore, storeFor, storeOf } = await import('./store');
 
 const schema = z.object({ name: z.string() });
 const record = (path: string, collection: string, field?: string) =>
@@ -97,6 +97,19 @@ it('makes a record without `field` as the document itself', async () => {
   const { view, store } = await openStore(record('n', 'notes'));
   await store.create('oak', view.empty(), () => {});
   expect(written).toEqual([['games/oak/notes/new', { name: '', createdAt: expect.any(Number), updatedAt: expect.any(Number) }]]);
+});
+
+it('keeps a record that each game has once in the game document, with no list', async () => {
+  const { collection: _, ...rest } = record('camp', 'unused');
+  const load = vi.fn(rest.load);
+  const camp = { ...rest, load, single: true as const };
+  storeOf({ ...game, records: [...game.records, camp] }).subRecords('oak', () => {});
+  expect([...listeners.keys()]).toEqual(['games/oak/characters', 'games/oak/ships']);
+  const seen: Paths[] = [];
+  const view = { ...(await camp.load()), store: (at: Paths) => (seen.push(at), {} as never) };
+  storeFor(camp, view);
+  expect(seen[0]!.ref('oak', 'camp')).toMatchObject({ path: 'games/oak' });
+  expect(() => seen[0]!.collection('oak')).toThrow('no collection');
 });
 
 it('backs up the first record of the game, and reads an older log with the reader of the game', () => {

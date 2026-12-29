@@ -8,7 +8,7 @@ import { useGameFile } from './context';
 import { app } from './firebase';
 import { Frame, Notice } from './Frame';
 import { sellsPremium } from './GameTools';
-import { RollsContext } from './records';
+import { GameDocContext, RecordsContext, RollsContext, type Lists } from './records';
 import { storeOf } from './store';
 import type { AnyRecord, OpenProps, OpenView, Store } from './types';
 
@@ -20,7 +20,7 @@ interface Props {
 
 /** The page of one record: loads it, or says why it cannot open. */
 export default function OpenRecord({ record, view, store }: Props) {
-  const { gameId = '', id = '' } = useParams();
+  const { gameId = '', id = record.path } = useParams(); // a `single` record has no ID in its link
   const { game } = useGameFile();
   const key = `${gameId}/${id}`;
   const { data, error } = useLoad(key, () => store.load(gameId, id));
@@ -57,17 +57,16 @@ export default function OpenRecord({ record, view, store }: Props) {
     );
   if (data === null)
     return (
-      <Notice title={`No such ${noun}`}>
-        <p>
-          This {word} has no {noun} with that ID.
-        </p>
+      <Notice title={`No such ${record.single ? word : noun}`}>
+        <p>{record.single ? `No ${word} has the ID ${gameId}.` : `This ${word} has no ${noun} with that ID.`}</p>
         {back}
       </Notice>
     );
   return <Open key={key} gameId={gameId} id={id} init={data} back={back} record={record} view={view} store={store} />;
 }
 
-// shortcut: the sections get the rolls of the game and not its other records; the first section that needs them adds the lists (issue 257, step 8).
+const NO_LISTS: Lists = {};
+const subNothing = () => () => {};
 function Open({
   gameId,
   id,
@@ -78,26 +77,32 @@ function Open({
   store,
 }: Props & Pick<OpenProps<unknown>, 'init' | 'back'> & { gameId: string; id: string }) {
   const { game } = useGameFile();
-  const [{ subGame, subRolls, logRoll }] = useState(() => storeOf(game));
+  const [{ subGame, subRolls, subRecords, logRoll }] = useState(() => storeOf(game));
   const info = useSub(gameId, subGame);
   const rolls = useSub(gameId, subRolls);
+  // The lists cost one read for each document, so only the page of the whole game listens to them.
+  const lists = useSub<Lists>(gameId, record.single ? subRecords : subNothing);
   const bought = usePremium(app, gameId, info.data?.supporterUntil ?? null);
   const watch = useCallback(
     (onRemote: Parameters<OpenProps<unknown>['watch']>[0]) => store.watch(gameId, id, onRemote),
     [store, gameId, id],
   );
   return (
-    <RollsContext value={rolls.data}>
-      <view.Page
-        path={record.path}
-        init={init}
-        save={(value) => store.save(gameId, id, value)}
-        watch={watch}
-        deleteIfBlank={(isBlank) => store.deleteIfBlank(gameId, id, isBlank)}
-        log={(roll) => logRoll(gameId, { ...roll, characterId: id })}
-        back={back}
-        canPrint={bought || !sellsPremium()}
-      />
-    </RollsContext>
+    <GameDocContext value={info.data?.stored}>
+      <RecordsContext value={lists.data ?? NO_LISTS}>
+        <RollsContext value={rolls.data}>
+          <view.Page
+            path={record.path}
+            init={init}
+            save={(value) => store.save(gameId, id, value)}
+            watch={watch}
+            deleteIfBlank={(isBlank) => store.deleteIfBlank(gameId, id, isBlank)}
+            log={(roll) => logRoll(gameId, { ...roll, characterId: id })}
+            back={back}
+            canPrint={bought || !sellsPremium()}
+          />
+        </RollsContext>
+      </RecordsContext>
+    </GameDocContext>
   );
 }
