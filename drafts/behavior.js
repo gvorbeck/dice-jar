@@ -92,6 +92,7 @@ const server = http.createServer((q, s) => {
 
       // Each major arcanum opens with all its boxes marked
       const all = await open('stonetop/theme.html');
+      await all.getByLabel('Add one of the major arcana').waitFor(); // `allInnerTexts` does not wait
       const names = await all.getByLabel('Add one of the major arcana').locator('option').allInnerTexts();
       const add = all.locator('[data-section=arcana-major]');
       for (const _ of names.slice(1)) {
