@@ -1,7 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
-import { useDebouncedSave } from './useDebouncedSave';
-import { useFirestoreSync } from './useFirestoreSync';
-import { useLatest } from './useLatest';
+import { useDebouncedSave, useFirestoreSync, useLatest } from '@dice-jar/browser';
 
 // Shared state for a single free-text field (onChange takes the new text, so it suits native inputs and React Aria alike) backed by a debounced Firestore
 // write: local optimistic value, debounce-on-change, flush-on-blur, and a

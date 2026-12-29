@@ -5,7 +5,7 @@ export { useAuth } from './auth';
 export { useModal, useInitialLoadingState } from './ui';
 
 // Form and validation hooks
-export { useFormValidation, useDebounce, useValidationAnnouncements } from './forms';
+export { useFormValidation, useDebounce, useDebouncedTextField, useValidationAnnouncements } from './forms';
 
 // Character hooks
 export { useCharacterCard, usePlayerCharacters, useHPGain } from './character';

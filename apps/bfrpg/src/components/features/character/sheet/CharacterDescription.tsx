@@ -1,8 +1,9 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 
 import { SectionWrapper } from '@/components/ui/core/layout';
-import { useDebouncedTextField, Field } from '@dice-jar/browser';
+import { Field } from '@dice-jar/browser';
 import type { Character } from '@/types';
+import { useDebouncedTextField } from '@/hooks';
 import './CharacterDescription.css';
 
 interface CharacterDescriptionProps {

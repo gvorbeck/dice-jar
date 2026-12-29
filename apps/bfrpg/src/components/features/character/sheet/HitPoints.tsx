@@ -1,8 +1,9 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
 import { SectionWrapper } from '@/components/ui/core/layout';
 import { StatusIndicator } from '@/components/ui/composite';
-import { useDebouncedTextField, Field, NumField } from '@dice-jar/browser';
+import { Field, NumField } from '@dice-jar/browser';
 import type { Character } from '@/types';
+import { useDebouncedTextField } from '@/hooks';
 import './HitPoints.css';
 
 interface HitPointsProps {

@@ -4,7 +4,8 @@ import { HorizontalRule } from '@/components/ui/composite';
 import { SectionWrapper } from '@/components/ui/core/layout';
 
 import { Typography } from '@/components/ui/core/display';
-import { useDebouncedTextField, Field } from '@dice-jar/browser';
+import { Field } from '@dice-jar/browser';
+import { useDebouncedTextField } from '@/hooks';
 import './GameNotesSection.css';
 
 interface GameNotesSectionProps {
