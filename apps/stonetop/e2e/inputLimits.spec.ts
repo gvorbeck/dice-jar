@@ -8,7 +8,7 @@ const NOTATION_LIMIT = 500;
 test('a character name stops at its limit, and the name that fits is saved', async ({ page }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
-  await page.goto(`/game/${id}/blessed`);
+  await page.goto(`/g/${id}/c/blessed`);
 
   await page.getByRole('button', { name: 'Edit character name' }).click();
   const field = page.getByRole('textbox', { name: 'Edit character name' });
@@ -22,7 +22,7 @@ test('a character name stops at its limit, and the name that fits is saved', asy
 test('dice notation stops at its limit, and a roll written at the limit reaches the shared log', async ({ page }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
-  await page.goto(`/game/${id}/blessed`);
+  await page.goto(`/g/${id}/c/blessed`);
   await page.getByRole('button', { name: 'Dice', exact: true }).click();
 
   const field = page.getByLabel('Dice notation');

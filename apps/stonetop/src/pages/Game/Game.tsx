@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo, useEffect, useRef, memo, useDeferredVal
 import { Button as AriaButton, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 import { cn } from '@dice-jar/cn';
 import { useParams, Link, useLocation } from 'react-router-dom';
+import { characterUrl, gameUrl } from '@dice-jar/game-id';
 import { useSiteTitle, Button, ConfirmDialog, ErrorNote, useOlderPages, useRun, useToast } from '@dice-jar/browser';
 import { FREE_CHARACTERS, FREE_CHARACTERS_NOTE, GameLockSection, SupporterSection, usePremium } from '@dice-jar/supporter';
 import { SITE } from '@/lib/site';
@@ -76,7 +77,7 @@ const CharacterRow = memo(({ character, gameId, showGrip, canMoveUp, canMoveDown
           </span>
         </span>
       )}
-      <Link to={`/game/${gameId}/${character.playbook}`} className={linkCx} data-variant="secondary" data-size="xl" data-full-width>
+      <Link to={characterUrl(gameId, character.id)} className={linkCx} data-variant="secondary" data-size="xl" data-full-width>
         <span className="game-character-btn-text">{buttonLabel}</span>
       </Link>
       <Button
@@ -318,7 +319,7 @@ const GameContent = ({
               <Heading as="h2" size="label">
                 Stonetop
               </Heading>
-              <Link to={`/game/${id}/steading`} className="btn" data-variant="secondary" data-size="xl" data-full-width>
+              <Link to={`${gameUrl(id)}/steading`} className="btn" data-variant="secondary" data-size="xl" data-full-width>
                 Open Steading Playbook
               </Link>
             </div>
@@ -327,7 +328,7 @@ const GameContent = ({
               <Heading as="h2" size="label">
                 GM Playbook
               </Heading>
-              <Link to={`/game/${id}/gm`} className="btn" data-variant="secondary" data-size="xl" data-full-width>
+              <Link to={`${gameUrl(id)}/gm`} className="btn" data-variant="secondary" data-size="xl" data-full-width>
                 Open GM Playbook
               </Link>
             </div>
@@ -367,7 +368,7 @@ const GameContent = ({
 };
 
 export const Game = () => {
-  const { id = '' } = useParams<{ id: string }>();
+  const { gameId: id = '' } = useParams();
   const { state } = useLocation();
   const { game, loading, locked, error, restoreToken, updateGameName, addCharacter, removeCharacter, reorderCharacters, replaceGameData } =
     useGame(id);

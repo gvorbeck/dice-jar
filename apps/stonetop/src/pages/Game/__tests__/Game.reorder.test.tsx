@@ -58,7 +58,7 @@ describe('Game party order', () => {
   it('keeps a reorder on screen while its save is in flight, then follows the server', async () => {
     let finishSave: () => void = () => {};
     reorderCharacters.mockReturnValue(new Promise<void>((resolve) => (finishSave = resolve)));
-    renderRoute(<Game />, '/game/g1', '/game/:id');
+    renderRoute(<Game />, '/g/g1', '/g/:gameId');
     expect(order()[0]).toContain('The Heavy');
 
     screen.getByRole('button', { name: /^Move a .* down$/ }).focus();
@@ -75,7 +75,7 @@ describe('Game party order', () => {
 
   it('falls back to the server order when the save fails', async () => {
     reorderCharacters.mockRejectedValue(new Error('offline'));
-    renderRoute(<Game />, '/game/g1', '/game/:id');
+    renderRoute(<Game />, '/g/g1', '/g/:gameId');
     screen.getByRole('button', { name: /^Move a .* down$/ }).focus();
     await userEvent.keyboard('{Enter}');
     await act(async () => {});

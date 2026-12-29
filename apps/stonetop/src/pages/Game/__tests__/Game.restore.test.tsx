@@ -37,7 +37,7 @@ vi.mock('@/lib/useGame', () => ({
 describe('Game page during a restore', () => {
   // A restore changes the token in its first batch and goes on writing: an open dialog, like the import one, must stay.
   it('keeps an open dialog when the restore token changes', async () => {
-    renderRoute(<Game />, '/game/g1', '/game/:id');
+    renderRoute(<Game />, '/g/g1', '/g/:gameId');
     await userEvent.click(screen.getByRole('button', { name: /^Remove Mara/ }));
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
     act(() => token.set('second'));

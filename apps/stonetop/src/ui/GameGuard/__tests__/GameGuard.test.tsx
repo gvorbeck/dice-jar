@@ -7,7 +7,7 @@ import { GameGuard } from '../GameGuard';
 
 vi.mock('@dice-jar/supporter', () => ({ LockedGame: ({ gameId }: { gameId: string }) => <p>Password for {gameId}</p> }));
 
-// AGENTS.md: every page has a unique title. The description is static in index.html; noindex is the /game/** header in firebase.json.
+// AGENTS.md: every page has a unique title. The description is static in index.html; noindex is the /g/** header in firebase.json.
 describe('GameGuard — pages with no game to show', () => {
   it('asks for the password of a locked game', async () => {
     renderWithProviders(

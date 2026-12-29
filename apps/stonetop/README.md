@@ -18,13 +18,15 @@ Rules MCP server: `stonetop-rules`.
 
 ## Routes
 
-| Path                  |                                                                         |
-| --------------------- | ----------------------------------------------------------------------- |
-| `/`                   | Create or join a game                                                   |
-| `/game/:id`           | The party and session hub                                               |
-| `/game/:id/gm`        | The GM playbook (tabs: Reference, Session, Threats, World, Move Search) |
-| `/game/:id/steading`  | The steading playbook                                                   |
-| `/game/:id/:playbook` | One character's sheet                                                   |
+| Path                        |                                                                         |
+| --------------------------- | ----------------------------------------------------------------------- |
+| `/`                         | Create or join a game                                                   |
+| `/g/:gameId`                | The party and session hub                                               |
+| `/g/:gameId/gm`             | The GM playbook (tabs: Reference, Session, Threats, World, Move Search) |
+| `/g/:gameId/steading`       | The steading playbook                                                   |
+| `/g/:gameId/c/:characterId` | One character's sheet                                                   |
+
+The old addresses start with `/game/`. They forward to the new ones for six months after the release, because links are in chats. An old character link names the playbook, and the app finds the character that has it.
 
 Anything else shows a not-found page.
 

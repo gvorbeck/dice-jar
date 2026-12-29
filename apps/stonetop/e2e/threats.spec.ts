@@ -20,7 +20,7 @@ const serverThreats = async (gameId: string) =>
 
 test('a GM writes up a threat, keeps it up to date and crosses it off', async ({ page }) => {
   const id = await createGame(page);
-  await page.goto(`/game/${id}/gm#threats`);
+  await page.goto(`/g/${id}/gm#threats`);
   await expect(page.getByText('No threats yet')).toBeVisible();
 
   await page.getByRole('button', { name: 'Add threat' }).click();
@@ -63,7 +63,7 @@ test('a GM writes up a threat, keeps it up to date and crosses it off', async ({
 
 test('removing a threat can be undone', async ({ page }) => {
   const id = await createGame(page);
-  await page.goto(`/game/${id}/gm#threats`);
+  await page.goto(`/g/${id}/gm#threats`);
   await page.getByRole('button', { name: 'Add threat' }).click();
   await page.getByRole('dialog').getByRole('textbox', { name: /^Name/ }).fill('Wolves');
   await page.getByRole('dialog').getByRole('button', { name: 'Save threat' }).click();

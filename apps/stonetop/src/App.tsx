@@ -17,6 +17,7 @@ const loadGame = () => import('@/pages/Game/Game');
 const loadGmPlaybook = () => import('@/pages/GmPlaybook/GmPlaybook');
 const loadSteadingPlaybook = () => import('@/pages/SteadingPlaybook/SteadingPlaybook');
 const loadCharacterPlaybook = () => import('@/pages/CharacterPlaybook/CharacterPlaybook');
+const loadOldLinks = () => import('@/pages/OldLinks');
 const loadNotFound = () => import('@/pages/NotFound/NotFound');
 // The pages and the parts they load on first use.
 const loadPages = () =>
@@ -63,6 +64,8 @@ const CharacterPlaybook = lazy(() =>
     default: m.CharacterPlaybook,
   })),
 );
+const OldGameLink = lazy(() => loadOldLinks().then((m) => ({ default: m.OldGameLink })));
+const OldSheetLink = lazy(() => loadOldLinks().then((m) => ({ default: m.OldSheetLink })));
 const NotFound = lazy(() => loadNotFound().then((m) => ({ default: m.NotFound })));
 
 /*
@@ -74,12 +77,13 @@ const NotFound = lazy(() => loadNotFound().then((m) => ({ default: m.NotFound })
  *   Suspense       — shows nothing while a lazy page bundle is loading
  *
  * Route map:
- *   /                        → Home
- *   /game/:id                → Game (party overview)
- *   /game/:id/gm             → GM Playbook
- *   /game/:id/steading       → Steading Playbook
- *   /game/:id/:playbook      → Character Playbook (one per playbook type)
- *   *                        → NotFound (404)
+ *   /                          → Home
+ *   /g/:gameId                 → Game (party overview)
+ *   /g/:gameId/gm              → GM Playbook
+ *   /g/:gameId/steading        → Steading Playbook
+ *   /g/:gameId/c/:characterId  → Character Playbook
+ *   /game/...                  → the same pages, for old links
+ *   *                          → NotFound (404)
  *
  * SiteBanner, the TopBar wordmark, and the footer are all handled inside
  * PageLayout / PageHeader, so no shared shell wrapper is needed here.
@@ -103,10 +107,14 @@ export const App = () => {
           >
             <Routes>
               <Route path="/" element={<Home />} />
-              <Route path="/game/:id" element={<Game />} />
-              <Route path="/game/:id/gm" element={<GmPlaybook />} />
-              <Route path="/game/:id/steading" element={<SteadingPlaybook />} />
-              <Route path="/game/:id/:playbook" element={<CharacterPlaybook />} />
+              <Route path="/g/:gameId" element={<Game />} />
+              <Route path="/g/:gameId/gm" element={<GmPlaybook />} />
+              <Route path="/g/:gameId/steading" element={<SteadingPlaybook />} />
+              <Route path="/g/:gameId/c/:characterId" element={<CharacterPlaybook />} />
+              <Route path="/game/:gameId" element={<OldGameLink />} />
+              <Route path="/game/:gameId/gm" element={<OldGameLink />} />
+              <Route path="/game/:gameId/steading" element={<OldGameLink />} />
+              <Route path="/game/:gameId/:playbook" element={<OldSheetLink />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>

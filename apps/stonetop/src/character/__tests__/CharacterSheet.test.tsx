@@ -30,7 +30,7 @@ vi.mock('@/lib/useGame', () => ({
 
 describe('CharacterSheet — playbook-specific sections', () => {
   it('renders Blessed-specific "Sacred Pouch" section for a blessed character', async () => {
-    renderRoute(<CharacterPlaybook />, '/game/game-1/blessed', '/game/:id/:playbook');
+    renderRoute(<CharacterPlaybook />, '/g/game-1/c/char-1', '/g/:gameId/c/:characterId');
     // The first render of the whole page, with its lazy sections, takes about 6 s on a slow machine with coverage on.
     expect(await screen.findByText('Sacred Pouch', undefined, { timeout: 15_000 })).toBeInTheDocument();
   }, 15_000);

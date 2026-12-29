@@ -1,6 +1,7 @@
 import { useRef, useCallback, useMemo, useInsertionEffect, useState, lazy } from 'react';
 import { useHashTabs } from '@/lib/useHashTabs';
 import { useParams, Link } from 'react-router-dom';
+import { characterUrl, gameUrl } from '@dice-jar/game-id';
 import { useSiteTitle, Button, ConfirmDialog, useRun, useToast } from '@dice-jar/browser';
 import { useSectionLayout } from '@/lib/useSectionLayout';
 import { SITE } from '@/lib/site';
@@ -37,7 +38,7 @@ import { INSERT_TABS, getInsertTab } from '@/lib/insertTabs';
 import { computeInvocationBadge } from '@/lib/useInvocationBadge';
 import { BURN_BRIGHTLY_COST, canBurnBrightly, requireBurnBrightly } from '@/lib/burnBrightly';
 import type { SheetGuard } from '@/lib/statDeltas';
-import type { AdditiveStat, Character, CharacterData, GameSession, LoggedRoll, NotesLock, PlaybookType, PlaybookFeatures } from '@/model';
+import type { AdditiveStat, Character, CharacterData, GameSession, LoggedRoll, NotesLock, PlaybookFeatures } from '@/model';
 import type { RollReport } from '@/character/Move/RollAffordance';
 import { CharacterRollContext } from '@/character/Move/CharacterRollContext';
 
@@ -393,7 +394,7 @@ const CharacterSheet = ({
 const CharacterPlaybookContent = ({
   g,
   id,
-  playbook,
+  characterId,
   updateCharacterName,
   updateCharacterData,
   adjustCharacterStats,
@@ -402,7 +403,7 @@ const CharacterPlaybookContent = ({
 }: {
   g: GameSession;
   id: string;
-  playbook: PlaybookType;
+  characterId: string;
   updateCharacterName: (characterId: string, name: string) => Promise<void>;
   updateCharacterData: (characterId: string, data: Partial<CharacterData>, onlyMissing?: boolean) => Promise<void>;
   adjustCharacterStats: (characterId: string, deltas: Partial<Record<AdditiveStat, number>>, guard?: SheetGuard) => Promise<void>;
@@ -410,41 +411,22 @@ const CharacterPlaybookContent = ({
   notesActions: NotesActions;
 }) => {
   const prosperity = g.steading?.prosperity ?? 0;
-  const playbookOption = getPlaybook(playbook);
-  const character = g.characters.find((c) => c.playbook === playbook);
+  const character = g.characters.find((c) => c.id === characterId);
+  const playbookOption = character && getPlaybook(character.playbook); // each character has a known one (gameParsing.ts)
   const characterName = character?.name?.trim();
   useSiteTitle(
     SITE,
-    !playbookOption
-      ? undefined
-      : !character
-        ? 'Character not found'
-        : `${characterName ? `${characterName} — ` : ''}${playbookOption.label} Playbook`,
+    playbookOption ? `${characterName ? `${characterName} — ` : ''}${playbookOption.label} Playbook` : 'Character not found',
   );
 
-  if (!playbookOption) {
-    return (
-      <PageLayout simple>
-        <div className="character-playbook-centered">
-          <Heading as="h2" size="md">
-            Playbook not found
-          </Heading>
-          <Link to={`/game/${id}`} className="btn" data-variant="secondary" data-size="md">
-            Back to Game
-          </Link>
-        </div>
-      </PageLayout>
-    );
-  }
-
-  if (!character) {
+  if (!character || !playbookOption) {
     return (
       <PageLayout simple>
         <div className="character-playbook-centered">
           <Heading as="h2" size="md">
             Character not found
           </Heading>
-          <Link to={`/game/${id}`} className="btn" data-variant="secondary" data-size="md">
+          <Link to={gameUrl(id)} className="btn" data-variant="secondary" data-size="md">
             Back to Game
           </Link>
         </div>
@@ -452,12 +434,12 @@ const CharacterPlaybookContent = ({
     );
   }
 
-  const nav = buildGameNav(g, id, `/game/${id}/${playbook}`);
+  const nav = buildGameNav(g, id, characterUrl(id, character.id));
 
   return (
     <CharacterSheet
       // Forces a full remount on character switch: the route only changes the
-      // `:playbook` param, so React Router reuses this element in place. Without
+      // `:characterId` param, so React Router reuses this element in place. Without
       // this key, components with internal state derived from `data` (e.g. the
       // Inventory RepeaterFields) keep the previous character's state and save
       // it back under the new character (see #294).
@@ -480,7 +462,7 @@ const CharacterPlaybookContent = ({
 };
 
 export const CharacterPlaybook = () => {
-  const { id = '', playbook = '' } = useParams<{ id: string; playbook: string }>();
+  const { gameId: id = '', characterId = '' } = useParams();
   const {
     game,
     loading,
@@ -504,14 +486,14 @@ export const CharacterPlaybook = () => {
       loading={loading}
       error={error}
       game={game}
-      errorBackTo={`/game/${id}`}
+      errorBackTo={gameUrl(id)}
       errorBackLabel="Back to Game"
     >
       {(g) => (
         <CharacterPlaybookContent
           g={g}
           id={id}
-          playbook={playbook as PlaybookType}
+          characterId={characterId}
           updateCharacterName={updateCharacterName}
           updateCharacterData={updateCharacterData}
           adjustCharacterStats={adjustCharacterStats}

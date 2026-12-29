@@ -61,7 +61,7 @@ const apps = {
   'mork-borg': { noindex: '/g/**', policy: { 'connect-src': ['https://us-east1-corpseroll-4a4e4.cloudfunctions.net', ...auth] } },
   mothership: { noindex: '/g/**', policy: { 'connect-src': ['https://us-east1-flatline-cac94.cloudfunctions.net', ...auth] } },
   stonetop: {
-    noindex: '/game/**',
+    noindex: ['/g/**', '/game/**'],
     policy: {
       'connect-src': ['https://us-east1-stonetop-d76fb.cloudfunctions.net', 'https://firebaseinstallations.googleapis.com', ...auth],
     },

@@ -10,7 +10,7 @@ test('a game and its party survive a visit from another device', async ({ page, 
   await expect(page.getByRole('link', { name: /The Blessed Playbook/ })).toBeVisible();
 
   const other = await freshPage(browser); // its own cache: it sees only what reached the server
-  await other.goto(`/game/${id}`);
+  await other.goto(`/g/${id}`);
   await expect(other.getByRole('link', { name: /The Blessed Playbook/ })).toBeVisible();
   await expect(other.getByRole('link', { name: /The Fox Playbook/ })).toBeVisible();
   await other.context().close();
@@ -29,7 +29,7 @@ test('the order of the party can be changed from the keyboard buttons and is sav
   await expect(links(page).first()).toContainText('The Fox');
 
   const other = await freshPage(browser);
-  await other.goto(`/game/${id}`);
+  await other.goto(`/g/${id}`);
   await expect(links(other).first()).toContainText('The Fox');
   await other.context().close();
 });
@@ -52,7 +52,7 @@ test('an existing game can be joined from the home page by its ID', async ({ pag
   await other.goto('/');
   await other.getByLabel('Game ID').fill(id);
   await other.getByRole('button', { name: /^Join/ }).click();
-  await other.waitForURL(new RegExp(`/game/${id}$`));
+  await other.waitForURL(new RegExp(`/g/${id}$`));
   await expect(other.getByRole('heading', { name: 'Characters' })).toBeVisible();
   await other.context().close();
 });
@@ -60,13 +60,13 @@ test('an existing game can be joined from the home page by its ID', async ({ pag
 test('a character sheet edit is saved for the next visitor', async ({ page, browser }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
-  await page.goto(`/game/${id}/blessed`);
+  await page.goto(`/g/${id}/c/blessed`);
   const xp = page.getByLabel('XP', { exact: true });
   await xp.fill('3');
   await xp.blur();
 
   const other = await freshPage(browser);
-  await other.goto(`/game/${id}/blessed`);
+  await other.goto(`/g/${id}/c/blessed`);
   await expect(other.getByLabel('XP', { exact: true })).toHaveValue('3');
   await other.context().close();
 });
@@ -74,7 +74,7 @@ test('a character sheet edit is saved for the next visitor', async ({ page, brow
 test("a player can carry two of a small item and track a whisky skin's uses, and the server keeps both", async ({ page, browser }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
-  await page.goto(`/game/${id}/blessed`);
+  await page.goto(`/g/${id}/c/blessed`);
   await page.getByRole('tab', { name: 'Inventory' }).click();
   await page.locator('label.checkbox-label', { hasText: 'Waterskin' }).click();
   await page.getByRole('button', { name: 'More Waterskin' }).click();
@@ -83,7 +83,7 @@ test("a player can carry two of a small item and track a whisky skin's uses, and
   await page.getByRole('group', { name: 'Whisky', exact: true }).getByRole('button', { name: 'Use 1' }).click();
 
   const other = await freshPage(browser);
-  await other.goto(`/game/${id}/blessed`);
+  await other.goto(`/g/${id}/c/blessed`);
   await other.getByRole('tab', { name: 'Inventory' }).click();
   await expect(other.getByText('×2 Waterskin', { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(other.getByRole('group', { name: 'Whisky', exact: true }).getByRole('button', { name: 'Use 1' })).toHaveAttribute(
@@ -103,7 +103,7 @@ test("a player can carry two of a small item and track a whisky skin's uses, and
 test('a removed sheet row can be brought back with Undo, and the server follows both steps', async ({ page, browser }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
-  await page.goto(`/game/${id}/blessed`);
+  await page.goto(`/g/${id}/c/blessed`);
   await page.getByRole('tab', { name: 'Inventory' }).click();
   await page.getByRole('button', { name: 'Add small item' }).click();
   const row = page.getByRole('textbox', { name: 'Small item 1', exact: true });
@@ -113,7 +113,7 @@ test('a removed sheet row can be brought back with Undo, and the server follows 
   await page.getByRole('button', { name: 'Remove small item 1' }).click();
   await expect(page.getByRole('textbox', { name: 'Small item 1', exact: true })).toBeHidden();
   const other = await freshPage(browser); // its own cache: only what the server has
-  await other.goto(`/game/${id}/blessed`);
+  await other.goto(`/g/${id}/c/blessed`);
   await other.getByRole('tab', { name: 'Inventory' }).click();
   await expect(other.getByRole('textbox', { name: 'Small item 1', exact: true })).toBeHidden();
 
@@ -125,7 +125,7 @@ test('a removed sheet row can be brought back with Undo, and the server follows 
 
 test('a removed NPC can be brought back with Undo, and another device sees it', async ({ page, browser }) => {
   const id = await createGame(page);
-  await page.goto(`/game/${id}/steading`);
+  await page.goto(`/g/${id}/steading`);
   await page.getByRole('tab', { name: 'NPCs' }).click();
   await page.getByRole('button', { name: 'Add NPC' }).first().click();
   await page.getByRole('dialog').getByRole('textbox', { name: /^name/i }).fill('Mara');
@@ -138,7 +138,7 @@ test('a removed NPC can be brought back with Undo, and another device sees it', 
   await expect(page.getByRole('button', { name: 'Remove Mara' })).toBeVisible();
 
   const other = await freshPage(browser); // its own cache: only what the server has
-  await other.goto(`/game/${id}/steading`);
+  await other.goto(`/g/${id}/steading`);
   await other.getByRole('tab', { name: 'NPCs' }).click();
   await expect(other.getByRole('button', { name: 'Remove Mara' })).toBeVisible({ timeout: 15_000 });
   await other.context().close();
@@ -146,7 +146,7 @@ test('a removed NPC can be brought back with Undo, and another device sees it', 
 
 test('a place with a tag can be linked to an NPC, and another device sees both', async ({ page, browser }) => {
   const id = await createGame(page);
-  await page.goto(`/game/${id}/steading`);
+  await page.goto(`/g/${id}/steading`);
   await page.getByRole('button', { name: 'Add place' }).click();
   await page.getByRole('dialog').getByRole('textbox', { name: /^name/i }).fill('Old Mill');
   await page.getByRole('dialog').getByRole('combobox', { name: 'Tags' }).fill('ruin');
@@ -165,7 +165,7 @@ test('a place with a tag can be linked to an NPC, and another device sees both',
   await expect(page.getByRole('listitem').filter({ hasText: 'Mara' }).getByText('Old Mill')).toBeVisible();
 
   const other = await freshPage(browser); // its own cache: only what the server has
-  await other.goto(`/game/${id}/steading`);
+  await other.goto(`/g/${id}/steading`);
   await expect(other.getByRole('listitem').filter({ hasText: 'Old Mill' }).getByText('ruin')).toBeVisible({ timeout: 15_000 });
   await other.getByRole('tab', { name: 'NPCs' }).click();
   await expect(other.getByRole('listitem').filter({ hasText: 'Mara' }).getByText('Old Mill')).toBeVisible({ timeout: 15_000 });
@@ -174,14 +174,14 @@ test('a place with a tag can be linked to an NPC, and another device sees both',
 
 test('a removed starting fortification can be brought back with Undo, and another device sees it back', async ({ page, browser }) => {
   const id = await createGame(page);
-  await page.goto(`/game/${id}/steading`);
+  await page.goto(`/g/${id}/steading`);
   const militia = (p: typeof page) => p.getByText('Village militia', { exact: true });
   await expect(militia(page)).toBeVisible();
 
   await page.getByRole('button', { name: 'Remove Village militia' }).click();
   await expect(militia(page)).toBeHidden();
   const other = await freshPage(browser); // its own cache: only what the server has
-  await other.goto(`/game/${id}/steading`);
+  await other.goto(`/g/${id}/steading`);
   await expect(militia(other)).toBeHidden({ timeout: 15_000 });
 
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -193,7 +193,7 @@ test('a removed starting fortification can be brought back with Undo, and anothe
 test('a player can arrange their sheet’s sections, it stays that way for them only, and Reset puts it back', async ({ page, browser }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
-  await page.goto(`/game/${id}/blessed`);
+  await page.goto(`/g/${id}/c/blessed`);
   // Section titles carry extras like "(Choose 1)", so compare only their first word.
   const order = async (p: typeof page) =>
     (await p.locator('.playbook-section__title').allTextContents())
@@ -215,7 +215,7 @@ test('a player can arrange their sheet’s sections, it stays that way for them 
   await expect.poll(() => order(page)).toEqual(['Background', 'Stats']);
 
   const other = await freshPage(browser); // another player's browser keeps the book's order
-  await other.goto(`/game/${id}/blessed`);
+  await other.goto(`/g/${id}/c/blessed`);
   await expect.poll(() => order(other)).toEqual(['Stats', 'Background']);
   await other.context().close();
 
@@ -230,13 +230,13 @@ test('a player can arrange their sheet’s sections, it stays that way for them 
 
 test('Seasons Change notes are saved per season, and another device sees them', async ({ page, browser }) => {
   const id = await createGame(page);
-  await page.goto(`/game/${id}/steading`);
+  await page.goto(`/g/${id}/steading`);
   await page.getByRole('textbox', { name: 'Spring notes' }).fill('Mill: 1 Surplus on a 7+');
   await page.getByRole('textbox', { name: 'Winter notes' }).fill('Smokehouse: consume 1 less');
   await page.getByRole('textbox', { name: 'Spring notes' }).click(); // blur winter, so it saves now
 
   const other = await freshPage(browser); // its own cache: only what the server has
-  await other.goto(`/game/${id}/steading`);
+  await other.goto(`/g/${id}/steading`);
   await expect(other.getByRole('textbox', { name: 'Spring notes' })).toHaveValue('Mill: 1 Surplus on a 7+', { timeout: 15_000 });
   await expect(other.getByRole('textbox', { name: 'Winter notes' })).toHaveValue('Smokehouse: consume 1 less', { timeout: 15_000 });
 
@@ -256,14 +256,14 @@ test('each page sets its own tab title', async ({ page }) => {
   await expect(page).toHaveTitle('Hearthfire — Stonetop Party Tracker');
   const id = await createGame(page);
   await expect(page).toHaveTitle(/ — Hearthfire$/);
-  await page.goto(`/game/${id}/gm`);
+  await page.goto(`/g/${id}/gm`);
   await expect(page).toHaveTitle(/^GM Playbook — /);
 });
 
 test('Burn Brightly spends 2 XP for +1 once the character can level up, and the XP is saved', async ({ page, browser }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
-  await page.goto(`/game/${id}/blessed`);
+  await page.goto(`/g/${id}/c/blessed`);
   const xp = page.getByLabel('XP', { exact: true });
   await xp.fill('3');
   await xp.blur();
@@ -280,7 +280,7 @@ test('Burn Brightly spends 2 XP for +1 once the character can level up, and the 
   await expect(xp).toHaveValue('6');
 
   const other = await freshPage(browser);
-  await other.goto(`/game/${id}/blessed`);
+  await other.goto(`/g/${id}/c/blessed`);
   await expect(other.getByLabel('XP', { exact: true })).toHaveValue('6');
   await other.context().close();
 });
@@ -289,7 +289,7 @@ test('Burn Brightly spends 2 XP for +1 once the character can level up, and the 
 test('a stat stops at +2, and advantage cancels a marked debility', async ({ page }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
-  await page.goto(`/game/${id}/blessed`);
+  await page.goto(`/g/${id}/c/blessed`);
 
   const str = page.getByLabel('Strength', { exact: true });
   await str.fill('3');
@@ -310,7 +310,7 @@ test('the open tab and the Join hint show their state as data attributes', async
 
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
-  await page.goto(`/game/${id}/blessed`);
+  await page.goto(`/g/${id}/c/blessed`);
   const inventory = page.getByRole('tab', { name: 'Inventory' });
   await inventory.click();
   await expect(inventory).toHaveAttribute('data-selected', 'true');
@@ -319,7 +319,7 @@ test('the open tab and the Join hint show their state as data attributes', async
 test('an insert is added as a tab and removed from its panel', async ({ page }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
-  await page.goto(`/game/${id}/blessed`);
+  await page.goto(`/g/${id}/c/blessed`);
   await page.getByRole('button', { name: 'Add an insert' }).click();
   const add = page.getByRole('dialog');
   await add.getByText('Revenant', { exact: true }).click();
@@ -336,7 +336,7 @@ test('an insert is added as a tab and removed from its panel', async ({ page }) 
 test('empty lists on the character sheet say what to do next', async ({ page }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
-  await page.goto(`/game/${id}/blessed`);
+  await page.goto(`/g/${id}/c/blessed`);
   await page.getByRole('tab', { name: 'Arcana' }).click();
   await expect(page.locator('.empty-state', { hasText: 'No minor arcana yet' })).toBeVisible();
 });
@@ -344,7 +344,7 @@ test('empty lists on the character sheet say what to do next', async ({ page }) 
 test('a custom arcanum is created, marked, and seen from another device', async ({ page, browser }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
-  await page.goto(`/game/${id}/blessed`);
+  await page.goto(`/g/${id}/c/blessed`);
   await page.getByRole('tab', { name: 'Arcana' }).click();
   await page.getByRole('button', { name: 'Create custom arcanum' }).click();
   await page.getByRole('textbox', { name: 'Name' }).fill('Moon Lens');
@@ -358,7 +358,7 @@ test('a custom arcanum is created, marked, and seen from another device', async 
   await page.getByRole('button', { name: 'Use 2' }).click();
 
   const other = await freshPage(browser);
-  await other.goto(`/game/${id}/blessed`);
+  await other.goto(`/g/${id}/c/blessed`);
   await other.getByRole('tab', { name: 'Arcana' }).click();
   await expect(other.getByText('Moon Lens')).toBeVisible();
   await expect(other.getByLabel('Face east')).toBeChecked();
@@ -368,7 +368,7 @@ test('a custom arcanum is created, marked, and seen from another device', async 
 
 test('a move search with no match says so', async ({ page }) => {
   const id = await createGame(page);
-  await page.goto(`/game/${id}/gm`);
+  await page.goto(`/g/${id}/gm`);
   await page.getByRole('tab', { name: 'Move Search' }).click();
   await page.getByRole('textbox', { name: 'Search moves by name' }).fill('zzzzqq');
   await expect(page.locator('.empty-state', { hasText: 'No moves match "zzzzqq".' })).toBeVisible();
@@ -377,7 +377,7 @@ test('a move search with no match says so', async ({ page }) => {
 test('on a phone the GM tab strip scrolls to the last tab, which then opens and shows whole', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const id = await createGame(page);
-  await page.goto(`/game/${id}/gm`);
+  await page.goto(`/g/${id}/gm`);
   const list = page.getByRole('tablist', { name: 'GM Playbook sections' });
   expect(await list.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true); // not all five fit
 
@@ -393,7 +393,7 @@ test('on a phone the GM tab strip scrolls to the last tab, which then opens and 
 test('on a phone the Dice tab is a small icon button that still has its name', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const id = await createGame(page);
-  await page.goto(`/game/${id}/gm`);
+  await page.goto(`/g/${id}/gm`);
   const tab = page.getByRole('button', { name: 'Dice', exact: true });
   await expect(tab).toBeVisible();
   expect((await tab.boundingBox())!.width).toBeLessThanOrEqual(48);
@@ -402,7 +402,7 @@ test('on a phone the Dice tab is a small icon button that still has its name', a
 test('on a phone a link to the last GM tab scrolls the strip to show it whole', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const id = await createGame(page);
-  await page.goto(`/game/${id}/gm#move-search`);
+  await page.goto(`/g/${id}/gm#move-search`);
   const list = page.getByRole('tablist', { name: 'GM Playbook sections' });
   const tab = page.getByRole('tab', { name: 'Move Search' });
   await expect(tab).toHaveAttribute('aria-selected', 'true');
@@ -417,7 +417,7 @@ test('on a phone a link to the last GM tab scrolls the strip to show it whole', 
 test('a note typed with no connection is kept, and saved when the connection returns', async ({ page, context, browser }) => {
   test.setTimeout(90_000);
   const id = await createGame(page);
-  await page.goto(`/game/${id}/gm`);
+  await page.goto(`/g/${id}/gm`);
   const notes = page.getByRole('textbox', { name: 'Notes', exact: true });
   await expect(notes).toBeVisible();
   await page.waitForTimeout(1500); // the first load settles, so only the later writes meet the lost connection
@@ -432,7 +432,7 @@ test('a note typed with no connection is kept, and saved when the connection ret
   await notes.blur();
 
   const other = await freshPage(browser);
-  await other.goto(`/game/${id}/gm`);
+  await other.goto(`/g/${id}/gm`);
   await expect(other.getByRole('textbox', { name: 'Notes', exact: true })).toHaveText('The well is dry', { timeout: 30_000 });
   await other.context().close();
 });
@@ -455,7 +455,7 @@ test('a game with a typed name gets a random ending', async ({ page }) => {
   await page.getByLabel(/custom game name/i).fill('Barrow Friends');
   await expect(page.getByText(/a short random ending is added/i)).toBeVisible();
   await page.getByRole('button', { name: /create game/i }).click();
-  await expect(page).toHaveURL(/\/game\/barrow-friends-[a-z0-9]{4}$/);
+  await expect(page).toHaveURL(/\/g\/barrow-friends-[a-z0-9]{4}$/);
 });
 
 test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {

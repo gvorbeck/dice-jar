@@ -1,4 +1,5 @@
 import type { GameSession } from '@/model';
+import { characterUrl, gameUrl } from '@dice-jar/game-id';
 import { getPlaybook } from '@/lib/constants';
 import { type SelectGroup } from '@dice-jar/browser';
 
@@ -22,13 +23,13 @@ export interface GameNav {
  * the option values for the switcher to reflect the active destination.
  */
 export const buildGameNav = (game: GameSession, id: string, current: string): GameNav => {
-  const base = `/game/${id}`;
+  const base = gameUrl(id);
 
   const characterOptions = game.characters.map((c) => {
     const playbookLabel = getPlaybook(c.playbook)?.label ?? c.playbook;
     const name = c.name?.trim();
     return {
-      value: `${base}/${c.playbook}`,
+      value: characterUrl(id, c.id),
       label: name ? `${name} — ${playbookLabel}` : playbookLabel,
     };
   });

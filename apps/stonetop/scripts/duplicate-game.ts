@@ -49,7 +49,7 @@ const duplicate = async () => {
   await destRef.create(copy);
 
   console.log(`\nDuplicated to game ${destRef.id}`);
-  console.log(`Open at: /game/${destRef.id}`);
+  console.log(`Open at: /g/${destRef.id}`);
 };
 
 duplicate().catch((err) => {

@@ -32,7 +32,7 @@ vi.mock('@/lib/useGame', () => ({
 }));
 
 const ask = async () => {
-  renderRoute(<Game />, '/game/g1', '/game/:id');
+  renderRoute(<Game />, '/g/g1', '/g/:gameId');
   await userEvent.click(screen.getByRole('button', { name: /^Remove Brgenwose/ }));
   return screen.findByRole('alertdialog');
 };

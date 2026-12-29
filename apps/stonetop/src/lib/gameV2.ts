@@ -41,6 +41,9 @@ const MAX_BATCH = 450;
 const storedDocs = async (col: ReturnType<typeof collection>): Promise<Stored[]> =>
   (await getDocs(col)).docs.map((d) => ({ id: d.id, data: d.data() as Raw }));
 
+/** Asks the server for the party, so that the page's listener has it too. Offline it settles for the copy of this browser. */
+export const askForParty = (gameId: string) => storedDocs(charactersCol(gameId));
+
 // The collection as this tab holds it: the page's listener keeps it current and it includes this tab's unconfirmed writes, so it can be read offline.
 const cachedDocs = async (col: ReturnType<typeof collection>): Promise<Stored[]> =>
   (await getDocsFromCache(col).catch(() => getDocs(col))).docs.map((d) => ({ id: d.id, data: d.data() as Raw }));

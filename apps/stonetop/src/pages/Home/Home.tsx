@@ -4,7 +4,7 @@ import { useSiteTitle, Button, Field } from '@dice-jar/browser';
 import { SITE } from '@/lib/site';
 import { PageLayout } from '@/ui/PageLayout/PageLayout';
 import { createGame, createGameWithId } from '@/lib/game';
-import { isOpenableId, slugifyGameId, withRandomEnding } from '@dice-jar/game-id';
+import { gameUrl, isOpenableId, slugifyGameId, withRandomEnding } from '@dice-jar/game-id';
 import { useJoinIdCheck } from '@/lib/useJoinIdCheck';
 import { Heading, Icon, RuleDivider, Stack, Text } from '@/ui';
 
@@ -39,7 +39,7 @@ export const Home = () => {
         // A typed name gets a random ending, so that the game cannot be found by guessing it.
         const id = slug ? withRandomEnding(slug) : await createGame();
         if (slug) await createGameWithId(id);
-        navigate(`/game/${id}`, { state: { isNew: true } });
+        navigate(gameUrl(id), { state: { isNew: true } });
       } catch {
         setCreateError('Failed to create game. Please try again.');
       } finally {
@@ -59,7 +59,7 @@ export const Home = () => {
   const handleJoin = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
-      if (joinStatus === 'found') navigate(`/game/${joinId.trim()}`);
+      if (joinStatus === 'found') navigate(gameUrl(joinId.trim()));
     },
     [joinId, joinStatus, navigate],
   );
@@ -115,7 +115,7 @@ export const Home = () => {
                 <div id={customIdHintId} aria-live="polite" aria-atomic="true">
                   {!!customIdRaw.trim() && (
                     <>
-                      {!tooShort && <Text as="span" className="home-id-slug-preview">{`hearthfire.camp/game/**${slug}-····**`}</Text>}
+                      {!tooShort && <Text as="span" className="home-id-slug-preview">{`hearthfire.camp/g/**${slug}-····**`}</Text>}
                       <Text as="span" size="xs" className="home-id-hint" data-status={tooShort ? 'taken' : undefined}>
                         {tooShort ? 'Use at least 3 letters or numbers.' : 'A short random ending is added, so the game is hard to guess.'}
                       </Text>

@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-// A game is unlisted, not secret (AGENTS.md): the host tells search engines to skip /game/**, so no page needs its own tag.
+// A game is unlisted, not secret (AGENTS.md): the host tells search engines to skip /g/** and the old /game/**, so no page needs its own tag.
 describe('firebase.json hosting headers', () => {
   it('sends noindex for game pages only', () => {
     const { hosting } = JSON.parse(readFileSync('firebase.json', 'utf8'));
     const rules: { source: string; headers: { key: string; value: string }[] }[] = hosting.headers;
     const robots = rules.filter((r) => r.headers.some((h) => h.key === 'X-Robots-Tag' && h.value === 'noindex'));
-    expect(robots.map((r) => r.source)).toEqual(['/game/**']);
+    expect(robots.map((r) => r.source)).toEqual(['/g/**', '/game/**']);
   });
 
   // App Check loads reCAPTCHA Enterprise and exchanges its token: a policy that blocks either breaks the page for everyone once a site key is set.

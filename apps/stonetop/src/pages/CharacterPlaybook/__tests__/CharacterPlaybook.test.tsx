@@ -39,7 +39,7 @@ beforeEach(() => {
 
 describe('CharacterPlaybook', () => {
   it('renders without crashing given a valid game document', () => {
-    renderRoute(<CharacterPlaybook />, '/game/game-1/heavy', '/game/:id/:playbook');
+    renderRoute(<CharacterPlaybook />, '/g/game-1/c/char-1', '/g/:gameId/c/:characterId');
     expect(screen.getByText('Aldric')).toBeInTheDocument();
   });
 
@@ -47,7 +47,7 @@ describe('CharacterPlaybook', () => {
   // to edit the entry in place — which only works if both writes carry the same id.
   it('logs an advantage change under the id of the roll it changed', async () => {
     const user = userEvent.setup();
-    renderRoute(<CharacterPlaybook />, '/game/game-1/heavy', '/game/:id/:playbook');
+    renderRoute(<CharacterPlaybook />, '/g/game-1/c/char-1', '/g/:gameId/c/:characterId');
 
     await user.click(screen.getAllByLabelText(/^Roll \+/)[0]!);
     expect(logRoll).toHaveBeenCalledTimes(1);

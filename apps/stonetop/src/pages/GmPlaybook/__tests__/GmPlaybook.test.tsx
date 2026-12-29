@@ -43,7 +43,7 @@ beforeEach(() => {
 // The tabs read the browser hash, not the router's.
 const renderPage = (hash = '') => {
   window.location.hash = hash;
-  return renderRoute(<GmPlaybook />, '/game/game-1/gm', '/game/:id/gm');
+  return renderRoute(<GmPlaybook />, '/g/game-1/gm', '/g/:gameId/gm');
 };
 
 describe('GmPlaybook threats', () => {

@@ -37,7 +37,7 @@ const insertSaves = () =>
   updateCharacterData.mock.calls.filter(([, data]) => typeof data === 'object' && data !== null && 'inserts' in data);
 
 const ask = async () => {
-  renderRoute(<CharacterPlaybook />, '/game/game-1/heavy', '/game/:id/:playbook');
+  renderRoute(<CharacterPlaybook />, '/g/game-1/c/char-1', '/g/:gameId/c/:characterId');
   await userEvent.click(screen.getByRole('tab', { name: 'Ghost' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Remove Ghost' }));
   return screen.findByRole('alertdialog');

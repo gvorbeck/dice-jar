@@ -54,7 +54,7 @@ test('the Turn on button shows a spinner while the code is checked', async ({ pa
 
 test('a game with premium is marked, and its premium section is last and closed', async ({ page }) => {
   await premiumGame('e2e-premium');
-  await page.goto('/game/e2e-premium');
+  await page.goto('/g/e2e-premium');
   await expect(mark(page)).toBeVisible();
   const premium = page.getByRole('region', { name: 'Premium: Active' });
   await expect(page.locator('main section').last()).toHaveAttribute('aria-labelledby', (await premium.getAttribute('aria-labelledby'))!);
@@ -66,7 +66,7 @@ test('a game with premium is marked, and its premium section is last and closed'
 
 test('a game with premium exports a file that imports back, and keeps premium', async ({ page }) => {
   await premiumGame('e2e-premium-io');
-  await page.goto('/game/e2e-premium-io');
+  await page.goto('/g/e2e-premium-io');
   const downloaded = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export game data' }).click();
   const file = await (await downloaded).path();
@@ -84,7 +84,7 @@ test('a game with premium exports a file that imports back, and keeps premium', 
 test('a character sheet prints only when the game has premium', async ({ page }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Fox');
-  await page.goto(`/game/${id}/fox`);
+  await page.goto(`/g/${id}/c/fox`);
   const print = page.getByRole('button', { name: 'Print / PDF' });
   await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
   await expect(print).toHaveCount(0);
@@ -97,7 +97,7 @@ test('a character sheet prints only when the game has premium', async ({ page })
 test('a printed sheet hides the page tools and keeps each move and choice on one page', async ({ page }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Fox');
-  await page.goto(`/game/${id}/fox`);
+  await page.goto(`/g/${id}/c/fox`);
   await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
   await page.emulateMedia({ media: 'print' });
   for (const tool of [
@@ -159,9 +159,9 @@ test('a locked game asks for its password, and the right one lets this browser i
     await game.collection('members').doc(uid).set({ at: Date.now() });
     return { locked: true };
   });
-  await page.goto(`/game/${gameId}/gm`);
+  await page.goto(`/g/${gameId}/gm`);
   await expect(page.getByRole('button', { name: 'Unlock' })).toBeVisible(); // a sheet in the game is locked too
-  await page.goto(`/game/${gameId}`);
+  await page.goto(`/g/${gameId}`);
   await expect(page.getByRole('heading', { name: 'Locked game' })).toBeVisible();
   await page.getByLabel('Password', { exact: true }).fill('open sesame');
   await page.getByRole('button', { name: 'Unlock' }).click();
@@ -177,7 +177,7 @@ test('a premium game sets a password, and the browser that set it stays in', asy
     await game.update({ locked: true });
     return { locked: true };
   });
-  await page.goto(`/game/${gameId}`);
+  await page.goto(`/g/${gameId}`);
   const lock = page.getByRole('region', { name: 'Password' });
   await expect(lock.getByText(/^With a password, only players who type it/)).toBeVisible();
   await lock.getByLabel('New password').fill('open sesame');

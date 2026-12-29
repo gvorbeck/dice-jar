@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useHashTabs } from '@/lib/useHashTabs';
 import { useParams } from 'react-router-dom';
+import { gameUrl } from '@dice-jar/game-id';
 import { useSiteTitle } from '@dice-jar/browser';
 import { SITE } from '@/lib/site';
 import { useGame } from '@/lib/useGame';
@@ -171,7 +172,7 @@ const GmPlaybookContent = ({ g, id, updateContent, updateIWonder, logRoll, notes
   );
 
   const { activeIndex, handleActiveChange } = useHashTabs(tabs);
-  const nav = buildGameNav(g, id, `/game/${id}/gm`);
+  const nav = buildGameNav(g, id, `${gameUrl(id)}/gm`);
 
   return (
     <PageLayout title="GM Playbook" gameId={id} nav={nav} diceRoller={{ rollerId: 'gm', rollerName: 'GM', onRoll: logRoll }}>
@@ -196,7 +197,7 @@ const GmPlaybookContent = ({ g, id, updateContent, updateIWonder, logRoll, notes
 };
 
 export const GmPlaybook = () => {
-  const { id = '' } = useParams<{ id: string }>();
+  const { gameId: id = '' } = useParams();
   const {
     game,
     loading,
@@ -223,7 +224,7 @@ export const GmPlaybook = () => {
       loading={loading}
       error={error}
       game={game}
-      errorBackTo={`/game/${id}`}
+      errorBackTo={gameUrl(id)}
       errorBackLabel="Back to Game"
     >
       {(g) => (

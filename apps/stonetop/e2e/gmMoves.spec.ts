@@ -4,7 +4,7 @@ import { createGame } from './helpers';
 
 test('a GM opens a basic move to read its definition and example', async ({ page }) => {
   const id = await createGame(page);
-  await page.goto(`/game/${id}/gm`);
+  await page.goto(`/g/${id}/gm`);
 
   const move = page.getByRole('button', { name: 'Reveal an unwelcome truth' });
   await expect(move).toHaveAttribute('aria-expanded', 'false');

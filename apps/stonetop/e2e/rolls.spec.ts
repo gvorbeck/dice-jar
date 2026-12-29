@@ -29,14 +29,14 @@ test('the server keeps every roll, and the game page shows the newest 50', async
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
   await seedRolls(id);
-  await page.goto(`/game/${id}/blessed`);
+  await page.goto(`/g/${id}/c/blessed`);
   await page.getByRole('button', { name: 'Basic Moves' }).click();
   await page.getByRole('button', { name: 'Roll +STR' }).first().click();
   await expect.poll(async () => (await serverGame(id)).rolls.length, { timeout: 15_000 }).toBe(51);
   await page.waitForTimeout(2000); // a trim, if any, runs after the server accepts the roll
   expect((await serverGame(id)).rolls.length).toBe(51);
 
-  await page.goto(`/game/${id}`);
+  await page.goto(`/g/${id}`);
   const log = page.locator('.roll-log-row');
   await expect(log).toHaveCount(50);
   await expect(log.first()).not.toContainText('Seed');
@@ -49,7 +49,7 @@ test('a game with premium pages back through every older roll', async ({ page })
   const game = { name: 'Long Log', createdAt: Date.now(), characters: [], schemaVersion: 2 };
   await seedSupporterGame(adminDb('demo-stonetop').doc(`games/${id}`), game);
   await seedRolls(id, 105);
-  await page.goto(`/game/${id}`);
+  await page.goto(`/g/${id}`);
   const log = page.locator('.roll-log-row');
   const older = page.getByRole('button', { name: 'Show older rolls' });
   await expect(log).toHaveCount(50);
@@ -67,7 +67,7 @@ test('a restore drops the older rolls the page had shown', async ({ page }) => {
   const game = { name: 'Restored Log', createdAt: Date.now(), characters: [], schemaVersion: 2 };
   await seedSupporterGame(db.doc(`games/${id}`), game);
   await seedRolls(id, 105);
-  await page.goto(`/game/${id}`);
+  await page.goto(`/g/${id}`);
   const log = page.locator('.roll-log-row');
   await page.getByRole('button', { name: 'Show older rolls' }).click();
   await expect(log).toHaveCount(100);

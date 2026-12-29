@@ -18,18 +18,18 @@ test('every page has no accessibility violations', async ({ page }) => {
   await expectAccessible(page); // game with a character
   await expectDiceJarCredit(page);
 
-  await page.goto(`/game/${id}/blessed`);
+  await page.goto(`/g/${id}/c/blessed`);
   await expectAccessible(page);
   await expectDiceJarCredit(page);
   await page.getByRole('button', { name: 'Arrange sections' }).click();
   await expectAccessible(page); // the sheet with its move buttons showing
   await page.getByRole('button', { name: 'Done arranging' }).click();
 
-  await page.goto(`/game/${id}/gm`);
+  await page.goto(`/g/${id}/gm`);
   await expectAccessible(page);
   await expectDiceJarCredit(page);
 
-  await page.goto(`/game/${id}/gm#threats`);
+  await page.goto(`/g/${id}/gm#threats`);
   await page.getByRole('button', { name: 'Add threat' }).click();
   await page.getByRole('dialog').getByRole('textbox', { name: /^Name/ }).fill('The Blight');
   await page.getByRole('dialog').getByRole('button', { name: 'Save threat' }).click();
@@ -37,7 +37,7 @@ test('every page has no accessibility violations', async ({ page }) => {
   await page.getByRole('button', { name: 'Add portent' }).click();
   await expectAccessible(page); // a threat open, with a portent
 
-  await page.goto(`/game/${id}/steading`);
+  await page.goto(`/g/${id}/steading`);
   await expectAccessible(page);
   await expectDiceJarCredit(page);
 
@@ -53,7 +53,7 @@ test('home, game and a character sheet have no accessibility violations in dark 
   const id = await createGame(page);
   await expectAccessible(page);
   await addCharacter(page, 'The Blessed');
-  await page.goto(`/game/${id}/blessed`);
+  await page.goto(`/g/${id}/c/blessed`);
   await expectAccessible(page);
 });
 

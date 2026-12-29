@@ -29,10 +29,10 @@ describe('Home', () => {
     mockGameIdExists.mockReset();
   });
 
-  it('"Create Game" button calls createGame and navigates to /game/:id', async () => {
+  it('"Create Game" button calls createGame and navigates to /g/:id', async () => {
     renderWithProviders(<Home />);
     await userEvent.click(screen.getByRole('button', { name: /create game/i }));
-    expect(mockNavigate).toHaveBeenCalledWith('/game/abc123', { state: { isNew: true } });
+    expect(mockNavigate).toHaveBeenCalledWith('/g/abc123', { state: { isNew: true } });
   });
 
   it('gives a typed name a random ending, and says so first', async () => {
@@ -42,7 +42,7 @@ describe('Home', () => {
     await userEvent.click(screen.getByRole('button', { name: /create game/i }));
     const [id] = vi.mocked(createGameWithId).mock.calls[0]!;
     expect(id).toMatch(/^goblins-[a-z0-9]{4}$/);
-    expect(mockNavigate).toHaveBeenCalledWith(`/game/${id}`, { state: { isNew: true } });
+    expect(mockNavigate).toHaveBeenCalledWith(`/g/${id}`, { state: { isNew: true } });
   });
 
   it('refuses a name that is too short', async () => {
@@ -51,7 +51,7 @@ describe('Home', () => {
     expect(screen.getByRole('button', { name: /create game/i })).toBeDisabled();
   });
 
-  it('shows "Game found" once the live check resolves, then submitting navigates to /game/:id', async () => {
+  it('shows "Game found" once the live check resolves, then submitting navigates to /g/:id', async () => {
     mockGameIdExists.mockResolvedValue(true);
     renderWithProviders(<Home />);
     await userEvent.type(screen.getByLabelText(/game id/i), 'xyz789');
@@ -59,7 +59,7 @@ describe('Home', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /join/i })).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: /join/i }));
     expect(mockGameIdExists).toHaveBeenCalledWith('xyz789');
-    expect(mockNavigate).toHaveBeenCalledWith('/game/xyz789');
+    expect(mockNavigate).toHaveBeenCalledWith('/g/xyz789');
   });
 
   it('shows an inline "no game found" hint and keeps the Join button disabled for a non-existent ID', async () => {

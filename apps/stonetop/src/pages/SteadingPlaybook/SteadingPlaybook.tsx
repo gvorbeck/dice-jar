@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useHashTabs } from '@/lib/useHashTabs';
 import { useParams } from 'react-router-dom';
+import { gameUrl } from '@dice-jar/game-id';
 import { useSiteTitle, Button } from '@dice-jar/browser';
 import { SITE } from '@/lib/site';
 import { useGame } from '@/lib/useGame';
@@ -207,7 +208,7 @@ const SteadingContent = ({ g, id, updateSteading, logRoll, notesActions }: Stead
   );
 
   const { activeIndex, handleActiveChange } = useHashTabs(tabs);
-  const nav = buildGameNav(g, id, `/game/${id}/steading`);
+  const nav = buildGameNav(g, id, `${gameUrl(id)}/steading`);
 
   return (
     <PageLayout
@@ -231,7 +232,7 @@ const SteadingContent = ({ g, id, updateSteading, logRoll, notesActions }: Stead
 };
 
 export const SteadingPlaybook = () => {
-  const { id = '' } = useParams<{ id: string }>();
+  const { gameId: id = '' } = useParams();
   const { game, loading, locked, error, updateSteading, logRoll, updateNotes, claimNotesLock, refreshNotesLock, releaseNotesLock } =
     useGame(id);
   const notesActions = useNotesActions({ updateNotes, claimNotesLock, refreshNotesLock, releaseNotesLock });
@@ -243,7 +244,7 @@ export const SteadingPlaybook = () => {
       loading={loading}
       error={error}
       game={game}
-      errorBackTo={`/game/${id}`}
+      errorBackTo={gameUrl(id)}
       errorBackLabel="Back to Game"
     >
       {(g) => <SteadingContent g={g} id={id} updateSteading={updateSteading} logRoll={logRoll} notesActions={notesActions} />}

@@ -12,7 +12,7 @@ export const createGame = async (page: Page) => {
   page.on('console', (m) => m.text().includes('<Focusable>') && focusWarnings.push(m.text()));
   await page.goto('/');
   await page.getByRole('button', { name: 'Create Game' }).click();
-  await page.waitForURL(/\/game\/[^/]+$/);
+  await page.waitForURL(/\/g\/[^/]+$/);
   await page.getByRole('button', { name: 'Got it' }).click(); // the new-game ID dialog
   await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible();
   expect(focusWarnings).toEqual([]);
@@ -21,7 +21,7 @@ export const createGame = async (page: Page) => {
 
 /** Adds a character with the given playbook label from the game page. */
 export const addCharacter = async (page: Page, playbook: string) => {
-  const id = new URL(page.url()).pathname.split('/')[2]!; // /game/<id>
+  const id = new URL(page.url()).pathname.split('/')[2]!; // /g/<id>
   const before = (await serverGame(id)).characters.length;
   await page.getByRole('button', { name: 'Add Character Playbook' }).click();
   await page.getByRole('dialog').getByLabel('Playbook').selectOption({ label: playbook });
@@ -34,6 +34,13 @@ export const addCharacter = async (page: Page, playbook: string) => {
 /** A game as the app created it before Release D: no schemaVersion, characters in the document. */
 export const createOldShapeGame = async (id: string) => {
   await adminDb('demo-stonetop').doc(`games/${id}`).set({ name: '', createdAt: Date.now(), characters: [] });
+};
+
+/** A character whose ID is not its playbook, as games from before Release D have them. */
+export const addStoredCharacter = async (gameId: string, character: { id: string; name: string; playbook: string }) => {
+  await adminDb('demo-stonetop')
+    .doc(`games/${gameId}/characters/${character.id}`)
+    .set({ ...character, level: 1, order: 0 });
 };
 
 /** The real migration, run against the emulator: the game's characters and rolls become documents of their own. */
