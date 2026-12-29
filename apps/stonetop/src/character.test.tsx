@@ -183,6 +183,8 @@ it('burns once for each roll: the XP goes first, and the +1 stays with advantage
   await press(/^Burn Brightly/);
   expect(screen.getByRole<HTMLButtonElement>('button', { name: /^Burn Brightly/ }).disabled).toBe(true);
   expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Read the dice' }).disabled).toBe(true);
+  const again = move.getByRole<HTMLButtonElement>('button', { name: /^Roll \+STR/ });
+  expect(again.disabled).toBe(true); // a new roll would get lost
   expect(acts).toHaveLength(1); // no bonus before the payment
   await settle(async () => paid());
   expect(payBurn).toHaveBeenCalledExactlyOnceWith('', 'c', '8');

@@ -160,6 +160,7 @@ export function Move(
   const rolls = on && parseMoveRoll(move);
   const [adjust, setAdjust] = useState(0); // from gear or the GM, or the value of a resource that the sheet does not know
   const [rolled, setRolled] = useState<Rolled>(); // stays here, so that an older roll can be read again
+  const burning = useRun('The XP was not paid. Try again.');
   const show = (x: Rolled) => {
     setRolled(x);
     act(read(x));
@@ -209,11 +210,15 @@ export function Move(
           {rolls && <Counter label="Adjustment" value={adjust} min={-9} max={9} onChange={setAdjust} />}
           {rolls &&
             rolls.map((roll) => (
-              <Action key={roll.resource ?? roll.stat} onPress={() => show(rollMove(record, move, roll, adjust))}>
+              <Action
+                key={roll.resource ?? roll.stat}
+                off={burning.busy && 'One moment'}
+                onPress={() => show(rollMove(record, move, roll, adjust))}
+              >
                 Roll +{roll.resource ?? roll.stat}
               </Action>
             ))}
-          {rolled && <Again record={record} rolled={rolled} show={show} />}
+          {rolled && <Again record={record} rolled={rolled} show={show} burning={burning} />}
         </>
       )}
       {move.citation && <Hint>{move.citation}</Hint>}
@@ -300,11 +305,10 @@ const MODE_OPTIONS: { value: RollMode; label: string }[] = [
   { value: 'dis', label: 'Disadvantage' },
 ];
 
-type AgainProps = { record: Sheet; rolled: Rolled; show: (x: Rolled) => void };
+type AgainProps = { record: Sheet; rolled: Rolled; show: (x: Rolled) => void; burning: ReturnType<typeof useRun> };
 /** After the roll: read the same dice with (dis)advantage, or burn XP for +1 (Book 1, p. 231). */
-function Again({ record, rolled: x, show }: AgainProps) {
+function Again({ record, rolled: x, show, burning: { busy, err, run } }: AgainProps) {
   const { gameId = '' } = useParams();
-  const { busy, err, run } = useRun('The XP was not paid. Try again.');
   // The choice of the player and a marked debility cancel each other.
   const handleMode = (chosen: RollMode) => {
     const dice = remodeRoll(x.dice, netMode(chosen, x.debility ? 'dis' : 'normal'), x.spare);
