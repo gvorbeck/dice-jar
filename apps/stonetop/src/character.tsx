@@ -78,7 +78,7 @@ export default defineView({
       title: 'Appearance',
       ask: '1 on each line, or make something up',
       fold: 'picks',
-      missing: (c) => lookOf(c).includes('') && UNRESOLVED,
+      missing: (c) => !c.data.appearanceCustom && lookOf(c).includes('') && UNRESOLVED,
       Body: Appearance,
     },
     {

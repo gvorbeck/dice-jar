@@ -380,6 +380,14 @@ it('takes a look of the book on each line, or an own one', async () => {
   expect(now().appearanceCustom).toBe('');
 });
 
+it('has nothing missing in the appearance with an own look, or with one look on each line', () => {
+  const { missing } = view.sheet.find((x) => x.id === 'appearance')!;
+  const says = (data: CharacterData) => !!missing!({ playbook: 'fox', data } as Sheet);
+  expect(says({ appearance: { 0: 'a' } })).toBe(true);
+  expect(says({ appearanceCustom: 'Tall' })).toBe(false);
+  expect(says({ appearance: { 0: 'a', 1: 'b', 2: 'c', 3: 'd' } })).toBe(false);
+});
+
 it('stores the origin and the answers of the first session', async () => {
   show(['origin', 'introductions'], 'fox', {});
   await userEvent.click((await screen.findAllByRole('radio'))[0]!);

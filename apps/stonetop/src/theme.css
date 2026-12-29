@@ -2319,8 +2319,13 @@
   flex-wrap: wrap;
   gap: var(--spacing-2) var(--spacing-4);
 }
-.sheet .section[data-section='appearance'][data-folded] .section__body > :not(.summary) {
+/* A player who still types an own look sees all of it. The section folds when the player leaves the box. */
+.sheet .section[data-section='appearance'][data-folded]:not(:has(.own-look .field :focus)) .section__body > :not(.summary),
+.sheet .section[data-section='appearance']:has(.own-look .field :focus) .summary {
   display: none;
+}
+.sheet .section[data-section='appearance']:has(.own-look .field :focus) .picks > .choice {
+  display: flex;
 }
 .page .sheet .lines {
   display: grid;
