@@ -74,15 +74,6 @@ const mergeCustomArcana = (existing: CustomArcanum[] | undefined, incoming: Cust
 // undefined values outright.
 export const stripUndefined = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
-// steading array fields that are id-merged (not overwritten) against the freshly-read doc,
-// each paired with its SteadingData sentinel field for explicit-removal ids.
-export const STEADING_ID_ARRAY_FIELDS = {
-  residents: 'removedResidentIds',
-  neighbors: 'removedNeighborIds',
-  places: 'removedPlaceIds',
-  gmImprovements: 'removedGmImprovementIds',
-} as const;
-
 /** An error whose message is meant for the player, so a save shows it instead of the generic "couldn't save". */
 export class UserFacingError extends Error {}
 

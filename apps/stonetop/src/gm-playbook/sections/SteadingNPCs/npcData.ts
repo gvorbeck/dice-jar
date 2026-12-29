@@ -108,29 +108,6 @@ export const decodeTarget = (value: RelTarget): { targetId: string; targetKind: 
   };
 };
 
-export interface NpcFormState {
-  name: string;
-  pronouns: string;
-  occupation: string;
-  traits: string[];
-  tags: string[];
-  // '' for no place.
-  placeId: string;
-  relationships: NpcRelationship[];
-  notes: string;
-}
-
-export const EMPTY_FORM: NpcFormState = {
-  name: '',
-  pronouns: '',
-  occupation: '',
-  traits: [],
-  tags: [],
-  placeId: '',
-  relationships: [],
-  notes: '',
-};
-
 export const NPC_CONFIG = {
   residents: {
     title: 'Residents of Stonetop',

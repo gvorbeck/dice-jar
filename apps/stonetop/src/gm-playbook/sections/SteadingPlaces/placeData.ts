@@ -34,11 +34,3 @@ export const seedPlaces = (legacyNames: string[] | undefined): SteadingPlace[] =
 // A steading that has never saved `places` shows the built-in places and the custom ones it kept in `placesOfInterest`.
 export const placesOf = (steading: Partial<SteadingData> | undefined): SteadingPlace[] =>
   steading?.places ?? seedPlaces(steading?.placesOfInterest);
-
-export interface PlaceFormState {
-  name: string;
-  tags: string[];
-  notes: string;
-}
-
-export const EMPTY_PLACE_FORM: PlaceFormState = { name: '', tags: [], notes: '' };

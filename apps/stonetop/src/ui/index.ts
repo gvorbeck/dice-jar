@@ -1,5 +1,4 @@
 export { Divider } from './Divider/Divider';
-export { Fieldset } from './Fieldset/Fieldset';
 export { Checkbox } from './Checkbox/Checkbox';
 export { Collapse } from './Collapse/Collapse';
 export { Heading } from './Heading/Heading';

@@ -6,7 +6,9 @@ import { firestoreMockModule, firestoreStore } from '@/test/firestoreMock';
 vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
 vi.mock('firebase/firestore', () => firestoreMockModule());
 
-import { addCharacter, addThreat, editCharacter, editThreat, logRoll, replaceGame } from '../gameV2';
+import { doc } from 'firebase/firestore';
+import { addCharacter, editCharacter, logRoll, replaceGame } from '../gameV2';
+import { gmStore } from '../gmStore';
 import { THREAT_TRACKERS, THREAT_TYPES } from '@/rules/threats';
 import { ROLL_TEXT_MAX_LENGTH } from '../constants';
 import { readImportFile } from '../gameBackup';
@@ -72,13 +74,11 @@ describe('what the app writes against firestore.rules', () => {
       stakes: 'Can the link be broken?',
       crossedOff: true,
     };
-    await addThreat('g1', threat, () => {});
-    await editThreat(
-      'g1',
-      't1',
-      (t) => ({ ...t, tracker: 'nearby', crossedOff: false }),
-      () => {},
-    );
+    firestoreStore.set('games/g1', { name: 'x', schemaVersion: 2 });
+    const store = gmStore({ ref: () => doc({} as never, 'games', 'g1') } as never);
+    await store.load('g1', 'gm');
+    await store.save('g1', 'gm', { threatList: [threat] });
+    await store.save('g1', 'gm', { threatList: [{ ...threat, tracker: 'nearby' }] });
     expect(Object.keys(firestoreStore.get('games/g1/threats/t1')!).sort()).toEqual(keysIn('threatKeys').sort());
   });
 

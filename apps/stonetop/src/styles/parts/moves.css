@@ -277,8 +277,6 @@
 .roll-affordance__mode-note {
   align-self: center;
 }
-
-/* ── character/Move/Move ── */
 /* ── Move card — a "forged tablet": recessed header plaque over a prose bay, ──
    with a spine down the left edge that lights gold when the move is selected. */
 .move {
@@ -348,8 +346,6 @@
   color: var(--text-accent);
 }
 
-/* ── Trigger + body text ─────────────────────────────── */
-
 /* ── Body with icon ──────────────────────────────────── */
 .move__body-icon {
   color: var(--text-accent);
@@ -397,28 +393,4 @@
 .move__uses-slot[data-divided] {
   padding-left: var(--spacing-1);
   border-left: 1px solid var(--border-subtle);
-}
-
-/* ── gm-playbook/sections/MoveSearch/MoveSearch ── */
-.move__search-empty {
-  padding: var(--spacing-2) 0;
-}
-
-.move__search-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-}
-
-.move__search-item {
-  border-bottom: 1px solid var(--border-subtle);
-  padding-bottom: var(--spacing-3);
-}
-
-.move__search-item:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
 }

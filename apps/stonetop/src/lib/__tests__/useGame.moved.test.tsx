@@ -226,7 +226,6 @@ describe('a game never saves into the arrays', () => {
       await api().updateCharacterName('a', 'Ada');
       await api().logRoll(roll('r9', 99) as unknown as LoggedRoll);
       await party.reorderCharacters([char('d'), char('a')] as unknown as Character[]);
-      await api().updateSteading({ fortunes: 2 });
     });
     const doc = firestoreStore.get(V2)!;
     expect(doc['characters']).toEqual([]);

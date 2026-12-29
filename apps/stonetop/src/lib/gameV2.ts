@@ -1,7 +1,6 @@
 import {
   deleteField,
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocFromCache,
@@ -16,12 +15,12 @@ import { createSaver, saveGuarded } from '@dice-jar/firebase';
 import { db } from '@/lib/firebase';
 import { GAMES_COLLECTION } from '@/lib/constants';
 import { assembleGame, restoredLevel, splitGame, type Stored } from '@/lib/gameShape';
-import { parseCharacters, parseThreats } from '@/lib/gameParsing';
+import { parseCharacters } from '@/lib/gameParsing';
 import { stripUndefined, UserFacingError } from '@/lib/gameMutations';
 import { generateId } from '@/lib/id';
 import { ROLL_TEXT_MAX_LENGTH } from '@/lib/constants';
 import { isPlainObject } from '@/lib/typeGuards';
-import type { Character, LoggedRoll, Threat } from '@/model';
+import type { Character, LoggedRoll } from '@/model';
 
 // Reads and writes for a game moved to subcollections (schemaVersion 2; see MIGRATION.md).
 
@@ -237,49 +236,6 @@ export const logRoll = async (gameId: string, logged: LoggedRoll, onRejected: (e
   const order = prior ? Number(prior.data['order']) : nextOrder(before);
   setDoc(rollRef(gameId, roll.id), stripUndefined({ ...roll, order })).catch(onRejected);
 };
-
-// The fields of a threat document this build knows. `order` and anything else on the document are not the threat's to change.
-const THREAT_FIELDS = ['id', 'name', 'type', 'tracker', 'instinct', 'description', 'portents', 'impendingDoom', 'stakes', 'crossedOff'];
-
-/**
- * Adds a threat unless that id is already there, so a double tap cannot add it twice. It goes after the threats already there.
- * Like `addCharacter`, it resolves once the write is queued, so it works offline, and `onRejected` hears of a refusal.
- */
-export const addThreat = async (gameId: string, threat: Threat, onRejected: (error: unknown) => void): Promise<void> => {
-  const current = await cachedDocs(threatsCol(gameId));
-  if (current.some((t) => t.id === threat.id)) return;
-  setDoc(threatRef(gameId, threat.id), stripUndefined({ ...threat, order: nextOrder(current) })).catch(onRejected);
-};
-
-/**
- * Changes one threat and writes only the fields that changed, so two devices editing different fields never overwrite each other
- * (a list of portents goes whole, so two devices ticking different portents in the same instant keep only one tick).
- * Queues offline, like `editCharacter`; `onRejected` hears of a write the server later refuses.
- */
-export const editThreat = (
-  gameId: string,
-  threatId: string,
-  transform: (t: Threat) => Threat,
-  onRejected: (error: unknown) => void,
-): Promise<void> => {
-  const ref = threatRef(gameId, threatId);
-  const edit = async () => {
-    const snap = await getDocFromCache(ref).catch(() => getDoc(ref));
-    // Fail loud: a missing document means the threat was removed mid-session, and "Saved" would be a lie.
-    if (!snap.exists()) throw new Error('Threat not found — it may have been removed.');
-    const raw = snap.data() as Raw;
-    const [before] = parseThreats([{ ...raw, id: threatId }]) ?? [];
-    if (!before) throw new Error("This threat's data couldn't be read.");
-    const after = stripUndefined({ ...transform(before) });
-    const known = (from: Record<string, unknown>) =>
-      Object.fromEntries(THREAT_FIELDS.filter((field) => field in from).map((field) => [field, from[field]]));
-    saver.read(ref.path, known(raw));
-    saver.save(ref, ref.path, known(after)).catch(onRejected);
-  };
-  return inTurn(ref.path, edit);
-};
-
-export const removeThreat = (gameId: string, threatId: string): Promise<void> => deleteDoc(threatRef(gameId, threatId));
 
 /**
  * Replaces a moved game with the contents of a backup, in one batch: nothing is left of the old characters and rolls, and no half-restored

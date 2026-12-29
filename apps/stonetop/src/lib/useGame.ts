@@ -1,5 +1,5 @@
-import { collection, doc, onSnapshot, runTransaction, updateDoc, type FirestoreError } from 'firebase/firestore';
-import { useCallback, useMemo, useRef } from 'react';
+import { collection, doc, onSnapshot, type FirestoreError } from 'firebase/firestore';
+import { useCallback, useMemo } from 'react';
 import { useSub, type Sub } from '@dice-jar/browser';
 import { isLocked } from '@dice-jar/supporter';
 import { watchDoc, watchNewest } from '@dice-jar/firebase';
@@ -8,22 +8,13 @@ import { db } from '@/lib/firebase';
 import { useSaveStatusOptional } from '@/ui/SaveStatus/SaveStatusContext';
 import { useToastOptional } from '@dice-jar/browser';
 import { GAMES_COLLECTION } from '@/lib/constants';
-import { isBoolean, isPlainObject, isRecord } from '@/lib/typeGuards';
 import * as notes from '@/lib/notes';
-import { parseGameSession, parseSteading } from '@/lib/gameParsing';
-import {
-  friendlyFirestoreError,
-  saveErrorMessage,
-  mergeById,
-  UserFacingError,
-  patchCharacterData,
-  STEADING_ID_ARRAY_FIELDS,
-  stripUndefined,
-} from '@/lib/gameMutations';
+import { parseGameSession } from '@/lib/gameParsing';
+import { friendlyFirestoreError, saveErrorMessage, patchCharacterData } from '@/lib/gameMutations';
 import { applyStatDeltas, type SheetGuard } from '@/lib/statDeltas';
 import * as v2 from '@/lib/gameV2';
 import { assembleGame, type Stored } from '@/lib/gameShape';
-import type { AdditiveStat, Character, CharacterData, ContentLists, GameSession, LoggedRoll, SteadingData, Threat } from '@/model';
+import type { AdditiveStat, Character, CharacterData, GameSession, LoggedRoll } from '@/model';
 
 export interface UseGameResult {
   game: GameSession | null;
@@ -34,13 +25,7 @@ export interface UseGameResult {
   updateCharacterName: (characterId: string, name: string) => Promise<void>;
   updateCharacterData: (characterId: string, data: Partial<CharacterData>, onlyMissing?: boolean) => Promise<void>;
   adjustCharacterStats: (characterId: string, deltas: Partial<Record<AdditiveStat, number>>, guard?: SheetGuard) => Promise<void>;
-  updateContent: (field: keyof ContentLists, value: string) => Promise<void>;
-  updateIWonder: (value: string) => Promise<void>;
-  updateSteading: (patch: Partial<SteadingData>) => Promise<void>;
   logRoll: (roll: LoggedRoll) => Promise<void>;
-  addThreat: (threat: Threat) => Promise<void>;
-  updateThreat: (threatId: string, transform: (t: Threat) => Threat) => Promise<void>;
-  removeThreat: (threatId: string) => Promise<void>;
   updateNotes: (key: string, html: string) => Promise<void>;
   claimNotesLock: (key: string, quiet?: boolean) => Promise<boolean>;
   refreshNotesLock: (key: string) => Promise<void>;
@@ -70,27 +55,20 @@ const subGame: Sub<Record<string, unknown> | null> = (id, ok, bad) => {
 // An empty id means the game is missing or not moved yet: nothing to listen to, and a rules refusal on its subcollections must not hide that.
 const nothing = () => () => {};
 
-// The steading fields updateSteading merges with the server's copy, so only a save that has one needs a transaction.
-const MERGED_STEADING_FIELDS = new Set<string>([...Object.keys(STEADING_ID_ARRAY_FIELDS), 'removedFixedItems']);
 const subCharacters: Sub<Stored[]> = (id, ok, bad) =>
   id ? onSnapshot(collection(db, GAMES_COLLECTION, id, 'characters'), (snap) => ok(stored(snap)), bad) : nothing();
 // The log keeps every roll; the page listens to the newest 50 only.
 const subRolls: Sub<Stored[]> = (id, ok, bad) =>
   id ? watchNewest(collection(db, GAMES_COLLECTION, id, 'rolls'), (rid, data) => ({ id: rid, data }), ok, bad) : nothing();
-const subThreats: Sub<Stored[]> = (id, ok, bad) =>
-  id ? onSnapshot(collection(db, GAMES_COLLECTION, id, 'threats'), (snap) => ok(stored(snap)), bad) : nothing();
 
 export const useGame = (gameId: string): UseGameResult => {
   const { data: docRaw, error: gameError } = useSub(gameId, subGame);
-  // A game keeps its characters, rolls and threats in their own documents (MIGRATION.md).
+  // A game keeps its characters and rolls in their own documents (MIGRATION.md). The threats are for the GM playbook only (gmStore.ts).
   const moved = v2.isMoved(docRaw ?? undefined);
   const { data: characterDocs, error: characterError } = useSub(moved ? gameId : '', subCharacters);
   const { data: rollDocs, error: rollError } = useSub(moved ? gameId : '', subRolls);
-  const { data: threatDocs, error: threatError } = useSub(moved ? gameId : '', subThreats);
-  const failure = gameError ?? characterError ?? rollError ?? threatError;
+  const failure = gameError ?? characterError ?? rollError;
   const loadError = failure ? friendlyFirestoreError(failure as FirestoreError) : null;
-
-  const gameRef = useMemo(() => doc(db, GAMES_COLLECTION, gameId), [gameId]);
 
   // Report every persisted write to the app-wide save-status indicator and the
   // error Toast. Held in refs so wrapping a mutation doesn't add the (per-render)
@@ -125,20 +103,20 @@ export const useGame = (gameId: string): UseGameResult => {
   );
 
   const { game, loading, parseFailed } = useMemo(() => {
-    const waiting = docRaw === undefined || (moved && (characterDocs === undefined || rollDocs === undefined || threatDocs === undefined));
+    const waiting = docRaw === undefined || (moved && (characterDocs === undefined || rollDocs === undefined));
     if (waiting || !docRaw) return { game: null, loading: waiting && !loadError, parseFailed: false };
     // Every game was moved to subcollections (MIGRATION.md); a document still in the old shape is not read, so its characters are never shown as missing.
     if (!moved) return { game: null, loading: false, parseFailed: true };
     try {
       return {
-        game: parseGameSession(assembleGame(docRaw, characterDocs ?? [], rollDocs ?? [], threatDocs ?? []), gameId),
+        game: parseGameSession(assembleGame(docRaw, characterDocs ?? [], rollDocs ?? [], []), gameId),
         loading: false,
         parseFailed: false,
       };
     } catch {
       return { game: null, loading: false, parseFailed: true };
     }
-  }, [docRaw, characterDocs, rollDocs, threatDocs, moved, gameId, loadError]);
+  }, [docRaw, characterDocs, rollDocs, moved, gameId, loadError]);
   // A parse failure means the stored document is malformed: say so in words a player can use.
   const error = loadError ?? (parseFailed ? "This game's data couldn't be read. Please try again or contact your GM." : null);
 
@@ -151,19 +129,6 @@ export const useGame = (gameId: string): UseGameResult => {
     [addToastRef, saveStatusRef],
   );
 
-  // Resolves once the write is queued, like editCharacter: offline the server never answers, and the debounce hook would hold every later edit back in memory, where closing the tab loses it.
-  const queueGameWrite = useCallback(
-    (patch: Record<string, unknown>) => reportSave(async () => void updateDoc(gameRef, patch).catch(refused)),
-    [gameRef, reportSave, refused],
-  );
-
-  const updateContent = useCallback(
-    (field: keyof ContentLists, value: string) => queueGameWrite({ [`content.${field}`]: value }),
-    [queueGameWrite],
-  );
-
-  const updateIWonder = useCallback((value: string) => queueGameWrite({ iWonder: value }), [queueGameWrite]);
-
   // Changes one character on this tab's local copy, writing only the fields that changed. The save is reported done once it is queued
   // (shortcut: "Saved" then means queued on this device, so offline it is not on the server yet, upgrade: show a separate offline state);
   // a write the server refuses later takes the "Saved" back and shows the error.
@@ -171,31 +136,6 @@ export const useGame = (gameId: string): UseGameResult => {
     (characterId: string, transform: (c: Character) => Character, confirmed = false) =>
       v2.editCharacter(gameId, characterId, transform, refused, confirmed),
     [gameId, refused],
-  );
-
-  const threatsLoadedRef = useLatest(threatDocs !== undefined);
-
-  const addThreat = useCallback(
-    async (threat: Threat) => {
-      await reportSave(async () => {
-        // Whether the id is taken is read from this tab's copy of the threats, and an empty copy that has not loaded yet would say it is free.
-        if (!threatsLoadedRef.current) throw new UserFacingError('This game is still loading. Try again in a moment.');
-        await v2.addThreat(gameId, threat, refused);
-      });
-    },
-    [gameId, reportSave, refused, threatsLoadedRef],
-  );
-
-  const updateThreat = useCallback(
-    (threatId: string, transform: (t: Threat) => Threat) => reportSave(() => v2.editThreat(gameId, threatId, transform, refused)),
-    [gameId, reportSave, refused],
-  );
-
-  const removeThreat = useCallback(
-    async (threatId: string) => {
-      await reportSave(() => v2.removeThreat(gameId, threatId));
-    },
-    [gameId, reportSave],
   );
 
   const updateCharacterName = useCallback(
@@ -239,73 +179,6 @@ export const useGame = (gameId: string): UseGameResult => {
     [editCharacter, reportSave],
   );
 
-  const mergedWrites = useRef<Promise<unknown>>(Promise.resolve());
-  const updateSteading = useCallback(
-    async (patch: Partial<SteadingData>) => {
-      const writes = (existing: SteadingData) => {
-        const idArrayFields: Record<string, keyof SteadingData> = STEADING_ID_ARRAY_FIELDS;
-        // The write-only sentinel keys (paired to an id-array field above) are consumed via
-        // patch[idArrayFields[k]] below and never written under their own name — unlike
-        // removedFixedItems, which has no paired incoming array and is a real persisted field.
-        // restoredFixedItems is write-only too: it is read below, with removedFixedItems.
-        const sentinelKeys = new Set<string>([...Object.values(idArrayFields), 'restoredFixedItems']);
-
-        const dotted: Record<string, unknown> = {};
-        for (const [k, v] of Object.entries(patch)) {
-          if (k === 'improvements' && isRecord(v)) {
-            // Only write entries whose value is actually boolean — the patch is
-            // cast at the Firestore boundary, so guard against a non-boolean slipping
-            // into the dotted write.
-            for (const [ik, iv] of Object.entries(v)) {
-              if (isBoolean(iv)) dotted[`steading.improvements.${ik}`] = iv;
-            }
-          } else if (MERGED_STEADING_FIELDS.has(k) && Array.isArray(v)) {
-            if (k in idArrayFields) {
-              // Id-merge instead of overwriting the whole array, so a concurrent edit to a
-              // different entry (e.g. another NPC) survives rather than being reverted by a
-              // stale snapshot. Removal uses the explicit removedXIds sentinel.
-              const removedIds = patch[idArrayFields[k]!] as string[] | undefined;
-              const merged = mergeById(
-                existing[k as keyof SteadingData] as { id: string }[] | undefined,
-                v as { id: string }[],
-                removedIds,
-              );
-              dotted[`steading.${k}`] = stripUndefined(merged);
-            } else {
-              // removedFixedItems: union against the freshly-read doc rather than overwrite: the Resources,
-              // Fortifications, and Assets sections each hold their own optimistic copy of this
-              // one shared field, so a stale copy's write must not drop another section's
-              // concurrent removal (or another client's).
-              // A label in restoredFixedItems (an Undo) is taken back out of the union.
-              // shortcut: a stale tab that still lists the label re-adds it on its next save, upgrade: only if that shows up in practice.
-              const restored = new Set(patch.restoredFixedItems);
-              const merged = new Set([...(existing.removedFixedItems ?? []), ...(v as string[])]);
-              dotted[`steading.${k}`] = [...merged].filter((label) => !restored.has(label));
-            }
-          } else if (!(k in idArrayFields) && !sentinelKeys.has(k)) {
-            dotted[`steading.${k}`] = Array.isArray(v) || isPlainObject(v) ? stripUndefined(v) : v;
-          }
-        }
-        return dotted;
-      };
-      // Only the merged lists need the server's copy; every other field is its own path, so it queues offline like the game's other text.
-      if (!Object.keys(patch).some((k) => MERGED_STEADING_FIELDS.has(k))) return queueGameWrite(writes({}));
-      // One at a time, in the order made: an Undo that reached the server before the removal it undoes would be undone by it.
-      const run = mergedWrites.current.then(() =>
-        reportSave(() =>
-          runTransaction(db, async (tx) => {
-            const snap = await tx.get(gameRef);
-            if (!snap.exists()) throw new Error('Game not found — it may have been deleted.');
-            tx.update(gameRef, writes(parseSteading(snap.data()['steading']) ?? {}));
-          }),
-        ),
-      );
-      mergedWrites.current = run.catch(() => {}); // a refused write does not hold back the next one
-      await run;
-    },
-    [gameRef, reportSave, queueGameWrite],
-  );
-
   // Append a roll to the shared log: a discrete event, written straight through (not debounced).
   const logRoll = useCallback(
     async (roll: LoggedRoll) => {
@@ -345,13 +218,7 @@ export const useGame = (gameId: string): UseGameResult => {
     updateCharacterName,
     updateCharacterData,
     adjustCharacterStats,
-    updateContent,
-    updateIWonder,
-    updateSteading,
     logRoll,
-    addThreat,
-    updateThreat,
-    removeThreat,
     updateNotes,
     claimNotesLock,
     refreshNotesLock,
