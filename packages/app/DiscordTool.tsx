@@ -1,5 +1,5 @@
 import { DiscordWebhook, useDiscordWebhook } from '@dice-jar/discord-bot/browser';
-import { REGION } from '@dice-jar/supporter';
+import { REGION } from '@dice-jar/supporter/server';
 import { Block } from './Block';
 import { app } from './firebase';
 

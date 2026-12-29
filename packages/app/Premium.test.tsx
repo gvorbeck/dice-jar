@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { FirebaseApp } from 'firebase/app';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { GameLockSection, LockedGame, SupporterSection, isLocked, usePremium } from './browser';
+import { GameLockSection, LockedGame, SupporterSection, isLocked, usePremium } from './Premium';
 
 const m = vi.hoisted(() => ({
   calls: [] as { region: string; name: string; data: unknown }[],

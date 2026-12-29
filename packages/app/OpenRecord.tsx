@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ErrorNote, Loading, useLoad, useSub } from '@dice-jar/browser';
 import { DamagedSheet } from '@dice-jar/firebase';
 import { gameUrl } from '@dice-jar/game-id';
-import { isLocked, LockedGame, usePremium } from '@dice-jar/supporter';
+import { isLocked, LockedGame, usePremium } from './Premium';
 import { useGameFile } from './context';
 import { app } from './firebase';
 import { Frame, Notice } from './Frame';

@@ -23,7 +23,7 @@ vi.mock('./store', () => ({
     logRoll: fake.logRoll,
   }),
 }));
-vi.mock('@dice-jar/supporter', () => ({
+vi.mock('./Premium', () => ({
   isLocked: (e?: Error) => e?.message === 'locked',
   LockedGame: () => <p>Type the password</p>,
   usePremium: () => fake.premium,

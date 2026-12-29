@@ -2,10 +2,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { FirebaseApp } from 'firebase/app';
 import { Button as AriaButton, Disclosure, DisclosurePanel } from 'react-aria-components';
 import { Button, ErrorNote, Field, useRun } from '@dice-jar/browser';
-import { CHECKOUT_URL, PORTAL_URL } from './links';
-import { REGION } from './server';
-
-export { REGION };
+import { CHECKOUT_URL, PORTAL_URL } from '@dice-jar/supporter/links';
+import { REGION } from '@dice-jar/supporter/server';
 
 type Name = 'supporterActivate' | 'supporterRevoke' | 'supporterRefresh' | 'gameLock' | 'gameUnlock' | 'gameLockReset';
 
@@ -24,7 +22,7 @@ async function signIn(app: FirebaseApp) {
   if (!auth.currentUser) await signInAnonymously(auth);
 }
 
-/** The Function's own message for a refusal it raises on purpose (server.ts); a general one for anything else. */
+/** The Function's own message for a refusal it raises on purpose (packages/supporter/server.ts); a general one for anything else. */
 const errorText = (e: unknown) =>
   /functions\/(invalid-argument|not-found|already-exists|unavailable|unauthenticated|permission-denied|failed-precondition|resource-exhausted)$/.test(
     (e as { code?: string })?.code ?? '',

@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { downloadJson, Hint } from '@dice-jar/browser';
 import { readBackup } from '@dice-jar/firebase';
 import { slugifyGameId } from '@dice-jar/game-id';
-import { GameLockSection, SupporterSection } from '@dice-jar/supporter';
+import { GameLockSection, SupporterSection } from './Premium';
 import { Block } from './Block';
 import { app } from './firebase';
 import { openStore, type storeOf } from './store';

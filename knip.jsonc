@@ -9,6 +9,7 @@
     ".": { "entry": ["drafts/*.{js,ts}"] },
     "packages/app": { "entry": ["index.ts", "draft.tsx"] },
     // Imported by relative path, since a Functions bundle cannot take @dice-jar/*. Declared so CHANGED_SINCE runs see the users.
+    "packages/supporter": { "ignoreDependencies": ["@dice-jar/game-id"] },
     "packages/discord-bot": { "ignoreDependencies": ["@dice-jar/game-id", "@dice-jar/supporter"] },
     "apps/dice-jar": { "entry": ["e2e/*.spec.ts"] },
     "apps/delta-green": { "entry": ["draft/*.{ts,tsx}", "e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },

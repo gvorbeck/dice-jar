@@ -49,8 +49,7 @@ vi.mock('./store', () => ({
     store: { create: fake.create, fromBackup: (d: object) => ({ read: d }) },
   }),
 }));
-vi.mock('@dice-jar/supporter', () => ({
-  REGION: 'us',
+vi.mock('./Premium', () => ({
   FREE_CHARACTERS: 5,
   FREE_CHARACTERS_NOTE: 'A free game holds 5 characters.',
   isLocked: (e?: Error) => e?.message === 'locked',
