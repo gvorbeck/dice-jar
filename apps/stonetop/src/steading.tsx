@@ -384,7 +384,7 @@ function OneImprovement({ record, up, item }: Pick<Props, 'record' | 'up'> & { i
       <Text font="serif" color="muted" italic leading="tight">
         {item.summary}
       </Text>
-      <Heading as="h4" size="label">
+      <Heading as="h3" size="label">
         Requirements
       </Heading>
       {item.requirements.map((block, b) =>
@@ -399,7 +399,7 @@ function OneImprovement({ record, up, item }: Pick<Props, 'record' | 'up'> & { i
           })
         ),
       )}
-      <Heading as="h4" size="label">
+      <Heading as="h3" size="label">
         When you meet the requirements
       </Heading>
       {item.benefits.map((x) => (
