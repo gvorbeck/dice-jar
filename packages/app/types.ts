@@ -103,6 +103,23 @@ export interface CardsProps {
   cards: { id: string; title: string; warn: boolean | undefined; card: ReactNode }[];
 }
 
+/** The question that "New" asks before it makes a record. */
+export interface StartProps {
+  /** What the player can pick, from `starts` of the view. */
+  starts: { value: string; label: string }[];
+  busy: boolean;
+  error: ReactNode;
+  onStart: (start: string) => void;
+  onCancel: () => void;
+}
+
+export interface HomeProps {
+  /** Makes a game and opens it. A typed name becomes its ID, with a random ending. */
+  create: (name?: string) => Promise<unknown>;
+  busy: boolean;
+  error: ReactNode;
+}
+
 /** The light half: what the Home and Game pages need. */
 export type RecordDef<R, S> = {
   path: string;
@@ -114,6 +131,8 @@ export type RecordDef<R, S> = {
   order?: string;
   /** Draws the cards of the list on the Game page, for a game that does more with them. Absent: a plain list. */
   cards?: Load<ComponentType<CardsProps>>;
+  /** The words of the "New" button and of an empty list, and the question before a new record, for a game that has its own. */
+  add?: { label: string; none: string; Form: Load<ComponentType<StartProps>> };
   view: Load<RecordView<R, S>>;
   /** The page of the record has the live lists too (`useRecords`), for links to the others. Each list costs one read for each document. */
   lists?: true;
@@ -128,6 +147,11 @@ export type RecordDef<R, S> = {
 /** A roll for the log. `data` is the `log` of its result. */
 export type GameRoll = Roll & { data?: DocumentData };
 
+export interface TitleProps {
+  mark: ReactNode;
+  premium: boolean;
+}
+
 /** What the light half of a game gives. */
 export interface Game {
   app: string;
@@ -141,8 +165,10 @@ export interface Game {
   records: AnyRecord[];
   /** The art and the line of text at the top of the Home page. The page draws the name itself. */
   hero?: Load<ComponentType>;
-  /** Draws the `<h1>` of the Game page, for a game that has a name. `mark` is the premium mark, and it stands in the `<h1>`. Absent: the word and the ID. */
-  title?: Load<ComponentType<{ mark: ReactNode }>>;
+  /** Draws the two sections of the Home page, for a game with its own way to make and open a game. Absent: one button, and one field. */
+  home?: Load<ComponentType<HomeProps>>;
+  /** Draws the top of the Game page, for a game that has a name. `mark` is the premium mark, and it stands in the `<h1>`. Absent: the word, the ID and the link. */
+  title?: Load<ComponentType<TitleProps>>;
   /** Sections of the Game page that only this game has. They read other records with `useRecords`. */
   panels?: Load<Panel[]>;
   /** The game has a Discord bot in its `functions/`. */
@@ -172,7 +198,7 @@ export interface Game {
 /** A record as the shared pages see it. `defineRecord` makes it, so the types of one game stay inside. A game never writes this type. */
 export interface AnyRecord extends Pick<
   RecordDef<never, never>,
-  'path' | 'noun' | 'plural' | 'collection' | 'field' | 'order' | 'cards' | 'single' | 'lists'
+  'path' | 'noun' | 'plural' | 'collection' | 'field' | 'order' | 'cards' | 'add' | 'single' | 'lists'
 > {
   card: (summary: unknown, stored: DocumentData) => { title: string; lines: string[]; warn?: boolean };
   load: () => Promise<OpenView>;

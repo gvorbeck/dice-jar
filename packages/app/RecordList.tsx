@@ -6,7 +6,7 @@ import { Block } from './Block';
 import { Form, Row } from './controls';
 import { RecordsContext, Refusal, type Stored } from './records';
 import { deleteRecord, openStore } from './store';
-import type { AnyRecord, CardsProps } from './types';
+import type { AnyRecord, CardsProps, StartProps } from './types';
 
 export const recordUrl = (gameId: string, path: string, id: string) => `${gameUrl(gameId)}/${path}/${id}`;
 
@@ -22,6 +22,23 @@ const Cards = ({ cards }: CardsProps) => (
   </ul>
 );
 
+/** Asks in the list itself, under the button. */
+const PlainStart = ({ starts, busy, error, onStart, onCancel, id, action }: StartProps & { id: string; action: string }) => {
+  const [pick, setPick] = useState(starts[0]!.value);
+  useEffect(() => document.getElementById(id)?.focus(), [id]);
+  return (
+    <>
+      <Row className="starts">
+        <Form action={action} off={busy && 'Wait for the answer'} onSubmit={() => onStart(pick)}>
+          <Select id={id} label="Start with" visible value={pick} options={starts} onChange={setPick} />
+        </Form>
+        <Button onPress={onCancel}>Cancel</Button>
+      </Row>
+      {error}
+    </>
+  );
+};
+
 interface ListProps {
   gameId: string;
   record: AnyRecord;
@@ -29,24 +46,20 @@ interface ListProps {
   /** Why the game takes no more. */
   full: string | false;
   List?: ComponentType<CardsProps> | undefined;
+  StartForm?: ComponentType<StartProps> | undefined;
 }
 /** The records of one kind: a card for each, and the way to make one. */
-export function RecordList({ gameId, record, word, full, List = Cards }: ListProps) {
+export function RecordList({ gameId, record, word, full, List = Cards, StartForm }: ListProps) {
   const noun = record.noun.toLowerCase();
   const plural = record.plural.toLowerCase();
   const list = useContext(RecordsContext)[record.path] ?? {};
   const nav = useNavigate();
   const { busy, err, run } = useRun(failure);
-  const [starts, setStarts] = useState<{ value: string; label: string }[]>([]);
-  const [pick, setPick] = useState('');
+  const [starts, setStarts] = useState<StartProps['starts']>([]);
   const [doomed, setDoomed] = useState<{ id: string; title: string } | null>(null);
   const [deleteFailed, setDeleteFailed] = useState(false);
   const toast = useToastOptional();
   const { target, removing } = useFocusAfterRemoval(list.data);
-  const pickId = `start-${record.path}`;
-  useEffect(() => {
-    if (starts.length) document.getElementById(pickId)?.focus();
-  }, [starts, pickId]);
 
   // The server can refuse a new record after its page is open, for example a record made offline.
   const handleRejected = () => toast?.addToast(`The new ${noun} was not saved.`, 'error');
@@ -55,17 +68,17 @@ export function RecordList({ gameId, record, word, full, List = Cards }: ListPro
     run(async () => {
       const { view, store } = await openStore(record);
       const choices = start === undefined ? view.starts((list.data ?? []).map((r) => r.data)) : [];
-      if (choices.length) {
-        setPick(choices[0]!.value);
-        setStarts(choices);
-      } else void nav(recordUrl(gameId, record.path, await store.create(gameId, view.empty(start), handleRejected)));
+      if (choices.length) setStarts(choices);
+      else void nav(recordUrl(gameId, record.path, await store.create(gameId, view.empty(start), handleRejected)));
     });
   const handleNew = () => create();
-  const handleStart = () => create(pick);
   const handleCancel = () => {
     setStarts([]);
     target.current?.focus();
   };
+  const asks = starts.length > 0;
+  const error = <ErrorNote>{err}</ErrorNote>;
+  const question = { starts, busy, error, onStart: (start: string) => void create(start), onCancel: handleCancel };
   // Not awaited: the write settles only when the server answers, so never offline. The list updates from the local cache.
   const handleDelete = () => {
     if (!doomed) return;
@@ -96,22 +109,16 @@ export function RecordList({ gameId, record, word, full, List = Cards }: ListPro
 
   return (
     <Block id={plural} title={record.plural}>
-      <SubList sub={list} error={`Could not load ${plural}. Reload to retry.`} empty={`No ${plural} yet.`}>
+      <SubList sub={list} error={`Could not load ${plural}. Reload to retry.`} empty={record.add?.none ?? `No ${plural} yet.`}>
         {(items) => <List cards={items.map(cardOf)} />}
       </SubList>
       <Button ref={target} className="btn--new" onPress={handleNew} disabled={busy || !list.data || !!full}>
-        New {noun}
+        {record.add?.label ?? `New ${noun}`}
       </Button>
-      {starts.length > 0 && (
-        <Row className="starts">
-          <Form action={`Create ${noun}`} off={busy && 'Wait for the answer'} onSubmit={handleStart}>
-            <Select id={pickId} label="Start with" visible value={pick} options={starts} onChange={setPick} />
-          </Form>
-          <Button onPress={handleCancel}>Cancel</Button>
-        </Row>
-      )}
+      {asks &&
+        (StartForm ? <StartForm {...question} /> : <PlainStart {...question} id={`start-${record.path}`} action={`Create ${noun}`} />)}
       {full && <Hint>{full}</Hint>}
-      <ErrorNote>{err}</ErrorNote>
+      {!asks && error}
       <ErrorNote>{deleteFailed && `Could not delete the ${noun}. Check your connection and try again.`}</ErrorNote>
       {doomed && (
         <ConfirmDialog title={`Delete this ${noun}?`} confirm="Delete" onClose={() => setDoomed(null)} onConfirm={handleDelete}>

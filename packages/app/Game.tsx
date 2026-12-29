@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ComponentType } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, CopyButton, ErrorNote, Hint, Loading, rememberId, useRun, useSlow, useSub } from '@dice-jar/browser';
 import type { GameInfo } from '@dice-jar/firebase';
@@ -13,13 +13,13 @@ import { RecordList } from './RecordList';
 import { GameDocContext, RecordsContext, RollsContext, type Lists } from './records';
 import { RollLog } from './RollLog';
 import { createGame, storeOf } from './store';
-import type { CardsProps, Panel, Result, SectionProps } from './types';
+import type { CardsProps, Panel, Result, SectionProps, StartProps, TitleProps } from './types';
 
 type Panels = Panel[] | undefined;
-/** The lists that a game draws itself, by the path of the record. */
-type Cards = (readonly [path: string, List: ComponentType<CardsProps> | undefined])[];
+/** The lists, and the questions of "New", that a game draws itself, by the path of the record. */
+type Cards = { path: string; List?: ComponentType<CardsProps> | undefined; Form?: ComponentType<StartProps> | undefined }[];
 const PLAIN: Cards = [];
-type Title = ComponentType<{ mark: ReactNode }> | undefined;
+type Title = ComponentType<TitleProps> | undefined;
 
 /** The page of one game: the sections of the game itself, a list for each record, the roll log and the tools. */
 export default function Game({ panels, cards = PLAIN, Title }: { panels?: Panels; cards?: Cards; Title?: Title }) {
@@ -134,35 +134,41 @@ function Found({ gameId, info, store, panels, cards, Title }: FoundProps) {
         <RecordsContext value={lists}>
           <RollsContext value={rolls.data}>
             {Title ? (
-              <Title mark={mark} />
+              <Title mark={mark} premium={premium} />
             ) : (
-              <h1 className="page__title">
-                {word} {gameId}
-                {mark}
-              </h1>
+              <>
+                <h1 className="page__title">
+                  {word} {gameId}
+                  {mark}
+                </h1>
+                <Hint>
+                  {info.locked
+                    ? `Only players who typed the password can see the ${noun}, and change or delete its ${plural}. Share the link and the password with your table.`
+                    : `Anyone with this link can see the ${noun}, and change or delete its ${plural}. Share it only with your table.`}
+                </Hint>
+                <div className="row">
+                  <code className="link">{link}</code>
+                  <CopyButton className="btn--copy" text={() => link} label={`Copy ${noun} link`} />
+                </div>
+              </>
             )}
-            <Hint>
-              {info.locked
-                ? `Only players who typed the password can see the ${noun}, and change or delete its ${plural}. Share the link and the password with your table.`
-                : `Anyone with this link can see the ${noun}, and change or delete its ${plural}. Share it only with your table.`}
-            </Hint>
-            <div className="row">
-              <code className="link">{link}</code>
-              <CopyButton className="btn--copy" text={() => link} label={`Copy ${noun} link`} />
-            </div>
             <div className="sections">
               {panels && <output className="result">{last && `${last.label}: ${last.detail}`}</output>}
               <PanelList panels={own?.filter((p) => p.first)} act={setLast} />
-              {records.map((r) => (
-                <RecordList
-                  key={r.path}
-                  gameId={gameId}
-                  record={r}
-                  word={noun}
-                  full={r === first && full}
-                  List={cards.find(([path]) => path === r.path)?.[1]}
-                />
-              ))}
+              {records.map((r) => {
+                const own = cards.find(({ path }) => path === r.path);
+                return (
+                  <RecordList
+                    key={r.path}
+                    gameId={gameId}
+                    record={r}
+                    word={noun}
+                    full={r === first && full}
+                    List={own?.List}
+                    StartForm={own?.Form}
+                  />
+                );
+              })}
               <RollLog
                 key={String(info.stored['restoreToken'])} // a restore replaces the log, so the older rolls on the page go
                 gameId={gameId}

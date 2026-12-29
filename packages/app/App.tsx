@@ -29,8 +29,8 @@ const Crashed = () => (
 
 /** Home and its art arrive together, so that the page never jumps. */
 const loadHome = async (game: Game) => {
-  const [{ default: Home }, hero] = await Promise.all([import('./Home'), game.hero?.()]);
-  return { default: () => <Home Hero={hero?.default} /> };
+  const [{ default: Home }, hero, own] = await Promise.all([import('./Home'), game.hero?.(), game.home?.()]);
+  return { default: () => <Home Hero={hero?.default} Own={own?.default} /> };
 };
 
 /** The page of a game, with the sections that only this game has. */
@@ -39,7 +39,12 @@ const loadGame = async (game: Game) => {
     import('./Game'),
     game.panels?.(),
     game.title?.(),
-    Promise.all(game.records.map(async (r) => [r.path, (await r.cards?.())?.default] as const)),
+    Promise.all(
+      game.records.map(async (r) => {
+        const [list, form] = await Promise.all([r.cards?.(), r.add?.Form()]);
+        return { path: r.path, List: list?.default, Form: form?.default };
+      }),
+    ),
     game.discord && import('./DiscordTool'), // only to have it here, so that the page also opens offline
   ]);
   return { default: () => <GamePage panels={panels?.default} cards={cards} Title={title?.default} /> };

@@ -8,7 +8,7 @@ import { ToastEntry, ToastProvider } from '@dice-jar/browser';
 import type { RollDoc } from '@dice-jar/firebase';
 import { GameContext } from './context';
 import Game from './Game';
-import { defineGame, Refusal, useGameDoc, useRecords, type AnyRecord, type Panel } from './index';
+import { defineGame, Refusal, useGameDoc, useRecords, type AnyRecord, type Panel, type StartProps } from './index';
 import type { Lists } from './records';
 
 type Ok<T> = (value: T) => void;
@@ -239,9 +239,9 @@ it('makes no record before the list is here, because the choices and the free li
 it('lets a game draw its own list from the cards', () => {
   fake.lists = { c: at([{ name: 'Ann' }]), s: at([{ name: 'Wasp' }]) };
   show(tiny, undefined, 'oak', [
-    [
-      'c',
-      ({ cards }) => (
+    {
+      path: 'c',
+      List: ({ cards }) => (
         <ol aria-label="In order">
           {cards.map(({ id, title, card }) => (
             <li key={id} title={title}>
@@ -250,12 +250,49 @@ it('lets a game draw its own list from the cards', () => {
           ))}
         </ol>
       ),
-    ],
+    },
   ]);
   const own = within(screen.getByRole('list', { name: 'In order' }));
   expect(within(own.getByTitle('Ann')).getByRole('link', { name: 'Ann' }).getAttribute('href')).toBe('/g/oak/c/id-0');
   expect(own.getByRole('button', { name: 'Delete Ann' })).toBeTruthy();
   expect(part('Ships').getByRole('link', { name: 'Wasp' })).toBeTruthy();
+});
+
+it('lets a game word its New button and ask its own question', async () => {
+  fake.starts = [{ value: 'fox', label: 'Fox' }];
+  fake.lists = { c: at([]), s: at([]) };
+  const Form = ({ starts, onStart, onCancel }: StartProps) => (
+    <>
+      <button onClick={() => onStart(starts[0]!.value)}>Take the {starts[0]!.label}</button>
+      <button onClick={onCancel}>Never mind</button>
+    </>
+  );
+  const own = { ...tiny.records[0]!, add: { label: 'Add a hero', none: 'Nobody yet.', Form: async () => ({ default: Form }) } };
+  show({ ...tiny, records: [own] }, undefined, 'oak', [{ path: 'c', Form }]);
+  expect(screen.getByText('Nobody yet.')).toBeTruthy();
+  const add = screen.getByRole('button', { name: 'Add a hero' });
+  await userEvent.click(add);
+  await userEvent.click(await screen.findByRole('button', { name: 'Never mind' }));
+  expect(screen.queryByRole('button', { name: 'Never mind' })).toBeNull();
+  expect(document.activeElement).toBe(add);
+  await userEvent.click(add);
+  await userEvent.click(await screen.findByRole('button', { name: 'Take the Fox' }));
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toMatch(/^\/g\/oak\/c\//));
+});
+
+it('gives a game the whole top of its page', () => {
+  fake.lists = { c: at([]), s: at([]) };
+  render(
+    <MemoryRouter initialEntries={['/g/oak']}>
+      <GameContext value={{ home: 'Tiny', game: tiny }}>
+        <Routes>
+          <Route path="/g/:gameId" element={<Game cards={[]} Title={({ premium }) => <h1>Oak {String(premium)}</h1>} />} />
+        </Routes>
+      </GameContext>
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Oak false');
+  expect(screen.queryByRole('button', { name: 'Copy game link' })).toBeNull();
 });
 
 it('holds a free game to 5 characters, and not its ships', () => {

@@ -3,10 +3,11 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { isOpenableId } from '@dice-jar/game-id';
+import type { ComponentType } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { GameContext } from './context';
 import Home from './Home';
-import { defineGame } from './index';
+import { defineGame, type HomeProps } from './index';
 
 const createGame = vi.hoisted(() => vi.fn<(game: unknown, id: string) => Promise<void>>());
 vi.mock('./store', () => ({ createGame }));
@@ -16,8 +17,15 @@ afterEach(() => {
   createGame.mockReset();
 });
 
-const Where = () => <output data-testid="where">{useLocation().pathname}</output>;
-const show = (words?: { game: string; newGame: string }) =>
+const Where = () => {
+  const { pathname, state } = useLocation();
+  return (
+    <output data-testid="where" data-state={JSON.stringify(state)}>
+      {pathname}
+    </output>
+  );
+};
+const show = (words?: { game: string; newGame: string }, Own?: ComponentType<HomeProps>) =>
   render(
     <MemoryRouter>
       <GameContext
@@ -34,7 +42,7 @@ const show = (words?: { game: string; newGame: string }) =>
           }),
         }}
       >
-        <Home Hero={() => <p>Art</p>} />
+        <Home Hero={() => <p>Art</p>} Own={Own} />
         <Where />
       </GameContext>
     </MemoryRouter>,
@@ -65,6 +73,15 @@ it('makes a game with an ID that a link can hold, and opens it', async () => {
   expect(id).toMatch(/^(field-medicine|zero-g)-(field-medicine|zero-g)-[a-z0-9]{6}$/);
   expect(isOpenableId(id)).toBe(true);
   expect(where()).toBe(`/g/${id}`);
+  expect(screen.getByTestId('where').dataset['state']).toBe('{"isNew":true}');
+});
+
+it('lets a game draw its own two sections, and gives a typed name a random ending', async () => {
+  createGame.mockResolvedValue();
+  show(undefined, ({ create }) => <button onClick={() => create('My Table')}>Begin</button>);
+  expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Begin' }));
+  await waitFor(() => expect(where()).toMatch(/^\/g\/my-table-[a-z0-9]+$/));
 });
 
 it('stays and says so when the game cannot be made', async () => {
