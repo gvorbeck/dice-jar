@@ -68,8 +68,10 @@ export function RecordList({ gameId, record, word, full, List = Cards, StartForm
     run(async () => {
       const { view, store } = await openStore(record);
       const choices = start === undefined ? view.starts((list.data ?? []).map((r) => r.data)) : [];
-      if (choices.length) setStarts(choices);
-      else void nav(recordUrl(gameId, record.path, await store.create(gameId, view.empty(start), handleRejected)));
+      if (choices.length) return setStarts(choices);
+      const id = await store.create(gameId, view.empty(start), handleRejected);
+      setStarts([]); // the next page can take a moment, and Back in that time stays here
+      void nav(recordUrl(gameId, record.path, id));
     });
   const handleNew = () => create();
   const handleCancel = () => {
