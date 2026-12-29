@@ -1,4 +1,4 @@
-/* The look of the shared pages: Home, Game and the messages. The old pages keep `styles/` (steps 11 and 12 of issue 257). */
+/* The look of the shared pages: Home, Game, the two playbooks and the messages. The old pages keep `styles/` (step 12 of issue 257). */
 .skip-link {
   position: absolute;
   left: var(--spacing-4);
@@ -155,7 +155,7 @@
   opacity: 0.5;
 }
 .section__title,
-.section h3 {
+.page > .sections .section h3 {
   font-family: var(--font-sans);
   font-size: var(--text-xs);
   font-weight: 600;
@@ -436,6 +436,352 @@
 }
 .facts dd {
   overflow-wrap: anywhere;
+}
+
+/* ── A record: one tab at a time ── */
+.header__status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--spacing-1) var(--spacing-4);
+  font-size: var(--text-sm);
+}
+.sheet > .btn {
+  margin-top: var(--spacing-3);
+}
+.sheet .section:not([data-current]) {
+  display: none;
+}
+/* The strip scrolls, and its labels never wrap. */
+.sheet .steps {
+  flex-wrap: nowrap;
+  gap: 0;
+  margin-top: var(--spacing-6);
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-gold-400) transparent;
+  border-bottom: 1px solid var(--border-subtle);
+  /* A soft edge shows on the side that has more. The two covers scroll with the links, and hide the edge at the end. */
+  background:
+    linear-gradient(to right, var(--surface-page), var(--surface-page)) 0 0 / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--surface-page), var(--surface-page)) 100% 0 / 2rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--text-accent) 35%, transparent), transparent) 0 0 / 0.75rem 100%
+      no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--text-accent) 35%, transparent), transparent) 100% 0 / 0.75rem 100%
+      no-repeat scroll;
+}
+.sheet .steps__step {
+  padding: var(--spacing-3) var(--spacing-6);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.sheet .steps__number {
+  display: none;
+}
+.sheet .steps__step:is(:hover, [aria-current]) {
+  color: var(--text-accent);
+}
+.sheet .steps__step[aria-current] {
+  border-bottom-color: var(--border-accent);
+}
+.sheet .steps__step:focus-visible {
+  outline: 2px solid var(--color-gold-400);
+  outline-offset: -2px;
+}
+.sheet > .sections {
+  margin-top: var(--spacing-6);
+}
+.sheet .section {
+  margin-bottom: var(--spacing-6);
+  padding: var(--spacing-5);
+  box-shadow: none;
+}
+.sheet .section::before {
+  display: none;
+}
+.sheet .section__title {
+  padding-block: var(--spacing-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+/* A link from another part of the page moves the focus to the title. */
+.sheet .section__title:focus {
+  outline: none;
+}
+@media (min-width: 768px) {
+  /* Two columns of boxes. Lists that need the width take both. */
+  .sheet > .sections {
+    columns: 2;
+    column-gap: var(--spacing-6);
+  }
+  .sheet .section {
+    break-inside: avoid;
+  }
+  .sheet
+    :is(
+      [data-section='seasons'],
+      [data-section='improvements'],
+      [data-section='more-improvements'],
+      [data-section='npcs'],
+      [data-section='relationships'],
+      [data-section='threats'],
+      [data-section='move-search'],
+      [data-section='notes'],
+      [data-record='steading'] [data-section='reference'],
+      [data-section='dice']
+    ) {
+    column-span: all;
+  }
+  .sheet [data-section='seasons'] .section__body {
+    max-width: 80ch;
+  }
+  .sheet [data-section='improvements'] .section__body {
+    display: block;
+    columns: 2;
+    column-gap: var(--spacing-8);
+  }
+  .sheet [data-section='improvements'] .section__body > * {
+    margin-bottom: var(--spacing-3);
+    break-inside: avoid;
+  }
+  .sheet [data-section='improvements'] .name {
+    break-after: avoid;
+  }
+}
+@media (max-width: 480px) {
+  .sheet .steps__step {
+    padding-inline: var(--spacing-4);
+  }
+}
+
+/* ── The controls of a record ── */
+.sheet .book p {
+  font-family: var(--font-sans);
+}
+.sheet .name {
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  font-weight: normal;
+  color: var(--text-primary);
+}
+.sheet .section__body > .name:not(:first-child) {
+  margin-top: var(--spacing-4);
+}
+.sheet .counter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 2.5rem auto;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-1);
+}
+.sheet .counter[data-noted]:not(:last-child) {
+  padding: var(--spacing-3) var(--spacing-4);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.sheet .counter__label {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sheet :is(.counter__minus, .counter__plus) {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: none;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-size: var(--text-md);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.sheet :is(.counter__minus, .counter__plus):hover:not(:disabled) {
+  border-color: var(--border-accent);
+  color: var(--text-accent);
+}
+.sheet :is(.counter__minus, .counter__plus):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.sheet :is(.counter__minus, .counter__plus):focus-visible {
+  outline: 2px solid var(--color-gold-400);
+  outline-offset: 2px;
+}
+.sheet .counter__value {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  line-height: 1;
+  text-align: center;
+}
+.sheet .counter__note {
+  grid-column: 1 / -1;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+.sheet .choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  cursor: pointer;
+  line-height: 1.6;
+}
+.sheet .choice__mark {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: calc((1lh - 16px) / 2);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+}
+.sheet .choice--radio .choice__mark {
+  border-radius: 50%;
+}
+.sheet .choice:is([data-hovered], [data-selected]) .choice__mark {
+  border-color: var(--color-gold-400);
+}
+.sheet .choice[data-selected] .choice__mark::after {
+  content: '';
+  width: 9px;
+  height: 6px;
+  border: solid var(--color-gold-400);
+  border-width: 0 0 1.5px 1.5px;
+  transform: rotate(-45deg) translateY(-1px);
+}
+.sheet .choice--radio[data-selected] .choice__mark::after {
+  width: 7px;
+  height: 7px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-gold-400);
+  transform: none;
+}
+.sheet .choice[data-focus-visible] .choice__mark {
+  outline: 2px solid var(--color-gold-400);
+  outline-offset: 2px;
+}
+.sheet .choice[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.sheet .pick__label {
+  font-weight: 600;
+}
+.sheet .pick__text {
+  color: var(--text-secondary);
+}
+.sheet .items {
+  display: grid;
+  gap: var(--spacing-2);
+}
+.sheet .items:empty {
+  display: none;
+}
+.sheet .items:focus {
+  outline: none;
+}
+/* A row: the name and Remove on the first line, then what the row holds. */
+.sheet .item {
+  position: relative;
+  align-items: end;
+  padding: var(--spacing-3) var(--spacing-16) var(--spacing-3) var(--spacing-3);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.sheet .item__name {
+  flex: 1 0 100%;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sheet .item > :is(.field, .select) {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.sheet .item > :is(.field:has(textarea), .hint, .facts, .items, .name, .book) {
+  flex: 1 0 100%;
+}
+.sheet .item .items .item {
+  background: var(--surface-panel);
+}
+.sheet .item__remove.btn {
+  position: absolute;
+  top: var(--spacing-1);
+  right: var(--spacing-1);
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+.sheet .item__remove.btn:hover {
+  border-color: var(--color-danger);
+  color: var(--text-danger);
+}
+/* The items of the book, and the short own lists, are lines and not boxes. */
+.sheet :is([data-section='resources'], [data-section='fortifications'], [data-section='assets']) :is(.items, .book) + :is(.items, .book) {
+  margin-top: calc(-1 * var(--spacing-4));
+}
+.sheet :is([data-section='resources'], [data-section='fortifications'], [data-section='assets']) .items {
+  gap: 0;
+}
+.sheet :is([data-section='resources'], [data-section='fortifications'], [data-section='assets']) .item {
+  padding: var(--spacing-1) var(--spacing-10) var(--spacing-1) var(--spacing-5);
+  background: none;
+  border: none;
+}
+.sheet :is([data-section='resources'], [data-section='fortifications'], [data-section='assets']) .item::before {
+  content: '⊙';
+  position: absolute;
+  top: var(--spacing-1);
+  left: 0;
+  color: var(--text-accent);
+}
+.sheet :is([data-section='resources'], [data-section='fortifications'], [data-section='assets']) .item:not(:has(.field)) .item__name {
+  flex-shrink: 1;
+  font-weight: normal;
+}
+/* The label of the field says enough. */
+.sheet :is([data-section='resources'], [data-section='fortifications'], [data-section='assets']) .item:has(> .field) .item__name {
+  display: none;
+}
+/* Dead people and threats that are over */
+.sheet :is([data-section='npcs'] .item:has(> .choice[data-selected]), [aria-label='Crossed off'] > .item) > .item__name {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+.sheet [data-section='numbers'] .section__body {
+  gap: var(--spacing-3);
+}
+.sheet [data-section='seasons'] .move {
+  margin-bottom: var(--spacing-2);
+}
+.sheet .move {
+  gap: var(--spacing-3);
+  padding: var(--spacing-3);
+}
+.sheet .move__text {
+  display: flex;
+  gap: var(--spacing-2);
+}
+.sheet .move__text .icon {
+  flex-shrink: 0;
+  color: var(--text-accent);
+}
+.sheet .move > small {
+  text-align: right;
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--text-secondary);
 }
 
 /* ── Footer and toasts ── */

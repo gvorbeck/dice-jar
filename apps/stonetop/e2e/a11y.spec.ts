@@ -1,10 +1,10 @@
 // Every page, scanned with axe: home, game, GM playbook, steading, a character sheet and the not-found page.
 import { expect, test } from '@playwright/test';
 import { expectAccessible, expectDiceJarCredit, expectSkipLink } from '@dice-jar/e2e-helpers';
-import { addCharacter, createGame, party } from './helpers';
+import { addCharacter, addResident, createGame, openTab, party } from './helpers';
 
 test('every page has no accessibility violations', async ({ page }) => {
-  test.slow(); // eight axe scans in one test overrun the 30 s default on a CI runner
+  test.slow(); // nine axe scans in one test overrun the 30 s default on a CI runner
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Generate game' })).toBeVisible();
   await expectAccessible(page);
@@ -30,15 +30,16 @@ test('every page has no accessibility violations', async ({ page }) => {
   await expectDiceJarCredit(page);
 
   await page.goto(`/g/${id}/gm#threats`);
-  await page.getByRole('button', { name: 'Add threat' }).click();
-  await page.getByRole('dialog').getByRole('textbox', { name: /^Name/ }).fill('The Blight');
-  await page.getByRole('dialog').getByRole('button', { name: 'Save threat' }).click();
-  await page.getByRole('button', { name: /The Blight/ }).click();
+  await page.getByRole('textbox', { name: 'Name of the new threat' }).fill('The Blight');
+  await page.getByRole('button', { name: 'Add threat' }).click(); // it opens at once
   await page.getByRole('button', { name: 'Add portent' }).click();
   await expectAccessible(page); // a threat open, with a portent
 
   await page.goto(`/g/${id}/steading`);
   await expectAccessible(page);
+  await openTab(page, 'People');
+  await addResident(page, 'Mara');
+  await expectAccessible(page); // a person open
   await expectDiceJarCredit(page);
 
   await page.goto('/no/such/page');

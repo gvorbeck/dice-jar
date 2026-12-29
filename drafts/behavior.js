@@ -112,7 +112,7 @@ const server = http.createServer((q, s) => {
 
     async steading() {
       const p = await open('stonetop/theme.html?p=steading');
-      const people = p.locator('[data-section=residents]');
+      const people = p.locator('[data-section=npcs]');
       const add = async (title, name) => {
         await people.getByLabel(`New name: ${title}`).fill(name);
         await people
@@ -832,7 +832,7 @@ const server = http.createServer((q, s) => {
         await p.getByRole('textbox', { name: 'Veiled content' }).fill('Gore');
         s = await p.saved('gm');
         assert.deepEqual([s.iWonder, s.content], ['Who?', { veiled: 'Gore' }]);
-        const search = p.locator('[data-section=search]');
+        const search = p.locator('[data-section=move-search]');
         await search.getByRole('searchbox').fill('ambush');
         await search.getByText('1 move found.').waitFor();
         await search.getByRole('searchbox').fill('zzz');

@@ -21,16 +21,12 @@ const loadSheet = () => {
   import('./pages/CharacterPlaybook/parts').then((m) => m.loadParts()).catch(() => {}); // `lazy` reports a failed load
   return import('./pages/CharacterPlaybook/CharacterPlaybook').then((m) => m.CharacterPlaybook);
 };
-const loadGm = () => import('./pages/GmPlaybook/GmPlaybook').then((m) => m.GmPlaybook);
-const loadSteading = () => import('./pages/SteadingPlaybook/SteadingPlaybook').then((m) => m.SteadingPlaybook);
 const loadOldGame = () => import('./pages/OldLinks').then((m) => m.OldGameLink);
 const loadOldSheet = () => import('./pages/OldLinks').then((m) => m.OldSheetLink);
 
 startApp(
   game,
   [
-    { path: '/g/:gameId/gm', load: () => old(loadGm()) },
-    { path: '/g/:gameId/steading', load: () => old(loadSteading()) },
     { path: '/g/:gameId/c/:characterId', load: () => old(loadSheet()) },
     // Old links. `/game/:gameId/:playbook` comes last, but the router takes the most exact path in any order.
     { path: '/game/:gameId', load: () => old(loadOldGame()) },

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Field } from '@dice-jar/browser';
-import { Picks, type PickOption } from '@dice-jar/app';
+import { Dice, Picks, type PickOption, type SectionProps } from '@dice-jar/app';
+import { freeRoll } from '@dice-jar/app/freeRoll';
 import type { RadioOption } from '@/model';
 import { Marked } from './custom/Rules';
 
@@ -95,3 +96,6 @@ export function NameField({ value, max, onChange }: { value: string; max?: numbe
   };
   return <Field label="Name" required max={max} value={empty ? '' : value} error={empty && 'Enter a name'} onChange={handleName} />;
 }
+
+/** Any dice, on the pages that have no sheet. */
+export const FreeDice = ({ act }: Pick<SectionProps<unknown>, 'act'>) => <Dice start="2d6" onRoll={(dice) => act(freeRoll(dice))} />;

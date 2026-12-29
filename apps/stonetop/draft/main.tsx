@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { defineRecord } from '@dice-jar/app';
 import { mount } from '@dice-jar/app/draft';
+import { game } from '../src/game';
 import { useNotes } from './notes';
 
 const character = (id: string, name: string, playbook: string) => ({ id, data: { id, name, playbook, level: 1 } });
@@ -22,23 +23,7 @@ mount(
       view: () => import('../src/character'),
       card: (c) => ({ title: c.name, lines: [`Level ${c.level}`] }),
     }),
-    defineRecord({
-      path: 'steading',
-      noun: 'Steading',
-      plural: 'Steading',
-      single: true,
-      field: 'steading',
-      view: () => import('../src/steading'),
-      card: () => ({ title: 'Stonetop', lines: [] }),
-    }),
-    defineRecord({
-      path: 'gm',
-      noun: 'GM',
-      plural: 'GM',
-      single: true,
-      view: () => import('../src/gm'),
-      card: () => ({ title: 'GM', lines: [] }),
-    }),
+    ...game.records.filter((r) => r.single),
   ],
   useOthers,
   () => import('../src/panels'),

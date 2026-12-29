@@ -8,7 +8,8 @@ const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 const MODES: Record<string, string> = { adv: ' (adv)', dis: ' (dis)' };
 /** The GM and the steading roll too, and have no character of their own. */
-const PAGES = ['gm', 'steading', 'game'];
+const NAMES: Record<string, string> = { gm: 'GM', steading: 'Steading' };
+const PAGES = [...Object.keys(NAMES), 'game'];
 
 /**
  * A line of the log, from the roll that this app stores. The die that advantage or disadvantage drops is left out, because
@@ -45,4 +46,5 @@ export const toLogged = ({ data, label, detail, ...roll }: GameRoll): LoggedRoll
   createdAt: Date.now(),
   ...(data ?? { notation: label, breakdown: detail.replace(` = ${roll.total}`, '') }),
   ...roll,
+  characterName: NAMES[roll.characterId] ?? roll.characterName, // the title of the page is longer
 });

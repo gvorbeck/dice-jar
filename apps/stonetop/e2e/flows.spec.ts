@@ -1,7 +1,7 @@
 // What a table does: start a game, build a party, come back later (or from another device) and find it as left.
 import { expectAccessible, freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
-import { addCharacter, createGame, party, partyOrder, removeCharacter, serverGame } from './helpers';
+import { addCharacter, addResident, createGame, openTab, party, partyOrder, removeCharacter, serverGame, undoRemoval } from './helpers';
 
 test('a game and its party survive a visit from another device', async ({ page, browser }) => {
   const id = await createGame(page);
@@ -136,21 +136,32 @@ test('a removed sheet row can be brought back with Undo, and the server follows 
 test('a removed NPC can be brought back with Undo, and another device sees it', async ({ page, browser }) => {
   const id = await createGame(page);
   await page.goto(`/g/${id}/steading`);
-  await page.getByRole('tab', { name: 'NPCs' }).click();
-  await page.getByRole('button', { name: 'Add NPC' }).first().click();
-  await page.getByRole('dialog').getByRole('textbox', { name: /^name/i }).fill('Mara');
-  await page.getByRole('button', { name: 'Save NPC' }).click();
+  await openTab(page, 'People');
+  await addResident(page, 'Mara');
   await expect(page.getByRole('button', { name: 'Remove Mara' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Remove Mara' }).click();
   await expect(page.getByRole('button', { name: 'Remove Mara' })).toBeHidden();
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await undoRemoval(page);
   await expect(page.getByRole('button', { name: 'Remove Mara' })).toBeVisible();
 
   const other = await freshPage(browser); // its own cache: only what the server has
   await other.goto(`/g/${id}/steading`);
-  await other.getByRole('tab', { name: 'NPCs' }).click();
+  await openTab(other, 'People');
   await expect(other.getByRole('button', { name: 'Remove Mara' })).toBeVisible({ timeout: 15_000 });
+  await other.context().close();
+});
+
+test('two devices each add a resident at the same time, and both stay on both', async ({ page, browser }) => {
+  const id = await createGame(page);
+  const other = await freshPage(browser);
+  const pages = [page, other];
+  for (const p of pages) await p.goto(`/g/${id}/steading#npcs`);
+  await Promise.all(pages.map((p, i) => addResident(p, ['Mara', 'Dewi'][i]!)));
+  for (const p of pages)
+    for (const name of ['Mara', 'Dewi']) await expect(p.getByRole('button', { name: `Remove ${name}` })).toBeVisible({ timeout: 15_000 });
+  const saved = async () => ((await serverGame(id)).game?.['steading']?.residents ?? []).map((n: { name: string }) => n.name).sort();
+  await expect.poll(saved).toEqual(['Dewi', 'Mara']);
   await other.context().close();
 });
 
@@ -158,27 +169,24 @@ test('a place with a tag can be linked to an NPC, and another device sees both',
   const id = await createGame(page);
   await page.goto(`/g/${id}/steading`);
   await page.getByRole('button', { name: 'Add place' }).click();
-  await page.getByRole('dialog').getByRole('textbox', { name: /^name/i }).fill('Old Mill');
-  await page.getByRole('dialog').getByRole('combobox', { name: 'Tags' }).fill('ruin');
-  await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: 'Save place' }).click();
-  await expect(page.getByRole('button', { name: 'Remove Old Mill' })).toBeVisible();
+  const place = (p: typeof page) => p.getByRole('list', { name: 'Places' }).getByRole('listitem').last();
+  await place(page).getByRole('textbox', { name: 'Name' }).fill('Old Mill');
+  await place(page).getByRole('textbox', { name: 'Tags' }).fill('ruin');
 
-  await page.getByRole('tab', { name: 'NPCs' }).click();
-  await page.getByRole('button', { name: 'Add NPC' }).first().click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByRole('textbox', { name: /^name/i }).fill('Mara');
-  await dialog.getByRole('combobox', { name: 'Tags' }).fill('miller');
-  await page.keyboard.press('Enter');
-  await dialog.getByRole('combobox', { name: 'Place' }).selectOption({ label: 'Old Mill' });
-  await page.getByRole('button', { name: 'Save NPC' }).click();
-  await expect(page.getByRole('listitem').filter({ hasText: 'Mara' }).getByText('Old Mill')).toBeVisible();
+  await openTab(page, 'People');
+  await addResident(page, 'Mara');
+  const mara = (p: typeof page) => p.getByRole('listitem').filter({ hasText: 'Mara' });
+  await mara(page).getByRole('textbox', { name: 'Tags' }).fill('miller');
+  await mara(page).getByRole('combobox', { name: 'Place' }).selectOption({ label: 'Old Mill' });
+  await page.getByRole('button', { name: 'Done with Mara' }).click();
+  await expect(mara(page).getByText('Old Mill')).toBeVisible();
 
   const other = await freshPage(browser); // its own cache: only what the server has
   await other.goto(`/g/${id}/steading`);
-  await expect(other.getByRole('listitem').filter({ hasText: 'Old Mill' }).getByText('ruin')).toBeVisible({ timeout: 15_000 });
-  await other.getByRole('tab', { name: 'NPCs' }).click();
-  await expect(other.getByRole('listitem').filter({ hasText: 'Mara' }).getByText('Old Mill')).toBeVisible({ timeout: 15_000 });
+  await expect(place(other).getByRole('textbox', { name: 'Name' })).toHaveValue('Old Mill', { timeout: 15_000 });
+  await expect(place(other).getByRole('textbox', { name: 'Tags' })).toHaveValue('ruin', { timeout: 15_000 });
+  await openTab(other, 'People');
+  await expect(mara(other).getByText('Old Mill')).toBeVisible({ timeout: 15_000 });
   await other.context().close();
 });
 
@@ -194,7 +202,7 @@ test('a removed starting fortification can be brought back with Undo, and anothe
   await other.goto(`/g/${id}/steading`);
   await expect(militia(other)).toBeHidden({ timeout: 15_000 });
 
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await undoRemoval(page);
   await expect(militia(page)).toBeVisible();
   await expect(militia(other)).toBeVisible({ timeout: 15_000 });
   await other.context().close();
@@ -240,13 +248,13 @@ test('a player can arrange their sheet’s sections, it stays that way for them 
 
 test('Seasons Change notes are saved per season, and another device sees them', async ({ page, browser }) => {
   const id = await createGame(page);
-  await page.goto(`/g/${id}/steading`);
+  await page.goto(`/g/${id}/steading#seasons`);
   await page.getByRole('textbox', { name: 'Spring notes' }).fill('Mill: 1 Surplus on a 7+');
   await page.getByRole('textbox', { name: 'Winter notes' }).fill('Smokehouse: consume 1 less');
   await page.getByRole('textbox', { name: 'Spring notes' }).click(); // blur winter, so it saves now
 
   const other = await freshPage(browser); // its own cache: only what the server has
-  await other.goto(`/g/${id}/steading`);
+  await other.goto(`/g/${id}/steading#seasons`);
   await expect(other.getByRole('textbox', { name: 'Spring notes' })).toHaveValue('Mill: 1 Surplus on a 7+', { timeout: 15_000 });
   await expect(other.getByRole('textbox', { name: 'Winter notes' })).toHaveValue('Smokehouse: consume 1 less', { timeout: 15_000 });
 
@@ -380,8 +388,8 @@ test('a custom arcanum is created, marked, and seen from another device', async 
 test('a move search with no match says so', async ({ page }) => {
   const id = await createGame(page);
   await page.goto(`/g/${id}/gm`);
-  await page.getByRole('tab', { name: 'Move Search' }).click();
-  await page.getByRole('textbox', { name: 'Search moves by name' }).fill('zzzzqq');
+  await openTab(page, 'Move Search');
+  await page.getByRole('searchbox', { name: 'Name of the move' }).fill('zzzzqq');
   await expect(page.locator('.empty-state', { hasText: 'No moves match "zzzzqq".' })).toBeVisible();
 });
 
@@ -389,13 +397,13 @@ test('on a phone the GM tab strip scrolls to the last tab, which then opens and 
   await page.setViewportSize({ width: 390, height: 844 });
   const id = await createGame(page);
   await page.goto(`/g/${id}/gm`);
-  const list = page.getByRole('tablist', { name: 'GM Playbook sections' });
+  const list = page.getByRole('navigation', { name: 'Sections' }).getByRole('list');
   expect(await list.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true); // not all five fit
 
   await list.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
-  const tab = page.getByRole('tab', { name: 'Move Search' });
+  const tab = list.getByRole('button', { name: 'Move Search' });
   await tab.click();
-  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect(tab).toHaveAttribute('aria-current', 'step');
   const [strip, box] = await Promise.all([list.boundingBox(), tab.boundingBox()]);
   expect(box!.x).toBeGreaterThanOrEqual(strip!.x);
   expect(box!.x + box!.width).toBeLessThanOrEqual(strip!.x + strip!.width + 1);
@@ -404,7 +412,8 @@ test('on a phone the GM tab strip scrolls to the last tab, which then opens and 
 test('on a phone the Dice tab is a small icon button that still has its name', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const id = await createGame(page);
-  await page.goto(`/g/${id}/gm`);
+  await addCharacter(page, 'The Blessed');
+  await page.goto(`/g/${id}/c/blessed`);
   const tab = page.getByRole('button', { name: 'Dice', exact: true });
   await expect(tab).toBeVisible();
   expect((await tab.boundingBox())!.width).toBeLessThanOrEqual(48);
@@ -414,9 +423,9 @@ test('on a phone a link to the last GM tab scrolls the strip to show it whole', 
   await page.setViewportSize({ width: 390, height: 844 });
   const id = await createGame(page);
   await page.goto(`/g/${id}/gm#move-search`);
-  const list = page.getByRole('tablist', { name: 'GM Playbook sections' });
-  const tab = page.getByRole('tab', { name: 'Move Search' });
-  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  const list = page.getByRole('navigation', { name: 'Sections' }).getByRole('list');
+  const tab = list.getByRole('button', { name: 'Move Search' });
+  await expect(tab).toHaveAttribute('aria-current', 'step');
   await expect
     .poll(async () => {
       const [strip, box] = await Promise.all([list.boundingBox(), tab.boundingBox()]);

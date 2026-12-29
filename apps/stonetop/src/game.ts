@@ -25,6 +25,22 @@ export const game = defineGame({
         return { title: String(c.name ?? '').trim() || playbook, lines: [`${playbook} · Level ${levelOf({ data, level })}`] };
       },
     }),
+    defineRecord({
+      path: 'steading',
+      noun: 'Playbook',
+      plural: 'Playbooks',
+      single: true,
+      view: () => import('./steading'),
+      card: () => ({ title: 'Steading Playbook', lines: [] }),
+    }),
+    defineRecord({
+      path: 'gm',
+      noun: 'Playbook',
+      plural: 'Playbooks',
+      single: true,
+      view: () => import('./gm'),
+      card: () => ({ title: 'GM Playbook', lines: [] }),
+    }),
   ],
   doc: {
     fresh: () => ({ name: '', characters: [], schemaVersion: SCHEMA_VERSION }),

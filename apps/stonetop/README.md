@@ -10,7 +10,8 @@ Rules MCP server: `stonetop-rules`.
 - Character sheets: one digital playbook for each playbook the app supports. The fields save as you type. Each player can arrange the order of a sheet's sections, and that order is kept in their own browser only.
 - Custom arcana. A player writes their own minor or major arcanum with a name, tags, a description, and any mix of text boxes, checkbox lists and checkbox tracks. It saves in the character's `data.customArcana`, marks included.
 - A GM playbook and a steading playbook for quick reference during play. The GM playbook has a Threats tab: write up each threat with its type, tracker, instinct, grim portents, impending doom and stakes, tick portents as they happen, move a threat between trackers, and cross it off when it ends.
-- Places and NPCs on the steading playbook. A place has a name, tags and notes. An NPC has tags and can link to a place. Both show their tags and notes in a list.
+- Places and NPCs on the steading playbook. A place has a name, tags and notes. An NPC has tags and relationships, and can link to a place. A map shows who is linked to whom.
+- Free dice on every page: the players' sheets, the GM playbook and the steading playbook. Each roll goes to the roll log.
 - Live sync. Firestore keeps every player's view up to date without a page refresh.
 - One character for each playbook. The game page offers only the playbooks that nobody has, and the server refuses a second one. The list of characters has a grip and two buttons on each row, and they set the order for the whole table.
 - A roll log for each game. The server keeps every roll, and the game page shows the newest 50. A premium game pages back through older rolls, 50 at a time. Only the browser holds a free game to 50: the rules let anyone read every roll.
@@ -24,7 +25,7 @@ Rules MCP server: `stonetop-rules`.
 | `/`                         | Home: make a game, or open one by its ID                                |
 | `/g/:gameId`                | The game: name, links to the playbooks, characters, roll log            |
 | `/g/:gameId/gm`             | The GM playbook (tabs: Reference, Session, Threats, World, Move Search) |
-| `/g/:gameId/steading`       | The steading playbook                                                   |
+| `/g/:gameId/steading`       | The steading playbook (tabs: Steading, Seasons, Improvements, People)   |
 | `/g/:gameId/c/:characterId` | One character's sheet                                                   |
 
 The old addresses start with `/game/`. They forward to the new ones for six months after the release, because links are in chats. An old character link names the playbook, and the app finds the character that has it.
@@ -89,15 +90,17 @@ src/
   main.tsx    starts the app with the shared pages, and lists the old pages
   game.ts     what the shared pages need to know about the game
   panels.tsx  the sections that only this game has on the Game page
-  custom/     the components of those sections, the hero of Home, the credits of the footer
-  character.tsx, steading.tsx, gm.tsx  drafts of the new sheets (issue 257). character.tsx makes a new character
+  steading.tsx, residents.tsx     the steading playbook
+  gm.tsx, threats.tsx, move-search.tsx  the GM playbook
+  character.tsx  draft of the new character sheet (issue 257). It makes a new character
+  custom/     components with their own markup: shared notes, relationship map, book pages, hero, credits
   theme.css   the look of the shared pages
   ui/         design-system kit and frame of the old pages (Input, PageLayout, Toast, GameGuard, RepeaterField, ...)
   character/  character sheet sections and per-playbook overrides
-  gm-playbook/  GM and steading playbook sections
+  gm-playbook/  the book pages of the GM playbook, and the data of the steading's people, places and improvements
   playbook/   parts shared by the playbook pages (notes editor, layout)
-  pages/      the old pages: CharacterPlaybook, GmPlaybook, SteadingPlaybook, and the forwards of old links
-  lib/        non-visual code: hooks (useGame, useOptimisticField, ...), Firestore access, dice, parsing
+  pages/      the old character page (CharacterPlaybook), and the forwards of old links
+  lib/        non-visual code: Firestore access (steadingStore, gmStore, notes, useGame for the character page), dice, parsing
   model/      shared TypeScript types
   rules/      game data: moves, arcana, character creation
   styles/     tokens.css and app.css (it imports parts/, in cascade order), the look of the old pages
@@ -128,7 +131,9 @@ The `id` of a character added online is its playbook name, so the server holds o
 
 A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. In a premium game, the game page shows the shared `GameLockSection` (`packages/supporter/browser.tsx`) above the premium section: it sets, changes or removes the password through the `gameLock` Function, which signs the browser in anonymously first and makes it the only member. A read that the rules refuse shows the shared `LockedGame` in place of the page: the password goes to `gameUnlock`, which adds the browser to `members`, and "Forgot the password?" sends the supporter code (or the owner code) that holds the game's premium and a new password to `gameLockReset`. Ten wrong passwords in 15 minutes stop the tries on that game until the 15 minutes end. When premium ends, `supporterRefresh` and `supporterRevoke` remove `locked`, `members` and the lock, so the game opens again. `LockedGame` calls `supporterRefresh` once, so a locked game opens as soon as someone visits after premium ended. The app styles both components in `styles/parts/`. `src/lib/firebase.ts` starts Firebase Auth at load (`startAuth` in `@dice-jar/supporter/auth`), so a member's reads carry its sign-in.
 
-A threat is one document of the GM playbook's threat manager. `type` is one of the eight threat types of the book: `affliction`, `beast`, `institution`, `macguffin`, `magical-entity`, `rabble`, `villain` or `wildcard`. `tracker` is `homefront`, `nearby` or `distant`. A threat holds at most 10 portents.
+The two playbooks save only what changed (`lib/steadingStore.ts`, `lib/gmStore.ts`). A plain field is written at once and waits on the device while there is no connection. The lists of people, places and improvements merge by `id` in a transaction, so two devices can add a resident at the same time. A transaction needs the server: without a connection, a changed list waits in the open tab, and the page shows "Saving…" until it is saved.
+
+A threat is one document of the GM playbook's Threats tab. `type` is one of the eight threat types of the book: `affliction`, `beast`, `institution`, `macguffin`, `magical-entity`, `rabble`, `villain` or `wildcard`. `tracker` is `homefront`, `nearby` or `distant`. A threat holds at most 10 portents.
 
 The game's `steading` holds `places`: a list of places, each with an `id`, a `name`, and optional `tags` and `notes`. An NPC in `residents` or `neighbors` has optional `tags` and a `placeId` that holds the id of a place. A steading that has no `places` yet shows the six starting places and the places of its old `placesOfInterest` list. The first save of any place writes the whole list. `placesOfInterest` is never written again.
 

@@ -77,3 +77,15 @@ test('a restore drops the older rolls the page had shown', async ({ page }) => {
   await expect(log).toHaveCount(50);
   await expect(page.getByText('Seed 0', { exact: true })).toHaveCount(0);
 });
+
+test('rolls of the GM and the steading have their own names in the log', async ({ page }) => {
+  const id = await createGame(page);
+  for (const [i, path] of ['gm', 'steading'].entries()) {
+    await page.goto(`/g/${id}/${path}`);
+    await page.getByRole('button', { name: 'Roll dice' }).click();
+    await expect.poll(async () => (await serverGame(id)).rolls.length).toBe(i + 1);
+  }
+  await page.goto(`/g/${id}`);
+  await expect(page.locator('.log__line', { hasText: 'GM' })).toHaveCount(1);
+  await expect(page.locator('.log__line', { hasText: 'Steading' })).toHaveCount(1);
+});

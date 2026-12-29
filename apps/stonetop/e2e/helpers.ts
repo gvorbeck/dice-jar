@@ -38,6 +38,19 @@ export const removeCharacter = async (page: Page, name: string) => {
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
 };
 
+/** Presses Undo in the message of a removal. A record page has an Undo button too. */
+export const undoRemoval = (page: Page) => page.locator('.toast').getByRole('button', { name: 'Undo' }).last().click();
+
+/** Opens a tab of a playbook. */
+export const openTab = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name }).click();
+
+/** Adds a resident of the steading. Its row stays open for changes. */
+export const addResident = async (page: Page, name: string) => {
+  await page.getByRole('textbox', { name: 'New name: Residents of Stonetop' }).fill(name);
+  await page.keyboard.press('Enter');
+};
+
 /** Adds a character with the given playbook label from the game page, and comes back to that page. */
 export const addCharacter = async (page: Page, playbook: string) => {
   const id = new URL(page.url()).pathname.split('/')[2]!; // /g/<id>

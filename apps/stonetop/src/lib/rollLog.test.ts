@@ -18,6 +18,16 @@ const line = (over: object) => {
   return `${label}: ${detail} / ${total}`;
 };
 
+it('logs the short name of a page that is nobody’s sheet', () => {
+  const roll = { label: '2d6', detail: '[3, 5] = 8', total: 8 };
+  expect(toLogged({ ...roll, characterId: 'gm', characterName: 'GM Playbook' })).toMatchObject({
+    characterName: 'GM',
+    breakdown: '[3, 5]',
+  });
+  expect(toLogged({ ...roll, characterId: 'steading', characterName: 'Steading Playbook' }).characterName).toBe('Steading');
+  expect(toLogged({ ...roll, characterId: 'fox', characterName: 'Wynn' }).characterName).toBe('Wynn');
+});
+
 describe('a line of the log', () => {
   it('shows the move, the stat and the working', () => {
     expect(readRoll('r1', fight)).toEqual({
