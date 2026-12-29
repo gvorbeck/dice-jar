@@ -86,6 +86,21 @@ it('opens a typed ID in the form that a link can hold', async () => {
   expect(where()).toBe('/g/my-game');
 });
 
+it.each(['AbC123xYzAbC123xYz01', 'AbCqweRTxYzAbCqwexYz'])(
+  'opens the ID %s of Firestore as it is, because an old game can have one',
+  async (id) => {
+    show();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Game ID' }), `${id}{Enter}`);
+    expect(where()).toBe(`/g/${id}`);
+  },
+);
+
+it('does not take a typed name of the same length for one', async () => {
+  show();
+  await userEvent.type(screen.getByRole('textbox', { name: 'Game ID' }), 'ThursdayNightDungeon{Enter}');
+  expect(where()).toBe('/g/thursdaynightdungeon');
+});
+
 it('Enter on an ID that is too short does nothing', async () => {
   show();
   await userEvent.type(screen.getByRole('textbox', { name: 'Game ID' }), 'ab{Enter}');

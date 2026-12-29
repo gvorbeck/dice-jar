@@ -6,6 +6,9 @@ import { Block } from './Block';
 import { useGameFile } from './context';
 import { Frame } from './Frame';
 
+/** An ID that Firestore made: 20 random letters and digits. An old game can have one, and it opens as it is. A typed name of 20 letters has no digit and no two capitals side by side. */
+const FIRESTORE_ID = /^(?=.*(\d|[A-Z]{2}))[A-Za-z0-9]{20}$/;
+
 /** The first page: the name and the art of the app, a way to make a game, and a way to open one. */
 export default function Home({ Hero }: { Hero?: ComponentType | undefined }) {
   const { game } = useGameFile();
@@ -15,12 +18,15 @@ export default function Home({ Hero }: { Hero?: ComponentType | undefined }) {
   const nav = useNavigate();
   const [raw, setRaw] = useState('');
   const { busy, err, run } = useRun(`Could not create a ${noun}. Check your connection and try again.`);
-  const slug = slugifyGameId(raw);
+  const typed = raw.trim();
+  const made = FIRESTORE_ID.test(typed);
+  const id = made ? typed : slugifyGameId(raw);
+  const opens = made || isOpenableId(id);
   const recent = recentIds(game.recentKey);
 
   const handleOpen = (e: FormEvent) => {
     e.preventDefault();
-    if (isOpenableId(slug)) void nav(gameUrl(slug));
+    if (opens) void nav(gameUrl(id));
   };
   // The words and Firestore load on click, not with this page.
   const generate = () =>
@@ -54,13 +60,13 @@ export default function Home({ Hero }: { Hero?: ComponentType | undefined }) {
               <span className="field__label">{word} ID</span>
               <input value={raw} onChange={(e) => setRaw(e.target.value)} autoCapitalize="none" autoComplete="off" spellCheck={false} />
             </label>
-            <Button type="submit" disabled={!isOpenableId(slug)}>
+            <Button type="submit" disabled={!opens}>
               Open
             </Button>
           </form>
           <Hint>
-            {slug && slug !== raw ? `Opens ${slug}. ` : ''}Any ID you like: letters, numbers and dashes, {MIN_GAME_ID} or more. If no {noun}{' '}
-            has it yet, you can create it.
+            {id && id !== raw ? `Opens ${id}. ` : ''}Any ID you like: letters, numbers and dashes, {MIN_GAME_ID} or more. If no {noun} has
+            it yet, you can create it.
           </Hint>
           {recent.length > 0 && (
             <>
