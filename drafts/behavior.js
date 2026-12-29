@@ -30,6 +30,13 @@ const server = http.createServer((q, s) => {
     p.saved = async (path = 'c') => (await p.waitForTimeout(900), JSON.parse(await p.evaluate((k) => sessionStorage.getItem(k), path)));
     p.result = () => p.locator('.result').innerText();
     p.visible = () => p.locator('.section:visible').count();
+    p.dialog = p.getByRole('dialog');
+    // Opens the dialog of a button, picks one line of the list, and adds it
+    p.pick = async (button, line) => {
+      await p.getByRole('button', { name: button, exact: true }).click();
+      await p.dialog.locator('label.choice', { hasText: line }).click();
+      await p.dialog.getByRole('button', { name: 'Add', exact: true }).click();
+    };
     return p;
   };
 
@@ -40,26 +47,31 @@ const server = http.createServer((q, s) => {
       const p = await open('stonetop/long.html', { store: hero({ arcanaMinor: [{ id: 'gone', requirementsChecked: {} }] }) });
       const minor = p.locator('[data-section=arcana]');
       await minor.getByText('This version cannot show it.').waitFor();
-      await minor.getByLabel('Add one of the minor arcana').selectOption('44');
-      await minor.getByRole('button', { name: 'Add', exact: true }).click();
+      await p.pick('Add Minor Arcanum', 'A silvery glass bottle');
       const bottle = minor.locator('.item', { hasText: 'A silvery glass bottle' });
       assert.equal(await bottle.getByText('Witch Bottle').count(), 0);
       await bottle.locator('label', { hasText: 'find one who knows' }).click();
       await bottle.getByRole('button', { name: 'Increase Sway' }).click();
-      assert.equal(await minor.getByLabel('Add one of the minor arcana').locator('option[value="44"]').count(), 0, 'only one of each');
+      await p.button('Add Minor Arcanum').click();
+      await p.dialog.getByRole('radio').first().waitFor();
+      assert.equal(await p.dialog.getByText('A silvery glass bottle').count(), 0, 'only one of each');
+      await p.dialog.getByRole('button', { name: 'Cancel' }).click();
       let s = (await p.saved()).data;
       assert.deepEqual(s.arcanaMinor[1], { id: '44', requirementsChecked: { req0: true }, trackerValue: 1 });
       await minor.getByRole('button', { name: 'Add a random minor arcanum' }).click();
       assert.equal((await p.saved()).data.arcanaMinor.length, 3, 'one roll adds one');
 
       // An arcanum of the player: three kinds of parts, each saved in the list of all custom arcana
-      await minor.getByRole('button', { name: 'Create custom arcanum' }).click();
-      await minor.getByLabel('Name', { exact: true }).fill('Lantern');
-      for (const kind of ['text box', 'checkbox list', 'checkbox track']) await minor.getByRole('button', { name: `Add ${kind}` }).click();
-      for (const [i, label] of ['Notes', 'Steps', 'Oil'].entries()) await minor.getByLabel('Label').nth(i).fill(label);
-      assert.ok(await minor.getByRole('button', { name: /^Create/ }).isDisabled(), 'a list needs a line');
-      await minor.getByLabel('Checkboxes', { exact: true }).fill('Find it\nLight it');
-      await minor.getByRole('button', { name: 'Create', exact: true }).click();
+      await p.button('Create custom arcanum').click();
+      const form = p.dialog;
+      await form.getByLabel('Name *').fill('Lantern');
+      for (const [kind, label] of Object.entries({ 'Text box': 'Notes', 'Checkbox list': 'Steps', 'Checkbox track': 'Oil' })) {
+        await form.getByRole('button', { name: kind, exact: true }).click();
+        await form.getByRole('textbox', { name: `${kind} label` }).fill(label);
+      }
+      assert.ok(await form.getByRole('button', { name: /^Create/ }).isDisabled(), 'a list needs a line');
+      await form.getByRole('textbox', { name: 'Checkboxes', exact: true }).fill('Find it\nLight it');
+      await form.getByRole('button', { name: 'Create', exact: true }).click();
       const lantern = minor.locator('.items > .item', { hasText: 'Lantern' });
       await lantern.locator('label', { hasText: 'Light it' }).click();
       await lantern.getByRole('button', { name: 'Increase Oil' }).click();
@@ -73,8 +85,8 @@ const server = http.createServer((q, s) => {
 
       // Major: a consequence gives armor once, opens its child, and takes both back
       const marked = { id: 'staff-of-the-lidless-orb', marksValue: 5, everUnlocked: true, mysteryMovesChecked: {}, consequencesMarked: {} };
-      const m = await open('stonetop/long.html', { store: hero({ statArmor: '1', arcanaMajor: [marked] }) });
-      const major = m.locator('[data-section=arcana-major]');
+      const m = await open('stonetop/long.html#arcana&major', { store: hero({ statArmor: '1', arcanaMajor: [marked] }) });
+      const major = m.locator('[data-section=arcana]');
       const box = (text) => major.locator('label', { hasText: text });
       await box('scale-like protrusions').click();
       assert.equal((await m.saved()).data.statArmor, '2');
@@ -91,21 +103,24 @@ const server = http.createServer((q, s) => {
       assert.deepEqual(m.errors, []);
 
       // Each major arcanum opens with all its boxes marked
-      const all = await open('stonetop/long.html');
-      await all.getByLabel('Add one of the major arcana').waitFor(); // `allInnerTexts` does not wait
-      const names = await all.getByLabel('Add one of the major arcana').locator('option').allInnerTexts();
-      const add = all.locator('[data-section=arcana-major]');
-      for (const _ of names.slice(1)) {
-        await add.getByLabel('Add one of the major arcana').selectOption({ index: 1 });
-        await add.getByRole('button', { name: 'Add', exact: true }).click();
+      const all = await open('stonetop/long.html#arcana&major');
+      const add = all.locator('[data-section=arcana]');
+      await all.button('Add Major Arcanum').click();
+      await all.dialog.getByRole('radio').first().waitFor(); // `count` does not wait
+      const count = await all.dialog.getByRole('radio').count();
+      await all.dialog.getByRole('button', { name: 'Cancel' }).click();
+      for (let i = 0; i < count; i++) {
+        await all.button('Add Major Arcanum').click();
+        await all.dialog.locator('label.choice').first().click();
+        await all.dialog.getByRole('button', { name: 'Add', exact: true }).click();
       }
-      assert.equal(await add.locator('.items > .item').count(), names.length - 1);
+      assert.equal(await add.locator('.items > .item').count(), count);
       const full = (await all.saved()).data.arcanaMajor.map((e) => ({ ...e, marksValue: 9, everUnlocked: true }));
-      const open9 = await open('stonetop/long.html', { store: hero({ arcanaMajor: full }) });
-      const backs = open9.locator('[data-section=arcana-major]');
+      const open9 = await open('stonetop/long.html#arcana&major', { store: hero({ arcanaMajor: full }) });
+      const backs = open9.locator('[data-section=arcana]');
       await backs.getByText('Consequences').first().waitFor();
-      const armor = backs.locator('.counter', { hasText: 'Armor (Made of stone)' });
-      await armor.getByRole('button', { name: /Increase/ }).click();
+      await backs.getByRole('textbox', { name: 'Armor' }).fill('5');
+      await backs.getByRole('textbox', { name: 'Armor' }).press('Tab');
       const saved = (await open9.saved()).data.arcanaMajor.find((e) => e.mysteryCreature).mysteryCreature;
       assert.deepEqual([saved.armor, saved.hp, saved.name], ['5', '24', 'The Mighty Servant']);
       assert.deepEqual([...all.errors, ...open9.errors], []);
@@ -113,41 +128,39 @@ const server = http.createServer((q, s) => {
 
     async steading() {
       const p = await open('stonetop/long.html?p=steading');
-      const people = p.locator('[data-section=npcs]');
-      const add = async (title, name) => {
-        await people.getByLabel(`New name: ${title}`).fill(name);
-        await people
-          .locator('form', { has: p.getByLabel(`New name: ${title}`) })
-          .getByRole('button', { name: 'Add', exact: true })
-          .click();
+      const add = async (list, name) => {
+        await p.locator(`[data-section=${list}]`).getByRole('button', { name: 'Add NPC' }).click();
+        await p.dialog.getByLabel('Name *').fill(name);
       };
-      await people.locator('h3').first().waitFor();
-      const titles = await people.locator('h3').allInnerTexts();
-      await add(titles[0], 'Bryn');
-      await people.getByLabel('Name', { exact: true }).press('End');
+      const save = () => p.dialog.getByRole('button', { name: 'Save NPC' }).click();
+      await add('residents', 'Bryn');
+      await save();
+      await p.button('Edit Bryn').click();
+      await p.dialog.getByLabel('Name *').press('End');
       await p.keyboard.type('ach');
-      assert.equal(await people.getByLabel('Name', { exact: true }).inputValue(), 'Brynach', 'the field keeps the focus');
-      await people.getByLabel('Occupation').fill('smith');
-      await people.getByLabel('Add a trait of the book').selectOption({ index: 1 });
-      await people.getByRole('button', { name: 'Add relationship' }).click();
-      assert.ok(await people.getByRole('button', { name: /^Add relationship/ }).isDisabled(), 'fill the empty one first');
-      const target = people.getByLabel('Linked to');
+      assert.equal(await p.dialog.getByLabel('Name *').inputValue(), 'Brynach', 'the field keeps the focus');
+      await p.dialog.getByLabel('Occupation').fill('smith');
+      await p.dialog.getByRole('combobox', { name: 'Traits' }).fill('all th');
+      await p.getByRole('option', { name: 'all thumbs' }).click();
+      await p.dialog.getByRole('button', { name: 'Add relationship' }).click();
+      assert.ok(await p.dialog.getByRole('button', { name: /^Add relationship/ }).isDisabled(), 'fill the empty one first');
+      const target = p.dialog.getByLabel('Relationship 1 linked character');
       assert.equal(await target.locator('option', { hasText: 'Brynach' }).count(), 0, 'nobody is linked to themselves');
-      await people.getByLabel('Type').fill('rival');
+      await p.dialog.getByLabel('Relationship 1 type').fill('rival');
       await target.selectOption('pc::x');
-      await people.getByRole('button', { name: 'Done with Brynach' }).click();
-      assert.match(await people.innerText(), /rival: Wynn/);
-      await add(titles[1], 'Aled');
-      await people.getByRole('button', { name: 'Done with Aled' }).click();
+      await save();
+      assert.match(await p.locator('[data-section=residents]').innerText(), /rival: Wynn/);
+      await add('neighbors', 'Aled');
+      await save();
       let s = await p.saved('steading');
       assert.deepEqual(
         [s.residents[0].name, s.residents[0].occupation, s.residents[0].traits.length, s.residents[0].relationships[0].targetKind],
         ['Brynach', 'smith', 1, 'pc'],
       );
-      await people.getByLabel('Only people linked to').selectOption({ index: 1 });
-      assert.equal(await people.getByText('Aled', { exact: true }).count(), 0);
-      await people.getByRole('button', { name: 'Clear filter' }).click();
-      await people.locator('.item', { hasText: 'Aled' }).locator('label', { hasText: 'Dead' }).click();
+      await p.getByLabel('Filter NPCs by relationship').selectOption({ index: 1 });
+      await p.button('Edit Aled').waitFor({ state: 'detached' });
+      await p.button('Clear filter').click();
+      await p.button('Mark Aled as dead').click();
       s = await p.saved('steading');
       assert.equal(s.neighbors[0].dead, true);
       // A link to a person who is gone: the list shows the placeholder, and the first person can be chosen
@@ -158,8 +171,9 @@ const server = http.createServer((q, s) => {
         },
       });
       await gone.getByRole('button', { name: 'Edit Bryn' }).click();
-      assert.equal(await gone.getByLabel('Linked to').inputValue(), '');
-      await gone.getByLabel('Linked to').selectOption('pc::x');
+      assert.equal(await gone.getByLabel('Relationship 1 linked character').inputValue(), '');
+      await gone.getByLabel('Relationship 1 linked character').selectOption('pc::x');
+      await gone.button('Save NPC').click();
       assert.equal((await gone.saved('steading')).residents[0].relationships[0].targetId, 'x');
       // The graph shows the link
       const map = p.locator('[data-section=relationships]');
@@ -169,8 +183,10 @@ const server = http.createServer((q, s) => {
       // Threats: groups, limits, an empty name is not saved, Undo of a removal
       const g = await open('stonetop/long.html?p=gm');
       const threats = g.locator('[data-section=threats]');
-      await threats.getByLabel('Name of the new threat').fill('The Hollow King');
       await threats.getByRole('button', { name: 'Add threat' }).click();
+      await g.dialog.getByLabel('Name *').fill('The Hollow King');
+      await g.dialog.getByRole('button', { name: 'Save threat' }).click();
+      await threats.getByRole('button', { name: /^The Hollow King/ }).click();
       await threats.getByRole('textbox', { name: /^Name/ }).first().fill('');
       await threats.getByText('Enter a name').first().waitFor();
       assert.equal((await g.saved('gm')).threatList[0].name, 'The Hollow King');
@@ -180,7 +196,8 @@ const server = http.createServer((q, s) => {
       await threats.getByLabel('Text of portent 1', { exact: true }).fill('Crows gather');
       assert.match(await threats.innerText(), /Next: Crows gather/);
       await threats.getByRole('button', { name: 'Cross off The Hollow Queen' }).click();
-      await threats.getByRole('heading', { name: 'Crossed off' }).waitFor();
+      await threats.getByRole('button', { name: 'Crossed off (1)' }).click();
+      await threats.getByRole('button', { name: /^The Hollow Queen/ }).click();
       await threats.getByRole('button', { name: 'Remove The Hollow Queen' }).click();
       assert.equal((await g.saved('gm')).threatList.length, 0);
       await g.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -541,22 +558,28 @@ const server = http.createServer((q, s) => {
           data: { statDex: '2', statXp: '9', statLevel: '1', typeMoves: { 'fox-skill-at-arms': true } },
         },
       });
-      await fox.locator('.move').first().waitFor();
+      await fox.getByRole('checkbox', { name: /^Ambush/ }).waitFor();
       assert.ok(await fox.locator('[data-section=foxTallTales]').isVisible());
       assert.equal(await fox.locator('[data-section=judgeChronicle]').count(), 0);
       const move = (name) => fox.locator('.move', { has: fox.getByRole('checkbox', { name }) });
       assert.match(await move(/^Ambush/).innerText(), /Conflicts with/);
       const wrist = move(/^All In The Wrist/);
-      assert.equal(await wrist.locator('.counter').count(), 0);
-      await wrist.locator('.choice').click();
+      assert.equal(await wrist.getByRole('button', { name: 'Increase out' }).isEnabled(), false);
+      await wrist.locator('.choice').first().click();
       await wrist.getByRole('button', { name: 'Increase out' }).click();
       await fox.locator('.move').getByRole('button', { name: 'Roll +DEX' }).first().click();
-      assert.match(await fox.result(), /DEX/);
+      const total = async (p = fox) => Number((await p.locator('.roll__total').innerText()).match(/\d+/)[0]);
+      const before = await total();
       // The follow-up stays in the move: the same dice again, then the XP
-      const total = Number(await fox.locator('.result__total').innerText());
-      await fox.button('Burn Brightly (+1)').click();
-      assert.equal(Number(await fox.locator('.result__total').innerText()), total + 1);
-      await fox.getByLabel('Read the dice').selectOption('adv');
+      await fox.button(/^Burn Brightly/).click();
+      await fox.button(/^Burn Brightly/).waitFor({ state: 'detached' });
+      assert.equal(await total(), before + 1);
+      const read = (at, how) =>
+        at
+          .locator('label', { has: at.page().getByRole('radio', { name: how, exact: true }) })
+          .first()
+          .click();
+      await read(move(/^Skill at Arms/), 'Advantage');
       assert.equal(await fox.button(/Burn/).count(), 0, 'once for each roll');
       s = await fox.saved();
       assert.deepEqual(
@@ -581,9 +604,9 @@ const server = http.createServer((q, s) => {
         },
       });
       await weak.locator('.move').getByRole('button', { name: 'Roll +DEX' }).first().click();
-      const diceOf = async () => (await weak.locator('.result__text').innerText()).match(/: ([\d, ]+)/)[1].split(',').length;
+      const diceOf = () => weak.locator('.roll__die').count();
       assert.equal(await diceOf(), 3);
-      await weak.getByLabel('Read the dice').selectOption('adv');
+      await read(weak.locator('.move', { has: weak.getByRole('checkbox', { name: /^Skill at Arms/ }) }), 'Advantage');
       assert.equal(await diceOf(), 2);
 
       const judge = await open('stonetop/long.html?p=c&s=judge');
@@ -592,17 +615,16 @@ const server = http.createServer((q, s) => {
       assert.doesNotMatch(await judge.evaluate(() => document.body.dataset.starts), /The Fox/, 'a taken playbook is not offered');
       assert.deepEqual(fox.errors, []);
       // An older roll can be read again after another one
-      const others = fox.locator('.move:not(:has(select))').getByRole('button', { name: /^Roll/ });
-      if (!(await others.count()))
-        for (const box of await fox.locator('.move label:not(:has(input:disabled))').all()) {
-          if (await others.count()) break;
-          if (!(await box.locator('input').isChecked())) await box.click();
-        }
-      await others.first().click();
-      const newer = await fox.result();
-      const older = fox.locator('.move', { has: fox.getByRole('checkbox', { name: /^Skill at Arms/i }) });
-      await older.getByLabel('Read the dice').selectOption('dis');
-      assert.notEqual((await fox.result()).split(':')[0].replace(/^\d+\s*/, ''), newer.split(':')[0].replace(/^\d+\s*/, ''));
+      const lastRoll = () => fox.locator('[role=status], output').allInnerTexts();
+      await move(/^All In The Wrist/)
+        .locator('.choice')
+        .first()
+        .click();
+      await fox.button('Basic Moves').click();
+      await fox.locator('.move', { hasText: 'Clash' }).getByRole('button', { name: /^Roll/ }).first().click();
+      const newer = (await lastRoll()).join();
+      await read(move(/^Skill at Arms/), 'Disadvantage');
+      assert.notEqual((await lastRoll()).join(), newer);
 
       // The crew: numbers as text, the limit of a move that is picked, a granted tag, supplies from the steading
       const crewStore = {
@@ -619,20 +641,21 @@ const server = http.createServer((q, s) => {
         },
       };
       const m = await open('stonetop/long.html?p=c&s=marshal', { store: crewStore.c });
-      const squad = m.locator('[data-section=crew]');
-      await squad.locator('.counter', { hasText: 'HP' }).getByRole('button', { name: 'Increase HP' }).click();
-      await squad.locator('label', { hasText: 'archers' }).click();
-      await squad.locator('label', { hasText: 'brave' }).click();
-      assert.ok(await squad.getByRole('checkbox', { name: 'cunning' }).isDisabled(), 'two tags');
-      await squad.getByRole('textbox', { name: 'Own item 1' }).fill('Rope');
-      await squad.locator('label', { hasText: 'Supplies' }).first().click();
+      const at = (id) => m.locator(`[data-section=${id}]`);
+      await at('crew').getByLabel('HP').fill('7');
+      await at('crew').getByLabel('HP').press('Tab');
+      await at('crew-tags').locator('label', { hasText: 'archers' }).click();
+      await at('crew-tags').locator('label', { hasText: 'brave' }).click();
+      assert.ok(await at('crew-tags').getByRole('checkbox', { name: 'cunning' }).isDisabled(), 'two tags');
+      await at('crew-inventory').getByRole('textbox', { name: 'Own item 1' }).fill('Rope');
+      await at('crew-inventory').locator('label', { hasText: 'Supplies' }).first().click();
       assert.match(
-        await squad.locator('.counter', { hasText: 'individual 1' }).getAttribute('style'),
+        await at('crew-inventory').locator('.counter', { hasText: 'individual 1' }).getAttribute('style'),
         /--max: 5/,
         'four and the prosperity',
       );
-      await squad.locator('label', { hasText: 'Custom…' }).first().click();
-      await squad.getByRole('textbox', { name: 'Own instinct' }).fill('To sing');
+      await at('crew-instinct').locator('label', { hasText: 'Custom…' }).click();
+      await at('crew-instinct').getByRole('textbox').fill('To sing');
       s = (await m.saved()).data.playbookFeatures;
       assert.deepEqual(
         [s.crewHp, s.crewTags, s.crewCustomItems[0], s.crewInstinctCustom],
@@ -650,14 +673,10 @@ const server = http.createServer((q, s) => {
           data: { typeMoves: { 'ranger-magnificent-specimen': true }, typeMoveTakes: {} },
         },
       });
-      const boxes = taker.getByRole('checkbox', { name: /^Take/ });
-      await taker.locator('.move').first().waitFor();
-      console.log('take boxes', await boxes.count());
-      if (await boxes.count()) {
-        await taker.locator('label', { hasText: /^Take/ }).last().click();
-        s = await taker.saved();
-        console.log('takes', JSON.stringify(s.data.typeMoveTakes));
-      }
+      const specimen = taker.locator('.move', { has: taker.getByRole('checkbox', { name: /^Magnificent Specimen/i }) });
+      await specimen.getByRole('checkbox', { name: /^Take/ }).last().press('Space');
+      s = await taker.saved();
+      assert.equal(s.data.typeMoveTakes['ranger-magnificent-specimen'], 1);
 
       // Hearthfire: the sheet of each playbook. A new character starts with full HP and empty stats
       {
@@ -665,14 +684,14 @@ const server = http.createServer((q, s) => {
         const at = (id) => p.locator(`[data-section=${id}]`);
         const pick = (id, text) => at(id).locator('label', { hasText: text }).first().click();
         const data = async () => (await p.saved()).data;
-        assert.equal(await at('initiates-of-danu').count(), 0);
+        assert.equal(await at('initiate-seren').count(), 0);
         await pick('background', /^Initiate/);
-        await at('initiates-of-danu').waitFor();
         await pick('background', 'Seren');
-        await at('initiates-of-danu').locator('label', { hasText: 'Own pronoun' }).click();
-        await at('initiates-of-danu').getByRole('textbox', { name: 'Own pronoun' }).fill('xe');
-        await at('initiates-of-danu').locator('label', { hasText: 'winter' }).click();
-        await at('initiates-of-danu').getByRole('button', { name: 'Decrease HP' }).click();
+        await p.getByRole('button', { name: 'Initiates of Danu' }).waitFor();
+        await at('initiate-seren').getByRole('textbox', { name: 'Own pronoun' }).fill('xe');
+        await at('initiate-seren').locator('label', { hasText: 'winter' }).click();
+        await at('initiate-seren').getByLabel(/^HP/).fill('2');
+        await at('initiate-seren').getByLabel(/^HP/).press('Tab');
         s = await data();
         assert.deepEqual([s.statHp, s.statLevel, s.statStr], ['18', '1', undefined]);
         assert.deepEqual([s.background, s.backgroundChoices], ['initiate', ['seren']]);
@@ -695,9 +714,9 @@ const server = http.createServer((q, s) => {
             .getByRole('checkbox', { name: /^Goat herd/ })
             .isDisabled(),
         );
-        await at('Followers').getByRole('button', { name: 'Add Follower' }).click();
-        await at('Followers').getByRole('textbox', { name: 'Name' }).pressSequentially('Rex');
-        await at('Followers').getByRole('textbox', { name: 'Gear 4' }).fill('Tent');
+        await at('Followers-list').getByRole('button', { name: 'Add Follower' }).click();
+        await at('Followers-list').getByRole('textbox', { name: 'Name' }).pressSequentially('Rex');
+        await at('Followers-list').getByRole('textbox', { name: 'Own item 4' }).fill('Tent');
         s = await data();
         assert.deepEqual([s.inserts, s.playbookFeatures.followers.length], [['Followers'], 1], 'one follower for one press');
         assert.deepEqual(
@@ -705,12 +724,13 @@ const server = http.createServer((q, s) => {
           ['Rex', { checked: false, text: 'Tent', weight: 2 }],
         );
         // An insert replaces the instinct of the playbook
-        await p.button('Add Revenant').click();
-        const undead = at('Revenant');
+        await p.pick('Add an insert', 'Revenant');
+        const undead = p.locator('main');
+        await undead.getByRole('checkbox', { name: /^Insatiable/i }).waitFor();
         assert.ok(await undead.getByRole('checkbox', { name: /^Insatiable/i }).isDisabled(), 'Strange Appetites opens it');
         await undead.locator('label', { hasText: 'OBSESSION' }).click();
         assert.match(await at('instinct').innerText(), /Replaced by your Revenant instinct/);
-        assert.ok(await at('instinct').getByRole('radio').first().isDisabled());
+        assert.equal(await at('instinct').locator('input:enabled').count(), 0);
         await undead.locator('label', { hasText: /^STRANGE APPETITES/ }).click();
         await undead.locator('label', { hasText: 'brains' }).click();
         await undead.locator('label', { hasText: 'eyes' }).click();
@@ -757,12 +777,11 @@ const server = http.createServer((q, s) => {
         s = (await p.saved()).data;
         assert.deepEqual([s.inventorySmallChecked[id], s.inventorySmallCounts[id]], [false, 1]);
         // The companion: a type brings its numbers
-        const beast = at('animal-companion');
+        const beast = at('animal-type');
         await beast.getByRole('radio').first().waitFor();
         await beast.locator('label:has(input[type=radio])').first().click();
-        await beast.getByRole('textbox', { name: 'Own option: what it is' }).fill('sings');
-        await beast.locator('label', { hasText: 'Own option' }).last().waitFor();
-        await beast.locator('label:has(input[type=checkbox])', { hasText: 'Own option' }).click();
+        await beast.getByPlaceholder('Custom pick…').first().fill('sings');
+        await beast.getByRole('checkbox', { name: 'Own option' }).first().press('Space');
         s = (await p.saved()).data.playbookFeatures;
         assert.ok(s.animalType && s.animalHp && s.animalDamage);
         assert.deepEqual([s.animalTypeCustom[s.animalType], s.animalTypeCustomChecked[s.animalType]], ['sings', true]);
@@ -772,7 +791,7 @@ const server = http.createServer((q, s) => {
       {
         const old = { inserts: ['Followers'], playbookFeatures: { followers: [{ name: 'A' }, { name: 'B' }] } };
         const p = await open('stonetop/long.html?p=c&s=fox', { store: { id: 'x', name: 'O', playbook: 'fox', level: 1, data: old } });
-        await p.locator('[data-section=Followers]').getByRole('textbox', { name: 'Name' }).last().fill('C');
+        await p.locator('[data-section=Followers-list]').getByRole('textbox', { name: 'Name' }).last().fill('C');
         s = (await p.saved()).data.playbookFeatures.followers;
         assert.deepEqual([s[0].name, s[1].name], ['A', 'C']);
         assert.deepEqual(p.errors, []);
@@ -783,7 +802,7 @@ const server = http.createServer((q, s) => {
         const p = await open('stonetop/long.html?p=c&s=fox', { store: { id: 'x', name: 'O', playbook: 'fox', level: 1, data: orb } });
         const instinct = p.locator('[data-section=instinct]');
         await instinct.getByText('Replaced: Disgust').waitFor();
-        assert.ok(await instinct.getByRole('radio').first().isDisabled());
+        assert.equal(await instinct.locator('input:enabled').count(), 0);
         assert.deepEqual(p.errors, []);
       }
       // Hearthfire: the steading. A removed item of the book stays removed, and Undo brings it back
@@ -796,34 +815,39 @@ const server = http.createServer((q, s) => {
         assert.deepEqual((await p.saved('steading')).removedFixedItems, []);
         await p.button('Add resource').click();
         await at('resources').getByRole('textbox', { name: 'What it is' }).pressSequentially('Salt');
-        await at('improvements').locator('label', { hasText: 'Palisade: done' }).click();
+        const finish = (name) => at('improvements').getByRole('checkbox', { name, exact: true }).first().press('Space');
+        await finish('Palisade');
         assert.match(await at('fortifications').innerText(), /Palisade/);
-        await at('improvements').locator('label', { hasText: 'Stone Wall: done' }).click();
+        await finish('Stone Wall');
         assert.doesNotMatch(await at('fortifications').innerText(), /Palisade/);
-        await at('improvements').locator('label', { hasText: 'Herd of Horses: done' }).click();
+        await finish('Herd of Horses');
         assert.match(await at('assets').innerText(), /A herd of horses/);
         await p.button('Add place').click();
-        await at('places').getByRole('textbox', { name: 'Name' }).last().pressSequentially('Mill');
-        await at('places').getByRole('textbox', { name: 'Tags' }).last().pressSequentially('wet, old mill');
+        await p.dialog.getByLabel('Name *').fill('Mill');
+        for (const tag of ['wet', 'old mill']) {
+          await p.dialog.getByRole('combobox', { name: 'Tags' }).fill(tag);
+          await p.keyboard.press('Enter');
+        }
+        await p.button('Save place').click();
         // A row that moves up keeps its own tags
-        await p.button('Remove Place 1').click();
-        assert.equal(await at('places').getByRole('textbox', { name: 'Tags' }).last().inputValue(), 'wet, old mill');
+        await p.button('Remove The Stone').click();
+        assert.match(await at('places').locator('.item', { hasText: 'Mill' }).innerText(), /wet\s*old mill/);
         await p.getByRole('button', { name: 'Undo', exact: true }).last().click();
         await p.button('Increase Surplus').click();
         s = await p.saved('steading');
         assert.deepEqual([s.resources, s.surplus, s.places.length], [['Salt'], 2, 7]);
         assert.deepEqual([s.places[6].name, s.places[6].tags], ['Mill', ['wet', 'old mill']]);
-        await p.button('Add improvement').click();
-        await at('more-improvements').getByRole('textbox', { name: 'Title' }).fill('Bath house');
-        await at('more-improvements').locator('label', { hasText: 'Completed' }).click();
-        await at('more-improvements').locator('label', { hasText: 'Resource' }).click();
+        const improve = async (n) => {
+          await p.button('Add improvement').click();
+          await at('improvements').getByRole('textbox', { name: 'Improvement name' }).nth(n).fill('Bath house');
+          await at('improvements').getByRole('checkbox', { name: 'Completed' }).nth(n).press('Space');
+          await at('improvements').getByRole('radio', { name: 'Resource' }).nth(n).press('Space');
+        };
+        await improve(0);
         await at('resources').getByText('Bath house').waitFor();
         // Two improvements with one title are one resource, and one Remove takes it away
-        await p.button('Add improvement').click();
-        await at('more-improvements').getByRole('textbox', { name: 'Title' }).last().fill('Bath house');
-        await at('more-improvements').locator('label', { hasText: 'Completed' }).last().click();
-        await at('more-improvements').locator('label', { hasText: 'Resource' }).last().click();
-        await p.button('Remove Bath house').click();
+        await improve(1);
+        await at('resources').getByRole('button', { name: 'Remove Bath house' }).click();
         assert.equal(await at('resources').getByText('Bath house').count(), 0);
         assert.deepEqual(p.errors, []);
       }
@@ -841,9 +865,8 @@ const server = http.createServer((q, s) => {
         await search.getByText('No moves match "zzz".').waitFor();
         assert.deepEqual(p.errors, []);
         const q = await open('stonetop/long.html?panels');
-        await q.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
-        await q.locator('.result', { hasText: 'Backup:' }).waitFor();
-        assert.equal(await q.button('Restore this backup').count(), 0);
+        assert.equal(await q.getByRole('link', { name: /^Open/ }).count(), 2, 'the steading and the GM have their own panels');
+        assert.deepEqual(q.errors, []);
       }
     },
     async knave() {

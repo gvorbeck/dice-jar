@@ -237,14 +237,14 @@ const agent = {
       await l.keyboard.press('Tab');
       console.log('     Tab after remove:', await l.focused());
       const e = await open('mothership/long.html', { store: crew });
-      await e.button('Edit character').focus();
+      await e.getByRole('button', { name: 'Edit character', exact: true }).focus();
       await e.keyboard.press('Enter');
       await e.tick();
       is('edit: focus on main', await e.focused(), 'main');
       const f = await open('stonetop/long.html', { store: fox });
-      await f.locator('.move').first().waitFor();
+      await f.locator('.move:visible').first().waitFor();
       await f.locator('.move').getByRole('button', { name: 'Roll +DEX' }).first().click();
-      await f.button('Burn Brightly (+1)').focus();
+      await f.button(/^Burn Brightly/).focus();
       await f.keyboard.press('Enter');
       await f.tick();
       console.log('     focus after the last answer:', await f.focused());
@@ -346,7 +346,7 @@ const agent = {
         ]) {
           const p = await open(`${app}/long-pinned.html`, { store, width, height });
           if (app === 'mork-borg') await make(p);
-          if (app === 'stonetop') await p.locator('.move').first().waitFor();
+          if (app === 'stonetop') await p.locator('.move:visible').first().waitFor();
           const wide = await p.evaluate(() =>
             [...document.querySelectorAll('main *')]
               .filter(
@@ -384,7 +384,7 @@ const agent = {
           if (app === 'mothership') await p.button(/combat/).click();
           if (app === 'knave' && store) await p.button('Roll d20').click();
           if (app === 'stonetop') {
-            await p.locator('.move').first().waitFor();
+            await p.locator('.move:visible').first().waitFor();
             await p.locator('.move').getByRole('button', { name: 'Roll +DEX' }).first().click();
           }
           await p.tick();
