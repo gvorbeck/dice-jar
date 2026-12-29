@@ -92,12 +92,13 @@ const roll = (over: Partial<RollDoc>): RollDoc => ({
   ...over,
 });
 const Where = () => <output data-testid="where">{useLocation().pathname}</output>;
-const show = (game = tiny, panels?: Panel[], id = 'oak') =>
+type Cards = NonNullable<Parameters<typeof Game>[0]['cards']>;
+const show = (game = tiny, panels?: Panel[], id = 'oak', cards: Cards = []) =>
   render(
     <MemoryRouter initialEntries={[`/g/${id}`]}>
       <GameContext value={{ home: 'Tiny', game }}>
         <Routes>
-          <Route path="/g/:gameId" element={<Game {...(panels && { panels })} />} />
+          <Route path="/g/:gameId" element={<Game {...(panels && { panels })} cards={cards} />} />
           <Route path="*" element={<p>Another page</p>} />
         </Routes>
         <Where />
@@ -215,6 +216,35 @@ it('deletes a record after a question, and says when it fails', async () => {
   await userEvent.click(ask.getByRole('button', { name: 'Delete' }));
   expect(fake.deleteRecord).toHaveBeenCalledWith(tiny.records[1], 'oak', 'id-0');
   expect((await screen.findByRole('alert')).textContent).toBe('Could not delete the ship. Check your connection and try again.');
+});
+
+it('makes no record before the list is here, because the choices and the free limit need it', () => {
+  fake.lists = { c: { data: undefined }, s: at([]) };
+  show();
+  expect(screen.getByRole('button', { name: 'New character' }).hasAttribute('disabled')).toBe(true);
+  expect(screen.getByRole('button', { name: 'New ship' }).hasAttribute('disabled')).toBe(false);
+});
+
+it('lets a game draw its own list from the cards', () => {
+  fake.lists = { c: at([{ name: 'Ann' }]), s: at([{ name: 'Wasp' }]) };
+  show(tiny, undefined, 'oak', [
+    [
+      'c',
+      ({ cards }) => (
+        <ol aria-label="In order">
+          {cards.map(({ id, title, card }) => (
+            <li key={id} title={title}>
+              {card}
+            </li>
+          ))}
+        </ol>
+      ),
+    ],
+  ]);
+  const own = within(screen.getByRole('list', { name: 'In order' }));
+  expect(within(own.getByTitle('Ann')).getByRole('link', { name: 'Ann' }).getAttribute('href')).toBe('/g/oak/c/id-0');
+  expect(own.getByRole('button', { name: 'Delete Ann' })).toBeTruthy();
+  expect(part('Ships').getByRole('link', { name: 'Wasp' })).toBeTruthy();
 });
 
 it('holds a free game to 5 characters, and not its ships', () => {

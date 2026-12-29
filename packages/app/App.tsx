@@ -1,4 +1,4 @@
-import { lazy, StrictMode, Suspense, useState, type ComponentType } from 'react';
+import { Fragment, lazy, StrictMode, Suspense, useState, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { blurOnLeave, Button, ErrorBoundary, GlobalAlerts, Loading, ToastEntry, ToastProvider, usePreload } from '@dice-jar/browser';
@@ -12,6 +12,9 @@ interface OldPage {
   path: string;
   load: Load<ComponentType>;
 }
+
+/** What the old pages need around every page: it outlives them, so that a save that ends after a page is gone can still report. */
+type Around = ComponentType<{ children: ReactNode }>;
 
 const Crashed = () => (
   <Notice tab="Error" title="Something went wrong">
@@ -35,12 +38,13 @@ const loadHome = async (game: Game) => {
 
 /** The page of a game, with the sections that only this game has. */
 const loadGame = async (game: Game) => {
-  const [{ default: GamePage }, panels] = await Promise.all([
+  const [{ default: GamePage }, panels, cards] = await Promise.all([
     import('./Game'),
     game.panels?.(),
+    Promise.all(game.records.map(async (r) => [r.path, (await r.cards?.())?.default] as const)),
     game.discord && import('./DiscordTool'), // only to have it here, so that the page also opens offline
   ]);
-  return { default: () => <GamePage panels={panels?.default} /> };
+  return { default: () => <GamePage panels={panels?.default} cards={cards} /> };
 };
 
 /** The page of one record. Its store lives as long as the tab: it knows what was read and what is on its way. */
@@ -51,7 +55,7 @@ const loadRecord = async (record: AnyRecord) => {
   return { default: () => <OpenRecord record={record} view={view} store={store} /> };
 };
 
-function App({ game, home, old }: { game: Game; home: string; old: OldPage[] }) {
+function App({ game, home, old, Around }: { game: Game; home: string; old: OldPage[]; Around: Around }) {
   // Each page is its own file. All are fetched after the first render, so that one not opened yet also opens offline.
   const [{ pages, file, load }] = useState(() => {
     const all = [
@@ -72,30 +76,32 @@ function App({ game, home, old }: { game: Game; home: string; old: OldPage[] }) 
     <GameContext value={file}>
       <ToastProvider Entry={ToastEntry}>
         <GlobalAlerts app={game.app} />
-        <ErrorBoundary key={pathname} fallback={<Crashed />}>
-          <Suspense fallback={<Loading />}>
-            <Routes>
-              {pages.map(({ path, Page }) => (
-                <Route key={path} path={path} element={<Page />} />
-              ))}
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
-        </ErrorBoundary>
+        <Around>
+          <ErrorBoundary key={pathname} fallback={<Crashed />}>
+            <Suspense fallback={<Loading />}>
+              <Routes>
+                {pages.map(({ path, Page }) => (
+                  <Route key={path} path={path} element={<Page />} />
+                ))}
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </ErrorBoundary>
+        </Around>
       </ToastProvider>
     </GameContext>
   );
 }
 
 /** Starts a game app in `#root`. The Home page keeps the title of index.html. */
-export function startApp(game: Game, old: OldPage[] = []) {
+export function startApp(game: Game, old: OldPage[] = [], Around: Around = Fragment) {
   reloadOnMissingChunk();
   blurOnLeave();
   const home = document.title; // read once, before a page sets its own
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <BrowserRouter>
-        <App game={game} home={home} old={old} />
+        <App game={game} home={home} old={old} Around={Around} />
       </BrowserRouter>
     </StrictMode>,
   );

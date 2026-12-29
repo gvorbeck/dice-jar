@@ -85,6 +85,11 @@ type Sheets<R> = ReturnType<typeof sheetStore<R>>;
 export type Store<R> = Pick<Sheets<R>, 'load' | 'save' | 'watch' | 'deleteIfBlank'> &
   Partial<Pick<Sheets<R>, 'fromBackup'>> & { create: (gameId: string, record: R) => string | Promise<string> };
 
+export interface CardsProps {
+  /** `card` is the inside of an element with the class `card`. */
+  cards: { id: string; title: string; warn: boolean | undefined; card: ReactNode }[];
+}
+
 /** The light half: what the Home and Game pages need. */
 export type RecordDef<R, S> = {
   path: string;
@@ -94,6 +99,8 @@ export type RecordDef<R, S> = {
   field?: string;
   /** Only for older data: the field that the list stands in order of. Absent: the time when a record was made. */
   order?: string;
+  /** Draws the cards of the list on the Game page, for a game that does more with them. Absent: a plain list. */
+  cards?: Load<ComponentType<CardsProps>>;
   view: Load<RecordView<R, S>>;
   /** A document of an older build can lack a value of the summary, so give each one a default. `stored` is the whole document as it came, for a value that is not in the summary: check it before use. */
   card: (summary: S, stored: DocumentData) => { title: string; lines: string[]; warn?: boolean };
@@ -144,7 +151,10 @@ export interface Game {
 }
 
 /** A record as the shared pages see it. `defineRecord` makes it, so the types of one game stay inside. A game never writes this type. */
-export interface AnyRecord extends Pick<RecordDef<never, never>, 'path' | 'noun' | 'plural' | 'collection' | 'field' | 'order' | 'single'> {
+export interface AnyRecord extends Pick<
+  RecordDef<never, never>,
+  'path' | 'noun' | 'plural' | 'collection' | 'field' | 'order' | 'cards' | 'single'
+> {
   card: (summary: unknown, stored: DocumentData) => { title: string; lines: string[]; warn?: boolean };
   load: () => Promise<OpenView>;
 }

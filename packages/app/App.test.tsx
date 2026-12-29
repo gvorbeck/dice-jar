@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, screen } from '@testing-library/react';
+import { useEffect, type ComponentType, type ReactNode } from 'react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useParams } from 'react-router-dom';
@@ -35,12 +36,12 @@ const game = defineGame({
   records: [hero],
   legal: () => <p>Free text.</p>,
 });
-const start = (path: string) => {
+const start = (path: string, Around?: ComponentType<{ children: ReactNode }>) => {
   history.replaceState(null, '', path);
   document.title = 'Tiny · A small game';
   document.body.innerHTML = '<div id="root"></div>';
   const old = [{ path: '/g/:gameId/c/old', load: () => Promise.resolve({ default: () => <h1>Old page</h1> }) }];
-  return act(async () => startApp(game, old));
+  return act(async () => startApp(game, old, Around));
 };
 
 beforeEach(() => void vi.stubGlobal('fetch', () => Promise.resolve({ ok: false })));
@@ -58,6 +59,23 @@ it('shows the page of a route', async () => {
 it('shows a page that the app still has in place of the shared page of the same link', async () => {
   await start('/g/oak/c/old');
   expect(await screen.findByRole('heading', { level: 1, name: 'Old page' })).toBeTruthy();
+});
+
+it('keeps what the old pages need when a page goes, so a late save can still report', async () => {
+  const gone = vi.fn();
+  const Around = ({ children }: { children: ReactNode }) => {
+    useEffect(() => gone, []);
+    return <section aria-label="Around">{children}</section>;
+  };
+  await start('/g/oak/c/old', Around);
+  expect(within(await screen.findByRole('region', { name: 'Around' })).getByRole('heading', { name: 'Old page' })).toBeTruthy();
+  gone.mockClear(); // StrictMode runs an effect twice
+  await act(async () => {
+    history.pushState(null, '', '/g/oak/c/1');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  expect(await screen.findByRole('heading', { level: 1, name: 'Sheet page' })).toBeTruthy();
+  expect(gone).not.toHaveBeenCalled();
 });
 
 it('gives the Game page the sections that only this game has', async () => {

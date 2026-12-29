@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState, type ComponentType } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, CopyButton, ErrorNote, Hint, Loading, rememberId, useRun, useSlow, useSub } from '@dice-jar/browser';
 import type { GameInfo } from '@dice-jar/firebase';
@@ -13,12 +13,15 @@ import { RecordList } from './RecordList';
 import { GameDocContext, RecordsContext, RollsContext, type Lists } from './records';
 import { RollLog } from './RollLog';
 import { createGame, storeOf } from './store';
-import type { Panel, Result, SectionProps } from './types';
+import type { CardsProps, Panel, Result, SectionProps } from './types';
 
 type Panels = Panel[] | undefined;
+/** The lists that a game draws itself, by the path of the record. */
+type Cards = (readonly [path: string, List: ComponentType<CardsProps> | undefined])[];
+const PLAIN: Cards = [];
 
 /** The page of one game: the sections of the game itself, a list for each record, the roll log and the tools. */
-export default function Game({ panels }: { panels?: Panels }) {
+export default function Game({ panels, cards = PLAIN }: { panels?: Panels; cards?: Cards }) {
   const { gameId = '' } = useParams();
   const { game } = useGameFile();
   const [store] = useState(() => storeOf(game));
@@ -53,7 +56,11 @@ export default function Game({ panels }: { panels?: Panels }) {
         <p className="warn">The data of this {noun} couldn't be read. Reload the page to get the newest version of the app.</p>
       </Notice>
     );
-  return info.data ? <Found gameId={gameId} info={info.data} store={store} panels={panels} /> : <Missing gameId={gameId} noun={noun} />;
+  return info.data ? (
+    <Found gameId={gameId} info={info.data} store={store} panels={panels} cards={cards} />
+  ) : (
+    <Missing gameId={gameId} noun={noun} />
+  );
 }
 
 /** No game has this ID. A typed ID gets a random ending, so that nobody finds the game by guessing its name. */
@@ -92,7 +99,14 @@ function Missing({ gameId, noun }: { gameId: string; noun: string }) {
 }
 
 const NO_LISTS: Lists = {};
-function Found({ gameId, info, store, panels }: { gameId: string; info: GameInfo; store: ReturnType<typeof storeOf>; panels: Panels }) {
+interface FoundProps {
+  gameId: string;
+  info: GameInfo;
+  store: ReturnType<typeof storeOf>;
+  panels: Panels;
+  cards: Cards;
+}
+function Found({ gameId, info, store, panels, cards }: FoundProps) {
   const { game } = useGameFile();
   const word = game.words?.game ?? 'Game';
   const noun = word.toLowerCase();
@@ -131,7 +145,14 @@ function Found({ gameId, info, store, panels }: { gameId: string; info: GameInfo
               {panels && <output className="result">{last && `${last.label}: ${last.detail}`}</output>}
               <PanelList panels={own?.filter((p) => p.first)} act={setLast} />
               {game.records.map((r) => (
-                <RecordList key={r.path} gameId={gameId} record={r} word={noun} full={r === first && full} />
+                <RecordList
+                  key={r.path}
+                  gameId={gameId}
+                  record={r}
+                  word={noun}
+                  full={r === first && full}
+                  List={cards.find(([path]) => path === r.path)?.[1]}
+                />
               ))}
               <RollLog
                 key={String(info.stored['restoreToken'])} // a restore replaces the log, so the older rolls on the page go
