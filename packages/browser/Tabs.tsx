@@ -6,6 +6,7 @@ import {
   TabPanel as AriaTabPanel,
   Tabs as AriaTabs,
 } from 'react-aria-components';
+import { scrollStrip } from './scrollStrip';
 
 const cls = (base: string, extra?: string) => (extra ? `${base} ${extra}` : base);
 
@@ -33,11 +34,7 @@ export const Tabs = ({
     const reveal = () => {
       const tab = root.querySelector('[role="tab"][aria-selected="true"]');
       const list = tab?.closest('[role="tablist"]');
-      if (!tab || !list) return;
-      const l = list.getBoundingClientRect();
-      const t = tab.getBoundingClientRect();
-      if (t.left < l.left) list.scrollLeft -= l.left - t.left;
-      else if (t.right > l.right) list.scrollLeft += t.right - l.right;
+      if (tab && list) scrollStrip(list, tab);
     };
     reveal();
     // Only a change in the tab strip counts: content in the panels changes all the time and must not pull the strip back.

@@ -25,6 +25,16 @@ describe('StepNav', () => {
     expect(onStep).toHaveBeenCalledWith(1);
   });
 
+  it('scrolls a strip that is too narrow to the current step, and moves nothing else', () => {
+    const rect = (left: number, right: number) => ({ left, right }) as DOMRect;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return this.matches('[aria-current]') ? rect(300, 420) : rect(0, 200);
+    });
+    render(<StepNav label="Sections" steps={['Stats', 'Class']} step={1} onStep={() => {}} />);
+    expect(screen.getByRole('list').scrollLeft).toBe(220);
+    vi.restoreAllMocks();
+  });
+
   it('draws each step’s mark after its name', () => {
     render(
       <StepNav label="Creation steps" steps={['Stats', 'Class']} step={0} onStep={() => {}} mark={(i) => (i === 0 ? 'done' : 'open')} />,
