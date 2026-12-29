@@ -1,5 +1,5 @@
 import { clamp } from '@dice-jar/clamp';
-import { pad } from '@dice-jar/pad';
+import { pad } from '@/lib/pad';
 import type { Result } from '@dice-jar/app';
 import { netMode, roll, rollNotation, type RollMode } from '@dice-jar/dice';
 import { MAX_TOTAL } from '@dice-jar/firebase/limits';

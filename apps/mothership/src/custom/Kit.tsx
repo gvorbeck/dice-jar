@@ -1,4 +1,4 @@
-import { pad } from '@dice-jar/pad';
+import { pad } from '@/lib/pad';
 import { Button } from '@dice-jar/browser';
 import { Facts, type SectionProps } from '@dice-jar/app';
 import { damage, takeStimpak } from '@/lib/actions';

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, Counter, ErrorNote, Field, Hint, Select } from '@dice-jar/browser';
 import { Action, Facts, Form, Items, Score, defineView, type SectionProps } from '@dice-jar/app';
-import { pad } from '@dice-jar/pad';
+import { pad } from '@/lib/pad';
 import { hitShip, setMegadamage, shipCheck } from '@/lib/actions';
 import { MAX_LINE } from '@/model/character';
 import { MAX_LIST, fromBook, newShip, schema, summary, type Ship } from '@/model/ship';

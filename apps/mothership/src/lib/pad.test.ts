@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pad } from './index';
+import { pad } from './pad';
 
 describe('pad', () => {
   it('writes a whole number with leading zeros up to a width, and leaves a longer one whole', () => {

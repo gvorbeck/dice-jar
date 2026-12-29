@@ -36,7 +36,6 @@
     "@dice-jar/dice": "*",
     "@dice-jar/e2e-helpers": "*",
     "@dice-jar/firebase": "*",
-    "@dice-jar/game-id": "*",
-    "@dice-jar/pad": "*"
+    "@dice-jar/game-id": "*"
   }
 }
