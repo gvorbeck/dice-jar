@@ -18,12 +18,12 @@ export function Sections<R>({
   creator?: boolean;
   props: SectionProps<R>;
 }) {
-  const { hash, key } = useLocation(); // the hash holds the open section, so Back and reload work
+  const { hash, key } = useLocation(); // the hash holds the open section, so Back and reload work. After "&" comes what is open in it.
   const navigate = useNavigate();
   const shown = sections.filter((s) => !s.when || s.when(props.record));
   // One link for each tab: the first section of the tab.
   const links = shown.filter((s) => tabOf(s) !== false && s === shown.find((x) => tabOf(x) === tabOf(s)));
-  const target = shown.find((s) => `#${s.id}` === hash);
+  const target = shown.find((s) => s.id === hash.slice(1).split('&')[0]);
   const at = Math.max(0, target ? links.findIndex((s) => tabOf(s) === tabOf(target)) : 0);
   const current = links[at] && tabOf(links[at]);
   const next = links[at + 1];

@@ -34,9 +34,9 @@ function Page() {
   // The closed section comes first in the page, so only its turn puts it last.
   return <Sections label="Sections" sections={[SECTIONS[1]!, SECTIONS[0]!]} props={props} />;
 }
-const show = () =>
+const show = (hash = '#open') =>
   render(
-    <MemoryRouter initialEntries={['/#open']}>
+    <MemoryRouter initialEntries={[`/${hash}`]}>
       <Page />
     </MemoryRouter>,
   );
@@ -74,4 +74,9 @@ it('does not let a section wait that the stylesheet shows beside the open one', 
   drawn = [];
   await userEvent.type(box, 'a');
   expect(drawn[0]).toBe('closed a');
+});
+
+it('opens the section before the "&" of the address: what comes after it is open in the section', () => {
+  show('#open&back');
+  expect(screen.getByRole('button', { name: /Open/ }).getAttribute('aria-current')).toBe('step');
 });

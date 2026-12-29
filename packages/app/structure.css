@@ -72,7 +72,7 @@
 }
 /* A folded section. A theme gives these parts a `display` of its own, so this one is important. */
 .section[data-folded='all'] > .section__body,
-.section[data-folded='picks'] .choice:not([data-selected]) {
+.section[data-folded='picks'] > .section__body > .picks > .choice:not([data-selected]) {
   display: none !important;
 }
 /* Every theme gets this for free, so no theme can forget it. */

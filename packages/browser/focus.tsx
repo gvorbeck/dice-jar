@@ -21,5 +21,6 @@ export const useFocusMain = () =>
       setTimeout(() => (firstView = false)); // not now: StrictMode replays this effect at once, and that is still the first view
       return;
     }
-    document.getElementById('main')?.focus();
+    window.scrollTo(0, 0); // the focus alone stops at the top of <main>, with the header out of sight
+    document.getElementById('main')?.focus({ preventScroll: true });
   }, []);
