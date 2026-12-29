@@ -26,6 +26,17 @@ const Trigger = ({ message, variant = 'error', repeat }: { message: string; vari
 };
 
 describe('ToastProvider', () => {
+  it('has a landmark only while a toast shows', () => {
+    render(
+      <ToastProvider Entry={Entry}>
+        <Trigger message="Rolled 7" />
+      </ToastProvider>,
+    );
+    expect(screen.queryByRole('region')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Rolled 7' }));
+    expect(screen.getByRole('region', { name: 'Notifications' })).toBeTruthy();
+  });
+
   it('keeps a toast usable while a modal is open, and a click on it leaves the modal open', async () => {
     const onClose = vi.fn();
     render(
