@@ -35,7 +35,7 @@ export interface GameExportEnvelope {
   game: Record<string, unknown>;
 }
 
-export interface ImportSummary {
+interface ImportSummary {
   characters: number;
   rolls: number;
   threats: number;

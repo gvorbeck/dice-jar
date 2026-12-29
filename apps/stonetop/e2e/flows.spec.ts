@@ -1,18 +1,18 @@
 // What a table does: start a game, build a party, come back later (or from another device) and find it as left.
 import { freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
-import { addCharacter, createGame, serverGame } from './helpers';
+import { addCharacter, createGame, party, partyOrder, removeCharacter, serverGame } from './helpers';
 
 test('a game and its party survive a visit from another device', async ({ page, browser }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
   await addCharacter(page, 'The Fox');
-  await expect(page.getByRole('link', { name: /The Blessed Playbook/ })).toBeVisible();
+  await expect(party(page).getByRole('link', { name: 'The Blessed' })).toBeVisible();
 
   const other = await freshPage(browser); // its own cache: it sees only what reached the server
   await other.goto(`/g/${id}`);
-  await expect(other.getByRole('link', { name: /The Blessed Playbook/ })).toBeVisible();
-  await expect(other.getByRole('link', { name: /The Fox Playbook/ })).toBeVisible();
+  await expect(party(other).getByRole('link', { name: 'The Blessed' })).toBeVisible();
+  await expect(party(other).getByRole('link', { name: 'The Fox' })).toBeVisible();
   await other.context().close();
 });
 
@@ -22,28 +22,23 @@ test('the order of the party can be changed from the keyboard buttons and is sav
   await addCharacter(page, 'The Fox');
 
   // The move buttons are collapsed until they take keyboard focus, so reach them the way a keyboard user does.
-  await page.getByRole('button', { name: /^Move The Blessed .* down$/ }).focus();
+  await page.getByRole('button', { name: /^Move The Blessed down$/ }).focus();
   await page.keyboard.press('Enter');
 
-  const links = (p: typeof page) => p.getByRole('gridcell').getByRole('link');
-  await expect(links(page).first()).toContainText('The Fox');
+  await expect(partyOrder(page).first()).toContainText('The Fox');
 
   const other = await freshPage(browser);
   await other.goto(`/g/${id}`);
-  await expect(links(other).first()).toContainText('The Fox');
+  await expect(partyOrder(other).first()).toContainText('The Fox');
   await other.context().close();
 });
 
 test('a character can be removed after confirming', async ({ page }) => {
   await createGame(page);
   await addCharacter(page, 'The Blessed');
-  await page.getByRole('button', { name: /^Remove The Blessed/ }).click();
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: /^Remove/ })
-    .click();
-  await expect(page.getByRole('link', { name: /The Blessed Playbook/ })).toBeHidden();
-  await expect(page.getByText('Your party roster is empty')).toBeVisible();
+  await removeCharacter(page, 'The Blessed');
+  await expect(party(page).getByRole('link', { name: 'The Blessed' })).toBeHidden();
+  await expect(page.getByText('No characters yet.')).toBeVisible();
 });
 
 test('an existing game can be joined from the home page by its ID', async ({ page, browser }) => {
@@ -51,7 +46,7 @@ test('an existing game can be joined from the home page by its ID', async ({ pag
   const other = await freshPage(browser);
   await other.goto('/');
   await other.getByLabel('Game ID').fill(id);
-  await other.getByRole('button', { name: /^Join/ }).click();
+  await other.getByRole('button', { name: 'Open', exact: true }).click();
   await other.waitForURL(new RegExp(`/g/${id}$`));
   await expect(other.getByRole('heading', { name: 'Characters' })).toBeVisible();
   await other.context().close();
@@ -303,10 +298,11 @@ test('a stat stops at +2, and advantage cancels a marked debility', async ({ pag
   await expect(page.getByText('Advantage cancels your debility.')).toHaveCount(1);
 });
 
-test('the open tab and the Join hint show their state as data attributes', async ({ page }) => {
+test('an ID that no game has is named before a game is made, and the open tab shows its state as a data attribute', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Game ID').fill('no-such-game-zz');
-  await expect(page.locator('.home-id-hint')).toHaveAttribute('data-status', 'taken');
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'No such game' })).toBeVisible();
 
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
@@ -440,7 +436,7 @@ test('a note typed with no connection is kept, and saved when the connection ret
 test('crew text is saved when the player leaves the page at once', async ({ page }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Marshal');
-  await page.getByRole('link', { name: /The Marshal Playbook/ }).click();
+  await party(page).getByRole('link', { name: 'The Marshal' }).click();
   await page.getByRole('tab', { name: 'Crew' }).click();
   await page.getByRole('textbox', { name: 'Custom tag 1' }).fill('torchbearers');
   // Back twice: the tab, then the page. Both within the one second the save waits.
@@ -452,8 +448,9 @@ test('crew text is saved when the player leaves the page at once', async ({ page
 
 test('a game with a typed name gets a random ending', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel(/custom game name/i).fill('Barrow Friends');
-  await expect(page.getByText(/a short random ending is added/i)).toBeVisible();
+  await page.getByLabel('Game ID').fill('Barrow Friends');
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(page.getByText(/gets a short random ending/i)).toBeVisible();
   await page.getByRole('button', { name: /create game/i }).click();
   await expect(page).toHaveURL(/\/g\/barrow-friends-[a-z0-9]{4}$/);
 });

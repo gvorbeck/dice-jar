@@ -1,12 +1,28 @@
 import { lazy, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import { gameUrl } from '@dice-jar/game-id';
 import { ErrorNote, Hint, useJsonPicker, useRun } from '@dice-jar/browser';
-import { Action, Facts, type Section, type SectionProps } from '@dice-jar/app';
+import { Action, Facts, Row, type Panel, type SectionProps } from '@dice-jar/app';
 import type { ImportCheck } from '@/lib/gameBackup';
 
 type Backup = Extract<ImportCheck, { ok: true }>;
 const FAILED = 'Something went wrong. Check your connection and try again.';
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+/** The two pages of the table that are not a character. */
+function Pages() {
+  const at = gameUrl(useParams()['gameId'] ?? '');
+  return (
+    <Row>
+      <Link className="btn" to={`${at}/steading`}>
+        Open Steading Playbook
+      </Link>
+      <Link className="btn" to={`${at}/gm`}>
+        Open GM Playbook
+      </Link>
+    </Row>
+  );
+}
 
 /** A backup replaces the whole game, so the game of now goes to a file first. That file is the only way back. */
 function Restore({ act }: SectionProps<null>) {
@@ -49,6 +65,8 @@ function Restore({ act }: SectionProps<null>) {
     });
   const picker = useJsonPicker((file) => void handleFile(file), 'Backup file');
   const off = busy && 'Wait…';
+  const from = backup?.envelope.gameId;
+  const other = from !== gameId && from;
   return (
     <>
       <Action off={off} onPress={() => void handleExport()}>
@@ -61,7 +79,7 @@ function Restore({ act }: SectionProps<null>) {
       {backup && (
         <>
           <Facts rows={factsOf(backup)} />
-          {backup.envelope.gameId !== gameId && <Hint>This backup is from a different game.</Hint>}
+          {other && <Hint>This backup came from a different game ({other}). This game becomes a copy of that one.</Hint>}
           <Action
             off={off}
             confirm="Everything in this game will be overwritten. Characters, steading, and notes added since the backup was taken will be lost. A backup of the current data is saved to a file first. This cannot be undone."
@@ -76,22 +94,31 @@ function Restore({ act }: SectionProps<null>) {
   );
 }
 
+/** The date comes from the file, and a person can have edited it. */
+const dateOf = (taken: string) => {
+  const date = new Date(taken);
+  return Number.isNaN(date.getTime()) ? taken || 'unknown date' : date.toLocaleString();
+};
 const factsOf = ({ envelope, summary }: Backup) => [
-  { label: 'Backup of', value: envelope.gameName },
-  { label: 'Taken', value: envelope.exportedAt ? new Date(envelope.exportedAt).toLocaleString() : 'Unknown' },
+  { label: 'Backup of', value: envelope.gameName.trim() || 'Untitled game' },
+  { label: 'Taken', value: dateOf(envelope.exportedAt) },
   {
     label: 'Contains',
     value: [
       count(summary.characters, 'character'),
-      count(summary.rolls, 'roll'),
-      count(summary.threats, 'threat'),
-      summary.hasSteading ? 'steading' : 'no steading',
-    ].join(', '),
+      summary.hasSteading && 'steading data',
+      summary.rolls > 0 && count(summary.rolls, 'logged roll'),
+      summary.threats > 0 && count(summary.threats, 'threat'),
+    ]
+      .filter(Boolean)
+      .join(', '),
   },
 ];
 
-const panels: Section<null>[] = [
+const panels: Panel[] = [
+  { id: 'name', title: 'Name of the game', first: true, Body: lazy(() => import('./custom/GameName')) },
+  { id: 'pages', title: 'Steading and GM', first: true, Body: Pages },
   { id: 'order', title: 'Order of the party', Body: lazy(() => import('./custom/PartyOrder')) },
-  { id: 'restore', title: 'Backup and restore', Body: Restore },
+  { id: 'restore', title: 'Backup and restore', premium: true, Body: Restore },
 ];
 export default panels;

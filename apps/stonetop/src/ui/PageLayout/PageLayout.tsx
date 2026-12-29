@@ -6,7 +6,7 @@ import { DiceRoller } from '@/ui/DiceRoller/DiceRoller';
 import type { LoggedRoll } from '@/model';
 
 /*
- * PageLayout — the foundational shell that every page is built inside.
+ * PageLayout — the shell of the GM, steading and character pages.
  *
  * Think of it like a picture frame: it provides the consistent outer
  * structure so individual pages only need to worry about their own content.
@@ -25,11 +25,10 @@ import type { LoggedRoll } from '@/model';
  *
  * There are two prop shapes:
  *
- *   simple={true}  — Home and NotFound. PageHeader renders SiteBanner only.
+ *   simple={true}  — the message that a character is not found. PageHeader renders SiteBanner only.
  *                    No wordmark, no title, no game ID.
  *
- *   simple={false} (default) — All inner pages (Game, GM Playbook, Steading,
- *                    Character Playbook). PageHeader renders all layers.
+ *   simple={false} (default) — GM Playbook, Steading and Character Playbook. PageHeader renders all layers.
  *                    Also pass onSaveTitle + titleLabel to make the title
  *                    inline-editable.
  *
@@ -46,14 +45,10 @@ type FullProps = {
   simple?: false | undefined;
   children: React.ReactNode;
   title: string;
-  // Forwarded to PageHeader: shown after the title.
-  titleMark?: React.ReactNode | undefined;
   subtitle?: string | undefined;
   icon?: React.ReactElement<SVGSVGElement> | undefined;
   gameId: string;
   nav?: GameNav | undefined;
-  // Forwarded to PageHeader's game-ID row — see its `actions` prop.
-  actions?: React.ReactNode | undefined;
   // Mounts the slide-out dice roller; its rolls land in the game's shared roll log via `onRoll`.
   diceRoller?: { rollerId: string; rollerName: string; onRoll: (roll: LoggedRoll) => Promise<void> } | undefined;
 } & ({ onSaveTitle: (value: string) => Promise<void>; titleLabel: string } | { onSaveTitle?: never; titleLabel?: never });
@@ -81,30 +76,25 @@ export const PageLayout = (props: Props) => {
       ) : 'onSaveTitle' in props && props.onSaveTitle !== undefined ? (
         <PageHeader
           title={props.title}
-          titleMark={props.titleMark}
           subtitle={props.subtitle}
           icon={props.icon}
           gameId={props.gameId}
           nav={props.nav}
-          actions={props.actions}
           onSaveTitle={props.onSaveTitle}
           titleLabel={props.titleLabel!}
         />
       ) : (
         <PageHeader
           title={(props as FullProps).title}
-          titleMark={(props as FullProps).titleMark}
           subtitle={(props as FullProps).subtitle}
           icon={(props as FullProps).icon}
           gameId={(props as FullProps).gameId}
           nav={(props as FullProps).nav}
-          actions={(props as FullProps).actions}
         />
       )}
 
       {/*
-       * In simple mode, <main> has no padding or max-width — Home and NotFound
-       * own their full layout. In full mode, <main> applies the shared
+       * In simple mode, <main> has no padding or max-width. In full mode, <main> applies the shared
        * content-width constraint and padding used by all inner pages.
        */}
       <main id="main" tabIndex={-1} className={simple ? 'page-layout-main__simple' : 'page-layout-main'}>

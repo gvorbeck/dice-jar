@@ -1,12 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { firestoreMockModule, firestoreStore } from '@/test/firestoreMock';
-import { addToastSpy, toastModuleMock } from '@/test/toastMock';
+import { toastModuleMock } from '@/test/toastMock';
 
 vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
 vi.mock('firebase/firestore', () => firestoreMockModule());
 vi.mock('@dice-jar/browser/toast', () => toastModuleMock());
 
+import * as v2 from '../gameV2';
 import { useGame } from '../useGame';
 import { assembleGame, splitGame } from '../gameShape';
 import type { Character, LoggedRoll } from '@/model';
@@ -72,8 +73,20 @@ const renderBoth = async () => {
 };
 
 type Api = ReturnType<typeof useGame>;
+// What the Game page calls, beside the hook that the sheets use.
+const refused = vi.fn();
+const party = {
+  addCharacter: (c: Character) => v2.addCharacter('new', c, refused),
+  reorderCharacters: (list: Character[]) =>
+    v2.reorderCharacters(
+      'new',
+      list.map((c) => c.id),
+      refused,
+    ),
+  replaceGameData: (backup: Record<string, unknown>) => v2.replaceGame('new', backup),
+};
 // Runs a save on the game.
-const save = async (moved: { result: { current: Api } }, run: (api: Api) => Promise<void>) => {
+const save = async (moved: { result: { current: Api } }, run: (api: Api) => Promise<unknown>) => {
   await act(async () => {
     await run(moved.result.current);
   });
@@ -81,29 +94,23 @@ const save = async (moved: { result: { current: Api } }, run: (api: Api) => Prom
 
 beforeEach(() => {
   seed();
-  addToastSpy.mockClear();
+  refused.mockClear();
 });
 
 describe('saves', () => {
   it('adds a character, once even if added twice', async () => {
     const { moved } = await renderBoth();
-    await save(moved, (api) => api.addCharacter(char('d') as unknown as Character));
-    await save(moved, (api) => api.addCharacter(char('d') as unknown as Character));
+    await save(moved, () => party.addCharacter(char('d') as unknown as Character));
+    await save(moved, () => party.addCharacter(char('d') as unknown as Character));
     expect(stored(`${V2}/characters`).map((c) => c.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 
   it('does not rewrite a character that is added a second time', async () => {
     const { moved } = await renderBoth();
-    await save(moved, (api) => api.addCharacter(char('d') as unknown as Character));
+    await save(moved, () => party.addCharacter(char('d') as unknown as Character));
     await save(moved, (api) => api.updateCharacterName('d', 'Renamed since'));
-    await save(moved, (api) => api.addCharacter(char('d') as unknown as Character)); // a retry that lands late
+    await save(moved, () => party.addCharacter(char('d') as unknown as Character)); // a retry that lands late
     expect(firestoreStore.get(`${V2}/characters/d`)).toMatchObject({ name: 'Renamed since', order: 3 });
-  });
-
-  it('removes a character', async () => {
-    const { moved } = await renderBoth();
-    await save(moved, (api) => api.removeCharacter('b'));
-    expect(stored(`${V2}/characters`).map((c) => c.id)).toEqual(['a', 'c']);
   });
 
   it('fills a default only where the server has none, so a value another device saved is never reset', async () => {
@@ -134,7 +141,7 @@ describe('saves', () => {
 
   it('reorders the party', async () => {
     const { moved } = await renderBoth();
-    await save(moved, (api) => api.reorderCharacters([char('c'), char('a'), char('b')] as unknown as Character[]));
+    await save(moved, () => party.reorderCharacters([char('c'), char('a'), char('b')] as unknown as Character[]));
     expect(
       stored(`${V2}/characters`)
         .sort((x, y) => Number(x.data['order']) - Number(y.data['order']))
@@ -144,15 +151,15 @@ describe('saves', () => {
 
   it('keeps a character another player added while this tab was reordering, after the named ones', async () => {
     const { moved } = await renderBoth();
-    await save(moved, (api) => api.addCharacter(char('d') as unknown as Character));
-    await save(moved, (api) => api.reorderCharacters([char('b'), char('a')] as unknown as Character[]));
+    await save(moved, () => party.addCharacter(char('d') as unknown as Character));
+    await save(moved, () => party.reorderCharacters([char('b'), char('a')] as unknown as Character[]));
     expect((movedAsOneDocument()['characters'] as { id: string }[]).map((c) => c.id)).toEqual(['b', 'a', 'c', 'd']);
   });
 
   it('puts the named characters first and moves every other one after them', async () => {
     const { moved } = await renderBoth();
-    await save(moved, (api) => api.addCharacter(char('d') as unknown as Character));
-    await save(moved, (api) => api.reorderCharacters([char('c'), char('b')] as unknown as Character[]));
+    await save(moved, () => party.addCharacter(char('d') as unknown as Character));
+    await save(moved, () => party.reorderCharacters([char('c'), char('b')] as unknown as Character[]));
     expect((movedAsOneDocument()['characters'] as { id: string }[]).map((c) => c.id)).toEqual(['c', 'b', 'a', 'd']);
   });
 
@@ -186,14 +193,14 @@ describe('saves', () => {
     for (let i = 0; i < 600; i++) firestoreStore.set(`${V2}/rolls/old${i}`, { ...roll(`old${i}`, i + 1), order: i });
     const { moved } = await renderBoth();
     const backup = { name: 'Restored', createdAt: 9, characters: [char('x')], diceRolls: [roll('q1', 1)] };
-    await save(moved, (api) => api.replaceGameData(structuredClone(backup)));
+    await save(moved, () => party.replaceGameData(structuredClone(backup)));
     expect(stored(`${V2}/rolls`).map((c) => c.id)).toEqual(['q1']);
   });
 
   it('restores a backup over the game, leaving nothing of what was there', async () => {
     const { moved } = await renderBoth();
     const backup = { name: 'Restored', createdAt: 9, characters: [char('x'), char('y')], diceRolls: [roll('q1', 1)] };
-    await save(moved, (api) => api.replaceGameData(structuredClone(backup)));
+    await save(moved, () => party.replaceGameData(structuredClone(backup)));
     expect(
       stored(`${V2}/characters`)
         .map((c) => c.id)
@@ -205,7 +212,7 @@ describe('saves', () => {
   it('keeps premium and the password on a game it restores over', async () => {
     const { moved } = await renderBoth();
     firestoreStore.set(V2, { ...firestoreStore.get(V2)!, supporterUntil: 5, locked: true });
-    await save(moved, (api) => api.replaceGameData({ name: 'Restored', createdAt: 9, characters: [char('x')] }));
+    await save(moved, () => party.replaceGameData({ name: 'Restored', createdAt: 9, characters: [char('x')] }));
     expect(firestoreStore.get(V2)).toMatchObject({ name: 'Restored', supporterUntil: 5, locked: true });
   });
 });
@@ -215,11 +222,10 @@ describe('a game never saves into the arrays', () => {
     const { moved } = await renderBoth();
     const api = () => moved.result.current;
     await act(async () => {
-      await api().addCharacter(char('d') as unknown as Character);
+      await party.addCharacter(char('d') as unknown as Character);
       await api().updateCharacterName('a', 'Ada');
       await api().logRoll(roll('r9', 99) as unknown as LoggedRoll);
-      await api().reorderCharacters([char('d'), char('a')] as unknown as Character[]);
-      await api().removeCharacter('c');
+      await party.reorderCharacters([char('d'), char('a')] as unknown as Character[]);
       await api().updateSteading({ fortunes: 2 });
     });
     const doc = firestoreStore.get(V2)!;
@@ -238,10 +244,9 @@ describe('a game never saves into the arrays', () => {
   });
 
   it('refuses a backup it cannot carry over exactly, and changes nothing', async () => {
-    const { moved } = await renderBoth();
     const before = movedAsOneDocument();
     await act(async () => {
-      await expect(moved.result.current.replaceGameData({ name: 'x', createdAt: 1, characters: [{ name: 'no id' }] })).rejects.toThrow(
+      await expect(party.replaceGameData({ name: 'x', createdAt: 1, characters: [{ name: 'no id' }] })).rejects.toThrow(
         "can't be restored",
       );
     });
@@ -269,7 +274,6 @@ describe('two players at once', () => {
   });
 
   it('a restore sweeps up a character another player added while it was running', async () => {
-    const { moved } = await renderBoth();
     const { getDocs } = await import('firebase/firestore');
     const real = vi.mocked(getDocs).getMockImplementation()!;
     let added = false;
@@ -282,7 +286,7 @@ describe('two players at once', () => {
       return result;
     });
     await act(async () => {
-      await moved.result.current.replaceGameData({ name: 'Back', createdAt: 1, characters: [char('z')] });
+      await party.replaceGameData({ name: 'Back', createdAt: 1, characters: [char('z')] });
     });
     vi.mocked(getDocs).mockImplementation(real);
     expect(stored(`${V2}/characters`).map((c) => c.id)).toEqual(['z']);
@@ -291,7 +295,6 @@ describe('two players at once', () => {
 
 describe('a reorder while another player removes someone', () => {
   it('still saves the order of everyone who is left', async () => {
-    const { moved } = await renderBoth();
     const { getDocsFromCache } = await import('firebase/firestore');
     const real = vi.mocked(getDocsFromCache).getMockImplementation()!;
     let removed = false;
@@ -305,7 +308,7 @@ describe('a reorder while another player removes someone', () => {
       return result;
     });
     await act(async () => {
-      await moved.result.current.reorderCharacters([char('c'), char('b'), char('a')] as unknown as Character[]);
+      await party.reorderCharacters([char('c'), char('b'), char('a')] as unknown as Character[]);
     });
     vi.mocked(getDocsFromCache).mockImplementation(real);
     await waitFor(() =>
@@ -315,7 +318,7 @@ describe('a reorder while another player removes someone', () => {
           .sort(),
       ).toEqual(['a', 'c']),
     );
-    expect(addToastSpy).not.toHaveBeenCalled();
+    expect(refused).not.toHaveBeenCalled();
     expect(
       stored(`${V2}/characters`)
         .sort((x, y) => Number(x.data['order']) - Number(y.data['order']))
@@ -326,7 +329,6 @@ describe('a reorder while another player removes someone', () => {
 
 describe('two restores at once', () => {
   it('the second one stops without changing anything when another restore landed after it started reading', async () => {
-    const { moved } = await renderBoth();
     const { getDocs } = await import('firebase/firestore');
     const real = vi.mocked(getDocs).getMockImplementation()!;
     let reads = 0;
@@ -337,10 +339,11 @@ describe('two restores at once', () => {
     });
     const before = stored(`${V2}/characters`).map((c) => c.id);
     await act(async () => {
-      await expect(moved.result.current.replaceGameData({ name: 'From A', createdAt: 1, characters: [char('z')] })).rejects.toThrow();
+      await expect(party.replaceGameData({ name: 'From A', createdAt: 1, characters: [char('z')] })).rejects.toThrow(
+        'Someone else restored',
+      );
     });
     vi.mocked(getDocs).mockImplementation(real);
-    expect(addToastSpy).toHaveBeenCalledWith(expect.stringContaining('Someone else restored'), 'error');
     expect(firestoreStore.get(V2)!['name']).toBe('From B');
     expect(stored(`${V2}/characters`).map((c) => c.id)).toEqual(before);
   });
@@ -348,7 +351,6 @@ describe('two restores at once', () => {
 
 describe('two restores at once, cleaning up', () => {
   it('the clean-up of one never deletes what a later restore wrote', async () => {
-    const { moved } = await renderBoth();
     const { getDocs } = await import('firebase/firestore');
     const real = vi.mocked(getDocs).getMockImplementation()!;
     let reads = 0;
@@ -362,7 +364,7 @@ describe('two restores at once, cleaning up', () => {
       return real(ref);
     });
     await act(async () => {
-      await moved.result.current.replaceGameData({ name: 'From A', createdAt: 1, characters: [char('z')] });
+      await party.replaceGameData({ name: 'From A', createdAt: 1, characters: [char('z')] });
     });
     vi.mocked(getDocs).mockImplementation(real);
     expect(stored(`${V2}/characters`).map((c) => c.id)).toEqual(['b1']);
@@ -370,9 +372,8 @@ describe('two restores at once, cleaning up', () => {
   });
 
   it('keeps the restore marker out of the game the app and exports see', async () => {
-    const { moved } = await renderBoth();
     await act(async () => {
-      await moved.result.current.replaceGameData({ name: 'Back', createdAt: 1, characters: [] });
+      await party.replaceGameData({ name: 'Back', createdAt: 1, characters: [] });
     });
     expect(firestoreStore.get(V2)!['restoreToken']).toEqual(expect.any(String));
     expect(movedAsOneDocument()).not.toHaveProperty('restoreToken');
@@ -381,11 +382,11 @@ describe('two restores at once, cleaning up', () => {
 
 describe('a restore that cannot go ahead says why', () => {
   it('names the problem with a backup a moved game cannot take', async () => {
-    const { moved } = await renderBoth();
     await act(async () => {
-      await expect(moved.result.current.replaceGameData({ name: 'x', createdAt: 1, characters: [{ name: 'no id' }] })).rejects.toThrow();
+      await expect(party.replaceGameData({ name: 'x', createdAt: 1, characters: [{ name: 'no id' }] })).rejects.toThrow(
+        "can't be restored",
+      );
     });
-    expect(addToastSpy).toHaveBeenCalledWith(expect.stringContaining("can't be restored"), 'error');
   });
 });
 

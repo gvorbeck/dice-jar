@@ -116,24 +116,6 @@ describe('useGame mutations', () => {
     expect(result.current.error).toMatch(/couldn't be read/);
   });
 
-  it('does not add a character before the party has loaded, so an empty copy cannot overwrite one that exists', async () => {
-    firestoreStore.set(GAME_PATH, { name: 'Old', createdAt: 5, characters: [], schemaVersion: 2 });
-    firestoreStore.set(`${GAME_PATH}/characters/a`, { id: 'a', name: 'Kept', playbook: 'heavy', level: 1, order: 0 });
-    // The party listener never answers, as when the first snapshot is still on its way.
-    const real = vi.mocked(onSnapshot).getMockImplementation()!;
-    vi.mocked(onSnapshot).mockImplementation(((ref: { path: string }, ...rest: unknown[]) =>
-      ref.path.endsWith('/characters') ? () => {} : (real as (...a: unknown[]) => unknown)(ref, ...rest)) as never);
-    try {
-      const { result } = renderGame();
-      await act(async () => {
-        await expect(result.current.addCharacter(char('a', { name: 'Fresh' }))).rejects.toThrow('still loading');
-      });
-    } finally {
-      vi.mocked(onSnapshot).mockImplementation(real);
-    }
-    expect(firestoreStore.get(`${GAME_PATH}/characters/a`)).toMatchObject({ name: 'Kept' });
-  });
-
   it('does not listen to the party of a game that is missing or not moved, so a refused read cannot hide that', async () => {
     firestoreStore.set(GAME_PATH, { name: 'Old', createdAt: 5, characters: [char('a')] });
     vi.mocked(onSnapshot).mockClear();
@@ -166,86 +148,6 @@ describe('useGame mutations', () => {
     } finally {
       vi.mocked(onSnapshot).mockImplementation(real);
     }
-  });
-
-  it('addCharacter appends without dropping existing characters', async () => {
-    firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [char('a')] });
-    const { result } = renderGame();
-    await waitFor(() => expect(result.current.loading).toBe(false));
-
-    await act(async () => {
-      await result.current.addCharacter(char('b'));
-    });
-    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Character[];
-    expect(stored.map((c) => c.id)).toEqual(['a', 'b']);
-  });
-
-  it('addCharacter does not duplicate a character on a repeat add (#186)', async () => {
-    firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [char('a')] });
-    const { result } = renderGame();
-    await waitFor(() => expect(result.current.loading).toBe(false));
-
-    // A double-tap or post-network-blip retry adds the same id twice.
-    await act(async () => {
-      await result.current.addCharacter(char('a'));
-    });
-    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Character[];
-    expect(stored.map((c) => c.id)).toEqual(['a']);
-  });
-
-  it('removeCharacter deletes only the target and preserves the rest', async () => {
-    firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [char('a'), char('b'), char('c')] });
-    const { result } = renderGame();
-    await waitFor(() => expect(result.current.loading).toBe(false));
-
-    await act(async () => {
-      await result.current.removeCharacter('b');
-    });
-    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Character[];
-    expect(stored.map((c) => c.id)).toEqual(['a', 'c']);
-  });
-
-  it('reorderCharacters reorders with no lost or duplicated characters', async () => {
-    firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [char('a'), char('b'), char('c')] });
-    const { result } = renderGame();
-    await waitFor(() => expect(result.current.loading).toBe(false));
-
-    await act(async () => {
-      await result.current.reorderCharacters([char('c'), char('a'), char('b')]);
-    });
-    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Character[];
-    expect(stored.map((c) => c.id)).toEqual(['c', 'a', 'b']);
-    expect(stored).toHaveLength(3);
-  });
-
-  it('reorderCharacters drops ids that no longer exist rather than inserting undefined', async () => {
-    firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [char('a'), char('b')] });
-    const { result } = renderGame();
-    await waitFor(() => expect(result.current.loading).toBe(false));
-
-    // A stale client reorders against a character that was concurrently removed.
-    await act(async () => {
-      await result.current.reorderCharacters([char('b'), char('ghost'), char('a')]);
-    });
-    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Character[];
-    expect(stored.map((c) => c.id)).toEqual(['b', 'a']);
-    expect(stored.every(Boolean)).toBe(true);
-  });
-
-  it('reorderCharacters appends a character concurrently added by another player (#240)', async () => {
-    firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [char('a'), char('b')] });
-    const { result } = renderGame();
-    await waitFor(() => expect(result.current.loading).toBe(false));
-
-    // The doc gains 'c' after this client's drag started, so its stale `ids` list
-    // only knows about 'a' and 'b'.
-    firestoreStore.setGame(GAME_PATH, { name: '', createdAt: 0, characters: [char('a'), char('b'), char('c')] });
-
-    await act(async () => {
-      await result.current.reorderCharacters([char('b'), char('a')]);
-    });
-    const stored = firestoreStore.getGame(GAME_PATH)!['characters'] as Character[];
-    expect(stored.map((c) => c.id)).toEqual(['b', 'a', 'c']);
   });
 
   it('updateCharacterData merges playbookFeatures instead of clobbering sibling keys (#171)', async () => {
@@ -744,7 +646,7 @@ describe('useGame mutations', () => {
 
     await act(async () => {
       // Resolves once queued; the refusal arrives later and must not be silent.
-      await result.current.updateGameName('New Name');
+      await result.current.updateIWonder('New Name');
     });
 
     await waitFor(() => expect(addToastSpy).toHaveBeenCalledWith(SAVE_ERROR_MESSAGE, 'error'));
@@ -762,7 +664,7 @@ describe('useGame mutations', () => {
       .mockImplementationOnce(offline);
 
     await act(async () => {
-      await result.current.updateGameName('Renamed');
+      await result.current.updateIWonder('Renamed');
       await result.current.updateContent('excluded', 'spiders');
       await result.current.updateIWonder('why?');
     });
@@ -813,7 +715,7 @@ describe('useGame mutations', () => {
     );
 
     await act(async () => {
-      await result.current.updateGameName('New Name');
+      await result.current.updateIWonder('New Name');
     });
     await waitFor(() => expect(addToastSpy).toHaveBeenCalledWith(INVALID_WRITE_MESSAGE, 'error'));
   });

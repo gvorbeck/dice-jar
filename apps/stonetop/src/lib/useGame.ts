@@ -31,18 +31,12 @@ export interface UseGameResult {
   error: string | null;
   /** The game has a password this browser has not given: the page asks for it. */
   locked: boolean;
-  /** Changes with every restore of a backup, so a page can drop what it kept of the game before. */
-  restoreToken: string | undefined;
-  updateGameName: (name: string) => Promise<void>;
   updateCharacterName: (characterId: string, name: string) => Promise<void>;
   updateCharacterData: (characterId: string, data: Partial<CharacterData>, onlyMissing?: boolean) => Promise<void>;
   adjustCharacterStats: (characterId: string, deltas: Partial<Record<AdditiveStat, number>>, guard?: SheetGuard) => Promise<void>;
   updateContent: (field: keyof ContentLists, value: string) => Promise<void>;
   updateIWonder: (value: string) => Promise<void>;
   updateSteading: (patch: Partial<SteadingData>) => Promise<void>;
-  addCharacter: (character: Character) => Promise<void>;
-  removeCharacter: (characterId: string) => Promise<void>;
-  reorderCharacters: (characters: Character[]) => Promise<void>;
   logRoll: (roll: LoggedRoll) => Promise<void>;
   addThreat: (threat: Threat) => Promise<void>;
   updateThreat: (threatId: string, transform: (t: Threat) => Threat) => Promise<void>;
@@ -51,16 +45,7 @@ export interface UseGameResult {
   claimNotesLock: (key: string, quiet?: boolean) => Promise<boolean>;
   refreshNotesLock: (key: string) => Promise<void>;
   releaseNotesLock: (key: string, html: string) => Promise<void>;
-  replaceGameData: (game: Record<string, unknown>) => Promise<void>;
 }
-
-// A game saved without a name fails firestore.rules on every write but a rename: give it the empty name the parser already shows.
-// A transaction, so a copy from the offline cache cannot overwrite a name another device has set since; a failure retries on the next open.
-const nameMissingGame = (gameRef: ReturnType<typeof doc>) =>
-  runTransaction(db, async (tx) => {
-    const snap = await tx.get(gameRef);
-    if (snap.exists() && typeof snap.data()['name'] !== 'string') tx.update(gameRef, { name: '' });
-  }).catch(() => {});
 
 const stored = (snap: { docs: { id: string; data: () => unknown }[] }): Stored[] =>
   snap.docs.map((d) => ({ id: d.id, data: d.data() as Record<string, unknown> }));
@@ -75,7 +60,7 @@ const subGame: Sub<Record<string, unknown> | null> = (id, ok, bad) => {
       const data = snapshot.exists() ? (snapshot.data() as Record<string, unknown>) : null;
       if (data?.['schemaVersion'] === 2 && typeof data['name'] !== 'string' && !nameTried) {
         nameTried = true; // once per open: a write the rules refuse is not retried on every snapshot
-        nameMissingGame(gameRef);
+        void v2.nameMissingGame(id);
       }
       ok(data);
     },
@@ -172,8 +157,6 @@ export const useGame = (gameId: string): UseGameResult => {
     [gameRef, reportSave, refused],
   );
 
-  const updateGameName = useCallback((name: string) => queueGameWrite({ name }), [queueGameWrite]);
-
   const updateContent = useCallback(
     (field: keyof ContentLists, value: string) => queueGameWrite({ [`content.${field}`]: value }),
     [queueGameWrite],
@@ -188,19 +171,6 @@ export const useGame = (gameId: string): UseGameResult => {
     (characterId: string, transform: (c: Character) => Character, confirmed = false) =>
       v2.editCharacter(gameId, characterId, transform, refused, confirmed),
     [gameId, refused],
-  );
-
-  const partyLoadedRef = useLatest(characterDocs !== undefined);
-
-  const addCharacter = useCallback(
-    async (character: Character) => {
-      await reportSave(async () => {
-        // Whether the id is taken is read from this tab's copy of the party, and an empty copy that has not loaded yet would say it is free.
-        if (!partyLoadedRef.current) throw new UserFacingError('This game is still loading. Try again in a moment.');
-        await v2.addCharacter(gameId, character, refused);
-      });
-    },
-    [gameId, reportSave, refused, partyLoadedRef],
   );
 
   const threatsLoadedRef = useLatest(threatDocs !== undefined);
@@ -226,21 +196,6 @@ export const useGame = (gameId: string): UseGameResult => {
       await reportSave(() => v2.removeThreat(gameId, threatId));
     },
     [gameId, reportSave],
-  );
-
-  const removeCharacter = useCallback(
-    async (characterId: string) => {
-      await reportSave(() => v2.removeCharacter(gameId, characterId));
-    },
-    [gameId, reportSave],
-  );
-
-  const reorderCharacters = useCallback(
-    async (characters: Character[]) => {
-      const ids = characters.map((c) => c.id);
-      await reportSave(() => v2.reorderCharacters(gameId, ids, refused));
-    },
-    [gameId, reportSave, refused],
   );
 
   const updateCharacterName = useCallback(
@@ -382,32 +337,17 @@ export const useGame = (gameId: string): UseGameResult => {
     [gameId, reportSave],
   );
 
-  // Replace the whole game with a validated backup payload (see readImportFile). Deliberately an overwrite, not a merge:
-  // restoring a backup has to be able to remove things too. The only caller confirms through a destructive-action dialog
-  // and downloads a safety copy of the live game first.
-  const replaceGameData = useCallback(
-    async (game: Record<string, unknown>) => {
-      await reportSave(() => v2.replaceGame(gameId, game));
-    },
-    [gameId, reportSave],
-  );
-
   return {
     game,
     loading,
     error,
     locked: isLocked(gameError),
-    restoreToken: typeof docRaw?.['restoreToken'] === 'string' ? docRaw['restoreToken'] : undefined,
-    updateGameName,
     updateCharacterName,
     updateCharacterData,
     adjustCharacterStats,
     updateContent,
     updateIWonder,
     updateSteading,
-    addCharacter,
-    removeCharacter,
-    reorderCharacters,
     logRoll,
     addThreat,
     updateThreat,
@@ -416,6 +356,5 @@ export const useGame = (gameId: string): UseGameResult => {
     claimNotesLock,
     refreshNotesLock,
     releaseNotesLock,
-    replaceGameData,
   };
 };

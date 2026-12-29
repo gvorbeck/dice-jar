@@ -1,7 +1,7 @@
 import { lazy } from 'react';
 import { z } from 'zod';
 import { Counter, Field, Hint } from '@dice-jar/browser';
-import { Action, defineView, type Section, type SectionProps } from '@dice-jar/app';
+import { Action, defineView, Refusal, type Section, type SectionProps } from '@dice-jar/app';
 import { getPlaybook, PLAYBOOKS } from '@/lib/constants';
 import { computeInvocationBadge } from '@/lib/useInvocationBadge';
 import type { Character, CharacterData, PlaybookType } from '@/model';
@@ -14,6 +14,19 @@ import { CustomMoves, moveGroups, Moves } from './moves';
 import { About, Appearance, Background, Instinct, Introductions, Origin } from './playbook';
 import { Possessions } from './possessions';
 import { Stats } from './stats';
+
+// shortcut: the page of a character is the old one, so only `create` is in use. Step 12 of issue 257 adds the rest.
+const later = () => {
+  throw new Error('The old page of the character does this');
+};
+/** Each player picks a different playbook, and the server has the last word: two players can press the button at once. */
+const create = async (gameId: string, sheet: Sheet) => {
+  const { addCharacter } = await import('@/lib/gameV2');
+  const name = getPlaybook(sheet.playbook)?.label ?? sheet.playbook;
+  const id = await addCharacter(gameId, { ...sheet, id: sheet.playbook, name }, console.error);
+  if (!id) throw new Refusal(`The party already has ${name}. A party holds one of each playbook.`);
+  return id;
+};
 
 export type Sheet = Character & { data: CharacterData };
 type Props = SectionProps<Sheet>;
@@ -31,6 +44,7 @@ export default defineView({
     const { value, hpMax } = PLAYBOOKS.find((p) => p.value === start) ?? PLAYBOOKS[0]!;
     return { id: '', name: '', playbook: value, level: 1, data: { statHp: String(hpMax), statXp: '0', statLevel: '1' } };
   },
+  store: () => ({ create, load: later, save: later, watch: later, deleteIfBlank: later }),
   isBlank: () => false, // a new character with only a playbook stays
   sheet: [
     { id: 'name', title: 'Name', tab: false, Body: Name },

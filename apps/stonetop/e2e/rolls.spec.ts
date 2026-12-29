@@ -37,7 +37,7 @@ test('the server keeps every roll, and the game page shows the newest 50', async
   expect((await serverGame(id)).rolls.length).toBe(51);
 
   await page.goto(`/g/${id}`);
-  const log = page.locator('.roll-log-row');
+  const log = page.locator('.log__line');
   await expect(log).toHaveCount(50);
   await expect(log.first()).not.toContainText('Seed');
   await expect(page.getByText('Seed 0', { exact: true })).toHaveCount(0);
@@ -50,7 +50,7 @@ test('a game with premium pages back through every older roll', async ({ page })
   await seedSupporterGame(adminDb('demo-stonetop').doc(`games/${id}`), game);
   await seedRolls(id, 105);
   await page.goto(`/g/${id}`);
-  const log = page.locator('.roll-log-row');
+  const log = page.locator('.log__line');
   const older = page.getByRole('button', { name: 'Show older rolls' });
   await expect(log).toHaveCount(50);
   await older.click();
@@ -68,7 +68,7 @@ test('a restore drops the older rolls the page had shown', async ({ page }) => {
   await seedSupporterGame(db.doc(`games/${id}`), game);
   await seedRolls(id, 105);
   await page.goto(`/g/${id}`);
-  const log = page.locator('.roll-log-row');
+  const log = page.locator('.log__line');
   await page.getByRole('button', { name: 'Show older rolls' }).click();
   await expect(log).toHaveCount(100);
   // A restore from another device: a new restore token, and a log without the older rolls.

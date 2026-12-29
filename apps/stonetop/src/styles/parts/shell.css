@@ -1,11 +1,3 @@
-/* ── App ── */
-.app-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 50vh;
-}
-
 /* ── ui/PageFooter/PageFooter ── */
 /* The footer that appears at the bottom of every page. */
 .page-footer {
@@ -249,17 +241,6 @@ a.page-nav-pill:hover {
   align-items: center;
   gap: var(--spacing-2);
   margin-top: var(--spacing-3);
-}
-
-/* Page-specific controls sit after the copy button, set apart by a hairline so they
-   read as a separate group rather than more game-ID affordances. */
-.page-header__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-1);
-  margin-left: var(--spacing-1);
-  padding-left: var(--spacing-3);
-  border-left: 1px solid var(--border-subtle);
 }
 
 .page-header__copy-btn {
@@ -550,8 +531,7 @@ a.page-nav-pill:hover {
 }
 
 /*
- * .mainSimple — the <main> element for simple pages (Home, NotFound).
- * No padding or max-width — these pages own their full-bleed layout.
+ * The <main> element of a message page. No padding or max-width.
  */
 .page-layout-main__simple {
   flex: 1;

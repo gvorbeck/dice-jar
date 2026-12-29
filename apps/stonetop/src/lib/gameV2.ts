@@ -9,13 +9,14 @@ import {
   getDocs,
   runTransaction,
   setDoc,
+  updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { createSaver, readOlder, saveGuarded } from '@dice-jar/firebase';
+import { createSaver, saveGuarded } from '@dice-jar/firebase';
 import { db } from '@/lib/firebase';
 import { GAMES_COLLECTION } from '@/lib/constants';
 import { assembleGame, restoredLevel, splitGame, type Stored } from '@/lib/gameShape';
-import { parseCharacters, parseDiceRolls, parseThreats } from '@/lib/gameParsing';
+import { parseCharacters, parseThreats } from '@/lib/gameParsing';
 import { stripUndefined, UserFacingError } from '@/lib/gameMutations';
 import { generateId } from '@/lib/id';
 import { ROLL_TEXT_MAX_LENGTH } from '@/lib/constants';
@@ -146,42 +147,58 @@ export const editCharacter = async (
   });
 };
 
-/**
- * Adds a character unless that id is already there, so a double-tap or a retry after a dropped connection cannot add it twice.
- * Like `editCharacter`, it resolves once the write starts, so it works offline, and `onRejected` hears of a refusal.
- * A character with its playbook as id takes that document in a transaction, so two devices cannot both add the playbook.
- * Offline there is no transaction, so it queues under a new id.
- */
-export const addCharacter = async (gameId: string, character: Character, onRejected: (error: unknown) => void): Promise<void> => {
-  const current = await cachedDocs(charactersCol(gameId));
-  const takesSlot = character.id === character.playbook;
-  if (current.some((c) => c.id === character.id || (takesSlot && c.data['playbook'] === character.playbook))) return;
-  const data = stripUndefined({ ...character, order: nextOrder(current) });
-  const queue = (id: string) => setDoc(characterRef(gameId, id), { ...data, id });
-  if (!takesSlot) {
-    queue(character.id).catch(onRejected);
-    return;
-  }
-  if (!navigator.onLine) {
-    queue(generateId()).catch(onRejected);
-    return;
-  }
-  const slot = characterRef(gameId, character.id);
-  const game = doc(db, GAMES_COLLECTION, gameId);
-  runTransaction(db, async (tx) => {
-    const stored = (await tx.get(game)).data();
-    if ((await tx.get(slot)).exists()) return;
-    // A removed character of this playbook left its notes under the same id.
-    const left = ['notes', 'notesLocks'].filter((field) => stored?.[field]?.[character.id] !== undefined);
-    if (left.length > 0) tx.update(game, Object.fromEntries(left.map((field) => [`${field}.${character.id}`, deleteField()])));
-    tx.set(slot, data);
-  })
-    // The connection can be gone while the browser still says it is there.
-    .catch((error: { code?: string }) => (error.code === 'unavailable' ? queue(generateId()) : Promise.reject(error)))
-    .catch(onRejected);
+/** Saves the name of the game. Queues offline: `onRejected` hears of a refusal. */
+export const renameGame = (gameId: string, name: string, onRejected: (error: unknown) => void) =>
+  void updateDoc(doc(db, GAMES_COLLECTION, gameId), { name }).catch(onRejected);
+
+// A game saved without a name fails firestore.rules on every write but a rename: give it the empty name the parser already shows.
+// A transaction, so a copy from the offline cache cannot overwrite a name another device has set since; a failure retries on the next open.
+export const nameMissingGame = (gameId: string) => {
+  const ref = doc(db, GAMES_COLLECTION, gameId);
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (snap.exists() && typeof snap.data()['name'] !== 'string') tx.update(ref, { name: '' });
+  }).catch(() => {});
 };
 
-export const removeCharacter = (gameId: string, characterId: string): Promise<void> => deleteDoc(characterRef(gameId, characterId));
+/**
+ * Adds a character and gives its id, or undefined when the party already has that id or playbook, so a double-tap cannot add it twice.
+ * A character with its playbook as id takes that document in a transaction, so two devices cannot both add the playbook.
+ * Offline there is no transaction, so it queues under a new id, and `onRejected` hears of a refusal.
+ */
+export const addCharacter = async (
+  gameId: string,
+  character: Character,
+  onRejected: (error: unknown) => void,
+): Promise<string | undefined> => {
+  const current = await cachedDocs(charactersCol(gameId));
+  const takesSlot = character.id === character.playbook;
+  if (current.some((c) => c.id === character.id || (takesSlot && c.data['playbook'] === character.playbook))) return undefined;
+  const data = stripUndefined({ ...character, order: nextOrder(current) });
+  const queue = (id: string) => {
+    setDoc(characterRef(gameId, id), { ...data, id }).catch(onRejected);
+    return id;
+  };
+  if (!takesSlot) return queue(character.id);
+  if (!navigator.onLine) return queue(generateId());
+  const slot = characterRef(gameId, character.id);
+  const game = doc(db, GAMES_COLLECTION, gameId);
+  try {
+    return await runTransaction(db, async (tx) => {
+      const stored = (await tx.get(game)).data();
+      if ((await tx.get(slot)).exists()) return undefined;
+      // A removed character of this playbook left its notes under the same id.
+      const left = ['notes', 'notesLocks'].filter((field) => stored?.[field]?.[character.id] !== undefined);
+      if (left.length > 0) tx.update(game, Object.fromEntries(left.map((field) => [`${field}.${character.id}`, deleteField()])));
+      tx.set(slot, data);
+      return character.id;
+    });
+  } catch (error) {
+    // The connection can be gone while the browser still says it is there.
+    if ((error as { code?: string }).code === 'unavailable') return queue(generateId());
+    throw error;
+  }
+};
 
 /**
  * Puts `ids` first, in that order; a character another player added meanwhile keeps its place after them. Queues offline, like `editCharacter`.
@@ -201,10 +218,6 @@ export const reorderCharacters = async (gameId: string, ids: string[], onRejecte
   };
   await send(true);
 };
-
-/** The 50 rolls logged before `before` (ms), newest first, from the server: a premium game pages back through its log with them. */
-export const olderRolls = async (gameId: string, before: number): Promise<LoggedRoll[]> =>
-  parseDiceRolls(await readOlder(rollsCol(gameId), before, (_id, data) => data)) ?? [];
 
 /** Writes a roll (new, or an existing one edited in place). The log keeps every roll. Queues offline, like `editCharacter`. */
 export const logRoll = async (gameId: string, logged: LoggedRoll, onRejected: (error: unknown) => void): Promise<void> => {

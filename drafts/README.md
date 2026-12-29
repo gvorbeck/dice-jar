@@ -6,8 +6,8 @@ The plan is [issue 257](https://github.com/gvorbeck/dice-jar/issues/257). All of
 
 - `git fetch origin`, then `git switch claude/peaceful-mayer-tzmvce` and `npm install`.
 - `npm run drafts` builds the drafts and opens a list of them at <http://localhost:4300>. It needs no Firebase and no key. A new tab starts a new record.
-- `npm run mb`, `ms`, `kn`, `dg` and `st` (or `:local`) start the live apps from the same branch. They show the old pages until the plan moves a page into its app. `mb`, `ms`, `kn` and `dg` show only the new pages.
-- The drafts have the controls and the HTML, but almost no style. The look of each app comes with its pages. Corpseroll, Flatline, Glyph Quest and Delta Green have their look.
+- `npm run mb`, `ms`, `kn`, `dg` and `st` (or `:local`) start the live apps from the same branch. They show the old pages until the plan moves a page into its app. `mb`, `ms`, `kn` and `dg` show only the new pages. `st` shows the new Home and Game pages, and the old character, GM and steading pages.
+- The drafts have the controls and the HTML, but almost no style. The look of each app comes with its pages. Corpseroll, Flatline, Glyph Quest and Delta Green have their look. In Hearthfire only Home and Game have it (`src/theme.css`). Its drafts use `apps/stonetop/draft/theme.css`.
 - After a change of the code, stop `npm run drafts` and start it again.
 
 ## Content

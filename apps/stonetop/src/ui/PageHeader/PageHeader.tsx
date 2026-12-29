@@ -20,8 +20,7 @@ import { NAME_MAX_LENGTH } from '@/lib/constants';
  *                   important information every visitor needs to see.
  *
  *   2. TopBar     — the "Hearthfire" wordmark strip. Identifies the app on
- *                   every full page. Not shown in simple mode (Home, NotFound)
- *                   where the page has its own hero treatment.
+ *                   every full page. Not shown in simple mode.
  *
  *   3. Page identity — page switcher, page title (optionally inline-editable),
  *                   optional subtitle, game ID with copy button, and a decorative
@@ -29,7 +28,7 @@ import { NAME_MAX_LENGTH } from '@/lib/constants';
  *
  * Props come in two shapes (TypeScript discriminated union):
  *
- *   simple={true}  — Home and NotFound. Renders SiteBanner only.
+ *   simple={true}  — the message that a character is not found. Renders SiteBanner only.
  *                    No wordmark, no switcher, no title, no game ID.
  *
  *   simple={false} (default) — All inner pages. Renders all three layers.
@@ -48,12 +47,6 @@ type FullProps = {
   icon?: React.ReactElement<SVGSVGElement> | undefined;
   gameId: string;
   nav?: GameNav | undefined;
-  // Page-specific controls rendered alongside the game ID. A slot rather than a
-  // flag so PageHeader stays generic: only the page that owns a control passes
-  // one, and no gating is needed to keep it off the pages that don't.
-  // Shown after the title, outside the edit button: the premium mark.
-  titleMark?: React.ReactNode | undefined;
-  actions?: React.ReactNode | undefined;
 } & ({ onSaveTitle: (value: string) => Promise<void>; titleLabel: string } | { onSaveTitle?: never; titleLabel?: never });
 
 type Props = SimpleProps | FullProps;
@@ -135,7 +128,7 @@ export const PageHeader = (props: Props) => {
    */
   let pageIdentity: React.ReactNode = null;
   if (!simple) {
-    const { title, titleMark, subtitle, icon, gameId, nav, actions } = props as FullProps;
+    const { title, subtitle, icon, gameId, nav } = props as FullProps;
     const onSaveTitle = (props as FullProps).onSaveTitle;
     const titleLabel = (props as FullProps).titleLabel;
 
@@ -167,7 +160,6 @@ export const PageHeader = (props: Props) => {
             <>
               <Heading as="h2" size="xl">
                 {title}
-                {titleMark}
               </Heading>
               {onSaveTitle && (
                 <Tooltip content="Edit name" side="top">
@@ -207,7 +199,6 @@ export const PageHeader = (props: Props) => {
               aria-label={copyLabel}
             />
           </Tooltip>
-          {actions && <div className="page-header__actions">{actions}</div>}
         </div>
         <RuleDivider className="mt-6" />
       </div>
@@ -224,8 +215,7 @@ export const PageHeader = (props: Props) => {
 
       {/*
        * TopBar — the "Hearthfire" wordmark strip.
-       * Only shown in full mode. Simple pages (Home, NotFound) have their
-       * own hero treatment and don't need the wordmark here.
+       * Only shown in full mode.
        */}
       {!simple && (
         <div className="page-header__top-bar">

@@ -6,13 +6,14 @@ Rules MCP server: `stonetop-rules`.
 
 ## What's in it
 
-- Shared games. You create a game and share its ID. A name you choose gets a short random ending, so that nobody can guess it. Anyone with the link can join. It's unlisted, not secret, so don't put anything in there you'd mind losing.
+- Shared games. You create a game and share its link. An ID you choose gets a short random ending, so that nobody can guess it. Anyone with the link can join. It's unlisted, not secret, so don't put anything in there you'd mind losing.
 - Character sheets: one digital playbook for each playbook the app supports. The fields save as you type. Each player can arrange the order of a sheet's sections, and that order is kept in their own browser only.
 - Custom arcana. A player writes their own minor or major arcanum with a name, tags, a description, and any mix of text boxes, checkbox lists and checkbox tracks. It saves in the character's `data.customArcana`, marks included.
 - A GM playbook and a steading playbook for quick reference during play. The GM playbook has a Threats tab: write up each threat with its type, tracker, instinct, grim portents, impending doom and stakes, tick portents as they happen, move a threat between trackers, and cross it off when it ends.
 - Places and NPCs on the steading playbook. A place has a name, tags and notes. An NPC has tags and can link to a place. Both show their tags and notes in a list.
 - Live sync. Firestore keeps every player's view up to date without a page refresh.
-- A roll log for each game. The server keeps every roll, and the game page shows the newest 50. A premium game pages back through older rolls, 50 at a time (`olderRolls` in `src/lib/gameV2.ts`). Only the browser holds a free game to 50: the rules let anyone read every roll.
+- One character for each playbook. The game page offers only the playbooks that nobody has, and the server refuses a second one. The section "Order of the party" sets the order for the whole table.
+- A roll log for each game. The server keeps every roll, and the game page shows the newest 50. A premium game pages back through older rolls, 50 at a time. Only the browser holds a free game to 50: the rules let anyone read every roll.
 - A free game holds 5 characters (`FREE_CHARACTERS` in `@dice-jar/supporter`). A game that already has more keeps them, but adds no more. Premium lifts the limit. The browser alone checks it (issue #297).
 - Premium, from a Polar subscription: game export and import, a print button on the character sheet, the whole roll log, and more than 5 characters, for everyone in a premium game.
 
@@ -20,15 +21,15 @@ Rules MCP server: `stonetop-rules`.
 
 | Path                        |                                                                         |
 | --------------------------- | ----------------------------------------------------------------------- |
-| `/`                         | Create or join a game                                                   |
-| `/g/:gameId`                | The party and session hub                                               |
+| `/`                         | Home: make a game, or open one by its ID                                |
+| `/g/:gameId`                | The game: name, pages, characters, order of the party, roll log         |
 | `/g/:gameId/gm`             | The GM playbook (tabs: Reference, Session, Threats, World, Move Search) |
 | `/g/:gameId/steading`       | The steading playbook                                                   |
 | `/g/:gameId/c/:characterId` | One character's sheet                                                   |
 
 The old addresses start with `/game/`. They forward to the new ones for six months after the release, because links are in chats. An old character link names the playbook, and the app finds the character that has it.
 
-Anything else shows a not-found page.
+Any other address in the app opens Home.
 
 ## Stack
 
@@ -85,15 +86,21 @@ The admin scripts (`backup`, `restore`, `audit-backup`, `migrate-games`, `delete
 
 ```
 src/
-  ui/         design-system kit and app chrome (Button, Input, PageLayout, Toast, GameGuard, RepeaterField, ...)
+  main.tsx    starts the app with the shared pages, and lists the old pages
+  game.ts     what the shared pages need to know about the game
+  panels.tsx  the sections that only this game has on the Game page
+  custom/     the components of those sections, the hero of Home, the credits of the footer
+  character.tsx, steading.tsx, gm.tsx  drafts of the new sheets (issue 257). character.tsx makes a new character
+  theme.css   the look of the shared pages
+  ui/         design-system kit and frame of the old pages (Input, PageLayout, Toast, GameGuard, RepeaterField, ...)
   character/  character sheet sections and per-playbook overrides
   gm-playbook/  GM and steading playbook sections
   playbook/   parts shared by the playbook pages (notes editor, layout)
-  pages/      Home, Game, CharacterPlaybook, GmPlaybook, SteadingPlaybook, NotFound
+  pages/      the old pages: CharacterPlaybook, GmPlaybook, SteadingPlaybook, and the forwards of old links
   lib/        non-visual code: hooks (useGame, useOptimisticField, ...), Firestore access, dice, parsing
   model/      shared TypeScript types
   rules/      game data: moves, arcana, character creation
-  styles/     tokens.css and app.css (it imports parts/, in cascade order), imported once from main.tsx
+  styles/     tokens.css and app.css (it imports parts/, in cascade order), the look of the old pages
 firestore.rules
 functions/    the budget kill switch, and the premium Functions (made in packages/supporter/server.ts)
 scripts/      admin scripts (backup, restore, migration), and local-sub.ts (seeds a premium game in the emulator)
@@ -147,7 +154,7 @@ The workflow needs these repository secrets: `STONETOP_FIREBASE_API_KEY`, `STONE
 | `gameUnlock`        | us-east1 | Lets a browser into a locked game with its password             |
 | `gameLockReset`     | us-east1 | Sets a new password with the code that holds the game's premium |
 
-Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). A browser cannot write `supporterUntil`: it is not in the rules' list of game fields. Premium features show only in builds with `VITE_SUPPORTER`, and only while `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/parts/`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A hearth flame after the game's name marks a premium game. While premium is on, the page header shows Export and Import. Export leaves `supporterUntil` out of the file, and Import keeps the value the game has, so premium stays with the game. The character sheet shows Print / PDF, which prints the open tab with `styles/print.css`.
+Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). A browser cannot write `supporterUntil`: it is not in the rules' list of game fields. Premium features show only in builds with `VITE_SUPPORTER`, and only while `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/parts/`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A hearth flame after the title marks a premium game. While premium is on, the game page has the section "Backup and restore". The export leaves `supporterUntil` out of the file, and a restore keeps the value the game has, so premium stays with the game. A restore replaces the whole game, and saves the game of now to a file first. The character sheet shows Print / PDF, which prints the open tab with `styles/print.css`.
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 
