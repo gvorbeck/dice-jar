@@ -7,7 +7,7 @@ Rules MCP server: `stonetop-rules`.
 ## What's in it
 
 - Shared games. You create a game and share its link. An ID you choose gets a short random ending, so that nobody can guess it. Anyone with the link can join. It's unlisted, not secret, so don't put anything in there you'd mind losing.
-- Character sheets: one digital playbook for each playbook the app supports. The fields save as you type. Each player can arrange the order of a sheet's sections, and that order is kept in their own browser only.
+- Character sheets: one digital playbook for each playbook the app supports. The fields save as you type.
 - Custom arcana. A player writes their own minor or major arcanum with a name, tags, a description, and any mix of text boxes, checkbox lists and checkbox tracks. It saves in the character's `data.customArcana`, marks included.
 - A GM playbook and a steading playbook for quick reference during play. The GM playbook has a Threats tab: write up each threat with its type, tracker, instinct, grim portents, impending doom and stakes, tick portents as they happen, move a threat between trackers, and cross it off when it ends.
 - Places and NPCs on the steading playbook. A place has a name, tags and notes. An NPC has tags and relationships, and can link to a place. A map shows who is linked to whom.
@@ -87,23 +87,20 @@ The admin scripts (`backup`, `restore`, `audit-backup`, `migrate-games`, `delete
 
 ```
 src/
-  main.tsx    starts the app with the shared pages, and lists the old pages
+  main.tsx    starts the app with the shared pages, and lists the forwards of old links
   game.ts     what the shared pages need to know about the game
   panels.tsx  the sections that only this game has on the Game page
   steading.tsx, residents.tsx     the steading playbook
   gm.tsx, threats.tsx, move-search.tsx  the GM playbook
-  character.tsx  draft of the new character sheet (issue 257). It makes a new character
-  custom/     components with their own markup: shared notes, relationship map, book pages, hero, credits
-  theme.css   the look of the shared pages
-  ui/         design-system kit and frame of the old pages (Input, PageLayout, Toast, GameGuard, RepeaterField, ...)
-  character/  character sheet sections and per-playbook overrides
+  character.tsx  the character sheet: its sections and its tabs. Each section, such as `stats.tsx` or `moves.tsx`, has a file
+  custom/     components with their own markup: shared notes, dice drawer, relationship map, book pages, hero, credits, forwards of old links
+  theme.css   the look of the shared pages, and of the printed sheet
+  ui/         icons, and the text parts of the book pages (List, Table, Collapse, ...)
   gm-playbook/  the book pages of the GM playbook, and the data of the steading's people, places and improvements
-  playbook/   parts shared by the playbook pages (notes editor, layout)
-  pages/      the old character page (CharacterPlaybook), and the forwards of old links
-  lib/        non-visual code: Firestore access (steadingStore, gmStore, notes, useGame for the character page), dice, parsing
+  lib/        non-visual code: Firestore access (characterStore, steadingStore, gmStore, notes), dice, parsing
   model/      shared TypeScript types
   rules/      game data: moves, arcana, character creation
-  styles/     tokens.css and app.css (it imports parts/, in cascade order), the look of the old pages
+  styles/     tokens.css, app.css (it imports parts/, in cascade order) for the book pages and the shared controls, and print.css for the paper colors
 firestore.rules
 functions/    the budget kill switch, and the premium Functions (made in packages/supporter/server.ts)
 scripts/      admin scripts (backup, restore, migration), and local-sub.ts (seeds a premium game in the emulator)
