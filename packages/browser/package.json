@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "main": "index.ts",
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
