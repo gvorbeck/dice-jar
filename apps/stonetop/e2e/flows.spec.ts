@@ -1,7 +1,20 @@
 // What a table does: start a game, build a party, come back later (or from another device) and find it as left.
 import { expectAccessible, freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
-import { addCharacter, addResident, createGame, openTab, party, partyOrder, removeCharacter, serverGame, undoRemoval } from './helpers';
+import {
+  addCharacter,
+  addInsert,
+  addResident,
+  createGame,
+  openMoves,
+  openTab,
+  party,
+  partyOrder,
+  removeCharacter,
+  serverGame,
+  startResident,
+  undoRemoval,
+} from './helpers';
 
 test('a game and its party survive a visit from another device', async ({ page, browser }) => {
   const id = await createGame(page);
@@ -38,7 +51,7 @@ test('a character can be removed after confirming', async ({ page }) => {
   await addCharacter(page, 'The Blessed');
   await removeCharacter(page, 'The Blessed');
   await expect(party(page).getByRole('link', { name: 'The Blessed' })).toBeHidden();
-  await expect(page.getByText('No characters yet.')).toBeVisible();
+  await expect(page.getByText('Your party roster is empty. Add a character to get started.')).toBeVisible();
 });
 
 test('the pencil beside the name of a game renames it for everyone', async ({ page, browser }) => {
@@ -61,7 +74,7 @@ test('an existing game can be joined from the home page by its ID', async ({ pag
   const other = await freshPage(browser);
   await other.goto('/');
   await other.getByLabel('Game ID').fill(id);
-  await other.getByRole('button', { name: 'Open', exact: true }).click();
+  await other.getByRole('button', { name: 'Join', exact: true }).click();
   await other.waitForURL(new RegExp(`/g/${id}$`));
   await expect(other.getByRole('heading', { name: 'Characters' })).toBeVisible();
   await other.context().close();
@@ -132,7 +145,7 @@ test('a removed sheet row can be brought back with Undo, and the server follows 
 test('a removed NPC can be brought back with Undo, and another device sees it', async ({ page, browser }) => {
   const id = await createGame(page);
   await page.goto(`/g/${id}/steading`);
-  await openTab(page, 'People');
+  await openTab(page, 'NPCs');
   await addResident(page, 'Mara');
   await expect(page.getByRole('button', { name: 'Remove Mara' })).toBeVisible();
 
@@ -143,7 +156,7 @@ test('a removed NPC can be brought back with Undo, and another device sees it', 
 
   const other = await freshPage(browser); // its own cache: only what the server has
   await other.goto(`/g/${id}/steading`);
-  await openTab(other, 'People');
+  await openTab(other, 'NPCs');
   await expect(other.getByRole('button', { name: 'Remove Mara' })).toBeVisible({ timeout: 15_000 });
   await other.context().close();
 });
@@ -165,23 +178,30 @@ test('a place with a tag can be linked to an NPC, and another device sees both',
   const id = await createGame(page);
   await page.goto(`/g/${id}/steading`);
   await page.getByRole('button', { name: 'Add place' }).click();
-  const place = (p: typeof page) => p.getByRole('list', { name: 'Places' }).getByRole('listitem').last();
-  await place(page).getByRole('textbox', { name: 'Name' }).fill('Old Mill');
-  await place(page).getByRole('textbox', { name: 'Tags' }).fill('ruin');
+  const place = (p: typeof page) => p.getByRole('list', { name: 'Places of interest list' }).getByRole('listitem').last();
+  await page.getByRole('textbox', { name: 'Name *' }).fill('Old Mill');
+  await page
+    .getByRole('combobox', { name: 'Tags' })
+    .or(page.getByRole('textbox', { name: 'Tags' }))
+    .fill('ruin');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Save place' }).click();
 
-  await openTab(page, 'People');
-  await addResident(page, 'Mara');
-  const mara = (p: typeof page) => p.getByRole('listitem').filter({ hasText: 'Mara' });
-  await mara(page).getByRole('textbox', { name: 'Tags' }).fill('miller');
-  await mara(page).getByRole('combobox', { name: 'Place' }).selectOption({ label: 'Old Mill' });
-  await page.getByRole('button', { name: 'Done with Mara' }).click();
+  await openTab(page, 'NPCs');
+  await startResident(page, 'Mara');
+  const mara = (p: typeof page) => p.getByRole('listitem').filter({ hasText: 'Mara' }).first();
+  await page.getByRole('combobox', { name: 'Tags' }).fill('miller');
+  await page.keyboard.press('Enter');
+  await page.getByRole('combobox', { name: 'Place' }).selectOption({ label: 'Old Mill' });
+  await page.getByRole('button', { name: 'Save NPC' }).click();
+  await expect(mara(page).getByText('miller')).toBeVisible();
   await expect(mara(page).getByText('Old Mill')).toBeVisible();
 
   const other = await freshPage(browser); // its own cache: only what the server has
   await other.goto(`/g/${id}/steading`);
-  await expect(place(other).getByRole('textbox', { name: 'Name' })).toHaveValue('Old Mill', { timeout: 15_000 });
-  await expect(place(other).getByRole('textbox', { name: 'Tags' })).toHaveValue('ruin', { timeout: 15_000 });
-  await openTab(other, 'People');
+  await expect(place(other).getByText('Old Mill').first()).toBeVisible({ timeout: 15_000 });
+  await expect(place(other).getByText('ruin')).toBeVisible({ timeout: 15_000 });
+  await openTab(other, 'NPCs');
   await expect(mara(other).getByText('Old Mill')).toBeVisible({ timeout: 15_000 });
   await other.context().close();
 });
@@ -244,18 +264,16 @@ test('Burn Brightly spends 2 XP for +1 once the character can level up, and the 
   await xp.fill('3');
   await xp.blur();
 
-  await openTab(page, 'Common moves');
+  await openMoves(page);
   await page.getByRole('button', { name: 'Roll +STR' }).first().click();
-  const burn = page.getByRole('button', { name: /Burn Brightly/ });
-  await expect(burn).toBeDisabled(); // 3 XP is short of the 8 needed at level 1
+  await expect.poll(async () => (await serverGame(id)).rolls.length).toBe(1);
+  const burn = page.getByRole('button', { name: /^Burn Brightly/ });
+  await expect(burn).toBeHidden(); // 3 XP is short of the 8 needed at level 1
 
-  await openTab(page, 'Playbook');
   await xp.fill('8');
   await xp.blur();
-  await openTab(page, 'Common moves');
   await burn.click(); // the roll stays, and the new XP opens the button
   await expect(burn).toBeHidden(); // once for each roll
-  await openTab(page, 'Playbook');
   await expect(xp).toHaveValue('6');
 
   const other = await freshPage(browser);
@@ -276,17 +294,23 @@ test('a stat stops at +2, and advantage cancels a marked debility', async ({ pag
   await expect(str).toHaveValue('2');
 
   await page.locator('label', { hasText: 'weakened' }).first().click();
-  await openTab(page, 'Common moves');
+  await openMoves(page);
   await page.getByRole('button', { name: 'Roll +STR' }).first().click();
   await expect(page.getByText('Debility: disadvantage.').first()).toBeVisible();
-  await page.getByLabel('Read the dice').selectOption({ label: 'Advantage' });
+  await page
+    .locator('label')
+    .filter({ has: page.getByRole('radio', { name: 'Advantage', exact: true }) })
+    .first()
+    .click();
   await expect(page.getByText('Advantage cancels your debility.')).toHaveCount(1);
 });
 
 test('an ID that no game has is named before a game is made, and the open tab shows its state as a data attribute', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Game ID').fill('no-such-game-zz');
-  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(page.getByText('No game found with that ID.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Join', exact: true })).toBeDisabled();
+  await page.goto('/g/no-such-game-zz');
   await expect(page.getByRole('heading', { name: 'No such game' })).toBeVisible();
 
   const id = await createGame(page);
@@ -302,11 +326,8 @@ test('an insert is added as a tab and removed again', async ({ page }) => {
   const id = await createGame(page);
   await addCharacter(page, 'The Blessed');
   await page.goto(`/g/${id}/c/blessed`);
-  await openTab(page, 'Inserts');
-  await page.getByRole('button', { name: 'Add Revenant' }).click();
-  await openTab(page, 'Revenant');
+  await addInsert(page, 'Revenant');
   await expect(page.getByRole('heading', { name: 'Terrible Purpose' })).toBeVisible();
-  await openTab(page, 'Inserts');
   await page.getByRole('button', { name: 'Remove Revenant' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Yes' }).click();
   await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Revenant' })).toHaveCount(0);
@@ -325,13 +346,13 @@ test('a custom arcanum is created, marked, and seen from another device', async 
   await addCharacter(page, 'The Blessed');
   await page.goto(`/g/${id}/c/blessed`);
   await openTab(page, 'Arcana');
-  await page.getByRole('region', { name: 'Minor arcana' }).getByRole('button', { name: 'Create custom arcanum' }).click();
-  await page.getByRole('textbox', { name: 'Name' }).fill('Moon Lens');
-  await page.getByRole('button', { name: 'Add checkbox list' }).click();
-  await page.getByRole('textbox', { name: 'Label' }).fill('Rites');
+  await page.getByRole('button', { name: 'Create custom arcanum' }).first().click();
+  await page.getByRole('textbox', { name: 'Name *' }).fill('Moon Lens');
+  await page.getByRole('button', { name: 'Checkbox list' }).click();
+  await page.getByRole('textbox', { name: 'Checkbox list label' }).fill('Rites');
   await page.getByRole('textbox', { name: 'Checkboxes' }).fill('Face east\nSpeak a name');
-  await page.getByRole('button', { name: 'Add checkbox track' }).click();
-  await page.getByRole('textbox', { name: 'Label' }).last().fill('Charge');
+  await page.getByRole('button', { name: 'Checkbox track' }).click();
+  await page.getByRole('textbox', { name: 'Checkbox track label' }).fill('Charge');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page.locator('label.choice', { hasText: 'Face east' }).click();
   const more = page.getByRole('button', { name: 'Increase Charge' });
@@ -351,7 +372,7 @@ test('a move search with no match says so', async ({ page }) => {
   const id = await createGame(page);
   await page.goto(`/g/${id}/gm`);
   await openTab(page, 'Move Search');
-  await page.getByRole('searchbox', { name: 'Name of the move' }).fill('zzzzqq');
+  await page.getByRole('searchbox', { name: 'Search moves by name' }).fill('zzzzqq');
   await expect(page.locator('.empty-state', { hasText: 'No moves match "zzzzqq".' })).toBeVisible();
 });
 
@@ -434,9 +455,8 @@ test('crew text is saved when the player leaves the page at once', async ({ page
 
 test('a game with a typed name gets a random ending', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('Game ID').fill('Barrow Friends');
-  await page.getByRole('button', { name: 'Open', exact: true }).click();
-  await expect(page.getByText(/gets a short random ending/i)).toBeVisible();
+  await page.getByLabel('Custom game name').fill('Barrow Friends');
+  await expect(page.getByText(/a short random ending is added/i)).toBeVisible();
   await page.getByRole('button', { name: /create game/i }).click();
   await expect(page).toHaveURL(/\/g\/barrow-friends-[a-z0-9]{4}$/);
 });

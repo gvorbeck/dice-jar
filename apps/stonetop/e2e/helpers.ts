@@ -11,8 +11,9 @@ export const createGame = async (page: Page) => {
   const focusWarnings: string[] = [];
   page.on('console', (m) => m.text().includes('<Focusable>') && focusWarnings.push(m.text()));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'Create Game' }).click();
   await page.waitForURL(/\/g\/[^/]+$/);
+  await page.getByRole('button', { name: 'Got it' }).click(); // a new game shows its ID once
   await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible();
   expect(focusWarnings).toEqual([]);
   return new URL(page.url()).pathname.split('/').pop()!;
@@ -26,8 +27,8 @@ export const partyOrder = (page: Page) => party(page).getByRole('gridcell').getB
 
 /** Opens the form of a new character and picks a playbook. */
 export const startCharacter = async (page: Page, playbook: string) => {
-  await party(page).getByRole('button', { name: 'New character' }).click();
-  await page.getByLabel('Start with').selectOption({ label: playbook });
+  await party(page).getByRole('button', { name: 'Add Character Playbook' }).click();
+  await page.getByRole('dialog').getByLabel('Playbook').selectOption({ label: playbook });
 };
 
 /** Presses Delete on the card, then in the question. */
@@ -45,10 +46,27 @@ export const undoRemoval = (page: Page) => page.locator('.toast').getByRole('but
 export const openTab = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name, exact: true }).click();
 
-/** Adds a resident of the steading. Its row stays open for changes. */
+/** Opens the group of the moves that everybody has. The button "Roll +STR" is in it. */
+export const openMoves = (page: Page) => page.getByRole('button', { name: 'Basic Moves', exact: true }).click();
+
+/** Opens the form of a new resident of the steading, with this name. */
+export const startResident = async (page: Page, name: string) => {
+  const residents = page.getByRole('region', { name: 'Residents of Stonetop' });
+  await residents.getByRole('button', { name: 'Add NPC' }).click();
+  await page.getByRole('textbox', { name: 'Name *' }).fill(name);
+};
+
+/** Adds a resident of the steading. */
 export const addResident = async (page: Page, name: string) => {
-  await page.getByRole('textbox', { name: 'New name: Residents of Stonetop' }).fill(name);
-  await page.keyboard.press('Enter');
+  await startResident(page, name);
+  await page.getByRole('button', { name: 'Save NPC' }).click();
+};
+
+/** Adds an insert with the "+" beside the tabs. */
+export const addInsert = async (page: Page, name: string) => {
+  await page.getByRole('button', { name: 'Add an insert' }).click();
+  await page.locator('label.choice', { hasText: name }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
 };
 
 /** Adds a character with the given playbook label from the game page, and comes back to that page. */
@@ -56,7 +74,7 @@ export const addCharacter = async (page: Page, playbook: string) => {
   const id = new URL(page.url()).pathname.split('/')[2]!; // /g/<id>
   const before = (await serverGame(id)).characters.length;
   await startCharacter(page, playbook);
-  await page.getByRole('button', { name: 'Create character' }).click();
+  await page.getByRole('button', { name: 'Add Character', exact: true }).click();
   await page.waitForURL(/\/c\/[^/]+$/); // a new character opens at once
   await expect.poll(async () => (await serverGame(id)).characters.length).toBe(before + 1);
   await page.goBack();

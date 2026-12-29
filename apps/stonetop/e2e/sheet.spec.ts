@@ -42,7 +42,6 @@ test('a dog opens the Followers insert, and the removal of the insert takes its 
   await page.getByRole('button', { name: 'Add Follower' }).click();
   await expect.poll(async () => JSON.stringify((await dataOf(id))['playbookFeatures'])).toContain('followers');
 
-  await openTab(page, 'Inserts');
   await page.getByRole('button', { name: 'Remove Followers' }).click();
   await expect(page.getByText('All followers and their data will be permanently lost.')).toBeVisible();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Yes' }).click();
@@ -57,6 +56,7 @@ test('a new background clears the choices of the old one, and Undo brings both b
     return [background, backgroundChoices];
   };
   await expect(page.getByRole('radio', { name: 'Initiate' })).toBeChecked();
+  await page.getByRole('region', { name: 'Background' }).getByRole('button', { name: 'Background' }).click(); // the panel shows only the choice until it opens
   await page.locator('label', { hasText: 'Vessel' }).click();
   await expect.poll(background).toEqual(['vessel', []]);
   await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
@@ -73,12 +73,14 @@ test('a consequence locks a debility, and the mark above it takes both back', as
     return [debilityMiserable, debilityMiserableLocked, marks['orb-eye-1'], marks['orb-eye-1a']];
   };
   await openTab(page, 'Arcana');
+  await page.getByRole('tab', { name: /^Major Arcana/ }).click();
   await page.locator('label.choice', { hasText: 'Your other eye withers' }).click();
   await expect.poll(kept).toEqual([true, true, true, true]);
-  await openTab(page, 'Playbook');
+  await openTab(page, 'PC Playbook');
   await expect(page.getByRole('checkbox', { name: /miserable/ })).toBeDisabled();
 
   await openTab(page, 'Arcana');
+  await page.getByRole('tab', { name: /^Major Arcana/ }).click();
   await page.locator('label.choice', { hasText: 'One of your eyes becomes' }).click();
   await expect.poll(kept).toEqual([false, false, false, false]);
 });

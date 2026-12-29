@@ -1,7 +1,7 @@
 import { adminDb, seedSupporterGame } from '@dice-jar/admin';
 import { expectAccessible } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
-import { addCharacter, createGame, openTab, serverGame } from './helpers';
+import { addCharacter, createGame, openMoves, serverGame } from './helpers';
 
 // Rolls already in the log, oldest first, in the shape the rules allow.
 const seedRolls = async (id: string, count = 50) => {
@@ -31,7 +31,7 @@ test('the server keeps every roll, and the game page shows the newest 50', async
   await addCharacter(page, 'The Blessed');
   await seedRolls(id);
   await page.goto(`/g/${id}/c/blessed`);
-  await openTab(page, 'Common moves');
+  await openMoves(page);
   await page.getByRole('button', { name: 'Roll +STR' }).first().click();
   await expect.poll(async () => (await serverGame(id)).rolls.length, { timeout: 15_000 }).toBe(51);
   await page.waitForTimeout(2000); // a trim, if any, runs after the server accepts the roll

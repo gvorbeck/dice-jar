@@ -12,7 +12,6 @@ import {
   removeCharacter,
   serverGame,
   startCharacter,
-  openTab,
 } from './helpers';
 
 test('a new game shows its party to another device, and that device can change it', async ({ page, browser }) => {
@@ -125,7 +124,7 @@ test('two devices that pick the same playbook at once make one character', async
   for (const p of [page, other]) {
     await startCharacter(p, 'The Fox');
   }
-  await Promise.all([page, other].map((p) => p.getByRole('button', { name: 'Create character' }).click()));
+  await Promise.all([page, other].map((p) => p.getByRole('button', { name: 'Add Character', exact: true }).click()));
   await expect.poll(async () => (await serverGame(id)).characters.map((c) => c.playbook)).toEqual(['fox']);
   await other.goto(`/g/${id}`); // the device that was first is on the page of the character
   await expect(party(other).getByRole('link', { name: 'The Fox' })).toHaveCount(1);
@@ -137,7 +136,6 @@ test('a playbook that is added again starts with no notes of the removed charact
   const id = await createGame(page);
   await addCharacter(page, 'The Fox');
   await party(page).getByRole('link', { name: 'The Fox' }).click();
-  await openTab(page, 'Notes');
   const notes = page.getByRole('textbox', { name: 'Notes', exact: true });
   await notes.click();
   await page.keyboard.type('Owes the miller');
@@ -164,7 +162,7 @@ test('old links of a game go to its new address, keep the open tab, and Back doe
     await expect(page).toHaveURL(new RegExp(`/g/${id}${now}(#|$)`));
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.goBack();
-    await expect(page.getByRole('button', { name: 'Generate game' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create Game' })).toBeVisible();
   }
 });
 

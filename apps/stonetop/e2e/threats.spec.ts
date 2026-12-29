@@ -23,15 +23,17 @@ test('a GM writes up a threat, keeps it up to date and crosses it off', async ({
   await page.goto(`/g/${id}/gm#threats`);
   await expect(page.getByText('No threats yet')).toBeVisible();
 
-  const name = page.getByRole('textbox', { name: 'Name of the new threat' });
-  await name.fill('The Blight');
-  await page.getByLabel('Type of the new threat').selectOption('affliction');
-  await page.getByLabel('Tracker of the new threat').selectOption('homefront');
+  const name = page.getByRole('textbox', { name: 'Name *' });
   await page.getByRole('button', { name: 'Add threat' }).click();
-  await expect(name).toHaveValue('');
+  await name.fill('The Blight');
+  await page.getByRole('dialog').getByLabel('Type', { exact: true }).selectOption('affliction');
+  await page.getByRole('dialog').getByLabel('Tracker', { exact: true }).selectOption('homefront');
+  await page.getByRole('button', { name: 'Save threat' }).click();
+  await expect(name).toHaveCount(0);
   await expect.poll(async () => (await serverThreats(id)).map((t) => t.name)).toEqual(['The Blight']);
 
-  await expect(page.getByRole('list', { name: 'Homefront' }).getByText('The Blight', { exact: true })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Homefront' }).getByRole('button', { name: /^The Blight/ })).toBeVisible();
+  await page.getByRole('button', { name: /^The Blight/ }).click();
   await page.getByRole('textbox', { name: 'Instinct' }).fill('to spread');
   await page.getByRole('button', { name: 'Add portent' }).click();
   await page.getByRole('textbox', { name: 'Text of portent 1' }).fill('Crops fail');
@@ -45,30 +47,34 @@ test('a GM writes up a threat, keeps it up to date and crosses it off', async ({
   expect(backup['threatList']).toEqual([expect.objectContaining({ name: 'The Blight', instinct: 'to spread' })]);
 
   await page.getByLabel('Tracker', { exact: true }).selectOption('distant');
-  await expect(page.getByRole('list', { name: 'Distant' }).getByText('The Blight', { exact: true })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Distant' }).getByRole('button', { name: /^The Blight/ })).toBeVisible();
   await expect.poll(async () => (await serverThreats(id))[0]?.tracker).toBe('distant');
 
   await page.reload();
-  await expect(page.getByRole('list', { name: 'Distant' }).getByText('The Blight', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Edit The Blight' }).click();
+  await expect(page.getByRole('list', { name: 'Distant' }).getByRole('button', { name: /^The Blight/ })).toBeVisible();
+  await page.getByRole('button', { name: /^The Blight/ }).click();
   await expect(page.getByRole('textbox', { name: 'Text of portent 1' })).toHaveValue('Crops fail');
 
   await page.getByRole('button', { name: 'Cross off The Blight' }).click();
   await expect.poll(async () => (await serverThreats(id))[0]?.crossedOff).toBe(true);
-  await expect(page.getByRole('list', { name: 'Crossed off' }).getByText('The Blight', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Crossed off (1)' }).click();
+  await expect(page.getByRole('list', { name: 'Crossed off' }).getByRole('button', { name: /^The Blight/ })).toBeVisible();
 });
 
 test('removing a threat can be undone', async ({ page }) => {
   const id = await createGame(page);
   await page.goto(`/g/${id}/gm#threats`);
-  await page.getByRole('textbox', { name: 'Name of the new threat' }).fill('Wolves');
   await page.getByRole('button', { name: 'Add threat' }).click();
+  await page.getByRole('textbox', { name: 'Name *' }).fill('Wolves');
+  await page.getByRole('button', { name: 'Save threat' }).click();
   await expect.poll(async () => (await serverThreats(id)).length).toBe(1);
 
+  await page.getByRole('button', { name: /^Wolves/ }).click();
   await page.getByRole('button', { name: 'Remove Wolves' }).click();
   await expect.poll(async () => (await serverThreats(id)).length).toBe(0);
 
   await undoRemoval(page);
   await expect.poll(async () => (await serverThreats(id)).map((t) => t.name)).toEqual(['Wolves']);
+  await page.getByRole('button', { name: /^Wolves/ }).click();
   await expect(page.getByRole('button', { name: 'Remove Wolves' })).toBeVisible();
 });

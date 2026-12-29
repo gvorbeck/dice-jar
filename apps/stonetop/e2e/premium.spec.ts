@@ -13,7 +13,7 @@ const mark = (page: Page) => page.getByRole('heading', { level: 1 }).getByRole('
 test('a new game has no export or import, and its premium section is open', async ({ page }) => {
   await createGame(page);
   await expect(page.getByRole('button', { name: 'Export game data' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Choose a backup file' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Import game data from a backup file' })).toHaveCount(0);
   const premium = page.getByRole('region', { name: 'Premium', exact: true });
   await expect(premium.getByText('Premium is off. A supporter code turns on these features for everyone in this game:')).toBeVisible();
   await expect(premium.getByRole('listitem')).toHaveText([
@@ -72,8 +72,7 @@ test('a game with premium exports a file that imports back, and keeps premium', 
   const file = await (await downloaded).path();
 
   await page.locator('input[type="file"]').setInputFiles(file);
-  await page.getByRole('button', { name: 'Restore this backup' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Yes' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Replace game data' }).click();
   await expect(page.getByText('Game data restored from backup.').first()).toBeVisible();
 
   // Reload to see what was saved, not what the page remembers.
@@ -109,18 +108,21 @@ test('a printed sheet hides the page tools and keeps each move and choice on one
     page.getByRole('heading', { name: 'Basic Moves' }), // the moves that everybody has print nothing
   ])
     await expect(tool).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'Load', exact: true })).toBeVisible(); // each other tab prints
+  await expect(page.getByRole('heading', { name: 'Inventory', exact: true })).toBeVisible(); // each other tab prints
   const breaks = await page.evaluate(() =>
     ['.move', '.choice--radio', '.choice', '.stat-pair'].map((s) => getComputedStyle(document.querySelector(s)!).breakInside),
   );
   expect(breaks).toEqual(['avoid', 'avoid', 'avoid', 'avoid']);
-  const hint = await page.getByPlaceholder('The Fox').evaluate((el) => getComputedStyle(el, '::placeholder').color);
+  const hint = await page
+    .locator('main [placeholder]')
+    .first()
+    .evaluate((el) => getComputedStyle(el, '::placeholder').color);
   expect(hint).toBe('rgba(0, 0, 0, 0)'); // paper has no empty-field hints
 });
 
 test('a free game holds 5 characters, premium lifts the limit, and a game that loses premium keeps its sixth', async ({ page }) => {
   test.setTimeout(90_000);
-  const add = page.getByRole('button', { name: 'New character' });
+  const add = page.getByRole('button', { name: 'Add Character Playbook' });
   const limit = page.getByText('A free game holds 5 characters. Premium removes the limit.');
   const id = await createGame(page);
   for (const playbook of ['The Blessed', 'The Fox', 'The Heavy', 'The Judge']) await addCharacter(page, playbook);
