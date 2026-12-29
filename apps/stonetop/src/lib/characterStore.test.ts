@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { firestoreMockModule, firestoreStore } from '@/test/firestoreMock';
-import { doc, runTransaction, updateDoc } from 'firebase/firestore';
+import { doc, getDocFromCache, runTransaction, updateDoc } from 'firebase/firestore';
 import type { Paths } from '@dice-jar/app';
 import type { CharacterData } from '@/model';
 import type { Sheet } from '../character';
@@ -179,22 +179,13 @@ it('queues a follower when the connection goes in the middle of the save', async
   expect(followers()).toEqual([{ id: 'a' }]);
 });
 
-it('keeps to the queue until the server has what waits in it, also when the connection is back', async () => {
-  seed();
+it('keeps to the queue while the browser still holds a change, also one from before a reload', async () => {
+  seed({ playbookFeatures: { followers: [{ id: 'a' }] } });
   const { edit } = await device();
-  online(false);
-  const real = vi.mocked(updateDoc).getMockImplementation()!;
-  let answer = () => {};
-  vi.mocked(updateDoc).mockImplementationOnce(
-    ((...args: Parameters<typeof updateDoc>) => (void real(...args), new Promise<void>((done) => (answer = done)))) as typeof updateDoc,
-  );
-  const first = edit(addFollower('a'));
-  await vi.waitFor(() => expect(followers()).toHaveLength(1));
-  online(true);
+  const cached = await getDocFromCache(paths.ref('g1', 'wynn'));
+  vi.mocked(getDocFromCache).mockResolvedValueOnce({ ...cached, metadata: { hasPendingWrites: true } } as never);
   await edit(addFollower('b'));
   expect(runTransaction).not.toHaveBeenCalled();
-  answer();
-  await first;
   await edit(addFollower('c'));
   expect(runTransaction).toHaveBeenCalledTimes(1);
   expect(followers()?.map((f) => f.id)).toEqual(['a', 'b', 'c']);

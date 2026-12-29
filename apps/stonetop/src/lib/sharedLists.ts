@@ -7,6 +7,7 @@ import {
   updateDoc,
   type DocumentData,
   type DocumentReference,
+  type DocumentSnapshot,
 } from 'firebase/firestore';
 import { trackSaves } from '@dice-jar/diff';
 import { db } from './firebase';
@@ -43,7 +44,6 @@ export const sharedLists = <K extends string>(ref: DocumentReference, { names, a
   const KEY = 'lists';
   let turn: Promise<unknown> = Promise.resolve();
   let running = 0;
-  let queued = 0; // changes in the queue of this browser that the server does not have yet
   let late: Lists<K> | undefined; // the newest state that arrived while a save was on its way
   let tell: ((base: Lists<K>, remote: Lists<K>) => void) | undefined;
 
@@ -75,27 +75,26 @@ export const sharedLists = <K extends string>(ref: DocumentReference, { names, a
       );
     };
     // `sent` ends when the server has the change. The next save does not wait for it, so that it is in the queue too.
-    const queue = async () => {
-      const change = changeOf((await getDocFromCache(ref)).data());
-      queued += 1;
-      const sent = updateDoc(ref, change)
-        .catch((error: unknown) => {
-          after = undefined; // refused, so the server does not hold it
-          throw error;
-        })
-        .finally(() => (queued -= 1));
+    const queue = async (cached: DocumentSnapshot) => {
+      const sent = updateDoc(ref, changeOf(cached.data())).catch((error: unknown) => {
+        after = undefined; // refused, so the server does not hold it
+        throw error;
+      });
       return { sent };
     };
     const write = async (): Promise<{ sent?: Promise<void> }> => {
       // A transaction does not see what still waits in the queue, and would take it for removed.
-      if (queues && (!navigator.onLine || queued)) return queue();
+      if (queues) {
+        const cached = await getDocFromCache(ref);
+        if (!navigator.onLine || cached.metadata.hasPendingWrites) return queue(cached);
+      }
       try {
         await runTransaction(db, async (tx) => void tx.update(ref, changeOf((await tx.get(ref)).data())));
         return {};
       } catch (error) {
         after = undefined;
         if (!isOffline(error)) throw error;
-        if (queues) return queue(); // the connection can be gone while the browser still says it is there
+        if (queues) return queue(await getDocFromCache(ref)); // the connection can be gone while the browser still says it is there
         return wait(RETRY_MS).then(write);
       }
     };
