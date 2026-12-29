@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 import { ErrorNote } from '@dice-jar/browser';
@@ -9,15 +9,22 @@ export default function Party({ cards }: CardsProps) {
   const { gameId = '' } = useParams();
   const [said, setSaid] = useState('');
   const [failed, setFailed] = useState(false);
-  const move = (id: string, to: (rest: string[]) => number) => {
-    const rest = cards.map((c) => c.id).filter((x) => x !== id);
-    const at = to(rest);
+  // The order with the moves that are not on the page yet, so that two quick presses are two steps.
+  const shown = cards.map((c) => c.id).join();
+  const latest = useRef<string[]>([]);
+  useEffect(() => void (latest.current = shown.split(',')), [shown]);
+  const move = (id: string, to: (rest: string[], from: number) => number) => {
+    const rest = latest.current.filter((x) => x !== id);
+    const at = to(rest, latest.current.indexOf(id));
     if (at < 0 || at > rest.length) return;
+    latest.current = [...rest.slice(0, at), id, ...rest.slice(at)];
     setFailed(false);
-    const onFail = () => setFailed(true);
-    void import('@/lib/gameV2')
-      .then((m) => m.reorderCharacters(gameId, [...rest.slice(0, at), id, ...rest.slice(at)], onFail))
-      .catch(onFail);
+    const onFail = () => {
+      latest.current = shown.split(',');
+      setFailed(true);
+    };
+    const order = latest.current;
+    void import('@/lib/gameV2').then((m) => m.reorderCharacters(gameId, order, onFail)).catch(onFail);
     setSaid(`${cards.find((c) => c.id === id)?.title} moved to position ${at + 1} of ${cards.length}.`);
   };
   const { dragAndDropHooks } = useDragAndDrop({
@@ -42,10 +49,14 @@ export default function Party({ cards }: CardsProps) {
             <div className="card">{card}</div>
             {sorts && (
               <div className="party__moves">
-                <Button aria-label={`Move ${title} up`} isDisabled={i === 0} onPress={() => move(id, () => i - 1)}>
+                <Button aria-label={`Move ${title} up`} isDisabled={i === 0} onPress={() => move(id, (_, from) => from - 1)}>
                   ↑
                 </Button>
-                <Button aria-label={`Move ${title} down`} isDisabled={i === cards.length - 1} onPress={() => move(id, () => i + 1)}>
+                <Button
+                  aria-label={`Move ${title} down`}
+                  isDisabled={i === cards.length - 1}
+                  onPress={() => move(id, (_, from) => from + 1)}
+                >
                   ↓
                 </Button>
               </div>

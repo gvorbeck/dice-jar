@@ -27,6 +27,18 @@ it('moves a character with the buttons of its row, says so, and says when the sa
   expect(await screen.findByRole('alert')).toHaveTextContent('The new order was not saved. Try again.');
 });
 
+it('counts two quick presses as two steps, before the new order is on the page', async () => {
+  reorderCharacters.mockReset().mockResolvedValue(undefined);
+  show('Fox', 'Judge', 'Ranger');
+  const down = screen.getByRole('button', { name: 'Move Fox down' });
+  await userEvent.click(down);
+  await userEvent.click(down);
+  expect(screen.getByText('Fox moved to position 3 of 3.')).toBeInTheDocument();
+  await vi.waitFor(() =>
+    expect(reorderCharacters).toHaveBeenLastCalledWith('long-winter', ['Judge', 'Ranger', 'Fox'], expect.any(Function)),
+  );
+});
+
 it('has no way to move a character that is alone', () => {
   show('Fox');
   expect(screen.getByRole('row', { name: 'Fox' })).toBeInTheDocument();
