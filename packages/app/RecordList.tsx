@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState, type ComponentType } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ConfirmDialog, ErrorNote, Hint, Select, SubList, useFocusAfterRemoval, useRun } from '@dice-jar/browser';
+import { Button, ConfirmDialog, ErrorNote, Hint, Select, SubList, useFocusAfterRemoval, useRun, useToastOptional } from '@dice-jar/browser';
 import { gameUrl } from '@dice-jar/game-id';
 import { Block } from './Block';
 import { Form, Row } from './controls';
@@ -41,12 +41,15 @@ export function RecordList({ gameId, record, word, full, List = Cards }: ListPro
   const [pick, setPick] = useState('');
   const [doomed, setDoomed] = useState<{ id: string; title: string } | null>(null);
   const [deleteFailed, setDeleteFailed] = useState(false);
+  const toast = useToastOptional();
   const { target, removing } = useFocusAfterRemoval(list.data);
   const pickId = `start-${record.path}`;
   useEffect(() => {
     if (starts.length) document.getElementById(pickId)?.focus();
   }, [starts, pickId]);
 
+  // The server can refuse a new record after its page is open, for example a record made offline.
+  const handleRejected = () => toast?.addToast(`The new ${noun} was not saved.`, 'error');
   // The view is large, so it loads on the first press. The choices and the free limit need the list, so the button waits for it.
   const create = (start?: string) =>
     run(async () => {
@@ -55,7 +58,7 @@ export function RecordList({ gameId, record, word, full, List = Cards }: ListPro
       if (choices.length) {
         setPick(choices[0]!.value);
         setStarts(choices);
-      } else void nav(recordUrl(gameId, record.path, await store.create(gameId, view.empty(start))));
+      } else void nav(recordUrl(gameId, record.path, await store.create(gameId, view.empty(start), handleRejected)));
     });
   const handleNew = () => create();
   const handleStart = () => create(pick);

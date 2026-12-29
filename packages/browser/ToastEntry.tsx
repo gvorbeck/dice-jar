@@ -16,7 +16,9 @@ export const ToastEntry = ({ item, onPause, onResume, onAction }: ToastEntryProp
     onFocus={() => onPause(item.id)}
     onBlur={() => onResume(item.id)}
   >
-    <span className="toast__message">{item.message}</span>
+    <span className="toast__message" role={item.variant === 'error' ? 'alert' : undefined}>
+      {item.message}
+    </span>
     {item.action && (
       <Button className="toast__action" onPress={() => onAction(item.id)}>
         {item.action.label}

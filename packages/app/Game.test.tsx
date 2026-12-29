@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { DocumentData } from 'firebase/firestore';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { ToastEntry, ToastProvider } from '@dice-jar/browser';
 import type { RollDoc } from '@dice-jar/firebase';
 import { GameContext } from './context';
 import Game from './Game';
@@ -20,7 +21,7 @@ const fake = vi.hoisted(() => ({
   fromFile: undefined as ((raw: unknown, game: string) => unknown[]) | undefined,
   olderRolls: vi.fn<(game: string, before: number) => Promise<unknown[]>>(),
   addCharacters: vi.fn<(game: string, list: unknown[]) => Promise<{ added: number; skipped: number }>>(),
-  create: vi.fn<(game: string, record: unknown) => Promise<string>>(),
+  create: vi.fn<(game: string, record: unknown, onRejected: (e: unknown) => void) => Promise<string>>(),
   createGame: vi.fn<(game: unknown, id: string) => Promise<void>>(),
   tell: undefined as Ok<object> | undefined,
   deleteRecord: vi.fn<(record: unknown, game: string, id: string) => Promise<void>>(),
@@ -97,10 +98,12 @@ const show = (game = tiny, panels?: Panel[], id = 'oak', cards: Cards = []) =>
   render(
     <MemoryRouter initialEntries={[`/g/${id}`]}>
       <GameContext value={{ home: 'Tiny', game }}>
-        <Routes>
-          <Route path="/g/:gameId" element={<Game {...(panels && { panels })} cards={cards} />} />
-          <Route path="*" element={<p>Another page</p>} />
-        </Routes>
+        <ToastProvider Entry={ToastEntry}>
+          <Routes>
+            <Route path="/g/:gameId" element={<Game {...(panels && { panels })} cards={cards} />} />
+            <Route path="*" element={<p>Another page</p>} />
+          </Routes>
+        </ToastProvider>
         <Where />
       </GameContext>
     </MemoryRouter>,
@@ -161,7 +164,7 @@ it('New makes a record and opens it', async () => {
   show();
   await press('New character');
   await waitFor(() => expect(where()).toBe('/g/oak/c/made'));
-  expect(fake.create).toHaveBeenCalledWith('oak', { start: undefined });
+  expect(fake.create).toHaveBeenCalledWith('oak', { start: undefined }, expect.any(Function));
 });
 
 it('New asks first when the record has a choice of starts, and Cancel puts the focus back', async () => {
@@ -180,7 +183,7 @@ it('New asks first when the record has a choice of starts, and Cancel puts the f
   await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Start with' }), 'Freighter');
   await press('Create ship');
   await waitFor(() => expect(where()).toBe('/g/oak/s/made'));
-  expect(fake.create).toHaveBeenCalledExactlyOnceWith('oak', { start: '2' });
+  expect(fake.create).toHaveBeenCalledExactlyOnceWith('oak', { start: '2' }, expect.any(Function));
 });
 
 it('New makes the first choice too, when its value is empty', async () => {
@@ -197,6 +200,14 @@ it('stays and says so when a record cannot be made', async () => {
   show();
   await press('New character');
   expect((await screen.findByRole('alert')).textContent).toBe('Something went wrong. Check your connection and try again.');
+});
+
+it('says so when the server refuses a new record after its page is open', async () => {
+  show();
+  await press('New character');
+  await waitFor(() => expect(where()).toBe('/g/oak/c/made'));
+  act(() => fake.create.mock.calls[0]![2](new Error('denied')));
+  expect((await screen.findByRole('alert')).textContent).toBe('The new character was not saved.');
 });
 
 it('gives the reason of a store that refuses to make a record', async () => {

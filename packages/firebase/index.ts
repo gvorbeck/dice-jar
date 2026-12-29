@@ -332,12 +332,12 @@ export function sheetStore<T>({
   const put = (sheet: T): DocumentData => ({ ...summary(sheet), ...(field ? { [field]: sheet } : sheet) });
   const take = (d: DocumentData) => parse(field ? d[field] : d);
   return {
-    // shortcut: the write is not awaited (the promise only settles once the server acknowledges it, which never happens offline). The character
-    // page reads it back from the local cache; a write the rules reject shows up there as "no such character". Add a toast if that proves confusing.
-    create: (g: string, sheet: T) => {
+    // The write is not awaited: the promise only settles once the server acknowledges it, which never happens offline. The character
+    // page reads it back from the local cache. `onRejected` hears of a write that the rules refuse.
+    create: (g: string, sheet: T, onRejected: (error: unknown) => void = console.error) => {
       const created = doc(collection(g));
       const now = Date.now();
-      setDoc(created, { ...put(sheet), createdAt: now, updatedAt: now }).catch(console.error);
+      setDoc(created, { ...put(sheet), createdAt: now, updatedAt: now }).catch(onRejected);
       return created.id;
     },
     /** Sends only the leaves this tab changed. */

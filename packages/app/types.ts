@@ -83,7 +83,9 @@ export interface Paths {
 }
 type Sheets<R> = ReturnType<typeof sheetStore<R>>;
 export type Store<R> = Pick<Sheets<R>, 'load' | 'save' | 'watch' | 'deleteIfBlank'> &
-  Partial<Pick<Sheets<R>, 'fromBackup'>> & { create: (gameId: string, record: R) => string | Promise<string> };
+  Partial<Pick<Sheets<R>, 'fromBackup'>> & {
+    create: (gameId: string, record: R, onRejected: (error: unknown) => void) => string | Promise<string>;
+  };
 
 export interface CardsProps {
   /** `card` is the inside of an element with the class `card`. */

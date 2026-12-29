@@ -20,10 +20,10 @@ const later = () => {
   throw new Error('The old page of the character does this');
 };
 /** Each player picks a different playbook, and the server has the last word: two players can press the button at once. */
-const create = async (gameId: string, sheet: Sheet) => {
+const create = async (gameId: string, sheet: Sheet, onRejected: (error: unknown) => void) => {
   const { addCharacter } = await import('@/lib/gameV2');
   const name = getPlaybook(sheet.playbook)?.label ?? sheet.playbook;
-  const id = await addCharacter(gameId, { ...sheet, id: sheet.playbook, name }, console.error);
+  const id = await addCharacter(gameId, { ...sheet, id: sheet.playbook, name }, onRejected);
   if (!id) throw new Refusal(`The party already has ${name}. A party holds one of each playbook.`);
   return id;
 };

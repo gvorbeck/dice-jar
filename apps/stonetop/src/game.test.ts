@@ -32,7 +32,7 @@ it('offers the playbooks that nobody has, makes a level 1 character with its pla
   const free = starts([{ playbook: 'heavy' }]).map((s) => s.value);
   expect(free).toContain('fox');
   expect(free).not.toContain('heavy');
-  expect(await create('oak', empty('fox'))).toBe('fox');
+  expect(await create('oak', empty('fox'), () => {})).toBe('fox');
   expect(firestoreStore.get('games/oak/characters/fox')).toMatchObject({ id: 'fox', name: 'The Fox', playbook: 'fox', level: 1, order: 0 });
-  await expect(create('oak', empty('fox'))).rejects.toThrow('The party already has The Fox.');
+  await expect(create('oak', empty('fox'), () => {})).rejects.toThrow('The party already has The Fox.');
 });

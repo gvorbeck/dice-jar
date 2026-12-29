@@ -340,6 +340,14 @@ describe('sheetStore', () => {
     );
   });
 
+  it('reports a new sheet that the rules refuse', async () => {
+    const no = new Error('denied');
+    m.setDoc.mockRejectedValueOnce(no);
+    const onRejected = vi.fn();
+    store.create('g', { name: 'Wren', hp: 1 }, onRejected);
+    await vi.waitFor(() => expect(onRejected).toHaveBeenCalledWith(no));
+  });
+
   it('loads a sheet, then saves only what changed', async () => {
     m.getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({ sheet: { name: 'Wren', hp: 4 } }) });
     expect(await store.load('g', 'c')).toEqual({ name: 'Wren', hp: 4 });

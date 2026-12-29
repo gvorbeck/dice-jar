@@ -23,6 +23,11 @@ describe('ToastEntry', () => {
     expect(toast.hasAttribute('data-exiting')).toBe(false);
   });
 
+  it('reads out an error', () => {
+    show({ message: 'Not saved', variant: 'error' });
+    expect(screen.getByRole('alert').textContent).toBe('Not saved');
+  });
+
   it('sets data-exiting while the toast leaves', () => {
     show({ exiting: true });
     expect(screen.getByRole('group').hasAttribute('data-exiting')).toBe(true);

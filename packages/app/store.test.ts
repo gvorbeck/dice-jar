@@ -87,7 +87,7 @@ it('makes a game, with the fields that only this game has', async () => {
 it('makes and deletes a record under its own collection', async () => {
   const [, ship] = game.records;
   const { view, store } = await openStore(ship!);
-  await store.create('oak', view.empty());
+  await store.create('oak', view.empty(), () => {});
   expect(written).toEqual([['games/oak/ships/new', expect.objectContaining({ name: '', ship: { name: '' } })]]);
   await deleteRecord(ship!, 'oak', 'x');
   expect(deleted).toEqual(['games/oak/ships/x']);
@@ -95,7 +95,7 @@ it('makes and deletes a record under its own collection', async () => {
 
 it('makes a record without `field` as the document itself', async () => {
   const { view, store } = await openStore(record('n', 'notes'));
-  await store.create('oak', view.empty());
+  await store.create('oak', view.empty(), () => {});
   expect(written).toEqual([['games/oak/notes/new', { name: '', createdAt: expect.any(Number), updatedAt: expect.any(Number) }]]);
 });
 
