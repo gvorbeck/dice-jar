@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button, Loading, StepMark, StepNav } from '@dice-jar/browser';
 import { Block } from './Block';
@@ -40,16 +40,9 @@ export function Sections<R>({
         mark={creator && ((i) => <StepMark open={isOpen(tabOf(links[i]!))} />)}
       />
       <div className="sections">
-        {shown.map((s) => {
-          const { id, title, source, Body } = s;
-          return (
-            <Block key={id} id={id} title={title} source={source} current={tabOf(s) === false || tabOf(s) === current}>
-              <Suspense fallback={<Loading />}>
-                <Body record={props.record} field={props.field} up={props.up} act={props.act} />
-              </Suspense>
-            </Block>
-          );
-        })}
+        {shown.map((s) => (
+          <Part key={s.id} section={s} current={tabOf(s) === false || tabOf(s) === current} props={props} />
+        ))}
       </div>
       {creator && next && (
         <Button className="steps__next" onPress={() => open(next.id)}>
@@ -57,5 +50,28 @@ export function Sections<R>({
         </Button>
       )}
     </>
+  );
+}
+
+/**
+ * One section. A closed one draws a change after the open ones, so that a long sheet does not hold up each key. A section that the player
+ * used never waits: a field that gets its text late loses the place of the cursor.
+ */
+function Part<R>({ section, current, props }: { section: Section<R>; current: boolean; props: SectionProps<R> }) {
+  const { id, title, source, Body } = section;
+  const [used, setUsed] = useState(false);
+  useEffect(() => {
+    const section = document.getElementById(`section-${id}`)?.parentElement;
+    const handleFocus = () => setUsed(true);
+    section?.addEventListener('focusin', handleFocus, { once: true });
+    return () => section?.removeEventListener('focusin', handleFocus);
+  }, [id]);
+  const late = useDeferredValue(props);
+  const { record, field, up, act } = current || used ? props : late;
+  const body = useMemo(() => <Body record={record} field={field} up={up} act={act} />, [Body, record, field, up, act]);
+  return (
+    <Block id={id} title={title} source={source} current={current}>
+      <Suspense fallback={<Loading />}>{body}</Suspense>
+    </Block>
   );
 }
