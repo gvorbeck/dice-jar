@@ -1,4 +1,4 @@
-import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button, Loading, StepMark, StepNav } from '@dice-jar/browser';
 import { Block } from './Block';
@@ -54,12 +54,14 @@ export function Sections<R>({
 }
 
 /**
- * One section. A closed one draws a change after the open ones, so that a long sheet does not hold up each key. A section that the player
- * used never waits: a field that gets its text late loses the place of the cursor.
+ * One section. A hidden one draws a change after the others, so that a long sheet does not hold up each key. A section in sight never
+ * waits, and nor does one that had the focus (a wider window can show it later): a field that gets its text late loses the cursor's place.
  */
 function Part<R>({ section, current, props }: { section: Section<R>; current: boolean; props: SectionProps<R> }) {
   const { id, title, source, Body } = section;
   const [used, setUsed] = useState(false);
+  const [shown, setShown] = useState(true);
+  useLayoutEffect(() => setShown(!!document.getElementById(`section-${id}`)?.getClientRects().length), [id, current]);
   useEffect(() => {
     const section = document.getElementById(`section-${id}`)?.parentElement;
     const handleFocus = () => setUsed(true);
@@ -67,7 +69,7 @@ function Part<R>({ section, current, props }: { section: Section<R>; current: bo
     return () => section?.removeEventListener('focusin', handleFocus);
   }, [id]);
   const late = useDeferredValue(props);
-  const { record, field, up, act } = current || used ? props : late;
+  const { record, field, up, act } = current || shown || used ? props : late;
   const body = useMemo(() => <Body record={record} field={field} up={up} act={act} />, [Body, record, field, up, act]);
   return (
     <Block id={id} title={title} source={source} current={current}>

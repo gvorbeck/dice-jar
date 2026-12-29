@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { Field } from '@dice-jar/browser';
 import { Sections } from './Sections';
@@ -42,6 +42,7 @@ const show = () =>
   );
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   drawn = [];
 });
 
@@ -59,6 +60,16 @@ it('draws the open section first after a key, and then the others', async () => 
 it('does not let a section wait that the player types in, also when the stylesheet shows every section', async () => {
   show();
   const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'closed' });
+  await userEvent.click(box);
+  drawn = [];
+  await userEvent.type(box, 'a');
+  expect(drawn[0]).toBe('closed a');
+});
+
+it('does not let a section wait that the stylesheet shows beside the open one', async () => {
+  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as never);
+  show();
+  const box = screen.getByRole('textbox', { name: 'open' });
   await userEvent.click(box);
   drawn = [];
   await userEvent.type(box, 'a');
