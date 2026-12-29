@@ -241,22 +241,24 @@ const WOLVES: Threat = { id: 't2', name: 'Wolves', type: 'beast', tracker: 'near
 it('says that there are no threats yet, and adds one with a type and a tracker', async () => {
   showThreats();
   await screen.findByText(/No threats yet/);
-  await type('Name of the new threat', 'Wolves');
-  await pick('Type of the new threat', 'beast');
-  await pick('Tracker of the new threat', 'distant');
   await press('Add threat');
+  await type('Name *', 'Wolves');
+  await pick('Type', 'beast');
+  await pick('Tracker', 'distant');
+  await press('Save threat');
   expect(threats()).toEqual([{ id: expect.any(String), name: 'Wolves', type: 'beast', tracker: 'distant' }]);
-  expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Name of the new threat' }).value).toBe('');
+  await press('Add threat');
+  expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Name *' }).value).toBe('');
 });
 
 it('shows the type, the instinct and the next portent of a closed threat', async () => {
   showThreats(BLIGHT);
-  expect(await screen.findByText(/to spread · Next: Famine$/)).toBeTruthy();
+  expect(await screen.findByRole('button', { name: /^The Blight Affliction ?to spread ?Next: Famine$/ })).toBeTruthy();
 });
 
 it('changes one threat, and shows the moves of its new type', async () => {
   showThreats(BLIGHT, WOLVES);
-  await press('Edit Wolves');
+  await press(/^Wolves/);
   await type('Instinct', 'to hunt');
   await pick('Type', 'villain');
   await pick('Tracker', 'distant');
@@ -266,7 +268,7 @@ it('changes one threat, and shows the moves of its new type', async () => {
 
 it('changes, checks and removes a portent by its ID, and stops at ten', async () => {
   showThreats(BLIGHT);
-  await press('Edit The Blight');
+  await press(/^The Blight/);
   await userEvent.click(screen.getByLabelText('Portent 2 happened'));
   await type('Text of portent 2', '!');
   await press('Remove Portent 1');
@@ -277,10 +279,13 @@ it('changes, checks and removes a portent by its ID, and stops at ten', async ()
 
 it('crosses a threat off, restores it, and Undo brings a removed one back', async () => {
   showThreats(BLIGHT, WOLVES);
+  await press(/^Wolves/);
   await press('Cross off Wolves');
-  expect(within(screen.getByRole('list', { name: 'Crossed off' })).getByText('Wolves')).toBeTruthy();
+  await press('Crossed off (1)');
+  expect(within(screen.getByRole('list', { name: 'Crossed off' })).getByRole('button', { name: /^Wolves/ })).toBeTruthy();
+  await press(/^Wolves/);
   await press('Restore Wolves');
-  expect(within(screen.getByRole('list', { name: 'Nearby' })).getByText('Wolves')).toBeTruthy();
+  expect(within(screen.getByRole('list', { name: 'Nearby' })).getByRole('button', { name: /^Wolves/ })).toBeTruthy();
   await press('Remove Wolves');
   expect(threats()).toEqual([BLIGHT]);
   await press('Undo');

@@ -3560,22 +3560,23 @@
   border-color: color-mix(in srgb, var(--color-gold-500) 35%, transparent);
   color: var(--text-accent);
 }
-.sheet .section[data-section='npcs'] {
+.sheet .section:is([data-section='npcs'], [data-section='threats'], [data-section='move-search']) {
   margin: 0;
   padding: 0;
   background: none;
   border: none;
 }
-.sheet .section[data-section='npcs'] > .section__title {
+.sheet .section:is([data-section='npcs'], [data-section='threats'], [data-section='move-search']) > .section__title {
   position: absolute;
   clip-path: inset(50%);
 }
-.sheet .section[data-section='npcs'] > .section__body {
+.sheet .section:is([data-section='npcs'], [data-section='threats'], [data-section='move-search']) > .section__body {
   margin: 0;
   padding: 0;
   border: none;
 }
-.sheet .section[data-section='npcs'] > .section__body:has(.select) {
+.sheet .section[data-section='npcs'] > .section__body:has(.select),
+.sheet .section:is([data-section='threats'], [data-section='move-search']) > .section__body {
   margin-bottom: var(--spacing-6);
 }
 .page .sheet [data-section='npcs'] .row {
@@ -3590,6 +3591,182 @@
   color: var(--text-secondary);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+/* ── The GM playbook ── */
+.sheet [data-section='content'] > .section__body,
+.sheet [data-section='wonder'] > .section__body {
+  gap: var(--spacing-4);
+}
+.sheet :is([data-section='content'], [data-section='wonder']) .book {
+  display: grid;
+  gap: var(--spacing-3);
+}
+.sheet :is([data-section='content'], [data-section='wonder']) .book p {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+.page .sheet .warning {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin: 0;
+}
+.warning > svg {
+  flex-shrink: 0;
+  color: var(--text-warning);
+}
+.page .warning > .hint {
+  color: var(--text-primary);
+  line-height: 1.6;
+}
+.sheet .section[data-section='move-search'] .hint {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.page .sheet .found {
+  display: block;
+  columns: 2 280px;
+  column-gap: var(--spacing-6);
+  margin: 0;
+}
+.sheet .found > .move {
+  break-inside: avoid;
+  margin-bottom: var(--spacing-3);
+}
+.page .sheet .tracker {
+  display: grid;
+  gap: var(--spacing-2);
+  margin: 0;
+}
+.page .sheet .tracker > .hint {
+  line-height: 1.6;
+}
+.sheet .tracker .items {
+  gap: var(--spacing-2);
+}
+.sheet .item:has(> .threat) {
+  display: grid;
+  padding: 0;
+}
+.sheet .item:has(> .threat) > .item__name {
+  display: none;
+}
+.sheet .item:has(> .threat--off) {
+  opacity: 0.65;
+}
+.sheet .threat--off > .collapse__header b {
+  text-decoration: line-through;
+  text-decoration-color: var(--text-secondary);
+}
+.sheet .threat {
+  border: none;
+}
+.sheet .threat::before {
+  content: none;
+}
+.sheet .threat > .collapse__header > .collapse__trigger {
+  align-items: start;
+  padding: var(--spacing-2) var(--spacing-3);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+.sheet .threat > .collapse__header .collapse__trigger .collapse__chevron {
+  color: var(--text-secondary);
+}
+.threat > .collapse__header small {
+  margin-left: var(--spacing-1);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.threat > .collapse__header :is(i, em) {
+  display: block;
+  font-size: var(--text-sm);
+  font-style: normal;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.threat > .collapse__header em {
+  color: var(--text-primary);
+}
+.sheet [data-section='threats'] .collapse__body:not([hidden]) {
+  display: grid;
+  gap: var(--spacing-3);
+}
+.sheet [data-section='threats'] .collapse__body > * {
+  margin: 0;
+}
+.sheet .threat > .collapse__body:not([hidden]) {
+  padding: var(--spacing-3);
+  border-top: 1px solid var(--border-subtle);
+}
+.sheet .threat > .collapse__body > .btn {
+  justify-self: end;
+  margin-right: 88px;
+}
+/* Remove stands beside Cross off, and only an open card has it. */
+.sheet .item > .threat:not([data-expanded]) ~ .item__remove {
+  display: none;
+}
+.sheet .item > .threat ~ .item__remove.btn {
+  top: auto;
+  right: var(--spacing-3);
+  bottom: var(--spacing-3);
+  width: 80px;
+  height: 36px;
+  border-color: var(--border-subtle);
+}
+.sheet .item > .threat ~ .item__remove.btn::before {
+  content: 'Remove' / '';
+  width: auto;
+  height: auto;
+  font-size: var(--text-sm);
+  background: none;
+  mask: none;
+}
+.page .sheet .pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+.sheet .threat .titled .item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: 0;
+  background: none;
+  border: none;
+}
+.page .sheet .threat .titled > .heading {
+  font: 400 var(--text-xs) / 1.6 var(--font-sans);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.sheet .threat .titled .items {
+  gap: var(--spacing-2);
+}
+.sheet .threat .titled .item__name {
+  display: none;
+}
+.sheet .threat .titled .item:has(> .choice[data-selected]) input {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+.sheet .threat .titled .item__remove.btn {
+  position: static;
+  border-color: var(--border-subtle);
+}
+.sheet .threat .titled .item__remove.btn::before {
+  mask: var(--icon-trash);
+}
+.sheet .threat .titled > .btn {
+  justify-self: start;
 }
 /* The improvements are cards in two columns. */
 .sheet .improvement {

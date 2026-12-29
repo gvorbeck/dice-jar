@@ -50,3 +50,12 @@ export const Entry = ({ name, aside, dim, onEdit, buttons, children }: EntryProp
     </div>
   </>
 );
+
+/** What a closed card shows: its name, and the lines that matter during play. */
+export const Summary = ({ name, aside, text, next }: Record<'name', string> & Record<'aside' | 'text' | 'next', string | undefined>) => (
+  <>
+    <b>{name}</b> <small>{aside}</small>
+    {text && <i>{text}</i>}
+    {next && <em>Next: {next}</em>}
+  </>
+);

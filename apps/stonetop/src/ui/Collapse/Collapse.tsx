@@ -4,7 +4,7 @@ import { cn } from '@dice-jar/cn';
 import { Icon } from '../Icon/Icon';
 
 interface CollapseProps {
-  label: string;
+  label: ReactNode;
   defaultOpen?: boolean;
   children: ReactNode;
   className?: string;

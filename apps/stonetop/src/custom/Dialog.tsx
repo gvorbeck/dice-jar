@@ -20,6 +20,8 @@ interface FormDialogProps<T> {
   /** The label of the button that saves. */
   action: string;
   start: T;
+  /** The longest name. */
+  max?: number;
   /** Beside the name. */
   slot?: (set: (next: Partial<T>) => void) => ReactNode;
   /** A reason, besides an empty name, that the form is not ready. */
@@ -29,7 +31,17 @@ interface FormDialogProps<T> {
   children: (draft: T, set: (next: Partial<T>) => void) => ReactNode;
 }
 /** Writes one thing with a name. It is a draft until the player saves it, and only Cancel closes a changed one. */
-export function FormDialog<T extends { name: string }>({ title, action, start, slot, off, onSave, onClose, children }: FormDialogProps<T>) {
+export function FormDialog<T extends { name: string }>({
+  title,
+  action,
+  start,
+  max,
+  slot,
+  off,
+  onSave,
+  onClose,
+  children,
+}: FormDialogProps<T>) {
   const [draft, setDraft] = useState(start);
   const set = (next: Partial<T>) => setDraft((d) => ({ ...d, ...next }));
   const handleSave = () => {
@@ -42,7 +54,14 @@ export function FormDialog<T extends { name: string }>({ title, action, start, s
   return (
     <Dialog title={title} onClose={handleLeave}>
       <Form action={action} off={(!draft.name.trim() && 'Enter a name') || (off?.(draft) ?? false)} onSubmit={handleSave}>
-        <Field label="Name *" required value={draft.name} onChange={(name) => setDraft((d) => ({ ...d, name }))} slot={slot?.(set)} />
+        <Field
+          label="Name *"
+          required
+          max={max}
+          value={draft.name}
+          onChange={(name) => setDraft((d) => ({ ...d, name }))}
+          slot={slot?.(set)}
+        />
         {children(draft, set)}
         <Action onPress={onClose}>Cancel</Action>
       </Form>

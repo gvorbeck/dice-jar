@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
 import { z } from 'zod';
 import { Field } from '@dice-jar/browser';
 import { defineView, type Section, type SectionProps } from '@dice-jar/app';
 import type { ContentLists, Threat } from '@/model';
 import { gmStore } from '@/lib/gmStore';
 import { Book } from './custom/Rules';
+import { PageHead } from './custom/PageHead';
 import { DiceDrawer } from './custom/DiceDrawer';
 import { part } from './part';
 
@@ -21,6 +23,7 @@ const page = (tab: string, title: string, name: keyof typeof import('./custom/Gm
   id,
   title,
   tab,
+  fold: 'all',
   Body: part(() => import('./custom/GmBook').then((m) => ({ default: m[name] }))),
 });
 
@@ -31,15 +34,16 @@ export default defineView({
   starts: () => [],
   empty: (): GmPage => ({}),
   isBlank: () => false,
+  Head: ({ children }: { children: ReactNode }) => <PageHead>{children}</PageHead>,
   sheet: [
-    page('Reference', 'Core Loop', 'CoreLoop', 'reference'),
+    page('Reference', 'The Core Loop', 'CoreLoop', 'reference'),
     page('Reference', 'GM Moves', 'GmMoves'),
     page('Reference', 'Threats', 'ThreatGuide'),
     page('Reference', 'Principles', 'Principles'),
     page('Reference', 'Damage & Debilities', 'DamageAndDebilities'),
     page('Session', 'Flow of Play', 'FlowOfPlay', 'session'),
-    { id: 'wonder', title: 'I Wonder…', tab: 'Session', Body: Wonder },
-    { id: 'content', title: 'Content', tab: 'Session', Body: Content },
+    { id: 'wonder', title: 'I Wonder…', tab: 'Session', fold: 'all', Body: Wonder },
+    { id: 'content', title: 'Content', tab: 'Session', fold: 'all', Body: Content },
     { id: 'threats', title: 'Threats in play', tab: 'Threats', Body: part(() => import('./threats')) },
     page('World', 'Expeditions', 'Expeditions', 'world'),
     page('World', 'Sites', 'Sites'),
@@ -48,7 +52,7 @@ export default defineView({
     page('World', 'Homefront', 'Homefront'),
     page('World', 'Monsters', 'Monsters'),
     page('World', 'NPCs', 'NPCs'),
-    page('World', 'Followers', 'Followers'),
+    page('World', 'Followers', 'Followers', 'followers'),
     { id: 'move-search', title: 'Move Search', Body: part(() => import('./move-search')) },
     { id: 'notes', title: 'Notes', tab: false, Body: part(() => import('./custom/Notes').then((m) => ({ default: m.GmNotes }))) },
     { id: 'dice', title: 'Dice roller', tab: false, Body: DiceDrawer },
@@ -63,14 +67,14 @@ function Wonder({ record, up }: Props) {
           "Keep a running list of open questions that either…\n\n- you don't know how to answer yet, or\n- you want to answer via play.\n\nUpdate this list between each session."
         }
       </Book>
-      <Field label="Questions" area value={record.iWonder ?? ''} onChange={(v) => up((g) => void (g.iWonder = v))} />
+      <Field label="Questions" area rows={12} value={record.iWonder ?? ''} onChange={(v) => up((g) => void (g.iWonder = v))} />
     </>
   );
 }
 
 const LISTS = [
-  { key: 'excluded', label: 'Excluded content', hint: 'Not part of the game, on-camera or off' },
-  { key: 'veiled', label: 'Veiled content', hint: 'Part of the fiction, but only off-camera' },
+  { key: 'excluded', label: 'Excluded content', hint: '(Not part of the game, on-camera or off)' },
+  { key: 'veiled', label: 'Veiled content', hint: '(Part of the fiction, but only off-camera)' },
   { key: 'specialHandling', label: 'Special handling', hint: '' },
 ] as const;
 

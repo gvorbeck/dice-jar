@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ErrorNote, Hint, Loading } from '@dice-jar/browser';
-import { useGameDoc, type SectionProps } from '@dice-jar/app';
+import { Row, useGameDoc, type SectionProps } from '@dice-jar/app';
 import * as store from '@/lib/notes';
+import { Icon } from '@/ui/Icon/Icon';
 import type { NotesLock } from '@/model';
 import type { Sheet } from '../character';
 import { part } from '../part';
@@ -56,7 +57,10 @@ export const CharacterNotes = ({ record }: SectionProps<Sheet>) => <Notes name={
 export const SteadingNotes = () => <Notes name="steading" />;
 export const GmNotes = () => (
   <>
-    <Hint>Everyone in this game can see these notes. Keep secrets somewhere else.</Hint>
+    <Row className="warning">
+      <Icon name="warning" size="small" />
+      <Hint>Everyone in this game can see these notes. Keep secrets somewhere else.</Hint>
+    </Row>
     <Notes name="gm" />
   </>
 );

@@ -372,7 +372,7 @@
   background-color: var(--surface-raised);
 }
 
-.collapse[data-expanded] .collapse__trigger {
+.collapse[data-expanded] > .collapse__header .collapse__trigger {
   color: var(--text-accent);
 }
 
@@ -391,7 +391,7 @@
     color 0.15s ease;
 }
 
-.collapse[data-expanded] .collapse__trigger .collapse__chevron {
+.collapse[data-expanded] > .collapse__header .collapse__trigger .collapse__chevron {
   transform: rotate(180deg);
   color: var(--text-accent);
 }

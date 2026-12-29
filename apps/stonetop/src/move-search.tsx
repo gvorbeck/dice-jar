@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { EmptyState, Field, Hint } from '@dice-jar/browser';
+import { Row } from '@dice-jar/app';
 import { ALL_PLAYBOOK_MOVES } from '@/rules/moves/allPlaybookMoves';
 import { MOVE_GROUPS } from '@/rules/moves/groups';
 import { GHOST_MOVES, REVENANT_MOVES, THRALL_MARK_DEFINITIONS, THRALL_MOVES } from '@/rules/moves/inserts';
@@ -23,12 +24,14 @@ export default function MoveSearch() {
   const found = find ? ALL.filter((m) => m.name.toLowerCase().includes(find)) : [];
   return (
     <>
-      <Field label="Name of the move" type="search" value={text} onChange={setText} />
+      <Field aria-label="Search moves by name" type="search" placeholder="Search moves by name…" value={text} onChange={setText} />
       <Hint>{find && `${found.length} ${found.length === 1 ? 'move' : 'moves'} found.`}</Hint>
       {find && !found.length && <EmptyState>{`No moves match "${text.trim()}".`}</EmptyState>}
-      {found.map((move, i) => (
-        <Rules key={`${move.id}-${i}`} move={move} />
-      ))}
+      <Row className="found">
+        {found.map((move, i) => (
+          <Rules key={`${move.id}-${i}`} move={move} />
+        ))}
+      </Row>
     </>
   );
 }
