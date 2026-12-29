@@ -1,12 +1,14 @@
 import { useContext, useEffect, useState, type ComponentType } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ConfirmDialog, ErrorNote, Hint, Select, SubList, useFocusAfterRemoval, useRun, useToastOptional } from '@dice-jar/browser';
+import { Button, ConfirmDialog, ErrorNote, Hint, Select, useRun, useToastOptional } from '@dice-jar/browser';
 import { gameUrl } from '@dice-jar/game-id';
 import { Block } from './Block';
 import { Form, Row } from './controls';
 import { RecordsContext, Refusal, type Stored } from './records';
 import { deleteRecord, openStore } from './store';
 import type { AnyRecord, CardsProps, StartProps } from './types';
+import { SubList } from './SubList';
+import { useFocusAfterRemoval } from './gamePage';
 
 export const recordUrl = (gameId: string, path: string, id: string) => `${gameUrl(gameId)}/${path}/${id}`;
 

@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState, type ComponentType } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, CopyButton, ErrorNote, Hint, Loading, rememberId, useRun, useSlow, useSub } from '@dice-jar/browser';
+import { Button, CopyButton, ErrorNote, Hint, Loading, useRun, useSub } from '@dice-jar/browser';
 import type { GameInfo } from '@dice-jar/firebase';
 import { gameUrl, isOpenableId, MIN_GAME_ID, slugifyGameId, withRandomEnding } from '@dice-jar/game-id';
 import { FREE_CHARACTERS, FREE_CHARACTERS_NOTE, isLocked, LockedGame, usePremium } from '@dice-jar/supporter';
@@ -14,6 +14,8 @@ import { GameDocContext, RecordsContext, RollsContext, type Lists } from './reco
 import { RollLog } from './RollLog';
 import { createGame, storeOf } from './store';
 import type { CardsProps, Panel, Result, SectionProps, StartProps, TitleProps } from './types';
+import { rememberId } from './recentIds';
+import { useSlow } from './gamePage';
 
 type Panels = Panel[] | undefined;
 /** The lists, and the questions of "New", that a game draws itself, by the path of the record. */

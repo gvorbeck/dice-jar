@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Button } from 'react-aria-components';
-import { scrollStrip } from './scrollStrip';
+import { scrollStrip } from '@dice-jar/browser';
 
 /**
  * The links of a creator or a sheet: a nav of React Aria buttons, `ol.steps` > `li` > `.steps__step` with `.steps__number`, `.steps__name`

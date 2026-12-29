@@ -1,8 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button } from './Button';
-import { ErrorNote } from './states';
-import { useJsonPicker } from './useJsonPicker';
-import { useRun } from './useRun';
+import { Button, ErrorNote, useJsonPicker, useRun } from '@dice-jar/browser';
 
 interface Props<T> {
   /** Downloads the game's backup file. */

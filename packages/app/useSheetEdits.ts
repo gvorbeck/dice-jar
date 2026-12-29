@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useDebouncedSave } from './useDebouncedSave';
+import { useDebouncedSave } from '@dice-jar/browser';
 import { useSaveState } from './useSaveState';
 import { useWriteStatus } from './useWriteStatus';
 

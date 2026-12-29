@@ -1,8 +1,10 @@
 import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Button, Loading, StepMark, StepNav } from '@dice-jar/browser';
+import { Button, Loading } from '@dice-jar/browser';
 import { Block } from './Block';
 import type { Section, SectionProps } from './types';
+import { StepMark } from './StepMark';
+import { StepNav } from './StepNav';
 
 const tabOf = <R,>(s: Section<R>) => s.tab ?? s.title;
 

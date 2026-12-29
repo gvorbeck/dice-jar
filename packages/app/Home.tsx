@@ -1,11 +1,12 @@
 import { useState, type ComponentType, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, ErrorNote, Hint, recentIds, useRun } from '@dice-jar/browser';
+import { Button, ErrorNote, Hint, useRun } from '@dice-jar/browser';
 import { gameUrl, isOpenableId, MIN_GAME_ID, newGameId, slugifyGameId, withRandomEnding } from '@dice-jar/game-id';
 import { Block } from './Block';
 import { useGameFile } from './context';
 import { Frame } from './Frame';
 import type { HomeProps } from './types';
+import { recentIds } from './recentIds';
 
 /** An ID that Firestore made: 20 random letters and digits. An old game can have one, and it opens as it is. A typed name of 20 letters has no digit and no two capitals side by side. */
 const FIRESTORE_ID = /^(?=.*(\d|[A-Z]{2}))[A-Za-z0-9]{20}$/;

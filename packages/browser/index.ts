@@ -16,25 +16,12 @@ export function downloadText(name: string, text: string, type = 'text/plain') {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000); // revoking in the same tick can cancel the download
 }
 
-/** Game IDs this browser opened, newest first, kept under `key` so a landing page can offer a way back in. */
-export const recentIds = (key: string): string[] => {
-  try {
-    const v = JSON.parse(store.get(key) ?? '[]');
-    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-};
-export const rememberId = (key: string, id: string) => {
-  store.set(key, JSON.stringify([id, ...recentIds(key).filter((x) => x !== id)].slice(0, 5)));
-};
-
 export { ErrorBoundary } from './ErrorBoundary';
 export { DiceJarFooter } from './DiceJarFooter';
 export { GlobalAlerts, parseAlerts, type Alert } from './GlobalAlerts';
 export { ConfirmDialog } from './ConfirmDialog';
 export { Modal } from './Modal';
-export { EmptyState, ErrorNote, Hint, Loading, SubList } from './states';
+export { EmptyState, ErrorNote, Hint, Loading } from './states';
 export { Button, type ButtonProps } from './Button';
 export { Field, NumField } from './Field';
 export { Tabs, TabList, Tab, TabPanels, TabPanel } from './Tabs';
@@ -43,23 +30,16 @@ export { SkipLink, useFocusMain } from './focus';
 export { cn } from './cn';
 export { reloadOnMissingChunk } from './staleBuild';
 export { useSiteTitle, type Site } from './useSiteTitle';
-export { saveText, type SaveState } from './saveText';
 export { useSub, useLoad, type Sub } from './useSub';
-export { useWriteStatus } from './useWriteStatus';
-export { useSheetEdits } from './useSheetEdits';
-export { useSaveState } from './useSaveState';
-export { useFocusAfterRemoval, useSlow, rollTime } from './gamePage';
 export { useRun } from './useRun';
+export { scrollStrip } from './scrollStrip';
 export { useJsonPicker } from './useJsonPicker';
-export { GameBackup } from './GameBackup';
 export { useDebouncedSave, SAVE_ERROR_MESSAGE, INVALID_WRITE_MESSAGE } from './useDebouncedSave';
 export { useDebouncedTextField } from './useDebouncedTextField';
 export { useFirestoreSync } from './useFirestoreSync';
 export { useLatest } from './useLatest';
 export { usePreload } from './usePreload';
 export { blurOnLeave } from './blurOnLeave';
-export { useDeleteIfLeftBlank } from './useDeleteIfLeftBlank';
-export { useOlderPages } from './useOlderPages';
 export {
   ToastProvider,
   useToast,
@@ -71,8 +51,6 @@ export {
 } from './toast';
 export { Check } from './Check';
 export { Choice, RadioGroup } from './Choice';
-export { StepNav } from './StepNav';
-export { StepMark } from './StepMark';
 export { Counter } from './Counter';
 export { Select, type SelectGroup, type SelectOption } from './Select';
 export { ToastEntry } from './ToastEntry';

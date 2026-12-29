@@ -1,12 +1,15 @@
 import { useCallback, useContext } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, ErrorNote, rollTime, SubList, useOlderPages, useRun } from '@dice-jar/browser';
+import { Button, ErrorNote, useRun } from '@dice-jar/browser';
 import type { RollDoc } from '@dice-jar/firebase';
 import { Block } from './Block';
 import { recordUrl } from './RecordList';
 import { RecordsContext } from './records';
 import { RollDetail } from './RollDetail';
 import type { AnyRecord } from './types';
+import { rollTime } from './gamePage';
+import { SubList } from './SubList';
+import { useOlderPages } from './useOlderPages';
 
 type Older = (gameId: string, before: number) => Promise<RollDoc[]>;
 

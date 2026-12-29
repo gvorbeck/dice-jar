@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ErrorNote, saveText, useDeleteIfLeftBlank, useSheetEdits } from '@dice-jar/browser';
+import { ErrorNote } from '@dice-jar/browser';
 import { sheetStore } from '@dice-jar/firebase';
 import { Action } from './controls';
 import { Frame } from './Frame';
@@ -10,6 +10,9 @@ import { Sections } from './Sections';
 import type { OpenProps, OpenView, RecordView, Result, Store } from './types';
 import { addStep, undoStep, type Edit, type Step } from './undo';
 import { useSectionProps } from './useSectionProps';
+import { saveText } from './saveText';
+import { useDeleteIfLeftBlank } from './useDeleteIfLeftBlank';
+import { useSheetEdits } from './useSheetEdits';
 
 /** One open record: the creator until it is done, then the sheet. Its own state is what the player sees; each change is saved after it. */
 function RecordPage<R, S>({
