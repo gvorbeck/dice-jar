@@ -56,17 +56,20 @@ export default function Threats({ record, up }: SectionProps<GmPage>) {
       {!all.length && (
         <Hint>No threats yet. Write them up after the first session, from what the players said as they introduced their characters.</Hint>
       )}
-      {!!all.length &&
-        THREAT_TRACKERS.map(({ id, label }) => {
-          const has = (x: Threat) => !off(x) && x.tracker === id;
-          return (
-            <Row key={id} className="tracker">
-              <Name>{label}</Name>
-              {all.some(has) ? group(label, has) : <Hint>Nothing here.</Hint>}
-            </Row>
-          );
-        })}
-      {all.some(off) && <Collapse label={`Crossed off (${all.filter(off).length})`}>{group('Crossed off', off)}</Collapse>}
+      {/* A list with nothing in it stays, because the Undo of a removed threat goes away with its list. */}
+      {THREAT_TRACKERS.map(({ id, label }) => {
+        const has = (x: Threat) => !off(x) && x.tracker === id;
+        return (
+          <Row key={id} className={all.length ? 'tracker' : 'tracker tracker--none'}>
+            <Name>{label}</Name>
+            {group(label, has)}
+            {!all.some(has) && <Hint>Nothing here.</Hint>}
+          </Row>
+        );
+      })}
+      <Collapse className={all.some(off) ? 'crossed-off' : 'tracker--none'} label={`Crossed off (${all.filter(off).length})`}>
+        {group('Crossed off', off)}
+      </Collapse>
       {adding && (
         <FormDialog title="Add threat" action="Save threat" max={200} start={NEW} onSave={handleAdd} onClose={() => setAdding(false)}>
           {(draft, set) => <Kind threat={draft} onChange={set} />}

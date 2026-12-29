@@ -43,6 +43,16 @@ export const askForParty = (gameId: string) => storedDocs(charactersCol(gameId))
 const cachedDocs = async (col: ReturnType<typeof collection>): Promise<Stored[]> =>
   (await getDocsFromCache(col).catch(() => getDocs(col))).docs.map((d) => ({ id: d.id, data: d.data() as Raw }));
 
+/** A game with a password refuses the read, so it exists: its page asks for the password. */
+export const gameExists = async (gameId: string) => {
+  try {
+    return (await getDoc(doc(db, GAMES_COLLECTION, gameId))).exists();
+  } catch (error) {
+    if ((error as { code?: string } | null)?.code === 'permission-denied') return true;
+    throw error;
+  }
+};
+
 const isNotFound = (error: unknown) => (error as { code?: string } | null)?.code === 'not-found';
 
 const nextOrder = (items: Stored[]) => Math.max(-1, ...items.map((i) => Number(i.data['order']) || 0)) + 1;

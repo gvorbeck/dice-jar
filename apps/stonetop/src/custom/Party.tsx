@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Button, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 import { ErrorNote } from '@dice-jar/browser';
 import type { CardsProps } from '@dice-jar/app';
+import { Icon } from '@/ui/Icon/Icon';
 
 /** The characters on the Game page, in the order of the table: by drag, or with the two buttons of a row. */
 export default function Party({ cards }: CardsProps) {
@@ -43,24 +44,24 @@ export default function Party({ cards }: CardsProps) {
           <GridListItem key={id} id={id} textValue={title} className="party__row">
             {sorts && (
               <Button slot="drag" className="party__grip" aria-label={`Move ${title}`}>
-                ⠿
+                <Icon name="grip" size="small" />
               </Button>
             )}
-            <div className="card">{card}</div>
             {sorts && (
               <div className="party__moves">
                 <Button aria-label={`Move ${title} up`} isDisabled={i === 0} onPress={() => move(id, (_, from) => from - 1)}>
-                  ↑
+                  <Icon name="chevron-up" size="small" />
                 </Button>
                 <Button
                   aria-label={`Move ${title} down`}
                   isDisabled={i === cards.length - 1}
                   onPress={() => move(id, (_, from) => from + 1)}
                 >
-                  ↓
+                  <Icon name="chevron-down" size="small" />
                 </Button>
               </div>
             )}
+            <div className="card">{card}</div>
           </GridListItem>
         ))}
       </GridList>

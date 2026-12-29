@@ -20,6 +20,11 @@ export const game = defineGame({
       order: 'order',
       lists: true,
       cards: () => import('./custom/Party'),
+      add: {
+        label: 'Add Character Playbook',
+        none: 'Your party roster is empty. Add a character to get started.',
+        Form: () => import('./custom/AddCharacter'),
+      },
       view: () => import('./character'),
       card: (c) => {
         const playbook = `${getPlaybook(c.playbook)?.label ?? String(c.playbook)} Playbook`;
@@ -51,6 +56,8 @@ export const game = defineGame({
     readable: (stored) => stored['schemaVersion'] === SCHEMA_VERSION,
   },
   ownBackup: true,
+  words: { log: 'Recent Rolls' },
+  home: () => import('./custom/Start'),
   hero: () => import('./custom/Hero'),
   title: () => import('./custom/GameName'),
   panels: () => import('./panels'),

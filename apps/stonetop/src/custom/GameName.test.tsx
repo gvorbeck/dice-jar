@@ -15,7 +15,7 @@ const show = (doc: { name?: string }) => {
   render(
     <MemoryRouter initialEntries={['/g/long-winter']}>
       <Routes>
-        <Route path="/g/:gameId" element={<GameName mark={<i>premium</i>} />} />
+        <Route path="/g/:gameId" element={<GameName premium={false} mark={<i>premium</i>} />} />
       </Routes>
       <button>Elsewhere</button>
     </MemoryRouter>,
@@ -70,4 +70,22 @@ it('says so when the save fails', async () => {
 it('gives a name to a game that has none, because the rules refuse its other saves', async () => {
   show({});
   await vi.waitFor(() => expect(nameMissingGame).toHaveBeenCalledExactlyOnceWith('long-winter'));
+});
+
+it('shows the ID of a new game once, with a copy button', async () => {
+  render(
+    <MemoryRouter initialEntries={[{ pathname: '/g/long-winter', state: { isNew: true } }]}>
+      <Routes>
+        <Route path="/g/:gameId" element={<GameName premium={false} mark={null} />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  const ask = await screen.findByRole('dialog', { name: 'Your Game ID' });
+  expect(ask).toHaveTextContent('long-winter');
+  const user = userEvent.setup(); // it has a clipboard
+  await user.click(screen.getByRole('button', { name: 'Copy game ID' }));
+  expect(await navigator.clipboard.readText()).toBe('long-winter');
+  expect(await screen.findByRole('button', { name: 'Copied!' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Got it' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
 });

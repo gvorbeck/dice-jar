@@ -35,6 +35,9 @@
 }
 .supporter__toggle::before {
   content: '\25B8  ' / ''; /* the empty alt text keeps the mark out of the button's name */
+  font-size: 1.75em;
+  line-height: 0;
+  vertical-align: -0.1em;
   color: var(--text-accent);
 }
 .supporter__toggle[aria-expanded='true']::before {

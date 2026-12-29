@@ -6,8 +6,8 @@ import { gameUrl, characterUrl } from '@dice-jar/game-id';
 import { getPlaybook } from '@/lib/constants';
 import { Icon } from '@/ui/Icon/Icon';
 
-/** The ID that opens the game, and the line under the head of a page. */
-export function GameId() {
+/** The ID that opens the game, and the line under the head of a page. `children` are more buttons beside it. */
+export function GameId({ children }: { children?: ReactNode }) {
   const { gameId = '' } = useParams();
   const [state, copy] = useCopy();
   const label = state === 'ok' ? 'Copied!' : state === 'fail' ? 'Copy failed' : 'Copy game ID';
@@ -25,6 +25,7 @@ export function GameId() {
             onPress={() => copy(gameId)}
           />
         </Tooltip>
+        {children}
       </p>
       <div className="rule">
         <span />

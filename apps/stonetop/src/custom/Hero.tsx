@@ -10,6 +10,9 @@ export default function Hero() {
         {paths}
       </svg>
       <p className="hero__about">Party Tracker</p>
+      <div className="rule">
+        <span />
+      </div>
       <p className="hero__line">For the Stonetop TTRPG by Jeremy Strandberg</p>
     </>
   );
