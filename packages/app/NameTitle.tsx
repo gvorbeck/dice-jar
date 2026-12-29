@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from '@dice-jar/browser';
-
-const PENCIL =
-  'm16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125';
+import { Glyph } from './Glyph';
 
 /**
  * The `<h1>` of a page with a name that the player can change. The pencil turns it into an input. Enter and leaving save, Escape does not.
@@ -73,11 +71,7 @@ export function NameTitle({
         <Button
           ref={pencil}
           className="name-title__edit"
-          icon={
-            <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d={PENCIL} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          }
+          icon={<Glyph name="pencil" />}
           title="Edit name"
           aria-label={`Edit ${what} name`}
           onPress={() => setTyped(value)}

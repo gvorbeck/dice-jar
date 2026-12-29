@@ -41,7 +41,7 @@ export function Sections<R>({
       />
       <div className="sections">
         {shown.map((s) => (
-          <Part key={s.id} section={s} current={tabOf(s) === false || tabOf(s) === current} props={props} />
+          <Part key={s.id} section={s} sheet={!creator} current={tabOf(s) === false || tabOf(s) === current} props={props} />
         ))}
       </div>
       {creator && next && (
@@ -57,8 +57,8 @@ export function Sections<R>({
  * One section. A hidden one draws a change after the others, so that a long sheet does not hold up each key. A section in sight never
  * waits, and nor does one that had the focus (a wider window can show it later): a field that gets its text late loses the cursor's place.
  */
-function Part<R>({ section, current, props }: { section: Section<R>; current: boolean; props: SectionProps<R> }) {
-  const { id, title, source, Body } = section;
+function Part<R>({ section, current, sheet, props }: { section: Section<R>; current: boolean; sheet: boolean; props: SectionProps<R> }) {
+  const { id, title, source, ask, fold, Body } = section;
   const [used, setUsed] = useState(false);
   const [shown, setShown] = useState(true);
   useLayoutEffect(() => setShown(!!document.getElementById(`section-${id}`)?.getClientRects().length), [id, current]);
@@ -71,8 +71,25 @@ function Part<R>({ section, current, props }: { section: Section<R>; current: bo
   const late = useDeferredValue(props);
   const { record, field, up, act } = current || shown || used ? props : late;
   const body = useMemo(() => <Body record={record} field={field} up={up} act={act} />, [Body, record, field, up, act]);
+  const missing = sheet && section.missing?.(props.record);
+  const [folded, setFolded] = useState(false);
+  const [done, setDone] = useState(false);
+  // The first time that nothing is missing, the section shows only what the player picked.
+  if (!done && !missing && fold === 'picks' && sheet) {
+    setDone(true);
+    setFolded(true);
+  }
   return (
-    <Block id={id} title={title} source={source} current={current}>
+    <Block
+      id={id}
+      title={title}
+      source={source}
+      current={current}
+      missing={missing}
+      ask={typeof ask === 'function' ? ask(props.record) : ask}
+      folded={!missing && folded && fold}
+      onFold={sheet && !missing && !!fold && (() => setFolded(!folded))}
+    >
       <Suspense fallback={<Loading />}>{body}</Suspense>
     </Block>
   );

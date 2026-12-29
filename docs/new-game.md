@@ -37,6 +37,9 @@ The line counts are those of the three apps above.
    - `field('hp')` binds a control to a field.
    - `up` makes a plain change. It is saved.
    - `act` takes what a rule returned. It is saved, shown and written to the roll log.
+   - `name` puts a pencil at the title of the sheet.
+   - `missing`, `ask` and `fold` give a section of the sheet a warning mark, a short text such as "Choose 1", and a button that shows only what the player picked.
+   - `Head` draws the top of the page around the title.
    - The sheet has Undo without work. The button names the `label` of the result, or the field that changed.
 5. `src/game.ts`.
 6. `src/theme.css`. It sets every color and shape. The layout of a page is CSS too:

@@ -27,6 +27,14 @@
   width: 1rem;
   height: 1rem;
 }
+:where(.section__fold .icon, .section__missing .icon) {
+  width: 1.25rem;
+  height: 1.25rem;
+  vertical-align: middle;
+}
+:where(.section:not([data-folded]) > .section__fold .icon) {
+  transform: rotate(180deg);
+}
 /* The layout of the shared controls */
 :where(.steps, .row, .form, .item) {
   display: flex;
@@ -61,6 +69,11 @@
 :where(.steps, .items, .dice__rolls) {
   padding: 0;
   list-style: none;
+}
+/* A folded section. A theme gives these parts a `display` of its own, so this one is important. */
+.section[data-folded='all'] > .section__body,
+.section[data-folded='picks'] .choice:not([data-selected]) {
+  display: none !important;
 }
 /* Every theme gets this for free, so no theme can forget it. */
 @media (prefers-reduced-motion: reduce) {

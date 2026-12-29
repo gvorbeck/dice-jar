@@ -185,9 +185,24 @@ main.page
           button.steps__step[aria-current="step"]
             span.steps__number
             span.steps__name
+        li
+          button.steps__step
+            span.steps__number
+            span.steps__name
     div.sections
-      section.section[data-section="gear"][data-current]
+      section.section[data-section="gear"][data-current][data-folded="picks"]
         h2.section__title
+        button.btn.section__fold[aria-label="Expand Gear"]
+          span.btn__label
+            svg.icon
+              path
+        div.section__body
+      section.section[data-section="oath"]
+        h2.section__title
+        span.section__ask
+        span.section__missing[role="img"][aria-label="Choose an oath"]
+          svg.icon
+            path
         div.section__body
 footer.footer
   span

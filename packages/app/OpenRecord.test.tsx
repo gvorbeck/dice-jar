@@ -140,7 +140,7 @@ it('shows a loaded record with the way back, the tab title and the rolls of the 
   expect(store.deleteIfBlank).not.toHaveBeenCalled();
 });
 
-it('gives a section the game document, and the lists only to a record that each game has once', async () => {
+it('gives a section the game document, and the lists only to a record that uses them', async () => {
   const { unmount } = await show();
   expect(screen.getByText('Winter')).toBeTruthy();
   expect(screen.getByText('Party: none')).toBeTruthy();
@@ -148,6 +148,9 @@ it('gives a section the game document, and the lists only to a record that each 
   const { collection: _, ...rest } = hero;
   await show('', { ...rest, single: true }, '/g/oak/c');
   expect(store.load).toHaveBeenLastCalledWith('oak', 'c');
+  expect(screen.getByText('Party: Karg')).toBeTruthy();
+  cleanup();
+  await show('', { ...hero, lists: true });
   expect(screen.getByText('Party: Karg')).toBeTruthy();
 });
 

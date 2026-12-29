@@ -54,6 +54,32 @@ const hero = defineRecord({
   card: (s) => ({ title: s.name || 'Unnamed', lines: [] }),
   view: () => Promise.resolve({ default: view }),
 });
+const folding = defineRecord({
+  path: 'f',
+  noun: 'Hero',
+  plural: 'Heroes',
+  collection: 'heroes',
+  field: 'hero',
+  card: (s) => ({ title: s.name || 'Unnamed', lines: [] }),
+  view: () =>
+    Promise.resolve({
+      default: defineView<Hero, Pick<Hero, 'name'>>({
+        schema,
+        empty: () => ({ name: '', hp: 0, done: true }),
+        isBlank: () => false,
+        summary: ({ name }) => ({ name }),
+        Head: ({ record, children }) => (
+          <div className="head">
+            {children} has {record.hp}
+          </div>
+        ),
+        sheet: [
+          { id: 'health', title: 'Health', ask: 'Choose 1', fold: 'picks', missing: (r) => !r.hp && 'Choose your health', Body: Health },
+          { id: 'notes', title: 'Notes', tab: 'Health', fold: 'all', Body: () => 'Text' },
+        ],
+      }),
+    }),
+});
 const panels: Section<null>[] = [
   { id: 'dice', title: 'Dice', Body: ({ act }) => <Action onPress={() => act({ label: 'd6', detail: '4', total: 4 })}>Roll</Action> },
 ];
@@ -139,4 +165,38 @@ it('has no pencil in the creator, because the name is a step there', async () =>
   open();
   await screen.findByLabelText('Name');
   expect(screen.queryByRole('button', { name: 'Edit hero name' })).toBeNull();
+});
+
+it('folds a section by itself when nothing is missing, and the player opens it again', async () => {
+  const page = (hp: number) => {
+    sessionStorage.setItem('f', JSON.stringify({ name: 'Ada', hp, done: true }));
+    history.replaceState(null, '', '/');
+    document.body.innerHTML = '<div id="root"></div>';
+    mount([folding], () => PARTY);
+  };
+  page(0);
+  const section = await screen.findByRole('region', { name: 'Health' });
+  expect(section.textContent).toContain('(Choose 1)');
+  expect(within(section).getByRole('img', { name: 'Choose your health' })).toBeTruthy();
+  expect(within(section).queryByRole('button', { name: /Health/ })).toBeNull();
+  await press('Rest');
+  expect(section.dataset['folded']).toBe('picks');
+  expect(section.textContent).not.toContain('(Choose 1)');
+  await press('Expand Health');
+  expect(section.dataset['folded']).toBeUndefined();
+  await press('Collapse Health');
+  expect(section.dataset['folded']).toBe('picks');
+  const notes = screen.getByRole('region', { name: 'Notes' });
+  expect(notes.dataset['folded']).toBeUndefined(); // `all` starts open
+  await press('Collapse Notes');
+  expect(notes.dataset['folded']).toBe('all');
+});
+
+it('draws the head of a game around the title', async () => {
+  sessionStorage.setItem('f', JSON.stringify({ name: 'Ada', hp: 1, done: true }));
+  history.replaceState(null, '', '/');
+  document.body.innerHTML = '<div id="root"></div>';
+  mount([folding], () => PARTY);
+  const heading = await screen.findByRole('heading', { level: 1 });
+  expect(heading.closest('.head')!.textContent).toBe('Ada has 1');
 });

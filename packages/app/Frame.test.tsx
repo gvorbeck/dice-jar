@@ -43,6 +43,18 @@ it('puts a skip link, the way home, the game ID with the save state, the page an
   expect(document.title).toBe('Ada · Tiny');
 });
 
+it('draws the header of a game after its name', () => {
+  const news = defineGame({ ...game, header: () => <p>News</p> });
+  render(
+    <MemoryRouter>
+      <GameContext value={{ game: news, home: 'Tiny' }}>
+        <Frame page="home">Hello</Frame>
+      </GameContext>
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole('banner').textContent).toBe('TinyNews');
+});
+
 it('leaves out the status when a page has none, and Home keeps its own title', () => {
   const { container } = show(<Frame page="home">Hello</Frame>);
   expect(container.querySelector('.header__status')).toBeNull();

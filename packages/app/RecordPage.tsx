@@ -82,6 +82,14 @@ function RecordPage<R, S>({
     show({ label: 'Undo', detail: `${step.label} is undone.`, tone: 'success' });
     if (steps.length === 1) document.getElementById('main')?.focus({ preventScroll: true }); // the button goes off
   };
+  const heading =
+    own && !creating ? (
+      <NameTitle what={noun} value={own.of(record)} max={own.max} onSave={handleName}>
+        {name}
+      </NameTitle>
+    ) : (
+      <h1 className="page__title">{name}</h1>
+    );
   const state = saveText(saved);
   const status = (
     <>
@@ -91,13 +99,7 @@ function RecordPage<R, S>({
   );
   return (
     <Frame page="record" record={path} title={name} status={status}>
-      {own && !creating ? (
-        <NameTitle what={noun} value={own.of(record)} max={own.max} onSave={handleName}>
-          {name}
-        </NameTitle>
-      ) : (
-        <h1 className="page__title">{name}</h1>
-      )}
+      {view.Head ? <view.Head record={record}>{heading}</view.Head> : heading}
       <ErrorNote>{failed}</ErrorNote>
       <output className="result" data-tone={last?.tone}>
         {last && (

@@ -80,8 +80,8 @@ function Open({
   const [{ subGame, subRolls, subRecords, logRoll }] = useState(() => storeOf(game));
   const info = useSub(gameId, subGame);
   const rolls = useSub(gameId, subRolls);
-  // The lists cost one read for each document, so only the page of the whole game listens to them.
-  const lists = useSub<Lists>(gameId, record.single ? subRecords : subNothing);
+  // The lists cost one read for each document, so only a page that uses them listens to them.
+  const lists = useSub<Lists>(gameId, record.single || record.lists ? subRecords : subNothing);
   const bought = usePremium(app, gameId, info.data?.supporterUntil ?? null);
   const watch = useCallback(
     (onRemote: Parameters<OpenProps<unknown>['watch']>[0]) => store.watch(gameId, id, onRemote),

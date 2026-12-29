@@ -16,7 +16,7 @@ export const RecordsContext = createContext<Lists>({});
 
 /**
  * The other records of this game, live and as stored. undefined: not loaded yet. `path` is the path of the record. The Game page and
- * the page of a `single` record have them.
+ * the page of a `single` record have them, and so does a record with `lists`.
  */
 export const useRecords = (path: string): Stored[] | undefined => use(RecordsContext)[path]?.data;
 

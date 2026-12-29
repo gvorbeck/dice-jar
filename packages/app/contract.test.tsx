@@ -78,7 +78,10 @@ const hero = defineRecord({
         summary: ({ name }) => ({ name }),
         name: { of: (r) => r.name, set: (r, name) => void (r.name = name), max: 40 },
         create: { steps, finish: 'Begin', edit: 'Edit', isDone: (r) => r.done, done: (r) => void (r.done = true) },
-        sheet: [{ id: 'gear', title: 'Gear', Body: () => null }],
+        sheet: [
+          { id: 'gear', title: 'Gear', fold: 'picks', Body: () => null },
+          { id: 'oath', title: 'Oath', ask: 'Choose 1', fold: 'all', missing: () => 'Choose an oath', Body: () => null },
+        ],
       }),
     }),
 });
@@ -87,7 +90,7 @@ const hero = defineRecord({
 const outline = (e: Element, depth = 0): string => {
   const own = [...e.classList].filter((c) => !c.startsWith('react-aria')).map((c) => `.${c}`);
   const attributes = [...e.attributes]
-    .filter(({ name }) => /^(role|disabled|aria-(current|label)|data-(current|section|tone|noted|warn|ok))$/.test(name))
+    .filter(({ name }) => /^(role|disabled|aria-(current|label)|data-(current|folded|section|tone|noted|warn|ok))$/.test(name))
     .map(({ name, value }) => (value && value !== 'true' ? `[${name}="${value}"]` : `[${name}]`));
   const numbers = e.getAttribute('style')?.match(/--(value|max): \d+/g) ?? [];
   const line = [e.localName + own.join('') + attributes.join(''), ...numbers].join('  ');

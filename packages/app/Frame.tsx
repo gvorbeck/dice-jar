@@ -24,7 +24,7 @@ export const Frame = ({
   children: ReactNode;
 }) => {
   const {
-    game: { site, legal: Legal },
+    game: { site, legal: Legal, header: Header },
     home,
   } = useGameFile();
   useSiteTitle({ ...site, home }, title);
@@ -36,6 +36,7 @@ export const Frame = ({
           {site.name}
         </Link>
         {status && <div className="header__status">{status}</div>}
+        {Header && <Header />}
       </header>
       <main className="page" id="main" tabIndex={-1} data-page={page} data-record={record}>
         <FocusMain />
