@@ -2,7 +2,7 @@ import { Suspense, useEffect, useState, type ComponentType, type ReactNode } fro
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, CopyButton, ErrorNote, Hint, Loading, rememberId, useRun, useSlow, useSub } from '@dice-jar/browser';
 import type { GameInfo } from '@dice-jar/firebase';
-import { gameUrl, isOpenableId, MIN_GAME_ID, withRandomEnding } from '@dice-jar/game-id';
+import { gameUrl, isOpenableId, MIN_GAME_ID, slugifyGameId, withRandomEnding } from '@dice-jar/game-id';
 import { FREE_CHARACTERS, FREE_CHARACTERS_NOTE, isLocked, LockedGame, usePremium } from '@dice-jar/supporter';
 import { Block } from './Block';
 import { useGameFile } from './context';
@@ -69,10 +69,11 @@ function Missing({ gameId, noun }: { gameId: string; noun: string }) {
   const { game } = useGameFile();
   const nav = useNavigate();
   const { busy, err, run } = useRun('Something went wrong. Check your connection and try again.');
-  const valid = isOpenableId(gameId);
+  const slug = slugifyGameId(gameId);
+  const valid = isOpenableId(slug);
   const create = () =>
     run(async () => {
-      const id = withRandomEnding(gameId);
+      const id = withRandomEnding(slug);
       await createGame(game, id);
       void nav(gameUrl(id), { replace: true });
     });
@@ -83,7 +84,7 @@ function Missing({ gameId, noun }: { gameId: string; noun: string }) {
       </p>
       <div className="row">
         <Button onPress={create} disabled={busy || !valid}>
-          Create {noun} {gameId}
+          Create {noun} {slug || gameId}
         </Button>
         <Link className="btn" to="/">
           Back

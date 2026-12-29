@@ -434,10 +434,17 @@ it('makes a missing game with a random ending', async () => {
   expect(localStorage.getItem('tn.games')).toBeNull();
 });
 
+it('creates a game from an ID with capitals in the form that a link can hold', async () => {
+  fake.info = null;
+  show(tiny, undefined, 'OakHill2026');
+  await press('Create game oakhill2026');
+  await waitFor(() => expect(where()).toMatch(/^\/g\/oakhill2026-[a-z0-9]{4}$/));
+});
+
 it('refuses an ID that no game can have', () => {
   fake.info = null;
-  show(tiny, undefined, 'Oak');
-  expect(screen.getByRole('button', { name: 'Create game Oak' }).hasAttribute('disabled')).toBe(true);
+  show(tiny, undefined, 'ok');
+  expect(screen.getByRole('button', { name: 'Create game ok' }).hasAttribute('disabled')).toBe(true);
   expect(screen.getByText(/^IDs use lowercase letters/)).toBeTruthy();
 });
 
