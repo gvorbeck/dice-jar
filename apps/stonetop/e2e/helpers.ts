@@ -21,8 +21,8 @@ export const createGame = async (page: Page) => {
 /** The list of characters on the game page. The roll log can hold a link with the same name. */
 export const party = (page: Page) => page.getByRole('region', { name: 'Characters', exact: true });
 
-/** The names in the section "Order of the party". */
-export const partyOrder = (page: Page) => page.getByRole('region', { name: 'Order of the party' }).getByRole('row');
+/** The characters in the order of the party. */
+export const partyOrder = (page: Page) => party(page).getByRole('gridcell').getByRole('link');
 
 /** Opens the form of a new character and picks a playbook. */
 export const startCharacter = async (page: Page, playbook: string) => {

@@ -180,8 +180,8 @@
   .page > .sections > :is([data-section='restore'], [data-section='password'], .supporter) {
     grid-column: 1 / -1;
   }
-  /* Beside the characters and their order */
-  [data-section='log'] {
+  /* Beside the two pages of the table */
+  [data-section='name'] {
     grid-row: span 2;
   }
 }
@@ -360,53 +360,57 @@
   color: var(--text-accent);
   font-variant-numeric: tabular-nums;
 }
-.party-order {
+.party {
   display: grid;
-  gap: var(--spacing-2);
+  gap: var(--spacing-3);
 }
-.party-order__item {
+.party__row {
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
-  padding: var(--spacing-1) var(--spacing-2);
-  background-color: var(--surface-raised);
   border-radius: var(--radius-md);
 }
-.party-order__item span {
+.party__row .card {
   flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
-.party-order__item[data-dragging] {
+.party__row[data-dragging] {
   opacity: 0.4;
 }
-.party-order__item:is([data-drop-target], [data-focus-visible]) {
-  outline: 2px solid var(--border-accent);
+.party__row:is([data-drop-target], [data-focus-visible]),
+.party :is(.party__grip, .party__moves button):focus-visible {
+  outline: 2px solid var(--color-gold-400);
 }
-.party-order button {
+.party__grip,
+.party__moves button {
   min-width: 2rem;
-  min-height: 2rem;
+  min-height: 1.75rem;
   background: transparent;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  color: var(--text-primary);
+  color: var(--text-secondary);
   cursor: pointer;
 }
-.party-order .party-order__grip {
+.party__grip {
+  min-width: 1.5rem;
   border: none;
   color: var(--text-tertiary);
   cursor: grab;
 }
-.party-order button:disabled {
+.party__moves {
+  display: grid;
+  gap: var(--spacing-1);
+}
+.party__moves button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
-.party-order button:focus-visible {
-  outline: 2px solid var(--color-gold-400);
-}
-.party-order__said {
+.party__said {
   font-size: var(--text-xs);
   color: var(--text-secondary);
+}
+.party__said:empty {
+  display: none;
 }
 .facts > div {
   display: flex;

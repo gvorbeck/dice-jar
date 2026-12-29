@@ -9,20 +9,19 @@ type Backup = Extract<ImportCheck, { ok: true }>;
 const FAILED = 'Something went wrong. Check your connection and try again.';
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-/** The two pages of the table that are not a character. */
-function Pages() {
+/** A page of the table that is not a character. */
+function PageLink({ to, children }: { to: string; children: string }) {
   const at = gameUrl(useParams()['gameId'] ?? '');
   return (
     <Row>
-      <Link className="btn" to={`${at}/steading`}>
-        Open Steading Playbook
-      </Link>
-      <Link className="btn" to={`${at}/gm`}>
-        Open GM Playbook
+      <Link className="btn" to={`${at}/${to}`}>
+        {children}
       </Link>
     </Row>
   );
 }
+const Steading = () => <PageLink to="steading">Open Steading Playbook</PageLink>;
+const Gm = () => <PageLink to="gm">Open GM Playbook</PageLink>;
 
 /** A backup replaces the whole game, so the game of now goes to a file first. That file is the only way back. */
 function Restore({ act }: SectionProps<null>) {
@@ -117,8 +116,8 @@ const factsOf = ({ envelope, summary }: Backup) => [
 
 const panels: Panel[] = [
   { id: 'name', title: 'Name of the game', first: true, Body: lazy(() => import('./custom/GameName')) },
-  { id: 'pages', title: 'Steading and GM', first: true, Body: Pages },
-  { id: 'order', title: 'Order of the party', Body: lazy(() => import('./custom/PartyOrder')) },
+  { id: 'steading', title: 'Steading', first: true, Body: Steading },
+  { id: 'gm', title: 'GM', first: true, Body: Gm },
   { id: 'restore', title: 'Backup and restore', premium: true, Body: Restore },
 ];
 export default panels;

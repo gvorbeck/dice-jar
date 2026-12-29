@@ -12,7 +12,7 @@ Rules MCP server: `stonetop-rules`.
 - A GM playbook and a steading playbook for quick reference during play. The GM playbook has a Threats tab: write up each threat with its type, tracker, instinct, grim portents, impending doom and stakes, tick portents as they happen, move a threat between trackers, and cross it off when it ends.
 - Places and NPCs on the steading playbook. A place has a name, tags and notes. An NPC has tags and can link to a place. Both show their tags and notes in a list.
 - Live sync. Firestore keeps every player's view up to date without a page refresh.
-- One character for each playbook. The game page offers only the playbooks that nobody has, and the server refuses a second one. The section "Order of the party" sets the order for the whole table.
+- One character for each playbook. The game page offers only the playbooks that nobody has, and the server refuses a second one. The list of characters has a grip and two buttons on each row, and they set the order for the whole table.
 - A roll log for each game. The server keeps every roll, and the game page shows the newest 50. A premium game pages back through older rolls, 50 at a time. Only the browser holds a free game to 50: the rules let anyone read every roll.
 - A free game holds 5 characters (`FREE_CHARACTERS` in `@dice-jar/supporter`). A game that already has more keeps them, but adds no more. Premium lifts the limit. The browser alone checks it (issue #297).
 - Premium, from a Polar subscription: game export and import, a print button on the character sheet, the whole roll log, and more than 5 characters, for everyone in a premium game.
@@ -22,7 +22,7 @@ Rules MCP server: `stonetop-rules`.
 | Path                        |                                                                         |
 | --------------------------- | ----------------------------------------------------------------------- |
 | `/`                         | Home: make a game, or open one by its ID                                |
-| `/g/:gameId`                | The game: name, pages, characters, order of the party, roll log         |
+| `/g/:gameId`                | The game: name, links to the playbooks, characters, roll log            |
 | `/g/:gameId/gm`             | The GM playbook (tabs: Reference, Session, Threats, World, Move Search) |
 | `/g/:gameId/steading`       | The steading playbook                                                   |
 | `/g/:gameId/c/:characterId` | One character's sheet                                                   |

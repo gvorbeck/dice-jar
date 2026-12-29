@@ -1,5 +1,5 @@
 // What a table does: start a game, build a party, come back later (or from another device) and find it as left.
-import { freshPage } from '@dice-jar/e2e-helpers';
+import { expectAccessible, freshPage } from '@dice-jar/e2e-helpers';
 import { expect, test } from '@playwright/test';
 import { addCharacter, createGame, party, partyOrder, removeCharacter, serverGame } from './helpers';
 
@@ -21,7 +21,7 @@ test('the order of the party can be changed from the keyboard buttons and is sav
   await addCharacter(page, 'The Blessed');
   await addCharacter(page, 'The Fox');
 
-  // The move buttons are collapsed until they take keyboard focus, so reach them the way a keyboard user does.
+  await expectAccessible(page); // the list with its grips and move buttons
   await page.getByRole('button', { name: /^Move The Blessed down$/ }).focus();
   await page.keyboard.press('Enter');
 

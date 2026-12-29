@@ -1,6 +1,6 @@
 import { defineGame, defineRecord } from '@dice-jar/app';
 import { getPlaybook } from '@/lib/constants';
-import { SCHEMA_VERSION } from '@/lib/gameShape';
+import { SCHEMA_VERSION } from '@/lib/schemaVersion';
 import { readRoll, toLogged } from '@/lib/rollLog';
 import { SITE } from '@/lib/site';
 import { levelOf } from '@/rules/level';
@@ -18,6 +18,7 @@ export const game = defineGame({
       plural: 'Characters',
       collection: 'characters',
       order: 'order',
+      cards: () => import('./custom/Party'),
       view: () => import('./character'),
       card: (c, { data, level = 1 }) => {
         const playbook = getPlaybook(c.playbook)?.label ?? String(c.playbook);
