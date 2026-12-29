@@ -1,6 +1,6 @@
 import { forwardRef, createElement } from 'react';
 import type { ReactNode, HTMLAttributes, ElementType } from 'react';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import './Typography.css';
 
 type TypographyVariant =

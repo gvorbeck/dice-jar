@@ -1,4 +1,4 @@
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import './StatusDot.css';
 
 type StatusType = 'active' | 'inactive' | 'warning' | 'error' | 'success' | 'custom';

@@ -1,6 +1,6 @@
 import { forwardRef, useState } from 'react';
 import type { ImgHTMLAttributes } from 'react';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import './Image.css';
 
 type ImageVariant = 'logo' | 'avatar' | 'standard';

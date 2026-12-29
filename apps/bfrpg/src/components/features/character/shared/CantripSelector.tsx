@@ -1,7 +1,6 @@
 import { Icon } from '@/components/ui/core/display/Icon';
 import { useState, useMemo, useCallback, memo, forwardRef } from 'react';
-import { cn } from '@dice-jar/cn';
-import { useLatest, useUndoableRemove, Button, EmptyState } from '@dice-jar/browser';
+import { useLatest, useUndoableRemove, Button, EmptyState, cn } from '@dice-jar/browser';
 import { useModal } from '@/hooks';
 import Card from '@/components/ui/core/display/Card';
 import Typography from '@/components/ui/core/display/Typography';

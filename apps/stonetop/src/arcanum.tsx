@@ -1,7 +1,6 @@
 // What the minor and the major arcana have in common.
 import { useState } from 'react';
-import { Check, Counter, Field, Hint, NumField } from '@dice-jar/browser';
-import { cn } from '@dice-jar/cn';
+import { Check, Counter, Field, Hint, NumField, cn } from '@dice-jar/browser';
 import { Action, Items, Row, type SectionProps } from '@dice-jar/app';
 import { CUSTOM_TRACK_MAX } from '@/lib/constants';
 import { generateId } from '@/lib/id';

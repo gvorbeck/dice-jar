@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import type { ReactNode, HTMLAttributes, RefObject } from 'react';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import './List.css';
 
 type ListVariant = 'disc' | 'grid' | 'steps' | 'breadcrumb';

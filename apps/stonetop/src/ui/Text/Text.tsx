@@ -1,5 +1,5 @@
 import { type ComponentPropsWithoutRef } from 'react';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import { parseInlineMarkdown } from '@/lib/parseMarkdown';
 
 interface TextProps extends ComponentPropsWithoutRef<'span'> {

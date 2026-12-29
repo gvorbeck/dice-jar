@@ -1,6 +1,5 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Button, Check, Choice, ConfirmDialog, RadioGroup, useUndoableRemove } from '@dice-jar/browser';
-import { cn } from '@dice-jar/cn';
+import { Button, Check, Choice, ConfirmDialog, RadioGroup, useUndoableRemove, cn } from '@dice-jar/browser';
 
 // Every control takes `className`: the hook of the theme for one control, as in `counter--hp`.
 

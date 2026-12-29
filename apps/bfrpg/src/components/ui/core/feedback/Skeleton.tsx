@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import type { HTMLAttributes } from 'react';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import './Skeleton.css';
 
 type SkeletonVariant = 'text' | 'card' | 'circle' | 'stat' | 'table-row';

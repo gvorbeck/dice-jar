@@ -1,9 +1,8 @@
 import { forwardRef, useState } from 'react';
 import { Button as AriaButton, Disclosure, DisclosurePanel } from 'react-aria-components';
 import SectionHeader from '@/components/ui/composite/SectionHeader';
-import { cn } from '@dice-jar/cn';
 import './SectionWrapper.css';
-import { store } from '@dice-jar/browser';
+import { store, cn } from '@dice-jar/browser';
 
 interface SectionWrapperProps {
   title: React.ReactNode;

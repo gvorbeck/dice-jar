@@ -1,5 +1,4 @@
-import { Button } from '@dice-jar/browser';
-import { cn } from '@dice-jar/cn';
+import { Button, cn } from '@dice-jar/browser';
 import React, { useRef, useState, useId } from 'react';
 
 import { Icon } from '@/components/ui/core/display/Icon';

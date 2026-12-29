@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button as AriaButton, Disclosure, DisclosurePanel } from 'react-aria-components';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import { Icon } from '../Icon/Icon';
 
 interface CollapseProps {

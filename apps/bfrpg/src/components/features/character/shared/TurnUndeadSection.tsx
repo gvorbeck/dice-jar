@@ -1,11 +1,10 @@
-import { Button } from '@dice-jar/browser';
+import { Button, cn } from '@dice-jar/browser';
 import Card from '@/components/ui/core/display/Card';
 import Typography from '@/components/ui/core/display/Typography';
 
 import SectionHeader from '@/components/ui/composite/SectionHeader';
 import { Icon } from '@/components/ui/core/display/Icon';
 import { useDiceRoll } from '@/hooks/dice/useDiceRoll';
-import { cn } from '@dice-jar/cn';
 import './TurnUndeadSection.css';
 
 interface TurnUndeadSectionProps {

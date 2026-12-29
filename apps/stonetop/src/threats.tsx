@@ -1,7 +1,6 @@
 // The threats of the GM (Book 1, pp. 277-290). The types and their moves are in `rules/threats.ts`.
 import { useState } from 'react';
-import { cn } from '@dice-jar/cn';
-import { Check, Field, Hint, Select } from '@dice-jar/browser';
+import { Check, Field, Hint, Select, cn } from '@dice-jar/browser';
 import { Action, Items, Row, type SectionProps } from '@dice-jar/app';
 import { generateId } from '@/lib/id';
 import type { Threat, ThreatTracker, ThreatType } from '@/model';

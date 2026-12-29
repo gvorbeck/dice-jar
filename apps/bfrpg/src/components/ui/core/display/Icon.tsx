@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import './Icon.css';
 
 /**

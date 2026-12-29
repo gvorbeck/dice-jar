@@ -1,11 +1,10 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
-import { EmptyState, Field } from '@dice-jar/browser';
+import { EmptyState, Field, cn } from '@dice-jar/browser';
 import React, { useState, useId, useMemo, useCallback } from 'react';
 import { Button as AriaButton, Disclosure, DisclosurePanel } from 'react-aria-components';
 
 import { Card, Typography } from '@/components/ui/core/display';
 import { useDebounce } from '@/hooks';
-import { cn } from '@dice-jar/cn';
 import './Accordion.css';
 
 interface AccordionItem {

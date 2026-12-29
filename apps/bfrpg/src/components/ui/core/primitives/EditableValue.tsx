@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect, forwardRef } from 'react';
-import { NumField } from '@dice-jar/browser';
+import { NumField, cn } from '@dice-jar/browser';
 import { Icon } from '@/components/ui/core/display/Icon';
-import { cn } from '@dice-jar/cn';
 import './EditableValue.css';
 
 interface EditableValueProps {

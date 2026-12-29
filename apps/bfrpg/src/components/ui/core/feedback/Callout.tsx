@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import type { ReactNode, HTMLAttributes } from 'react';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import { Icon } from '@/components/ui/core/display/Icon';
 import type { IconName } from '@/components/ui/core/display/Icon';
 import { Typography } from '@/components/ui/core/display';

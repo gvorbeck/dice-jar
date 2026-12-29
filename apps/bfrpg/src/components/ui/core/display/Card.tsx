@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import type { ReactNode, HTMLAttributes } from 'react';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import './Card.css';
 
 type CardVariant = 'info' | 'success' | 'standard' | 'nested' | 'gradient' | 'hero';

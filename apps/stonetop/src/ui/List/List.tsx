@@ -1,4 +1,4 @@
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import { isValidElement } from 'react';
 import { Text } from '../Text/Text';
 

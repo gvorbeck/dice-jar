@@ -1,7 +1,6 @@
 import { forwardRef, useCallback } from 'react';
 import type { ReactNode, HTMLAttributes, ThHTMLAttributes, TdHTMLAttributes } from 'react';
-import { cn } from '@dice-jar/cn';
-import { EmptyState } from '@dice-jar/browser';
+import { EmptyState, cn } from '@dice-jar/browser';
 import './Table.css';
 import { SkeletonTableRow } from '@/components/ui/core/feedback';
 

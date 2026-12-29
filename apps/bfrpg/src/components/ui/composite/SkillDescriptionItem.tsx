@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Typography } from '@/components/ui/core/display';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import StatusDot from './StatusDot';
 import './SkillDescriptionItem.css';
 

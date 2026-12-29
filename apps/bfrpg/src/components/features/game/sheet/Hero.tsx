@@ -1,5 +1,5 @@
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
-import { Button, Field } from '@dice-jar/browser';
+import { Button, Field, cn } from '@dice-jar/browser';
 import { useReturnFocus } from '@/hooks/ui/useReturnFocus';
 import { forwardRef, useState, useRef, useEffect } from 'react';
 import type { HTMLAttributes } from 'react';
@@ -7,7 +7,6 @@ import type { Game } from '@/types';
 
 import { Icon } from '@/components/ui/core/display';
 import { Typography } from '@/components/ui/core/display';
-import { cn } from '@dice-jar/cn';
 import '../GameButtons.css';
 import '@/components/features/character/sheet/Hero.css';
 

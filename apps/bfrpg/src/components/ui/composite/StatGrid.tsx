@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Card } from '@/components/ui/core/display';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import './StatGrid.css';
 
 interface StatItem {

@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import type { JSX } from 'react';
 import { Typography } from '@/components/ui/core/display';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import './MarkdownText.css';
 
 interface MarkdownTextProps {

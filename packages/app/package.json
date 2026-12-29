@@ -14,7 +14,6 @@
   },
   "dependencies": {
     "@dice-jar/browser": "*",
-    "@dice-jar/cn": "*",
     "@dice-jar/dice": "*",
     "@dice-jar/discord-bot": "*",
     "@dice-jar/firebase": "*",

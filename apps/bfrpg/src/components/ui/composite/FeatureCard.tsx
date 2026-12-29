@@ -1,4 +1,4 @@
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import { Icon } from '@/components/ui/core/display';
 import type { IconName } from '@/components/ui/core/display';
 import './FeatureCard.css';

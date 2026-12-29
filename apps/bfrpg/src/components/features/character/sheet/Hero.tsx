@@ -1,6 +1,6 @@
 import { Group } from 'react-aria-components';
 import { CLEAR } from '@/components/ui/core/primitives/ClearIcon';
-import { Button, Field } from '@dice-jar/browser';
+import { Button, Field, cn } from '@dice-jar/browser';
 import { useReturnFocus } from '@/hooks/ui/useReturnFocus';
 import { forwardRef, useState, useRef, useEffect } from 'react';
 import type { HTMLAttributes } from 'react';
@@ -9,7 +9,6 @@ import { AvatarChangeModal, SettingsModal } from '@/components/modals';
 
 import { Details } from '@/components/ui/composite';
 import { Icon, Image, Typography } from '@/components/ui/core/display';
-import { cn } from '@dice-jar/cn';
 import { characterNameSchema, getClassName, getInitials, isCustomRace, getRaceById } from '@/utils';
 import { validate } from '@/validation';
 

@@ -1,6 +1,6 @@
 import { forwardRef, useState, useEffect, useCallback } from 'react';
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import { TooltipWrapper } from '@/components';
 import { useFocusManagement } from '@/hooks';
 import './FloatingActionButton.css';

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '@/components/ui/core/display/Icon';
 import List, { ListItem } from './List';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import './Breadcrumb.css';
 
 interface BreadcrumbItem {

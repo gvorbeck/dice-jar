@@ -1,6 +1,6 @@
 import { Badge, Card, Typography } from '@/components/ui/core/display';
 import { TextHeader } from '@/components/ui/composite/TextHeader';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import type { Spell, Cantrip } from '@/types';
 import './SpellDetails.css';
 

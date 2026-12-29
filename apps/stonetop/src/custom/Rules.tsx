@@ -1,5 +1,5 @@
 import { memo, useId, type ReactNode } from 'react';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import { parseInlineMarkdown, parseMarkdown } from '@/lib/parseMarkdown';
 import type { MoveBlock, MoveDefinition } from '@/model';
 import { Divider, Heading, Icon, List, Text } from '@/ui';

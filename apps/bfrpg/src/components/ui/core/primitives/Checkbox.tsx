@@ -1,7 +1,7 @@
 import { forwardRef, useId } from 'react';
 import { Checkbox as AriaCheckbox } from 'react-aria-components';
 import { Icon } from '@/components/ui/core/display/Icon';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import './Checkbox.css';
 
 const CHECK_ICON_SIZE = { sm: 'xs', md: 'sm', lg: 'md' } as const;

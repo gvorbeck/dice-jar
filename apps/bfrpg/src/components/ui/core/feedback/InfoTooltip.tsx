@@ -1,7 +1,6 @@
-import { Tooltip } from '@dice-jar/browser';
+import { Tooltip, cn } from '@dice-jar/browser';
 import { Icon, type IconName } from '@/components/ui/core/display/Icon';
 import type { ReactNode } from 'react';
-import { cn } from '@dice-jar/cn';
 import './InfoTooltip.css';
 import './Tooltip.css';
 

@@ -1,6 +1,5 @@
-import { Button, type ButtonProps } from '@dice-jar/browser';
+import { Button, type ButtonProps, cn } from '@dice-jar/browser';
 import { forwardRef } from 'react';
-import { cn } from '@dice-jar/cn';
 import { StatusDot } from '@/components/ui/composite';
 import './RollableButton.css';
 

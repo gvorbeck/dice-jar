@@ -1,5 +1,5 @@
 import { forwardRef, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 
 type InputProps = { multiline?: false } & InputHTMLAttributes<HTMLInputElement>;
 type TextareaProps = { multiline: true } & TextareaHTMLAttributes<HTMLTextAreaElement>;

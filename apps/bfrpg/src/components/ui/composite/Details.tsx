@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import type { ReactNode } from 'react';
 import { Typography } from '@/components/ui/core/display';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import './Details.css';
 
 export interface DescriptionItem {

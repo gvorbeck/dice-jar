@@ -1,6 +1,6 @@
 import { forwardRef, useId } from 'react';
 import { Switch as AriaSwitch } from 'react-aria-components';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import './Switch.css';
 
 interface SwitchProps {

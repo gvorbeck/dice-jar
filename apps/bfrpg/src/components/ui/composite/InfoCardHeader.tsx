@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cn } from '@dice-jar/cn';
+import { cn } from '@dice-jar/browser';
 import { Badge, Typography } from '@/components/ui/core/display';
 import './InfoCardHeader.css';
 
