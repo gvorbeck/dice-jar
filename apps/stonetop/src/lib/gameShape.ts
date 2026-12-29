@@ -8,7 +8,7 @@
 // doesn't know about. Anything that cannot be carried over exactly makes `splitGame` refuse the game (it never
 // drops or repairs data), so a refused game is left as it is and reported.
 
-import { SCHEMA_VERSION } from './schemaVersion.ts';
+export const SCHEMA_VERSION = 2;
 
 /** The level a restore stores: the number a character has, a number written as text, or 1 when it has none. Anything else is undefined: a restore refuses it rather than guess. */
 export const restoredLevel = (level: unknown): number | undefined => {

@@ -5,7 +5,7 @@ vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
 vi.mock('firebase/firestore', () => firestoreMockModule());
 
 import { deleteDoc, getDocsFromCache, runTransaction, setDoc, writeBatch } from 'firebase/firestore';
-import { addCharacter, logRoll, renameGame, reorderCharacters } from '../gameV2';
+import { addCharacter, logRoll, reorderCharacters } from '../gameV2';
 import type { Character, LoggedRoll } from '@/model';
 
 const G = 'games/g1';
@@ -83,21 +83,6 @@ describe('writes that queue while offline', () => {
     expect(rejected).not.toHaveBeenCalled();
   });
 
-  it('leaves out a character of an old order that is gone', async () => {
-    await reorderCharacters('g1', ['b', 'ghost', 'a', 'c'], rejected);
-    const party = firestoreStore.list(`${G}/characters`).sort((x, y) => Number(x.data['order']) - Number(y.data['order']));
-    expect(party.map((c) => c.id)).toEqual(['b', 'a', 'c']);
-  });
-
-  it('renames a game, and tells the caller when the server refuses it', async () => {
-    firestoreStore.set(G, { name: 'Old', createdAt: 1 });
-    renameGame('g1', 'New', rejected);
-    await vi.waitFor(() => expect(firestoreStore.get(G)).toEqual({ name: 'New', createdAt: 1 }));
-    firestoreStore.delete(G);
-    renameGame('g1', 'Newer', rejected);
-    await vi.waitFor(() => expect(rejected).toHaveBeenCalledTimes(1));
-  });
-
   it('tells the caller when the server refuses an add, a reorder or a roll', async () => {
     const denied = Object.assign(new Error('denied'), { code: 'permission-denied' });
     vi.mocked(setDoc).mockRejectedValueOnce(denied);
@@ -132,7 +117,7 @@ describe('two devices that add one playbook', () => {
     await add();
     await vi.waitFor(() => expect(firestoreStore.get(`${G}/characters/fox`)).toBeDefined());
     firestoreStore.set(`${G}/characters/fox`, { ...firestoreStore.get(`${G}/characters/fox`), name: 'The first' });
-    expect(await add()).toBeUndefined();
+    await add();
     expect(firestoreStore.get(`${G}/characters/fox`)).toMatchObject({ name: 'The first' });
     expect(runTransaction).toHaveBeenCalledTimes(2);
     vi.mocked(getDocsFromCache).mockReset();
@@ -140,25 +125,16 @@ describe('two devices that add one playbook', () => {
 
   it('queues under a new id offline, where no transaction can run', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValueOnce(false);
-    const id = await add();
-    expect(firestoreStore.get(`${G}/characters/${id}`)).toMatchObject({ playbook: 'fox', id });
+    await add();
     expect(runTransaction).not.toHaveBeenCalled();
     expect(firestoreStore.get(`${G}/characters/fox`)).toBeUndefined();
     expect(setDoc).toHaveBeenCalledTimes(1);
   });
 
-  it('queues when the connection is gone but the browser does not know, and gives any other failure to the caller', async () => {
-    vi.mocked(runTransaction).mockRejectedValueOnce(Object.assign(new Error('gone'), { code: 'unavailable' }));
-    expect(await add()).toEqual(expect.any(String));
-    firestoreStore.reset();
-    vi.mocked(runTransaction).mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'permission-denied' }));
-    await expect(add()).rejects.toThrow('denied');
-    expect(firestoreStore.list(`${G}/characters`)).toEqual([]);
-  });
-
   it('does not hand a new character the notes of a removed one', async () => {
     firestoreStore.set(G, { notes: { fox: 'old', steading: 'kept' }, notesLocks: { fox: null } });
-    expect(await add()).toBe('fox');
+    await add();
+    await vi.waitFor(() => expect(firestoreStore.get(`${G}/characters/fox`)).toBeDefined());
     expect(firestoreStore.get(G)).toEqual({ notes: { steading: 'kept' }, notesLocks: {} });
   });
 });

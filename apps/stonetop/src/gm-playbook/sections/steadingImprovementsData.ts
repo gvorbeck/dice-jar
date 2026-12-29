@@ -1,7 +1,7 @@
 import type { GmImprovement } from '@/model';
 import { generateId } from '@/lib/id';
 
-interface CheckItem {
+export interface CheckItem {
   label: string;
   count?: number;
   // Names the saved box instead of its position. Set it when the box's old position meant something else, so old saves cannot be misread.

@@ -43,7 +43,7 @@ const makeQuerySnapshot = (collectionPath: string) => {
     .filter((p) => p.startsWith(`${collectionPath}/`) && !p.slice(collectionPath.length + 1).includes('/'))
     .sort()
     .map((p) => makeSnapshot(p));
-  return { docs: docsHere, metadata: { fromCache: false, hasPendingWrites: false }, size: docsHere.length, empty: docsHere.length === 0 };
+  return { docs: docsHere, size: docsHere.length, empty: docsHere.length === 0 };
 };
 
 const emit = (path: string) => {
@@ -70,7 +70,6 @@ interface ArrayUnionOp {
   values: unknown[];
 }
 
-const arrayRemoveMarker = Symbol('arrayRemove');
 const deleteFieldMarker = Symbol('deleteField');
 
 // A field path of exact steps, as the real FieldPath: no step is read as a dotted path.
@@ -90,21 +89,21 @@ const setAtPath = (target: Record<string, unknown>, segments: string[], value: u
     cursor = cursor[part] as Record<string, unknown>;
   }
   const last = segments[segments.length - 1]!;
-  const op = value as { [arrayUnionMarker]?: true; [arrayRemoveMarker]?: true; values: unknown[] } | null | undefined;
-  const list = Array.isArray(cursor[last]) ? (cursor[last] as unknown[]) : [];
   if (isDelete) delete cursor[last];
-  else if (op?.[arrayUnionMarker]) cursor[last] = [...new Set([...list, ...op.values])];
-  else if (op?.[arrayRemoveMarker]) cursor[last] = list.filter((x) => !op.values.includes(x));
   else cursor[last] = value;
 };
 
-// Apply an update: an object of changes (`a.b.c` is a dot path), or the real (field, value, field, value, ...) form.
-const applyUpdate = (target: DocData, first: DocData | FieldPath | string, rest: unknown[]): DocData => {
+// Apply an updateDoc payload onto a target object, honoring `a.b.c` dot-paths
+// (Firestore's nested-field syntax) and arrayUnion sentinels.
+const applyUpdate = (target: DocData, payload: DocData): DocData => {
   const next = structuredClone(target);
-  const all = first instanceof FieldPath || typeof first === 'string' ? [first, ...rest] : Object.entries(first).flat();
-  for (let i = 0; i < all.length; i += 2) {
-    const field = all[i] as FieldPath | string;
-    setAtPath(next, field instanceof FieldPath ? field.segments : field.split('.'), all[i + 1]);
+  for (const [key, value] of Object.entries(payload)) {
+    if (value && typeof value === 'object' && (value as ArrayUnionOp)[arrayUnionMarker]) {
+      const existing = Array.isArray(next[key]) ? (next[key] as unknown[]) : [];
+      next[key] = [...existing, ...(value as ArrayUnionOp).values];
+      continue;
+    }
+    setAtPath(next, key.split('.'), value);
   }
   return next;
 };
@@ -162,8 +161,7 @@ export const firestoreStore = {
 export const firestoreMockModule = () => {
   let autoId = 0;
 
-  const doc = vi.fn((_db: unknown, ...segments: string[]): Ref & { id: string } => ({
-    id: segments.join('/').split('/').pop()!,
+  const doc = vi.fn((_db: unknown, ...segments: string[]): Ref => ({
     path: segments.join('/'),
     __kind: 'doc',
   }));
@@ -178,7 +176,6 @@ export const firestoreMockModule = () => {
 
   const deleteDoc = vi.fn(async (ref: Ref) => {
     docs.delete(ref.path);
-    await null; // listeners hear of a write only after the caller sent it
     emit(ref.path);
   });
 
@@ -191,14 +188,22 @@ export const firestoreMockModule = () => {
   const updateDoc = vi.fn(async (ref: Ref, first: DocData | FieldPath | string, ...rest: unknown[]) => {
     const existing = docs.get(ref.path);
     if (existing === undefined) throw Object.assign(new Error(`No document to update: ${ref.path}`), { code: 'not-found' });
-    docs.set(ref.path, applyUpdate(existing, first, rest));
-    await null; // listeners hear of a write only after the caller sent it
+    if (first instanceof FieldPath || typeof first === 'string') {
+      const next = structuredClone(existing);
+      const pairs = [first, ...rest];
+      for (let i = 0; i < pairs.length; i += 2) {
+        const field = pairs[i] as FieldPath | string;
+        setAtPath(next, field instanceof FieldPath ? field.segments : field.split('.'), pairs[i + 1]);
+      }
+      docs.set(ref.path, next);
+    } else {
+      docs.set(ref.path, applyUpdate(existing, first));
+    }
     emit(ref.path);
   });
 
   const setDoc = vi.fn(async (ref: Ref, data: DocData) => {
     docs.set(ref.path, structuredClone(data));
-    await null; // listeners hear of a write only after the caller sent it
     emit(ref.path);
   });
 
@@ -244,11 +249,11 @@ export const firestoreMockModule = () => {
     const ops: (() => void)[] = [];
     return {
       set: (ref: Ref, data: DocData) => void ops.push(() => docs.set(ref.path, structuredClone(data))),
-      update: (ref: Ref, first: DocData | FieldPath | string, ...rest: unknown[]) =>
+      update: (ref: Ref, payload: DocData) =>
         void ops.push(() => {
           const existing = docs.get(ref.path);
           if (existing === undefined) throw Object.assign(new Error(`No document to update: ${ref.path}`), { code: 'not-found' });
-          docs.set(ref.path, applyUpdate(existing, first, rest));
+          docs.set(ref.path, applyUpdate(existing, payload));
         }),
       delete: (ref: Ref) => void ops.push(() => docs.delete(ref.path)),
       commit: async () => {
@@ -260,16 +265,15 @@ export const firestoreMockModule = () => {
           before.forEach((v, k) => docs.set(k, v));
           throw e;
         }
-        await null; // as in updateDoc
         new Set([...before.keys(), ...docs.keys()]).forEach(emit);
       },
     };
   });
 
   // Minimal transaction implementation: get() reads current state, set()/update()
-  // mutate the store. One runs after the other, so the second reads what the first wrote.
-  let running: Promise<unknown> = Promise.resolve();
-  const runTransaction = vi.fn((_db: unknown, updater: (tx: Transaction) => Promise<unknown>) => {
+  // mutate the store. No real isolation, but enough to exercise read-modify-write
+  // logic (withCharacters, createGameWithId) deterministically.
+  const runTransaction = vi.fn(async (_db: unknown, updater: (tx: Transaction) => Promise<unknown>) => {
     const tx: Transaction = {
       get: async (ref: Ref) => makeSnapshot(ref.path),
       set: (ref: Ref, data: DocData) => {
@@ -282,21 +286,27 @@ export const firestoreMockModule = () => {
       },
       update: (ref: Ref, first: DocData | FieldPath | string, ...rest: unknown[]) => {
         const existing = docs.get(ref.path) ?? {};
-        docs.set(ref.path, applyUpdate(existing, first, rest));
+        if (first instanceof FieldPath || typeof first === 'string') {
+          const next = structuredClone(existing);
+          const pairs = [first, ...rest];
+          for (let i = 0; i < pairs.length; i += 2) {
+            const field = pairs[i] as FieldPath | string;
+            setAtPath(next, field instanceof FieldPath ? field.segments : field.split('.'), pairs[i + 1]);
+          }
+          docs.set(ref.path, next);
+        } else {
+          docs.set(ref.path, applyUpdate(existing, first));
+        }
         emit(ref.path);
       },
     };
-    const run = running.then(() => updater(tx));
-    running = run.catch(() => {});
-    return run;
+    return updater(tx);
   });
 
   const arrayUnion = vi.fn((...values: unknown[]): ArrayUnionOp => ({
     [arrayUnionMarker]: true,
     values,
   }));
-
-  const arrayRemove = vi.fn((...values: unknown[]) => ({ [arrayRemoveMarker]: true, values }));
 
   // src/lib/firebase.ts calls initializeFirestore at import time; return a dummy
   // db so that module loads under the same firebase/firestore mock. Tests should
@@ -325,7 +335,6 @@ export const firestoreMockModule = () => {
     limit,
     runTransaction,
     arrayUnion,
-    arrayRemove,
     initializeFirestore,
     persistentLocalCache,
     persistentMultipleTabManager,

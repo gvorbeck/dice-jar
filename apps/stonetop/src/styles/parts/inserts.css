@@ -1,0 +1,855 @@
+/* ── character/playbooks/shared/InsertSections ── */
+.insert-sections-purpose-detail {
+  padding-left: calc(16px + var(--spacing-3));
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.insert-sections-purpose-name-input {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+}
+
+.insert-sections-trigger-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.insert-sections-trigger-item {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* ── character/playbooks/shared/InsertLayout ── */
+.insert-layout-move-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-2);
+}
+
+/* ── character/playbooks/ghost/GhostInsert ── */
+.ghost-insert-fury-section {
+  margin-top: var(--spacing-4);
+  padding-top: var(--spacing-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ── character/playbooks/thrall/ThrallInsert ── */
+.thrall-insert-master-input {
+  margin-top: var(--spacing-3);
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+}
+
+.thrall-insert-move-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-2);
+}
+
+.thrall-insert-mark-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding-bottom: var(--spacing-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.thrall-insert-mark-entry:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.thrall-insert-mark-entry[data-crossed-off] {
+  opacity: 0.45;
+}
+
+.thrall-insert-cross-off-btn {
+  flex-shrink: 0;
+}
+
+.thrall-insert-cross-off-btn[data-active] {
+  color: var(--text-danger);
+  border-color: var(--color-danger);
+}
+
+.thrall-insert-cross-off-btn[data-active]:hover {
+  color: var(--text-danger);
+  border-color: var(--color-danger);
+}
+
+.thrall-insert-cross-off-btn:focus-visible {
+  outline: 2px solid var(--color-accent, currentColor);
+  outline-offset: 2px;
+}
+
+/* ── character/playbooks/shared/CrewWidgets ── */
+.crew-widgets-stat-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-1);
+  flex-shrink: 0;
+}
+
+.crew-widgets-stat-input {
+  width: var(--stat-box-size, 72px);
+  min-width: var(--stat-box-size, 72px);
+  max-width: var(--stat-box-size, 72px);
+  height: 56px;
+  padding: var(--spacing-2);
+  background-color: var(--surface-raised);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.15s ease;
+  box-sizing: border-box;
+}
+
+.crew-widgets-stat-input::-webkit-outer-spin-button,
+.crew-widgets-stat-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+
+.crew-widgets-stat-input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+.crew-widgets-stat-input:focus-visible {
+  border-color: var(--border-accent);
+  background-color: var(--surface-overlay);
+}
+
+.crew-widgets-stat-input[data-size='sm'] {
+  width: 64px;
+  min-width: 64px;
+  max-width: 64px;
+  height: 52px;
+  font-size: var(--text-lg);
+  background-color: var(--surface-overlay);
+}
+
+.crew-widgets-stat-static {
+  width: var(--stat-box-size, 72px);
+  min-width: var(--stat-box-size, 72px);
+  max-width: var(--stat-box-size, 72px);
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  font-family: var(--font-sans);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.crew-widgets-stat-label {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  text-align: center;
+  word-break: break-word;
+  text-wrap: balance;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+.crew-widgets-gear-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-4);
+}
+
+@media (max-width: 480px) {
+  .crew-widgets-gear-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.crew-widgets-gear-input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--spacing-1) var(--spacing-2);
+  background-color: var(--surface-raised);
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.crew-widgets-gear-input::placeholder {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+.crew-widgets-gear-input:focus-visible {
+  border-color: var(--border-accent);
+}
+
+/* ── character/playbooks/followers/FollowersInsert ── */
+.followers-insert-empty {
+  margin: 0 0 var(--spacing-4);
+}
+
+.followers-insert-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  background-color: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--spacing-4);
+}
+
+.followers-insert-card + .followers-insert-card {
+  margin-top: 0;
+}
+
+.followers-insert-name-tag-row {
+  display: flex;
+  flex: 1;
+  gap: var(--spacing-2);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.followers-insert-name-input {
+  flex: 2;
+  min-width: 100px;
+  font-size: var(--text-sm);
+}
+
+.followers-insert-tag-input {
+  flex: 3;
+  min-width: 120px;
+  font-size: var(--text-sm);
+}
+
+.followers-insert-flags {
+  display: flex;
+  gap: var(--spacing-4);
+  flex-wrap: wrap;
+}
+
+.followers-insert-stats-row {
+  display: flex;
+  gap: var(--spacing-3);
+  flex-wrap: wrap;
+}
+
+.followers-insert-stat-max-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.followers-insert-stat-note {
+  font-size: var(--text-xs);
+}
+
+.followers-insert-max-hp-input {
+  width: 30px;
+  min-width: 30px;
+  max-width: 30px;
+  padding: 1px 2px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  color: var(--text-secondary);
+  font-family: var(--font-serif);
+  font-size: var(--text-xs);
+  font-style: italic;
+  text-align: center;
+  outline: none;
+  transition: none;
+  -moz-appearance: textfield;
+}
+
+.followers-insert-max-hp-input::-webkit-outer-spin-button,
+.followers-insert-max-hp-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+
+.followers-insert-max-hp-input:focus {
+  border: none;
+  border-bottom: 1px solid var(--border-accent);
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.followers-insert-field-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.followers-insert-field-label {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.followers-insert-field-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.followers-insert-moves-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding-left: var(--spacing-4);
+}
+
+.followers-insert-cost-loyalty-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  flex-wrap: wrap;
+}
+
+.followers-insert-cost-loyalty-row .followers-insert-field-row {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── character/sections/Arcana/ArcanaSubTabs ── */
+.arcana-sub-tabs-tab-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  flex-wrap: wrap;
+}
+
+.arcana-sub-tabs-sub-tab__bar {
+  display: flex;
+  gap: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  align-self: flex-start;
+}
+
+.arcana-sub-tabs-sub-tab {
+  padding: var(--spacing-2) var(--spacing-4);
+  background: none;
+  border: none;
+  border-right: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 100ms ease,
+    color 100ms ease;
+}
+
+.arcana-sub-tabs-sub-tab:last-child {
+  border-right: none;
+}
+
+.arcana-sub-tabs-sub-tab:hover {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.arcana-sub-tabs-sub-tab[data-focus-visible] {
+  outline: 2px solid var(--border-accent);
+  outline-offset: -1px;
+}
+
+.arcana-sub-tabs-sub-tab[data-selected] {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.arcana-sub-tabs-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25em;
+  height: 1.25em;
+  padding: 0 var(--spacing-1);
+  margin-left: var(--spacing-2);
+  background: var(--border-accent);
+  /* Fixed-color fill like Button's .primary — gold doesn't flip by theme, so the
+     ink is fixed too. Dark ink, not white: white on gold-500 is only ≈2.6:1,
+     forge-900 clears ≈6.9:1. */
+  color: var(--text-on-gold);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: middle;
+}
+
+/* ── character/sections/Arcana/ArcanaTab ── */
+.arcana-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  padding: var(--spacing-4);
+}
+
+.arcana-tab__loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-4);
+}
+
+/* ── character/playbooks/blessed/BlessedInitiatesOfDanu ── */
+.blessed-initiates-of-danu-body-top {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding-right: 84px;
+  margin-bottom: var(--spacing-3);
+}
+
+.blessed-initiates-of-danu-tags {
+  margin: 0;
+}
+
+.blessed-initiates-of-danu-hp-box {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.blessed-initiates-of-danu-stat {
+  margin: 0;
+}
+
+.blessed-initiates-of-danu-stat strong {
+  color: var(--text-primary);
+}
+
+.blessed-initiates-of-danu-moves {
+  margin: 0;
+  padding-left: var(--spacing-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.blessed-initiates-of-danu-moves li {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.blessed-initiates-of-danu-pick-instruction {
+  margin: 0;
+}
+
+.blessed-initiates-of-danu-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.blessed-initiates-of-danu-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.blessed-initiates-of-danu-row:first-child {
+  padding-top: 0;
+}
+
+.blessed-initiates-of-danu-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-4);
+  align-items: center;
+}
+
+.blessed-initiates-of-danu-pronoun-input {
+  width: 100px;
+  padding: var(--spacing-1) var(--spacing-2);
+  background-color: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.blessed-initiates-of-danu-pronoun-input:focus-visible {
+  border-color: var(--border-accent);
+}
+
+.blessed-initiates-of-danu-pronoun-input::placeholder {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+.blessed-initiates-of-danu-grid {
+  columns: 1;
+  column-gap: var(--spacing-6);
+}
+
+.blessed-initiates-of-danu-grid > * {
+  break-inside: avoid;
+  margin-bottom: var(--spacing-6);
+}
+
+.blessed-initiates-of-danu-grid > *:last-child {
+  margin-bottom: 0;
+}
+
+@media (min-width: 768px) {
+  .blessed-initiates-of-danu-grid {
+    columns: 2;
+  }
+}
+
+@media (min-width: 1024px) {
+  .blessed-initiates-of-danu-grid {
+    columns: 3;
+  }
+}
+
+/* ── character/playbooks/blessed/BlessedSacredPouch ── */
+.blessed-sacred-pouch-instruction {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  margin: 0;
+  font-style: italic;
+}
+
+.blessed-sacred-pouch-is-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.blessed-sacred-pouch-is-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.blessed-sacred-pouch-is-row:first-child {
+  padding-top: 0;
+}
+
+.blessed-sacred-pouch-option-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-4);
+  align-items: center;
+}
+
+/* ── character/playbooks/blessed/BlessedEarthMother ── */
+.blessed-earth-mother-instruction {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  margin: 0;
+  font-style: italic;
+}
+
+/* ── character/playbooks/fox/FoxTallTales ── */
+.fox-tall-tales-location-sub {
+  padding-left: calc(16px + var(--spacing-3));
+}
+
+/* ── character/playbooks/lightbearer/LightbearerInvocations ── */
+.lightbearer-invocations-intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin-bottom: var(--spacing-4);
+}
+
+.lightbearer-invocations-intro p {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.lightbearer-invocations-intro em {
+  font-style: italic;
+}
+
+.lightbearer-invocations-grid {
+  columns: 2 280px;
+  column-gap: var(--spacing-3);
+}
+
+.lightbearer-invocations-grid > * {
+  break-inside: avoid;
+  margin-bottom: var(--spacing-3);
+}
+
+.lightbearer-invocations-grid > *:last-child {
+  margin-bottom: 0;
+}
+
+/* ── character/playbooks/marshal/MarshalCrew ── */
+.marshal-crew-info-boxes {
+  display: flex;
+  gap: var(--spacing-4);
+  align-items: flex-start;
+}
+
+.marshal-crew-custom-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-2);
+}
+
+.marshal-crew-custom-tag-input {
+  flex: 1;
+  min-width: 100px;
+  padding: var(--spacing-1) var(--spacing-2);
+  background-color: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.marshal-crew-custom-tag-input::placeholder {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+.marshal-crew-custom-tag-input:focus-visible {
+  border-color: var(--border-accent);
+}
+
+.marshal-crew-columns {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-6);
+  align-items: start;
+}
+
+@media (min-width: 640px) {
+  .marshal-crew-columns {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.marshal-crew-loyalty-label {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.marshal-crew-supplies-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-4);
+  padding-left: var(--spacing-6);
+}
+
+.marshal-crew-inventory-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-3);
+  flex-wrap: wrap;
+}
+
+.marshal-crew-inventory-label {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.marshal-crew-individuals-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-4);
+}
+
+@media (max-width: 480px) {
+  .marshal-crew-individuals-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.marshal-crew-individual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3);
+  background-color: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.marshal-crew-individual__fields {
+  display: flex;
+  gap: var(--spacing-2);
+}
+
+.marshal-crew-individual__input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--spacing-1) var(--spacing-2);
+  background-color: var(--surface-overlay);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.marshal-crew-individual__input::placeholder {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+.marshal-crew-individual__input:focus-visible {
+  border-color: var(--border-accent);
+}
+
+.marshal-crew-individual__traits {
+  width: 100%;
+  padding: var(--spacing-1) var(--spacing-2);
+  background-color: var(--surface-overlay);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.15s ease;
+  box-sizing: border-box;
+}
+
+.marshal-crew-individual__traits::placeholder {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+.marshal-crew-individual__traits:focus-visible {
+  border-color: var(--border-accent);
+}
+
+/* ── character/playbooks/ranger/RangerAnimalCompanion ── */
+.ranger-animal-companion-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-4);
+  align-items: flex-start;
+}
+
+.ranger-animal-companion-stats-row {
+  display: flex;
+  gap: var(--spacing-4);
+  align-items: flex-start;
+  flex-shrink: 0;
+}
+
+.ranger-animal-companion-name-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  flex: 1;
+  min-width: 160px;
+}
+
+.ranger-animal-companion-name-input input,
+.ranger-animal-companion-tags-input input {
+  background-color: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-strong);
+  border-radius: 0;
+  font-family: var(--font-serif);
+  padding: var(--spacing-1) var(--spacing-2);
+}
+
+.ranger-animal-companion-name-input input:focus,
+.ranger-animal-companion-tags-input input:focus {
+  border-color: var(--border-accent);
+  background-color: transparent;
+}
+
+.ranger-animal-companion-type-picks-section {
+  padding-left: calc(16px + var(--spacing-3));
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.ranger-animal-companion-type-custom-row {
+  margin-top: var(--spacing-1);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.ranger-animal-companion-type-custom-input {
+  max-width: 260px;
+  font-family: var(--font-serif);
+}
+
+.ranger-animal-companion-columns {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-6);
+  align-items: start;
+}
+
+@media (min-width: 640px) {
+  .ranger-animal-companion-columns {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.ranger-animal-companion-loyalty-label {
+  font-family: var(--font-serif);
+  font-weight: 600;
+}

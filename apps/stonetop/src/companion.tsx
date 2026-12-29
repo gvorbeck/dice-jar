@@ -52,7 +52,6 @@ function Animal({ record, up }: Pick<Props, 'record' | 'up'>) {
         max={3}
         onChange={(n) => edit((d) => void (d.animalLoyalty = n))}
       />
-      <Name>Type</Name>
       <Picks
         label="Type"
         value={f.animalType ?? ''}
@@ -115,7 +114,6 @@ function Nature({ record, up, act }: Pick<Props, 'record' | 'up' | 'act'>) {
   const edit = editFeatures(up);
   return (
     <>
-      <Name>Instinct</Name>
       <OrOwn
         label="Instinct"
         options={options(ANIMAL_INSTINCT_OPTIONS)}
@@ -123,7 +121,6 @@ function Nature({ record, up, act }: Pick<Props, 'record' | 'up' | 'act'>) {
         own={f.animalInstinctCustom}
         onChange={(v, own) => edit((d) => Object.assign(d, { animalInstinct: v, animalInstinctCustom: own }))}
       />
-      <Name>Cost</Name>
       <OrOwn
         label="Cost"
         options={options(ANIMAL_COST_OPTIONS)}

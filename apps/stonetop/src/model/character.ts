@@ -275,6 +275,26 @@ export interface CharacterData {
   arcanaMinor?: ArcanaMinorEntry[];
   arcanaMajor?: ArcanaMajorEntry[];
   customArcana?: CustomArcanum[];
+  // Explicit deletion sentinel for updateCharacterData's playbookFeatures merge: keys
+  // named here are deleted from the merged result even though the merge is additive.
+  // Omitting a key from playbookFeatures is NOT deletion — the freshly-read doc's value
+  // for that key survives the spread and reappears.
+  deleteFeatureKeys?: (keyof PlaybookFeatures)[];
+  // Explicit deletion sentinels for updateCharacterData's id-keyed arcana merge: an id
+  // named here is removed from the merged array even though the merge is additive.
+  // Omitting an entry from arcanaMinor/arcanaMajor is NOT deletion — the freshly-read
+  // doc's entry for that id survives the merge and reappears.
+  removedArcanaMinorIds?: string[];
+  removedFollowerIds?: string[];
+  followerOrder?: string[];
+  removedArcanaMajorIds?: string[];
+  // Same for customArcana: its merge is by arcanum id, then by part id.
+  removedCustomArcanaIds?: string[];
+}
+
+export interface PlaybookSectionProps {
+  data: CharacterData | undefined;
+  onSave: (data: Partial<CharacterData>) => Promise<void>;
 }
 
 export interface Character {

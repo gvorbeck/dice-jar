@@ -108,10 +108,23 @@ export interface SteadingData {
   summerNotes?: string;
   autumnNotes?: string;
   winterNotes?: string;
+  // Explicit deletion sentinels for updateSteading's id-keyed array merge: an id named
+  // here is removed from the merged array even though the merge is additive. Omitting
+  // an entry is NOT deletion — the freshly-read doc's entry for that id survives the
+  // merge and reappears (mirrors CharacterData's deleteFeatureKeys/removedArcana*Ids).
+  removedResidentIds?: string[];
+  removedNeighborIds?: string[];
+  removedPlaceIds?: string[];
+  removedGmImprovementIds?: string[];
   // Labels of fixed/improvement-derived resources, fortifications, and assets the GM has
-  // removed (e.g. a requisitioned horse died, a trade fell through). The labels are constants of the
-  // book, so there is no id: the label itself is the key.
+  // removed (e.g. a requisitioned horse died, a trade fell through). Unlike the sentinels
+  // above, this is a normal persisted field read back on every load — fixed items are
+  // hard-coded constants, not Firestore records, so there's no id to merge against; the
+  // label itself is the key. updateSteading unions it with the stored list on save.
   removedFixedItems?: string[];
+  // Write-only, like the sentinels above and never stored: labels to take back out of
+  // removedFixedItems, which the union would otherwise keep forever (the Undo of a removal).
+  restoredFixedItems?: string[];
 }
 
 // A dice roll made from a move card, appended to the shared game doc so the GM sees the party's rolls

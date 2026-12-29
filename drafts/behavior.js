@@ -37,8 +37,8 @@ const server = http.createServer((q, s) => {
     async arcana() {
       const hero = (data) => ({ id: 'x', name: 'Wynn', playbook: 'seeker', level: 1, data });
       // Minor: one way to unlock is enough, a follower has full HP, and an unknown one stays visible
-      const p = await open('stonetop/long.html', { store: hero({ arcanaMinor: [{ id: 'gone', requirementsChecked: {} }] }) });
-      const minor = p.locator('[data-section=arcana]');
+      const p = await open('stonetop/theme.html', { store: hero({ arcanaMinor: [{ id: 'gone', requirementsChecked: {} }] }) });
+      const minor = p.locator('[data-section=arcana-minor]');
       await minor.getByText('This version cannot show it.').waitFor();
       await minor.getByLabel('Add one of the minor arcana').selectOption('44');
       await minor.getByRole('button', { name: 'Add', exact: true }).click();
@@ -73,7 +73,7 @@ const server = http.createServer((q, s) => {
 
       // Major: a consequence gives armor once, opens its child, and takes both back
       const marked = { id: 'staff-of-the-lidless-orb', marksValue: 5, everUnlocked: true, mysteryMovesChecked: {}, consequencesMarked: {} };
-      const m = await open('stonetop/long.html', { store: hero({ statArmor: '1', arcanaMajor: [marked] }) });
+      const m = await open('stonetop/theme.html', { store: hero({ statArmor: '1', arcanaMajor: [marked] }) });
       const major = m.locator('[data-section=arcana-major]');
       const box = (text) => major.locator('label', { hasText: text });
       await box('scale-like protrusions').click();
@@ -91,7 +91,7 @@ const server = http.createServer((q, s) => {
       assert.deepEqual(m.errors, []);
 
       // Each major arcanum opens with all its boxes marked
-      const all = await open('stonetop/long.html');
+      const all = await open('stonetop/theme.html');
       await all.getByLabel('Add one of the major arcana').waitFor(); // `allInnerTexts` does not wait
       const names = await all.getByLabel('Add one of the major arcana').locator('option').allInnerTexts();
       const add = all.locator('[data-section=arcana-major]');
@@ -101,7 +101,7 @@ const server = http.createServer((q, s) => {
       }
       assert.equal(await add.locator('.items > .item').count(), names.length - 1);
       const full = (await all.saved()).data.arcanaMajor.map((e) => ({ ...e, marksValue: 9, everUnlocked: true }));
-      const open9 = await open('stonetop/long.html', { store: hero({ arcanaMajor: full }) });
+      const open9 = await open('stonetop/theme.html', { store: hero({ arcanaMajor: full }) });
       const backs = open9.locator('[data-section=arcana-major]');
       await backs.getByText('Consequences').first().waitFor();
       const armor = backs.locator('.counter', { hasText: 'Armor (Made of stone)' });
@@ -112,8 +112,8 @@ const server = http.createServer((q, s) => {
     },
 
     async steading() {
-      const p = await open('stonetop/long.html?p=steading');
-      const people = p.locator('[data-section=npcs]');
+      const p = await open('stonetop/theme.html?p=steading');
+      const people = p.locator('[data-section=residents]');
       const add = async (title, name) => {
         await people.getByLabel(`New name: ${title}`).fill(name);
         await people
@@ -151,7 +151,7 @@ const server = http.createServer((q, s) => {
       s = await p.saved('steading');
       assert.equal(s.neighbors[0].dead, true);
       // A link to a person who is gone: the list shows the placeholder, and the first person can be chosen
-      const gone = await open('stonetop/long.html?p=steading', {
+      const gone = await open('stonetop/theme.html?p=steading', {
         key: 'steading',
         store: {
           residents: [{ id: 'a', name: 'Bryn', relationships: [{ id: 'r', type: 'rival', targetId: 'gone', targetKind: 'neighbor' }] }],
@@ -167,7 +167,7 @@ const server = http.createServer((q, s) => {
       assert.deepEqual(p.errors, []);
 
       // Threats: groups, limits, an empty name is not saved, Undo of a removal
-      const g = await open('stonetop/long.html?p=gm');
+      const g = await open('stonetop/theme.html?p=gm');
       const threats = g.locator('[data-section=threats]');
       await threats.getByLabel('Name of the new threat').fill('The Hollow King');
       await threats.getByRole('button', { name: 'Add threat' }).click();
@@ -190,8 +190,8 @@ const server = http.createServer((q, s) => {
     },
 
     async notes() {
-      const one = await open('stonetop/long.html?p=gm');
-      const two = await open('stonetop/long.html?p=gm', { context: one.context() });
+      const one = await open('stonetop/theme.html?p=gm');
+      const two = await open('stonetop/theme.html?p=gm', { context: one.context() });
       const text = (p) => p.locator('[data-section=notes]').getByRole('textbox', { name: 'Notes' });
       await text(one).click();
       await one.keyboard.type('The mill burns');
@@ -206,7 +206,7 @@ const server = http.createServer((q, s) => {
       await one.getByText('Someone is typing…').waitFor();
       await two.close({ runBeforeUnload: false });
       // The notes of the steading and of a character are other notes
-      const s = await open('stonetop/long.html?p=steading', { context: one.context() });
+      const s = await open('stonetop/theme.html?p=steading', { context: one.context() });
       assert.equal(
         await text(s)
           .innerText()
@@ -532,7 +532,7 @@ const server = http.createServer((q, s) => {
     async hearthfire() {
       let s;
       // Hearthfire: own sections by playbook, nested uses, a lock reason, a roll, one letter in a note
-      const fox = await open('stonetop/long.html', {
+      const fox = await open('stonetop/theme.html', {
         store: {
           id: 'x',
           name: 'Wynn',
@@ -559,19 +559,17 @@ const server = http.createServer((q, s) => {
       await fox.getByLabel('Read the dice').selectOption('adv');
       assert.equal(await fox.button(/Burn/).count(), 0, 'once for each roll');
       s = await fox.saved();
+      assert.equal(s.data.statXp, '7');
       assert.deepEqual(
         [s.data.typeMoves['fox-all-in-the-wrist'], s.data.typeMoveUses2['fox-all-in-the-wrist'], s.data.statDex],
         [true, 1, '2'],
       );
-      const dex = fox.getByRole('textbox', { name: 'Dexterity' });
-      await dex.fill('3');
-      await dex.press('Tab');
-      assert.equal(await dex.inputValue(), '2', '+3 needs Superior Stat');
-      await dex.fill('1');
-      await dex.press('Tab');
+      const dex = fox.getByRole('combobox', { name: 'Dexterity' });
+      assert.equal(await dex.locator('option', { hasText: '+3' }).count(), 0, '+3 needs Superior Stat');
+      await dex.selectOption('1');
       assert.equal((await fox.saved()).data.statDex, '1');
       // A marked debility and an advantage cancel: two dice count, not three
-      const weak = await open('stonetop/long.html', {
+      const weak = await open('stonetop/theme.html', {
         store: {
           id: 'x',
           name: 'W',
@@ -586,7 +584,7 @@ const server = http.createServer((q, s) => {
       await weak.getByLabel('Read the dice').selectOption('adv');
       assert.equal(await diceOf(), 2);
 
-      const judge = await open('stonetop/long.html?p=c&s=judge');
+      const judge = await open('stonetop/theme.html?p=c&s=judge');
       await judge.locator('[data-section=judgeChronicle] .choice').first().waitFor();
       assert.equal(await judge.locator('[data-section=foxTallTales]').count(), 0);
       assert.doesNotMatch(await judge.evaluate(() => document.body.dataset.starts), /The Fox/, 'a taken playbook is not offered');
@@ -618,7 +616,7 @@ const server = http.createServer((q, s) => {
           },
         },
       };
-      const m = await open('stonetop/long.html?p=c&s=marshal', { store: crewStore.c });
+      const m = await open('stonetop/theme.html?p=c&s=marshal', { store: crewStore.c });
       const squad = m.locator('[data-section=crew]');
       await squad.locator('.counter', { hasText: 'HP' }).getByRole('button', { name: 'Increase HP' }).click();
       await squad.locator('label', { hasText: 'archers' }).click();
@@ -641,7 +639,7 @@ const server = http.createServer((q, s) => {
       assert.deepEqual(m.errors, []);
 
       // Two takes of one move are two boxes (one bit each), as stored today
-      const taker = await open('stonetop/long.html?p=c&s=ranger', {
+      const taker = await open('stonetop/theme.html?p=c&s=ranger', {
         store: {
           id: 'x',
           name: 'R',
@@ -661,18 +659,18 @@ const server = http.createServer((q, s) => {
 
       // Hearthfire: the sheet of each playbook. A new character starts with full HP and empty stats
       {
-        const p = await open('stonetop/long.html?p=c&s=blessed');
+        const p = await open('stonetop/theme.html?p=c&s=blessed');
         const at = (id) => p.locator(`[data-section=${id}]`);
         const pick = (id, text) => at(id).locator('label', { hasText: text }).first().click();
         const data = async () => (await p.saved()).data;
-        assert.equal(await at('initiates-of-danu').count(), 0);
+        assert.equal(await at('initiates').count(), 0);
         await pick('background', /^Initiate/);
-        await at('initiates-of-danu').waitFor();
+        await at('initiates').waitFor();
         await pick('background', 'Seren');
-        await at('initiates-of-danu').locator('label', { hasText: 'Own pronoun' }).click();
-        await at('initiates-of-danu').getByRole('textbox', { name: 'Own pronoun' }).fill('xe');
-        await at('initiates-of-danu').locator('label', { hasText: 'winter' }).click();
-        await at('initiates-of-danu').getByRole('button', { name: 'Decrease HP' }).click();
+        await at('initiates').locator('label', { hasText: 'Own pronoun' }).click();
+        await at('initiates').getByRole('textbox', { name: 'Own pronoun' }).fill('xe');
+        await at('initiates').locator('label', { hasText: 'winter' }).click();
+        await at('initiates').getByRole('button', { name: 'Decrease HP' }).click();
         s = await data();
         assert.deepEqual([s.statHp, s.statLevel, s.statStr], ['18', '1', undefined]);
         assert.deepEqual([s.background, s.backgroundChoices], ['initiate', ['seren']]);
@@ -695,9 +693,9 @@ const server = http.createServer((q, s) => {
             .getByRole('checkbox', { name: /^Goat herd/ })
             .isDisabled(),
         );
-        await at('Followers').getByRole('button', { name: 'Add Follower' }).click();
-        await at('Followers').getByRole('textbox', { name: 'Name' }).pressSequentially('Rex');
-        await at('Followers').getByRole('textbox', { name: 'Gear 4' }).fill('Tent');
+        await at('followers').getByRole('button', { name: 'Add Follower' }).click();
+        await at('followers').getByRole('textbox', { name: 'Name' }).pressSequentially('Rex');
+        await at('followers').getByRole('textbox', { name: 'Gear 4' }).fill('Tent');
         s = await data();
         assert.deepEqual([s.inserts, s.playbookFeatures.followers.length], [['Followers'], 1], 'one follower for one press');
         assert.deepEqual(
@@ -706,7 +704,7 @@ const server = http.createServer((q, s) => {
         );
         // An insert replaces the instinct of the playbook
         await p.button('Add Revenant').click();
-        const undead = at('Revenant');
+        const undead = at('revenant');
         assert.ok(await undead.getByRole('checkbox', { name: /^Insatiable/i }).isDisabled(), 'Strange Appetites opens it');
         await undead.locator('label', { hasText: 'OBSESSION' }).click();
         assert.match(await at('instinct').innerText(), /Replaced by your Revenant instinct/);
@@ -728,10 +726,10 @@ const server = http.createServer((q, s) => {
         assert.deepEqual(p.errors, []);
       }
       {
-        const p = await open('stonetop/long.html?p=c&s=ranger');
+        const p = await open('stonetop/theme.html?p=c&s=ranger');
         const at = (id) => p.locator(`[data-section=${id}]`);
         // The load: uses of supplies follow the prosperity, and a small item that is put back starts again
-        const load = at('inventory');
+        const load = at('load');
         await load.locator('label', { hasText: 'Supplies' }).first().click();
         assert.match(
           await load
@@ -757,7 +755,7 @@ const server = http.createServer((q, s) => {
         s = (await p.saved()).data;
         assert.deepEqual([s.inventorySmallChecked[id], s.inventorySmallCounts[id]], [false, 1]);
         // The companion: a type brings its numbers
-        const beast = at('animal-companion');
+        const beast = at('companion');
         await beast.getByRole('radio').first().waitFor();
         await beast.locator('label:has(input[type=radio])').first().click();
         await beast.getByRole('textbox', { name: 'Own option: what it is' }).fill('sings');
@@ -768,11 +766,12 @@ const server = http.createServer((q, s) => {
         assert.deepEqual([s.animalTypeCustom[s.animalType], s.animalTypeCustomChecked[s.animalType]], ['sings', true]);
         assert.deepEqual(p.errors, []);
       }
-      // Older data: followers have no ID
+      // Older data: an empty HP box is the maximum, and followers have no ID
       {
-        const old = { inserts: ['Followers'], playbookFeatures: { followers: [{ name: 'A' }, { name: 'B' }] } };
-        const p = await open('stonetop/long.html?p=c&s=fox', { store: { id: 'x', name: 'O', playbook: 'fox', level: 1, data: old } });
-        await p.locator('[data-section=Followers]').getByRole('textbox', { name: 'Name' }).last().fill('C');
+        const old = { statHp: '', inserts: ['Followers'], playbookFeatures: { followers: [{ name: 'A' }, { name: 'B' }] } };
+        const p = await open('stonetop/theme.html?p=c&s=fox', { store: { id: 'x', name: 'O', playbook: 'fox', level: 1, data: old } });
+        assert.doesNotMatch(await p.locator('[data-section=stats] .counter', { hasText: 'HP' }).innerText(), /[^\d]0[^\d]/);
+        await p.locator('[data-section=followers]').getByRole('textbox', { name: 'Name' }).last().fill('C');
         s = (await p.saved()).data.playbookFeatures.followers;
         assert.deepEqual([s[0].name, s[1].name], ['A', 'C']);
         assert.deepEqual(p.errors, []);
@@ -780,7 +779,7 @@ const server = http.createServer((q, s) => {
       // A consequence of a major arcanum replaces the instinct
       {
         const orb = { arcanaMajor: [{ id: 'staff-of-the-lidless-orb', consequencesMarked: { 'orb-beauty-a': true } }] };
-        const p = await open('stonetop/long.html?p=c&s=fox', { store: { id: 'x', name: 'O', playbook: 'fox', level: 1, data: orb } });
+        const p = await open('stonetop/theme.html?p=c&s=fox', { store: { id: 'x', name: 'O', playbook: 'fox', level: 1, data: orb } });
         const instinct = p.locator('[data-section=instinct]');
         await instinct.getByText('Replaced: Disgust').waitFor();
         assert.ok(await instinct.getByRole('radio').first().isDisabled());
@@ -788,7 +787,7 @@ const server = http.createServer((q, s) => {
       }
       // Hearthfire: the steading. A removed item of the book stays removed, and Undo brings it back
       {
-        const p = await open('stonetop/long.html?p=steading');
+        const p = await open('stonetop/theme.html?p=steading');
         const at = (id) => p.locator(`[data-section=${id}]`);
         await p.button('Remove Distilling (whisky)').click();
         assert.deepEqual((await p.saved('steading')).removedFixedItems, ['Distilling (whisky)']);
@@ -829,18 +828,21 @@ const server = http.createServer((q, s) => {
       }
       // Hearthfire: the GM page and the panels
       {
-        const p = await open('stonetop/long.html?p=gm');
+        const p = await open('stonetop/theme.html?p=gm');
         await p.getByRole('textbox', { name: 'Questions' }).fill('Who?');
         await p.getByRole('textbox', { name: 'Veiled content' }).fill('Gore');
         s = await p.saved('gm');
         assert.deepEqual([s.iWonder, s.content], ['Who?', { veiled: 'Gore' }]);
-        const search = p.locator('[data-section=move-search]');
+        const search = p.locator('[data-section=search]');
         await search.getByRole('searchbox').fill('ambush');
         await search.getByText('1 move found.').waitFor();
         await search.getByRole('searchbox').fill('zzz');
         await search.getByText('No moves match "zzz".').waitFor();
         assert.deepEqual(p.errors, []);
-        const q = await open('stonetop/long.html?panels');
+        const q = await open('stonetop/theme.html?panels');
+        assert.ok(await q.button('Move Wynn up').isDisabled());
+        await q.button('Move Wynn down').click();
+        await q.getByText('Wynn moved to position 2 of 3.').waitFor();
         await q.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
         await q.locator('.result', { hasText: 'Backup:' }).waitFor();
         assert.equal(await q.button('Restore this backup').count(), 0);

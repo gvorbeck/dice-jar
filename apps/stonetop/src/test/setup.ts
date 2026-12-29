@@ -13,6 +13,13 @@ vi.stubEnv('VITE_FIREBASE_APP_ID', 'test-app-id');
 // Many tests stand in a fake app for Firebase's, which Auth cannot start on. No unit test signs in.
 vi.mock('@dice-jar/supporter/auth', () => ({ startAuth: () => {} }));
 
+// jsdom does not implement IntersectionObserver; stub it so ScrollToTop mounts cleanly.
+globalThis.IntersectionObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof IntersectionObserver;
+
 // jsdom does not implement matchMedia; stub it so ThemeToggle mounts cleanly.
 Object.defineProperty(window, 'matchMedia', {
   writable: true,

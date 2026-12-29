@@ -1,8 +1,8 @@
 // The major arcana. The book text is in `rules/arcana/major.ts`. What a mark does is in `lib/majorArcana.ts`.
 import { Check, Counter, EmptyState, Hint } from '@dice-jar/browser';
 import { Facts, Items, Picks, type SectionProps } from '@dice-jar/app';
-import { consequenceMarkId, parseConsequenceMarks, parseDescriptionTasks } from '@/lib/arcanaParsing';
-import { useArcanumGating, type ArcanumGating } from '@/lib/useArcanumGating';
+import { consequenceMarkId, parseConsequenceMarks, parseDescriptionTasks } from '@/character/sections/Arcana/arcanaParsing';
+import { useArcanumGating, type ArcanumGating } from '@/character/sections/Arcana/useArcanumGating';
 import { getMarkedFollowerCost } from '@/lib/consequenceActions';
 import { newMajorEntry, toggleConsequence, withMarks } from '@/lib/majorArcana';
 import { applyStatDeltas } from '@/lib/statDeltas';

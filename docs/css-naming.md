@@ -38,7 +38,7 @@ A component used by more than one app lives in `packages/` (`packages/browser` f
 
 Layout tokens are the one kind of token that apps share. `packages/browser/layout.css` sets them, and every game app imports it in `main.tsx`. The Dice Jar landing page keeps its own layout. Today it has one token: `--page-w`, the width of the content column on every page, the home page included.
 
-- Look tokens (colors, fonts, radii, shadows) stay in each app: at the top of `src/theme.css`, or in `styles/tokens.css` in Hearthfire.
+- Look tokens (colors, fonts, radii, shadows) stay in each app: at the top of `src/theme.css`, or in `tokens.css` while the app has old pages.
 - An app overrides a layout token with a plain `:root` rule in the same file. The line has a comment that says why. Stonetop does this for `--page-w`.
 - A new layout token goes in `layout.css` only when two or more apps use the same value for the same job.
 

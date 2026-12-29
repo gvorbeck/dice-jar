@@ -79,7 +79,7 @@ These rules override tool defaults, including defaults for commits, PRs and attr
 
 ## Shared pages
 
-A game app is a game file (`src/game.ts`), its views, a stylesheet and the rules of the game. `packages/app` makes the app from them. Corpseroll, Delta Green, Flatline, Glyph Quest and Hearthfire take all their pages from there. [docs/new-game.md](docs/new-game.md) is the guide. Read `apps/mork-borg/src` as the example of a long page, `apps/knave/src` for a creator with one step at a time, and `apps/mothership/src` for an app with two records.
+A game app is a game file (`src/game.ts`), its views, a stylesheet and the rules of the game. `packages/app` makes the app from them. Corpseroll, Delta Green, Flatline and Glyph Quest take all their pages from there. [docs/new-game.md](docs/new-game.md) is the guide. Read `apps/mork-borg/src` as the example of a long page, `apps/knave/src` for a creator with one step at a time, and `apps/mothership/src` for an app with two records. Issue 257 has the plan for the other apps.
 
 - Record: a thing that the game saves, such as a character or a ship.
 - Section: a titled part of a record. A creator step is a section too.
@@ -90,7 +90,7 @@ Layers: `packages/browser`, `firebase`, `dice` → `packages/app` → `apps/<app
 
 - `packages/app` never imports from an app and never holds the name of a game.
 - `packages/app/types.ts` imports types only.
-- A view has no raw HTML. It uses shared controls, or a component in `src/custom/`. Lint checks it (`viewRules` in `eslint.config.js`).
+- A view has no raw HTML. It uses shared controls, or a component in `src/custom/`. Lint checks it (`viewRules` in `eslint.config.js`) in an app with no old pages.
 - `packages/app/contract.txt` is the HTML that a stylesheet can count on. `npx vitest run -u` in `packages/app` writes it. Never edit it by hand.
 - `game.ts` is in the first download of every page. It loads heavy files with `import()`.
 

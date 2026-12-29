@@ -2,7 +2,6 @@ import { Check, Counter, EmptyState, Field } from '@dice-jar/browser';
 import { Action, Items, Row, type SectionProps } from '@dice-jar/app';
 import { generateId } from '@/lib/id';
 import type { FollowerData, FollowerGearItem } from '@/model';
-import { Weight } from './custom/Rules';
 import type { Sheet } from './character';
 import { editFeatures } from './marks';
 
@@ -81,9 +80,9 @@ function Follower({ follower: x, save }: { follower: FollowerData; save: (change
         const change = (next: Partial<FollowerGearItem>) =>
           save((f) => void (f.gear = GEAR.map((e, n) => ({ ...(f.gear?.[n] ?? e), ...(n === i && next) }))));
         return (
-          <Row key={i} className="gear">
+          <Row key={i}>
             <Check selected={item.checked} onChange={(checked) => change({ checked })}>
-              <Weight of={item.weight}>{`Carry gear ${i + 1}`}</Weight>
+              {'◈'.repeat(item.weight)}
             </Check>
             <Field label={`Gear ${i + 1}`} value={item.text} onChange={(v) => change({ text: v })} />
           </Row>

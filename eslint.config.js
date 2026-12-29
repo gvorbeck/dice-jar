@@ -21,7 +21,7 @@ const props = [
 ];
 
 /** The rules of a view: it is made of shared controls. */
-const viewRules = {
+export const viewRules = {
   'no-restricted-imports': [
     'error',
     { patterns: [{ group: ['react-aria-components', '**/packages/*'], message: 'Use a shared control.' }] },
@@ -105,10 +105,9 @@ export default defineConfig(
     },
   },
   {
-    // The views of the apps that take their pages from packages/app.
-    files: ['apps/{delta-green,knave,mork-borg,mothership,stonetop}/src/**/*.tsx'],
-    // The book text of Hearthfire has its own markup, as `custom/` does.
-    ignores: ['apps/*/src/custom/**', 'apps/stonetop/src/{gm-playbook,lib,ui}/**', '**/*.test.tsx'],
+    // The apps with no old pages. drafts/eslint.config.js checks the views of the others.
+    files: ['apps/{delta-green,knave,mork-borg,mothership}/src/**/*.tsx'],
+    ignores: ['apps/*/src/custom/**', '**/*.test.tsx'],
     rules: viewRules,
   },
   prettier, // last, so formatting is Prettier's job alone

@@ -1,19 +1,19 @@
 import { adminDb, seedSupporterGame } from '@dice-jar/admin';
 import { answerCall } from '@dice-jar/e2e-helpers';
 import { expect, test, type Page } from '@playwright/test';
-import { addCharacter, createGame, party, removeCharacter } from './helpers';
+import { addCharacter, createGame } from './helpers';
 
-// A new game as the app makes it (src/game.ts), with a year of premium.
+// A new game as the app makes it (src/lib/game.ts), with a year of premium.
 const premiumGame = async (id: string) => {
   const game = { name: 'Premium Steading', createdAt: Date.now(), characters: [], schemaVersion: 2 };
   await seedSupporterGame(adminDb('demo-stonetop').doc(`games/${id}`), game);
 };
-const mark = (page: Page) => page.getByRole('heading', { level: 1 }).getByRole('img', { name: 'Premium game' });
+const mark = (page: Page) => page.getByRole('heading', { level: 2 }).getByRole('img', { name: 'Premium game' });
 
 test('a new game has no export or import, and its premium section is open', async ({ page }) => {
   await createGame(page);
   await expect(page.getByRole('button', { name: 'Export game data' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Choose a backup file' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Import game data from a backup file' })).toHaveCount(0);
   const premium = page.getByRole('region', { name: 'Premium', exact: true });
   await expect(premium.getByText('Premium is off. A supporter code turns on these features for everyone in this game:')).toBeVisible();
   await expect(premium.getByRole('listitem')).toHaveText([
@@ -72,8 +72,7 @@ test('a game with premium exports a file that imports back, and keeps premium', 
   const file = await (await downloaded).path();
 
   await page.locator('input[type="file"]').setInputFiles(file);
-  await page.getByRole('button', { name: 'Restore this backup' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Yes' }).click();
+  await page.getByRole('button', { name: 'Replace game data' }).click();
   await expect(page.getByText('Game data restored from backup.').first()).toBeVisible();
 
   // Reload to see what was saved, not what the page remembers.
@@ -87,7 +86,7 @@ test('a character sheet prints only when the game has premium', async ({ page })
   await addCharacter(page, 'The Fox');
   await page.goto(`/g/${id}/c/fox`);
   const print = page.getByRole('button', { name: 'Print / PDF' });
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
   await expect(print).toHaveCount(0);
   await premiumGame(id);
   await page.evaluate(() => (window.print = () => document.body.setAttribute('data-printed', '')));
@@ -99,28 +98,30 @@ test('a printed sheet hides the page tools and keeps each move and choice on one
   const id = await createGame(page);
   await addCharacter(page, 'The Fox');
   await page.goto(`/g/${id}/c/fox`);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
   await page.emulateMedia({ media: 'print' });
   for (const tool of [
-    page.getByRole('banner'),
+    page.locator('.save-status'),
     page.getByRole('toolbar', { name: 'Formatting' }),
-    page.getByRole('button', { name: 'Undo' }),
+    page.getByRole('button', { name: 'Collapse Introductions' }),
     page.getByText('Selected only'),
-    page.getByRole('heading', { name: 'Basic Moves' }), // the moves that everybody has print nothing
+    page.getByRole('button', { name: 'Basic Moves' }), // a closed group prints nothing
   ])
     await expect(tool).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'Load', exact: true })).toBeVisible(); // each other tab prints
   const breaks = await page.evaluate(() =>
-    ['.move', '.choice--radio', '.choice', '.stat-pair'].map((s) => getComputedStyle(document.querySelector(s)!).breakInside),
+    ['.move', '.radio-label', '.checkbox-label', '.stats-stat-row'].map((s) => getComputedStyle(document.querySelector(s)!).breakInside),
   );
   expect(breaks).toEqual(['avoid', 'avoid', 'avoid', 'avoid']);
-  const hint = await page.getByPlaceholder('The Fox').evaluate((el) => getComputedStyle(el, '::placeholder').color);
+  const hint = await page
+    .getByPlaceholder(/^Write your answer/)
+    .first()
+    .evaluate((el) => getComputedStyle(el, '::placeholder').color);
   expect(hint).toBe('rgba(0, 0, 0, 0)'); // paper has no empty-field hints
 });
 
 test('a free game holds 5 characters, premium lifts the limit, and a game that loses premium keeps its sixth', async ({ page }) => {
   test.setTimeout(90_000);
-  const add = page.getByRole('button', { name: 'New character' });
+  const add = page.getByRole('button', { name: 'Add Character Playbook' });
   const limit = page.getByText('A free game holds 5 characters. Premium removes the limit.');
   const id = await createGame(page);
   for (const playbook of ['The Blessed', 'The Fox', 'The Heavy', 'The Judge']) await addCharacter(page, playbook);
@@ -136,10 +137,14 @@ test('a free game holds 5 characters, premium lifts the limit, and a game that l
   await addCharacter(page, 'The Marshal');
 
   await game.update({ supporterUntil: Date.now() - 1000 }); // premium ends
-  await expect(party(page).getByRole('link', { name: 'The Marshal' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /The Marshal Playbook/ })).toBeVisible();
   await expect(add).toBeDisabled();
-  await removeCharacter(page, 'The Marshal');
-  await expect(party(page).getByRole('link', { name: 'The Marshal' })).toBeHidden();
+  await page.getByRole('button', { name: /^Remove The Marshal/ }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: /^Remove/ })
+    .click();
+  await expect(page.getByRole('link', { name: /The Marshal Playbook/ })).toBeHidden();
   await expect(add).toBeDisabled(); // the freed slot is past the limit
   await expect(limit).toBeVisible();
 });
