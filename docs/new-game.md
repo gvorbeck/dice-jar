@@ -41,7 +41,11 @@ The line counts are those of the three apps above.
    - `missing`, `ask` and `fold` give a section of the sheet a warning mark, a short text such as "Choose 1", and a button that shows only what the player picked.
    - `Head` draws the top of the page around the title.
    - The sheet has Undo without work. The button names the `label` of the result, or the field that changed.
-5. `src/game.ts`.
+5. `src/game.ts`. A game that needs its own form of a shared page has these options:
+   - `home`: the part of the Home page that starts or opens a game.
+   - `title`: the top of the Game page.
+   - `add` of a record: the question before a new record, such as "Which playbook?".
+   - `cards` of a record: the list on the Game page.
 6. `src/theme.css`. It sets every color and shape. The layout of a page is CSS too:
    - A long page shows every section. A page of steps hides each section without `data-current`.
    - Sections with the same `tab` open together. A section with `tab: false` is always open.

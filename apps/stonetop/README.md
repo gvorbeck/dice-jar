@@ -25,7 +25,7 @@ Rules MCP server: `stonetop-rules`.
 | `/`                         | Home: make a game, or open one by its ID                                |
 | `/g/:gameId`                | The game: name, links to the playbooks, characters, roll log            |
 | `/g/:gameId/gm`             | The GM playbook (tabs: Reference, Session, Threats, World, Move Search) |
-| `/g/:gameId/steading`       | The steading playbook (tabs: Steading, Seasons, Improvements, People)   |
+| `/g/:gameId/steading`       | The steading playbook (tabs: Steading, Improvements, NPCs, Reference)   |
 | `/g/:gameId/c/:characterId` | One character's sheet                                                   |
 
 The old addresses start with `/game/`. They forward to the new ones for six months after the release, because links are in chats. An old character link names the playbook, and the app finds the character that has it.
@@ -156,7 +156,7 @@ The workflow needs these repository secrets: `STONETOP_FIREBASE_API_KEY`, `STONE
 | `gameUnlock`        | us-east1 | Lets a browser into a locked game with its password             |
 | `gameLockReset`     | us-east1 | Sets a new password with the code that holds the game's premium |
 
-Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). A browser cannot write `supporterUntil`: it is not in the rules' list of game fields. Premium features show only in builds with `VITE_SUPPORTER`, and only while `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/parts/`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A hearth flame after the title marks a premium game. While premium is on, the game page has the section "Backup and restore". The export leaves `supporterUntil` out of the file, and a restore keeps the value the game has, so premium stays with the game. A restore replaces the whole game, and saves the game of now to a file first. The character sheet shows Print / PDF, which prints the open tab with `styles/print.css`.
+Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). A browser cannot write `supporterUntil`: it is not in the rules' list of game fields. Premium features show only in builds with `VITE_SUPPORTER`, and only while `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/supporter/browser.tsx`) last, styled in `styles/parts/`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A hearth flame after the title marks a premium game. While premium is on, the game page has two icon buttons beside its name: export and import. The export leaves `supporterUntil` out of the file, and a restore keeps the value the game has, so premium stays with the game. A restore replaces the whole game, and saves the game of now to a file first. The character sheet shows Print / PDF, which prints every tab with `styles/print.css`.
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 
