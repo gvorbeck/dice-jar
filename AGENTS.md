@@ -86,7 +86,14 @@ A game app is a game file (`src/game.ts`), its views, a stylesheet and the rules
 - Control: a shared component. The package owns its HTML.
 - Rule: a function of the game. It reads a record and returns a `Result`. It never saves, shows or logs.
 
-Layers: `packages/browser`, `firebase`, `dice` → `packages/app` → `apps/<app>`. `scripts/app-layers.test.js` checks them.
+Four layers. A layer imports from itself and from the layers under it. `scripts/app-layers.test.js` holds the list and checks it.
+
+1. Base: `dice`, `diff`, `game-id`, `clamp`, `firebase`, `supporter`, `discord-bot`, `budget`. No screen parts, because servers use it too.
+2. Controls: `packages/browser`. It knows no game and no saving.
+3. Pages: `packages/app`.
+4. Games: `apps/<app>`.
+
+`admin` and `e2e-helpers` are outside the layers: only scripts and tests use them.
 
 - `packages/app` never imports from an app and never holds the name of a game.
 - `packages/app/types.ts` imports types only.

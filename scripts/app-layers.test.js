@@ -3,7 +3,6 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { test } from 'node:test';
 
-// The layers of AGENTS.md: packages/browser, firebase, dice -> packages/app -> apps/<app>.
 const root = resolve(import.meta.dirname, '..');
 const shared = join(root, 'packages/app');
 const apps = readdirSync(join(root, 'apps'), { withFileTypes: true })
@@ -19,6 +18,50 @@ const valueImports = (src) =>
 test('the scan finds value imports only', () => {
   const src = `import a from 'a';\nimport type { B } from 'b';\nimport {\n  c,\n} from 'c';\nimport 'd';\nexport { e } from 'e';\nconst f = () => import('f');`;
   assert.deepEqual(valueImports(src), ['a', 'c', 'd', 'e']);
+});
+
+// The layers of AGENTS.md. A package imports from its own layer and from the layers under it, a type too.
+const LAYERS = [
+  ['budget', 'clamp', 'dice', 'diff', 'discord-bot', 'firebase', 'game-id', 'supporter'], // base: servers use it too, so no screen parts
+  ['browser'], // controls
+  ['app'], // pages
+];
+const TOOLS = ['admin', 'e2e-helpers']; // scripts and tests only
+const layerOf = (name) => LAYERS.findIndex((layer) => layer.includes(name));
+const packages = readdirSync(join(root, 'packages'));
+const packageCode = (name) => readdirSync(join(root, 'packages', name)).filter((f) => /\.tsx?$/.test(f) && !/\.(test|config)\./.test(f));
+/** Every module that a file names, with types and `import()`. */
+const allImports = (src) => [...src.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"]([^'"]+)['"]/g)].map(([, spec]) => spec);
+const packageIn = (spec) => spec.match(/^@dice-jar\/([\w-]+)/)?.[1] ?? spec.match(/^\.\.\/([\w-]+)/)?.[1];
+
+test('every package has a layer', () => {
+  assert.deepEqual([...LAYERS.flat(), ...TOOLS].sort(), packages.sort());
+});
+
+for (const name of LAYERS.flat())
+  test(`packages/${name} imports from its own layer and the layers under it`, () => {
+    for (const file of packageCode(name))
+      for (const spec of allImports(read(join(root, 'packages', name, file)))) {
+        const used = packageIn(spec);
+        if (used) assert.ok(layerOf(used) !== -1 && layerOf(used) <= layerOf(name), `packages/${name}/${file} imports ${spec}`);
+      }
+  });
+
+test('the base layer has no screen parts, and the controls know no saving', () => {
+  const none = (name, pattern) => {
+    for (const file of packageCode(name))
+      for (const spec of allImports(read(join(root, 'packages', name, file))))
+        assert.doesNotMatch(spec, pattern, `packages/${name}/${file}`);
+  };
+  for (const name of LAYERS[0]) {
+    none(name, /^react/);
+    assert.deepEqual(
+      packageCode(name).filter((f) => f.endsWith('.tsx')),
+      [],
+      `packages/${name}`,
+    );
+  }
+  none('browser', /^(firebase|zod|@dice-jar\/(firebase|supporter|discord-bot))/);
 });
 
 test('packages/app imports nothing from an app', () => {
