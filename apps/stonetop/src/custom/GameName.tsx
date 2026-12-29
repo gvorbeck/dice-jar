@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button, ErrorNote, Hint, useCopy } from '@dice-jar/browser';
 import { NameTitle, useGameDoc, type TitleProps } from '@dice-jar/app';
 import { DEFAULT_GAME_NAME, NAME_MAX_LENGTH } from '@/lib/constants';
@@ -36,9 +36,10 @@ export default function GameName({ mark, premium }: TitleProps) {
   const name: unknown = useGameDoc()?.['name'];
   const stored = typeof name === 'string' ? name : undefined;
   const isNew = (useLocation().state as { isNew?: boolean } | null)?.isNew === true;
-  const [seen, setSeen] = useState(false);
   // One render after the page: in the same render the dialog makes the header inert before React Aria checks its buttons, which warns.
-  const asks = useDeferredValue(isNew && !seen, false);
+  const asks = useDeferredValue(isNew, false);
+  const navigate = useNavigate();
+  const handleSeen = () => void navigate('.', { replace: true, state: null }); // Back to this page must not ask again
   const [failed, setFailed] = useState(false);
   // A game without a name refuses its other saves, so it gets an empty one, one time for each visit.
   const missing = stored === undefined;
@@ -59,7 +60,7 @@ export default function GameName({ mark, premium }: TitleProps) {
       </NameTitle>
       <ErrorNote>{failed && 'The name was not saved. Try again.'}</ErrorNote>
       <GameId>{premium && <Backup gameName={shown} />}</GameId>
-      {asks && <NewId onClose={() => setSeen(true)} />}
+      {asks && <NewId onClose={handleSeen} />}
     </>
   );
 }

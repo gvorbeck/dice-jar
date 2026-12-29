@@ -1888,18 +1888,22 @@
   padding: var(--spacing-1) var(--spacing-3);
   border-radius: var(--radius-sm);
   letter-spacing: 0.02em;
+  color: var(--load);
+}
+[data-theme='light'] .load-now {
+  color: color-mix(in srgb, var(--load) 75%, var(--text-primary)); /* the mark behind the text takes some of its contrast */
 }
 .load-now[data-load='light'] {
   background: color-mix(in srgb, var(--color-success) 15%, transparent);
-  color: var(--text-success);
+  --load: var(--text-success);
 }
 .load-now[data-load='normal'] {
   background: color-mix(in srgb, var(--color-warning) 15%, transparent);
-  color: var(--text-warning);
+  --load: var(--text-warning);
 }
 .load-now:is([data-load='heavy'], [data-load='overloaded']) {
   background: color-mix(in srgb, var(--color-danger) 15%, transparent);
-  color: var(--text-danger);
+  --load: var(--text-danger);
 }
 .page .sheet .pack {
   display: grid;
