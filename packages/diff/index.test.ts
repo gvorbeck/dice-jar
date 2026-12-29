@@ -163,3 +163,9 @@ describe('trackSaves', () => {
     expect(t.base('k')).toBe(1);
   });
 });
+
+it('does not take the key order inside an array for a change: Firestore gives the keys back sorted', () => {
+  const [sent, stored] = [{ items: [{ text: 'Rope', at: { y: 1, x: 2 } }] }, { items: [{ at: { x: 2, y: 1 }, text: 'Rope' }] }];
+  expect(diffPaths(sent, stored)).toEqual([]);
+  expect(diffPaths(sent, { items: [{ at: { x: 1, y: 2 }, text: 'Rope' }] })).toHaveLength(1);
+});

@@ -4,6 +4,10 @@ export type Change = [path: string[], value: unknown];
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
+/** Text to compare. Firestore gives the keys of an object back sorted, also inside an array. */
+const textOf = (v: unknown) =>
+  JSON.stringify(v, (_, x: unknown) => (isObj(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
+
 /**
  * The smallest set of leaf writes that turns `prev` into `next`. Plain objects are walked key by key; arrays and
  * primitives are compared whole. Saving only these keeps two devices editing different fields of one agent from
@@ -15,7 +19,7 @@ export function diffPaths(prev: unknown, next: unknown, path: string[] = []): Ch
       next[k] === undefined ? [[[...path, k], REMOVED] as Change] : diffPaths(prev[k], next[k], [...path, k]),
     );
   }
-  return JSON.stringify(prev) === JSON.stringify(next) ? [] : [[path, defined(next)]];
+  return textOf(prev) === textOf(next) ? [] : [[path, defined(next)]];
 }
 
 // Firestore rejects undefined anywhere in a written value; drop those keys from plain objects and arrays, leave anything else as is.
