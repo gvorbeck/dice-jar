@@ -6,6 +6,7 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { Check, Counter, Field, Hint, NumField, Select, ToastEntry, ToastProvider } from '@dice-jar/browser';
 import { GameContext } from './context';
+import { freeRoll } from './freeRoll';
 import { Action, Dice, Facts, Form, Items, Picks, Row, Score, defineGame, defineRecord, defineView, type SectionProps } from './index';
 
 // The smallest game that has every shared control once. docs/new-game.md points to it.
@@ -54,7 +55,7 @@ function All({ field, record, up, act }: SectionProps<Hero>) {
       <Action className="btn--rest" off="Already whole" onPress={() => {}}>
         Rest
       </Action>
-      <Dice onRoll={() => {}} />
+      <Dice read={freeRoll} act={act} />
     </>
   );
 }

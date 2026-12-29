@@ -525,7 +525,7 @@ function Roller({ record: c, act }: Props) {
           <NumField label="Target Armor Class" value={ac} max={30} onChange={setAc} />
         )}
       </Form>
-      <Dice start="d6" onRoll={(dice) => act(freeRoll(dice))} />
+      <Dice read={freeRoll} act={act} />
     </>
   );
 }

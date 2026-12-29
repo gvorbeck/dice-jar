@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Check, CopyButton, Counter, ErrorNote, Field, Hint, Select } from '@dice-jar/browser';
 import { Action, defineView, Dice, Facts, Form, Row, Score, type Section, type SectionProps } from '@dice-jar/app';
-import { rollNotation } from '@dice-jar/dice';
+import type { DiceRollOutcome } from '@dice-jar/dice';
 import { agentStore, readImport } from '@/lib/agents';
 import * as play from '@/model/actions';
 import { agentSchema, type Agent, type Played } from '@/model/agent';
@@ -361,15 +361,11 @@ function Skills({ record, act, up }: Props) {
 }
 
 // shortcut: the roll shows here and not in the log, because the rules only accept d% tests from browsers; log it once they allow dice.
-function FreeDice({ act }: Props) {
-  const handleRoll = (text: string) => {
-    const r = rollNotation(text);
-    if (!r.ok) return act({ label: 'Dice', detail: r.error });
-    const { notation, breakdown, total } = r.outcome;
-    act({ label: notation.toUpperCase(), detail: `${breakdown} → ${Math.max(0, total)}` }); // like damage and loss, never below 0
-  };
-  return <Dice start="1D6" onRoll={handleRoll} />;
-}
+const readDice = ({ notation, breakdown, total }: DiceRollOutcome) => ({
+  label: notation.toUpperCase(),
+  detail: `${breakdown} → ${Math.max(0, total)}`, // like damage and loss, never below 0
+});
+const FreeDice = ({ act }: Props) => <Dice read={readDice} act={act} />;
 
 const File = ({ record: { character: c } }: Props) => <Facts rows={[...fileRows(c), ...featureRows(c)]} />;
 

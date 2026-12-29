@@ -206,7 +206,7 @@ function Roller({ record, act }: Props) {
         <Select visible label="Difficulty" value={String(base)} options={DR_OPTIONS} onChange={(v) => setBase(Number(v))} />
       </Form>
       <Hint>{`DR${dr}${why && ` = ${why}`}`}</Hint>
-      <Dice start="d6" onRoll={(dice) => act(freeRoll(dice))} />
+      <Dice read={freeRoll} act={act} />
       <TableRolls />
     </>
   );

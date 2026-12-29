@@ -615,6 +615,41 @@ li:nth-child(even) > .steps__step {
 [data-page] .btn[data-disabled] {
   box-shadow: none;
 }
+/* The dice of a gutter: seven crooked slabs. A press throws one on the line. */
+.sheet .form.dice {
+  align-items: flex-end;
+}
+.dice__keys {
+  flex-basis: 100%;
+  gap: var(--space-3) var(--space-4);
+}
+[data-page='record'] .section__body .dice__key.btn {
+  justify-content: center;
+  min-width: 76px;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-color: var(--ink);
+  background: var(--ground-raised);
+  font-family: var(--font-gothic);
+  font-size: 40px;
+  text-transform: none;
+  letter-spacing: 0;
+  transform: rotate(var(--tilt-lean));
+}
+[data-page='record'] .section__body .dice__key.btn:nth-child(2n) {
+  transform: rotate(calc(var(--tilt-heresy) / -2));
+}
+[data-page='record'] .section__body .dice__key.btn:nth-child(3n) {
+  transform: rotate(var(--tilt-heresy));
+}
+[data-page='record'] .section__body .dice__key.btn:is(:hover, :focus-visible) {
+  background: var(--slab);
+  color: var(--on-slab);
+  box-shadow: var(--misprint);
+}
+/* The log of the table stands right under the dice, with these rolls in it. */
+.dice__rolls {
+  display: none;
+}
 [data-section='start'] .btn {
   font-size: 34px;
   padding: var(--space-5) var(--space-6);

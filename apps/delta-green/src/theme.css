@@ -987,6 +987,44 @@ details[open] > summary {
 }
 
 /* One-line forms */
+/* The dice are the keypad of a field terminal: the keys touch, and the last lines of its tape stand below. */
+.form.dice {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+}
+.dice > :is(.field, .dice__keys, .dice__rolls) {
+  grid-column: 1 / -1;
+  max-width: 28rem;
+}
+.dice__roll {
+  justify-self: start;
+}
+.dice__keys {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0;
+  border: var(--border-thin) solid var(--line);
+}
+.dice__keys button[data-rac].btn {
+  padding: 0.5rem 0;
+  border: 0;
+}
+.dice__keys button[data-rac].btn + .btn {
+  border-left: var(--border-thin) solid var(--line);
+}
+.dice__last {
+  color: var(--dim);
+}
+.dice__last::before {
+  content: '> ' / '';
+}
+.dice__last:is(:hover, :focus-visible) {
+  background: var(--inv-bg);
+  color: var(--inv-fg);
+}
+.dice__rolls li:first-child .dice__last:not(:hover, :focus-visible) {
+  color: var(--fg);
+}
 .form .field {
   flex: 1 1 16rem;
 }

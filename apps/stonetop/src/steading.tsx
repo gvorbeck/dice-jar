@@ -17,7 +17,8 @@ import {
   type SteadingImprovementListConfig,
 } from '@/rules/steading';
 import { Book, Marked, Name, Rules } from './custom/Rules';
-import { FreeDice, Tags } from './fields';
+import { DiceDrawer } from './custom/DiceDrawer';
+import { Tags } from './fields';
 
 type Props = SectionProps<SteadingData>;
 
@@ -53,7 +54,7 @@ export default defineView({
     { id: 'relationships', title: 'Relationship map', tab: 'People', Body: lazy(() => import('./custom/RelationshipMap')) },
     { id: 'reference', title: 'Names and traits', tab: 'People', Body: lazy(() => import('./custom/NamesAndTraits')) },
     { id: 'notes', title: 'Notes', tab: false, Body: lazy(() => import('./custom/Notes').then((m) => ({ default: m.SteadingNotes }))) },
-    { id: 'dice', title: 'Dice roller', tab: false, Body: FreeDice },
+    { id: 'dice', title: 'Dice roller', tab: false, Body: DiceDrawer },
   ],
 });
 

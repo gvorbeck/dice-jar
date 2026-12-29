@@ -829,6 +829,54 @@ label.field {
   font: 400 3rem / 1.05 var(--font-display);
 }
 
+/* The dice are printed tiles, as the abilities are */
+.dice__keys {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.25rem, 1fr));
+  gap: 0.6rem;
+}
+.dice__key.btn {
+  justify-content: center;
+  padding: 0.1rem 0.1rem 0.3rem;
+  border: var(--border) solid var(--ink);
+  background: var(--panel);
+  box-shadow: var(--lift);
+  font: 400 1.6rem/1.2 var(--font-display);
+  text-transform: none;
+}
+@media (max-width: 480px) {
+  .dice__keys {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.dice__rolls {
+  padding: 0;
+  border-top: var(--border-thin) solid var(--rule);
+}
+.dice__last {
+  display: flex;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.15rem 0;
+}
+.dice__label {
+  font-family: var(--font-label);
+  font-weight: 700;
+}
+.dice__detail {
+  color: var(--dim);
+}
+.dice__last:hover .dice__label {
+  text-decoration: underline;
+}
+.dice__detail:has(+ .dice__total) {
+  display: none;
+}
+.dice__total {
+  margin-left: auto;
+}
+
 /* Lists */
 .items,
 .cards,

@@ -24,7 +24,25 @@
   display: grid;
   gap: 0.5rem;
 }
-:where(.steps, .items) {
+:where(.dice__keys, .dice__modifier) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+:where(.dice__rolls) {
+  flex-basis: 100%;
+  margin: 0;
+}
+:where(.dice__last) {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+:where(.steps, .items, .dice__rolls) {
   padding: 0;
   list-style: none;
 }

@@ -111,11 +111,34 @@ main.page
           button.btn.btn--rest[disabled]
             span.btn__label
               small.btn__why
-          form.form
+          form.form.dice
             div.field
               label.field__label
               input
-            button.btn
+              span.field__hint
+            div.dice__keys[role="group"][aria-label="Add a die"]
+              button.btn.dice__key
+                span.btn__label
+              button.btn.dice__key
+                span.btn__label
+              button.btn.dice__key
+                span.btn__label
+              button.btn.dice__key
+                span.btn__label
+              button.btn.dice__key
+                span.btn__label
+              button.btn.dice__key
+                span.btn__label
+              button.btn.dice__key
+                span.btn__label
+            div.dice__modifier[role="group"][aria-label="Modifier"]
+              button.btn.dice__step[aria-label="Subtract 1"]
+                span.btn__label
+              button.btn.dice__step[aria-label="Add 1"]
+                span.btn__label
+              button.btn.dice__clear
+                span.btn__label
+            button.btn.dice__roll
               span.btn__label
       section.section[data-section="gear"]
         h2.section__title

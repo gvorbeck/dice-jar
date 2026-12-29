@@ -5,7 +5,7 @@ import { defineView, type Section, type SectionProps } from '@dice-jar/app';
 import type { ContentLists, Threat } from '@/model';
 import { gmStore } from '@/lib/gmStore';
 import { Book } from './custom/Rules';
-import { FreeDice } from './fields';
+import { DiceDrawer } from './custom/DiceDrawer';
 
 /** The part of the game document that only the GM page edits. */
 export interface GmPage {
@@ -51,7 +51,7 @@ export default defineView({
     page('World', 'Followers', 'Followers'),
     { id: 'move-search', title: 'Move Search', Body: lazy(() => import('./move-search')) },
     { id: 'notes', title: 'Notes', tab: false, Body: lazy(() => import('./custom/Notes').then((m) => ({ default: m.GmNotes }))) },
-    { id: 'dice', title: 'Dice roller', tab: false, Body: FreeDice },
+    { id: 'dice', title: 'Dice roller', tab: false, Body: DiceDrawer },
   ],
 });
 
