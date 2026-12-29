@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { isStaleChunk, reloadForNewBuild, reloadOnMissingChunk } from './index';
+import { isStaleChunk, reloadForNewBuild, reloadOnMissingChunk } from './staleBuild';
 
 describe('stale build recovery', () => {
   beforeEach(() => {

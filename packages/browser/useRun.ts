@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { isStaleChunk, reloadForNewBuild } from '@dice-jar/stale-build';
+import { isStaleChunk, reloadForNewBuild } from './staleBuild';
 
 type FailMsg = string | ((e: unknown) => string);
 

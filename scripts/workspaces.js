@@ -44,7 +44,7 @@ function changedSince(ref) {
   if (files.some((file) => !owner(file) && !file.endsWith('.md'))) return all;
   const affected = new Set(files.map(owner).filter(Boolean));
   const uses = new Map(all.map((dir) => [dir, usedPackages(dir)]));
-  // Repeat until nothing new joins, so a chain of packages (app, browser, stale-build) is followed to its end.
+  // Repeat until nothing new joins, so a chain of packages (app, firebase, diff) is followed to its end.
   for (let grew = true; grew;) {
     grew = false;
     for (const dir of all) {

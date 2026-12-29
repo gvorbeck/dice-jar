@@ -12,7 +12,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@dice-jar/stale-build": "*",
     "react-aria-components": "^1.23.0"
   },
   "peerDependencies": {

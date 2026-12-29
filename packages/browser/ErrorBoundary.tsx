@@ -1,4 +1,4 @@
-import { isStaleChunk, reloadForNewBuild } from '@dice-jar/stale-build';
+import { isStaleChunk, reloadForNewBuild } from './staleBuild';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 interface Props {

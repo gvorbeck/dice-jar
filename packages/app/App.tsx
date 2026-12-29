@@ -1,8 +1,17 @@
 import { lazy, StrictMode, Suspense, useState, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { blurOnLeave, Button, ErrorBoundary, GlobalAlerts, Loading, ToastEntry, ToastProvider, usePreload } from '@dice-jar/browser';
-import { reloadOnMissingChunk } from '@dice-jar/stale-build';
+import {
+  blurOnLeave,
+  Button,
+  ErrorBoundary,
+  GlobalAlerts,
+  Loading,
+  ToastEntry,
+  ToastProvider,
+  usePreload,
+  reloadOnMissingChunk,
+} from '@dice-jar/browser';
 import { GameContext } from './context';
 import { Notice } from './Frame';
 import type { AnyRecord, Game, Load } from './types';

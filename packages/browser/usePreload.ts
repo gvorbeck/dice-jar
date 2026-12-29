@@ -6,7 +6,7 @@ export function usePreload(load: () => Promise<unknown>) {
     const preload = () => {
       // A file that fails to load stays failed for the whole visit.
       if (!navigator.onLine) return;
-      // shortcut: on a weak connection a failure here can reload the page once (stale-build). Upgrade if players report it.
+      // shortcut: on a weak connection a failure here can reload the page once (staleBuild.ts). Upgrade if players report it.
       load().catch((error: unknown) => console.warn('Failed to load files ahead:', error));
     };
     preload();

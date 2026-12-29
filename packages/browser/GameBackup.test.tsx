@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 const reload = vi.hoisted(() => vi.fn(() => true));
-vi.mock('@dice-jar/stale-build', async (real) => ({ ...(await real<object>()), reloadForNewBuild: reload }));
+vi.mock('./staleBuild', async (real) => ({ ...(await real<object>()), reloadForNewBuild: reload }));
 import { GameBackup } from './GameBackup';
 
 afterEach(cleanup);

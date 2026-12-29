@@ -40,7 +40,6 @@
     "@dice-jar/diff": "*",
     "@dice-jar/e2e-helpers": "*",
     "@dice-jar/firebase": "*",
-    "@dice-jar/stale-build": "*",
     "firebase-admin": "^14.7.0"
   }
 }

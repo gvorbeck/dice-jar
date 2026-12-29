@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const reload = vi.hoisted(() => vi.fn(() => true));
-vi.mock('@dice-jar/stale-build', async (real) => ({ ...(await real<object>()), reloadForNewBuild: reload }));
+vi.mock('./staleBuild', async (real) => ({ ...(await real<object>()), reloadForNewBuild: reload }));
 import { useRun } from './useRun';
 
 describe('useRun', () => {

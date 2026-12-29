@@ -18,7 +18,6 @@
     "@dice-jar/discord-bot": "*",
     "@dice-jar/firebase": "*",
     "@dice-jar/game-id": "*",
-    "@dice-jar/stale-build": "*",
     "@dice-jar/supporter": "*",
     "firebase": "^13.5.1",
     "react-router-dom": "^7.18.8",
