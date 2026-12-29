@@ -403,7 +403,7 @@ const server = http.createServer((q, s) => {
       assert.equal(await phone.visible(), 2);
       await phone.button(/Stimpak/).click();
       assert.match(await phone.result(), /STIMPAK/);
-      await phone.button('Edit character').click();
+      await phone.getByRole('button', { name: 'Edit character', exact: true }).click();
       assert.ok(await phone.getByRole('textbox', { name: 'Pronouns' }).isVisible());
       await phone.button('Finish character').click();
       await phone.screenshot({ path: `${dist}/flatline-400.png`, fullPage: true });
@@ -1013,7 +1013,9 @@ const server = http.createServer((q, s) => {
         await p.getByRole('button', { name: 'Undo', exact: true }).click();
         assert.equal((await p.saved()).items[0].name, 'candlestick');
         await p.getByRole('textbox', { name: 'Notes' }).fill('Owes the innkeeper');
-        await p.getByLabel('Name', { exact: true }).fill('');
+        await p.button('Edit character name').click();
+        await p.getByLabel('Name of the character').fill('');
+        await p.keyboard.press('Enter');
         await p.getByRole('heading', { level: 1, name: 'Unnamed' }).waitFor();
         c = await p.saved();
         assert.deepEqual([c.notes, c.name, c.created], ['Owes the innkeeper', '', true]);
@@ -1251,7 +1253,7 @@ const server = http.createServer((q, s) => {
       {
         const played = { ...sheet, hp: 9, checked: ['Law'] };
         const p = await open('delta-green/long.html', { store: { character: { ...character, statMethod: 'roll' }, live: played } });
-        await p.button('Edit agent').click();
+        await p.getByRole('button', { name: 'Edit agent', exact: true }).click();
         const start = await p.saved();
         await p.evaluate(() => (Math.random = () => 0)); // each die gives 1
         await p.getByRole('button', { name: 'Roll six scores', exact: true }).click();
