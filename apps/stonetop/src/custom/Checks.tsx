@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { Check } from '@dice-jar/browser';
+import { Row } from '@dice-jar/app';
 import { Marked, Said } from './Rules';
 
 export type Marks = Record<string, boolean>;
@@ -38,5 +40,31 @@ export function Checks({
         );
       })}
     </div>
+  );
+}
+
+/** One line of the book with its box, or with more than one: a thing that can happen again. */
+export function Boxes({
+  text,
+  on,
+  off = false,
+  onChange,
+}: {
+  text: string;
+  on: readonly boolean[];
+  off?: boolean;
+  onChange: (index: number, on: boolean) => void;
+}) {
+  const box = (i: number, label: ReactNode) => (
+    <Check key={i} selected={!!on[i]} disabled={off} onChange={(v) => onChange(i, v)}>
+      {label}
+    </Check>
+  );
+  if (on.length === 1) return box(0, <Marked>{text}</Marked>);
+  return (
+    <Row className="boxes">
+      {on.map((_, i) => box(i, <Said>{`${text} (mark ${i + 1} of ${on.length})`}</Said>))}
+      <Marked>{text}</Marked>
+    </Row>
   );
 }

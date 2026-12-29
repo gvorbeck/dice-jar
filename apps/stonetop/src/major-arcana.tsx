@@ -1,4 +1,5 @@
 // The major arcana. The book text is in `rules/arcana/major.ts`. What a mark does is in `lib/majorArcana.ts`.
+import { Boxes } from './custom/Checks';
 import { Fragment } from 'react';
 import { cn } from '@dice-jar/cn';
 import { EmptyState, Field, Hint, NumField } from '@dice-jar/browser';
@@ -10,7 +11,7 @@ import { newMajorEntry, toggleConsequence, withMarks } from '@/lib/majorArcana';
 import { applyStatDeltas } from '@/lib/statDeltas';
 import type { ArcanaConsequence, ArcanaFollowerEntry, ArcanaMajorEntry, Creature, MajorArcanum, MoveDefinition } from '@/model';
 import { MAJOR_ARCANA } from '@/rules/arcana/major';
-import { AddArcanum, ArcanumFollower, Boxes, CustomArcana, Tagged, Track } from './arcanum';
+import { AddArcanum, ArcanumFollower, CustomArcana, Tagged, Track } from './arcanum';
 import type { Sheet } from './character';
 import { Book, Fact, Idle, Marked, Name } from './custom/Rules';
 import { editUnique } from './marks';

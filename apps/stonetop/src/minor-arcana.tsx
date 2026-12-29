@@ -5,12 +5,12 @@ import { Items, Row, type SectionProps } from '@dice-jar/app';
 import { isMinorUnlocked, newMinorEntry, requirementKeys } from '@/lib/minorArcana';
 import type { ArcanaMinorEntry, MinorArcanum } from '@/model';
 import { MINOR_ARCANA } from '@/rules/arcana/minor';
-import { AddArcanum, ArcanumFollower, Boxes, CustomArcana, Tagged, Track } from './arcanum';
+import { AddArcanum, ArcanumFollower, CustomArcana, Tagged, Track } from './arcanum';
 import type { Sheet } from './character';
-import { DiceButton } from './custom/DiceButton';
+import { IconButton } from './custom/IconButton';
 import { Book, Name } from './custom/Rules';
 import { editUnique } from './marks';
-import { Checks } from './custom/Checks';
+import { Boxes, Checks } from './custom/Checks';
 
 type Props = SectionProps<Sheet>;
 type Save = (change: (entry: ArcanaMinorEntry) => void) => void;
@@ -32,7 +32,7 @@ export default function MinorArcana({ record, up }: Props) {
     <>
       <Row>
         <AddArcanum kind="Minor" hint="e.g. scroll, wolf pelt, cave…" all={MINOR_ARCANA} owned={list} onAdd={handleAdd} />
-        <DiceButton label="Add a random minor arcanum" onPress={handleRandom} />
+        <IconButton icon="dice" side="right" label="Add a random minor arcanum" onPress={handleRandom} />
       </Row>
       {!list.length && !record.data.customArcana?.some((a) => a.tab === 'minor') && (
         <EmptyState>No minor arcana yet. Add one when your character discovers an arcanum.</EmptyState>

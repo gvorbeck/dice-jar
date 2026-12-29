@@ -1,7 +1,8 @@
-import { memo, type ReactNode } from 'react';
+import { memo, useId, type ReactNode } from 'react';
+import { cn } from '@dice-jar/cn';
 import { parseInlineMarkdown, parseMarkdown } from '@/lib/parseMarkdown';
 import type { MoveBlock, MoveDefinition } from '@/model';
-import { Divider, Icon, List, Text } from '@/ui';
+import { Divider, Heading, Icon, List, Text } from '@/ui';
 
 // The sheet draws again on each key, and it holds the text of each move. The parts here take plain values, so `memo` keeps what is drawn.
 
@@ -41,6 +42,20 @@ export const Fact = ({ label, children }: { label: string; children: string }) =
 
 /** The name of a part of a section. */
 export const Name = ({ children }: { children: ReactNode }) => <h3 className="name">{children}</h3>;
+
+/** Controls under a small title of their own. */
+export function Titled({ title, className, children }: { title: string; className?: string; children: ReactNode }) {
+  const id = useId();
+  const cx = cn('titled', className);
+  return (
+    <div role="group" aria-labelledby={id} className={cx}>
+      <Heading as="h3" size="label" id={id}>
+        {title}
+      </Heading>
+      {children}
+    </div>
+  );
+}
 
 /** The line that tells the player to act on the sheet now. */
 export const Ready = ({ children }: { children: string }) => <p className="level-up">{children}</p>;

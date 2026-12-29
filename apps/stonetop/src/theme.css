@@ -878,7 +878,7 @@
       [data-section='moves'],
       [data-section='possessions'],
       [data-section='improvements'],
-      [data-section='npc-filter'],
+      [data-section='npcs'],
       [data-section='relationships'],
       [data-section='threats'],
       [data-section='move-search'],
@@ -1159,6 +1159,7 @@
 }
 /* The drawing of the button stands in place of its letter. */
 :is(.sheet, .modal .form) .item__remove.btn {
+  gap: 0;
   font-size: 0;
 }
 .item__remove.btn::before {
@@ -1175,6 +1176,7 @@
 
 .page .btn--quiet.btn:not(.card__delete) {
   justify-self: start;
+  padding-inline: var(--spacing-3);
   margin-top: var(--spacing-3);
   gap: var(--spacing-1);
   border-color: var(--border-subtle);
@@ -1349,7 +1351,7 @@
   display: flex;
   gap: var(--spacing-2);
 }
-.sheet .move__text .icon {
+.sheet .move__text svg {
   flex-shrink: 0;
   margin-top: 0.1em;
   color: var(--text-accent);
@@ -1389,7 +1391,7 @@
   color: var(--text-primary);
   background: var(--surface-raised);
 }
-.page .roll__go .icon {
+.page .roll__go svg {
   color: var(--text-accent);
 }
 .page .roll__go.btn:not(.card__delete):hover:not(:disabled) {
@@ -2692,8 +2694,13 @@
   min-height: 36px;
   padding: var(--spacing-1) var(--spacing-3);
 }
-.page .btn--sm.btn:not(.card__delete):not(:has(> :not(.icon))) {
-  padding: var(--spacing-1);
+.page .btn--sm.btn[data-icon-only]:not(.card__delete),
+.page .btn--quiet.btn[data-icon-only]:not(.card__delete),
+.relationship-graph-controls .btn[data-icon-only]:not(.card__delete),
+.modal .form .btn[data-icon-only] {
+  min-width: 0;
+  min-height: 0;
+  padding: var(--spacing-2);
 }
 [data-section='arcana'] .tabs__panel > .row {
   gap: var(--spacing-2);
@@ -3147,6 +3154,7 @@
 }
 .modal .form .item__remove.btn {
   height: 34px;
+  padding: 0;
   border-color: var(--border-subtle);
   color: var(--text-secondary);
 }
@@ -3210,6 +3218,612 @@
 .modal .picks--list .choice[data-focus-visible] {
   outline: 2px solid var(--border-accent);
   outline-offset: -2px;
+}
+
+/* A person, a place or a threat: quiet buttons, and the links in rows */
+.modal:not(:has(.kinds)) .dialog__title:has(+ .form) {
+  margin-bottom: var(--spacing-3);
+  font-size: var(--text-md);
+  color: var(--text-primary);
+}
+.modal .form:not(:has(.kinds)) .btn:not([type='submit']) {
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+}
+.modal .form:not(:has(.kinds)) > .btn {
+  margin-top: var(--spacing-2);
+}
+.modal .form .btn--quiet.btn:not([data-icon-only]) {
+  justify-self: start;
+  gap: var(--spacing-1);
+  padding-inline: var(--spacing-3);
+}
+.modal .titled {
+  display: grid;
+  gap: var(--spacing-2);
+}
+.modal .titled .heading {
+  margin-bottom: calc(-1 * var(--spacing-1));
+}
+.modal .titled .items {
+  display: grid;
+  gap: var(--spacing-2);
+}
+.modal .titled .items:empty {
+  display: none;
+}
+.modal .titled .item {
+  grid-template-columns: 1fr 1fr 34px;
+  align-items: center;
+  padding: 0;
+  border: none;
+}
+.modal .titled .item__remove.btn::before {
+  mask: var(--icon-close);
+}
+
+/* ── The steading ── */
+.sheet [data-section='seasons'] .divider {
+  margin-block: var(--spacing-2);
+}
+.sheet [data-section='seasons'] > .section__body {
+  gap: var(--spacing-3);
+}
+.sheet .titled {
+  display: grid;
+  gap: var(--spacing-3);
+}
+.sheet .size {
+  grid-template: 1fr auto auto 1fr / minmax(0, 0.16fr) minmax(0, 0.84fr);
+  gap: var(--spacing-1) var(--spacing-4);
+}
+.sheet .size > * {
+  grid-column: 1;
+}
+.sheet .size .hint {
+  grid-row: 3;
+}
+.sheet .size .heading {
+  grid-row: 2;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.sheet .size .picks {
+  grid-area: 1 / 2 / -1 / auto;
+  display: grid;
+  align-content: center;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-2) var(--spacing-4);
+}
+.sheet .size .choice {
+  align-items: center;
+}
+.sheet .size .pick {
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.sheet .size .pick__text {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+.sheet .size .hint,
+.sheet .debility .hint,
+.sheet .entry .hint {
+  line-height: 1.6;
+}
+.sheet :is(.ratings, .section__body) > .counter .counter__note {
+  line-height: 1.5;
+}
+.sheet :is(.size, .ratings > .counter) {
+  padding: var(--spacing-3) var(--spacing-4);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.sheet .ratings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--spacing-4);
+}
+.sheet [data-section='steading'] > .section__body {
+  gap: var(--spacing-6);
+}
+.page .sheet .ratings > .counter {
+  align-content: start;
+  margin: 0;
+}
+.sheet .ratings :is(.counter__minus, .counter__plus),
+.sheet .counter--surplus :is(.counter__minus, .counter__plus) {
+  width: 34px;
+  height: 34px;
+  font-size: var(--text-lg);
+  font-weight: 300;
+}
+@media (max-width: 1279px) {
+  .sheet .ratings > .counter {
+    grid-template-columns: auto minmax(2.5rem, max-content) 1fr;
+  }
+  .sheet .ratings :is(.counter__label, .counter__note) {
+    grid-column: 1 / -1;
+  }
+  .sheet .ratings .counter__label {
+    margin-bottom: var(--spacing-1);
+  }
+}
+.sheet .counter--signed .counter__value::before {
+  content: counter(sign, signed);
+  counter-reset: sign var(--value);
+}
+@counter-style signed {
+  system: cyclic;
+  symbols: '+';
+  range: 1 infinite;
+  fallback: no-sign;
+}
+.sheet .counter--up .counter__value {
+  color: var(--text-accent);
+}
+.sheet .counter--down .counter__value {
+  color: var(--text-danger);
+}
+.sheet :is(.counter--surplus, .counter--surplus + .titled, .money, .more-improvements) {
+  padding-top: var(--spacing-4);
+  border-top: 1px solid var(--border-subtle);
+}
+.sheet .debility {
+  display: grid;
+  gap: var(--spacing-1);
+}
+.sheet .debility + .debility {
+  margin-top: var(--spacing-1);
+}
+/* What the steading has: lists that read as one, with a sun before each line */
+.sheet :is([data-section='resources'], [data-section='fortifications'], [data-section='assets']) > .section__body {
+  gap: var(--spacing-1);
+}
+.page .sheet .improvements {
+  row-gap: var(--spacing-1);
+}
+.sheet [data-section='improvements'] > .section__body > .hint {
+  margin-bottom: 0;
+  font-size: var(--text-xs);
+}
+.sheet [data-section='assets'] > .section__body > .hint {
+  margin-bottom: var(--spacing-1);
+  font-size: var(--text-xs);
+}
+.sheet :is([data-section='resources'], [data-section='fortifications'], [data-section='assets']) .items {
+  gap: var(--spacing-1);
+}
+.sheet :is([data-section='resources'], [data-section='fortifications'], [data-section='assets']) .item {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: 0;
+  background: none;
+  border: none;
+  line-height: 1.6;
+}
+.sheet :is([data-section='resources'], [data-section='fortifications'], [data-section='assets']) .item::before {
+  content: '\2609';
+  align-self: start;
+  margin-right: var(--spacing-1);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  color: var(--text-accent);
+}
+.sheet :is([data-section='resources'], [data-section='fortifications'], [data-section='assets']) .item__name {
+  flex: 0 1 auto;
+  font-weight: normal;
+  line-height: 1.6;
+}
+.sheet [data-section='assets'] .item:has(> .marked) .item__name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sheet :is([data-section='resources'], [data-section='fortifications'], [data-section='assets']) .item__remove.btn {
+  position: static;
+  flex-shrink: 0;
+  height: 32px;
+}
+.sheet :is([data-section='resources'], [data-section='fortifications'], [data-section='assets']) .item:has(> .line) .item__remove.btn {
+  height: 24px;
+}
+@media (hover: hover) {
+  .sheet
+    :is([data-section='resources'], [data-section='fortifications'], [data-section='assets'])
+    .item:not(:hover, :focus-within)
+    .item__remove {
+    opacity: 0.2;
+  }
+}
+.page .sheet :is([data-section='resources'], [data-section='fortifications'], [data-section='assets']) .line {
+  padding-right: 0;
+}
+.sheet :is([data-section='resources'], [data-section='fortifications'], [data-section='assets']) .line input {
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+.sheet .money {
+  display: grid;
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-4);
+}
+.sheet .coins {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.sheet .coins .heading {
+  grid-column: 1 / -1;
+}
+.sheet .coins input {
+  text-align: center;
+}
+/* A card for each person and place: the name and the buttons on the first line */
+.page .intro {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  margin: 0;
+}
+.sheet .intro + .items {
+  margin-top: calc(-1 * var(--spacing-1));
+}
+.page .intro > .hint {
+  line-height: 1.6;
+}
+.intro > .btn {
+  flex-shrink: 0;
+}
+.sheet .item:has(> .entry) {
+  display: grid;
+  grid-template: auto 1fr / fit-content(100%) minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: var(--spacing-1);
+  padding: var(--spacing-2) var(--spacing-3);
+}
+.sheet .entry {
+  grid-area: 2 / 1 / auto / span 2;
+  display: grid;
+  gap: var(--spacing-1);
+}
+.sheet .item:has(> .entry) > .item__name,
+.sheet .item:has(> .entry) > .entry__aside {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+.entry__aside {
+  color: var(--text-secondary);
+}
+.sheet .item:has(> .entry) > .entry__aside[data-dim] {
+  margin-left: var(--spacing-1);
+  align-self: center;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.sheet .item:has(> [data-dim]) {
+  opacity: 0.55;
+}
+.sheet .item:has(> [data-dim]) > .item__name {
+  text-decoration: line-through;
+  text-decoration-color: var(--text-secondary);
+}
+.entry__line {
+  font-style: italic;
+}
+.entry__buttons {
+  grid-area: 1 / 3 / span 2;
+  display: flex;
+  gap: var(--spacing-1);
+}
+.page .entry__buttons .btn.btn--quiet:not(.card__delete) {
+  margin: 0;
+}
+.page .entry__buttons .btn.btn--quiet:not(.card__delete, [data-icon-only]) {
+  padding-inline: 17px;
+}
+.sheet .item:has(> .entry) > .item__remove.btn {
+  position: static;
+  grid-area: 1 / 4 / span 2;
+  width: 34px;
+  height: 34px;
+  border-color: var(--border-subtle);
+}
+.sheet .item:has(> .entry) > .item__remove.btn::before {
+  mask: var(--icon-trash);
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1);
+}
+.pills > span {
+  display: inline-flex;
+  align-items: center;
+  height: 1.375rem;
+  padding: 0 var(--spacing-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.pills[data-linked] > span {
+  background: color-mix(in srgb, var(--color-gold-500) 12%, transparent);
+  border-color: color-mix(in srgb, var(--color-gold-500) 35%, transparent);
+  color: var(--text-accent);
+}
+.sheet .section[data-section='npcs'] {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+}
+.sheet .section[data-section='npcs'] > .section__title {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.sheet .section[data-section='npcs'] > .section__body {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.sheet .section[data-section='npcs'] > .section__body:has(.select) {
+  margin-bottom: var(--spacing-6);
+}
+.page .sheet [data-section='npcs'] .row {
+  margin: 0;
+  gap: var(--spacing-3);
+}
+.page .btn--link.btn:not(.card__delete) {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* The improvements are cards in two columns. */
+.sheet .improvement {
+  display: grid;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: var(--spacing-4);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.sheet .improvement:has(> .choice[data-selected]:first-child) {
+  border-color: var(--border-accent);
+}
+.sheet .improvement > .heading {
+  margin-top: var(--spacing-2);
+}
+.sheet .improvement .boxes {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--spacing-1);
+  margin: 0;
+}
+.sheet .improvement .boxes .choice + .choice {
+  margin: 0;
+}
+.sheet .improvement > .choice:first-child {
+  gap: var(--spacing-2);
+}
+.sheet .improvement > .text + :is(.choice, .boxes),
+.sheet .improvement > :is(.choice, .boxes) + .text[data-font='sans'] {
+  margin-top: var(--spacing-1);
+}
+.sheet .improvement .boxes > .marked {
+  margin-left: var(--spacing-1);
+  font-family: var(--font-serif);
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.page .sheet .more-improvements {
+  display: grid;
+  align-items: stretch;
+  margin-top: var(--spacing-2);
+  gap: var(--spacing-3);
+}
+.sheet .more-improvements .items {
+  gap: var(--spacing-3);
+}
+.page .sheet .more-improvements > .btn {
+  justify-self: stretch;
+}
+.sheet .more-improvements .hint {
+  line-height: 1.6;
+}
+.sheet .more-improvements .item {
+  display: block;
+  padding: 0;
+  background: none;
+  border: none;
+}
+.sheet .more-improvements .item__name,
+.sheet .improvement--own .field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.page .sheet .improvement--own {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-3);
+  background: none;
+  border-style: dashed;
+}
+.sheet .improvement--own > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+.sheet .improvement--own .picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-4);
+  padding: var(--spacing-2) 0;
+}
+.sheet .improvement--own .pick__label {
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+}
+.sheet .improvement--own .picks .choice {
+  gap: var(--spacing-2);
+}
+.sheet .improvement--own :is(input, textarea) {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text-secondary);
+  field-sizing: fixed;
+}
+.sheet .improvement--own textarea {
+  min-height: 4.75rem;
+}
+.sheet .improvement--own .heading + .field {
+  margin-top: calc(-1 * var(--spacing-1));
+}
+.sheet .improvement--own input {
+  margin-right: 46px;
+  width: calc(100% - 46px);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.sheet .improvement--own :is(input, textarea):focus {
+  outline: none;
+  border-bottom-color: var(--border-accent);
+}
+.sheet .more-improvements .item__remove.btn {
+  top: var(--spacing-4);
+  right: var(--spacing-4);
+  width: 34px;
+  height: 34px;
+  border-color: var(--border-subtle);
+}
+@media (min-width: 768px) {
+  .sheet .improvements {
+    display: block;
+    columns: 2;
+    column-gap: var(--spacing-4);
+  }
+  .sheet .improvements > .improvement {
+    break-inside: avoid;
+    margin-bottom: var(--spacing-4);
+  }
+  .sheet .more-improvements .items {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .sheet .ratings {
+    grid-template-columns: 1fr;
+  }
+}
+/* The box for tags */
+.tags-field__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+.tags-field__box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: var(--spacing-2) var(--spacing-3);
+  font-size: var(--text-sm);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.tags-field__box:focus-within {
+  border-color: var(--color-gold-500);
+  background-color: var(--surface-overlay);
+}
+.modal .tags-field__box input {
+  flex: 1;
+  width: auto;
+  min-width: 8rem;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+.tags-field__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  height: 1.5rem;
+  padding: 0 var(--spacing-2);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.tags-field__tag > button {
+  position: relative;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: var(--text-sm);
+  line-height: 1;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.tags-field__tag > button::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+.tags-field__tag > button:is(:hover, :focus-visible) {
+  color: var(--text-primary);
+}
+.tags-field__tag > button:focus-visible {
+  outline: 2px solid var(--color-gold-400);
+}
+.tags-field__list:not([hidden]) {
+  position: absolute;
+  inset: calc(100% + var(--spacing-2)) 0 auto;
+  z-index: var(--z-dropdown);
+  max-height: 14rem;
+  overflow-y: auto;
+  padding: var(--spacing-1) 0;
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.tags-field__list > div {
+  padding: var(--spacing-2) var(--spacing-3);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.tags-field__list > div:is(:hover, [aria-selected='true']) {
+  background: var(--surface-raised);
+  color: var(--text-accent);
 }
 
 /* ── Footer and toasts ── */

@@ -1,6 +1,8 @@
+import { useState, type ReactNode } from 'react';
 import { z } from 'zod';
-import { Check, Counter, Field, Hint } from '@dice-jar/browser';
-import { Action, defineView, Items, Picks, type SectionProps } from '@dice-jar/app';
+import { Check, Counter, Field, Hint, NumField, Tooltip } from '@dice-jar/browser';
+import { cn } from '@dice-jar/cn';
+import { Action, defineView, Items, Picks, Row, type SectionProps } from '@dice-jar/app';
 import { placesOf } from '@/gm-playbook/sections/SteadingPlaces/placeData';
 import { IMPROVEMENTS, makeEmptyGmImprovement, type Improvement } from '@/gm-playbook/sections/steadingImprovementsData';
 import { generateId } from '@/lib/id';
@@ -15,12 +17,18 @@ import {
   SIZES,
   type SteadingImprovementListConfig,
 } from '@/rules/steading';
-import { Book, Marked, Name, Rules } from './custom/Rules';
+import { Heading, Icon, List, Text } from '@/ui';
+import { Boxes } from './custom/Checks';
 import { DiceDrawer } from './custom/DiceDrawer';
-import { Tags } from './fields';
+import { FormDialog } from './custom/Dialog';
+import { Entry, Intro, Pills } from './custom/Entries';
+import { PageHead } from './custom/PageHead';
+import { Marked, Rules, Said, Titled } from './custom/Rules';
+import { TagInput } from './custom/TagInput';
 import { part } from './part';
 
 type Props = SectionProps<SteadingData>;
+const reference = () => import('@/gm-playbook/sections/SteadingReference');
 
 export default defineView({
   schema: z.custom<SteadingData>((raw) => typeof raw === 'object' && raw !== null), // the store repairs older data first
@@ -29,10 +37,10 @@ export default defineView({
   starts: () => [],
   empty: (): SteadingData => ({}),
   isBlank: () => false,
+  Head: ({ children }: { children: ReactNode }) => <PageHead>{children}</PageHead>,
   sheet: [
-    { id: 'size', title: 'Size', tab: 'Steading', Body: Size },
-    { id: 'numbers', title: 'Stats', tab: 'Steading', Body: Numbers },
-    { id: 'debilities', title: 'Debilities', tab: 'Steading', Body: Debilities },
+    { id: 'steading', title: 'Stats & Debilities', tab: 'Steading', Body: Stats },
+    { id: 'seasons', title: 'Seasons', tab: 'Steading', Body: Seasons },
     {
       id: 'resources',
       title: 'Resources',
@@ -47,30 +55,27 @@ export default defineView({
     },
     { id: 'assets', title: 'Assets', tab: 'Steading', Body: Assets },
     { id: 'places', title: 'Places of interest', tab: 'Steading', Body: Places },
-    { id: 'seasons', title: 'Seasons Change', tab: 'Seasons', Body: Seasons },
-    { id: 'improvements', title: 'Improvements', tab: 'Improvements', Body: Improvements },
-    { id: 'more-improvements', title: 'Other improvements', tab: 'Improvements', Body: MoreImprovements },
-    { id: 'npcs', title: 'Residents and neighbors', tab: 'People', Body: part(() => import('./residents')) },
-    { id: 'relationships', title: 'Relationship map', tab: 'People', Body: part(() => import('./custom/RelationshipMap')) },
-    { id: 'reference', title: 'Names and traits', tab: 'People', Body: part(() => import('./custom/NamesAndTraits')) },
+    { id: 'improvements', title: 'Improvements', Body: Improvements },
+    { id: 'npcs', title: 'Filter', tab: 'NPCs', Body: part(() => import('./residents').then((m) => ({ default: m.LinkFilter }))) },
+    {
+      id: 'residents',
+      title: 'Residents of Stonetop',
+      tab: 'NPCs',
+      Body: part(() => import('./residents').then((m) => ({ default: m.Residents }))),
+    },
+    {
+      id: 'neighbors',
+      title: 'Notable Neighbors',
+      tab: 'NPCs',
+      Body: part(() => import('./residents').then((m) => ({ default: m.Neighbors }))),
+    },
+    { id: 'relationships', title: 'Relationship map', tab: 'NPCs', Body: part(() => import('./custom/RelationshipMap')) },
+    { id: 'reference', title: 'Names', tab: 'Reference', Body: part(() => reference().then((m) => ({ default: m.ReferenceNames }))) },
+    { id: 'traits', title: 'NPC Traits', tab: 'Reference', Body: part(() => reference().then((m) => ({ default: m.NpcTraits }))) },
     { id: 'notes', title: 'Notes', tab: false, Body: part(() => import('./custom/Notes').then((m) => ({ default: m.SteadingNotes }))) },
     { id: 'dice', title: 'Dice roller', tab: false, Body: DiceDrawer },
   ],
 });
-
-function Size({ record, up }: Props) {
-  return (
-    <>
-      <Hint>Starts at village</Hint>
-      <Picks
-        label="Size"
-        value={record.size ?? 'village'}
-        onChange={(v) => up((s) => void (s.size = v))}
-        options={SIZES.map((x) => ({ value: x.value, label: x.label, text: x.description }))}
-      />
-    </>
-  );
-}
 
 const STATS = [
   {
@@ -83,7 +88,7 @@ const STATS = [
     key: 'population',
     label: 'Population',
     start: 0,
-    text: 'Able bodies relative to Size. Adds to Muster & Pull Together, and to Surplus consumed each winter.',
+    text: 'Able bodies relative to Size. Adds to Muster & Pull Together — and to Surplus consumed each winter.',
   },
   {
     key: 'prosperity',
@@ -93,30 +98,6 @@ const STATS = [
   },
   { key: 'defenses', label: 'Defenses', start: 0, text: 'Martial readiness of the steading. Rolls for Deploy.' },
 ] as const;
-
-function Numbers({ record, up }: Props) {
-  return (
-    <>
-      {STATS.map(({ key, label, start, text }) => (
-        <Counter
-          key={key}
-          label={label}
-          note={text}
-          value={record[key] ?? start}
-          min={-1}
-          max={3}
-          onChange={(v) => up((s) => void (s[key] = v))}
-        />
-      ))}
-      <Counter
-        label="Surplus"
-        note="Food in the granary, livestock ready to slaughter, whisky to drink or trade. Starts at 1; no upper limit."
-        value={record.surplus ?? 1}
-        onChange={(v) => up((s) => void (s.surplus = v))}
-      />
-    </>
-  );
-}
 
 const DEBILITIES = [
   { key: 'diminished', cause: 'by injury/sickness/doubt', text: 'Disadvantage to Deploy, Muster, or Pull Together.' },
@@ -128,15 +109,57 @@ const DEBILITIES = [
   },
 ] as const;
 
-function Debilities({ record, up }: Props) {
-  return DEBILITIES.map(({ key, cause, text }) => (
-    <Check key={key} selected={!!record.debilities?.[key]} onChange={(v) => up((s) => void ((s.debilities ??= {})[key] = v))}>
-      <Marked>{`**${key[0]!.toUpperCase()}${key.slice(1)}**, ${cause}. ${text}`}</Marked>
-    </Check>
-  ));
+/** A number that can be below 0. The stylesheet writes the plus. */
+const signed = (n: number) => cn('counter--signed', n > 0 && 'counter--up', n < 0 && 'counter--down');
+
+function Stats({ record, up }: Props) {
+  return (
+    <>
+      <Titled title="Size" className="size">
+        <Hint>Starts at village</Hint>
+        <Picks
+          label="Size"
+          value={record.size ?? 'village'}
+          onChange={(v) => up((s) => void (s.size = v))}
+          options={SIZES.map((x) => ({ value: x.value, label: x.label, text: `(${x.description})` }))}
+        />
+      </Titled>
+      <Row className="ratings">
+        {STATS.map(({ key, label, start, text }) => (
+          <Counter
+            key={key}
+            className={signed(record[key] ?? start)}
+            label={label}
+            note={text}
+            value={record[key] ?? start}
+            min={-1}
+            max={3}
+            onChange={(v) => up((s) => void (s[key] = v))}
+          />
+        ))}
+      </Row>
+      <Counter
+        className="counter--surplus"
+        label="Surplus"
+        note="Food in the granary, livestock ready to slaughter, whisky to drink or trade. Starts at 1; no upper limit."
+        value={record.surplus ?? 1}
+        onChange={(v) => up((s) => void (s.surplus = v))}
+      />
+      <Titled title="Debilities">
+        {DEBILITIES.map(({ key, cause, text }) => (
+          <Row key={key} className="debility">
+            <Check selected={!!record.debilities?.[key]} onChange={(v) => up((s) => void ((s.debilities ??= {})[key] = v))}>
+              <Marked>{`**${key[0]!.toUpperCase()}${key.slice(1)}**, ${cause}`}</Marked>
+            </Check>
+            <Hint>{text}</Hint>
+          </Row>
+        ))}
+      </Titled>
+    </>
+  );
 }
 
-/** The items of the book that this steading still has. A removed one is in `removedFixedItems`, by its text. */
+/** The items of the book, or of the GM, that this steading still has. A removed one is in `removedFixedItems`, by its text. */
 function Given({ record, up, label, all }: Pick<Props, 'record' | 'up'> & { label: string; all: string[] }) {
   const kept = (s: SteadingData) => [...new Set(all)].filter((x) => !s.removedFixedItems?.includes(x));
   const handleUpdate = (change: (items: string[]) => string[]) =>
@@ -150,7 +173,7 @@ function Given({ record, up, label, all }: Pick<Props, 'record' | 'up'> & { labe
     });
   return (
     <Items label={label} items={kept(record)} name={plain} update={handleUpdate}>
-      {() => null}
+      {(x) => plain(x) !== x && <Marked>{x}</Marked>}
     </Items>
   );
 }
@@ -169,76 +192,139 @@ function Own({ record, up, list, label, add }: Pick<Props, 'record' | 'up'> & { 
         name={(x) => `${label} ${items.indexOf(x) + 1}`}
         update={(change) => up((s) => void (s[list] = change(rows(s)).map((x) => x.text)))}
       >
-        {(x, i) => <Field label="What it is" value={x.text} onChange={(text) => up((s) => void ((s[list] ??= [])[i] = text))} />}
+        {(x, i) => (
+          <Row className="line">
+            <Field label="What it is" value={x.text} onChange={(text) => up((s) => void ((s[list] ??= [])[i] = text))} />
+          </Row>
+        )}
       </Items>
-      <Action onPress={() => up((s) => void (s[list] ??= []).push(''))}>{add}</Action>
+      <Action className="btn--quiet" onPress={() => up((s) => void (s[list] ??= []).push(''))}>
+        <Icon name="plus" size="small" /> {add}
+      </Action>
     </>
   );
 }
 
-const fromGm = (s: SteadingData, category: GmImprovement['category']) =>
-  (s.gmImprovements ?? []).filter((x) => x.completed && x.category === category && x.title.trim()).map((x) => x.title);
+/** What the steading has: from the start, from the improvements that are done, from the GM, and from the players. */
+function Having({ record, up, label, start, done, gm }: Pick<Props, 'record' | 'up'> & HavingProps) {
+  const fromGm = (record.gmImprovements ?? []).filter((x) => x.completed && x.category === gm && x.title.trim());
+  return (
+    <>
+      <Given record={record} up={up} label={label} all={start} />
+      {done.length > 0 && (
+        <List
+          variant="bullet"
+          items={done.map((x) => (
+            <Done key={x}>{x}</Done>
+          ))}
+        />
+      )}
+      <Given record={record} up={up} label={`${label}: from the GM`} all={fromGm.map((x) => x.title)} />
+    </>
+  );
+}
+interface HavingProps {
+  label: string;
+  start: string[];
+  done: string[];
+  gm: GmImprovement['category'];
+}
+const Done = ({ children }: { children: string }) => (
+  <>
+    <Text as="span">{children}</Text>
+    <Tooltip content="Added by a completed improvement" plain>
+      <Icon name="info" size="small" />
+    </Tooltip>
+  </>
+);
 
 /** Resources and fortifications have the same parts. */
 function Holdings({ record, up, config }: Pick<Props, 'record' | 'up'> & { config: SteadingImprovementListConfig }) {
-  const done = config.improvementItems.filter((x) => record.improvements?.[x.id]);
-  const shown = done.filter((x) => !done.some((y) => y.replaces === x.id));
+  const { fieldKey, fixedItems, gmCategory, improvementItems, itemLabel, addLabel } = config;
+  const all = improvementItems.filter((x) => record.improvements?.[x.id]);
+  const done = all.filter((x) => !all.some((y) => y.replaces === x.id)).map((x) => x.label);
   return (
     <>
-      <Given record={record} up={up} label={config.fieldKey} all={[...config.fixedItems, ...fromGm(record, config.gmCategory)]} />
-      <Book>{shown.map((x) => `- ${x.label}`).join('\n')}</Book>
-      {!!shown.length && <Hint>Added by a completed improvement</Hint>}
-      <Own record={record} up={up} list={config.fieldKey} label={config.itemLabel} add={config.addLabel} />
+      <Having record={record} up={up} label={fieldKey} start={fixedItems} done={done} gm={gmCategory} />
+      <Own record={record} up={up} list={fieldKey} label={itemLabel} add={addLabel} />
     </>
   );
 }
 
-const COINS = [
-  ['silverPurses', 'Silver: purses'],
-  ['silverHandfuls', 'Silver: handfuls'],
-  ['silverCoins', 'Silver: coins'],
-  ['goldPurses', 'Gold: purses'],
-  ['goldHandfuls', 'Gold: handfuls'],
-  ['goldCoins', 'Gold: coins'],
-] as const;
+const COINS = ['Purses', 'Handfuls', 'Coins'] as const;
 
 function Assets({ record, up }: Props) {
   const herd = record.improvements?.['herd-of-horses'];
-  const fixed = FIXED_ASSETS.map((x) => (herd && x.id === 'draft-horses' ? HERD_OF_HORSES : x.label));
+  const start = FIXED_ASSETS.filter((x) => !(herd && x.id === 'draft-horses')).map((x) => x.label);
   return (
     <>
       <Hint>
         Owned by the residents of Stonetop in common. To take them on an expedition or otherwise put them at risk, you must Requisition.
       </Hint>
-      <Given record={record} up={up} label="assets" all={[...fixed, ...fromGm(record, 'asset')]} />
+      <Having record={record} up={up} label="assets" start={start} done={herd ? [HERD_OF_HORSES] : []} gm="asset" />
       <Own record={record} up={up} list="assetsList" label="Custom asset" add="Add asset" />
-      {COINS.map(([key, label]) => (
-        <Counter key={key} label={label} value={record[key] ?? 0} onChange={(v) => up((s) => void (s[key] = v))} />
-      ))}
+      <Row className="money">
+        {(['silver', 'gold'] as const).map((metal) => (
+          <Titled key={metal} title={metal} className="coins">
+            {COINS.map((x) => (
+              <NumField key={x} label={x} value={record[`${metal}${x}`] ?? 0} onChange={(v) => up((s) => void (s[`${metal}${x}`] = v))} />
+            ))}
+          </Titled>
+        ))}
+      </Row>
     </>
   );
 }
 
+const NEW: SteadingPlace = { id: '', name: '' };
 function Places({ record, up }: Props) {
-  const places = placesOf(record);
+  const [open, setOpen] = useState<SteadingPlace>();
   const edit = (change: (list: SteadingPlace[]) => SteadingPlace[]) => up((s) => void (s.places = change(placesOf(s))));
-  const patch = (id: string, next: Partial<SteadingPlace>) => edit((list) => list.map((x) => (x.id === id ? { ...x, ...next } : x)));
-  const handleAdd = () => {
-    const id = generateId();
-    edit((list) => [...list, { id, name: '' }]);
+  const handleSave = (place: SteadingPlace) => {
+    const added = { ...place, id: generateId() };
+    edit((list) => (place.id ? list.map((x) => (x.id === place.id ? { ...x, ...place } : x)) : [...list, added]));
   };
   return (
     <>
-      <Items label="Places" items={places} name={(x) => `Place ${places.indexOf(x) + 1}`} update={edit}>
+      <Intro action="Add place" onAdd={() => setOpen(NEW)}>
+        Key locations on the village map. Add PC homes and notable NPC homes as established in play.
+      </Intro>
+      <Items label="Places of interest list" items={placesOf(record)} name={(x) => x.name} update={edit}>
         {(x) => (
-          <>
-            <Field label="Name" required value={x.name} onChange={(name) => patch(x.id, { name })} />
-            <Tags label="Tags" value={x.tags ?? []} onChange={(tags) => patch(x.id, { tags })} />
-            <Field label="Notes" area value={x.notes ?? ''} onChange={(notes) => patch(x.id, { notes })} />
-          </>
+          <Entry name={x.name} onEdit={() => setOpen(x)}>
+            <Pills items={x.tags} />
+            {x.notes && <Hint>{x.notes}</Hint>}
+          </Entry>
         )}
       </Items>
-      <Action onPress={handleAdd}>Add place</Action>
+      {open && (
+        <FormDialog
+          title={open.id ? 'Edit place' : 'Add place'}
+          action="Save place"
+          start={open}
+          onSave={handleSave}
+          onClose={() => setOpen(undefined)}
+        >
+          {(draft, set) => (
+            <>
+              <TagInput
+                label="Tags"
+                placeholder="Type a tag, then press Enter…"
+                value={draft.tags ?? []}
+                onChange={(tags) => set({ tags })}
+              />
+              <Field
+                label="Notes"
+                area
+                rows={3}
+                placeholder="Other notes about this place"
+                value={draft.notes ?? ''}
+                onChange={(notes) => set({ notes })}
+              />
+            </>
+          )}
+        </FormDialog>
+      )}
     </>
   );
 }
@@ -255,6 +341,7 @@ function Seasons({ record, up }: Props) {
           key={season}
           label={`${season[0]!.toUpperCase()}${season.slice(1)} notes`}
           area
+          rows={2}
           placeholder="Improvements and other effects to remember this season…"
           value={record[`${season}Notes`] ?? ''}
           onChange={(v) => up((s) => void (s[`${season}Notes`] = v))}
@@ -268,39 +355,58 @@ function Improvements({ record, up }: Props) {
   return (
     <>
       <Hint>Check an improvement when all requirements are met. The GM may reveal additional improvements in play.</Hint>
-      {IMPROVEMENTS.map((x) => (
-        <OneImprovement key={x.id} record={record} up={up} item={x} />
-      ))}
+      <Row className="improvements">
+        {IMPROVEMENTS.map((x) => (
+          <OneImprovement key={x.id} record={record} up={up} item={x} />
+        ))}
+      </Row>
+      <MoreImprovements record={record} up={up} />
     </>
   );
 }
 
+const Rule = ({ children }: { children: string }) => (
+  <Text font="serif" color="muted" leading="tight">
+    {children}
+  </Text>
+);
+
 function OneImprovement({ record, up, item }: Pick<Props, 'record' | 'up'> & { item: Improvement }) {
-  const box = (key: string, label: string) => (
-    <Check key={key} selected={!!record.improvements?.[key]} onChange={(v) => up((s) => void ((s.improvements ??= {})[key] = v))}>
-      <Marked>{label}</Marked>
-    </Check>
-  );
+  const on = (key: string) => !!record.improvements?.[key];
+  const set = (key: string, v: boolean) => up((s) => void ((s.improvements ??= {})[key] = v));
   return (
-    <>
-      <Name>{item.title}</Name>
-      {box(item.id, `${item.title}: done`)}
-      <Book>{`${item.summary}\n\n**Requirements**`}</Book>
+    <Row className="improvement">
+      <Check selected={on(item.id)} onChange={(v) => set(item.id, v)}>
+        <Text as="span" font="serif" weight="bold">
+          {item.title}
+        </Text>
+      </Check>
+      <Text font="serif" color="muted" italic leading="tight">
+        {item.summary}
+      </Text>
+      <Heading as="h4" size="label">
+        Requirements
+      </Heading>
       {item.requirements.map((block, b) =>
         block.type === 'text' ? (
-          <Book key={b}>{block.content}</Book>
+          <Text key={b} size="xs" color="muted">
+            {block.content}
+          </Text>
         ) : (
-          block.items.flatMap(({ label, count = 1, key }, i) =>
-            Array.from({ length: count }, (_, n) =>
-              box(`${item.id}__req__b${b}i${key ?? i}__${n}`, count > 1 ? `${label} (${n + 1} of ${count})` : label),
-            ),
-          )
+          block.items.map(({ label, count = 1, key }, i) => {
+            const keys = Array.from({ length: count }, (_, n) => `${item.id}__req__b${b}i${key ?? i}__${n}`);
+            return <Boxes key={`${b}-${i}`} text={label} on={keys.map(on)} onChange={(n, v) => set(keys[n]!, v)} />;
+          })
         ),
       )}
-      <Book>
-        {['**When you meet the requirements**', ...item.benefits, (item.list ?? []).map((x) => `- ${x}`).join('\n')].join('\n\n')}
-      </Book>
-    </>
+      <Heading as="h4" size="label">
+        When you meet the requirements
+      </Heading>
+      {item.benefits.map((x) => (
+        <Rule key={x}>{x}</Rule>
+      ))}
+      {item.list && <List variant="bullet" items={item.list} />}
+    </Row>
   );
 }
 
@@ -310,7 +416,7 @@ const CATEGORIES = [
   { value: 'asset', label: 'Asset' },
 ] as const;
 
-function MoreImprovements({ record, up }: Props) {
+function MoreImprovements({ record, up }: Pick<Props, 'record' | 'up'>) {
   const list = record.gmImprovements ?? [];
   const edit = (change: (items: GmImprovement[]) => GmImprovement[]) => up((s) => void (s.gmImprovements = change(s.gmImprovements ?? [])));
   const patch = (id: string, next: Partial<GmImprovement>) => edit((items) => items.map((x) => (x.id === id ? { ...x, ...next } : x)));
@@ -319,30 +425,41 @@ function MoreImprovements({ record, up }: Props) {
     edit((items) => [...items, item]);
   };
   return (
-    <>
+    <Row className="more-improvements">
+      <Heading as="h3" size="sm">
+        Other improvements
+      </Heading>
       <Hint>Additional possible improvements to Stonetop, revealed by the GM.</Hint>
-      <Items label="Other improvements" items={list} name={(x) => `Improvement ${list.indexOf(x) + 1}`} update={edit}>
+      <Items label="Other improvements" items={list} name={(x) => x.title || 'improvement'} update={edit}>
         {(x) => (
-          <>
+          <Row className="improvement improvement--own">
             <Check selected={x.completed} onChange={(completed) => patch(x.id, { completed })}>
-              Completed
+              <Said>Completed</Said>
             </Check>
-            <Field label="Title" value={x.title} onChange={(title) => patch(x.id, { title })} />
-            <Field label="Summary" area value={x.summary} onChange={(summary) => patch(x.id, { summary })} />
-            <Hint>When it is completed, add it to:</Hint>
-            <Picks
-              label="Category"
-              count={1}
-              value={CATEGORIES.filter((c) => c.value === x.category).map((c) => c.value)}
-              onChange={(v) => patch(x.id, { category: v[0] ?? null })}
-              options={CATEGORIES}
+            <Field label="Improvement name" placeholder="IMPROVEMENT" value={x.title} onChange={(title) => patch(x.id, { title })} />
+            <Field label="Summary" placeholder="Summary" area rows={2} value={x.summary} onChange={(summary) => patch(x.id, { summary })} />
+            <Picks label="Category" value={x.category ?? ''} onChange={(v) => patch(x.id, { category: v || null })} options={CATEGORIES} />
+            <Heading as="h4" size="label">
+              Requirements
+            </Heading>
+            <Field
+              label="Requirements"
+              placeholder="Requirements"
+              area
+              rows={3}
+              value={x.requirements}
+              onChange={(requirements) => patch(x.id, { requirements })}
             />
-            <Field label="Requirements" area value={x.requirements} onChange={(requirements) => patch(x.id, { requirements })} />
-            <Field label="Effects" area value={x.effects} onChange={(effects) => patch(x.id, { effects })} />
-          </>
+            <Heading as="h4" size="label">
+              Effects
+            </Heading>
+            <Field label="Effects" placeholder="Effects" area rows={3} value={x.effects} onChange={(effects) => patch(x.id, { effects })} />
+          </Row>
         )}
       </Items>
-      <Action onPress={handleAdd}>Add improvement</Action>
-    </>
+      <Action className="btn--quiet" onPress={handleAdd}>
+        <Icon name="plus" size="small" /> Add improvement
+      </Action>
+    </Row>
   );
 }

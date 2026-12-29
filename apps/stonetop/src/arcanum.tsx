@@ -1,15 +1,15 @@
 // What the minor and the major arcana have in common.
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Check, Counter, Field, Hint, NumField } from '@dice-jar/browser';
 import { cn } from '@dice-jar/cn';
-import { Action, Form, Items, Row, type SectionProps } from '@dice-jar/app';
+import { Action, Items, Row, type SectionProps } from '@dice-jar/app';
 import { CUSTOM_TRACK_MAX } from '@/lib/constants';
 import { generateId } from '@/lib/id';
 import type { ArcanaFollower, CustomArcanum, CustomArcanumPart } from '@/model';
 import type { Sheet } from './character';
 import { Icon } from '@/ui';
-import { Dialog, PickDialog, type Pickable } from './custom/Dialog';
-import { Book, Fact, Idle, Marked, Name, Said, Weight } from './custom/Rules';
+import { FormDialog, PickDialog, type Pickable } from './custom/Dialog';
+import { Book, Fact, Idle, Marked, Name, Weight } from './custom/Rules';
 import { Checks, type Marks } from './custom/Checks';
 import { editPart } from './marks';
 
@@ -27,32 +27,6 @@ export const Tagged = ({ weight = 0, tags }: { weight?: number | undefined; tags
     </Row>
   );
 };
-
-/** One line of the book with its box, or with more than one: a thing that can happen again. */
-export function Boxes({
-  text,
-  on,
-  off = false,
-  onChange,
-}: {
-  text: string;
-  on: readonly boolean[];
-  off?: boolean;
-  onChange: (index: number, on: boolean) => void;
-}) {
-  const box = (i: number, label: ReactNode) => (
-    <Check key={i} selected={!!on[i]} disabled={off} onChange={(v) => onChange(i, v)}>
-      {label}
-    </Check>
-  );
-  if (on.length === 1) return box(0, <Marked>{text}</Marked>);
-  return (
-    <Row className="boxes">
-      {on.map((_, i) => box(i, <Said>{`${text} (mark ${i + 1} of ${on.length})`}</Said>))}
-      <Marked>{text}</Marked>
-    </Row>
-  );
-}
 
 /** Dots in a row that count up. */
 export const Track = ({ label, value, max, onChange }: { label: string; value: number; max: number; onChange: (n: number) => void }) => (
@@ -196,17 +170,14 @@ const KINDS: Record<Kind, string> = { text: 'Text box', list: 'Checkbox list', t
 export function CustomArcana({ record, up, tab }: Pick<Props, 'record' | 'up'> & { tab: CustomArcanum['tab'] }) {
   const mine = (list: CustomArcanum[] = []) => list.filter((a) => a.tab === tab);
   const [writing, setWriting] = useState(false);
-  const handleCreate = (arcanum: CustomArcanum) => {
-    up((c) => void (c.data.customArcana ??= []).push(arcanum));
-    setWriting(false);
-  };
+  const handleCreate = (arcanum: CustomArcanum) => up((c) => void (c.data.customArcana ??= []).push(arcanum));
   return (
     <>
       <Action className="btn--sm" onPress={() => setWriting(true)}>
         <Icon name="plus" size="small" />
         Create custom arcanum
       </Action>
-      {writing && <NewArcanum tab={tab} onCreate={handleCreate} onCancel={() => setWriting(false)} />}
+      {writing && <NewArcanum tab={tab} onCreate={handleCreate} onClose={() => setWriting(false)} />}
       <Items
         label={`Custom ${tab} arcana`}
         items={mine(record.data.customArcana)}
@@ -282,73 +253,87 @@ const partOf = ({ id, kind, label: typed, lines, max }: Draft): CustomArcanumPar
 /** A part without a label has no name for a screen reader. */
 const isOpen = (d: Draft) => !d.label.trim() || (d.kind === 'list' && !linesOf(d.lines).length);
 
+const BLANK = { name: '', tags: '', description: '', parts: [] as Draft[] };
+const partsOff = ({ parts }: typeof BLANK) => parts.some(isOpen) && 'Each part needs a label, and a list needs a line';
+
 function NewArcanum({
   tab,
   onCreate,
-  onCancel,
-}: {
-  tab: CustomArcanum['tab'];
-  onCreate: (arcanum: CustomArcanum) => void;
-  onCancel: () => void;
-}) {
-  const [name, setName] = useState('');
-  const [tags, setTags] = useState('');
-  const [description, setDescription] = useState('');
-  const [parts, setParts] = useState<Draft[]>([]);
-  const patch = (id: string, next: Partial<Draft>) => setParts((list) => list.map((p) => (p.id === id ? { ...p, ...next } : p)));
-  const handleAdd = (kind: Kind) => setParts([...parts, { id: generateId(), kind, label: '', lines: '', max: 3 }]);
-  const handleCreate = () =>
+  onClose,
+}: Pick<CustomArcanum, 'tab'> & { onCreate: (arcanum: CustomArcanum) => void; onClose: () => void }) {
+  const handleCreate = ({ name, tags, description, parts }: typeof BLANK) =>
     onCreate({
       id: generateId(),
       tab,
-      name: name.trim(),
+      name,
       ...(tags.trim() && { tags: tags.trim() }),
       description: description.trim(),
       parts: parts.map(partOf),
     });
-  const off = (!name.trim() && 'Enter a name') || (parts.some(isOpen) && 'Each part needs a label, and a list needs a line');
   return (
-    <Dialog title="Create custom arcanum" onClose={onCancel}>
-      <Form action="Create" off={off} onSubmit={handleCreate}>
-        <Field label="Name" value={name} onChange={setName} />
-        <Field label="Tags" hint="Optional, for example: fragile, magical" value={tags} onChange={setTags} />
-        <Field label="Description" hint="Bold and italic only" area rows={4} value={description} onChange={setDescription} />
-        <Items label="Parts" items={parts} name={(p) => `${KINDS[p.kind]} ${parts.indexOf(p) + 1}`} update={setParts}>
-          {(p) => (
-            <>
-              <Field label={`${KINDS[p.kind]} label`} value={p.label} onChange={(label) => patch(p.id, { label })} />
-              {p.kind === 'list' && (
-                <Field
-                  label="Checkboxes"
-                  hint="One line for each checkbox"
-                  area
-                  rows={3}
-                  value={p.lines}
-                  onChange={(lines) => patch(p.id, { lines })}
-                />
-              )}
-              {p.kind === 'track' && (
-                <NumField
-                  label="Number of checkboxes"
-                  min={1}
-                  max={CUSTOM_TRACK_MAX}
-                  value={p.max}
-                  onChange={(max) => patch(p.id, { max })}
-                />
-              )}
-            </>
-          )}
-        </Items>
-        <Row className="kinds">
-          {(Object.keys(KINDS) as Kind[]).map((kind) => (
-            <Action key={kind} className="btn--sm" onPress={() => handleAdd(kind)}>
-              <Icon name="plus" size="small" />
-              {KINDS[kind]}
-            </Action>
-          ))}
-        </Row>
-        <Action onPress={onCancel}>Cancel</Action>
-      </Form>
-    </Dialog>
+    <FormDialog title="Create custom arcanum" action="Create" start={BLANK} off={partsOff} onSave={handleCreate} onClose={onClose}>
+      {({ tags, description, parts }, set) => (
+        <>
+          <Field label="Tags" hint="Optional, for example: fragile, magical" value={tags} onChange={(v) => set({ tags: v })} />
+          <Field
+            label="Description"
+            hint="Bold and italic only"
+            area
+            rows={4}
+            value={description}
+            onChange={(v) => set({ description: v })}
+          />
+          <Parts parts={parts} onChange={(v) => set({ parts: v })} />
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
+function Parts({ parts, onChange }: { parts: Draft[]; onChange: (parts: Draft[]) => void }) {
+  const patch = (id: string, next: Partial<Draft>) => onChange(parts.map((p) => (p.id === id ? { ...p, ...next } : p)));
+  const handleAdd = (kind: Kind) => onChange([...parts, { id: generateId(), kind, label: '', lines: '', max: 3 }]);
+  return (
+    <>
+      <Items
+        label="Parts"
+        items={parts}
+        name={(p) => `${KINDS[p.kind]} ${parts.indexOf(p) + 1}`}
+        update={(change) => onChange(change(parts))}
+      >
+        {(p) => (
+          <>
+            <Field label={`${KINDS[p.kind]} label`} value={p.label} onChange={(label) => patch(p.id, { label })} />
+            {p.kind === 'list' && (
+              <Field
+                label="Checkboxes"
+                hint="One line for each checkbox"
+                area
+                rows={3}
+                value={p.lines}
+                onChange={(lines) => patch(p.id, { lines })}
+              />
+            )}
+            {p.kind === 'track' && (
+              <NumField
+                label="Number of checkboxes"
+                min={1}
+                max={CUSTOM_TRACK_MAX}
+                value={p.max}
+                onChange={(max) => patch(p.id, { max })}
+              />
+            )}
+          </>
+        )}
+      </Items>
+      <Row className="kinds">
+        {(Object.keys(KINDS) as Kind[]).map((kind) => (
+          <Action key={kind} className="btn--sm" onPress={() => handleAdd(kind)}>
+            <Icon name="plus" size="small" />
+            {KINDS[kind]}
+          </Action>
+        ))}
+      </Row>
+    </>
   );
 }

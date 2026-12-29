@@ -635,7 +635,7 @@ it('makes an own arcanum with the three kinds of parts', async () => {
   await press('Create custom arcanum');
   const create = await screen.findByRole<HTMLButtonElement>('button', { name: /^Create/ });
   expect(create.disabled).toBe(true);
-  await type('Name', 'Moon Lens');
+  await type('Name *', 'Moon Lens');
   await press('Checkbox list');
   expect(create.disabled).toBe(true); // a part without a label
   await type('Checkbox list label', 'Rites');

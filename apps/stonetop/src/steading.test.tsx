@@ -58,14 +58,17 @@ const MARA = { id: 'a', name: 'Mara' };
 const DEWI = { id: 'b', name: 'Dewi' };
 
 it('adds a resident with a name, and opens it for changes', async () => {
-  showSteading('npcs', {});
-  const [add] = await screen.findAllByRole('button', { name: /^Add/ });
-  expect((add as HTMLButtonElement).disabled).toBe(true); // no name yet
-  await type('New name: Residents of Stonetop', 'Mara{Enter}');
+  showSteading('residents', {});
+  await press('Add NPC');
+  const save = await screen.findByRole('button', { name: /^Save NPC/ });
+  expect((save as HTMLButtonElement).disabled).toBe(true); // no name yet
+  await type('Name *', 'Mara');
   await type('Occupation', 'smith');
-  await pick('Add a trait of the book', 'curious');
-  await type('Tags', 'miller, old');
+  await userEvent.type(screen.getByRole('combobox', { name: 'Traits' }), 'curi');
+  await userEvent.click(screen.getByRole('option', { name: 'curious' }));
+  await userEvent.type(screen.getByRole('combobox', { name: 'Tags' }), 'miller, old{Enter}');
   await pick('Place', 'The Granary');
+  await press('Save NPC');
   expect(now().residents).toEqual([
     {
       id: expect.any(String),
@@ -76,24 +79,45 @@ it('adds a resident with a name, and opens it for changes', async () => {
       placeId: 'place-the-granary',
     },
   ]);
-  await press('Done with Mara');
   expect(within(row('Mara')).getByText('The Granary')).toBeTruthy();
   await press('Edit Mara');
   await pick('Place', 'No place');
+  await press('Save NPC');
   expect(now().residents![0]!.placeId).toBeFalsy();
 });
 
-it('gives a random name to a neighbor', async () => {
-  showSteading('npcs', {});
-  await userEvent.click((await screen.findAllByRole('button', { name: 'Random name' }))[1]!);
-  await userEvent.click(screen.getAllByRole('button', { name: /^Add/ })[1]!);
+it('saves nothing before Save, and only Cancel closes a changed dialog', async () => {
+  showSteading('neighbors', {});
+  await press('Add NPC');
+  await type('Name *', 'Mara');
+  await userEvent.keyboard('{Escape}');
+  expect(screen.getByRole('dialog')).toBeTruthy();
+  await press('Cancel');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(now().neighbors).toBeUndefined();
+});
+
+it('takes the last tag away with Backspace, and keeps a typed one when the player goes on', async () => {
+  showSteading('residents', { residents: [{ ...MARA, tags: ['miller', 'old'] }] });
+  await press('Edit Mara');
+  await userEvent.type(screen.getByRole('combobox', { name: 'Tags' }), '{Backspace}kind');
+  await press('Save NPC');
+  expect(now().residents![0]!.tags).toEqual(['miller', 'kind']);
+});
+
+it('gives a random name to a neighbor, and a random trait', async () => {
+  showSteading('neighbors', {});
+  await press('Add NPC');
+  await press('Random name');
+  await press('Random trait');
+  await press('Save NPC');
   expect(now().neighbors![0]!.name).not.toBe('');
+  expect(now().neighbors![0]!.traits).toHaveLength(1);
 });
 
 it('marks one person dead, removes one, and Undo brings that one back', async () => {
-  showSteading('npcs', { residents: [MARA, DEWI] });
-  await waitFor(() => row('Mara'));
-  await userEvent.click(within(row('Mara')).getByLabelText('Dead'));
+  showSteading('residents', { residents: [MARA, DEWI] });
+  await press('Mark Mara as dead');
   expect(now().residents).toEqual([{ ...MARA, dead: true }, DEWI]);
   await press('Remove Dewi');
   expect(now().residents).toEqual([{ ...MARA, dead: true }]);
@@ -102,40 +126,60 @@ it('marks one person dead, removes one, and Undo brings that one back', async ()
 });
 
 it('shows no place for a link to a place that is gone', async () => {
-  showSteading('npcs', { residents: [{ ...MARA, occupation: 'smith', placeId: 'gone' }], places: [] });
+  showSteading('residents', { residents: [{ ...MARA, occupation: 'smith', placeId: 'gone' }], places: [] });
   await waitFor(() => row('Mara'));
   expect(within(row('Mara')).getByText('smith')).toBeTruthy();
-  expect(within(row('Mara')).queryByText('Place')).toBeNull();
+  expect(within(row('Mara')).queryByText('gone')).toBeNull();
+  await press('Edit Mara');
+  expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Place' }).selectedOptions[0]!.text).toBe('No place');
 });
 
 it('links a person to everyone else once, and never to themselves', async () => {
-  showSteading('npcs', { residents: [MARA], neighbors: [DEWI] });
+  showSteading('residents', { residents: [MARA], neighbors: [DEWI] });
   await press('Edit Mara');
   await press('Add relationship');
   expect(screen.getByRole('button', { name: /Fill the empty one first/ })).toBeTruthy();
+  const linked = () => screen.getAllByRole('combobox', { name: /linked character$/ });
   const options = () =>
-    screen.getAllByRole('combobox', { name: 'Linked to' }).map((s) =>
+    linked().map((s) =>
       within(s)
         .getAllByRole('option')
         .map((o) => o.textContent),
     );
   expect(options()[0]).not.toContain('Mara');
-  await pick('Linked to', 'neighbor::b');
-  await type('Type', 'rival');
-  expect(now().residents![0]!.relationships).toEqual([{ id: expect.any(String), type: 'rival', targetId: 'b', targetKind: 'neighbor' }]);
+  await userEvent.selectOptions(linked()[0]!, 'neighbor::b');
+  await type('Relationship 1 type', 'rival');
   await press('Add relationship');
   const [first, second] = options();
   expect(first).toContain('Dewi');
   expect(second).not.toContain('Dewi');
-  await userEvent.selectOptions(screen.getAllByRole('combobox', { name: 'Linked to' })[1]!, 'pc::fox');
+  await userEvent.selectOptions(linked()[1]!, 'pc::fox');
   expect(screen.getByRole('button', { name: /Nobody is left/ })).toBeTruthy();
+  await press('Remove relationship 2');
+  await press('Save NPC');
+  expect(now().residents![0]!.relationships).toEqual([{ id: expect.any(String), type: 'rival', targetId: 'b', targetKind: 'neighbor' }]);
 });
 
 it('shows only the people linked to one person', async () => {
   const link = { id: 'r', type: 'mother', targetId: 'b', targetKind: 'resident' as const };
-  showSteading('npcs', { residents: [{ ...MARA, relationships: [link] }, DEWI, { id: 'c', name: 'Bryn' }] });
+  const start: SteadingData = { residents: [{ ...MARA, relationships: [link] }, DEWI, { id: 'c', name: 'Bryn' }] };
+  const page = (id: string) => (
+    <Suspense>
+      <Harness sections={steading.sheet} id={id} start={start} />
+    </Suspense>
+  );
+  render(
+    <MemoryRouter>
+      <ToastProvider Entry={ToastEntry}>
+        <RecordsContext value={PARTY}>
+          {page('npcs')}
+          {page('residents')}
+        </RecordsContext>
+      </ToastProvider>
+    </MemoryRouter>,
+  );
   await waitFor(() => row('Bryn'));
-  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Only people linked to' }), 'b');
+  await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Filter NPCs by relationship' }), 'b');
   expect(row('Bryn')).toBeUndefined();
   expect(row('Mara')).toBeTruthy();
   await press('Clear filter');
@@ -145,14 +189,16 @@ it('shows only the people linked to one person', async () => {
 it('stores the whole list of places with the first change', async () => {
   showSteading('places', {});
   await press('Add place');
+  await type('Name *', 'Mill');
+  await press('Save place');
   expect(now().places).toHaveLength(7);
   expect(now().places![0]!.id).toBe('place-the-stone');
 });
 
 it('adds an own improvement, and a completed one is a resource', async () => {
-  showSteading('more-improvements', {});
+  showSteading('improvements', {});
   await press('Add improvement');
-  await type('Title', 'Bath house');
+  await type('Improvement name', 'Bath house');
   await userEvent.click(screen.getByLabelText('Completed'));
   await userEvent.click(screen.getByLabelText('Resource'));
   expect(now().gmImprovements).toMatchObject([{ title: 'Bath house', completed: true, category: 'resource' }]);

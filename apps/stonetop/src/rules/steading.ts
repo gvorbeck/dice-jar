@@ -172,3 +172,5 @@ export const TRAITS_COL_B = [
   'widowed',
   'will eat anything',
 ];
+
+export const NPC_TRAITS = [...TRAITS_COL_A, ...TRAITS_COL_B];

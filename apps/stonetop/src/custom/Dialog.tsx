@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Button, Choice, Field, Hint, Modal, RadioGroup } from '@dice-jar/browser';
+import { Action, Form } from '@dice-jar/app';
 
 /** A dialog under its title. */
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -11,6 +12,41 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       </h2>
       {children}
     </Modal>
+  );
+}
+
+interface FormDialogProps<T> {
+  title: string;
+  /** The label of the button that saves. */
+  action: string;
+  start: T;
+  /** Beside the name. */
+  slot?: (set: (next: Partial<T>) => void) => ReactNode;
+  /** A reason, besides an empty name, that the form is not ready. */
+  off?: (draft: T) => string | false;
+  onSave: (draft: T) => void;
+  onClose: () => void;
+  children: (draft: T, set: (next: Partial<T>) => void) => ReactNode;
+}
+/** Writes one thing with a name. It is a draft until the player saves it, and only Cancel closes a changed one. */
+export function FormDialog<T extends { name: string }>({ title, action, start, slot, off, onSave, onClose, children }: FormDialogProps<T>) {
+  const [draft, setDraft] = useState(start);
+  const set = (next: Partial<T>) => setDraft((d) => ({ ...d, ...next }));
+  const handleSave = () => {
+    onSave({ ...draft, name: draft.name.trim() });
+    onClose();
+  };
+  const handleLeave = () => {
+    if (JSON.stringify(draft) === JSON.stringify(start)) onClose();
+  };
+  return (
+    <Dialog title={title} onClose={handleLeave}>
+      <Form action={action} off={(!draft.name.trim() && 'Enter a name') || (off?.(draft) ?? false)} onSubmit={handleSave}>
+        <Field label="Name *" required value={draft.name} onChange={(name) => setDraft((d) => ({ ...d, name }))} slot={slot?.(set)} />
+        {children(draft, set)}
+        <Action onPress={onClose}>Cancel</Action>
+      </Form>
+    </Dialog>
   );
 }
 
