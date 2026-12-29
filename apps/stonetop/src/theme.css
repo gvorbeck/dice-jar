@@ -293,6 +293,12 @@
   margin-bottom: 0;
   font-size: var(--text-xs);
 }
+.sheet [data-section='Thrall-marks'] > .section__body > .hint:not(:last-child) {
+  margin-bottom: calc(-1 * var(--spacing-4));
+}
+.sheet :is([data-section='pouch'], [data-section='earth-mother']) > .section__body {
+  gap: var(--spacing-3);
+}
 .sheet [data-section$='-master'] .field {
   margin-top: var(--spacing-3);
 }
@@ -992,6 +998,17 @@
   letter-spacing: 0.05em;
   color: var(--text-secondary);
 }
+/* A long text beside a long name: both wrap, and the mark stays at the end of the row. */
+@media (max-width: 480px) {
+  .sheet [data-section='possessions']:has(.possession > .choice:first-child input:checked:disabled) {
+    & > .section__title {
+      flex: 0 1 104px;
+    }
+    & > .section__ask {
+      flex: 1 1 0;
+    }
+  }
+}
 .section__missing {
   display: flex;
   align-self: start;
@@ -1148,7 +1165,7 @@
 .sheet .pick__why,
 .sheet :is(.step, .line, .unnamed, [data-section$='-master']) :is(.field__label, .select__label),
 .sheet .own-look .field__label,
-.sheet .option__more > .field:only-child .field__label,
+.sheet [data-section$='instinct'] .option__more > .field:only-child .field__label,
 .sheet :is([data-section='arcana'], [data-section='animal-loyal']) > :is(.section__title, .section__fold),
 .sheet .aspect .field__label,
 .sheet .creature__text .field__label,
@@ -1523,6 +1540,7 @@
   opacity: 1;
 }
 .sheet :is(.move__head, .possession) .choice[data-disabled] .choice__mark {
+  border-color: var(--border-subtle);
   opacity: 0.45;
 }
 .sheet .move__head {
@@ -1669,8 +1687,7 @@
 .sheet .roll__adjust :is(.counter__minus, .counter__plus) {
   width: 34px;
   height: 34px;
-  font-size: var(--text-xl);
-  font-weight: 300;
+  font-size: var(--text-lg);
 }
 .sheet .roll__adjust .counter__label {
   display: none;
@@ -1763,6 +1780,7 @@
 }
 .sheet [data-section='invocations'] > .section__body > .book {
   display: grid;
+  margin-bottom: var(--spacing-8);
   gap: var(--spacing-2);
   color: var(--text-secondary);
 }
@@ -1870,12 +1888,12 @@
   color: var(--text-danger);
 }
 .sheet .mark > .choice .choice__mark::after {
-  content: '×';
-  width: auto;
-  height: auto;
+  content: '';
+  width: 16px;
+  height: 16px;
   border: none;
-  font-size: var(--text-lg);
-  line-height: 1;
+  background: currentColor;
+  mask: var(--icon-close) center / contain no-repeat;
   transform: none;
 }
 
@@ -1951,6 +1969,8 @@
 .sheet .counter--loads {
   --dot: 20px;
   flex-wrap: wrap;
+  gap: var(--spacing-3);
+  margin-bottom: calc(-1 * var(--spacing-2));
 }
 .sheet .counter--loads .counter__label {
   position: static;
@@ -1972,9 +1992,8 @@
 .sheet .counter--loads .counter__value::after {
   inset: 0;
   background: var(--text-secondary);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M12 2l10 10-10 10L2 12z'/%3E%3C/svg%3E")
-    0 50% / 16px 16px;
-  mask-repeat: space no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M12 2l10 10-10 10L2 12z'/%3E%3C/svg%3E")
+    0 50% / var(--dot) 16px repeat-x; /* each mark has its part of the empty space, as wide as its button */
 }
 .sheet .counter--loads .counter__value::before {
   left: calc(var(--value) * var(--dot));
@@ -1982,7 +2001,7 @@
 .sheet .counter--loads .counter__value::after {
   width: calc(var(--value) * var(--dot) - 4px);
   background: var(--color-gold-500);
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l10 10-10 10L2 12zm-4 10 3 3 5-5'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l10 10-10 10L2 12zm-4 10 3 3 5-5'/%3E%3C/svg%3E");
 }
 .page .sheet .unnamed {
   display: grid;
@@ -2179,12 +2198,12 @@
 .sheet .option > .choice .pick:has(.book) {
   gap: var(--spacing-3);
 }
-.sheet .option .pick__label {
+.sheet .option > .choice .pick__label {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.sheet .option .pick__label:has(em) {
+.sheet .option > .choice .pick__label:has(em) {
   font-weight: normal;
   letter-spacing: 0;
   text-transform: none;
@@ -2226,16 +2245,23 @@
   top: var(--spacing-4);
   right: 0;
 }
+.sheet [data-section='background'] .option:not(:first-child):has(> .option__more > .idle:first-child > .counter--boxes:only-child) {
+  padding-top: calc(var(--spacing-4) + 7px); /* the dots are higher than the name */
+}
 .sheet .option:first-child .option__more > .idle:first-child:has(> .counter--boxes:only-child) {
   top: 0;
 }
 /* A dim box says enough to the eye. */
-.sheet .picks .choice[data-disabled] {
+.sheet :is(.picks, .option__more) > .choice[data-disabled] {
   opacity: 1;
 }
-.sheet .picks .choice[data-disabled] .choice__mark {
+.sheet :is(.picks, .option__more) > .choice[data-disabled] .choice__mark {
   border-color: var(--border-subtle);
   opacity: 0.45;
+}
+/* The choices that a background gives stand in one list with the others. */
+.sheet .option__more > .choice + :is(.choice, .picks) {
+  margin-top: calc(-1 * var(--spacing-1));
 }
 .sheet .option__more:empty {
   display: none;
@@ -2316,6 +2342,10 @@
 .sheet .own-look > .field {
   flex: 1;
 }
+.sheet [data-section='Ghost-consequences'] > .section__body > .picks,
+.sheet .section[data-section$='-moves'] > .section__body {
+  gap: var(--spacing-3);
+}
 /* A possession, and what belongs to it, in a line under the text of its box */
 .sheet [data-section='possessions'] > .section__body {
   gap: var(--spacing-3);
@@ -2335,6 +2365,17 @@
 }
 .sheet .possession:last-child .marked {
   font-style: italic;
+}
+/* One of many waits until its possession is picked. */
+.sheet .possession > .picks {
+  gap: var(--spacing-1);
+}
+.sheet .possession > .picks > .choice[data-disabled] {
+  opacity: 0.5;
+}
+.sheet .possession > .picks > .choice[data-disabled] .choice__mark {
+  border-color: var(--border-strong);
+  opacity: 1;
 }
 .sheet .possession .counter__note {
   font-style: normal;
@@ -3121,6 +3162,10 @@
 }
 [data-section='arcana'] .follower .counter__label {
   min-width: 4rem;
+}
+.page .sheet .follower:has(> .aspect) > .book p {
+  font-size: var(--text-xs);
+  line-height: 1.6;
 }
 .page .sheet .aspect {
   display: grid;
