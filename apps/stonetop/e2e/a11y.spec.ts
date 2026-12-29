@@ -4,7 +4,7 @@ import { expectAccessible, expectDiceJarCredit, expectSkipLink } from '@dice-jar
 import { addCharacter, addResident, createGame, openTab, party } from './helpers';
 
 test('every page has no accessibility violations', async ({ page }) => {
-  test.slow(); // nine axe scans in one test overrun the 30 s default on a CI runner
+  test.setTimeout(120_000); // fifteen axe scans in one test overrun the 30 s default on a CI runner
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Generate game' })).toBeVisible();
   await expectAccessible(page);
@@ -21,9 +21,10 @@ test('every page has no accessibility violations', async ({ page }) => {
   await page.goto(`/g/${id}/c/blessed`);
   await expectAccessible(page);
   await expectDiceJarCredit(page);
-  await page.getByRole('button', { name: 'Arrange sections' }).click();
-  await expectAccessible(page); // the sheet with its move buttons showing
-  await page.getByRole('button', { name: 'Done arranging' }).click();
+  for (const tab of ['Moves', 'Common moves', 'Inventory', 'Arcana', 'Inserts', 'Notes']) {
+    await openTab(page, tab);
+    await expectAccessible(page);
+  }
 
   await page.goto(`/g/${id}/gm`);
   await expectAccessible(page);

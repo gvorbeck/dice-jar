@@ -43,7 +43,7 @@ export const undoRemoval = (page: Page) => page.locator('.toast').getByRole('but
 
 /** Opens a tab of a playbook. */
 export const openTab = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name }).click();
+  page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name, exact: true }).click();
 
 /** Adds a resident of the steading. Its row stays open for changes. */
 export const addResident = async (page: Page, name: string) => {

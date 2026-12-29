@@ -4,12 +4,11 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { z } from 'zod';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { ToastProvider } from '@dice-jar/browser';
+import { ToastProvider, ToastEntry } from '@dice-jar/browser';
 import { useSectionProps, type Section } from '@dice-jar/app';
 import { RecordsContext } from '@dice-jar/app/records';
 import { firestoreMockModule } from '@/test/firestoreMock';
 import { parseSteading } from '@/lib/gameParsing';
-import { ToastEntry } from '@/ui/Toast/Toast';
 import type { SteadingData, Threat } from '@/model';
 
 vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));

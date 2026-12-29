@@ -1,1 +1,0 @@
-export { FoxTallTales } from './FoxTallTales';

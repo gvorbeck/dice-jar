@@ -1,4 +1,3 @@
-import { lazy } from 'react';
 import { z } from 'zod';
 import { Field } from '@dice-jar/browser';
 import { defineView, type Section, type SectionProps } from '@dice-jar/app';
@@ -6,6 +5,7 @@ import type { ContentLists, Threat } from '@/model';
 import { gmStore } from '@/lib/gmStore';
 import { Book } from './custom/Rules';
 import { DiceDrawer } from './custom/DiceDrawer';
+import { part } from './part';
 
 /** The part of the game document that only the GM page edits. */
 export interface GmPage {
@@ -21,7 +21,7 @@ const page = (tab: string, title: string, name: keyof typeof import('./custom/Gm
   id,
   title,
   tab,
-  Body: lazy(() => import('./custom/GmBook').then((m) => ({ default: m[name] }))),
+  Body: part(() => import('./custom/GmBook').then((m) => ({ default: m[name] }))),
 });
 
 export default defineView({
@@ -40,7 +40,7 @@ export default defineView({
     page('Session', 'Flow of Play', 'FlowOfPlay', 'session'),
     { id: 'wonder', title: 'I Wonder…', tab: 'Session', Body: Wonder },
     { id: 'content', title: 'Content', tab: 'Session', Body: Content },
-    { id: 'threats', title: 'Threats in play', tab: 'Threats', Body: lazy(() => import('./threats')) },
+    { id: 'threats', title: 'Threats in play', tab: 'Threats', Body: part(() => import('./threats')) },
     page('World', 'Expeditions', 'Expeditions', 'world'),
     page('World', 'Sites', 'Sites'),
     page('World', 'Discoveries', 'Discoveries'),
@@ -49,8 +49,8 @@ export default defineView({
     page('World', 'Monsters', 'Monsters'),
     page('World', 'NPCs', 'NPCs'),
     page('World', 'Followers', 'Followers'),
-    { id: 'move-search', title: 'Move Search', Body: lazy(() => import('./move-search')) },
-    { id: 'notes', title: 'Notes', tab: false, Body: lazy(() => import('./custom/Notes').then((m) => ({ default: m.GmNotes }))) },
+    { id: 'move-search', title: 'Move Search', Body: part(() => import('./move-search')) },
+    { id: 'notes', title: 'Notes', tab: false, Body: part(() => import('./custom/Notes').then((m) => ({ default: m.GmNotes }))) },
     { id: 'dice', title: 'Dice roller', tab: false, Body: DiceDrawer },
   ],
 });

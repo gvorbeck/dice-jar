@@ -1,6 +1,6 @@
 // Builds the drafts of one game to drafts/dist: `APP=mork-borg npx vite build -c drafts/vite.config.ts`.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
@@ -10,17 +10,20 @@ const read = (file: string) => readFileSync(resolve(root, file), 'utf8');
 const shape = (name: string) => read(`drafts/shapes/${name}.css`);
 
 /** The notes of Hearthfire save to Firestore. A draft page has none. */
-const fakes = app === 'stonetop' ? { '@/lib/notes': resolve(root, 'apps/stonetop/draft/notes.ts') } : {};
+const fake = (name: string) => [`@/lib/${name}`, resolve(root, `apps/stonetop/draft/${name}.ts`)];
+const fakes = app === 'stonetop' ? Object.fromEntries(['notes', 'payBurn'].map(fake)) : {};
 
-/** The sheets of Hearthfire are still the old ones, so the look of the drafts is not in the app yet (step 12 of issue 257). */
-const theme = `apps/${app}/${app === 'stonetop' ? 'draft' : 'src'}/theme.css`;
+/** A stylesheet with the ones that it imports. */
+const sheet = (file: string): string => read(file).replace(/@import '(.+?)';/g, (_, to: string) => sheet(join(dirname(file), to)));
+/** Hearthfire has its tokens and the look of the book text in files of their own. */
+const looks = [...(app === 'stonetop' ? ['styles/tokens.css', 'styles/app.css'] : []), 'theme.css'];
 
 /** One HTML page for each shape. The HTML is the same, only the CSS differs. */
 const pages = () => ({
   name: 'pages',
   closeBundle() {
     const base = read('packages/browser/layout.css') + read('packages/app/structure.css');
-    const css: Record<string, string> = { plain: '', theme: read(theme) };
+    const css: Record<string, string> = { plain: '', theme: looks.map((file) => sheet(`apps/${app}/src/${file}`)).join('') };
     for (const name of ['long', 'stepper', 'tabs']) {
       css[name] = shape(name);
       css[`${name}-pinned`] = shape(name) + shape('pinned');

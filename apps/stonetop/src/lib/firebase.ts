@@ -1,1 +1,1 @@
-export { app, db } from '@dice-jar/app/firebase';
+export { db } from '@dice-jar/app/firebase';

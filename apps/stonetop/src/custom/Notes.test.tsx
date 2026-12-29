@@ -1,0 +1,81 @@
+import { describe, it, expect } from 'vitest';
+import { useLayoutEffect } from 'react';
+import { render, screen } from '@testing-library/react';
+import { NotesEditor } from './NotesEditor';
+import { NOTES_CLIENT_ID } from '@/lib/sharedNotes';
+import type { NotesLock } from '@/model';
+
+const done = () => Promise.resolve();
+const Notes = ({ html = '', lock }: { html?: string; lock?: NotesLock | undefined }) => (
+  <NotesEditor
+    html={html}
+    lock={lock}
+    label="Notes"
+    onSave={done}
+    onClaim={() => Promise.resolve(true)}
+    onRefresh={done}
+    onRelease={done}
+  />
+);
+const renderNotes = (props: { html?: string; lock?: NotesLock } = {}) => render(<Notes html={props.html ?? ''} lock={props.lock} />);
+
+describe('NotesEditor', () => {
+  it('renders the saved content in an editable, labelled textbox', async () => {
+    renderNotes({ html: '<p>Remember the <strong>ferry</strong></p>' });
+    const box = await screen.findByRole('textbox', { name: 'Notes' });
+    expect(box).toHaveAttribute('contenteditable', 'true');
+    expect(box).toHaveAttribute('aria-readonly', 'false');
+    expect(box.querySelector('strong')).toHaveTextContent('ferry');
+    expect(screen.queryByText('Someone is typing…')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bold' })).toBeEnabled();
+  });
+
+  it('strips markup the notes schema has no place for', async () => {
+    renderNotes({ html: '<p>hi</p><script>window.pwned = true</script><img src=x onerror="window.pwned = true">' });
+    const box = await screen.findByRole('textbox', { name: 'Notes' });
+    expect(box.querySelector('script, img')).toBeNull();
+  });
+
+  it('locks the editor and says so while another tab holds the lock', async () => {
+    renderNotes({ lock: { clientId: 'other-tab', at: 1 } });
+    const box = await screen.findByRole('textbox', { name: 'Notes' });
+    expect(box).toHaveAttribute('contenteditable', 'false');
+    expect(box).toHaveAttribute('aria-readonly', 'true');
+    expect(screen.getByText('Someone is typing…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bold' })).toBeDisabled();
+  });
+
+  it("stays editable under this tab's own lock", async () => {
+    renderNotes({ lock: { clientId: NOTES_CLIENT_ID, at: 1 } });
+    const box = await screen.findByRole('textbox', { name: 'Notes' });
+    expect(box).toHaveAttribute('contenteditable', 'true');
+  });
+
+  it('exposes the toolbar as a single tab stop', async () => {
+    renderNotes();
+    await screen.findByRole('textbox', { name: 'Notes' });
+    const toolbar = screen.getByRole('toolbar', { name: 'Formatting' });
+    const tabbable = [...toolbar.querySelectorAll('button')].filter((b) => b.tabIndex === 0);
+    expect(tabbable).toHaveLength(1);
+  });
+
+  // The toolbar's aria-controls must resolve from the first paint, before passive effects run: axe flagged
+  // the gap in CI (aria-valid-attr-value). A later sibling's layout effect sees the DOM at that point.
+  it('gives the textbox its id and label in the same commit as the toolbar', () => {
+    let seen: Element | null = null;
+    const Probe = () => {
+      useLayoutEffect(() => {
+        const id = document.querySelector('[role="toolbar"]')?.getAttribute('aria-controls') ?? '';
+        seen = document.getElementById(id);
+      }, []);
+      return null;
+    };
+    render(
+      <>
+        <Notes />
+        <Probe />
+      </>,
+    );
+    expect(seen).toHaveAttribute('aria-label', 'Notes');
+  });
+});

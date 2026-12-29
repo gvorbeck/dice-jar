@@ -87,7 +87,7 @@ test('a character sheet prints only when the game has premium', async ({ page })
   await addCharacter(page, 'The Fox');
   await page.goto(`/g/${id}/c/fox`);
   const print = page.getByRole('button', { name: 'Print / PDF' });
-  await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(print).toHaveCount(0);
   await premiumGame(id);
   await page.evaluate(() => (window.print = () => document.body.setAttribute('data-printed', '')));
@@ -99,24 +99,22 @@ test('a printed sheet hides the page tools and keeps each move and choice on one
   const id = await createGame(page);
   await addCharacter(page, 'The Fox');
   await page.goto(`/g/${id}/c/fox`);
-  await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.emulateMedia({ media: 'print' });
   for (const tool of [
-    page.locator('.save-status'),
+    page.getByRole('banner'),
     page.getByRole('toolbar', { name: 'Formatting' }),
-    page.getByRole('button', { name: 'Collapse Introductions' }),
+    page.getByRole('button', { name: 'Undo' }),
     page.getByText('Selected only'),
-    page.getByRole('button', { name: 'Basic Moves' }), // a closed group prints nothing
+    page.getByRole('heading', { name: 'Basic Moves' }), // the moves that everybody has print nothing
   ])
     await expect(tool).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Load', exact: true })).toBeVisible(); // each other tab prints
   const breaks = await page.evaluate(() =>
-    ['.move', '.radio-label', '.checkbox-label', '.stats-stat-row'].map((s) => getComputedStyle(document.querySelector(s)!).breakInside),
+    ['.move', '.choice--radio', '.choice', '.stat-pair'].map((s) => getComputedStyle(document.querySelector(s)!).breakInside),
   );
   expect(breaks).toEqual(['avoid', 'avoid', 'avoid', 'avoid']);
-  const hint = await page
-    .getByPlaceholder(/^Write your answer/)
-    .first()
-    .evaluate((el) => getComputedStyle(el, '::placeholder').color);
+  const hint = await page.getByPlaceholder('The Fox').evaluate((el) => getComputedStyle(el, '::placeholder').color);
   expect(hint).toBe('rgba(0, 0, 0, 0)'); // paper has no empty-field hints
 });
 

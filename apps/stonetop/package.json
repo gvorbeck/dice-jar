@@ -53,7 +53,6 @@
     "@dice-jar/e2e-helpers": "*",
     "@dice-jar/firebase": "*",
     "@dice-jar/game-id": "*",
-    "firebase-admin": "^14.7.0",
-    "@dice-jar/supporter": "*"
+    "firebase-admin": "^14.7.0"
   }
 }

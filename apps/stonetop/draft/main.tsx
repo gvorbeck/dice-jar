@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { defineRecord } from '@dice-jar/app';
 import { mount } from '@dice-jar/app/draft';
 import { game } from '../src/game';
 import { useNotes } from './notes';
@@ -12,19 +11,4 @@ const useOthers = () => {
   return useMemo(() => ({ lists: { c: PARTY }, doc: { steading: { prosperity: 1 }, ...notes } }), [notes]);
 };
 
-mount(
-  [
-    defineRecord({
-      path: 'c',
-      noun: 'Character',
-      plural: 'Characters',
-      collection: 'characters',
-      field: 'character',
-      view: () => import('../src/character'),
-      card: (c) => ({ title: c.name, lines: [`Level ${c.level}`] }),
-    }),
-    ...game.records.filter((r) => r.single),
-  ],
-  useOthers,
-  () => import('../src/panels'),
-);
+mount(game.records, useOthers, () => import('../src/panels'));

@@ -12,6 +12,7 @@ import {
   removeCharacter,
   serverGame,
   startCharacter,
+  openTab,
 } from './helpers';
 
 test('a new game shows its party to another device, and that device can change it', async ({ page, browser }) => {
@@ -136,6 +137,7 @@ test('a playbook that is added again starts with no notes of the removed charact
   const id = await createGame(page);
   await addCharacter(page, 'The Fox');
   await party(page).getByRole('link', { name: 'The Fox' }).click();
+  await openTab(page, 'Notes');
   const notes = page.getByRole('textbox', { name: 'Notes', exact: true });
   await notes.click();
   await page.keyboard.type('Owes the miller');
@@ -172,7 +174,7 @@ test('an old link to a playbook opens the character that has it, whatever its ID
   await addStoredCharacter(id, { id: 'char-1', name: 'Wren', playbook: 'blessed' });
   await page.goto(`/game/${id}/blessed#inventory`);
   await expect(page).toHaveURL(new RegExp(`/g/${id}/c/char-1#inventory$`));
-  await expect(page.getByRole('heading', { name: 'Wren' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Wren' })).toBeVisible();
 
   await page.goto(`/game/${id}/fox`);
   await expect(page).toHaveURL(new RegExp(`/g/${id}$`));

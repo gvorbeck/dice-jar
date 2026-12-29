@@ -1,4 +1,4 @@
-/* The look of the shared pages: Home, Game, the two playbooks and the messages. The old pages keep `styles/` (step 12 of issue 257). */
+/* The look of the shared pages: Home, Game, the characters, the two playbooks and the messages. `styles/` has the tokens and the parts of the book text. */
 .skip-link {
   position: absolute;
   left: var(--spacing-4);
@@ -37,7 +37,7 @@
   line-height: 1.5;
 }
 .page:focus {
-  outline: none;
+  outline: none; /* the focus lands here after a new page */
 }
 .page__title {
   font-family: var(--font-serif);
@@ -536,6 +536,18 @@
       [data-section='threats'],
       [data-section='move-search'],
       [data-section='notes'],
+      [data-section='pc-playbook'],
+      [data-section='moves'],
+      [data-section='custom-moves'],
+      [data-section='invocations'],
+      [data-section='animal-companion'],
+      [data-section='crew'],
+      [data-section='initiates-of-danu'],
+      [data-section='Revenant'],
+      [data-section='Ghost'],
+      [data-section='Thrall'],
+      [data-section='Followers'],
+      [data-section='inserts'],
       [data-record='steading'] [data-section='reference']
     ) {
     column-span: all;
@@ -543,16 +555,39 @@
   .sheet [data-section='seasons'] .section__body {
     max-width: 80ch;
   }
-  .sheet [data-section='improvements'] .section__body {
+  .sheet
+    :is(
+      [data-section='improvements'],
+      [data-section='moves'],
+      [data-section='invocations'],
+      [data-section='animal-companion'],
+      [data-section='crew'],
+      [data-section='Revenant'],
+      [data-section='Ghost'],
+      [data-section='Thrall']
+    )
+    > .section__body {
     display: block;
     columns: 2;
     column-gap: var(--spacing-8);
   }
-  .sheet [data-section='improvements'] .section__body > * {
+  .sheet
+    :is(
+      [data-section='improvements'],
+      [data-section='moves'],
+      [data-section='invocations'],
+      [data-section='animal-companion'],
+      [data-section='crew'],
+      [data-section='Revenant'],
+      [data-section='Ghost'],
+      [data-section='Thrall']
+    )
+    > .section__body
+    > * {
     margin-bottom: var(--spacing-3);
     break-inside: avoid;
   }
-  .sheet [data-section='improvements'] .name {
+  .sheet .section__body > .name {
     break-after: avoid;
   }
 }
@@ -577,7 +612,7 @@
 }
 .sheet .counter {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 2.5rem auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(2.5rem, max-content) auto;
   align-items: center;
   gap: var(--spacing-2) var(--spacing-1);
 }
@@ -700,6 +735,13 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
 }
+/* A move is wide, so it also takes the space under Remove. */
+.sheet .item:has(> .move) {
+  padding-right: var(--spacing-3);
+}
+.sheet .item:has(> .move) .item__name {
+  padding-right: var(--spacing-10);
+}
 .sheet .item__name {
   flex: 1 0 100%;
   font-weight: 600;
@@ -768,8 +810,32 @@
   margin-bottom: var(--spacing-2);
 }
 .sheet .move {
+  align-items: stretch;
   gap: var(--spacing-3);
-  padding: var(--spacing-3);
+  padding: 0 var(--spacing-3) var(--spacing-3);
+}
+/* The name stands on a darker bar at the top of the card. */
+.sheet .move > :is(.choice:first-child, .name:first-child) {
+  margin: 0 calc(-1 * var(--spacing-3));
+  padding: var(--spacing-2) var(--spacing-3);
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  background: var(--surface-overlay);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.sheet .move > .choice:first-child[data-selected] {
+  color: var(--text-heading);
+}
+.sheet .move > .choice:first-child:not([data-selected])[data-disabled] {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+.sheet .move > :is(p, .hint):first-child,
+.sheet .move:not(:has(> :is(.choice, .name):first-child)) {
+  padding-top: var(--spacing-3);
+}
+.sheet .move .text {
+  font-family: var(--font-serif);
 }
 .sheet .move__text {
   display: flex;
@@ -779,11 +845,252 @@
   flex-shrink: 0;
   color: var(--text-accent);
 }
-.sheet .move > small {
+.sheet .move > :is(.btn, .again) {
+  align-self: start;
+}
+.sheet .move > .counter:not(.counter--boxes) {
+  align-self: start;
+  grid-template-columns: auto auto minmax(1.5rem, 2.5rem) auto;
+}
+.sheet .move > :is(small, .hint:last-child) {
   text-align: right;
   font-family: var(--font-serif);
   font-style: italic;
   color: var(--text-secondary);
+}
+/* What the player counts is a row of dots. Its number stays for a screen reader. */
+.sheet .counter--boxes {
+  --dot: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+.sheet .counter--boxes .counter__value {
+  position: relative;
+  width: calc(var(--max) * var(--dot));
+  height: var(--dot);
+  font-size: 0;
+}
+.sheet .counter--boxes .counter__value::before,
+.sheet .counter--boxes .counter__value::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, transparent 5px, var(--border-strong) 5.5px 7px, transparent 7.5px) 0 0 / var(--dot) 100%;
+}
+.sheet .counter--boxes .counter__value::after {
+  right: auto;
+  width: calc(var(--value) * var(--dot));
+  background-image: radial-gradient(circle, var(--color-gold-500) 6.5px, transparent 7px);
+}
+
+/* ── A character ── */
+/* The first part has no box: the mark of the playbook, its story and the name. */
+.sheet [data-section='pc-playbook'] {
+  padding: 0;
+  background: none;
+  border: none;
+}
+.sheet [data-section='pc-playbook'] .section__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sheet [data-section='pc-playbook'] .section__body {
+  justify-items: center;
+  margin-top: 0;
+}
+.sheet [data-section='pc-playbook'] .book p {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-style: italic;
+  text-align: center;
+}
+.sheet [data-section='pc-playbook'] .field {
+  width: 100%;
+  max-width: 24rem;
+}
+.emblem {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  color: var(--text-heading);
+}
+.emblem svg {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+/* Six big boxes in three pairs. A brace joins a pair with its debility. */
+.sheet [data-section='stats'] > .section__body {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-4) var(--spacing-6);
+}
+.sheet [data-section='stats'] > .section__body > :not(.stat-pair) {
+  flex: 1 0 100%;
+}
+.sheet [data-section='stats'] :is(.hint, .error-note, .level-up) {
+  text-align: center;
+}
+.sheet [data-section='stats'] .hint:last-child {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  font-style: italic;
+}
+.level-up {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  color: var(--text-accent);
+}
+.page .sheet .stat-pair {
+  align-self: start;
+  margin-top: 0;
+  display: grid;
+  grid-template-columns: 4.5rem 4.5rem;
+  gap: var(--spacing-1) var(--spacing-3);
+}
+.sheet .stat-pair .choice {
+  position: relative;
+  grid-column: 1 / -1;
+  justify-self: center;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-3);
+  font-family: var(--font-serif);
+  font-size: var(--text-xs);
+  font-style: italic;
+  color: var(--text-secondary);
+}
+.sheet .stat-pair .choice::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--spacing-2) - 2px);
+  left: 50%;
+  width: 7.5rem;
+  height: 8px;
+  border: 1px solid var(--border-strong);
+  border-top: none;
+  border-radius: 0 0 4px 4px;
+  transform: translateX(-50%);
+}
+.sheet .stat-pair .choice[data-selected]::before {
+  border-color: var(--border-accent);
+}
+.sheet [data-section='stats'] .field {
+  display: grid;
+  grid-template-columns: 1fr;
+  justify-items: center;
+}
+.sheet [data-section='stats'] :is(.field__label, .facts dt) {
+  min-width: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  font-weight: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+.sheet [data-section='stats'] :is(input, .facts dd) {
+  width: 4.5rem;
+  height: 4.5rem;
+  padding: var(--spacing-1);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  text-align: center;
+}
+.sheet [data-section='stats'] input:focus-visible {
+  border-color: var(--border-accent);
+}
+.sheet .section__body > .btn {
+  max-width: 100%;
+  white-space: normal;
+}
+.sheet .numbers {
+  justify-content: center;
+  align-items: start;
+  gap: var(--spacing-2) var(--spacing-3);
+}
+.sheet .numbers :is(input, .facts dd) {
+  height: 4rem;
+  font-size: var(--text-xl);
+}
+.sheet .numbers .field__label {
+  grid-row: 2;
+}
+.sheet .numbers .facts > div {
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+.sheet .numbers .facts dd {
+  display: grid;
+  place-items: center;
+}
+/* The names of a book list stand out, and their text is under them. */
+.sheet .choice--radio .pick:has(> .pick__text) {
+  display: grid;
+}
+.sheet .choice--radio .pick:has(> .pick__text) .pick__label {
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.sheet .pick__text .book p {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+}
+.sheet .pick__why {
+  color: var(--text-secondary);
+}
+.sheet [data-section='appearance'] .picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1) var(--spacing-4);
+  padding-bottom: var(--spacing-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.sheet [data-section='appearance'] .pick__label {
+  font-weight: normal;
+}
+/* The diamond of the book is the box of a thing with a load. */
+.sheet .choice:has(.marked > svg:first-child) .choice__mark {
+  display: none;
+}
+.sheet .choice[data-selected] .marked > svg {
+  color: var(--color-gold-500);
+  fill: currentcolor;
+}
+.sheet .choice[data-focus-visible]:has(.marked > svg:first-child) {
+  outline: 2px solid var(--color-gold-400);
+  outline-offset: 2px;
+}
+/* The tags of a crew are short, so they stand next to each other. */
+.sheet [data-section='crew'] .picks:not(:has(.marked, .choice--radio)) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+}
+.sheet .section__body > .row:not(.numbers):has(> .field) {
+  flex-wrap: nowrap;
+}
+.sheet .section__body > .row:not(.numbers) > .field {
+  flex: 1;
+  min-width: 0;
+}
+.sheet :is(.individual, .gear) textarea {
+  min-height: 2.25rem;
+}
+.sheet .item > .gear {
+  flex: 1 1 40%;
+  flex-wrap: nowrap;
+}
+.sheet .gear .field {
+  flex: 1;
+  min-width: 0;
 }
 
 /* ── Footer and toasts ── */
@@ -975,8 +1282,29 @@
   order: 2;
   color: var(--text-secondary);
 }
+/* The colors of the paper are in `styles/print.css`. */
 @media print {
-  .drawer {
+  .drawer,
+  .header,
+  .sheet > .btn,
+  .sheet nav,
+  .page footer .btn,
+  .sheet .move > .counter:has(+ .btn),
+  .sheet [data-section='inserts'],
+  .sheet [data-section='moves'] > .section__body > .choice,
+  .sheet :is(.counter__minus, .counter__plus, .item__remove, .move > .btn, .again, .section__body > .btn, .form) {
     display: none;
+  }
+  /* The sheet of a character prints whole, without the moves that everybody has. */
+  [data-record='c'] .section:not([data-current], [data-section$='-moves'], [data-section='inserts'], [data-section='dice']),
+  [data-record='c'] [data-section='custom-moves'] {
+    display: block;
+  }
+  /* These never split across two pages, and a heading stays with what follows it. */
+  .sheet :is(.move, .choice, .stat-pair, .numbers, .item) {
+    break-inside: avoid;
+  }
+  .sheet :is(.section__title, .name) {
+    break-after: avoid;
   }
 }

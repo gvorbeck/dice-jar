@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { adminDb } from '@dice-jar/admin';
 import { freshPage } from '@dice-jar/e2e-helpers';
-import { createGame } from './helpers';
+import { createGame, openTab } from './helpers';
 
 const sheetOf = (id: string) => adminDb('demo-stonetop').doc(`games/${id}/characters/hero`);
 const dataOf = async (id: string) => (await sheetOf(id).get()).data()!['data'] as Record<string, unknown>;
@@ -13,7 +13,6 @@ const openSheet = async (page: Page, playbook: string, data: Record<string, unkn
   await page.goto(`/g/${id}/c/hero`);
   return id;
 };
-const openTab = (page: Page, name: string) => page.getByRole('tab', { name }).click();
 
 test('two devices each add a follower and an arcanum at the same time, and the server keeps all four', async ({ page, browser }) => {
   const id = await openSheet(page, 'fox', { inserts: ['Followers'] });
@@ -43,11 +42,12 @@ test('a dog opens the Followers insert, and the removal of the insert takes its 
   await page.getByRole('button', { name: 'Add Follower' }).click();
   await expect.poll(async () => JSON.stringify((await dataOf(id))['playbookFeatures'])).toContain('followers');
 
+  await openTab(page, 'Inserts');
   await page.getByRole('button', { name: 'Remove Followers' }).click();
   await expect(page.getByText('All followers and their data will be permanently lost.')).toBeVisible();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Yes' }).click();
   await expect.poll(async () => (await dataOf(id))['inserts']).toEqual([]);
-  expect((await dataOf(id))['playbookFeatures'] ?? {}).toEqual({});
+  await expect.poll(async () => (await dataOf(id))['playbookFeatures'] ?? {}).toEqual({});
 });
 
 test('a new background clears the choices of the old one, and Undo brings both back', async ({ page }) => {
@@ -57,7 +57,6 @@ test('a new background clears the choices of the old one, and Undo brings both b
     return [background, backgroundChoices];
   };
   await expect(page.getByRole('radio', { name: 'Initiate' })).toBeChecked();
-  await page.getByRole('button', { name: 'Expand Background' }).click();
   await page.locator('label', { hasText: 'Vessel' }).click();
   await expect.poll(background).toEqual(['vessel', []]);
   await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
@@ -74,20 +73,12 @@ test('a consequence locks a debility, and the mark above it takes both back', as
     return [debilityMiserable, debilityMiserableLocked, marks['orb-eye-1'], marks['orb-eye-1a']];
   };
   await openTab(page, 'Arcana');
-  await openTab(page, 'Major Arcana');
-  await page
-    .getByRole('checkbox', { name: /^Your other eye withers/ })
-    .locator('xpath=..')
-    .click();
+  await page.locator('label.choice', { hasText: 'Your other eye withers' }).click();
   await expect.poll(kept).toEqual([true, true, true, true]);
-  await openTab(page, 'PC Playbook');
+  await openTab(page, 'Playbook');
   await expect(page.getByRole('checkbox', { name: /miserable/ })).toBeDisabled();
 
   await openTab(page, 'Arcana');
-  await openTab(page, 'Major Arcana');
-  await page
-    .getByRole('checkbox', { name: /^One of your eyes becomes/ })
-    .locator('xpath=..')
-    .click();
+  await page.locator('label.choice', { hasText: 'One of your eyes becomes' }).click();
   await expect.poll(kept).toEqual([false, false, false, false]);
 });

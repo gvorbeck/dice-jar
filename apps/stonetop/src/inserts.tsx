@@ -1,5 +1,4 @@
 // The parts that a player can add to any character. The ID of an insert is stored, so it never changes.
-import { lazy } from 'react';
 import { Check, EmptyState, Field, Hint } from '@dice-jar/browser';
 import { Action, Facts, Picks, type Section, type SectionProps } from '@dice-jar/app';
 import {
@@ -23,6 +22,7 @@ import { Book, Name } from './custom/Rules';
 import { Checks, options, OrOwn } from './fields';
 import { editFeatures } from './marks';
 import { Move } from './moves';
+import { part } from './part';
 
 type Props = SectionProps<Sheet>;
 const IDS = ['Revenant', 'Ghost', 'Thrall', 'Followers'];
@@ -220,18 +220,18 @@ const Unknown = () => <EmptyState>This version cannot show the insert. Load the 
 /** Each insert opens its own section. */
 export const insertSections: Section<Sheet>[] = [
   {
-    id: 'revenant',
+    id: 'Revenant',
     title: 'Revenant',
     when: has('Revenant'),
     Body: ({ record, up, act }) => <Undead record={record} up={up} act={act} kind="Revenant" />,
   },
   {
-    id: 'ghost',
+    id: 'Ghost',
     title: 'Ghost',
     when: has('Ghost'),
     Body: ({ record, up, act }) => <Undead record={record} up={up} act={act} kind="Ghost" />,
   },
-  { id: 'thrall', title: 'Thrall', when: has('Thrall'), Body: Thrall },
-  { id: 'followers', title: 'Followers', when: has('Followers'), Body: lazy(() => import('./followers')) },
+  { id: 'Thrall', title: 'Thrall', when: has('Thrall'), Body: Thrall },
+  { id: 'Followers', title: 'Followers', when: has('Followers'), Body: part(() => import('./followers')) },
   { id: 'unknown', title: 'Other inserts', when: (c) => !!c.data.inserts?.some((id) => !IDS.includes(id)), Body: Unknown },
 ];

@@ -1,23 +1,11 @@
-import { Radio } from '../Radio/Radio';
-
 type DataRow = { label: string; value: string; indent?: boolean };
 type GroupRow = { group: string };
-// An N-column row. When `selectable`, the row becomes a radio option: clicking it (or focusing and
-// pressing space) calls `onSelect`. Used for pick-one roll tables. Cells accept rich nodes so callers
-// can pass inline-formatted text (bold, italic, icons); `ariaLabel` supplies the plain-text name a
-// selectable row needs for its radio, since rich cells can't be joined into a string.
-type CellsRowBase = {
+// An N-column row. Cells accept rich nodes, so callers can pass inline-formatted text (bold, italic, icons).
+type CellsRow = {
   // Stable identifier for the row's React key, since rich-node cells can't be stringified into one.
   id: string;
   cells: React.ReactNode[];
-  selected?: boolean;
-  disabled?: boolean;
-  onSelect?: () => void;
 };
-// A selectable row renders a Radio, which needs a plain-text accessible name — so `ariaLabel` is
-// required in that branch (rich-node cells can't supply one). Non-selectable rows never render a
-// control, so it stays optional (and unused) there.
-type CellsRow = (CellsRowBase & { selectable?: false; ariaLabel?: string }) | (CellsRowBase & { selectable: true; ariaLabel: string });
 type Row = DataRow | GroupRow | CellsRow;
 
 const isGroup = (row: Row): row is GroupRow => 'group' in row;
@@ -29,12 +17,9 @@ type Props = {
   // Two-column tables pass a [label, value] tuple; N-column tables pass one header per cell.
   columnHeaders?: React.ReactNode[];
   bordered?: boolean;
-  // Accessible name for the radiogroup when the table contains selectable rows.
-  selectionLabel?: string;
 };
 
-export const Table = ({ rows, title, columnHeaders, bordered, selectionLabel }: Props) => {
-  const hasSelectable = rows.some((row) => isCells(row) && row.selectable);
+export const Table = ({ rows, title, columnHeaders, bordered }: Props) => {
   const hasCells = rows.some(isCells);
   const columnCount = columnHeaders?.length ?? 2;
   // N-column (cells) tables keep every header left-aligned; only the classic two-column label/value
@@ -53,7 +38,7 @@ export const Table = ({ rows, title, columnHeaders, bordered, selectionLabel }: 
           </tr>
         </thead>
       )}
-      <tbody role={hasSelectable ? 'radiogroup' : undefined} aria-label={hasSelectable ? selectionLabel : undefined}>
+      <tbody>
         {rows.map((row, i) => {
           if (isGroup(row)) {
             return (
@@ -66,25 +51,10 @@ export const Table = ({ rows, title, columnHeaders, bordered, selectionLabel }: 
           }
           if (isCells(row)) {
             return (
-              <tr
-                key={`cells-${row.id}`}
-                className="table__cells-row"
-                data-selectable={(row.selectable && !row.disabled) || undefined}
-                data-selected={row.selected || undefined}
-              >
+              <tr key={`cells-${row.id}`} className="table__cells-row">
                 {row.cells.map((cell, c) => (
                   <td key={`cell-${row.id}-${c}`} className="table__cell">
-                    {row.selectable && c === 0 ? (
-                      <Radio
-                        checked={!!row.selected}
-                        disabled={row.disabled}
-                        onChange={row.onSelect}
-                        aria-label={row.ariaLabel}
-                        label={cell}
-                      />
-                    ) : (
-                      cell
-                    )}
+                    {cell}
                   </td>
                 ))}
               </tr>

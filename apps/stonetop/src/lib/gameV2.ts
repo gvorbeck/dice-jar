@@ -3,7 +3,6 @@ import {
   collection,
   doc,
   getDoc,
-  getDocFromCache,
   getDocsFromCache,
   getDocs,
   runTransaction,
@@ -11,11 +10,9 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { createSaver, saveGuarded } from '@dice-jar/firebase';
 import { db } from '@/lib/firebase';
 import { GAMES_COLLECTION } from '@/lib/constants';
 import { assembleGame, restoredLevel, splitGame, type Stored } from '@/lib/gameShape';
-import { parseCharacters } from '@/lib/gameParsing';
 import { stripUndefined, UserFacingError } from '@/lib/gameMutations';
 import { generateId } from '@/lib/id';
 import { ROLL_TEXT_MAX_LENGTH } from '@/lib/constants';
@@ -25,8 +22,6 @@ import type { Character, LoggedRoll } from '@/model';
 // Reads and writes for a game moved to subcollections (schemaVersion 2; see MIGRATION.md).
 
 type Raw = Record<string, unknown>;
-
-export const isMoved = (game: Raw | undefined) => game?.['schemaVersion'] === 2;
 
 const charactersCol = (gameId: string) => collection(db, GAMES_COLLECTION, gameId, 'characters');
 const rollsCol = (gameId: string) => collection(db, GAMES_COLLECTION, gameId, 'rolls');
@@ -87,65 +82,6 @@ export const readMovedGame = async (gameId: string): Promise<Raw> => {
   throw new Error('The game kept changing while it was being read. Try again in a moment.');
 };
 
-// Each edit reads the stored document first, so the saver's own memory of it is never stale.
-const saver = createSaver();
-
-// The edit of each document that is running or waiting, by path.
-const pendingEdits = new Map<string, Promise<unknown>>();
-
-// One edit at a time per document: each reads the copy the one before it wrote. Two edits that start together (a blur that saves one list item
-// and a click that adds the next a few milliseconds later) would otherwise both start from the old list, and the second write would drop the first.
-const inTurn = <T>(path: string, edit: () => Promise<T>): Promise<T> => {
-  const run = (pendingEdits.get(path) ?? Promise.resolve()).then(edit);
-  const settled = run.catch(() => undefined);
-  pendingEdits.set(path, settled);
-  void settled.then(() => pendingEdits.get(path) === settled && pendingEdits.delete(path));
-  return run;
-};
-
-// The fields of a character document this build knows. `order` and anything else on the document are not the character's to change.
-const CHARACTER_FIELDS = ['id', 'name', 'playbook', 'level', 'data'];
-
-/**
- * Changes one character and writes only the fields that changed, so two devices editing different fields never overwrite each other
- * (the same field goes to whoever writes last, so two devices changing one stat in the same instant keep only one change).
- * It builds on this tab's local copy, which the page's listener keeps current and which already holds this tab's unconfirmed writes,
- * so quick edits, and edits made offline, add up. It resolves once the write is queued: the server's answer can take any time
- * offline, and holding the caller until then would hold every later edit back in memory, where closing the tab loses it.
- * `onRejected` hears of a write the server later refuses.
- * `confirmed` is for edits that cannot be merged from a stale copy (an id-merged list) or that a bonus depends on (an XP payment):
- * it runs `transform` inside a transaction on the server's copy, so it is online-only, and resolves once the server accepts the write, rejecting if it refuses.
- */
-export const editCharacter = async (
-  gameId: string,
-  characterId: string,
-  transform: (c: Character) => Character,
-  onRejected: (error: unknown) => void,
-  confirmed = false,
-): Promise<void> => {
-  const ref = characterRef(gameId, characterId);
-  // What the document holds and what it should hold, in the fields this build knows.
-  const edit = (snap: { exists: () => boolean; data: () => Raw | undefined }): [Raw, Raw] => {
-    // Fail loud: a missing document means the character was removed mid-session, and "Saved" would be a lie.
-    if (!snap.exists()) throw new Error('Character not found — it may have been removed.');
-    const raw = snap.data() as Raw;
-    const [before] = parseCharacters({ characters: [{ ...raw, id: characterId }] });
-    if (!before) throw new Error("This character's data couldn't be read.");
-    const after = stripUndefined(transform(before));
-    // Compared with what is stored, not with the parsed copy, so what the reader repairs or drops (a missing level, a key it no longer knows) is written too.
-    const known = (from: Record<string, unknown>) =>
-      Object.fromEntries(CHARACTER_FIELDS.filter((field) => field in from).map((field) => [field, from[field]]));
-    return [known(raw), known({ ...after })];
-  };
-  // Read, guard and write in one transaction.
-  if (confirmed) return saveGuarded(ref, edit);
-  return inTurn(ref.path, async () => {
-    const [before, after] = edit(await getDocFromCache(ref).catch(() => getDoc(ref))); // not cached: ask the server
-    saver.read(ref.path, before);
-    saver.save(ref, ref.path, after).catch(onRejected);
-  });
-};
-
 /** Saves the name of the game. Queues offline: `onRejected` hears of a refusal. */
 export const renameGame = (gameId: string, name: string, onRejected: (error: unknown) => void) =>
   void updateDoc(doc(db, GAMES_COLLECTION, gameId), { name }).catch(onRejected);
@@ -200,7 +136,7 @@ export const addCharacter = async (
 };
 
 /**
- * Puts `ids` first, in that order; a character another player added meanwhile keeps its place after them. Queues offline, like `editCharacter`.
+ * Puts `ids` first, in that order; a character another player added meanwhile keeps its place after them. Queues offline, like the other changes.
  * One batch, so the party is never left half reordered. If a character was removed meanwhile the batch is refused as a whole, and is tried once more on the party as it is by then.
  */
 export const reorderCharacters = async (gameId: string, ids: string[], onRejected: (error: unknown) => void): Promise<void> => {
@@ -218,7 +154,7 @@ export const reorderCharacters = async (gameId: string, ids: string[], onRejecte
   await send(true);
 };
 
-/** Writes a roll (new, or an existing one edited in place). The log keeps every roll. Queues offline, like `editCharacter`. */
+/** Writes a roll (new, or an existing one edited in place). The log keeps every roll. Queues offline, like the other changes. */
 export const logRoll = async (gameId: string, logged: LoggedRoll, onRejected: (error: unknown) => void): Promise<void> => {
   // A custom move can have any name, and the rules refuse a roll with a label over the cap: shorten it so the roll still reaches the log.
   const clip = (text?: string) => {

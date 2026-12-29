@@ -43,6 +43,7 @@ export const sharedLists = <K extends string>(ref: DocumentReference, { names, a
   const KEY = 'lists';
   let turn: Promise<unknown> = Promise.resolve();
   let running = 0;
+  let queued = 0; // changes in the queue of this browser that the server does not have yet
   let late: Lists<K> | undefined; // the newest state that arrived while a save was on its way
   let tell: ((base: Lists<K>, remote: Lists<K>) => void) | undefined;
 
@@ -74,9 +75,20 @@ export const sharedLists = <K extends string>(ref: DocumentReference, { names, a
       );
     };
     // `sent` ends when the server has the change. The next save does not wait for it, so that it is in the queue too.
-    const queue = async () => ({ sent: updateDoc(ref, changeOf((await getDocFromCache(ref)).data())) });
+    const queue = async () => {
+      const change = changeOf((await getDocFromCache(ref)).data());
+      queued += 1;
+      const sent = updateDoc(ref, change)
+        .catch((error: unknown) => {
+          after = undefined; // refused, so the server does not hold it
+          throw error;
+        })
+        .finally(() => (queued -= 1));
+      return { sent };
+    };
     const write = async (): Promise<{ sent?: Promise<void> }> => {
-      if (queues && !navigator.onLine) return queue();
+      // A transaction does not see what still waits in the queue, and would take it for removed.
+      if (queues && (!navigator.onLine || queued)) return queue();
       try {
         await runTransaction(db, async (tx) => void tx.update(ref, changeOf((await tx.get(ref)).data())));
         return {};

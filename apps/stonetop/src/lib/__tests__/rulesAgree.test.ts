@@ -7,7 +7,8 @@ vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }));
 vi.mock('firebase/firestore', () => firestoreMockModule());
 
 import { doc } from 'firebase/firestore';
-import { addCharacter, editCharacter, logRoll, replaceGame } from '../gameV2';
+import { addCharacter, logRoll, replaceGame } from '../gameV2';
+import { characterStore } from '../characterStore';
 import { gmStore } from '../gmStore';
 import { THREAT_TRACKERS, THREAT_TYPES } from '@/rules/threats';
 import { ROLL_TEXT_MAX_LENGTH } from '../constants';
@@ -29,12 +30,11 @@ describe('what the app writes against firestore.rules', () => {
   it('writes only the character fields the rules list', async () => {
     const character: Character = { id: 'c1', name: 'Ada', playbook: 'blessed', level: 2, data: { statStr: '+1' } };
     await addCharacter('g1', character, () => {});
-    await editCharacter(
-      'g1',
-      'c1',
-      (c) => ({ ...c, name: 'Renamed', level: 3, data: { ...c.data, statHp: '4' } }),
-      () => {},
-    );
+    firestoreStore.set('games/g1', { name: 'x', schemaVersion: 2 });
+    const store = characterStore({ ref: (g: string, id: string) => doc({} as never, 'games', g, 'characters', id) } as never);
+    const sheet = (await store.load('g1', 'c1'))!;
+    const followers = [{ id: 'f1' }];
+    await store.save('g1', 'c1', { ...sheet, name: 'Renamed', data: { ...sheet.data, statHp: '4', playbookFeatures: { followers } } });
     expect(Object.keys(firestoreStore.get('games/g1/characters/c1')!).sort()).toEqual(keysIn('characterKeys').sort());
   });
 
