@@ -11,6 +11,7 @@ const { billing, bot, channel, state } = vi.hoisted(() => ({
     handler: undefined as undefined | ((e: unknown) => Promise<void>),
     sdk: undefined as unknown,
     paths: undefined as unknown,
+    seats: undefined as unknown,
   },
 }));
 vi.mock('firebase-functions/v2/pubsub', () => ({
@@ -27,7 +28,10 @@ vi.mock('./discord.js', () => ({
   premiumRefusal: (renew: unknown) => ((state.renew = renew), 'refusal'),
   rollLine: (r: { total: number }) => `line ${r.total}`,
 }));
-vi.mock('firebase-functions/v2/firestore', () => ({ onDocumentCreated: (_options: unknown, handler: unknown) => handler }));
+vi.mock('firebase-functions/v2/firestore', () => ({
+  onDocumentCreated: (_options: unknown, handler: unknown) => handler,
+  onDocumentDeleted: (_options: unknown, handler: unknown) => handler,
+}));
 vi.mock('../../../../packages/discord-bot/webhook', () => ({
   discordChannel: (config: unknown) => {
     state.config = config;
@@ -45,7 +49,11 @@ vi.mock('firebase-functions/params', () => ({
 }));
 vi.mock('firebase-admin/app', () => ({ initializeApp: vi.fn() }));
 vi.mock('firebase-admin/firestore', () => ({
-  getFirestore: () => ({ doc: (p: string) => p, collection: (p: string) => p, runTransaction: (fn: (t: string) => unknown) => fn('tx') }),
+  getFirestore: () => ({
+    doc: (p: string) => p,
+    collection: (p: string) => Object.assign(new String(p), { select: () => `ids of ${p}` }),
+    runTransaction: (fn: (t: string) => unknown) => fn('tx'),
+  }),
   FieldValue: { delete: () => 'DELETE' },
 }));
 vi.mock('../../../../packages/supporter/server', () => ({
@@ -54,6 +62,13 @@ vi.mock('../../../../packages/supporter/server', () => ({
   supporterFunctions: (sdk: unknown, paths: unknown) => {
     Object.assign(state, { sdk, paths });
     return { supporterActivate: 'a', supporterRevoke: 'r', supporterRefresh: 'f', gameLock: 'l', gameUnlock: 'u', gameLockReset: 'x' };
+  },
+}));
+vi.mock('../../../../packages/supporter/seats', () => ({
+  SEATS: {},
+  seatCounter: (paths: unknown) => {
+    state.seats = paths;
+    return { made: (c: object) => ['made', c], gone: (c: object) => ['gone', c] };
   },
 }));
 vi.mock('firebase-functions', () => ({ logger: { warn: vi.fn(), error: vi.fn() } }));
@@ -112,8 +127,8 @@ describe('premium Functions', () => {
       paths.unlock('k1'),
       paths.lock('g1'),
       paths.member('g1', 'u1'),
-      paths.members('g1'),
-      paths.unlocks,
+      String(paths.members('g1')),
+      String(paths.unlocks),
       paths.transaction((t) => t),
       paths.deleteField,
     ]).toEqual(['games/g1', 'unlocks/k1', 'locks/g1', 'games/g1/members/u1', 'games/g1/members', 'unlocks', 'tx', 'DELETE']);
@@ -127,6 +142,22 @@ describe('premium Functions', () => {
       'u',
       'x',
     ]);
+  });
+});
+
+describe('the count of characters', () => {
+  it('reads the characters of the game, keeps the count beside the games, and runs when one is made or deleted', async () => {
+    const paths = state.seats as { [name in 'characters' | 'seats']: (g: string) => unknown } & {
+      transaction: (fn: (t: unknown) => unknown) => unknown;
+    };
+    expect([paths.characters('g1'), paths.seats('g1'), paths.transaction((t) => t)]).toEqual([
+      'ids of games/g1/characters',
+      'seats/g1',
+      'tx',
+    ]);
+    const run = (f: unknown) => (f as (e: object) => unknown)({ params: { gameId: 'g1', id: 'c1' } });
+    expect(run(fns.characterMade)).toEqual(['made', { gameId: 'g1', id: 'c1' }]);
+    expect(run(fns.characterGone)).toEqual(['gone', { gameId: 'g1', id: 'c1' }]);
   });
 });
 

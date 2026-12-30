@@ -96,8 +96,7 @@ describe('writes stay inside firestore.rules', () => {
     await agents.save('g', 'rules', { character: newCharacter(), live: freshLive(newCharacter()) });
 
     expect(allowed('games/{gameId}')).toEqual(expect.arrayContaining(fieldsOf(writes.tx[0]!)));
-    for (const p of [...writes.set, ...writes.updates.flat()])
-      expect(allowed('agents/{agentId}')).toEqual(expect.arrayContaining(fieldsOf(p)));
+    for (const p of [...writes.set, ...writes.updates.flat()]) expect(allowed('agents/{id}')).toEqual(expect.arrayContaining(fieldsOf(p)));
     const data = { chance: 45, penalty: 0, outcome: 'success' };
     const entry = toEntry({ characterId: 'a', characterName: 'Drew', label: 'Firearms', detail: '', total: 12 }, data);
     expect(allowed('rolls/{rollId}')).toEqual(expect.arrayContaining(Object.keys(entry)));
