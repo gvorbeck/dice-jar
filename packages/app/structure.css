@@ -44,6 +44,10 @@
 :where(.row, .form, .item) {
   align-items: end;
 }
+/* A long reason takes a line of its own, so that it never makes two narrow columns. */
+:where(.btn:has(.btn__why)) {
+  flex-wrap: wrap;
+}
 :where(.picks) {
   display: grid;
   gap: 0.5rem;

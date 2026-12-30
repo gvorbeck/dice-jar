@@ -256,6 +256,15 @@ test('the sheet says when a change is still being saved', async ({ page }) => {
   await expect(page.getByText('· Saved')).toBeVisible();
 });
 
+test('a long reason of a button that is off takes its own line on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await startCharacter(page);
+  const finish = page.getByRole('button', { name: /^Open sheet/ });
+  const button = (await finish.boundingBox())!;
+  const why = (await finish.locator('.btn__why').boundingBox())!;
+  expect(why.y).toBeGreaterThan(button.y + button.height / 3);
+});
+
 test('a sheet prints only when the game has premium', async ({ page }) => {
   const { gameId } = await createCharacter(page);
   const print = page.getByRole('button', { name: 'Print / PDF' });
