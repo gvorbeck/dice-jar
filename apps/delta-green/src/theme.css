@@ -1557,10 +1557,9 @@ button.btn.score__roll {
   .result,
   nav,
   .finish,
-  .counter :is(.counter__minus, .counter__plus),
   .create .section:not([data-section^='file']),
   .sheet .section:is([data-section='penalties'], [data-section='rest'], [data-section='dice'], [data-section='share']),
-  .sheet :is(.form, .select),
+  .sheet .select,
   .btn:not(.score__roll) {
     display: none;
   }

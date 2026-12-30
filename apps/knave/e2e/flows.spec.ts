@@ -282,6 +282,9 @@ test('a sheet prints only when the game has premium', async ({ page }) => {
   const covers = await page.locator('body, .section').evaluateAll((all) => all.map((e) => getComputedStyle(e, '::after').display));
   expect(new Set(covers)).toEqual(new Set(['none']));
   await expect(page.locator('.section__title').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  // Paper shows the values, and no button: all games share this rule (packages/app/structure.css).
+  await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
+  await expect(page.locator('.counter__value').first()).toBeVisible();
 });
 
 test('the footer names Glyph Quest as the independent production', async ({ page }) => {

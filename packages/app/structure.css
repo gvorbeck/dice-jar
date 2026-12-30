@@ -79,6 +79,14 @@
 .section[data-folded='picks'] > .section__body > .picks > .choice:not([data-selected]) {
   display: none !important;
 }
+/* A button and an empty form do nothing on paper. The value of a score is a button too, so it stays.
+   A theme shows a button of its own that holds a value: `display: ... !important`. */
+@media print {
+  :where(.counter__minus, .counter__plus, .name-title__edit),
+  :where(.sheet) :where(.btn:not(.score__roll), .form) {
+    display: none !important;
+  }
+}
 /* Every theme gets this for free, so no theme can forget it. */
 @media (prefers-reduced-motion: reduce) {
   *,

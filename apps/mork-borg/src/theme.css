@@ -1460,7 +1460,6 @@ li:nth-child(even) > .steps__step {
   footer,
   .result,
   nav,
-  .sheet > .btn,
   [data-section='rolls'] {
     display: none !important;
   }

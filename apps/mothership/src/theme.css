@@ -2109,9 +2109,6 @@ select {
   .header,
   .footer,
   .result,
-  .btn--print,
-  .btn--edit,
-  .btn--undo,
   .sheet > nav,
   [data-section='terminal'],
   .backdrop,
@@ -2124,6 +2121,14 @@ select {
   .section__title {
     background: none;
     color: var(--ink);
+  }
+  /* The button beside an item is gone, and the text takes its column. */
+  .item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* A weapon with its damage, and the number of Stimpaks. */
+  .kit__tile {
+    display: flex !important;
   }
 }
 
