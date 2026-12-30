@@ -1,0 +1,126 @@
+// @vitest-environment jsdom
+import { cleanup, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+import { Counter, Field } from '@dice-jar/browser';
+import { mount } from './draft';
+import { Action, defineGame, defineRecord, defineView, useRecords, useRolls, type Section, type SectionProps } from './index';
+
+const schema = z.object({ name: z.string().max(9), hp: z.number().min(0).max(3), done: z.boolean() });
+type Hero = z.infer<typeof schema>;
+
+const Name = ({ field }: SectionProps<Hero>) => <Field {...field('name')} label="Name" />;
+const Health = ({ field, act }: SectionProps<Hero>) => (
+  <>
+    <Counter {...field('hp')} label="HP" />
+    <Action onPress={() => act({ label: 'Rest', detail: 'HP 3', total: 2, change: (d) => void (d.hp = 3) })}>Rest</Action>
+    <Action onPress={() => act({ label: 'Cheat', detail: 'HP 9', change: (d) => void (d.hp = 9) })}>Cheat</Action>
+  </>
+);
+const Others = () => (
+  <>
+    {useRecords('c')?.length} heroes, {useRolls()?.length} rolls
+  </>
+);
+const view = defineView<Hero, Pick<Hero, 'name'>>({
+  schema,
+  empty: (start) => ({ name: start ?? '', hp: 1, done: false }),
+  isBlank: (r) => !r.name,
+  summary: ({ name }) => ({ name }),
+  starts: () => [{ value: 'Ada', label: 'Ada' }],
+  create: {
+    steps: [
+      { id: 'name', title: 'Name it', missing: (r) => !r.name && 'Write a name', Body: Name },
+      { id: 'flesh', title: 'Flesh', when: (r) => !!r.name, Body: Health },
+    ],
+    finish: 'Begin',
+    edit: 'Edit',
+    isDone: (r) => r.done,
+    done: (r) => void (r.done = true),
+  },
+  sheet: [
+    { id: 'health', title: 'Health', Body: Health },
+    { id: 'table', title: 'Table', Body: Others },
+  ],
+});
+const hero = defineRecord({
+  path: 'c',
+  noun: 'Hero',
+  plural: 'Heroes',
+  collection: 'heroes',
+  field: 'hero',
+  card: (s) => ({ title: s.name || 'Unnamed', lines: [] }),
+  view: () => Promise.resolve({ default: view }),
+});
+const panels: Section<null>[] = [
+  { id: 'dice', title: 'Dice', Body: ({ act }) => <Action onPress={() => act({ label: 'd6', detail: '4', total: 4 })}>Roll</Action> },
+];
+
+const PARTY = { c: [{ id: 'x', data: {} }] };
+const open = (query = '') => {
+  history.replaceState(null, '', `/${query}`);
+  document.body.innerHTML = '<div id="root"></div>';
+  mount(
+    [hero],
+    () => PARTY,
+    () => Promise.resolve({ default: panels }),
+  );
+};
+const press = async (name: RegExp | string) => userEvent.click(await screen.findByRole('button', { name }));
+const result = () => document.querySelector('.result')!.textContent;
+const title = () => screen.getByRole('heading', { level: 1 }).textContent;
+
+beforeEach(() => {
+  sessionStorage.clear();
+  vi.stubGlobal('scrollTo', vi.fn());
+});
+afterEach(cleanup);
+
+it('goes from the creator to the sheet, saves, and goes back', async () => {
+  open();
+  const begin = await screen.findByRole<HTMLButtonElement>('button', { name: /Begin/ });
+  expect([begin.disabled, begin.textContent]).toEqual([true, 'Begin Write a name']);
+  expect(screen.queryByRole('heading', { name: 'Flesh' })).toBeNull(); // `when` hides it
+  await userEvent.type(screen.getByLabelText('Name'), 'Ada');
+  expect(title()).toBe('Ada');
+  await press('Next: Flesh');
+  expect(location.hash).toBe('#flesh');
+  expect(document.activeElement?.textContent).toBe('Flesh');
+  await press(/Begin/);
+  expect(document.activeElement?.id).toBe('main');
+  expect(location.hash).toBe('');
+  expect(await screen.findByText('1 heroes, 2 rolls')).toBeTruthy();
+  await vi.waitFor(() => expect(JSON.parse(sessionStorage.getItem('c')!)).toEqual({ name: 'Ada', hp: 1, done: true }), 3000);
+  await press('Edit');
+  expect(await screen.findByLabelText('Name')).toBeTruthy();
+});
+
+it('shows a result with its change, and refuses a change past the limits', async () => {
+  sessionStorage.setItem('c', JSON.stringify({ name: 'Ada', hp: 1, done: true }));
+  open();
+  await press('Rest');
+  const hp = () => within(screen.getByRole('group', { name: 'HP' })).getByRole('status').textContent;
+  expect([result(), hp()]).toEqual(['2 Rest: HP 3', '3']);
+  await press('Cheat');
+  expect(result()).toContain('Nothing changed');
+  expect(hp()).toBe('3');
+});
+
+it('starts from a choice of the game', async () => {
+  open('?s=Ada');
+  await screen.findByLabelText('Name');
+  expect(title()).toBe('Ada');
+  expect(document.body.dataset['starts']).toBe('Ada');
+});
+
+it('shows the panels of a game page', async () => {
+  open('?panels');
+  await press('Roll');
+  expect(result()).toBe('d6: 4');
+});
+
+it('gives the game back as it is, with its types', () => {
+  const game = { records: [hero] } as unknown as Parameters<typeof defineGame>[0];
+  expect(defineGame(game)).toBe(game);
+});

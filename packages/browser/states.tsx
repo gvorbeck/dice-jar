@@ -63,9 +63,9 @@ export const EmptyState = ({
   </div>
 );
 
-/** A small muted note under a control. */
-export const Hint = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <p className={className ? `hint ${className}` : 'hint'}>
+/** A small muted note under a control. `live`: a screen reader says it again when it changes, for a count such as "2 points left". */
+export const Hint = ({ children, className, live }: { children: ReactNode; className?: string; live?: boolean }) => (
+  <p className={className ? `hint ${className}` : 'hint'} role={live ? 'status' : undefined}>
     <small>{children}</small>
   </p>
 );

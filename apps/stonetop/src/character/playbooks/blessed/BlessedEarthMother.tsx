@@ -3,25 +3,8 @@ import { useOptimisticField } from '@/lib/useOptimisticField';
 import { CheckboxGroup, Divider, Radio, RadioGroup, Text } from '@/ui';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { resolvePlaybookFeatures, featurePatch } from '@/lib/resolvePlaybookFeatures';
+import { OFFERING_ITEMS, SHRINE_OPTIONS } from '@/rules/blessed';
 import type { PlaybookSectionProps } from '@/model';
-
-const SHRINE_OPTIONS = [
-  '... loved, well-used, dripping with offerings and petitions.',
-  '... little more than a token of respect, for her holy places are anywhere but here.',
-  '... given wide berth by most, and approached only with care and propitiation.',
-  '... neglected and all but forgotten, except by a few.',
-];
-
-const OFFERING_ITEMS = [
-  'fruits of harvest',
-  'whisky/spirits',
-  'pure rain water',
-  'blood/burnt flesh',
-  'figurines/effigies',
-  'salt/crystals',
-  'metal nails/tools',
-  'incense/sage bark',
-];
 
 type BlessedEarthMotherProps = PlaybookSectionProps;
 

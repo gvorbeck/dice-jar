@@ -5,7 +5,7 @@ import { resolvePlaybookFeatures, featurePatch } from '@/lib/resolvePlaybookFeat
 import { moveTakeCount } from '@/lib/moveTakeCount';
 import { useCrewSave } from '../shared/useCrewSave';
 import { useTrackedField } from '../shared/useTrackedField';
-import { ANIMAL_TYPES, TypePicksSection } from './AnimalType';
+import { TypePicksSection } from './AnimalType';
 import { AnimalStats } from './AnimalStats';
 import { OptionSelect, toCustomSentinel } from '../../sections/OptionSelect';
 import { BeastOfLegend } from './BeastOfLegend';
@@ -14,23 +14,8 @@ import { Move } from '../../Move';
 import { LOYAL_TO_THE_END } from '@/rules/moves/ranger';
 import { LoyaltyRow } from '../shared/CrewWidgets';
 import { useToast } from '@dice-jar/browser';
+import { ANIMAL_COST_OPTIONS, ANIMAL_INSTINCT_OPTIONS, ANIMAL_TYPES } from '@/rules/companion';
 import type { PlaybookSectionProps, RadioOption } from '@/model';
-
-const ANIMAL_INSTINCT_OPTIONS: RadioOption[] = [
-  { value: 'To bully and threaten', label: 'To bully and threaten', description: '' },
-  { value: 'To fill its belly', label: 'To fill its belly', description: '' },
-  { value: 'To get distracted', label: 'To get distracted', description: '' },
-  { value: 'To give chase', label: 'To give chase', description: '' },
-  { value: 'To make mischief', label: 'To make mischief', description: '' },
-  { value: 'To startle and panic', label: 'To startle and panic', description: '' },
-  { value: 'To run rampant', label: 'To run rampant', description: '' },
-];
-
-const ANIMAL_COST_OPTIONS: RadioOption[] = [
-  { value: 'Play, grooming, training, affection', label: 'Play, grooming, training, affection', description: '' },
-  { value: 'Time off on its own, free to roam', label: 'Time off on its own, free to roam', description: '' },
-  { value: 'Cozy quarters, comfort, ample food', label: 'Cozy quarters, comfort, ample food', description: '' },
-];
 
 const SPECIMEN_ID = 'ranger-magnificent-specimen';
 

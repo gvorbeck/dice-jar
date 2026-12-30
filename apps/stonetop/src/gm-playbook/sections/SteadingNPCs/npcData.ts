@@ -1,5 +1,5 @@
 import { getPlaybook } from '@/lib/constants';
-import type { NpcRelationship, GameSession } from '@/model';
+import type { Character, GameSession, NpcRelationship } from '@/model';
 import { type SelectGroup } from '@dice-jar/browser';
 
 export const NPC_TRAITS = [
@@ -144,7 +144,13 @@ export const NPC_CONFIG = {
   },
 } as const;
 
-export const buildGroups = (game: GameSession): SelectGroup<RelTarget>[] => {
+/** Everyone that a relationship can link to. A `GameSession` is one of these. */
+export interface People {
+  characters: Pick<Character, 'id' | 'name' | 'playbook'>[];
+  steading?: GameSession['steading'];
+}
+
+export const buildGroups = (game: People): SelectGroup<RelTarget>[] => {
   const pcs = game.characters.map((c) => ({
     value: `pc::${c.id}` as RelTarget,
     label: `${c.name} (${getPlaybook(c.playbook)?.label ?? c.playbook})`,
@@ -176,7 +182,7 @@ export const filterLinkedTargets = (groups: SelectGroup<RelTarget>[], taken: Set
     .map((group) => ({ ...group, options: group.options.filter((opt) => !taken.has(opt.value)) }))
     .filter((group) => group.options.length > 0);
 
-export const buildNameMap = (game: GameSession): Map<string, string> => {
+export const buildNameMap = (game: People): Map<string, string> => {
   const map = new Map<string, string>();
   for (const c of game.characters) map.set(c.id, c.name);
   for (const r of game.steading?.residents ?? []) map.set(r.id, r.name);
@@ -187,3 +193,24 @@ export const buildNameMap = (game: GameSession): Map<string, string> => {
 /** The chosen filter while it is still offered: its last link can go away, and the control with it. */
 export const activeFilter = (groups: SelectGroup<string>[], chosen: string): string =>
   groups.some((g) => g.options.some((o) => o.value === chosen)) ? chosen : '';
+
+/** The people that somebody is linked to, as the options of the filter. */
+export const buildFilterGroups = (g: People): SelectGroup<string>[] => {
+  const residents = g.steading?.residents ?? [];
+  const neighbors = g.steading?.neighbors ?? [];
+  const referencedIds = new Set(
+    [...residents, ...neighbors].flatMap((n) => (n.relationships ?? []).map((r) => r.targetId).filter(Boolean)),
+  );
+
+  const pcs = g.characters
+    .filter((c) => referencedIds.has(c.id))
+    .map((c) => ({ value: c.id, label: `${c.name} (${getPlaybook(c.playbook)?.label ?? c.playbook})` }));
+  const residentOpts = residents.filter((r) => referencedIds.has(r.id)).map((r) => ({ value: r.id, label: r.name }));
+  const neighborOpts = neighbors.filter((n) => referencedIds.has(n.id)).map((n) => ({ value: n.id, label: n.name }));
+
+  const groups: SelectGroup<string>[] = [];
+  if (pcs.length > 0) groups.push({ label: 'Player Characters', options: pcs });
+  if (residentOpts.length > 0) groups.push({ label: 'Stonetop Residents', options: residentOpts });
+  if (neighborOpts.length > 0) groups.push({ label: 'Notable Neighbors', options: neighborOpts });
+  return groups;
+};

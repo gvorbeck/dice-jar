@@ -30,6 +30,7 @@
     "duplicate-game": "GOOGLE_APPLICATION_CREDENTIALS=./service-account.json node scripts/duplicate-game.ts"
   },
   "dependencies": {
+    "@dice-jar/app": "*",
     "@fontsource/im-fell-english": "^5.3.1",
     "@fontsource/inter": "^5.3.2",
     "@tiptap/pm": "^3.35.3",

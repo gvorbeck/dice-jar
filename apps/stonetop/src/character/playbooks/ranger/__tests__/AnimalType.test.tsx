@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { ANIMAL_TYPES, TypePicksSection } from '../AnimalType';
+import { ANIMAL_TYPES } from '@/rules/companion';
+import { TypePicksSection } from '../AnimalType';
 
 const config = ANIMAL_TYPES[0]!;
 

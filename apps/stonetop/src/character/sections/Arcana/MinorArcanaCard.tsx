@@ -1,6 +1,7 @@
 import { Field } from '@dice-jar/browser';
 import { Fragment, useCallback, useEffect, useRef, useState, memo } from 'react';
 import { Checkbox, CheckboxGroup, Text } from '@/ui';
+import { isMinorUnlocked, requirementKeys } from '@/lib/minorArcana';
 import { parseMarkdown } from '@/lib/parseMarkdown';
 import type { MinorArcanum } from '@/model';
 import { ArcanaCardHeader } from './ArcanaCardHeader';
@@ -66,23 +67,9 @@ export const MinorArcanaCard = ({
   onNotesChange,
   onRemove,
 }: MinorArcanaCardProps) => {
-  // Most requirements render as a single checkbox; requirementRepeats expands the
-  // requirement at a given string index into multiple independently-checkable boxes
-  // (e.g. "on three separate nights, do X" is one string but three tracked boxes).
-  const reqSlotKeys = arcanum.requirements.map((_, i) => {
-    const repeat = arcanum.requirementRepeats?.[i] ?? 1;
-    return Array.from({ length: repeat }, (_, n) => `req${i}` + (repeat > 1 ? `-${n}` : ''));
-  });
-  const reqKeys = reqSlotKeys.flat();
+  const reqSlotKeys = requirementKeys(arcanum);
   const marksTracker = arcanum.marksTracker;
-  // Three unlock styles, in precedence order: marked circles (marksTracker), any one satisfied
-  // alternative (unlockGroups), or a plain count of checked requirement boxes.
-  const isMarksUnlocked = (marksValue ?? 0) >= (marksTracker?.max ?? 0);
-  const isGroupUnlocked = !!arcanum.unlockGroups?.some((group) =>
-    group.every((i) => reqSlotKeys[i]!.every((key) => !!requirementsChecked?.[key])),
-  );
-  const isCountUnlocked = reqKeys.filter((k) => requirementsChecked?.[k]).length >= (arcanum.requirementsUnlockAt ?? reqKeys.length);
-  const isUnlocked = marksTracker ? isMarksUnlocked : arcanum.unlockGroups ? isGroupUnlocked : isCountUnlocked;
+  const isUnlocked = isMinorUnlocked(arcanum, { id: arcanum.id, requirementsChecked, ...(marksValue !== undefined && { marksValue }) });
 
   const makeToggle = useCallback(
     (key: string) => (e: React.ChangeEvent<HTMLInputElement>) => {

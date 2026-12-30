@@ -1,17 +1,15 @@
 rules_version = '2';
 
+// Written by packages/firebase/rules.ts from the schemas of the app. Do not edit: change the schema or that file, then run the test of the app with -u.
 service cloud.firestore {
   match /databases/{database}/documents {
     // No accounts: a game is gated by its hard-to-guess ID, and a locked game also by its password. Anyone who can enter it can
-    // read and write that game and delete its characters and ships, but cannot list games or
-    // delete anything else (cleanup goes through admin scripts). Writes are shape-checked: only the
-    // fields below, with bounded strings and numbers, so a document can't be stuffed with
-    // arbitrary keys and the roll log can't hold impossible totals. Rules can't count children or
-    // measure bytes, so the number of characters and rolls per game is not capped here
+    // read and write that game and delete its records, but cannot list games or delete anything else (cleanup goes through admin
+    // scripts). Writes are shape-checked, so a document can't be stuffed with arbitrary keys and the roll log can't hold impossible
+    // totals. Rules can't count children or measure bytes, so the number of records and rolls per game is not capped here
     // (turn on App Check: see VITE_APPCHECK_SITE_KEY in .env.example).
-    // Adding a field to a document means adding it to its hasOnly list.
+    // shortcut: a list is checked for its length only (rules can't walk a list); the 1 MiB document limit is the cap.
 
-    // shortcut: skills is checked for its length only (rules can't walk a list), so one skill name is not bounded here; the 1 MiB document limit is the cap.
     function validCharacter(c) {
       return c is map
         && c.keys().size() <= 30
@@ -20,14 +18,15 @@ service cloud.firestore {
         && c.name is string && c.name.size() <= 100
         && c.pronouns is string && c.pronouns.size() <= 100
         && c.notes is string && c.notes.size() <= 4000
-        && c.conditions is string && c.conditions.size() <= 4000
         && c.className in ['', 'marine', 'android', 'scientist', 'teamster']
-        && c.stats is map && c.stats.keys().hasOnly(['strength', 'speed', 'intellect', 'combat'])
+        && c.stats is map
+        && c.stats.keys().hasOnly(['strength', 'speed', 'intellect', 'combat'])
         && c.stats.strength is int && c.stats.strength >= 0 && c.stats.strength <= 99
         && c.stats.speed is int && c.stats.speed >= 0 && c.stats.speed <= 99
         && c.stats.intellect is int && c.stats.intellect >= 0 && c.stats.intellect <= 99
         && c.stats.combat is int && c.stats.combat >= 0 && c.stats.combat <= 99
-        && c.saves is map && c.saves.keys().hasOnly(['sanity', 'fear', 'body'])
+        && c.saves is map
+        && c.saves.keys().hasOnly(['sanity', 'fear', 'body'])
         && c.saves.sanity is int && c.saves.sanity >= 0 && c.saves.sanity <= 99
         && c.saves.fear is int && c.saves.fear >= 0 && c.saves.fear <= 99
         && c.saves.body is int && c.saves.body >= 0 && c.saves.body <= 99
@@ -40,57 +39,54 @@ service cloud.firestore {
         && c.skills is list && c.skills.size() <= 20
         && c.path is int && c.path >= 0 && c.path <= 1
         && c.injuries is list && c.injuries.size() <= 20
-        && c.gear is list && c.gear.size() <= 30
         && c.loadout is int && c.loadout >= -1 && c.loadout <= 9
+        && c.gear is list && c.gear.size() <= 30
         && c.trinket is int && c.trinket >= -1 && c.trinket <= 99
         && c.patch is int && c.patch >= -1 && c.patch <= 99
         && c.credits is int && c.credits >= -1 && c.credits <= 9999999
         && c.stimpaks is int && c.stimpaks >= 0 && c.stimpaks <= 99
         && c.doses is int && c.doses >= 0 && c.doses <= 99
-        && c.highScore is int && c.highScore >= 0 && c.highScore <= 999;
+        && c.highScore is int && c.highScore >= 0 && c.highScore <= 999
+        && c.conditions is string && c.conditions.size() <= 4000;
     }
 
-    // A ship's manifest (src/model/ship.ts). shortcut: lists are checked for their length only, as for skills above.
-    function validShip(s) {
-      return s is map
-        && s.keys().hasOnly(['version', 'name', 'captain', 'make', 'model', 'type', 'jump', 'shipClass', 'transponder',
-          'thrusters', 'battleBase', 'systems', 'fuel', 'fuelMax', 'warpCores', 'crew', 'crewMax', 'cryopods', 'escapePods',
-          'oxygen', 'megadamage', 'hull', 'hullMax', 'mdmgBase', 'hardpointsMax', 'weapons', 'upgradesMax', 'upgrades',
-          'fighters', 'craft', 'cargo', 'repairsMinor', 'repairsMajor', 'notes'])
-        && s.version == 1
-        && s.name is string && s.name.size() <= 100
-        && s.captain is string && s.captain.size() <= 100
-        && s.make is string && s.make.size() <= 100
-        && s.model is string && s.model.size() <= 100
-        && s.type is string && s.type.size() <= 100
-        && s.jump is int && s.jump >= 0 && s.jump <= 9
-        && s.shipClass is int && s.shipClass >= 0 && s.shipClass <= 9
-        && s.transponder is bool
-        && s.thrusters is int && s.thrusters >= 0 && s.thrusters <= 99
-        && s.battleBase is int && s.battleBase >= 0 && s.battleBase <= 99
-        && s.systems is int && s.systems >= 0 && s.systems <= 99
-        && s.fuel is int && s.fuel >= 0 && s.fuel <= 999
-        && s.fuelMax is int && s.fuelMax >= 0 && s.fuelMax <= 999
-        && s.warpCores is int && s.warpCores >= 0 && s.warpCores <= 99
-        && s.crew is int && s.crew >= 0 && s.crew <= 9999
-        && s.crewMax is int && s.crewMax >= 0 && s.crewMax <= 9999
-        && s.cryopods is int && s.cryopods >= 0 && s.cryopods <= 9999
-        && s.escapePods is int && s.escapePods >= 0 && s.escapePods <= 999
-        && s.oxygen is int && s.oxygen >= -1 && s.oxygen <= 99999
-        && s.megadamage is int && s.megadamage >= 0 && s.megadamage <= 9
-        && s.hull is int && s.hull >= 0 && s.hull <= 9
-        && s.hullMax is int && s.hullMax >= 0 && s.hullMax <= 9
-        && s.mdmgBase in ['1', '1d5', '1d10']
-        && s.hardpointsMax is int && s.hardpointsMax >= 0 && s.hardpointsMax <= 99
-        && s.weapons is list && s.weapons.size() <= 30
-        && s.upgradesMax is int && s.upgradesMax >= 0 && s.upgradesMax <= 99
-        && s.upgrades is list && s.upgrades.size() <= 30
-        && s.fighters is int && s.fighters >= 0 && s.fighters <= 99
-        && s.craft is list && s.craft.size() <= 30
-        && s.cargo is list && s.cargo.size() <= 30
-        && s.repairsMinor is list && s.repairsMinor.size() <= 30
-        && s.repairsMajor is list && s.repairsMajor.size() <= 30
-        && s.notes is string && s.notes.size() <= 4000;
+    function validShip(c) {
+      return c is map
+        && c.keys().hasOnly(['version', 'name', 'captain', 'make', 'model', 'type', 'jump', 'shipClass', 'transponder', 'thrusters', 'battleBase', 'systems', 'fuel', 'fuelMax', 'warpCores', 'crew', 'crewMax', 'cryopods', 'escapePods', 'oxygen', 'megadamage', 'hull', 'hullMax', 'mdmgBase', 'hardpointsMax', 'weapons', 'upgradesMax', 'upgrades', 'fighters', 'craft', 'cargo', 'repairsMinor', 'repairsMajor', 'notes'])
+        && c.version == 1
+        && c.name is string && c.name.size() <= 100
+        && c.captain is string && c.captain.size() <= 100
+        && c.make is string && c.make.size() <= 100
+        && c.model is string && c.model.size() <= 100
+        && c.type is string && c.type.size() <= 100
+        && c.jump is int && c.jump >= 0 && c.jump <= 9
+        && c.shipClass is int && c.shipClass >= 0 && c.shipClass <= 9
+        && c.transponder is bool
+        && c.thrusters is int && c.thrusters >= 0 && c.thrusters <= 99
+        && c.battleBase is int && c.battleBase >= 0 && c.battleBase <= 99
+        && c.systems is int && c.systems >= 0 && c.systems <= 99
+        && c.fuel is int && c.fuel >= 0 && c.fuel <= 999
+        && c.fuelMax is int && c.fuelMax >= 0 && c.fuelMax <= 999
+        && c.warpCores is int && c.warpCores >= 0 && c.warpCores <= 99
+        && c.crew is int && c.crew >= 0 && c.crew <= 9999
+        && c.crewMax is int && c.crewMax >= 0 && c.crewMax <= 9999
+        && c.cryopods is int && c.cryopods >= 0 && c.cryopods <= 9999
+        && c.escapePods is int && c.escapePods >= 0 && c.escapePods <= 999
+        && c.oxygen is int && c.oxygen >= -1 && c.oxygen <= 99999
+        && c.megadamage is int && c.megadamage >= 0 && c.megadamage <= 9
+        && c.hull is int && c.hull >= 0 && c.hull <= 9
+        && c.hullMax is int && c.hullMax >= 0 && c.hullMax <= 9
+        && c.mdmgBase in ['1', '1d5', '1d10']
+        && c.hardpointsMax is int && c.hardpointsMax >= 0 && c.hardpointsMax <= 99
+        && c.weapons is list && c.weapons.size() <= 30
+        && c.upgradesMax is int && c.upgradesMax >= 0 && c.upgradesMax <= 99
+        && c.upgrades is list && c.upgrades.size() <= 30
+        && c.fighters is int && c.fighters >= 0 && c.fighters <= 99
+        && c.craft is list && c.craft.size() <= 30
+        && c.cargo is list && c.cargo.size() <= 30
+        && c.repairsMinor is list && c.repairsMinor.size() <= 30
+        && c.repairsMajor is list && c.repairsMajor.size() <= 30
+        && c.notes is string && c.notes.size() <= 4000;
     }
 
     // A locked game (`locked`, set by a premium Function) lets in only the browsers in its members list. Members and locks/{gameId}
@@ -116,9 +112,11 @@ service cloud.firestore {
         && request.resource.data.schemaVersion is number;
       allow update, delete: if false;
 
-      match /characters/{characterId} {
-        allow read: if canEnter(gameId);
-        allow create, update: if canEnter(gameId) && gameExists(gameId) && request.resource.data.keys().hasOnly(['name', 'className', 'health', 'healthMax', 'stress', 'wounds', 'woundsMax', 'character', 'createdAt', 'updatedAt'])
+      match /characters/{id} {
+        // Anyone who can enter the game can already overwrite a record, so deleting adds no new power.
+        allow read, delete: if canEnter(gameId);
+        allow create, update: if canEnter(gameId) && gameExists(gameId)
+          && request.resource.data.keys().hasOnly(['name', 'className', 'health', 'healthMax', 'stress', 'wounds', 'woundsMax', 'character', 'createdAt', 'updatedAt'])
           && request.resource.data.name is string && request.resource.data.name.size() <= 100
           && request.resource.data.className in ['', 'marine', 'android', 'scientist', 'teamster']
           && request.resource.data.health is int && request.resource.data.health >= 0 && request.resource.data.health <= 999
@@ -129,13 +127,13 @@ service cloud.firestore {
           && validCharacter(request.resource.data.character)
           && request.resource.data.createdAt is number
           && request.resource.data.updatedAt is number;
-        // Anyone who can enter the game can already overwrite a character, so deleting adds no new power.
-        allow delete: if canEnter(gameId);
       }
 
-      match /ships/{shipId} {
-        allow read: if canEnter(gameId);
-        allow create, update: if canEnter(gameId) && gameExists(gameId) && request.resource.data.keys().hasOnly(['name', 'type', 'jump', 'shipClass', 'megadamage', 'ship', 'createdAt', 'updatedAt'])
+      match /ships/{id} {
+        // Anyone who can enter the game can already overwrite a record, so deleting adds no new power.
+        allow read, delete: if canEnter(gameId);
+        allow create, update: if canEnter(gameId) && gameExists(gameId)
+          && request.resource.data.keys().hasOnly(['name', 'type', 'jump', 'shipClass', 'megadamage', 'ship', 'createdAt', 'updatedAt'])
           && request.resource.data.name is string && request.resource.data.name.size() <= 100
           && request.resource.data.type is string && request.resource.data.type.size() <= 100
           && request.resource.data.jump is int && request.resource.data.jump >= 0 && request.resource.data.jump <= 9
@@ -144,8 +142,6 @@ service cloud.firestore {
           && validShip(request.resource.data.ship)
           && request.resource.data.createdAt is number
           && request.resource.data.updatedAt is number;
-        // As for characters: anyone who can enter the game can already overwrite a ship.
-        allow delete: if canEnter(gameId);
       }
 
       // Append-only roll log.

@@ -1,0 +1,6 @@
+/* A stepper: one step shows, or one group with the same `tab`. A section with `tab: false` stays. */
+@media screen {
+  .create .section:not([data-current]) {
+    display: none;
+  }
+}

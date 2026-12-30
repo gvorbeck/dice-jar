@@ -123,6 +123,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
     <>
       <h1>NEW CREW RECORD</h1>
       <StepNav
+        label="Creation steps"
         steps={STEPS}
         step={step}
         onStep={setStep}

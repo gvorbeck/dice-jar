@@ -93,7 +93,7 @@ export function Creator({ c, up, onDone }: { c: Character; up: Up; onDone: () =>
   return (
     <>
       <h1>Create a character</h1>
-      <StepNav steps={STEPS} step={step} onStep={setStep} mark={renderMark} />
+      <StepNav label="Creation steps" steps={STEPS} step={step} onStep={setStep} mark={renderMark} />
 
       <div className="cols cols--creator">
         <div>

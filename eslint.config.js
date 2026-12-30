@@ -26,8 +26,13 @@ export default defineConfig(
       'packages/*/*.config.ts',
       '*.config.js',
       'scripts/**',
+      'drafts/*.{js,ts}',
     ],
     languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['drafts/{behavior,html}.js'], // parts of these files run in the browser page
+    languageOptions: { globals: { ...globals.browser, axe: 'readonly' } },
   },
   {
     files: ['apps/*/functions/src/**'],

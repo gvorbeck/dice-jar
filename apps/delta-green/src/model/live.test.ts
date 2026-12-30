@@ -3,6 +3,8 @@ import { newCharacter } from './character';
 import {
   parseLive,
   reconcile,
+  followCharacter,
+  liveSchema,
   advanceSkills,
   maxSanOf,
   setUnnatural,
@@ -386,4 +388,47 @@ describe('stat tests use the stat as played, veteran reductions included (p. 38)
     c.veteran = 'captivity';
     expect(chance(c, freshLive(c), 'stat:STR')).toBe(60);
   });
+});
+
+describe('the sheet follows the character', () => {
+  const complete = () => {
+    const c = newCharacter();
+    const skills = ['Accounting', 'Bureaucracy', 'Demolitions', 'Disguise', 'Forensics', 'HUMINT', 'Law', 'Medicine', 'Pharmacy', 'SIGINT'];
+    c.professionId = 'custom';
+    c.custom = { name: 'Clerk', bonds: 1, skills, points: Array<number>(10).fill(50) };
+    c.bonus = c.bonus
+      .map(() => 'Occult')
+      .fill('Search', 2)
+      .fill('Drive', 4)
+      .fill('Stealth', 6);
+    c.bonds = [{ name: 'Ada', note: '' }];
+    c.details.name = 'Grace';
+    return c;
+  };
+  it('starts only when the character is complete', () => {
+    const blank = newCharacter();
+    expect(followCharacter(null, blank, blank)).toBeNull();
+    const c = complete();
+    expect(followCharacter(null, blank, c)).toEqual(freshLive(c));
+  });
+  it('follows until it is played, then only the limits do', () => {
+    const before = complete();
+    const after = structuredClone(before);
+    after.stats.CON = 16;
+    const l = freshLive(before);
+    expect(followCharacter(l, before, after)?.hp).toBe(freshLive(after).hp);
+    const hurt = { ...l, hp: 3 };
+    expect(followCharacter(hurt, before, after)?.hp).toBe(3);
+  });
+});
+
+it('keeps every number of the sheet at 0 or more, whatever character it follows', () => {
+  const c = newCharacter();
+  c.stats = { STR: 3, DEX: 3, CON: 3, INT: 3, POW: 3, CHA: 3 };
+  const before = structuredClone(c);
+  before.stats.CHA = 18;
+  const live = { ...freshLive(before), statMod: { STR: -6, CON: -6, CHA: -6 }, advance: { Unnatural: 120 }, notes: 'played' };
+  const next = followCharacter(live, before, c)!;
+  expect([next.hp, next.san, Math.min(0, ...next.bonds)]).toEqual([0, 0, 0]);
+  expect(liveSchema.safeParse(next).success).toBe(true);
 });

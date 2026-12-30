@@ -1,7 +1,7 @@
 import { clamp } from '@dice-jar/clamp';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, Icon } from '@/ui';
-import type { GameSession } from '@/model';
+import type { People } from './npcData';
 import { useLatest, Button, EmptyState } from '@dice-jar/browser';
 import { buildRelationshipGraph, pairKey, reciprocalLabelOffset, reciprocalPairKeys } from './relationshipGraphData';
 import type { GraphNode } from './relationshipGraphData';
@@ -57,7 +57,7 @@ const useIsMobile = (): boolean => {
 };
 
 interface RelationshipGraphProps {
-  game: GameSession;
+  game: People;
   // The relationship filter shared with the NPC editors. When set, the graph
   // focuses on that node's ego network.
   focusId?: string | undefined;

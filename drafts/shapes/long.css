@@ -1,0 +1,4 @@
+/* One long page: every section shows. "Next" has no job. */
+.steps__next {
+  display: none;
+}

@@ -1,6 +1,7 @@
 import { clamp } from '@dice-jar/clamp';
 import { getPlaybook } from '@/lib/constants';
-import type { GameSession, SteadingNPC } from '@/model';
+import type { SteadingNPC } from '@/model';
+import type { People } from './npcData';
 
 type GraphNodeKind = 'pc' | 'resident' | 'neighbor';
 
@@ -86,7 +87,7 @@ interface RawNode {
  * Collect every PC, resident, and neighbor into a flat lookup so edges can be
  * resolved by targetId regardless of which collection the target lives in.
  */
-const collectNodes = (game: GameSession): Map<string, RawNode> => {
+const collectNodes = (game: People): Map<string, RawNode> => {
   const map = new Map<string, RawNode>();
   for (const c of game.characters) {
     const playbook = getPlaybook(c.playbook)?.label ?? c.playbook;
@@ -109,7 +110,7 @@ const collectNodes = (game: GameSession): Map<string, RawNode> => {
  * editor now prevents them) collapse to a single edge, so their labels can't
  * stack on top of each other; the reverse direction is kept as its own edge.
  */
-const collectEdges = (game: GameSession, known: Map<string, RawNode>): GraphEdge[] => {
+const collectEdges = (game: People, known: Map<string, RawNode>): GraphEdge[] => {
   const npcs: SteadingNPC[] = [...(game.steading?.residents ?? []), ...(game.steading?.neighbors ?? [])];
   const edges: GraphEdge[] = [];
   const seenDirections = new Set<string>();
@@ -301,7 +302,7 @@ const sizeForCount = (baseWidth: number, baseHeight: number, count: number): { w
  * - Nodes with no relationships at all are dropped — the graph only shows the
  *   web that actually exists, not every NPC on the roster.
  */
-export const buildRelationshipGraph = (game: GameSession, width: number, height: number, focusId?: string): GraphData => {
+export const buildRelationshipGraph = (game: People, width: number, height: number, focusId?: string): GraphData => {
   const known = collectNodes(game);
   const allEdges = collectEdges(game, known);
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { parseCharacter, type Character } from './character';
-import { bondCount, canImprove, derived, disorderOf, rollExpr, skillsOf, veteransOf, wpPenalty } from '@/rules';
+import { blocking, bondCount, canImprove, derived, disorderOf, rollExpr, skillsOf, validate, veteransOf, wpPenalty } from '@/rules';
 import { STATS, STAT_NAMES, type Stat } from '@/rules/data/creation';
 import { MAX_SKILL } from '@/rules/data/skills';
 
@@ -12,7 +12,7 @@ const hpMark = z.number().int().min(0).max(999).nullable();
 const spentSchema = z.object({ healHp: hpMark, injuryHp: hpMark, rest: z.boolean(), sleep: z.boolean() });
 const noneSpent = { healHp: null, injuryHp: null, rest: false, sleep: false };
 const track = z.number().int().min(0).max(3);
-const liveSchema = z.object({
+export const liveSchema = z.object({
   hp: n,
   wp: n,
   san: n,
@@ -100,6 +100,15 @@ export function reconcile(l: Live, c: Character): Live {
     : next;
 }
 
+/**
+ * The sheet of an Agent after the character changed. It starts when the character is complete. Until it is played it follows
+ * the character, so better stats do not leave HP and SAN at the old values. After that, only the limits follow.
+ */
+export function followCharacter(l: Live | null, before: Character, c: Character): Live | null {
+  if (!l) return blocking(validate(c)).length ? null : freshLive(c);
+  return untouched(l, before) ? freshLive(c) : reconcile(l, c);
+}
+
 /** Each skill some agent has at 1% or more, with the best rating and every agent tied at it. */
 export function topSkills(agents: { name: string; c: Character; l: Live }[]) {
   const best = new Map<string, { total: number; names: string[] }>();
@@ -115,7 +124,7 @@ export function topSkills(agents: { name: string; c: Character; l: Live }[]) {
 
 /** Unnatural skill as played (veteran gain plus growth); it caps SAN at 99 minus itself (pp. 15, 68). */
 export const unnaturalOf = (c: Character, l: Live) => skillsOf(c, l.advance).find((s) => s.key === 'Unnatural')?.total ?? 0;
-export const maxSanOf = (c: Character, l: Live) => 99 - unnaturalOf(c, l);
+export const maxSanOf = (c: Character, l: Live) => Math.max(0, 99 - unnaturalOf(c, l));
 /** SAN pulled down to the current maximum. */
 const capSan = (c: Character, l: Live): Live => ({ ...l, san: Math.min(l.san, maxSanOf(c, l)) });
 

@@ -1,0 +1,16 @@
+/* Tabs on a phone, every section in columns on a wide screen. */
+@media screen and (width < 700px) {
+  .sheet .section:not([data-current]) {
+    display: none;
+  }
+}
+@media (width >= 700px) {
+  .sheet .steps {
+    display: none;
+  }
+  .sheet .sections {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+}

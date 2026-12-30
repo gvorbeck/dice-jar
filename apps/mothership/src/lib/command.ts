@@ -120,7 +120,7 @@ export const parseCommand = (text: string, c: Character): Command | null => {
       return { error: `${name.toUpperCase()} NEEDS A NUMBER. TRY ${name.toUpperCase()} ${name === 'hp' ? '-3' : '+1'}.` };
     }
     case 'credits': {
-      // Credits run to millions (MAX_TOTAL), so they take more digits than Stress or Health.
+      // Credits run to millions (MAX_CREDITS), so they take more digits than Stress or Health.
       const n = number(arg, 7);
       if (n) return { do: name, ...n };
       return { error: 'CREDITS NEEDS A NUMBER. TRY CREDITS -100.' };

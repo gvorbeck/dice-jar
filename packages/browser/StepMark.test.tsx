@@ -25,7 +25,9 @@ describe('StepMark', () => {
   });
 
   it('gives each step button its status in its name', () => {
-    render(<StepNav steps={['Stats', 'Class']} step={0} onStep={() => {}} mark={(i) => <StepMark open={i === 1} />} />);
+    render(
+      <StepNav label="Creation steps" steps={['Stats', 'Class']} step={0} onStep={() => {}} mark={(i) => <StepMark open={i === 1} />} />,
+    );
     expect(screen.getByRole('button', { name: /Stats.*complete/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Class.*has open items/ })).toBeTruthy();
   });

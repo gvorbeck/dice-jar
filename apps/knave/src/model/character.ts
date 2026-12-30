@@ -6,14 +6,12 @@ export const MAX_LINE = 100;
 export const MAX_PROSE = 4000;
 export const MAX_ITEMS = 60;
 export const MAX_XP = 9_999_999;
-/** The largest total a roll can log. */
-export const MAX_TOTAL = 9_999_999;
 
 const score = z.number().int().min(0).max(MAX_SCORE);
 const whole = (max: number) => z.number().int().min(0).max(max);
 const item = z.object({ name: z.string().max(MAX_LINE), slots: whole(99), armor: z.boolean() });
 
-const schema = z.object({
+export const schema = z.object({
   version: z.literal(1),
   created: z.boolean(),
   name: z.string().max(MAX_LINE),
@@ -86,6 +84,13 @@ const open = (c: Character): [step: number, message: string][] => {
 };
 
 export const missing = (c: Character) => open(c).map(([, message]) => message);
+
+/** What one creation step still has open, as one line. */
+export const missingAt = (step: number) => (c: Character) =>
+  open(c)
+    .filter(([s]) => s === step)
+    .map(([, message]) => message)
+    .join('. ') || false;
 
 /** For each creation step, in order: does it still have something open? */
 export const openSteps = (c: Character) => {

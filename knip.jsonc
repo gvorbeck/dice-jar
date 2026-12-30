@@ -1,25 +1,28 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  // One entry per app, added when it comes in, e.g. "apps/delta-green": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] }.
+  // One entry per app, added when it comes in, e.g. "apps/delta-green": { "entry": ["draft/*.{ts,tsx}", "e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] }.
   // An app's functions/ is not an npm workspace, so it gets its own entry: "apps/<app>/functions": { "entry": [..., "src/**/*.test.ts"] }.
   // The test glob is needed: the app's vitest runs those tests, but knip can't see that from inside functions/.
   "ignoreUnresolved": ["\\$ENTRY"], // the deploy workflow's shell variable, which knip reads as a file
   "workspaces": {
-    ".": {},
+    // The drafts of issue #257 (drafts/README.md). A step that moves a draft into its app removes its entry here.
+    ".": { "entry": ["drafts/*.{js,ts}", "scripts/first-load.js"] },
+    "packages/app": { "entry": ["index.ts", "draft.tsx"] },
+    "packages/e2e-helpers": { "entry": ["index.ts", "configs.ts", "rules.ts"] },
     // Imported by relative path, since a Functions bundle cannot take @dice-jar/*. Declared so CHANGED_SINCE runs see the users.
     "packages/discord-bot": { "ignoreDependencies": ["@dice-jar/game-id", "@dice-jar/supporter"] },
     "apps/dice-jar": { "entry": ["e2e/*.spec.ts"] },
-    "apps/delta-green": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
-    "apps/stonetop": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "scripts/*.ts", "vitest.rules.config.ts"] },
+    "apps/delta-green": { "entry": ["draft/*.{ts,tsx}", "e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
+    "apps/stonetop": { "entry": ["draft/*.{ts,tsx}", "e2e/*.spec.ts", "test/*.test.ts", "scripts/*.ts", "vitest.rules.config.ts"] },
     "apps/bfrpg": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "scripts/*.ts", "src/data/sample*.ts", "vitest.rules.config.ts"] },
-    "apps/knave": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "scripts/*.ts", "vitest.rules.config.ts"] },
+    "apps/knave": { "entry": ["draft/*.{ts,tsx}", "e2e/*.spec.ts", "test/*.test.ts", "scripts/*.ts", "vitest.rules.config.ts"] },
     "apps/knave/functions": {
       "entry": ["src/registerCommands.ts", "src/**/*.test.ts"],
       "ignoreDependencies": ["zod"],
     },
-    "apps/mork-borg": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
+    "apps/mork-borg": { "entry": ["draft/*.{ts,tsx}", "e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
     "apps/mork-borg/functions": { "entry": ["src/**/*.test.ts"] },
-    "apps/mothership": { "entry": ["e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
+    "apps/mothership": { "entry": ["draft/*.{ts,tsx}", "e2e/*.spec.ts", "test/*.test.ts", "vitest.rules.config.ts"] },
     "apps/mothership/functions": { "entry": ["src/**/*.test.ts"] },
     "apps/stonetop/functions": { "entry": ["src/**/*.test.ts"] },
     "apps/bfrpg/functions": { "entry": ["src/**/*.test.ts"] },

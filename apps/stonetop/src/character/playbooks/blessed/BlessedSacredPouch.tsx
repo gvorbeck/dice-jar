@@ -4,26 +4,8 @@ import { CheckboxGroup, Divider, Radio, RadioGroup, Text } from '@/ui';
 import { bigMagicCount } from '@/lib/bigMagic';
 import { PlaybookSection } from '@/playbook/PlaybookSection';
 import { resolvePlaybookFeatures, featurePatch } from '@/lib/resolvePlaybookFeatures';
+import { IS_LINES, POUCH_TRAITS } from '@/rules/blessed';
 import type { PlaybookSectionProps } from '@/model';
-
-interface IsLine {
-  key: string;
-  label: string;
-  options: string[];
-}
-
-const IS_LINES: IsLine[] = [
-  { key: 'origin', label: 'Origin', options: ['an heirloom', 'made just for you', 'your own work'] },
-  { key: 'material', label: 'Material', options: ['fur', 'drakescale', 'leather', 'woven', 'demonflesh'] },
-  { key: 'decoration', label: 'Decoration', options: ['unadorned', 'beadwork', 'rich dyes', 'runes'] },
-];
-
-const TRAITS: string[] = [
-  'It cannot be cut, torn, or burned by any natural means.',
-  'Unless someone is specifically searching for your pouch, they will ignore its presence.',
-  'So long as the pouch is sealed, nothing within can be detected or found by magic, nor can anything within escape or affect the outside world.',
-  'Unnatural and unclean creatures cannot bear to touch it.',
-];
 
 type BlessedSacredPouchProps = PlaybookSectionProps;
 
@@ -107,7 +89,7 @@ export const BlessedSacredPouch = ({ data, onSave }: BlessedSacredPouchProps) =>
         <Text size="xs" color="muted" className="blessed-sacred-pouch-instruction">
           What remarkable trait does it possess? (choose {traitPicks})
         </Text>
-        <CheckboxGroup items={TRAITS} checked={traits} onChange={handleTrait} max={traitPicks} />
+        <CheckboxGroup items={POUCH_TRAITS} checked={traits} onChange={handleTrait} max={traitPicks} />
       </div>
     </PlaybookSection>
   );

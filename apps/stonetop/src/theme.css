@@ -1,0 +1,45 @@
+/* long page */
+.steps__next {
+  display: none;
+}
+.move {
+  border-top: 1px solid;
+}
+
+.shared-notes-content {
+  min-height: 10rem;
+  padding: 0.5rem;
+  border: 1px solid;
+  overflow-wrap: anywhere;
+}
+.shared-notes-editor [data-active] {
+  outline: 2px solid;
+}
+.relationship-graph-wrap {
+  position: relative;
+  border: 1px solid;
+}
+.relationship-graph-svg {
+  width: 100%;
+  height: clamp(320px, 50vh, 560px);
+  touch-action: none;
+}
+.relationship-graph-controls {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.relationship-graph-edge__line {
+  stroke: currentcolor;
+}
+.relationship-graph-node__circle {
+  fill: canvas;
+  stroke: currentcolor;
+  stroke-width: 2;
+}
+.relationship-graph-node[data-kind='pc'] .relationship-graph-node__circle {
+  stroke-width: 5;
+}
+.relationship-graph-node[data-dead] .relationship-graph-node__circle {
+  stroke-dasharray: 3;
+}

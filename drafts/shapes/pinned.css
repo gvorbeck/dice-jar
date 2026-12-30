@@ -1,0 +1,16 @@
+/* The last result stays on the screen. The padding is at least the height of the bar, so the bar never covers the focus. */
+@media screen {
+  html {
+    scroll-padding-bottom: 8rem;
+  }
+  body {
+    padding-bottom: 8rem;
+  }
+  .result {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1;
+    padding: 0.5rem 1rem;
+    background: Canvas;
+  }
+}

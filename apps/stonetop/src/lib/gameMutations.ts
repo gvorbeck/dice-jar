@@ -1,12 +1,12 @@
 import type { FirestoreError } from 'firebase/firestore';
-import { INVALID_WRITE_MESSAGE } from '@dice-jar/browser';
+import { INVALID_WRITE_MESSAGE, SAVE_ERROR_MESSAGE } from '@dice-jar/browser';
 import { isPlainObject, isRecord, isString } from '@/lib/typeGuards';
 import type { Character, CharacterData, CustomArcanum } from '@/model';
 
 // Map raw Firestore error codes to messages a player can act on — the raw
 // strings (e.g. "Missing or insufficient permissions") are infra noise. Any
 // unmapped code falls through to a generic line, so raw text never reaches the UI.
-export const FIRESTORE_ERROR_MESSAGES: Partial<Record<FirestoreError['code'], string>> = {
+const FIRESTORE_ERROR_MESSAGES: Partial<Record<FirestoreError['code'], string>> = {
   'permission-denied': "You don't have access to this game.",
   unavailable: "Can't reach the server — check your connection and try again.",
   'deadline-exceeded': 'The server took too long to respond — try again.',
@@ -23,7 +23,7 @@ export const friendlyFirestoreError = (err: FirestoreError): string =>
   FIRESTORE_ERROR_MESSAGES[err.code] ?? 'Something went wrong loading this game. Please try again.';
 
 // A FirestoreError carries a string `code`; other throws (network, mock) don't.
-export const isFirestoreError = (err: unknown): err is FirestoreError => isRecord(err) && isString(err['code']);
+const isFirestoreError = (err: unknown): err is FirestoreError => isRecord(err) && isString(err['code']);
 
 // Merge an id-keyed array against the freshly-read doc's version so a save only touches the
 // entries it names. `incoming` wins for ids it names (edited or added); every other stored entry
@@ -85,6 +85,14 @@ export const STEADING_ID_ARRAY_FIELDS = {
 
 /** An error whose message is meant for the player, so a save shows it instead of the generic "couldn't save". */
 export class UserFacingError extends Error {}
+
+// The line a failed save shows: the one a player can act on if there is one, else the generic one. The debounce hook's toast uses the same strings, so the Toast dedupe collapses the two.
+export const saveErrorMessage = (error: unknown): string =>
+  error instanceof UserFacingError
+    ? error.message
+    : isFirestoreError(error) && FIRESTORE_ERROR_MESSAGES[error.code]
+      ? FIRESTORE_ERROR_MESSAGES[error.code]!
+      : SAVE_ERROR_MESSAGE;
 
 // Applies a partial CharacterData save to the freshly-read character, so a stale save only touches what it names.
 export const patchCharacterData = (c: Character, data: Partial<CharacterData>): Character => {

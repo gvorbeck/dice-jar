@@ -1,6 +1,7 @@
 // /gq command handling. Linking, passwords and claims are every app's (packages/discord-bot); the game's rules are here.
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
-import { parseCharacter, MAX_TOTAL, type Character } from '../../src/model/character';
+import { MAX_TOTAL } from '../../../../packages/firebase/limits';
+import { parseCharacter, type Character } from '../../src/model/character';
 import {
   ABILITIES,
   ABILITY_NAMES,
