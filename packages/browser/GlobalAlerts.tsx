@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from 'react-aria-components';
 import { store } from './store';
 import './GlobalAlerts.css';
@@ -49,13 +50,24 @@ const readDismissed = (): string[] => {
   }
 };
 
+const subscribe = (tell: () => void) => {
+  addEventListener('online', tell);
+  addEventListener('offline', tell);
+  return () => {
+    removeEventListener('online', tell);
+    removeEventListener('offline', tell);
+  };
+};
+const isOnline = () => navigator.onLine;
+
 /**
- * The Dice Jar messages for this app, then any the app adds itself (`extra`, never dismissible, e.g. "you're offline").
+ * The Dice Jar messages for this app. While there is no connection, a line that stays in sight says so.
  * Nothing shows until the file loads, and nothing if it can't: a banner must never be the reason a page breaks.
  * shortcut: a message pushes the page down when it arrives, since it sits in the flow; make it an overlay if that proves jarring.
  * shortcut: it sits above each page's skip link, so a dismissible message is the first Tab stop; moving it into the page layouts would refetch the file on every route change, so move the skip links up to the App instead if that matters.
  */
-export function GlobalAlerts({ app, extra = [] }: { app: string; extra?: Alert[] }) {
+export function GlobalAlerts({ app }: { app: string }) {
+  const online = useSyncExternalStore(subscribe, isOnline);
   const [remote, setRemote] = useState<Alert[]>([]);
   const [dismissed, setDismissed] = useState(readDismissed);
 
@@ -80,23 +92,31 @@ export function GlobalAlerts({ app, extra = [] }: { app: string; extra?: Alert[]
     store.set(DISMISSED_KEY, JSON.stringify(next));
   };
 
-  if (shown.length + extra.length === 0) return null;
-  return (
-    <div className="dj-alerts">
-      {[...shown, ...extra].map((a) => (
-        <div
-          key={`${shown.includes(a) ? 'remote' : 'extra'}-${a.id}`}
-          className={`dj-alert dj-alert-${a.type}`}
-          role={a.type === 'error' ? 'alert' : 'status'}
-        >
+  // Before the root of the app: an app can lay its root out as a grid, and a line in a grid row cannot stay in sight.
+  const [top] = useState(() => Object.assign(document.createElement('div'), { className: 'dj-alerts' }));
+  useEffect(() => {
+    document.body.prepend(top);
+    return () => top.remove();
+  }, [top]);
+
+  return createPortal(
+    <>
+      {shown.map((a) => (
+        <div key={a.id} className={`dj-alert dj-alert-${a.type}`} role={a.type === 'error' ? 'alert' : 'status'}>
           <p>{a.message}</p>
-          {a.dismissible && shown.includes(a) && (
+          {a.dismissible && (
             <Button onPress={() => dismiss(a.id)} aria-label={`Dismiss: ${a.message}`}>
               ×
             </Button>
           )}
         </div>
       ))}
-    </div>
+      {!online && (
+        <div className="dj-alert dj-alert-warning dj-alert-offline" role="status">
+          <p>You&apos;re offline. Changes will be saved when you reconnect. Keep this tab open.</p>
+        </div>
+      )}
+    </>,
+    top,
   );
 }

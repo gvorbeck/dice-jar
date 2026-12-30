@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { cleanup, render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { GlobalAlerts, parseAlerts, ALERTS_URL, type Alert } from './GlobalAlerts';
 
 const everywhere: Alert = { id: 'a', type: 'info', message: 'For everyone', dismissible: true };
@@ -11,6 +11,7 @@ beforeEach(() => localStorage.clear());
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('parseAlerts', () => {
@@ -52,11 +53,19 @@ describe('GlobalAlerts', () => {
     expect(screen.queryByText('Only stonetop')).toBeNull();
   });
 
-  it('shows what the app adds itself, with no dismiss button', async () => {
+  it('says that the connection is gone, and stops when it is back', () => {
     respond({ alerts: [] });
-    render(<GlobalAlerts app="bfrpg" extra={[{ id: 'offline', type: 'warning', message: "You're offline", dismissible: true }]} />);
-    expect(screen.getByRole('status').textContent).toBe("You're offline");
+    const turn = (online: boolean) => {
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(online);
+      act(() => void window.dispatchEvent(new Event(online ? 'online' : 'offline')));
+    };
+    render(<GlobalAlerts app="bfrpg" />);
+    expect(screen.queryByRole('status')).toBeNull();
+    turn(false);
+    expect(screen.getByRole('status').textContent).toMatch(/^You're offline\./);
     expect(screen.queryByRole('button')).toBeNull();
+    turn(true);
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('announces an error at once and the rest politely', async () => {
@@ -104,15 +113,15 @@ describe('GlobalAlerts', () => {
 
   it('shows nothing when the file cannot be read', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
-    const { container } = render(<GlobalAlerts app="bfrpg" />);
+    render(<GlobalAlerts app="bfrpg" />);
     await waitFor(() => expect(fetch).toHaveBeenCalled());
-    expect(container.innerHTML).toBe('');
+    expect(document.querySelector('.dj-alert')).toBeNull();
   });
 
   it('shows nothing for an error response', async () => {
     respond({ alerts: [everywhere] }, false);
-    const { container } = render(<GlobalAlerts app="bfrpg" />);
+    render(<GlobalAlerts app="bfrpg" />);
     await waitFor(() => expect(fetch).toHaveBeenCalled());
-    expect(container.innerHTML).toBe('');
+    expect(document.querySelector('.dj-alert')).toBeNull();
   });
 });
