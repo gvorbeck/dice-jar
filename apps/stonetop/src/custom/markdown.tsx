@@ -127,8 +127,9 @@ const titleOf = (line: string) => {
 };
 
 /** `:::name title` to `:::` is a frame around blocks: `loose`, `grid`, `callout`, `framed` (a table), or `fold`, which opens on a press. */
+const FRAME = /^:::(\w+) ?(.*)$/;
 const frame = (open: string, body: ReactNode[], key: number) => {
-  const [, name, title = ''] = /^:::(\w+) ?(.*)$/.exec(open)!;
+  const [, name, title = ''] = FRAME.exec(open)!;
   if (name === 'fold')
     return (
       <Fold key={key} label={title}>
@@ -168,7 +169,11 @@ export function parseMarkdown(markdown: string): ReactNode[] {
   };
   const isTable = (i: number) => lines[i]!.includes('|') && /^[\s:|-]*-[\s:|-]*$/.test(lines[i + 1] ?? '') && lines[i + 1]!.includes('|');
   const isText = (i: number) =>
-    !!lines[i]!.trim() && !/^(1\. |:::|-{3,}$)/.test(lines[i]!) && !isTable(i) && !RUNS.some((r) => r.mark.test(lines[i]!));
+    !!lines[i]!.trim() &&
+    !/^(1\. |-{3,}$)/.test(lines[i]!) &&
+    !FRAME.test(lines[i]!) &&
+    !isTable(i) &&
+    !RUNS.some((r) => r.mark.test(lines[i]!));
   while (at < lines.length) {
     const line = lines[at]!;
     const key = at;
@@ -179,7 +184,7 @@ export function parseMarkdown(markdown: string): ReactNode[] {
     } else if (/^-{3,}$/.test(line)) {
       add(<hr key={key} />);
       at++;
-    } else if (line.startsWith(':::')) {
+    } else if (FRAME.test(line)) {
       at++;
       add(frame(line, parseMarkdown(take((l) => l !== ':::').join('\n')), key));
       at++;

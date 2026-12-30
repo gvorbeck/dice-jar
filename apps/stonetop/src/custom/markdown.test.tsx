@@ -146,4 +146,11 @@ describe('parseMarkdown blocks', () => {
     expect(el.querySelector('.book__frame[data-look="callout"] h3')!.textContent).toBe('RECOVER');
     expect(screen.getByRole('button', { name: 'Hurt someone' }).getAttribute('aria-expanded')).toBe('false');
   });
+
+  // A player writes the description of an arcanum: no text may break the page.
+  it('draws a mark that says nothing as text', () => {
+    for (const text of [':::', '::: note', 'a\n:::\nb', ':::fold', '1.', '1. ', '|', '|\n|-|', '- ', '... ', '>', '#', '```'])
+      expect(html(text).textContent, text).not.toBe('undefined');
+    expect(html('::: note').textContent).toBe('::: note');
+  });
 });
