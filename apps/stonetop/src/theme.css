@@ -6345,6 +6345,9 @@ ol.list .list {
   body {
     zoom: 0.7;
   }
+  #root {
+    min-height: calc(100svh / 0.7); /* the footer of a short page stays at the end of the paper */
+  }
 
   .toast-region,
   .fold__chevron,
