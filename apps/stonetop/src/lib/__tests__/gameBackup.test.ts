@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { firestoreMockModule, firestoreStore } from '@/test/firestoreMock';
 
@@ -22,7 +20,7 @@ vi.mock('@/lib/gameParsing', async (importOriginal) => {
 
 import { EXPORT_FORMAT, EXPORT_VERSION } from '../gameBackupFormat';
 import { splitGame } from '../gameShape';
-import { characterSchema, gameSchema, rollSchema, threatSchema } from '../documentSchemas';
+import { characterSchema, rollSchema, threatSchema } from '../documentSchemas';
 import { buildEnvelope, exportFilename, exportGame, readImportFile, readRawGame } from '../gameBackup';
 
 const EXPORTED_AT = new Date('2026-08-17T14:30:00.000Z');
@@ -505,13 +503,6 @@ describe('readImportFile — success', () => {
     const check = await readImportFile(JSON.stringify(envelopeFor(gameDoc({ threats: 'The Hag, the Brine' }))));
     expect(check.ok).toBe(true);
     if (check.ok) expect(check.envelope.game).not.toHaveProperty('threats');
-  });
-
-  it('allows exactly the fields firestore.rules allows, besides the two a restore sets itself', () => {
-    const rules = readFileSync(join(import.meta.dirname, '../../../firestore.rules'), 'utf8');
-    const list = /function knownFields\(\) \{\s*return \[([^\]]*)\]/.exec(rules)![1]!;
-    const fields = [...list.matchAll(/'([^']+)'/g)].map((m) => m[1]!).filter((f) => f !== 'schemaVersion' && f !== 'restoreToken');
-    expect(Object.keys(gameSchema.shape).sort()).toEqual([...fields, 'diceRolls', 'threatList'].sort());
   });
 
   it('defaults missing envelope metadata to empty strings rather than failing', async () => {

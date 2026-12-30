@@ -9,10 +9,11 @@ it('firestore.rules comes from the schemas', async () => {
     firestoreRules([
       {
         collection: 'characters',
-        field: 'character',
-        maxKeys: 30,
-        schema,
-        card: schema.pick({ name: true, level: true, hp: true, hpMax: true }).extend({ careers: z.string().max(200) }),
+        schema: schema.meta({ maxProperties: 30 }),
+        beside: {
+          field: 'character',
+          card: schema.pick({ name: true, level: true, hp: true, hpMax: true }).extend({ careers: z.string().max(200) }),
+        },
       },
     ]),
   ).toMatchFileSnapshot('../firestore.rules');

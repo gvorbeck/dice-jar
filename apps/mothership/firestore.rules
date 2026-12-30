@@ -7,7 +7,7 @@ service cloud.firestore {
     // read and write that game and delete its records, but cannot list games or delete anything else (cleanup goes through admin
     // scripts). Writes are shape-checked, so a document can't be stuffed with arbitrary keys and the roll log can't hold impossible
     // totals. Rules can't count children or measure bytes, so the number of records and rolls per game is not capped here
-    // (turn on App Check: see VITE_APPCHECK_SITE_KEY in .env.example).
+    // (turn on App Check: see VITE_APPCHECK_SITE_KEY in .env.example). A collection with no match here is for the Functions only.
     // shortcut: a list is checked for its length only (rules can't walk a list); the 1 MiB document limit is the cap.
 
     function validCharacter(c) {
@@ -89,7 +89,7 @@ service cloud.firestore {
         && c.notes is string && c.notes.size() <= 4000;
     }
 
-    // A locked game (`locked`, set by a premium Function) lets in only the browsers in its members list. Members and locks/{gameId}
+    // A locked game (`locked`, set by a Function) lets in only the browsers in its members list. Members and locks/{gameId}
     // (the password) have no match here, so no browser reads or writes them.
     function isMember(gameId) {
       return request.auth != null && exists(/databases/$(database)/documents/games/$(gameId)/members/$(request.auth.uid));
@@ -148,9 +148,9 @@ service cloud.firestore {
       match /rolls/{rollId} {
         allow read: if canEnter(gameId);
         allow create: if canEnter(gameId) && gameExists(gameId) && request.resource.data.keys().hasOnly(['characterId', 'characterName', 'label', 'detail', 'total', 'createdAt'])
-          && request.resource.data.characterId is string && request.resource.data.characterId.size() > 0 && request.resource.data.characterId.size() <= 40
+          && request.resource.data.characterId is string && request.resource.data.characterId.size() >= 1 && request.resource.data.characterId.size() <= 40
           && request.resource.data.characterName is string && request.resource.data.characterName.size() <= 100
-          && request.resource.data.label is string && request.resource.data.label.size() > 0 && request.resource.data.label.size() <= 120
+          && request.resource.data.label is string && request.resource.data.label.size() >= 1 && request.resource.data.label.size() <= 120
           && request.resource.data.detail is string && request.resource.data.detail.size() <= 1000
           && request.resource.data.total is int && request.resource.data.total >= -9999999 && request.resource.data.total <= 9999999
           && request.resource.data.createdAt == request.time;

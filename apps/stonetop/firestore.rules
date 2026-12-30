@@ -1,145 +1,118 @@
 rules_version = '2';
 
+// Written by packages/firebase/rules.ts from the schemas of the app. Do not edit: change the schema or that file, then run the test of the app with -u.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // No auth: games are gated by a hard-to-guess shared ID in the URL.
-    // Anyone with the ID can read/write that game — but only ONE game at a
-    // time. The wildcard `read, write: if true` we had before also granted
-    // `list` (enumerate every game ID in one query) and `delete` (wipe any
-    // campaign), which defeats the by-ID model. Scope to /games, deny list
-    // and delete, and validate the write shape.
+    // No accounts: a game is gated by its hard-to-guess ID, and a locked game also by its password. Anyone who can enter it can
+    // read and write that game and delete its records, but cannot list games or delete anything else (cleanup goes through admin
+    // scripts). Writes are shape-checked, so a document can't be stuffed with arbitrary keys and the roll log can't hold impossible
+    // totals. Rules can't count children or measure bytes, so the number of records and rolls per game is not capped here
+    // (turn on App Check: see VITE_APPCHECK_SITE_KEY in .env.example). A collection with no match here is for the Functions only.
+    // shortcut: a list is checked for its length only (rules can't walk a list); the 1 MiB document limit is the cap.
 
-    // A write must leave the doc looking like a game: core fields well-typed.
-    function isValidGame(data) {
-      return data.name is string
+    // A tab that still runs an old build gets an error, and does not save into fields that nothing reads any more.
+    function isCurrent(data) {
+      return data.get('schemaVersion', 1) == 2;
+    }
+    function validGame(data) {
+      return data.name is string && data.name.size() <= 1000000
         && data.createdAt is number
-        && data.characters is list;
+        && data.characters is list && data.characters.size() <= 0
+        && data.schemaVersion == 2;
     }
 
-    // Every game is schemaVersion 2: characters and rolls live in the characters/ and rolls/ subcollections (see
-    // MIGRATION.md), and the document keeps an empty characters list and no diceRolls. A browser can neither create
-    // nor write a game in any other shape, so a tab still running an old build gets an error instead of saving
-    // into arrays that nothing reads any more.
-    function isValidV2(data) {
-      return data.get('schemaVersion', 1) == 2 && data.characters.size() == 0 && !('diceRolls' in data);
+    function validCharacters(c) {
+      return c.id is string && c.id.size() <= 1500
+        && c.name is string && c.name.size() <= 200
+        && c.playbook is string && c.playbook.size() <= 50
+        && c.level is number && c.level >= 0 && c.level <= 100
+        && (!('data' in c) || (c.data is map && c.data.keys().size() <= 100))
+        && c.order is number;
     }
 
-    // The fields the app writes. A write cannot add or change any other top-level key, so new fields need a release that allows them first.
-    // An update only looks at the keys it changes, so a field a migration or restore preserved does not block saves.
-    function knownFields() {
-      return ['name', 'createdAt', 'characters', 'schemaVersion', 'content', 'iWonder', 'steading', 'notes', 'notesLocks', 'restoreToken'];
+    function validRolls(c) {
+      return c.id is string && c.id.size() <= 1500
+        && c.characterId is string && c.characterId.size() <= 100
+        && c.createdAt is number
+        && (!('characterName' in c) || ((c.characterName == null || (c.characterName is string && c.characterName.size() <= 200))))
+        && (!('moveName' in c) || ((c.moveName == null || (c.moveName is string && c.moveName.size() <= 200))))
+        && (!('resource' in c) || ((c.resource == null || (c.resource is string && c.resource.size() <= 200))))
+        && (!('stat' in c) || ((c.stat == null || (c.stat is string && c.stat.size() <= 50))))
+        && (!('band' in c) || ((c.band == null || (c.band is string && c.band.size() <= 50))))
+        && (!('notation' in c) || ((c.notation == null || (c.notation is string && c.notation.size() <= 2000))))
+        && (!('breakdown' in c) || ((c.breakdown == null || (c.breakdown is string && c.breakdown.size() <= 10000))))
+        && (!('dropped' in c) || ((c.dropped == null || (c.dropped is number))))
+        && (!('burned' in c) || (c.burned is bool))
+        && (!('dice' in c) || (c.dice is list && c.dice.size() <= 50))
+        && (!('mode' in c) || (c.mode in ['normal', 'adv', 'dis']))
+        && (!('mod' in c) || ((c.mod == null || (c.mod is number))))
+        && (!('total' in c) || ((c.total == null || (c.total is number))))
+        && c.order is number;
     }
 
-    // A locked game (`locked`, set by a premium Function) lets in only the browsers in its members list. Members and locks/{id}
+    function validThreats(c) {
+      return c.id is string && c.id.size() <= 1500
+        && c.name is string && c.name.size() <= 200
+        && c.type in ['affliction', 'beast', 'institution', 'macguffin', 'magical-entity', 'rabble', 'villain', 'wildcard']
+        && c.tracker in ['homefront', 'nearby', 'distant']
+        && (!('instinct' in c) || ((c.instinct == null || (c.instinct is string && c.instinct.size() <= 200))))
+        && (!('description' in c) || ((c.description == null || (c.description is string && c.description.size() <= 4000))))
+        && (!('impendingDoom' in c) || ((c.impendingDoom == null || (c.impendingDoom is string && c.impendingDoom.size() <= 500))))
+        && (!('stakes' in c) || ((c.stakes == null || (c.stakes is string && c.stakes.size() <= 2000))))
+        && (!('portents' in c) || (c.portents is list && c.portents.size() <= 10))
+        && (!('crossedOff' in c) || (c.crossedOff is bool))
+        && c.order is number;
+    }
+
+    // A locked game (`locked`, set by a Function) lets in only the browsers in its members list. Members and locks/{gameId}
     // (the password) have no match here, so no browser reads or writes them.
-    function isMember(id) {
-      return request.auth != null && exists(/databases/$(database)/documents/games/$(id)/members/$(request.auth.uid));
+    function isMember(gameId) {
+      return request.auth != null && exists(/databases/$(database)/documents/games/$(gameId)/members/$(request.auth.uid));
     }
-    function canEnter(id) {
-      let game = /databases/$(database)/documents/games/$(id);
-      return !exists(game) || !get(game).data.get('locked', false) || isMember(id);
+    function canEnter(gameId) {
+      let game = /databases/$(database)/documents/games/$(gameId);
+      return !exists(game) || !get(game).data.get('locked', false) || isMember(gameId);
     }
 
-    match /games/{id} {
-      allow get:    if resource == null || !resource.data.get('locked', false) || isMember(id);
-      allow list:   if false;
-      allow create: if isValidGame(request.resource.data) && isValidV2(request.resource.data) && request.resource.data.keys().hasOnly(knownFields());
-      allow update: if canEnter(id) && isValidGame(request.resource.data) && isValidV2(request.resource.data) && isValidV2(resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(knownFields());
+    // A page makes the game before anything in it. Without this, anyone could write under an ID that has no game.
+    function gameExists(gameId) {
+      return isCurrent(get(/databases/$(database)/documents/games/$(gameId)).data);
+    }
+
+    match /games/{gameId} {
+      allow get: if resource == null || !resource.data.get('locked', false) || isMember(gameId);
+      allow list: if false;
+      allow create: if validGame(request.resource.data) && request.resource.data.keys().hasOnly(['name', 'createdAt', 'characters', 'content', 'iWonder', 'steading', 'notes', 'notesLocks', 'schemaVersion', 'restoreToken']);
+      allow update: if canEnter(gameId) && isCurrent(resource.data) && validGame(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'createdAt', 'characters', 'content', 'iWonder', 'steading', 'notes', 'notesLocks', 'schemaVersion', 'restoreToken']);
       allow delete: if false;
 
-      function isV2Game() {
-        let game = get(/databases/$(database)/documents/games/$(id));
-        return game.data.get('schemaVersion', 1) == 2;
+      match /characters/{id} {
+        allow read: if canEnter(gameId);
+        allow create: if canEnter(gameId) && gameExists(gameId) && request.resource.data.id == id && validCharacters(request.resource.data)
+          && request.resource.data.keys().hasOnly(['id', 'name', 'playbook', 'level', 'data', 'order']);
+        allow update: if canEnter(gameId) && gameExists(gameId) && request.resource.data.id == id && validCharacters(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['id', 'name', 'playbook', 'level', 'data', 'order']);
+        allow delete: if canEnter(gameId) && gameExists(gameId);
       }
 
-      // shortcut: the party size is not capped here (a rule cannot count a subcollection), upgrade: keep a count in the game document, checked in a transaction, if abuse shows up.
-      // Adding a field to a character or roll means adding it to its key list here first (a release before the app writes it).
-      function characterKeys() {
-        return ['id', 'name', 'playbook', 'level', 'data', 'order'];
+      match /rolls/{id} {
+        allow read: if canEnter(gameId);
+        allow create: if canEnter(gameId) && gameExists(gameId) && request.resource.data.id == id && validRolls(request.resource.data)
+          && request.resource.data.keys().hasOnly(['id', 'characterId', 'createdAt', 'characterName', 'moveName', 'resource', 'stat', 'band', 'notation', 'breakdown', 'dropped', 'burned', 'dice', 'mode', 'mod', 'total', 'order']);
+        allow update: if canEnter(gameId) && gameExists(gameId) && request.resource.data.id == id && validRolls(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['id', 'characterId', 'createdAt', 'characterName', 'moveName', 'resource', 'stat', 'band', 'notation', 'breakdown', 'dropped', 'burned', 'dice', 'mode', 'mod', 'total', 'order']);
+        allow delete: if canEnter(gameId) && gameExists(gameId);
       }
 
-      // shortcut: a stored character or roll that breaks these checks cannot be updated (every live one passes), upgrade: check only the changed fields.
-      function isValidCharacter(data, cid) {
-        return data.id == cid
-          && data.name is string && data.name.size() <= 200
-          && data.playbook is string && data.playbook.size() <= 50
-          && data.level is number && data.level >= 0 && data.level <= 100
-          && data.order is number
-          && (!('data' in data) || (data.data is map && data.data.keys().size() <= 100));
-      }
-
-      function rollKeys() {
-        return ['id', 'characterId', 'characterName', 'moveName', 'stat', 'resource', 'dice', 'dropped', 'mod', 'total', 'mode', 'burned',
-                'band', 'notation', 'breakdown', 'createdAt', 'order'];
-      }
-
-      // A string that may be missing or null (band is null on some rolls) but is bounded when there.
-      function shortOrAbsent(data, key, max) {
-        return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= max);
-      }
-
-      function numberOrAbsent(data, key) {
-        return !(key in data) || data[key] == null || data[key] is number;
-      }
-
-      // Rolls are edited in place (changing advantage or disadvantage on a roll keeps its id). A restore deletes them.
-      function isValidRoll(data, rid) {
-        return data.id == rid
-          && data.characterId is string && data.characterId.size() <= 100
-          && data.createdAt is number && data.order is number
-          && shortOrAbsent(data, 'characterName', 200) && shortOrAbsent(data, 'moveName', 200) && shortOrAbsent(data, 'stat', 50)
-          && shortOrAbsent(data, 'resource', 200) && shortOrAbsent(data, 'band', 50)
-          && shortOrAbsent(data, 'notation', 2000) && shortOrAbsent(data, 'breakdown', 10000)
-          && numberOrAbsent(data, 'mod') && numberOrAbsent(data, 'total') && numberOrAbsent(data, 'dropped')
-          && (!('mode' in data) || data.mode in ['normal', 'adv', 'dis'])
-          && (!('burned' in data) || data.burned is bool)
-          && (!('dice' in data) || (data.dice is list && data.dice.size() <= 50));
-      }
-
-      match /characters/{cid} {
-        allow get, list: if canEnter(id);
-        allow create: if canEnter(id) && isV2Game() && isValidCharacter(request.resource.data, cid) && request.resource.data.keys().hasOnly(characterKeys());
-        allow update: if canEnter(id) && isV2Game() && isValidCharacter(request.resource.data, cid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(characterKeys());
-        allow delete: if canEnter(id) && isV2Game();
-      }
-
-      match /rolls/{rid} {
-        allow get, list: if canEnter(id);
-        allow create: if canEnter(id) && isV2Game() && isValidRoll(request.resource.data, rid) && request.resource.data.keys().hasOnly(rollKeys());
-        allow update: if canEnter(id) && isV2Game() && isValidRoll(request.resource.data, rid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(rollKeys());
-        allow delete: if canEnter(id) && isV2Game();
-      }
-
-      // A threat of the GM playbook (Book 1, pp. 277-290). `type` and `tracker` are the book's fixed lists, so adding one takes a release that allows it first.
-      function threatKeys() {
-        return ['id', 'name', 'type', 'tracker', 'instinct', 'description', 'portents', 'impendingDoom', 'stakes', 'crossedOff', 'order'];
-      }
-
-      // shortcut: the items of `portents` are checked for count only, not shape, upgrade: check each item's text and done flag if a bad write shows up.
-      function isValidThreat(data, tid) {
-        return data.id == tid
-          && data.name is string && data.name.size() <= 200
-          && data.type in ['affliction', 'beast', 'institution', 'macguffin', 'magical-entity', 'rabble', 'villain', 'wildcard']
-          && data.tracker in ['homefront', 'nearby', 'distant']
-          && data.order is number
-          && shortOrAbsent(data, 'instinct', 200) && shortOrAbsent(data, 'description', 4000)
-          && shortOrAbsent(data, 'impendingDoom', 500) && shortOrAbsent(data, 'stakes', 2000)
-          && (!('portents' in data) || (data.portents is list && data.portents.size() <= 10))
-          && (!('crossedOff' in data) || data.crossedOff is bool);
-      }
-
-      match /threats/{tid} {
-        allow get, list: if canEnter(id);
-        allow create: if canEnter(id) && isV2Game() && isValidThreat(request.resource.data, tid) && request.resource.data.keys().hasOnly(threatKeys());
-        allow update: if canEnter(id) && isV2Game() && isValidThreat(request.resource.data, tid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(threatKeys());
-        allow delete: if canEnter(id) && isV2Game();
+      match /threats/{id} {
+        allow read: if canEnter(gameId);
+        allow create: if canEnter(gameId) && gameExists(gameId) && request.resource.data.id == id && validThreats(request.resource.data)
+          && request.resource.data.keys().hasOnly(['id', 'name', 'type', 'tracker', 'instinct', 'description', 'impendingDoom', 'stakes', 'portents', 'crossedOff', 'order']);
+        allow update: if canEnter(gameId) && gameExists(gameId) && request.resource.data.id == id && validThreats(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['id', 'name', 'type', 'tracker', 'instinct', 'description', 'impendingDoom', 'stakes', 'portents', 'crossedOff', 'order']);
+        allow delete: if canEnter(gameId) && gameExists(gameId);
       }
     }
-
-    // Everything outside /games is denied by default (no matching rule).
   }
 }

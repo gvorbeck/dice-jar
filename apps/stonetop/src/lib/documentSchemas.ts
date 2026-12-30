@@ -3,8 +3,8 @@ import { restoredLevel } from '@/lib/gameShape';
 import { ROLL_TEXT_MAX_LENGTH } from '@/lib/constants';
 import { THREAT_TRACKERS, THREAT_TYPES } from '@/rules/threats';
 
-// What a game, a character and a roll may hold when a backup is restored: the bounds and field lists of firestore.rules, written once.
-// rulesAgree.test.ts reads them from the rules and fails when they differ. What the reader needs (a roll's mode, dice, mod and total) is
+// What a game, a character, a roll and a threat may hold. A restore checks a backup with them, and firestore.rules is written from them
+// (src/firestore.rules.test.ts). A new field takes two releases: the first one only adds it here as optional. What the reader needs (a roll's mode, dice, mod and total) is
 // left to the reader: a roll it would drop is refused by comparing its result with the backup.
 
 const MAX_CHARACTERS = 20; // the app's party limit; the rules cannot count a subcollection
@@ -59,7 +59,7 @@ export const threatSchema = z.strictObject({
   description: text(4000),
   impendingDoom: text(500),
   stakes: text(2000),
-  // shortcut: the items are checked for count only, as in the rules (they cannot loop over a list), upgrade: with the rules.
+  // shortcut: the items are checked for count only, as in the rules (they cannot loop over a list), upgrade: check each item if a bad write shows up.
   portents: z.array(z.unknown()).max(10).optional(),
   crossedOff: z.boolean().optional(),
 });
