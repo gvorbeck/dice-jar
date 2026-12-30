@@ -107,8 +107,7 @@ export default defineConfig(
   {
     // The views of the apps that take their pages from packages/app.
     files: ['apps/{delta-green,knave,mork-borg,mothership,stonetop}/src/**/*.tsx'],
-    // The book text of Hearthfire has its own markup, as `custom/` does.
-    ignores: ['apps/*/src/custom/**', 'apps/stonetop/src/{gm-playbook,lib,ui}/**', '**/*.test.tsx'],
+    ignores: ['apps/*/src/custom/**', '**/*.test.tsx'],
     rules: viewRules,
   },
   prettier, // last, so formatting is Prettier's job alone

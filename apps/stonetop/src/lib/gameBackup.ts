@@ -143,7 +143,7 @@ export const readImportFile = async (text: string): Promise<ImportCheck> => {
   const pieceProblem = piecesProblem(game);
   if (pieceProblem) return { ok: false, error: `That backup can't be restored: ${pieceProblem}.` };
 
-  // Mirrors isValidGame in firestore.rules: the parser below fills in defaults, but the stored game must pass the rules as written.
+  // As firestore.rules checks the game document: the parser below fills in defaults, but the stored game must pass the rules as written.
   if (!shape.valid) {
     return {
       ok: false,

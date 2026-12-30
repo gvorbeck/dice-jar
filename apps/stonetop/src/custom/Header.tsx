@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Glyph } from '@dice-jar/app';
 import { Button } from '@dice-jar/browser';
-import { SITE_BANNER } from '@/lib/siteBanner';
+import { SITE_BANNER } from './siteBanner';
 import { useColorScheme } from '@/lib/useColorScheme';
 
 // The header is in the first download of every page, so it does not take its drawings from the icons of the sheet.

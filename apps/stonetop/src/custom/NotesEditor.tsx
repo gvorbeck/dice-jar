@@ -4,7 +4,6 @@ import { StarterKit } from '@tiptap/starter-kit';
 import { Button, useFirestoreSync } from '@dice-jar/browser';
 import { useLatest } from '@dice-jar/browser';
 import { useNotesLock } from '@/lib/useNotesLock';
-import { Input, Text } from '@/ui';
 import type { NotesLock } from '@/model';
 
 export interface NotesEditorProps {
@@ -138,7 +137,7 @@ const Toolbar = ({ editor, disabled, controlsId }: ToolbarProps) => {
   );
 
   return (
-    <div className="flex wrap gap-1" role="toolbar" aria-label="Formatting" aria-controls={controlsId} onKeyDown={handleKeyDown}>
+    <div role="toolbar" aria-label="Formatting" aria-controls={controlsId} onKeyDown={handleKeyDown}>
       {TOOLS.map((tool, i) => {
         const handleToolPress = () => {
           setFocusIndex(i);
@@ -152,7 +151,7 @@ const Toolbar = ({ editor, disabled, controlsId }: ToolbarProps) => {
             key={tool.id}
             ref={setButtonRef}
             type="button"
-            className="shared-notes-tool-button field-focus-visible"
+            className="shared-notes-tool-button"
             data-active={active[i] || undefined}
             tabIndex={i === focusIndex ? 0 : -1}
             aria-label={tool.label}
@@ -244,21 +243,17 @@ export const NotesEditor = ({ html, lock, label, onSave, onClaim, onRefresh, onR
   );
 
   return (
-    <div className="shared-notes-editor col gap-2" data-locked={othersTyping || undefined}>
+    <div className="shared-notes-editor" data-locked={othersTyping || undefined}>
       <Toolbar editor={editor} disabled={othersTyping} controlsId={contentId} />
       <EditorContent editor={editor} />
       {/* Always mounted so screen readers announce the message when it appears. */}
       <div id={statusId} className="shared-notes-status" aria-live="polite">
-        {othersTyping && (
-          <Text as="span" size="xs" color="muted" italic>
-            Someone is typing…
-          </Text>
-        )}
+        {othersTyping && <em>Someone is typing…</em>}
       </div>
       {!!unsaved && (
-        <div role="alert" className="col gap-1">
-          <Text size="xs">Your text was not saved, because someone else was typing. Copy it before you leave this page.</Text>
-          <Input multiline rows={4} readOnly value={unsaved} aria-label={`Unsaved text for ${label}`} />
+        <div role="alert">
+          <p>Your text was not saved, because someone else was typing. Copy it before you leave this page.</p>
+          <textarea rows={4} readOnly value={unsaved} aria-label={`Unsaved text for ${label}`} />
           <Button variant="secondary" size="sm" onPress={dismissUnsaved}>
             Dismiss
           </Button>

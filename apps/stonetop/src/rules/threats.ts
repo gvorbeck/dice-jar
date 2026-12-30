@@ -1,7 +1,7 @@
 import type { ThreatTracker, ThreatType } from '@/model';
 
 // The eight threat types (Stonetop Book 1, p. 282) with their threat moves (pp. 284-287), and the three threat trackers (p. 288).
-// `id`s are the values firestore.rules accepts for a threat's `type` and `tracker`; rulesAgree.test.ts fails when they differ.
+// `id`s are the values firestore.rules accepts for a threat's `type` and `tracker`: the schema of a threat takes them from here.
 export const THREAT_TYPES: { id: ThreatType; label: string; moves: string[] }[] = [
   {
     id: 'affliction',

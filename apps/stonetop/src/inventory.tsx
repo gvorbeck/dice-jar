@@ -12,20 +12,14 @@ import {
 } from '@/lib/inventoryData';
 import { useArcanaWeights } from '@/lib/useArcanaWeights';
 import type { CharacterData } from '@/model';
-import { Divider, Icon, List, Text } from '@/ui';
 import type { Sheet } from './character';
-import { Marked, Name, Said, Weight } from './custom/Rules';
+import { Divider, List, LoadBadge, Marked, Name, Prose, Said, Weight } from './custom/Rules';
 import { useProsperity } from './prosperity';
+import { Icon } from './custom/Icon';
 
 type Props = SectionProps<Sheet>;
 const EMPTY: never[] = [];
 
-/** A line of the book in this section. */
-export const Line = ({ children }: { children: string }) => (
-  <Text font="serif" color="muted" leading="normal">
-    {children}
-  </Text>
-);
 const LOADS = [
   'For a **light load** *(quick & quiet)*, mark up to 3 ◈',
   'For a **normal load**, mark 4–6 ◈',
@@ -41,11 +35,6 @@ function LoadNow({ load }: { load: number | undefined }) {
     >{`${load} ◈ — ${band === 'overloaded' ? 'overloaded (slow, noisy, risk of injury)' : `${band} load`}`}</LoadBadge>
   );
 }
-const LoadBadge = ({ band, children }: { band: string; children: string }) => (
-  <Text as="span" font="serif" size="xs" weight="semibold" className="load-now" data-load={band} aria-live="polite">
-    {children}
-  </Text>
-);
 
 /** The uses of the main and the small items are in one list. Their IDs differ. */
 const Uses = ({ record, up, id, label, max }: Pick<Props, 'record' | 'up'> & { id: string; label: string; max: number }) => (
@@ -94,8 +83,8 @@ export function Load(props: Props) {
     });
   return (
     <>
-      <Line>{'When you **Outfit**, mark a number of ◊ below, on specific items or Undefined.'}</Line>
-      <List variant="bullet" items={LOADS} />
+      <Prose>{'When you **Outfit**, mark a number of ◊ below, on specific items or Undefined.'}</Prose>
+      <List items={LOADS} />
       <LoadNow load={weights ? computeTotalLoad(data, weights.minor, weights.major) : undefined} />
       <Divider />
       <Counter
@@ -105,7 +94,7 @@ export function Load(props: Props) {
         max={UNDEFINED_MAIN_COUNT}
         onChange={(n) => up((c) => void (c.data.inventoryUndefined = n))}
       />
-      <Line>{'When you **Have What You Need**, move ◈ from here to ◊ below.'}</Line>
+      <Prose>{'When you **Have What You Need**, move ◈ from here to ◊ below.'}</Prose>
       <Divider />
       <Row className="pack">
         {MAIN_ITEMS.map(({ id, label, weight, uses, usesLabel }) => {
@@ -182,8 +171,8 @@ export function SmallItems(props: Props) {
     edit((items) => items.map((x, i) => (i === index ? { ...x, ...next } : x)));
   return (
     <>
-      <Line>Fit in a pocket, pouch, or boot.</Line>
-      <Line>{'When you **Outfit**, mark □ below equal to 4+Prosperity.'}</Line>
+      <Prose>Fit in a pocket, pouch, or boot.</Prose>
+      <Prose>{'When you **Outfit**, mark □ below equal to 4+Prosperity.'}</Prose>
       <Divider />
       <Counter
         className="counter--boxes counter--loads"
@@ -192,7 +181,7 @@ export function SmallItems(props: Props) {
         max={UNDEFINED_SMALL_COUNT}
         onChange={(n) => up((c) => void (c.data.inventorySmallUndefined = n))}
       />
-      <Line>{'When you **Have What You Need**, move ◈ from here to items below, or expend supplies to mark an additional □.'}</Line>
+      <Prose>{'When you **Have What You Need**, move ◈ from here to items below, or expend supplies to mark an additional □.'}</Prose>
       <Divider />
       <Row className="pack pack--small">
         {SMALL_ITEMS.map(({ id, label, uses }) => {
@@ -249,17 +238,13 @@ export function Prosperity() {
   const prosperity = useProsperity();
   return (
     <>
-      <Line>Affects uses from Supplies, HP from Recover, and piercing on iron weapons. Set by the GM.</Line>
+      <Prose>Affects uses from Supplies, HP from Recover, and piercing on iron weapons. Set by the GM.</Prose>
       <Row className="scale">
         {[-1, 0, 1, 2].map((n) => (
           <Row key={n} className={n === prosperity ? 'scale__step scale__step--now' : 'scale__step'}>
-            <Text as="span" font="serif" weight="bold">
-              {`${n > 0 ? '+' : ''}${n}`}
-              {n === prosperity && <Said> (now)</Said>}
-            </Text>
-            <Text as="span" font="serif" color="muted" italic>
-              {PROSPERITY_NOTES[n] ?? ''}
-            </Text>
+            <Marked>{`**${n > 0 ? '+' : ''}${n}**`}</Marked>
+            {n === prosperity && <Said> (now)</Said>}
+            <Marked>{`*${PROSPERITY_NOTES[n] ?? ''}*`}</Marked>
           </Row>
         ))}
       </Row>

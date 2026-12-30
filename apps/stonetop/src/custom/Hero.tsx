@@ -1,4 +1,4 @@
-import { logoIcons } from '@/ui/Icon/logoIcons';
+import { logoIcons } from './logoIcons';
 
 const { viewBox, paths } = logoIcons.stonetop;
 

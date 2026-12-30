@@ -6,7 +6,7 @@ import { CUSTOM_TRACK_MAX } from '@/lib/constants';
 import { generateId } from '@/lib/id';
 import type { ArcanaFollower, CustomArcanum, CustomArcanumPart } from '@/model';
 import type { Sheet } from './character';
-import { Icon } from '@/ui';
+import { Icon } from '@/custom/Icon';
 import { FormDialog, PickDialog, type Pickable } from './custom/Dialog';
 import { Book, Fact, Idle, Marked, Name, Weight } from './custom/Rules';
 import { Checks, type Marks } from './custom/Checks';

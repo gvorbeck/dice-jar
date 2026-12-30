@@ -7,7 +7,7 @@ import { canBurnBrightly } from '@/lib/burnBrightly';
 import { payBurn } from '@/lib/payBurn';
 import { bandFor, remodeRoll, resolveRollStat, rollAction, type RollResult } from '@/lib/rollDice';
 import type { MoveDefinition, MoveRoll } from '@/model';
-import { Icon } from '@/ui';
+import { Icon } from './Icon';
 import type { Sheet } from '../character';
 import { Said } from './Rules';
 

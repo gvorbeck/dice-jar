@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Button, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 import { ErrorNote } from '@dice-jar/browser';
 import type { CardsProps } from '@dice-jar/app';
-import { Icon } from '@/ui/Icon/Icon';
+import { Icon } from './Icon';
 
 /** The characters on the Game page, in the order of the table: by drag, or with the two buttons of a row. */
 export default function Party({ cards }: CardsProps) {

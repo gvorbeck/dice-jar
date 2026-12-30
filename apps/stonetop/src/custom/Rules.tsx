@@ -1,8 +1,8 @@
 import { memo, useId, type ReactNode } from 'react';
 import { cn } from '@dice-jar/browser';
-import { parseInlineMarkdown, parseMarkdown } from '@/lib/parseMarkdown';
+import { parseInlineMarkdown, parseMarkdown } from './markdown';
 import type { MoveBlock, MoveDefinition } from '@/model';
-import { Divider, Heading, Icon, List, Text } from '@/ui';
+import { Icon } from './Icon';
 
 // The sheet draws again on each key, and it holds the text of each move. The parts here take plain values, so `memo` keeps what is drawn.
 
@@ -19,6 +19,42 @@ export const Weight = ({ of, on = false, children }: { of: number; on?: boolean;
 
 /** Text of the book with its marks: paragraphs, lists and tables. */
 export const Book = memo(({ children }: { children: string }) => children && <div className="book">{parseMarkdown(children)}</div>);
+
+/** One paragraph of the book. `small`: a remark beside the controls. */
+export const Prose = memo(({ small, children }: { small?: boolean; children: string }) => (
+  <p className="prose" data-size={small ? 'small' : undefined}>
+    {parseInlineMarkdown(children)}
+  </p>
+));
+
+/** `steps`: the items have numbers. */
+export function List({ steps, items }: { steps?: boolean; items: readonly ReactNode[] }) {
+  const Tag = steps ? 'ol' : 'ul';
+  return (
+    <Tag className="list">
+      {items.map((x, i) => (
+        <li key={i}>{typeof x === 'string' ? <Marked>{x}</Marked> : x}</li>
+      ))}
+    </Tag>
+  );
+}
+
+/** A line between two parts of a section. */
+export const Divider = () => <hr className="divider" />;
+
+/** How heavy the load is now. The page reads a change out. */
+export const LoadBadge = ({ band, children }: { band: string; children: string }) => (
+  <span className="load-now" data-load={band} aria-live="polite">
+    {parseInlineMarkdown(children)}
+  </span>
+);
+
+/** A small title over controls. */
+export const Label = ({ id, children }: { id?: string; children: ReactNode }) => (
+  <h3 id={id} className="label">
+    {children}
+  </h3>
+);
 
 /** The picks of a folded section, as one line. The stylesheet hides it while the section is open. */
 export const Summary = ({ children }: { children: string }) => <p className="summary">{children}</p>;
@@ -49,9 +85,7 @@ export function Titled({ title, className, children }: { title: string; classNam
   const cx = cn('titled', className);
   return (
     <div role="group" aria-labelledby={id} className={cx}>
-      <Heading as="h3" size="label" id={id}>
-        {title}
-      </Heading>
+      <Label id={id}>{title}</Label>
       {children}
     </div>
   );
@@ -70,13 +104,15 @@ export const Block = memo(({ block }: { block: MoveBlock }) => {
     return (
       <div className="move__text" data-indent={block.indent || undefined}>
         {block.icon && <Icon name={block.icon} size="small" />}
-        <Text font="serif" color="muted" leading="tight">
-          {block.text}
-        </Text>
+        <Prose>{block.text}</Prose>
       </div>
     );
-  if (block.kind === 'list') return <List variant="bullet" indent={block.indent} items={block.items} />;
-  return <List variant="bullet" items={block.items.map((x) => x.label)} />; // the boxes of the move, to read
+  const items = block.items.map((x) => (typeof x === 'string' ? x : x.label)); // the boxes of the move, to read
+  return (
+    <div data-indent={(block.kind === 'list' && block.indent) || undefined}>
+      <List items={items} />
+    </div>
+  );
 });
 
 /** A move to read: no box and no roll. */

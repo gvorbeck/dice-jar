@@ -7,8 +7,7 @@ import type { PlaybookType } from '@/model';
 import { IS_LINES, OFFERING_ITEMS, POUCH_TRAITS, SHRINE_OPTIONS } from '@/rules/blessed';
 import { EXTRAS, type AnswerPrompt, type Extra } from '@/rules/extras';
 import type { Sheet } from './character';
-import { Divider, Text } from '@/ui';
-import { Name } from './custom/Rules';
+import { Divider, Name, Prose } from './custom/Rules';
 import { Checks } from './custom/Checks';
 import { editFeatures } from './marks';
 
@@ -24,9 +23,9 @@ export const extrasOf = (playbook: PlaybookType): Section<Sheet>[] =>
   }));
 
 const small = (text: string) => (
-  <Text key={text} size="xs" color="muted" leading="normal">
+  <Prose key={text} small>
     {text}
-  </Text>
+  </Prose>
 );
 
 function Lists({ record, up, extra }: Pick<Props, 'record' | 'up'> & { extra: Extra }) {
@@ -45,14 +44,7 @@ function Lists({ record, up, extra }: Pick<Props, 'record' | 'up'> & { extra: Ex
         onChange={(v) => edit((d) => void ((d[answerKey] ??= {})[key] = v))}
       />
     ));
-  const blurb = (text: string) =>
-    extra.introVariant === 'xs' ? (
-      small(text)
-    ) : (
-      <Text key={text} font="serif" color="muted" leading="normal">
-        {text}
-      </Text>
-    );
+  const blurb = (text: string) => (extra.introVariant === 'xs' ? small(text) : <Prose key={text}>{text}</Prose>);
   return (
     <>
       {extra.intro.split('\n\n').map(blurb)}

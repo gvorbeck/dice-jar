@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { IconName } from '@/ui/Icon/Icon';
+import type { IconName } from '@/custom/Icon';
 
 // ---- New Move model (typed-block body + generalized controls) ----
 // A move body is an ordered array of typed blocks. Order is explicit; blocks never reorder, so the

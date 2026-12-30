@@ -93,16 +93,13 @@ src/
   steading.tsx, residents.tsx     the steading playbook
   gm.tsx, threats.tsx, move-search.tsx  the GM playbook
   character.tsx  the character sheet: its sections and its tabs. Each section, such as `stats.tsx` or `moves.tsx`, has a file
-  custom/     components with their own markup: shared notes, dice drawer, relationship map, book pages, hero, credits, forwards of old links
-  theme.css   the look of the shared pages, and of the printed sheet
-  ui/         icons, and the text parts of the book pages (List, Table, Collapse, ...)
-  gm-playbook/  the book pages of the GM playbook, and the data of the steading's people, places and improvements
+  custom/     components with their own markup: shared notes, dice drawer, relationship map, book text (`markdown.tsx`), hero, credits, forwards of old links
+  theme.css   the look of the app, on the screen and on paper
   lib/        non-visual code: Firestore access (characterStore, steadingStore, gmStore, notes), dice, parsing
   model/      shared TypeScript types
-  rules/      game data: moves, arcana, character creation
-  styles/     tokens.css, app.css (it imports parts/, in cascade order) for the book pages and the shared controls, and print.css for the paper colors
+  rules/      game data: moves, arcana, character creation, improvements. `gm/` holds the pages of the GM playbook as text
 firestore.rules
-functions/    the budget kill switch, and the premium Functions (made in packages/supporter/server.ts)
+functions/    the budget kill switch, the premium Functions (made in packages/supporter/server.ts) and the count of characters (packages/supporter/seats.ts)
 scripts/      admin scripts (backup, restore, migration), and local-sub.ts (seeds a premium game in the emulator)
 ```
 
@@ -120,13 +117,14 @@ games/{gameId}/characters/{id}    id, name, playbook, level, data, order
 games/{gameId}/threats/{id}       id, name, type, tracker, order, and optionally instinct, description, portents, impendingDoom, stakes, crossedOff
 games/{gameId}/rolls/{id}         id, characterId, characterName, moveName, stat, dice, mod, total, mode, band, createdAt, order, and optionally resource, dropped, burned, notation, breakdown
 unlocks/{polarKeyId}              gameId   (Admin SDK only)
+seats/{gameId}                    held, ids   (Admin SDK only)
 ```
 
-Browsers cannot list games or delete a game. They can create, change and delete that game's characters, rolls and threats (deleting is how a character is removed), and the rules do not cap the party size.
+Browsers cannot list games or delete a game. They can create, change and delete that game's characters, rolls and threats (deleting is how a character is removed). A free game holds 5 characters: the rules enforce it, as the README of Glyph Quest says (`apps/knave/README.md`, "Data").
 
 The `id` of a character added online is its playbook name, so the server holds one character of each playbook. A character added offline gets a random `id`.
 
-A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. In a premium game, the game page shows the shared `GameLockSection` (`packages/app/Premium.tsx`) above the premium section: it sets, changes or removes the password through the `gameLock` Function, which signs the browser in anonymously first and makes it the only member. A read that the rules refuse shows the shared `LockedGame` in place of the page: the password goes to `gameUnlock`, which adds the browser to `members`, and "Forgot the password?" sends the supporter code (or the owner code) that holds the game's premium and a new password to `gameLockReset`. Ten wrong passwords in 15 minutes stop the tries on that game until the 15 minutes end. When premium ends, `supporterRefresh` and `supporterRevoke` remove `locked`, `members` and the lock, so the game opens again. `LockedGame` calls `supporterRefresh` once, so a locked game opens as soon as someone visits after premium ended. The app styles both components in `styles/parts/`. `src/lib/firebase.ts` starts Firebase Auth at load (`startAuth` in `packages/app/auth.ts`), so a member's reads carry its sign-in.
+A game can carry a password (`locked`). The rules then let a browser into the game and its subcollections only while the browser's anonymous sign-in (Firebase Auth, no account) has a `members/{uid}` document. A missing game still reads as missing. Only the Admin SDK writes `locked`, `members` and `locks/{gameId}` (the password's salt and hash), and no browser reads `members` or `locks`. In a premium game, the game page shows the shared `GameLockSection` (`packages/app/Premium.tsx`) above the premium section: it sets, changes or removes the password through the `gameLock` Function, which signs the browser in anonymously first and makes it the only member. A read that the rules refuse shows the shared `LockedGame` in place of the page: the password goes to `gameUnlock`, which adds the browser to `members`, and "Forgot the password?" sends the supporter code (or the owner code) that holds the game's premium and a new password to `gameLockReset`. Ten wrong passwords in 15 minutes stop the tries on that game until the 15 minutes end. When premium ends, `supporterRefresh` and `supporterRevoke` remove `locked`, `members` and the lock, so the game opens again. `LockedGame` calls `supporterRefresh` once, so a locked game opens as soon as someone visits after premium ended. `src/lib/firebase.ts` starts Firebase Auth at load (`startAuth` in `packages/app/auth.ts`), so a member's reads carry its sign-in.
 
 The two playbooks save only what changed (`lib/steadingStore.ts`, `lib/gmStore.ts`). A plain field is written at once and waits on the device while there is no connection. The lists of people, places and improvements merge by `id` in a transaction, so two devices can add a resident at the same time. A transaction needs the server: without a connection, a changed list waits in the open tab, and the page shows "Saving…" until it is saved.
 
@@ -136,7 +134,7 @@ The game's `steading` holds `places`: a list of places, each with an `id`, a `na
 
 The game's `steading` holds a free-text note for each season: `springNotes`, `summerNotes`, `autumnNotes` and `winterNotes`, all optional. Each note saves to its own field, so editing one season never overwrites another.
 
-`firestore.rules` limits what can be written. The game document takes only the fields above, and a character or roll only the fields listed for it, with bounded sizes. If you add a field, add it to that list in the rules first and ship that in a release before the app writes it. `src/lib/__tests__/rulesAgree.test.ts` fails when a character or roll the app writes has a field the rules' list lacks, and when the backup import check's limits differ from the rules'. It does not check the fields of the game document.
+`firestore.rules` is written from the schemas in `src/lib/documentSchemas.ts`, so do not edit it. After a change of a schema, run `npx vitest run src/firestore.rules.test.ts -u` and read the diff of the rules. A new field is `.optional()` in the schema for one release, and the next release uses it. A restore checks a backup with the same schemas. `src/lib/__tests__/rulesAgree.test.ts` fails when the app writes a field that no schema has.
 
 ## Deploying
 
@@ -146,17 +144,18 @@ Rules go out before the new build, and tabs that are already open keep running t
 
 The workflow needs these repository secrets: `STONETOP_FIREBASE_API_KEY`, `STONETOP_FIREBASE_AUTH_DOMAIN`, `STONETOP_FIREBASE_PROJECT_ID`, `STONETOP_FIREBASE_STORAGE_BUCKET`, `STONETOP_FIREBASE_MESSAGING_SENDER_ID`, `STONETOP_FIREBASE_APP_ID`, `STONETOP_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_STONETOP_D76FB`. Without `STONETOP_APPCHECK_SITE_KEY`, App Check stays off. The premium Functions also need the Firebase secrets `POLAR_TOKEN` and `OWNER_CODE` (docs/firebase-project.md, step 6b). They must be stored before the first deploy with the premium Functions, or the Functions deploy fails. The service account's roles are in [docs/firebase-project.md](../../docs/firebase-project.md).
 
-| Function            | Region   | Does                                                            |
-| ------------------- | -------- | --------------------------------------------------------------- |
-| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                              |
-| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code                   |
-| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code                 |
-| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active        |
-| `gameLock`          | us-east1 | Sets, changes or removes a premium game's password              |
-| `gameUnlock`        | us-east1 | Lets a browser into a locked game with its password             |
-| `gameLockReset`     | us-east1 | Sets a new password with the code that holds the game's premium |
+| Function                         | Region      | Does                                                            |
+| -------------------------------- | ----------- | --------------------------------------------------------------- |
+| `budgetKillSwitch`               | us-east1    | Turns billing off at the $5 budget                              |
+| `supporterActivate`              | us-east1    | Turns premium on for a game with a Polar code                   |
+| `supporterRevoke`                | us-east1    | Turns premium off for a game and frees the code                 |
+| `supporterRefresh`               | us-east1    | Renews a game's premium while the subscription is active        |
+| `gameLock`                       | us-east1    | Sets, changes or removes a premium game's password              |
+| `gameUnlock`                     | us-east1    | Lets a browser into a locked game with its password             |
+| `gameLockReset`                  | us-east1    | Sets a new password with the code that holds the game's premium |
+| `characterMade`, `characterGone` | us-central1 | Count the characters of a game                                  |
 
-Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). A browser cannot write `supporterUntil`: it is not in the rules' list of game fields. Premium features show only in builds with `VITE_SUPPORTER`, and only while `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/app/Premium.tsx`) last, styled in `styles/parts/`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A hearth flame after the title marks a premium game. While premium is on, the game page has two icon buttons beside its name: export and import. The export leaves `supporterUntil` out of the file, and a restore keeps the value the game has, so premium stays with the game. A restore replaces the whole game, and saves the game of now to a file first. The character sheet shows Print / PDF, which prints every tab with `styles/print.css`.
+Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). A browser cannot write `supporterUntil`: it is not in the rules' list of game fields. Premium features show only in builds with `VITE_SUPPORTER`, and only while `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/app/Premium.tsx`) last. It is open while premium is off, and closed under "Premium: Active" once premium is on. A hearth flame after the title marks a premium game. While premium is on, the game page has two icon buttons beside its name: export and import. The export leaves `supporterUntil` out of the file, and a restore keeps the value the game has, so premium stays with the game. A restore replaces the whole game, and saves the game of now to a file first. The character sheet shows Print / PDF, which prints every tab.
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 

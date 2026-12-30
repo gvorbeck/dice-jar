@@ -13,12 +13,11 @@ import {
   INVENTORY_ITEMS,
   TAG_ITEMS,
 } from '@/rules/crew';
-import { Divider, Text } from '@/ui';
 import type { Sheet } from './character';
 import { Checks } from './custom/Checks';
-import { Marked } from './custom/Rules';
+import { Divider, Marked, Prose } from './custom/Rules';
+import { Thing } from './inventory';
 import { answer, Gear } from './fields';
-import { Line, Thing } from './inventory';
 import { editFeatures } from './marks';
 import { useProsperity } from './prosperity';
 
@@ -39,10 +38,10 @@ function Numbers({ record: { data }, up }: Props) {
   const steps = Number(has(data, VETERAN, 'marshal-vc-damage')) + Number(has(data, HEROES, 'marshal-httl-damage'));
   return (
     <>
-      <Line>
+      <Prose>
         Your Crew is a half-dozen strong by default. Treat them as a follower with the *group* tag. All starting values here are subject to
         change in play.
-      </Line>
+      </Prose>
       <Row className="tally">
         <NumField
           label="HP"
@@ -58,7 +57,7 @@ function Numbers({ record: { data }, up }: Props) {
           onChange={(v) => edit((d) => void (d.crewArmor = String(v)))}
         />
         <Row className="tally__read">
-          <Text as="span">Damage</Text> <Text as="span">{CREW_DAMAGE_DICE[steps]!}</Text> <Text as="span">(starts at d6)</Text>
+          <Marked>Damage</Marked> <Marked>{CREW_DAMAGE_DICE[steps]!}</Marked> <Marked>(starts at d6)</Marked>
         </Row>
       </Row>
     </>
@@ -74,7 +73,7 @@ function Tags({ record: { data }, up }: Props) {
   const over = TAG_ITEMS.filter((t) => t.id !== granted && f.crewTags?.[t.id]).length - max;
   return (
     <>
-      <Line>{`Your crew starts with *group*, a tag granted by your background, plus ${max} more of your choice.`}</Line>
+      <Prose>{`Your crew starts with *group*, a tag granted by your background, plus ${max} more of your choice.`}</Prose>
       <ErrorNote>{over > 0 && `${over} too many tags selected.`}</ErrorNote>
       <Checks
         label={`Pick ${max} more tags`}
@@ -116,7 +115,7 @@ function Inventory({ record, up }: Props) {
   const uses = 4 + useProsperity();
   return (
     <>
-      <Line>3 ◈ or fewer is a light load; 4-6 ◈ is a normal load; 7-9 ◈ is a heavy load.</Line>
+      <Prose>3 ◈ or fewer is a light load; 4-6 ◈ is a normal load; 7-9 ◈ is a heavy load.</Prose>
       <Divider />
       <Row className="pack">
         {INVENTORY_ITEMS.map(({ id, label, weight = 1 }) => {
@@ -163,11 +162,9 @@ function Individuals({ record, up }: Props) {
   const people = record.data.playbookFeatures?.crewIndividuals;
   return (
     <>
-      <Text size="xs" font="serif" color="muted" leading="normal">
-        When one stands out, give them a name, a tag, and one or more traits.
-      </Text>
+      <Prose small>When one stands out, give them a name, a tag, and one or more traits.</Prose>
       {CREW_PEOPLE.map((text) => (
-        <Line key={text}>{text}</Line>
+        <Prose key={text}>{text}</Prose>
       ))}
       <Row className="people">
         {Array.from({ length: CREW_SIZE }, (_, i) => {

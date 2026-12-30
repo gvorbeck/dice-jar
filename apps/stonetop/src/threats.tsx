@@ -5,10 +5,10 @@ import { Action, Items, Row, type SectionProps } from '@dice-jar/app';
 import { generateId } from '@/lib/id';
 import type { Threat, ThreatTracker, ThreatType } from '@/model';
 import { THREAT_TRACKERS, THREAT_TYPES } from '@/rules/threats';
-import { Collapse, List } from '@/ui';
+import { Fold } from './custom/Fold';
 import { FormDialog } from './custom/Dialog';
 import { Intro, Summary } from './custom/Entries';
-import { Name, Said, Titled } from './custom/Rules';
+import { List, Name, Said, Titled } from './custom/Rules';
 import { NameField } from './fields';
 import type { GmPage } from './gm';
 import { editPart } from './marks';
@@ -66,9 +66,9 @@ export default function Threats({ record, up }: SectionProps<GmPage>) {
           </Row>
         );
       })}
-      <Collapse className={all.some(off) ? 'crossed-off' : 'tracker--none'} label={`Crossed off (${all.filter(off).length})`}>
+      <Fold className={all.some(off) ? 'crossed-off' : 'tracker--none'} label={`Crossed off (${all.filter(off).length})`}>
         {group('Crossed off', off)}
-      </Collapse>
+      </Fold>
       {adding && (
         <FormDialog title="Add threat" action="Save threat" max={200} start={NEW} onSave={handleAdd} onClose={() => setAdding(false)}>
           {(draft, set) => <Kind threat={draft} onChange={set} />}
@@ -92,7 +92,7 @@ function OneThreat({ threat: x, save }: { threat: Threat; save: Save }) {
   const cx = cn('threat', x.crossedOff && 'threat--off');
   const summary = <Summary name={x.name} aside={type?.label} text={x.instinct} next={next?.text} />;
   return (
-    <Collapse className={cx} label={summary}>
+    <Fold className={cx} label={summary}>
       <NameField value={x.name} max={200} onChange={(v) => save((t) => void (t.name = v))} />
       <Row className="pair">
         <Kind threat={x} onChange={(change) => save((t) => void Object.assign(t, change))} />
@@ -115,13 +115,13 @@ function OneThreat({ threat: x, save }: { threat: Threat; save: Save }) {
       <Portents threat={x} save={save} />
       <Field label="Impending doom" max={500} value={x.impendingDoom ?? ''} onChange={(v) => save((t) => void (t.impendingDoom = v))} />
       <Field label="Stakes" area rows={3} max={2000} value={x.stakes ?? ''} onChange={(v) => save((t) => void (t.stakes = v))} />
-      <Collapse label="Threat moves">
-        <List variant="bullet" items={type?.moves ?? []} />
-      </Collapse>
+      <Fold label="Threat moves">
+        <List items={type?.moves ?? []} />
+      </Fold>
       <Action className="btn--sm" onPress={() => save((t) => void (t.crossedOff = !t.crossedOff))}>
         {x.crossedOff ? 'Restore' : 'Cross off'} <Said>{x.name}</Said>
       </Action>
-    </Collapse>
+    </Fold>
   );
 }
 

@@ -11,8 +11,7 @@ import { PLACE_OF_ORIGIN_OPTIONS } from '@/rules/characterCreation/placeOfOrigin
 import { levelOf } from '@/rules/level';
 import type { Sheet } from './character';
 import { Choices } from './custom/Choices';
-import { List, Text } from '@/ui';
-import { Book, Idle, Marked, Summary } from './custom/Rules';
+import { Book, Idle, List, Marked, Prose, Summary } from './custom/Rules';
 import { Checks } from './custom/Checks';
 import { options, OrOwn } from './fields';
 
@@ -205,9 +204,7 @@ export function Introductions({ record, up }: Props) {
   /** One step: its text, the questions to pick from, and the answer. */
   const step = (n: number, text: string, items?: { id: string; text: string }[]) => (
     <Row className="step">
-      <Text font="serif" color="muted" leading="tight">
-        {text}
-      </Text>
+      <Prose>{text}</Prose>
       {items && (
         <Checks
           label={`Questions of introduction ${n}`}
@@ -225,19 +222,16 @@ export function Introductions({ record, up }: Props) {
       />
     </Row>
   );
-  const pass = (text: string) => (
-    <Text font="serif" color="muted" leading="tight">
-      {text}
-    </Text>
-  );
+  const pass = (text: string) => <Prose>{text}</Prose>;
   return (
     <>
-      <Text font="serif" color="muted" leading="normal">
-        Wait here for everyone else. When everyone&apos;s ready, take turns introducing your characters. When **someone reveals something
-        and you want to know more**, ask them about it. When **someone asks you a question**, answer it truthfully.
-      </Text>
+      <Prose>
+        {
+          "Wait here for everyone else. When everyone's ready, take turns introducing your characters. When **someone reveals something and you want to know more**, ask them about it. When **someone asks you a question**, answer it truthfully."
+        }
+      </Prose>
       <List
-        variant="numbered"
+        steps
         items={[
           step(1, 'On your first turn, **introduce yourself** by name, pronouns, background, origin, and appearance.'),
           step(

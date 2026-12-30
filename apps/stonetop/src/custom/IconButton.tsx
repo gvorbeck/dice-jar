@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { Button, Tooltip } from '@dice-jar/browser';
-import { Icon } from '@/ui';
+import { Icon } from './Icon';
 
 type Props = {
   icon: 'dice' | 'tombstone' | 'download' | 'upload' | 'copy' | 'check';

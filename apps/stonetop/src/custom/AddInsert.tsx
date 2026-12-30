@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button, Tooltip } from '@dice-jar/browser';
 import type { SectionProps } from '@dice-jar/app';
 import { INSERTS } from '@/lib/insertSharedData';
-import { Icon } from '@/ui';
+import { Icon } from './Icon';
 import type { Sheet } from '../character';
 import { PickDialog, type Pickable } from './Dialog';
 

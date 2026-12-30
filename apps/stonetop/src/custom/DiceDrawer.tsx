@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Dice, type SectionProps } from '@dice-jar/app';
 import { freeRoll } from '@dice-jar/app/freeRoll';
-import { Icon } from '@/ui/Icon/Icon';
+import { Icon } from './Icon';
 
 /** The dice of Hearthfire wait at the edge of the screen, so that they are in reach from every part of a long page. */
 export function DiceDrawer({ act }: Pick<SectionProps<unknown>, 'act'>) {

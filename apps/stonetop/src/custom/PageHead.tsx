@@ -4,7 +4,7 @@ import { useRecords } from '@dice-jar/app';
 import { Button, Select, Tooltip, useCopy } from '@dice-jar/browser';
 import { gameUrl, characterUrl } from '@dice-jar/game-id';
 import { getPlaybook } from '@/lib/constants';
-import { Icon } from '@/ui/Icon/Icon';
+import { Icon } from './Icon';
 
 /** The ID that opens the game, and the line under the head of a page. `children` are more buttons beside it. */
 export function GameId({ children }: { children?: ReactNode }) {

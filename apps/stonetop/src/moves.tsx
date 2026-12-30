@@ -10,9 +10,9 @@ import type { MoveDefinition, RightControlSpec } from '@/model';
 import { levelOf } from '@/rules/level';
 import { BACKGROUND_FORCED_CHECKLIST, BACKGROUND_FORCED_MOVES } from '@/rules/moves';
 import { MOVE_GROUPS } from '@/rules/moves/groups';
-import { Collapse, Text } from '@/ui';
+import { Fold } from './custom/Fold';
 import { Roll } from './custom/Roll';
-import { Block, Citation, Idle, Marked, Name, Said } from './custom/Rules';
+import { Block, Citation, Idle, Marked, Name, Prose, Said } from './custom/Rules';
 import type { Sheet } from './character';
 
 type Props = SectionProps<Sheet>;
@@ -57,7 +57,7 @@ function PlaybookMoves({ record, up, act, onlyPicked }: Bare & { onlyPicked: boo
     .filter((x) => !onlyPicked || x.pick.on);
   return (
     <>
-      <Text color="muted">{getPlaybook(playbook)?.helperText ?? ''}</Text>
+      <Prose>{getPlaybook(playbook)?.helperText ?? ''}</Prose>
       {!rows.length && <EmptyState>No moves selected.</EmptyState>}
       {rows.map((x) => (
         <Move key={x.move.id} record={record} up={up} act={act} move={x.move} pick={x.pick} />
@@ -77,19 +77,19 @@ export function Moves({ record, up, act }: Props) {
   return (
     <>
       {MOVE_GROUPS.map(({ label, helperText, moves }) => (
-        <Collapse key={label} label={label}>
-          <Text color="muted">{helperText}</Text>
+        <Fold key={label} label={label}>
+          <Prose>{helperText}</Prose>
           {moves.map((move) => (
             <Move key={move.id} record={record} up={up} act={act} move={move} />
           ))}
-        </Collapse>
+        </Fold>
       ))}
-      <Collapse label="Custom Moves">
+      <Fold label="Custom Moves">
         <CustomMoves record={record} up={up} act={act} />
-      </Collapse>
-      <Collapse label={`${getPlaybook(record.playbook)?.label} Moves`} defaultOpen action={toggle}>
+      </Fold>
+      <Fold label={`${getPlaybook(record.playbook)?.label} Moves`} defaultOpen action={toggle}>
         <PlaybookMoves record={record} up={up} act={act} onlyPicked={onlyPicked} />
-      </Collapse>
+      </Fold>
     </>
   );
 }

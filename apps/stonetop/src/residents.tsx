@@ -11,13 +11,13 @@ import {
   NPC_CONFIG,
   type People,
   type RelTarget,
-} from '@/gm-playbook/sections/SteadingNPCs/npcData';
-import { placesOf } from '@/gm-playbook/sections/SteadingPlaces/placeData';
+} from '@/lib/npcData';
+import { placesOf } from '@/lib/placeData';
 import { generateId } from '@/lib/id';
 import { randomNpcName } from '@/lib/npcNames';
 import type { NpcRelationship, SteadingData, SteadingNPC } from '@/model';
 import { NPC_TRAITS } from '@/rules/steading';
-import { Icon } from '@/ui';
+import { Icon } from '@/custom/Icon';
 import { FormDialog } from './custom/Dialog';
 import { Entry, Intro, Pills } from './custom/Entries';
 import { IconButton } from './custom/IconButton';

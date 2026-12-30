@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useRecords } from '@dice-jar/app';
-import { activeFilter, buildFilterGroups, type People } from '@/gm-playbook/sections/SteadingNPCs/npcData';
+import { activeFilter, buildFilterGroups, type People } from '@/lib/npcData';
 import type { PlaybookType, SteadingData } from '@/model';
 
 /** Everyone that a relationship can link to: the characters of the game, and the people of the steading. */

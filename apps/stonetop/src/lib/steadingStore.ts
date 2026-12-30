@@ -3,7 +3,7 @@ import type { DocumentReference } from 'firebase/firestore';
 import type { Paths, Store } from '@dice-jar/app';
 import { mergeRemote } from '@dice-jar/diff';
 import { createSaver, watchSaved } from '@dice-jar/firebase';
-import { placesOf } from '@/gm-playbook/sections/SteadingPlaces/placeData';
+import { placesOf } from '@/lib/placeData';
 import type { SteadingData } from '@/model';
 import { readGame, withGame } from './gameDoc';
 import { parseSteading } from './gameParsing';

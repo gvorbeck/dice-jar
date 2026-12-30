@@ -6,7 +6,7 @@ import { computeInvocationBadge } from '@/lib/useInvocationBadge';
 import { getPlaybook, NAME_MAX_LENGTH, PLAYBOOKS } from '@/lib/constants';
 import type { Character, CharacterData, PlaybookType } from '@/model';
 import { levelOf } from '@/rules/level';
-import { PlaybookIcon } from '@/ui/Icon/PlaybookIcon';
+import { PlaybookIcon } from '@/custom/PlaybookIcon';
 import { Arcana } from './arcana';
 import { companionSections } from './companion';
 import { crewSections } from './crew';

@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { ErrorNote, Hint, Loading } from '@dice-jar/browser';
 import { Row, useGameDoc, type SectionProps } from '@dice-jar/app';
 import * as store from '@/lib/notes';
-import { Icon } from '@/ui/Icon/Icon';
+import { Icon } from './Icon';
 import type { NotesLock } from '@/model';
 import type { Sheet } from '../character';
 import { part } from '../part';
