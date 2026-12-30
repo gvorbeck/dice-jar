@@ -87,7 +87,7 @@ src/
   theme.css the whole look: tokens, controls, pages and the printed sheet. The HTML it styles is in packages/app/contract.txt
 scripts/    local-sub.ts (seeds a premium game in the emulator)
 firestore.rules
-functions/  the budget kill switch, the premium Functions (made in packages/supporter/server.ts), and the Discord bot
+functions/  the budget kill switch, the premium Functions (made in packages/supporter/server.ts), the count of characters (packages/supporter/seats.ts), and the Discord bot
 ```
 
 The look follows the book: one-ink pages, blackletter headings, small-caps labels, a black bar over each box. Colours and fonts are tokens in `src/theme.css`, with a dark scheme for screens only, so a printed sheet stays light.
@@ -103,6 +103,7 @@ games/{gameId}                      { createdAt, schemaVersion }                
 games/{gameId}/members/{uid}        { at }                                            Admin SDK only
 locks/{gameId}                      { salt, hash, failures, failedSince }             Admin SDK only
 unlocks/{polarKeyId}                { gameId }                                        Admin SDK only
+seats/{gameId}                      { held, ids }                                     Admin SDK only
 games/{gameId}/characters/{id}      { name, careers, level, hp, hpMax,                create, update, delete
                                       character, createdAt, updatedAt }
 games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,      create only
@@ -122,6 +123,8 @@ The first five fields of a character are a copy of what the game page lists, so 
 
 The rules can't walk a list, so one gear item's fields are not bounded beyond the 60-item cap. They can't count documents either, so there's no cap on characters or rolls per game. App Check is the only thing that helps with that.
 
+A free game holds 5 characters, and premium has no limit. The rules cannot count documents, so the `characterMade` and `characterGone` Functions (`packages/supporter/seats.ts`) write the count to `seats/{gameId}`, and the rules refuse a new character past the limit. The count arrives after the character, so two characters made at the same moment can go one past it. A game that no Function has counted yet has no limit until its next new character. Undo of a deleted character always works.
+
 `firestore.rules` is written from the schemas in `src/model/`, so do not edit it. After a change of a schema, run `npx vitest run src/firestore.rules.test.ts -u` and read the diff of the rules. A new field is `.optional()` in the schema for one release, and the next release uses it. A sheet holds at most 30 keys.
 
 When a character saves, it only sends the fields that changed since that tab last read or wrote them. Two people editing different parts of one sheet won't overwrite each other. If they edit the same field, whoever saves last wins. A sheet that's open takes in what someone else saved, such as damage from Discord; a field changed in both places keeps this tab's value.
@@ -134,19 +137,20 @@ Rules go out before the new build, and tabs that are already open keep running t
 
 The workflow needs these repository secrets: `KNAVE_FIREBASE_API_KEY`, `KNAVE_FIREBASE_AUTH_DOMAIN`, `KNAVE_FIREBASE_PROJECT_ID`, `KNAVE_FIREBASE_STORAGE_BUCKET`, `KNAVE_FIREBASE_MESSAGING_SENDER_ID`, `KNAVE_FIREBASE_APP_ID`, `KNAVE_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_GLYPH_QUEST`. The premium Functions also need the Firebase secrets `POLAR_TOKEN` and `OWNER_CODE` (docs/firebase-project.md, step 6b). The service account's roles, and the other one-time setup of the `glyph-quest` project, are in [docs/firebase-project.md](../../docs/firebase-project.md). The `firebase-tools` version and the hosting action are pinned and have to be bumped by hand. Dependabot does the other Actions.
 
-| Function            | Region      | Does                                                            |
-| ------------------- | ----------- | --------------------------------------------------------------- |
-| `budgetKillSwitch`  | us-east1    | Turns billing off at the $5 budget                              |
-| `supporterActivate` | us-east1    | Turns premium on for a game with a Polar code                   |
-| `supporterRevoke`   | us-east1    | Turns premium off for a game and frees the code                 |
-| `supporterRefresh`  | us-east1    | Renews a game's premium while the subscription is active        |
-| `gameLock`          | us-east1    | Sets, changes or removes a premium game's password              |
-| `gameUnlock`        | us-east1    | Lets a browser into a locked game with its password             |
-| `gameLockReset`     | us-east1    | Sets a new password with the code that holds the game's premium |
-| `discordWebhook`    | us-east1    | Game page Discord section: connect, disconnect, status          |
-| `rollToDiscord`     | us-central1 | Posts each new roll from the site to the game's webhook         |
-| `discordBot`        | us-east1    | Discord's Interactions Endpoint for `/gq`                       |
-| `keepBotWarm`       | us-east1    | Pings `discordBot` every 5 minutes, against cold starts         |
+| Function                         | Region      | Does                                                            |
+| -------------------------------- | ----------- | --------------------------------------------------------------- |
+| `budgetKillSwitch`               | us-east1    | Turns billing off at the $5 budget                              |
+| `supporterActivate`              | us-east1    | Turns premium on for a game with a Polar code                   |
+| `supporterRevoke`                | us-east1    | Turns premium off for a game and frees the code                 |
+| `supporterRefresh`               | us-east1    | Renews a game's premium while the subscription is active        |
+| `gameLock`                       | us-east1    | Sets, changes or removes a premium game's password              |
+| `gameUnlock`                     | us-east1    | Lets a browser into a locked game with its password             |
+| `gameLockReset`                  | us-east1    | Sets a new password with the code that holds the game's premium |
+| `characterMade`, `characterGone` | us-central1 | Count the characters of a game                                  |
+| `discordWebhook`                 | us-east1    | Game page Discord section: connect, disconnect, status          |
+| `rollToDiscord`                  | us-central1 | Posts each new roll from the site to the game's webhook         |
+| `discordBot`                     | us-east1    | Discord's Interactions Endpoint for `/gq`                       |
+| `keepBotWarm`                    | us-east1    | Pings `discordBot` every 5 minutes, against cold starts         |
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 

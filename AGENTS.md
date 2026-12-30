@@ -166,7 +166,7 @@ Every production change follows this loop.
 - `main` is production and deploys. Never work on it. Work happens on `dev`, or on a branch cut from `dev` for bigger changes. If the checkout is on `main`, switch branch before editing anything.
 - To fix review comments on an open PR, work on the head branch of the PR (`gh pr view <n> --json headRefName`). Do not cut a new branch, so the fix lands in the PR. For a release PR, the branch is `dev`. Update it first (`git pull --ff-only`), because a local `dev` can lag.
 - Changes reach `dev` by PR, or by a direct push by the user. Changes reach `main` only by a PR from `dev` merged with a merge commit, never squash. Nothing is live until the release PR merges.
-- Adding or deleting a field takes two releases. One release allows it in `firestore.rules`. A later release uses it. Plan the change as two PRs through `dev` and `main`. In Corpseroll, Glyph Quest and Flatline, the rules come from the schemas: a new field is `.optional()` in the schema in release 1, and release 2 uses it.
+- Adding or deleting a field takes two releases. One release allows it in `firestore.rules`. A later release uses it. Plan the change as two PRs through `dev` and `main`. In Corpseroll, Delta Green, Flatline, Glyph Quest and Hearthfire, the rules come from the schemas: a new field is `.optional()` in the schema in release 1, and release 2 uses it.
 - When you finish, tell the user what is ready to commit and on which branch. The workflow of the user is in [README.md](README.md) under "Working on a change".
 
 ## Completion checks

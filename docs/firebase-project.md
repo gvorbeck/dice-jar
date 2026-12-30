@@ -134,7 +134,9 @@ A game password lets a browser in by its anonymous Firebase sign-in. Until it is
 4. After the deploy, set the application's Interactions Endpoint URL to the `discordBot` Function's URL: `https://REGION-PROJECT.cloudfunctions.net/discordBot`.
 5. Register the commands: `npm --prefix apps/APP/functions run discord:register`.
 
-An app that posts site rolls (`rollToDiscord`) has a Firestore trigger, which runs with the database. With the database in `nam5`, the Function is in `us-central1`. Before the release that brings it:
+## 6e. Firestore triggers (`rollToDiscord`, `characterMade`, `characterGone`)
+
+A Firestore trigger runs with the database. With the database in `nam5`, the Function is in `us-central1`. Before the release that brings the first trigger of an app:
 
 - Give the deploy account **Cloud Datastore Index Admin**, so the deploy can read where the database is.
 - Set the image cleanup policy for that region too (step 4, item 3, with `--location us-central1`). If it says there is no repository yet, run the deploy once and run the command again.
@@ -158,3 +160,4 @@ Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? no
 | 6b Premium secrets        | ✗           | ✓          | ✗          | ✓          | ✓          | ✓          |
 | 6c Anonymous sign-in      | ✗           | ✓          | n/a        | ✓          | ✓          | ✓          |
 | 6d Discord bot            | ✓           | ✗          | n/a        | ✗          | ✗          | ✗          |
+| 6e Firestore triggers     | ✓           | ✗          | n/a        | ✗          | ✗          | ✗          |

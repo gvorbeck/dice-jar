@@ -87,7 +87,7 @@ src/
   theme.css the whole look: tokens, controls, pages and the printed sheet. The HTML it styles is in packages/app/contract.txt
 firestore.rules
 scripts/    local-sub.ts (seeds a premium game in the emulator)
-functions/  the budget kill switch, and the premium Functions (made in packages/supporter/server.ts)
+functions/  the budget kill switch, the premium Functions (made in packages/supporter/server.ts) and the count of characters (packages/supporter/seats.ts)
 ```
 
 The look is the Corpseroll design system: acid bile and pitch, blackletter titles over huge numerals, tilted cards. `src/theme.css` started from the files of the design system (minus its Google Fonts import: the fonts are self-hosted from `@fontsource`). A new version of the design system is not copied over it; its changes are made in the file by hand. The components are the shared controls of `packages/app`. Class names follow [docs/css-naming.md](../../docs/css-naming.md).
@@ -103,6 +103,7 @@ games/{gameId}                      { createdAt, schemaVersion }                
 games/{gameId}/members/{uid}        { at }                                            Admin SDK only
 locks/{gameId}                      { salt, hash, failures, failedSince }             Admin SDK only
 unlocks/{polarKeyId}                { gameId }                                        Admin SDK only
+seats/{gameId}                      { held, ids }                                     Admin SDK only
 games/{gameId}/characters/{id}      { name, className, hp, hpMax,                     create, update, delete
                                       character, createdAt, updatedAt }
 games/{gameId}/rolls/{id}           { characterId, characterName, label, detail,      create only
@@ -115,6 +116,8 @@ The first four fields of a character are a copy of what the game page lists, so 
 
 Premium comes from a Polar subscription, the same as in Glyph Quest: the `supporterActivate`, `supporterRevoke` and `supporterRefresh` Functions, the owner code, and the one-day lease on `supporterUntil` work as its README says (`apps/knave/README.md`, "Data"). Premium features show only in builds with `VITE_SUPPORTER`, and only while the game's `supporterUntil` is in the future. The game page shows the shared `SupporterSection` (`packages/app/Premium.tsx`) last, styled in `theme.css`. It is open while premium is off, and closed under "Premium: Active" once premium is on. A thorned crown after the game's name marks a premium game. While premium is on, the game page also shows the shared `GameBackup`: a backup file of every character and the roll log (`exportGame` in `@dice-jar/firebase`), and a way to add characters back from one. A character the game already has, by its ID, is not added again. A backup of another game adds its characters with new IDs. The character page also shows a "Print / PDF" button that opens the browser's print dialog; the print rules in `theme.css` give the printed sheet light paper and hide the page around it and the roller. The browser's own Print menu still works without premium. The roll log shows the newest 50 rolls. In a premium game, a "Show older rolls" button under it reads 50 more each time (`olderRolls` in `@dice-jar/firebase`, joined to the live list by `useOlderPages` in `packages/app`). Only the browser holds a free game to 50: the rules let anyone read every roll. A free game holds 5 characters (`FREE_CHARACTERS` in `packages/app/Premium.tsx`): at 5 or more, "New character" is off and a note says why. A game that already has more keeps them. Premium lifts the limit. The browser alone checks it (issue #297).
 
+A free game holds 5 characters, and the rules enforce it. It works as the README of Glyph Quest says (`apps/knave/README.md`, "Data").
+
 `firestore.rules` is written from the schemas in `src/model/`, so do not edit it. After a change of a schema, run `npx vitest run src/firestore.rules.test.ts -u` and read the diff of the rules. A new field is `.optional()` in the schema for one release, and the next release uses it. A sheet holds at most 30 keys. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
 
 ## Deploying
@@ -125,15 +128,16 @@ Rules go out before the new build, and tabs that are already open keep running t
 
 The workflow needs these repository secrets: `MORK_BORG_FIREBASE_API_KEY`, `MORK_BORG_FIREBASE_AUTH_DOMAIN`, `MORK_BORG_FIREBASE_PROJECT_ID`, `MORK_BORG_FIREBASE_STORAGE_BUCKET`, `MORK_BORG_FIREBASE_MESSAGING_SENDER_ID`, `MORK_BORG_FIREBASE_APP_ID`, `MORK_BORG_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_CORPSEROLL_4A4E4`. The premium Functions also need the Firebase secrets `POLAR_TOKEN` and `OWNER_CODE` (docs/firebase-project.md, step 6b). They must be stored before the first deploy with the premium Functions, or the Functions deploy fails. The service account's roles, and the other one-time setup of the project, are in [docs/firebase-project.md](../../docs/firebase-project.md).
 
-| Function            | Region   | Does                                                            |
-| ------------------- | -------- | --------------------------------------------------------------- |
-| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                              |
-| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code                   |
-| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code                 |
-| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active        |
-| `gameLock`          | us-east1 | Sets, changes or removes a premium game's password              |
-| `gameUnlock`        | us-east1 | Lets a browser into a locked game with its password             |
-| `gameLockReset`     | us-east1 | Sets a new password with the code that holds the game's premium |
+| Function                         | Region      | Does                                                            |
+| -------------------------------- | ----------- | --------------------------------------------------------------- |
+| `budgetKillSwitch`               | us-east1    | Turns billing off at the $5 budget                              |
+| `supporterActivate`              | us-east1    | Turns premium on for a game with a Polar code                   |
+| `supporterRevoke`                | us-east1    | Turns premium off for a game and frees the code                 |
+| `supporterRefresh`               | us-east1    | Renews a game's premium while the subscription is active        |
+| `gameLock`                       | us-east1    | Sets, changes or removes a premium game's password              |
+| `gameUnlock`                     | us-east1    | Lets a browser into a locked game with its password             |
+| `gameLockReset`                  | us-east1    | Sets a new password with the code that holds the game's premium |
+| `characterMade`, `characterGone` | us-central1 | Count the characters of a game                                  |
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 

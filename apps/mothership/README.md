@@ -92,7 +92,7 @@ src/
   theme.css the whole look: tokens, controls, pages and the printed sheet. The HTML it styles is in packages/app/contract.txt
 firestore.rules
 scripts/    local-sub.ts (seeds a premium game in the emulator)
-functions/  the budget kill switch, and the premium Functions (made in packages/supporter/server.ts)
+functions/  the budget kill switch, the premium Functions (made in packages/supporter/server.ts) and the count of characters (packages/supporter/seats.ts)
 ```
 
 The look is a ship's terminal: green on black, pixel headings, bracketed panels and a scrolling star field you can pause. The heart monitor beats faster with Stress and goes flat at a Death Save. An Android shows a wave read in Hz instead, which runs faster and rougher with Stress. A ship has a sensor scope beside its name: the sweep pings while the transponder is on, gathers static with each point of Megadamage, stutters at Navigation offline, stops on emergency power at Dead in the water, and calls ABANDON SHIP! at 09. It shows no contacts, because the manifest keeps none. Colours and fonts are tokens at the top of `src/theme.css`. Animations stop when the system asks for reduced motion.
@@ -108,6 +108,7 @@ games/{gameId}                      { createdAt, schemaVersion }                
 games/{gameId}/members/{uid}        { at }                                            Admin SDK only
 locks/{gameId}                      { salt, hash, failures, failedSince }             Admin SDK only
 unlocks/{polarKeyId}                { gameId }                                        Admin SDK only
+seats/{gameId}                      { held, ids }                                     Admin SDK only
 games/{gameId}/characters/{id}      { name, className, health, healthMax, stress,     create, update, delete
                                       wounds, woundsMax, character, createdAt,
                                       updatedAt }
@@ -125,6 +126,8 @@ Premium comes from a Polar subscription, the same as in Glyph Quest: the `suppor
 
 A ship works the same way: its first five fields are a copy of what the crew page lists, and `ship` is the manifest from the Shipbreaker's Toolkit (`src/model/ship.ts`). Anyone with the link can delete a ship, and that can't be undone. A roll from a ship keeps the ship's ID and name in `characterId` and `characterName`, so the log links to it.
 
+A free game holds 5 characters, and the rules enforce it. It works as the README of Glyph Quest says (`apps/knave/README.md`, "Data").
+
 `firestore.rules` is written from the schemas in `src/model/`, so do not edit it. After a change of a schema, run `npx vitest run src/firestore.rules.test.ts -u` and read the diff of the rules. A new field is `.optional()` in the schema for one release, and the next release uses it. A sheet holds at most 30 keys. When a character saves, it only sends the fields that changed since that tab last read or wrote them.
 
 ## Deploying
@@ -135,15 +138,16 @@ Rules go out before the new build, and tabs that are already open keep running t
 
 The workflow needs these repository secrets: `MOTHERSHIP_FIREBASE_API_KEY`, `MOTHERSHIP_FIREBASE_AUTH_DOMAIN`, `MOTHERSHIP_FIREBASE_PROJECT_ID`, `MOTHERSHIP_FIREBASE_STORAGE_BUCKET`, `MOTHERSHIP_FIREBASE_MESSAGING_SENDER_ID`, `MOTHERSHIP_FIREBASE_APP_ID`, `MOTHERSHIP_APPCHECK_SITE_KEY` and `FIREBASE_SERVICE_ACCOUNT_FLATLINE_CAC94`. The premium Functions also need the Firebase secrets `POLAR_TOKEN` and `OWNER_CODE` (docs/firebase-project.md, step 6b). They must be stored before the first deploy with the premium Functions, or the Functions deploy fails. The service account's roles, and the other one-time setup of the `flatline-cac94` project, are in [docs/firebase-project.md](../../docs/firebase-project.md). The `firebase-tools` version and the hosting action are pinned and have to be bumped by hand. Dependabot does the other Actions.
 
-| Function            | Region   | Does                                                            |
-| ------------------- | -------- | --------------------------------------------------------------- |
-| `budgetKillSwitch`  | us-east1 | Turns billing off at the $5 budget                              |
-| `supporterActivate` | us-east1 | Turns premium on for a game with a Polar code                   |
-| `supporterRevoke`   | us-east1 | Turns premium off for a game and frees the code                 |
-| `supporterRefresh`  | us-east1 | Renews a game's premium while the subscription is active        |
-| `gameLock`          | us-east1 | Sets, changes or removes a premium game's password              |
-| `gameUnlock`        | us-east1 | Lets a browser into a locked game with its password             |
-| `gameLockReset`     | us-east1 | Sets a new password with the code that holds the game's premium |
+| Function                         | Region      | Does                                                            |
+| -------------------------------- | ----------- | --------------------------------------------------------------- |
+| `budgetKillSwitch`               | us-east1    | Turns billing off at the $5 budget                              |
+| `supporterActivate`              | us-east1    | Turns premium on for a game with a Polar code                   |
+| `supporterRevoke`                | us-east1    | Turns premium off for a game and frees the code                 |
+| `supporterRefresh`               | us-east1    | Renews a game's premium while the subscription is active        |
+| `gameLock`                       | us-east1    | Sets, changes or removes a premium game's password              |
+| `gameUnlock`                     | us-east1    | Lets a browser into a locked game with its password             |
+| `gameLockReset`                  | us-east1    | Sets a new password with the code that holds the game's premium |
+| `characterMade`, `characterGone` | us-central1 | Count the characters of a game                                  |
 
 If the site is shut off for going over budget, follow [docs/budget-shutoff.md](../../docs/budget-shutoff.md).
 

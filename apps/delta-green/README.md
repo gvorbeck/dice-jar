@@ -119,7 +119,7 @@ The rules don't let anyone list games or delete a game or a roll. Anyone with th
 
 The rules can't count documents, so there's no cap on Agents or rolls per game. App Check is the only thing that helps with that.
 
-If you add a field to a document you have to add it to that document's `hasOnly` list in `firestore.rules`. If you don't, the writes get rejected in production. `src/lib/agents.test.ts` catches this: it records what the app writes and fails when a field isn't in the rules' list, or a sheet goes past the rules' 30-key cap.
+`firestore.rules` is written from the schemas in `src/model/`, so do not edit it. After a change of a schema, run `npx vitest run src/firestore.rules.test.ts -u` and read the diff of the rules. A new field is `.optional()` in the schema for one release, and the next release uses it. `src/lib/agents.test.ts` records what the app writes, and fails when a field isn't in the rules or a sheet goes past 30 keys.
 
 When an Agent saves, it only sends the fields that changed since that tab last read or wrote them. Two people editing different parts of one sheet won't overwrite each other. If they edit the same field, whoever saves last wins.
 
