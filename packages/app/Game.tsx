@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, CopyButton, ErrorNote, Hint, Loading, useRun, useSub } from '@dice-jar/browser';
 import type { GameInfo } from '@dice-jar/firebase';
 import { gameUrl, isOpenableId, MIN_GAME_ID, slugifyGameId, withRandomEnding } from '@dice-jar/game-id';
-import { FREE_CHARACTERS, FREE_CHARACTERS_NOTE, isLocked, LockedGame, usePremium } from './Premium';
+import { FREE_CHARACTERS } from '@dice-jar/firebase/limits';
+import { FREE_CHARACTERS_NOTE, isLocked, LockedGame, usePremium } from './Premium';
 import { Block } from './Block';
 import { useGameFile } from './context';
 import { app } from './firebase';
@@ -124,7 +125,6 @@ function Found({ gameId, info, store, panels, cards, Title }: FoundProps) {
   const [first] = records; // the characters: the free limit counts them
   const plural = (first?.plural ?? 'Characters').toLowerCase();
   const held = first ? (lists[first.path]?.data?.length ?? 0) : 0;
-  // shortcut: the character limit is checked in the browser only, so a determined player can get around it (issue #297).
   const full = !premium && held >= FREE_CHARACTERS && FREE_CHARACTERS_NOTE;
   const mark = bought && <span className="premium-mark" role="img" aria-label="Premium game" title="Premium game" />;
   const own = panels?.filter((p) => premium || !p.premium);

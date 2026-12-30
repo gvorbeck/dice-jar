@@ -137,6 +137,37 @@ export const rulesSuite = ({ project, records }: { project: string; records: Rec
     });
   });
 
+  // The first record is the one that the limit counts. Only a Function writes the count (packages/supporter/seats.ts).
+  describe('the limit of a free game', () => {
+    const [first, ...others] = records as [RecordCase, ...RecordCase[]];
+    const add = (id: string, name = first.collection, stored = first.stored) => setDoc(doc(db(), `${G}/${name}/${id}`), stored);
+    const DAY = 86_400_000;
+
+    it('has no limit before the first count, and takes one more than the limit, because the count comes late', async () => {
+      await assertSucceeds(add('b'));
+      await seed({ 'seats/g1': { held: 5, ids: [] } });
+      await assertSucceeds(add('c'));
+    });
+    it('takes no new character past the limit, but saves and deletes the ones it has', async () => {
+      await seed({ 'seats/g1': { held: 6, ids: ['a'] } });
+      await assertFails(add('b'));
+      await assertSucceeds(updateDoc(doc(db(), `${G}/${first.collection}/a`), { updatedAt: 2 }));
+      await assertSucceeds(deleteDoc(doc(db(), `${G}/${first.collection}/a`)));
+      await assertSucceeds(add('a')); // Undo
+      for (const r of others) await assertSucceeds(add('b', r.collection, r.stored));
+    });
+    it('has no limit with premium, also some days after its date', async () => {
+      await seed({ 'seats/g1': { held: 6, ids: [] }, ...game('g1', { supporterUntil: Date.now() - DAY }) });
+      await assertSucceeds(add('b'));
+      await seed(game('g1', { supporterUntil: Date.now() - 8 * DAY }));
+      await assertFails(add('c'));
+    });
+    it('is closed to every browser', async () => {
+      await assertFails(getDoc(doc(db(), 'seats/g1')));
+      await assertFails(setDoc(doc(db(), 'seats/g1'), { held: 0, ids: [] }));
+    });
+  });
+
   describe('rolls', () => {
     const add = (over?: Data) => addDoc(collection(db(), `${G}/rolls`), roll(over));
     it('a valid roll is accepted and readable', async () => {

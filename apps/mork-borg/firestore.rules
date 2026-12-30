@@ -53,6 +53,15 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/games/$(gameId));
     }
 
+    // A free game holds 5 characters, and premium lifts the limit. Rules cannot count, so a Function counts into seats/{gameId}
+    // (packages/supporter/seats.ts). The count comes a moment late, so one more passes: a player can delete a character and add another at once.
+    // A deleted character can come back (Undo). Premium gets 7 days of grace: a device that was offline sends late.
+    function hasSeat(gameId, id) {
+      let seats = /databases/$(database)/documents/seats/$(gameId);
+      return !exists(seats) || get(seats).data.held <= 5 || id in get(seats).data.ids
+        || get(/databases/$(database)/documents/games/$(gameId)).data.get('supporterUntil', 0) > request.time.toMillis() - 604800000;
+    }
+
     match /games/{gameId} {
       allow get: if resource == null || !resource.data.get('locked', false) || isMember(gameId);
       allow list: if false;
@@ -64,7 +73,7 @@ service cloud.firestore {
       match /characters/{id} {
         // Anyone who can enter the game can already overwrite a record, so deleting adds no new power.
         allow read, delete: if canEnter(gameId);
-        allow create, update: if canEnter(gameId) && gameExists(gameId)
+        allow create, update: if (resource != null || hasSeat(gameId, id)) && canEnter(gameId) && gameExists(gameId)
           && request.resource.data.keys().hasOnly(['name', 'hp', 'hpMax', 'className', 'character', 'createdAt', 'updatedAt'])
           && request.resource.data.name is string && request.resource.data.name.size() <= 100
           && request.resource.data.hp is int && request.resource.data.hp >= -99 && request.resource.data.hp <= 999

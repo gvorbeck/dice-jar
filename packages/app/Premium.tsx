@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { FirebaseApp } from 'firebase/app';
 import { Button as AriaButton, Disclosure, DisclosurePanel } from 'react-aria-components';
 import { Button, ErrorNote, Field, useRun } from '@dice-jar/browser';
+import { FREE_CHARACTERS } from '@dice-jar/firebase/limits';
 import { CHECKOUT_URL, PORTAL_URL } from '@dice-jar/supporter/links';
 import { REGION } from '@dice-jar/supporter/server';
 
@@ -30,8 +31,6 @@ const errorText = (e: unknown) =>
     ? e.message
     : 'Something went wrong. Check your connection and try again.';
 
-/** A free game holds this many characters, and premium lifts the limit. A game already past it keeps its characters but adds no more. */
-export const FREE_CHARACTERS = 5;
 export const FREE_CHARACTERS_NOTE = `A free game holds ${FREE_CHARACTERS} characters. Premium removes the limit.`;
 
 // A device clock a day ahead sees every renewed date as passed, so renewals are spaced out.

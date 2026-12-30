@@ -16,7 +16,8 @@ export const sellsPremium = () => !!import.meta.env['VITE_SUPPORTER'];
 const FEATURES = ['Game backups', 'Printable character sheets', 'The whole roll log', 'More than 5 characters', 'A password for the game'];
 
 /** The end of the Game page: backup, password, Discord and premium. */
-// shortcut: premium features are checked in the browser only, so a determined player can get around it; acceptable for a backup (issue #135).
+// shortcut: backups and the whole roll log are checked in the browser only. Every player of a game can read all of it, so no rule can tell a backup
+// from a page that shows the game (issue #297).
 export function GameTools({
   gameId,
   game,

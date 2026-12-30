@@ -34,6 +34,7 @@ it('firestore.rules comes from the schemas', async () => {
           restoreToken: z.unknown().optional(),
         }),
         log: false,
+        seats: 'characters',
       },
     ),
   ).toMatchFileSnapshot('../firestore.rules');

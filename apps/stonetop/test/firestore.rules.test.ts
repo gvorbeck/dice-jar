@@ -172,6 +172,23 @@ describe('characters and rolls subcollections', () => {
     await assertSucceeds(updateDoc(doc(db(), `${G}/rolls/r1`), { mode: 'adv' }));
     await assertSucceeds(deleteDoc(doc(db(), `${G}/rolls/r2`)));
   });
+  it('takes no new character past the limit of a free game, except one that comes back (packages/supporter/seats.ts)', async () => {
+    const add = (id: string) => setDoc(doc(db(), `${G}/characters/${id}`), character({ id }));
+    const seats = (held: number, over = {}) =>
+      env.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), 'seats/g1'), { held, ids: ['c3'] });
+        await setDoc(doc(ctx.firestore(), G), game(over));
+      });
+    await seats(5);
+    await assertSucceeds(add('c2'));
+    await seats(6);
+    await assertFails(add('c4'));
+    await assertSucceeds(add('c3')); // Undo
+    await assertSucceeds(updateDoc(doc(db(), `${G}/characters/c1`), { level: 2 }));
+    await seats(6, { supporterUntil: Date.now() });
+    await assertSucceeds(add('c4'));
+    await assertFails(setDoc(doc(db(), 'seats/g1'), { held: 0, ids: [] }));
+  });
   it.each([
     ['an id that is not the document id', { id: 'other' }],
     ['no name', { name: undefined }],

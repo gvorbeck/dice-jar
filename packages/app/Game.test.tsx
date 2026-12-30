@@ -50,7 +50,6 @@ vi.mock('./store', () => ({
   }),
 }));
 vi.mock('./Premium', () => ({
-  FREE_CHARACTERS: 5,
   FREE_CHARACTERS_NOTE: 'A free game holds 5 characters.',
   isLocked: (e?: Error) => e?.message === 'locked',
   LockedGame: ({ ownerReset }: { ownerReset?: boolean }) => <p>Type the password{ownerReset && ' or the owner code'}</p>,

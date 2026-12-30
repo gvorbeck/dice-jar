@@ -3,8 +3,10 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { defineSecret, projectID } from 'firebase-functions/params';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { onDocumentCreated, onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import { shutOffOverBudget, type BudgetAlert } from '../../../../packages/budget/index';
+import { SEATS, seatCounter } from '../../../../packages/supporter/seats';
 import { supporterFunctions } from '../../../../packages/supporter/server';
 
 initializeApp();
@@ -38,3 +40,12 @@ export const { supporterActivate, supporterRevoke, supporterRefresh, gameLock, g
     deleteField: FieldValue.delete(),
   },
 );
+
+// The limit of a free game: made in packages/supporter/seats.ts, enforced by firestore.rules.
+const seats = seatCounter({
+  characters: (g) => db.collection(`games/${g}/characters`).select(),
+  seats: (g) => db.doc(`seats/${g}`),
+  transaction: (fn) => db.runTransaction(fn),
+});
+export const characterMade = onDocumentCreated(SEATS, ({ params }) => seats.made(params));
+export const characterGone = onDocumentDeleted(SEATS, ({ params }) => seats.gone(params));

@@ -3,10 +3,11 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { defineSecret, defineString, projectID } from 'firebase-functions/params';
 import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
-import { onDocumentCreated } from 'firebase-functions/v2/firestore';
+import { onDocumentCreated, onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { shutOffOverBudget, type BudgetAlert } from '../../../../packages/budget/index';
+import { SEATS, seatCounter } from '../../../../packages/supporter/seats';
 import { REGION, refreshPremium, supporterFunctions } from '../../../../packages/supporter/server';
 import { endpoint, keepWarm } from '../../../../packages/discord-bot/bot';
 import { discordChannel } from '../../../../packages/discord-bot/webhook';
@@ -48,6 +49,15 @@ export const { supporterActivate, supporterRevoke, supporterRefresh, gameLock, g
   { onCall, HttpsError, token, owner },
   paths,
 );
+
+// The limit of a free game: made in packages/supporter/seats.ts, enforced by firestore.rules.
+const seats = seatCounter({
+  characters: (g) => db.collection(`games/${g}/characters`).select(),
+  seats: (g) => db.doc(`seats/${g}`),
+  transaction: (fn) => db.runTransaction(fn),
+});
+export const characterMade = onDocumentCreated(SEATS, ({ params }) => seats.made(params));
+export const characterGone = onDocumentDeleted(SEATS, ({ params }) => seats.gone(params));
 
 // Empty (.env.glyph-quest) until the owner registers a Discord application: the bot then refuses every request. The deploy needs the
 // entry even when empty, because it cannot ask.
