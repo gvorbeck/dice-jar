@@ -60,6 +60,7 @@ test('edits made offline, one after another, survive closing the tab and reach t
   await page.context().setOffline(true);
   await page.getByRole('button', { name: 'Decrease HP' }).click();
   await expect(hp(page)).toHaveText('12 / 13');
+  await expect(page.getByText(/^You're offline\./)).toBeInViewport();
   await page.waitForTimeout(1000); // past the save delay, so the first edit is written and the second must not wait behind it
   await page.getByRole('button', { name: 'Decrease HP' }).click();
   await expect(hp(page)).toHaveText('11 / 13');
@@ -388,7 +389,7 @@ test('an old sheet link becomes an agent of a new game, live play and all', asyn
 
 test('an unfinished agent is listed redacted and cannot open the live sheet, and the review hides empty sections', async ({ page }) => {
   const { gameUrl } = await startAgent(page);
-  await page.getByRole('button', { name: /Review/ }).click();
+  await page.getByRole('button', { name: 'Review has open items' }).click();
   await expect(page.getByRole('button', { name: /^Live sheet/ })).toBeDisabled();
   await expect(page.getByRole('region', { name: 'Personnel file' })).not.toContainText('Employer');
   await expect(page.getByRole('region', { name: 'Bonds and motivations' })).not.toContainText('Motivation');

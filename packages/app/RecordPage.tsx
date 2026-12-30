@@ -58,7 +58,8 @@ function RecordPage<R, S>({
     if (!creating) setSteps((old) => addStep(old, did));
   };
   const props = useSectionProps(view.schema, record, handleEdit, show);
-  const open = create?.steps.map((s) => (!s.when || s.when(record)) && s.missing?.(record)).filter((m) => !!m) ?? [];
+  // A review step can give the reason of another step: the button says it once.
+  const open = [...new Set(create?.steps.map((s) => (!s.when || s.when(record)) && s.missing?.(record)).filter((m) => !!m))];
   /** Goes between the creator and the sheet. Like a new page, it starts at the top with the focus on <main>. */
   const turn = (to: boolean) => {
     setCreating(to);

@@ -34,6 +34,7 @@ const view = defineView<Hero, Pick<Hero, 'name'>>({
     steps: [
       { id: 'name', title: 'Name it', missing: (r) => !r.name && 'Write a name', Body: Name },
       { id: 'flesh', title: 'Flesh', when: (r) => !!r.name, Body: Health },
+      { id: 'review', title: 'Review', missing: (r) => !r.name && 'Write a name', Body: Others },
     ],
     finish: 'Begin',
     edit: 'Edit',

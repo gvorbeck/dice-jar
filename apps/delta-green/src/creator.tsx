@@ -558,12 +558,19 @@ function Import(props: Props) {
   );
 }
 
+const OPEN = { stats: openItems('stats'), profession: openItems('profession'), bonds: openItems('bonds'), details: openItems('details') };
+/** The first open item of the other steps: a review is not complete before they are. */
+const firstOpen = (a: Agent) =>
+  Object.values(OPEN)
+    .map((s) => s.missing?.(a))
+    .find((m) => !!m) ?? false;
+
 export const steps: Section<Agent>[] = [
   { id: 'import', title: 'Import', tab: false, Body: Import },
   { id: 'scores', title: 'Statistics', source: 'p. 14', Body: Scores },
   { id: 'swap', title: 'Swap two scores', tab: 'Statistics', Body: Swap },
   { id: 'derived', title: 'Derived attributes', source: 'p. 18', tab: 'Statistics', Body: Derived },
-  openItems('stats'),
+  OPEN.stats,
   ...GROUPS.map(({ id, title, options }) => ({
     id: `group-${id}`,
     title,
@@ -591,14 +598,14 @@ export const steps: Section<Agent>[] = [
   { id: 'bonus', title: 'Bonus skill points', source: 'p. 27', tab: TAB.profession, Body: Bonus },
   { id: 'adjust', title: 'Handler adjustments', tab: TAB.profession, Body: Adjust },
   { id: 'so-far', title: 'Skills so far', tab: TAB.profession, when: (a) => chosenSkills(a).length > 0, Body: SkillsSoFar },
-  openItems('profession'),
+  OPEN.profession,
   { id: 'bonds', title: 'Bonds', source: 'p. 36', Body: BondNames },
-  openItems('bonds'),
+  OPEN.bonds,
   { id: 'details', title: 'Details', source: 'pp. 36–38', Body: Details },
   { id: 'motivations', title: 'Motivations, up to five', tab: TAB.details, Body: Motivations },
   { id: 'veterans', title: 'Damaged veterans, optional', source: 'p. 38', tab: TAB.details, Body: Veterans },
-  openItems('details'),
-  { id: 'review', title: 'Review', Body: Output },
+  OPEN.details,
+  { id: 'review', title: 'Review', missing: firstOpen, Body: Output },
   { id: 'file', title: 'Personnel file', tab: 'Review', Body: ({ record }) => <Facts rows={fileRows(record.character)} /> },
   { id: 'file-stats', title: 'Scores', tab: 'Review', Body: StatFile },
   { id: 'file-skills', title: 'Skills', tab: 'Review', Body: SkillFile },
