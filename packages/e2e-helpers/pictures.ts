@@ -30,6 +30,7 @@ const picture = async (page: Page, url: string) => {
   await page.goto(url);
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   await expect(page.getByText(/^Loading/)).toHaveCount(0);
+  await page.addStyleTag({ content: 'canvas { visibility: hidden }' }); // Flatline draws stars and monitors with random numbers
   let last: Buffer = Buffer.alloc(0);
   await expect(async () => {
     const before = last;
