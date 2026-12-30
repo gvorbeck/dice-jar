@@ -54,6 +54,8 @@ test('every page has no accessibility violations', async ({ page }) => {
   await expectAccessible(page); // the form of a person
   await page.getByRole('button', { name: 'Save NPC' }).click();
   await expectAccessible(page);
+  await page.getByRole('button', { name: 'Mark Mara as dead' }).click();
+  await expectAccessible(page);
   await expectDiceJarCredit(page);
 
   await page.goto('/no/such/page');

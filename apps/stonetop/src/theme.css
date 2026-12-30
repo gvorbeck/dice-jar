@@ -3811,7 +3811,7 @@
   letter-spacing: 0.04em;
 }
 .sheet .item:has(> [data-dim]) {
-  opacity: 0.55;
+  opacity: 0.9; /* the text needs a contrast of 4.5 */
 }
 .sheet .item:has(> [data-dim]) > .item__name {
   text-decoration: line-through;
