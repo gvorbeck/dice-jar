@@ -517,7 +517,7 @@ select {
 /* Crew page: cards and the terminal */
 .crew {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: var(--gap);
   align-items: start;
   align-self: stretch;
@@ -1774,6 +1774,33 @@ select {
   }
   .counter--stress .counter__plus {
     justify-self: start;
+  }
+}
+
+/* A very narrow phone, or a page at a large zoom */
+@media screen and (width <= 360px) {
+  .link {
+    overflow-wrap: anywhere;
+  }
+  .section {
+    column-gap: 4px;
+  }
+  .section__title {
+    padding-inline: 8px 18px;
+  }
+  .section__source {
+    white-space: normal;
+    text-align: end;
+  }
+  [data-page='record'] .counter__label {
+    flex-basis: 100%;
+  }
+  [data-page='record'] .counter:not(.counter--stress) .counter__minus {
+    margin-left: auto;
+  }
+  [data-record='c'] .score__roll .btn__label {
+    grid-template-columns: 32px 1fr 45px auto;
+    gap: 6px;
   }
 }
 

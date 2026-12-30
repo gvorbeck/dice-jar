@@ -173,3 +173,13 @@ test('Undo brings back a removed cargo line, weapon or upgrade, in its place and
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Mounted weapons' })).toContainText('Laser Cannon');
 });
+
+test('no page of a game is wider than a very narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  const { gameUrl } = await addFreighter(page);
+  const extra = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  await expect.poll(extra).toBe(0); // the page is wider for a moment while it loads
+  await page.goto(gameUrl);
+  await expect(page.getByRole('heading', { name: 'CREW VITALS' })).toBeVisible();
+  await expect.poll(extra).toBe(0);
+});
