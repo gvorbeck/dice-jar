@@ -33,7 +33,11 @@ const picture = async (page: Page, url: string) => {
   let last: Buffer = Buffer.alloc(0);
   await expect(async () => {
     const before = last;
-    await page.evaluate(() => scrollTo(0, 0)); // a hash can scroll the page, and a fixed part stands where the scroll is
+    await page.evaluate(() => {
+      scrollTo(0, 0); // a hash can scroll the page, and a fixed part stands where the scroll is
+      const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) texts.currentNode.nodeValue = texts.currentNode.nodeValue!.replace(location.host, 'localhost'); // the two apps have a port each
+    });
     last = await page.screenshot({ fullPage: true, animations: 'disabled' });
     expect(last.equals(before)).toBe(true);
   }).toPass({ intervals: [300] });
