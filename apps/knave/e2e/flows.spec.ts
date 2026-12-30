@@ -258,11 +258,15 @@ test('the sheet says when a change is still being saved', async ({ page }) => {
 
 test('a long reason of a button that is off takes its own line on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await startCharacter(page);
-  const finish = page.getByRole('button', { name: /^Open sheet/ });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate game' }).click();
+  await page.getByRole('button', { name: 'New character' }).click();
+  await page.waitForURL(/\/c\/[^/]+$/);
+  await page.goto(`${page.url()}#details`); // with every step before it still open
+  const finish = page.getByRole('button', { name: /^Open sheet.*Name your character/ });
   const button = (await finish.boundingBox())!;
   const why = (await finish.locator('.btn__why').boundingBox())!;
-  expect(why.y).toBeGreaterThan(button.y + button.height / 3);
+  expect(why.x - button.x).toBeLessThan(40); // it starts at the left, not in a column beside the label
 });
 
 test('a sheet prints only when the game has premium', async ({ page }) => {
