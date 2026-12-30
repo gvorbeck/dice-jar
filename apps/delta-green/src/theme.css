@@ -186,7 +186,7 @@ main:focus {
   white-space: nowrap;
 }
 html {
-  scroll-padding-top: 4rem;
+  scroll-padding-top: calc(4rem + var(--offline-line, 0px));
 } /* keeps focused controls clear of the sticky roll bar */
 .counter__roll {
   display: inline-block;
@@ -1481,11 +1481,11 @@ button.btn.score__roll {
   }
   .sheet .section[data-section='skills'] {
     position: sticky;
-    top: 4rem;
+    top: calc(4rem + var(--offline-line, 0px));
     grid-area: 1 / 2 / span 12;
     grid-template-rows: auto minmax(0, 1fr);
     align-self: start;
-    max-height: calc(100vh - 5rem);
+    max-height: calc(100vh - 5rem - var(--offline-line, 0px));
   }
   .sheet .section[data-section='skills'] > .section__body {
     overflow: auto;

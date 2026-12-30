@@ -21,9 +21,10 @@
   top: 0;
   z-index: 3;
 }
-/* The room that the line takes on a phone, where it has two rows. A part of an app that sticks at the top stands under it. */
-:root:has(.dj-alert-offline) {
+/* The room that the line takes on a phone, where it has two rows. A part of an app that sticks at the top stands under it, and so does a focused control. */
+:where(:root:has(.dj-alert-offline)) {
   --offline-line: 4rem;
+  scroll-padding-top: var(--offline-line);
 }
 .dj-alert-warning {
   --line: orange;
