@@ -159,5 +159,5 @@ Updated by whoever completes a step. ✓ done, ✗ missing, n/a not needed, ? no
 | 6 App Check               | enforced    | monitoring | monitoring | monitoring | monitoring | monitoring |
 | 6b Premium secrets        | ✗           | ✓          | ✗          | ✓          | ✓          | ✓          |
 | 6c Anonymous sign-in      | ✗           | ✓          | n/a        | ✓          | ✓          | ✓          |
-| 6d Discord bot            | ✓           | ✗          | n/a        | ✗          | ✗          | ✗          |
-| 6e Firestore triggers     | ✓           | ✗          | n/a        | ✗          | ✗          | ✗          |
+| 6d Discord bot            | ✓           | ✗          | n/a        | ✓          | ✗          | ✗          |
+| 6e Firestore triggers     | ✓           | ✗          | n/a        | ✓          | ✗          | ✗          |
