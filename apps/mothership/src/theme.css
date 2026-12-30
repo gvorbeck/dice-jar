@@ -2114,8 +2114,16 @@ select {
   .btn--undo,
   .sheet > nav,
   [data-section='terminal'],
-  .backdrop {
+  .backdrop,
+  /* By default a browser prints no fill. It prints a drawn one as white paper over the text. */
+  body::after,
+  :is(.section, .stress)::before,
+  :is(.section__body, .card)::before {
     display: none !important;
+  }
+  .section__title {
+    background: none;
+    color: var(--ink);
   }
 }
 

@@ -1538,8 +1538,8 @@ button.btn.score__roll {
     --fg: #000;
     --dim: #444;
     --line: #000;
-    --inv-bg: #000;
-    --inv-fg: #fff;
+    --inv-bg: #fff; /* a browser prints no fill by default, so a white title would be lost */
+    --inv-fg: #000;
     --accent: #000;
     color-scheme: light;
   }

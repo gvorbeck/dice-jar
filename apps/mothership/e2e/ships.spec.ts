@@ -167,6 +167,15 @@ test('Undo brings back a removed cargo line, weapon or upgrade, in its place and
   await expect(counter(page, 'Systems')).toHaveText('30');
   await expect(page.getByRole('list', { name: 'Installed upgrades' })).toContainText('Dedicated Reactor');
 
+  await page.getByRole('combobox', { name: 'Upgrade to install' }).selectOption('Expanded Fuel Bay');
+  await page.getByRole('button', { name: 'INSTALL' }).click();
+  await page.getByRole('button', { name: 'Increase Fuel', exact: true }).click();
+  await expect(counter(page, 'Fuel')).toHaveText('13 / 24');
+  await page.getByRole('button', { name: 'Remove Expanded Fuel Bay' }).click();
+  await expect(counter(page, 'Fuel')).toHaveText('12 / 12');
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(counter(page, 'Fuel')).toHaveText('13 / 24');
+
   await page.getByRole('combobox', { name: 'Weapon to mount' }).selectOption('Laser Cannon');
   await page.getByRole('button', { name: 'MOUNT' }).click();
   await page.getByRole('button', { name: 'Remove Laser Cannon' }).click();

@@ -1364,8 +1364,16 @@ footer::before {
   .result,
   nav,
   .sheet > .btn,
-  [data-section='rolls'] {
+  [data-section='rolls'],
+  /* By default a browser prints no fill. It prints a masked one as white paper over the text. */
+  body::after,
+  main section::after,
+  main h1::after {
     display: none !important;
+  }
+  .section__title {
+    background: none;
+    color: var(--ink);
   }
 }
 

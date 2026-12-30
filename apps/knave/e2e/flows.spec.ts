@@ -273,6 +273,11 @@ test('a sheet prints only when the game has premium', async ({ page }) => {
   await page.evaluate(() => (window.print = () => document.body.setAttribute('data-printed', '')));
   await print.click();
   await expect(page.locator('body[data-printed]')).toHaveCount(1);
+  // A browser prints the drawn layers as white paper over the text, unless the player asks for the background.
+  await page.emulateMedia({ media: 'print' });
+  const covers = await page.locator('body, .section').evaluateAll((all) => all.map((e) => getComputedStyle(e, '::after').display));
+  expect(new Set(covers)).toEqual(new Set(['none']));
+  await expect(page.locator('.section__title').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });
 
 test('the footer names Glyph Quest as the independent production', async ({ page }) => {
