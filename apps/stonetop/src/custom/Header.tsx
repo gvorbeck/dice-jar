@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Glyph } from '@dice-jar/app';
 import { Button } from '@dice-jar/browser';
-import { SITE_BANNER } from './siteBanner';
 import { useColorScheme } from '@/lib/useColorScheme';
 
 // The header is in the first download of every page, so it does not take its drawings from the icons of the sheet.
@@ -13,17 +12,12 @@ const Drawing = ({ active, d }: { active: boolean; d: string }) => (
   </svg>
 );
 
-/** The news line above the header of every page, and the switch between dark and light. */
+/** The switch between dark and light, and the way back to the top of a long page. */
 export function Header() {
   const { scheme, toggle } = useColorScheme();
   const light = scheme === 'light';
   return (
     <>
-      {SITE_BANNER && (
-        <p className="banner" role="status">
-          {SITE_BANNER}
-        </p>
-      )}
       <label className="scheme">
         <Drawing active={!light} d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
         <input
