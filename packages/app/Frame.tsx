@@ -49,8 +49,8 @@ export const Frame = ({
   );
 };
 
-/** A page with one message: an error, "not found" and the like. `tab` goes in the browser tab. */
-export const Notice = ({ tab, title, children }: { tab?: string; title: string; children: ReactNode }) => (
+/** A page with one message: an error, "not found" and the like. `tab` goes in the browser tab. Default: the title. */
+export const Notice = ({ title, tab = title, children }: { tab?: string; title: string; children: ReactNode }) => (
   <Frame page="notice" title={tab}>
     <h1 className="page__title">{title}</h1>
     {children}

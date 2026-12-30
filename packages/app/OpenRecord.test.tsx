@@ -184,6 +184,7 @@ it('says that a record is not there', async () => {
   store.load.mockResolvedValue(null);
   await show();
   expect(heading()).toBe('No such hero');
+  expect(document.title).toContain('No such hero');
   await userEvent.click(screen.getByRole('link', { name: 'Back to crew oak' }));
   expect(screen.getByText('The game')).toBeTruthy();
 });
