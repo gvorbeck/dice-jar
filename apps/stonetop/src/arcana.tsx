@@ -6,7 +6,7 @@ import { part } from './part';
 const Minor = part(() => import('./minor-arcana'));
 const Major = part(() => import('./major-arcana'));
 
-export function Arcana({ record, field, up, act }: SectionProps<Sheet>) {
+export default function Arcana({ record, field, up, act }: SectionProps<Sheet>) {
   const { arcanaMinor = [], arcanaMajor = [], customArcana = [] } = record.data;
   const own = (tab: 'minor' | 'major') => customArcana.filter((a) => a.tab === tab).length;
   return (

@@ -7,7 +7,6 @@ import { getPlaybook, NAME_MAX_LENGTH, PLAYBOOKS } from '@/lib/constants';
 import type { Character, CharacterData, PlaybookType } from '@/model';
 import { levelOf } from '@/rules/level';
 import { PlaybookIcon } from '@/custom/PlaybookIcon';
-import { Arcana } from './arcana';
 import { companionSections } from './companion';
 import { crewSections } from './crew';
 import { AddInsert } from './custom/AddInsert';
@@ -17,10 +16,9 @@ import { EarthMother, extrasOf, SacredPouch } from './extras';
 import { isOpen, PICK_ONE, UNRESOLVED } from './fields';
 import { initiateSections } from './initiates';
 import { insertSections } from './inserts';
-import { Load, Prosperity, SmallItems } from './inventory';
 import { Moves } from './moves';
 import { Appearance, Background, Instinct, instinctFrom, Introductions, lookOf, Origin } from './playbook';
-import { part } from './part';
+import { part, partOf } from './part';
 import { Possessions, possessionsOf } from './possessions';
 import { Stats, statsMissing } from './stats';
 
@@ -32,6 +30,11 @@ const create = async (gameId: string, sheet: Sheet, onRejected: (error: unknown)
   if (!id) throw new Refusal(`The party already has ${name}. A party holds one of each playbook.`);
   return id;
 };
+
+const inventory = partOf(() => import('./inventory'));
+const Load = inventory('Load');
+const SmallItems = inventory('SmallItems');
+const Prosperity = inventory('Prosperity');
 
 export type Sheet = Character & { data: CharacterData };
 const MAIN = { tab: 'PC Playbook' };
@@ -108,7 +111,7 @@ export default defineView({
     { id: 'inventory', title: 'Inventory', Body: Load },
     { id: 'small', title: 'Small items', tab: 'Inventory', Body: SmallItems },
     { id: 'prosperity', title: 'Prosperity', tab: 'Inventory', Body: Prosperity },
-    { id: 'arcana', title: 'Arcana', Body: Arcana },
+    { id: 'arcana', title: 'Arcana', Body: part(() => import('./arcana')) },
     ...only('lightbearer', [
       {
         id: 'invocations',

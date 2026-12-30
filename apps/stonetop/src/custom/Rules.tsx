@@ -129,3 +129,10 @@ export const Rules = ({ move }: { move: MoveDefinition }) => (
     </div>
   </div>
 );
+
+/** What a box of the pack holds. Its diamonds are the box. */
+export const Thing = ({ weight, on, children }: { weight: number; on: boolean; children: string }) => (
+  <>
+    <Weight of={weight} on={on} /> <Marked>{children}</Marked>
+  </>
+);

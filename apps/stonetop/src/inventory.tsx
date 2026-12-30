@@ -13,7 +13,7 @@ import {
 import { useArcanaWeights } from '@/lib/useArcanaWeights';
 import type { CharacterData } from '@/model';
 import type { Sheet } from './character';
-import { Divider, List, LoadBadge, Marked, Name, Prose, Said, Weight } from './custom/Rules';
+import { Divider, List, LoadBadge, Marked, Name, Prose, Said, Thing, Weight } from './custom/Rules';
 import { useProsperity } from './prosperity';
 import { Icon } from './custom/Icon';
 
@@ -48,13 +48,6 @@ const Uses = ({ record, up, id, label, max }: Pick<Props, 'record' | 'up'> & { i
 );
 /** `**Extra oil** *(…)*` is "Extra oil". */
 const plain = (label: string) => label.replaceAll('*', '').split(/[,(]/)[0]!.trim();
-
-/** What a box of the pack holds. Its diamonds are the box. */
-export const Thing = ({ weight, on, children }: { weight: number; on: boolean; children: string }) => (
-  <>
-    <Weight of={weight} on={on} /> <Marked>{children}</Marked>
-  </>
-);
 
 export function Load(props: Props) {
   const { record, up } = props;
