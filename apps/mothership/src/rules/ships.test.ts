@@ -188,6 +188,15 @@ describe('a new list of upgrades', () => {
     setUpgrades(s, ['Bar with a view', 'Enhanced A.I.']);
     expect(s).toEqual(before);
   });
+  it('gives back the fuel that a removed Expanded Fuel Bay held, and no fuel that was added or spent after it', () => {
+    const held = ship({ upgrades: ['Expanded Fuel Bay'], fuel: 20, fuelMax: 24 });
+    const s = structuredClone(held);
+    setUpgrades(s, [], held);
+    expect(s).toMatchObject({ fuel: 12, fuelMax: 12 });
+    s.fuel = 10;
+    setUpgrades(s, ['Expanded Fuel Bay'], held);
+    expect(s).toMatchObject({ fuel: 18, fuelMax: 24 });
+  });
   it('changes nothing for an equal list', () => {
     const s = two();
     setUpgrades(s, [...s.upgrades]);

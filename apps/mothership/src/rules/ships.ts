@@ -74,12 +74,19 @@ export const uninstall = (s: Ship, i: number) => {
   const [name] = s.upgrades.splice(i, 1);
   if (name !== undefined) apply(s, name, -1);
 };
-/** p. 28: the list with one upgrade more or one less, as Remove and its Undo give it. The manifest changes with it. */
-export const setUpgrades = (s: Ship, next: readonly string[]) => {
+/**
+ * p. 28: the list with one upgrade more or one less, as Remove and its Undo give it. The manifest changes with it. `held` is the ship
+ * when Remove was pressed: the Undo gives back the fuel that the smaller tank had no room for.
+ */
+export const setUpgrades = (s: Ship, next: readonly string[], held = s) => {
   const at = s.upgrades.findIndex((name, i) => name !== next[i]);
   const i = at < 0 ? s.upgrades.length : at;
   if (next.length < s.upgrades.length) uninstall(s, i);
-  else if (next[i] !== undefined) install(s, next[i], i);
+  else if (next[i] !== undefined) {
+    install(s, next[i], i);
+    const room = held.fuelMax - (upgradeByName(next[i])?.effect?.fuelMax ?? 0);
+    s.fuel = Math.min(s.fuelMax, s.fuel + Math.max(0, held.fuel - room));
+  }
 };
 
 /** p. 39: rolls 23-33, 57-66 and 90-99 are Major Repairs, the rest Minor. */

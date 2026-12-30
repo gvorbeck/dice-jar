@@ -160,7 +160,12 @@ function Upgrades({ record: s, field, up }: Props) {
   const off = full ? 'No free slot' : !canInstall(s, pick) && 'The ship is at its limit';
   return (
     <>
-      <Items label="Installed upgrades" items={s.upgrades} name={same} update={(change) => up((d) => setUpgrades(d, change(d.upgrades)))}>
+      <Items
+        label="Installed upgrades"
+        items={s.upgrades}
+        name={same}
+        update={(change) => up((d) => setUpgrades(d, change(d.upgrades), s))}
+      >
         {(name) => <Hint>{upgradeByName(name)?.text}</Hint>}
       </Items>
       <Form action="Install" off={off} onSubmit={() => up((d) => install(d, pick))}>

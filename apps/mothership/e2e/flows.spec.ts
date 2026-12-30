@@ -319,6 +319,14 @@ test('a sheet prints only when the game has premium', async ({ page }) => {
   await page.evaluate(() => (window.print = () => document.body.setAttribute('data-printed', '')));
   await print.click();
   await expect(page.locator('body[data-printed]')).toHaveCount(1);
+  // A browser prints the drawn layers as white paper over the text, unless the player asks for the background.
+  await page.emulateMedia({ media: 'print' });
+  const covers = await page.evaluate(() => [
+    getComputedStyle(document.body, '::after').display,
+    getComputedStyle(document.querySelector('.section__body')!, '::before').display,
+  ]);
+  expect(covers).toEqual(['none', 'none']);
+  await expect(page.locator('.section__title').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });
 
 test('a page not opened yet is fetched at the start, so it also opens without a connection', async ({ page }) => {
