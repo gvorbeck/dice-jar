@@ -1156,7 +1156,7 @@ main :is(.log, .items) {
 @media (min-width: 64rem) and (min-height: 50rem) {
   .create [data-section='so-far'] {
     position: sticky;
-    top: 1rem;
+    top: max(1rem, var(--offline-line, 0px));
   }
 }
 @media (prefers-reduced-motion: no-preference) {

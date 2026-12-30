@@ -111,6 +111,8 @@ test('sheet edits made offline are kept, and the last one is saved when the conn
     await xp.blur();
   }
   await expect(xp).toHaveValue('5');
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.getByText(/^You're offline\./)).toBeInViewport();
 
   await page.context().setOffline(false);
   await expect.poll(async () => (await serverGame(id)).characters[0]?.data?.statXp, { timeout: 45_000 }).toBe('5');

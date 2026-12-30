@@ -931,7 +931,7 @@ ol.log {
 /* What a button of the page did. It stays in sight, because the button can be far from the top. */
 .result:not(:empty) {
   position: sticky;
-  top: 0;
+  top: var(--offline-line, 0);
   z-index: 1;
   padding: 0.5rem var(--gap);
   border: var(--border) solid var(--line);

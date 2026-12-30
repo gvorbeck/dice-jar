@@ -60,7 +60,16 @@ test('edits made offline, one after another, survive closing the tab and reach t
   await page.context().setOffline(true);
   await page.getByRole('button', { name: 'Decrease HP' }).click();
   await expect(hp(page)).toHaveText('12 / 13');
-  await expect(page.getByText(/^You're offline\./)).toBeInViewport();
+  const offline = page.getByRole('status').filter({ hasText: /^You're offline\./ });
+  await expect(offline).toBeInViewport();
+  // Far down the sheet, the result of a roll stands under the line, not behind it.
+  await page
+    .getByRole('button', { name: /^Roll / })
+    .last()
+    .click();
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const line = (await offline.boundingBox())!;
+  await expect.poll(async () => (await page.locator('.result:not(:empty)').boundingBox())!.y).toBeGreaterThanOrEqual(line.y + line.height);
   await page.waitForTimeout(1000); // past the save delay, so the first edit is written and the second must not wait behind it
   await page.getByRole('button', { name: 'Decrease HP' }).click();
   await expect(hp(page)).toHaveText('11 / 13');

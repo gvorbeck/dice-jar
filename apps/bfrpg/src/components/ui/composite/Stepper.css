@@ -9,7 +9,7 @@
   }
   .stepper__nav {
     position: sticky;
-    top: calc(var(--space) * 8);
+    top: max(calc(var(--space) * 8), var(--offline-line, 0px));
   }
   .stepper__step {
     display: flex;

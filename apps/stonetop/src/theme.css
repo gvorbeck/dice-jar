@@ -213,11 +213,6 @@
   padding: 0;
 }
 
-html,
-body {
-  height: 100%;
-}
-
 /* Only animate scrolling for users who haven't asked to reduce motion (WCAG 2.3.3). */
 @media (prefers-reduced-motion: no-preference) {
   html,
@@ -235,7 +230,7 @@ body {
 }
 
 #root {
-  min-height: 100%;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
 }
