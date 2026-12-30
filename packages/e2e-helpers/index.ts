@@ -59,21 +59,32 @@ export const answerCall = (page: Page, name: string, act: (uid: string, data: Re
     });
   });
 
+/** The address of the other checkout in a picture test: its port is the port of the app plus 100. */
+export const baseOf = (url: string) => url.replace(/\d+$/, (port) => String(Number(port) + 100));
+
+const server = (port: number, cwd?: string) => ({
+  command: `npx vite --mode emulator --port ${port} --strictPort`,
+  url: `http://localhost:${port}`,
+  reuseExistingServer: !process.env['CI'],
+  ...(cwd && { cwd }),
+});
+
 /**
  * Playwright for one app. `npm run test:e2e` starts the Firebase emulators, then Playwright starts the app pointed at them. The demo-* project
  * ID and dummy keys reach no real project. Each app has its own port: a server that another app left running would be the wrong app.
+ * With `PICTURES_BASE=<folder of the same app in another checkout>`, only the picture tests run (pictures.ts), with both apps.
  */
-export const e2eConfig = (port: number) =>
-  defineConfig({
+export const e2eConfig = (port: number) => {
+  const other = process.env['PICTURES_BASE'];
+  return defineConfig({
     testDir: 'e2e',
+    testIgnore: other ? /\/(?!pictures)\w+\.spec\.ts$/ : /\/pictures\.spec\.ts$/,
+    snapshotPathTemplate: 'test-results/before/{arg}{ext}', // git-ignored: no picture goes into the repo
     fullyParallel: true,
     forbidOnly: !!process.env['CI'],
     retries: process.env['CI'] ? 1 : 0,
     reporter: process.env['CI'] ? 'github' : 'list',
     use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
-    webServer: {
-      command: `npx vite --mode emulator --port ${port} --strictPort`,
-      url: `http://localhost:${port}`,
-      reuseExistingServer: !process.env['CI'],
-    },
+    webServer: [server(port), ...(other ? [server(Number(new URL(baseOf(`http://localhost:${port}`)).port), other)] : [])],
   });
+};

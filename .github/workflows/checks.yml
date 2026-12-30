@@ -73,6 +73,38 @@ jobs:
       - run: if grep -q '"test:e2e"' "$APP/package.json"; then npx playwright install --with-deps chromium; fi
       - run: node scripts/workspaces.js test:e2e "$APP"
 
+  # The look of each page on this PR against the branch it merges into. Not one of the `checks`: a new look that the owner wants must be able to merge.
+  # A red job means that a page looks different. Its artifact holds the pictures: before, now and the difference. No picture is in the repo.
+  pictures:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.apps != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+    name: pictures ${{ matrix.app }}
+    env: { APP: '${{ matrix.app }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - id: has
+        run: if [ -f "$APP/e2e/pictures.spec.ts" ]; then echo "pictures=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.has.outputs.pictures
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false, ref: '${{ github.event.pull_request.base.sha }}', path: before }
+      - if: steps.has.outputs.pictures
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - if: steps.has.outputs.pictures
+        run: npm ci && npm ci --prefix before && npx playwright install --with-deps chromium
+      - if: steps.has.outputs.pictures
+        run: PICTURES_BASE="$GITHUB_WORKSPACE/before/$APP" node scripts/workspaces.js test:e2e "$APP"
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with: { name: 'pictures ${{ strategy.job-index }}', path: '${{ matrix.app }}/test-results', retention-days: 14 }
+
   # The rulesets require a check named `checks`; this one passes only if every job above passed (or had no app to check).
   checks:
     needs: [changes, repo, app]
