@@ -14,6 +14,10 @@
         "description": "What the monorepo holds, how it is laid out and how a change moves from a branch to dev to main."
       },
       {
+        "path": "docs/game-app.md",
+        "description": "What the game apps in packages/app have in common: pages, files, data, premium, passwords, Discord, Functions and deploy. The README of each game app has only its differences. Use it for changes under apps/delta-green, apps/knave, apps/mork-borg, apps/mothership, apps/stonetop and packages."
+      },
+      {
         "path": "apps/bfrpg/README.md",
         "description": "What the Basic Fantasy app is and where things are in it. Use it to judge changes under apps/bfrpg."
       },
@@ -34,8 +38,12 @@
         "description": "What the Mörk Borg app (Corpseroll) is and where things are in it. Use it to judge changes under apps/mork-borg."
       },
       {
+        "path": "apps/mothership/README.md",
+        "description": "What the Mothership app (Flatline) is and where things are in it. Use it to judge changes under apps/mothership."
+      },
+      {
         "path": "apps/stonetop/README.md",
-        "description": "What the Stonetop app is and where things are in it, including how its saves and App Check work. Use it to judge changes under apps/stonetop."
+        "description": "What the Stonetop app is and where things are in it, including how its data differs from the other apps. Use it to judge changes under apps/stonetop."
       }
     ]
   }

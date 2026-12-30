@@ -158,8 +158,9 @@ Every production change follows this loop.
 
 ## READMEs
 
+- What the game apps have in common is in [docs/game-app.md](docs/game-app.md). The README of a game app has only the differences.
 - Each app's README follows one layout and one voice. The rules are in [docs/readme-style.md](docs/readme-style.md).
-- A change to an app's routes, scripts, secrets, data shape or deploy updates its README in the same PR.
+- A change to an app's routes, scripts, secrets, data shape or deploy updates its README in the same PR. A change to a shared part updates the guide.
 
 ## Branches and releases
 

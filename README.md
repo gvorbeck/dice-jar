@@ -1,8 +1,8 @@
 # dice-jar
 
-Tabletop RPG character apps, one per game, sharing their tooling and, once a second app needs it, their code. Package scope: `@dice-jar/*`.
+Tabletop RPG character apps, one per game, sharing their tooling and their code. Package scope: `@dice-jar/*`.
 
-delta-green, stonetop, bfrpg, knave, mork-borg and mothership are in so far (stonetop is the app behind hearthfire.camp, bfrpg the one behind codex.quest, knave the one behind glyph.quest, called Glyph Quest, mork-borg the one called Corpseroll, and mothership the one called Flatline). `apps/dice-jar` is the landing page at dicejar.games, listing the apps. The plan and the conventions every app follows are in [docs/brief.md](docs/brief.md). The rules for changing anything, including how an app's README is written, are in [AGENTS.md](AGENTS.md). Setting up an app's Firebase project is in [docs/firebase-project.md](docs/firebase-project.md), and what to do when a site is shut off for going over budget is in [docs/budget-shutoff.md](docs/budget-shutoff.md).
+delta-green, stonetop, bfrpg, knave, mork-borg and mothership are in so far (stonetop is the app behind hearthfire.camp, bfrpg the one behind codex.quest, knave the one behind glyph.quest, called Glyph Quest, mork-borg the one called Corpseroll, and mothership the one called Flatline). `apps/dice-jar` is the landing page at dicejar.games, listing the apps. Five of the games (all but bfrpg) are built from the same pages: [docs/game-app.md](docs/game-app.md) says what they have in common, and [docs/new-game.md](docs/new-game.md) how to make another. The first plan of the repo, now history, is in [docs/brief.md](docs/brief.md). The rules for changing anything, including how an app's README is written, are in [AGENTS.md](AGENTS.md). Setting up an app's Firebase project is in [docs/firebase-project.md](docs/firebase-project.md), and what to do when a site is shut off for going over budget is in [docs/budget-shutoff.md](docs/budget-shutoff.md).
 
 | App         | Game              | Rules MCP server      | Access    |
 | ----------- | ----------------- | --------------------- | --------- |
@@ -36,7 +36,8 @@ Where an app has its own `LICENSE` or `NOTICE`, that file governs the app's dire
 apps/<app>/          one app each: its own firebase.json, .firebaserc, firestore.rules, functions/, e2e/, test/
 packages/<name>/     shared code, created only when a second app needs it
 scripts/             workspaces.js: runs a script in every workspace that has it; hosting-headers.js: the security headers of every app's firebase.json
-docs/                the brief, Firebase project setup, budget shut-off steps, class names
+docs/                the guide to the game apps, the steps for a new game, Firebase project setup, budget shut-off steps, class names
+drafts/              every page of every game without Firebase (`npm run drafts`)
 .github/             checks workflow, dependabot.yml, rulesets, CODEOWNERS, PR template
 .husky/              git hooks
 ```

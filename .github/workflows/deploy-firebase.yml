@@ -73,7 +73,7 @@ jobs:
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           fi
       # Before Hosting, so a new build never calls a Function that isn't live yet. No --force: a Function missing from
-      # the code fails the deploy instead of being deleted. The service account needs the roles listed in the README.
+      # the code fails the deploy instead of being deleted. The service account needs the roles in docs/firebase-project.md.
       - name: Deploy Functions
         if: steps.functions.outputs.deploy == 'true'
         working-directory: apps/${{ inputs.app }}

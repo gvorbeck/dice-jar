@@ -1,6 +1,6 @@
 # New game
 
-A game app is a game file, its views, its rules and a stylesheet. `packages/app` makes every page from them: Home, Game, the creator and the sheet.
+A game app is a game file, its views, its rules and a stylesheet. `packages/app` makes every page from them: Home, Game, the creator and the sheet. What the finished app then has, from its data to its deploy, is in [game-app.md](game-app.md).
 
 ## Examples
 
