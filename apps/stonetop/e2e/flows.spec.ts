@@ -468,3 +468,12 @@ test('a page not opened yet is fetched at the start, so it also opens without a 
   await page.goto('/');
   await fetched;
 });
+
+test('a sheet is not wider than a very narrow phone', async ({ page }) => {
+  await createGame(page);
+  await addCharacter(page, 'The Fox');
+  await page.setViewportSize({ width: 320, height: 700 });
+  await party(page).getByRole('link', { name: 'The Fox' }).click();
+  await expect(page.getByText('Selected only').first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});

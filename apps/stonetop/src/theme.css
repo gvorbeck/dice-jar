@@ -1841,6 +1841,18 @@
   margin-right: 2.5px;
   background: var(--color-gold-400);
 }
+/* A very narrow phone, or a page at a large zoom: the switch goes under the title. */
+@media (max-width: 360px) {
+  .sheet .collapse__header {
+    flex-wrap: wrap;
+  }
+  .sheet .collapse__trigger {
+    flex-basis: 100%;
+  }
+  .sheet .collapse__action {
+    padding: 0 0 var(--spacing-4) var(--spacing-6);
+  }
+}
 /* A move that the player writes is a card too, with its name as the plate. */
 .sheet .item:has(> .move) {
   display: block;
