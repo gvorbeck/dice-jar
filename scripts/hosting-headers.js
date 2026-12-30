@@ -63,7 +63,7 @@ const apps = {
   stonetop: {
     noindex: ['/g/**', '/game/**'],
     policy: {
-      'connect-src': ['https://us-east1-stonetop-d76fb.cloudfunctions.net', 'https://firebaseinstallations.googleapis.com', ...auth],
+      'connect-src': ['https://us-east1-stonetop-d76fb.cloudfunctions.net', ...auth],
     },
   },
 };
