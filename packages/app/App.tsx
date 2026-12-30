@@ -14,6 +14,7 @@ import {
 } from '@dice-jar/browser';
 import { GameContext } from './context';
 import { Notice } from './Frame';
+import { noFocusZoom } from './noFocusZoom';
 import type { AnyRecord, Game, Load } from './types';
 
 /** A page that only one game has, or the address of an older link. */
@@ -109,6 +110,7 @@ function App({ game, home, own }: { game: Game; home: string; own: OwnPage[] }) 
 export function startApp(game: Game, own: OwnPage[] = []) {
   reloadOnMissingChunk();
   blurOnLeave();
+  noFocusZoom();
   const home = document.title; // read once, before a page sets its own
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
