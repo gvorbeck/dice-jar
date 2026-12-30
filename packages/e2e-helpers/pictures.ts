@@ -41,7 +41,7 @@ const picture = async (page: Page, url: string) => {
     });
     last = await page.screenshot({ fullPage: true, animations: 'disabled' });
     expect(last.equals(before)).toBe(true);
-  }).toPass({ intervals: [300] });
+  }).toPass({ intervals: [1000] });
   return last;
 };
 
