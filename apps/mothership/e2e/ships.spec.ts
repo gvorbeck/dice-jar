@@ -191,4 +191,8 @@ test('no page of a game is wider than a very narrow phone', async ({ page }) => 
   await page.goto(gameUrl);
   await expect(page.getByRole('heading', { name: 'CREW VITALS' })).toBeVisible();
   await expect.poll(extra).toBe(0);
+  await page.goto('/g/artificial-intelligence-athletics'); // a random ID can hold words as long as these
+  await makeGame(page, /^Create crew/);
+  await expect(page.getByRole('heading', { name: 'CREW VITALS' })).toBeVisible();
+  await expect.poll(extra).toBe(0);
 });

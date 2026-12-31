@@ -1224,6 +1224,9 @@ select {
   pointer-events: none;
 }
 
+.page__title {
+  overflow-wrap: anywhere; /* a word of an ID can be wider than a phone */
+}
 /* ---------- the pages of a character and a ship ---------- */
 
 /* The title, its buttons and the error of a save share a row. The parts of the creator and of the sheet are items of the same box. */
