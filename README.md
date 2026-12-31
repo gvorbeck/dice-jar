@@ -56,7 +56,9 @@ npm run check
 
 `npm ci` also installs the git hooks. One app's script: `npm run dev -w apps/<app>`. To start an app's dev server: `npm run dj` (the landing page), `npm run dg` (delta-green), `npm run st` (stonetop), `npm run bf` (bfrpg), `npm run kn` (knave), `npm run mb` (mork-borg) or `npm run ms` (mothership).
 
-Add `:local` to any of those but `dj` (`npm run mb:local`) to run the app against a local Firestore emulator (and Auth for bfrpg) instead of its real Firebase project: no `.env` needed, nothing reaches production, and the data is gone when you stop it. It needs Java 25, and only one app at a time can run this way, since they share port 8080. The emulator UI is at http://127.0.0.1:4000. The fake config is the app's `.env.emulator`, the same one its browser tests use.
+Add `:local` to any of those but `dj` (`npm run mb:local`) to run the app against a local Firestore emulator (and Auth for bfrpg) instead of its real Firebase project: no `.env` needed, nothing reaches production, and the data is gone when you stop it. It needs Java 25, and only one app at a time can run this way, since they share port 8080. To run every app at once, use the two scripts under this paragraph. The emulator UI is at http://127.0.0.1:4000. The fake config is the app's `.env.emulator`, the same one its browser tests use.
+
+`npm run all:local` starts every app on one emulator and opens each in its own tab. `npm run all:local-sub` does the same, and opens a premium game (`supporter-demo`) in each app that sells premium. Each app has its own port, from 5173 up, so a game list stays with its app. One Ctrl+C stops everything.
 
 | Root script                                                                     |                                                                                                                                                    |
 | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |

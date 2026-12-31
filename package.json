@@ -29,6 +29,8 @@
     "ms": "npm run dev -w apps/mothership -- --open",
     "ms:local": "npm run dev:local -w apps/mothership",
     "ms:local-sub": "npm run dev:local-sub -w apps/mothership",
+    "all:local": "firebase emulators:exec --config apps/bfrpg/firebase.json --only auth,firestore --ui --project demo-bfrpg 'node scripts/local-all.js'",
+    "all:local-sub": "firebase emulators:exec --config apps/bfrpg/firebase.json --only auth,firestore --ui --project demo-bfrpg 'node scripts/local-all.js --sub'",
     "drafts": "node drafts/serve.js",
     "first-load": "node scripts/first-load.js",
     "format": "prettier --write .",
