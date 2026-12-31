@@ -5593,7 +5593,31 @@ ol.list .list {
 .entry__line {
   font-style: italic;
 }
-.entry__buttons {
+/* A person: the name and the buttons, then the occupation and all labels in one row over the full width */
+.sheet .entry__labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1);
+  margin: 0;
+}
+.entry__labels:empty {
+  display: none;
+}
+.entry__labels > .entry__line {
+  margin-right: var(--spacing-1);
+}
+.entry__labels > .pills {
+  display: contents;
+}
+.sheet .item:has(.entry__labels) {
+  align-items: center;
+}
+.sheet .item:has(.entry__labels) > .entry {
+  grid-column: 1 / -1;
+  gap: var(--spacing-2);
+}
+.sheet .item:has(.entry__labels) > .entry__buttons {
   grid-area: 1 / 3 / span 2;
   display: flex;
   gap: var(--spacing-1);

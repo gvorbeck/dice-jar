@@ -109,11 +109,13 @@ function Card({ npc, people, onEdit, onDead }: { npc: SteadingNPC; people: Peopl
   );
   return (
     <Entry name={name} aside={aside} dim={dead} onEdit={onEdit} buttons={deadButton}>
-      {npc.occupation && <Hint className="entry__line">{npc.occupation}</Hint>}
-      <Pills items={npc.traits} />
-      <Pills linked items={place && [place.name]} />
-      <Pills items={npc.tags} />
-      <Pills linked items={links} />
+      <Row className="entry__labels">
+        {npc.occupation && <Hint className="entry__line">{npc.occupation}</Hint>}
+        <Pills items={npc.traits} />
+        <Pills items={npc.tags} />
+        <Pills linked items={place && [place.name]} />
+        <Pills linked items={links} />
+      </Row>
       {npc.notes && <Hint>{npc.notes}</Hint>}
     </Entry>
   );

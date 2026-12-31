@@ -125,6 +125,28 @@ it('marks one person dead, removes one, and Undo brings that one back', async ()
   expect(now().residents).toHaveLength(2);
 });
 
+it('shows the occupation and every label of a person in one row', () => {
+  showSteading('residents', {
+    residents: [
+      {
+        ...MARA,
+        occupation: 'smith',
+        traits: ['curious'],
+        tags: ['old'],
+        relationships: [{ id: 'r', type: 'rival', targetId: 'b', targetKind: 'neighbor' }],
+      },
+    ],
+    neighbors: [DEWI],
+  });
+  const line = row('Mara').querySelector('.entry__labels')!;
+  expect([...line.children].flatMap((x) => (x.children.length ? [...x.children] : [x])).map((x) => x.textContent)).toEqual([
+    'smith',
+    'curious',
+    'old',
+    'rival: Dewi',
+  ]);
+});
+
 it('shows no place for a link to a place that is gone', async () => {
   showSteading('residents', { residents: [{ ...MARA, occupation: 'smith', placeId: 'gone' }], places: [] });
   await waitFor(() => row('Mara'));
