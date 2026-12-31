@@ -1,4 +1,4 @@
-import { serveAlerts } from '@dice-jar/e2e-helpers';
+import { serveAlerts, makeGame } from '@dice-jar/e2e-helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(({ context }) => serveAlerts(context));
@@ -9,7 +9,7 @@ export const counter = (page: Page, name: string) => page.getByRole('group', { n
 /** Makes a game and a new character, picks a class (react-aria hides the radio under its label), and rolls everything. Ends unnamed, before Begin. */
 export async function startCharacter(page: Page, cls = 'Heretical Priest', atStep?: (page: Page) => Promise<void>) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New character' }).click();
   await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
   const [gameId, characterId] = new URL(page.url()).pathname.match(/^\/g\/([^/]+)\/c\/([^/]+)$/)!.slice(1) as [string, string];

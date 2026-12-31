@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { freshPage as newPage, serveAlerts } from '@dice-jar/e2e-helpers';
+import { freshPage as newPage, serveAlerts, makeGame } from '@dice-jar/e2e-helpers';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
 // firebase-admin is installed under functions/; load it from there so the Discord bot and these helpers share one app.
@@ -42,7 +42,7 @@ export async function freshPage(browser: Browser) {
 /** Creates a game and a Physician (13 HP) through every creation step but the last; ends on Final details, unnamed. `atStep` runs on each step's page. */
 export async function startAgent(page: Page, atStep?: (page: Page) => Promise<void>) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New agent' }).click();
   await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
   const [gameId, agentId] = new URL(page.url()).pathname.match(/^\/g\/([^/]+)\/c\/([^/]+)$/)!.slice(1) as [string, string];

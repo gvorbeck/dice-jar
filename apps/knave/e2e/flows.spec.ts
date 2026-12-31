@@ -1,5 +1,5 @@
 import { adminDb, seedSupporterGame } from '@dice-jar/admin';
-import { freshPage, rename } from '@dice-jar/e2e-helpers';
+import { freshPage, rename, makeGame } from '@dice-jar/e2e-helpers';
 import { newGame } from '@dice-jar/firebase';
 import { expect, test } from '@playwright/test';
 import { createCharacter, finishCharacter, hp, openStep, startCharacter } from './helpers';
@@ -28,7 +28,7 @@ test('a character goes from creation to the roll log', async ({ page }) => {
 
 test('each creation step says whether it still has open items', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New character' }).click();
   const step = (name: string, status: 'has open items' | 'complete') => page.getByRole('button', { name: `${name} ${status}` });
   await expect(step('Abilities', 'has open items')).toBeVisible();
@@ -78,7 +78,7 @@ test('a creation counter is a card, and the home page is wide', async ({ page })
   const main = await page.getByRole('main').boundingBox();
   const footer = await page.getByRole('contentinfo').boundingBox();
   expect(main?.width).toBe(footer?.width); // the footer fills the column, and a reading page is narrower
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New character' }).click();
   await expect(page.getByRole('group', { name: 'STR strength' })).toHaveClass(/counter--card/);
 });
@@ -209,7 +209,7 @@ test('removed gear can be brought back with Undo', async ({ page }) => {
 
 test('a character left before anything is placed or rolled leaves no card behind', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New character' }).click();
   await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
   await page.getByRole('link', { name: /Back to game/ }).click();
@@ -223,7 +223,7 @@ test('a character left before anything is placed or rolled leaves no card behind
 
 test('leaving a character that looks blank in this tab keeps what another tab saved', async ({ page, browser }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New character' }).click();
   await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
   const characterUrl = page.url();
@@ -259,7 +259,7 @@ test('the sheet says when a change is still being saved', async ({ page }) => {
 test('a long reason of a button that is off takes its own line on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New character' }).click();
   await page.waitForURL(/\/c\/[^/]+$/);
   await page.goto(`${page.url()}#details`); // with every step before it still open
@@ -368,7 +368,7 @@ test('a premium game connects a Discord webhook, and a free game has no Discord 
     });
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.waitForURL(/\/g\/[^/]+$/);
   const gameId = page.url().split('/').at(-1)!;
   const section = page.getByRole('region', { name: 'Discord' });

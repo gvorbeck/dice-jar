@@ -1,5 +1,5 @@
 import { adminDb, seedSupporterGame } from '@dice-jar/admin';
-import { freshPage, rename } from '@dice-jar/e2e-helpers';
+import { freshPage, rename, makeGame } from '@dice-jar/e2e-helpers';
 import { newGame } from '@dice-jar/firebase';
 import { expect, test } from '@playwright/test';
 import { counter, createCharacter, finishCharacter, startCharacter } from './helpers';
@@ -31,7 +31,7 @@ test('a character goes from creation to the roll log', async ({ page }) => {
 
 test('a name is optional, but the rolls are not', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New character' }).click();
   await expect(page.getByRole('button', { name: 'Begin' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Roll your abilities first' })).toBeDisabled();
@@ -57,7 +57,7 @@ test('changing the class starts the rolls over', async ({ page }) => {
 
 test('a classless character picks at most two abilities for 4d6', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New character' }).click();
   for (const a of ['Strength', 'Agility']) await page.locator('label.choice', { hasText: a }).click();
   await expect(page.getByRole('checkbox', { name: 'Presence' })).toBeDisabled();
@@ -229,7 +229,7 @@ test('on a phone, a roll made below the roll panel shows at the bottom of the sc
 
 test('a character left before anything is rolled leaves no card behind', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New character' }).click();
   await page.locator('label.choice', { hasText: 'Pale One' }).click(); // a class alone is not worth keeping
   await page.getByRole('link', { name: /Back to game/ }).click();
@@ -244,7 +244,7 @@ test('a character left before anything is rolled leaves no card behind', async (
 
 test('leaving a character that looks blank in this tab keeps what another tab saved', async ({ page, browser }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New character' }).click();
   await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
   const characterUrl = page.url();
@@ -311,7 +311,7 @@ test('a very long roll leaves the page in sight on a phone', async ({ page }) =>
 
 test('the logo shows no text of its own under the pointer', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   const home = page.getByRole('banner').getByRole('link', { name: 'Corpseroll' });
   await home.hover();
   await expect(home).toHaveCSS('color', 'rgba(0, 0, 0, 0)');

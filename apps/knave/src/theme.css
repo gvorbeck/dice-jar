@@ -1152,6 +1152,21 @@ main :is(.log, .items) {
   outline: none;
 }
 
+.dialog__title {
+  margin-bottom: 0.75rem;
+}
+.new-id {
+  border: var(--border-thin) solid var(--ink);
+  padding: 0.5rem 0.75rem;
+  font-size: 1.25rem;
+}
+.new-id .btn {
+  box-shadow: none;
+}
+.note {
+  margin-block: 1rem;
+}
+
 /* Sticky only with room beside the step and height for the whole box, since it can't scroll */
 @media (min-width: 64rem) and (min-height: 50rem) {
   .create [data-section='so-far'] {

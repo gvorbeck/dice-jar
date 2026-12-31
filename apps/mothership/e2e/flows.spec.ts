@@ -1,5 +1,5 @@
 import { adminDb, seedSupporterGame } from '@dice-jar/admin';
-import { freshPage } from '@dice-jar/e2e-helpers';
+import { freshPage, makeGame } from '@dice-jar/e2e-helpers';
 import { newGame } from '@dice-jar/firebase';
 import { expect, test, type Page } from '@playwright/test';
 import { choose, command, counter, log, result, createCharacter, finishCharacter, startCharacter } from './helpers';
@@ -216,7 +216,7 @@ test('what changes on the sheet reaches the server', async ({ page, browser }) =
 
 test('a character left blank is deleted, so the crew keeps no empty card', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'CREATE CREW' }).click();
+  await makeGame(page, 'CREATE CREW');
   await page.getByRole('button', { name: 'NEW CHARACTER' }).click();
   await expect(page.getByRole('navigation', { name: 'Creation steps' })).toBeVisible();
   await page.getByRole('link', { name: 'Back to crew' }).click();
@@ -302,7 +302,7 @@ test('the creator asks one-of-a-list picks as radios and skills as checkboxes', 
 
 test('the premium toggle shows a focus ring from the keyboard', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'CREATE CREW' }).click();
+  await makeGame(page, 'CREATE CREW');
   const toggle = page.getByRole('button', { name: 'Premium', exact: true });
   await toggle.focus();
   await page.keyboard.press('Shift+Tab');

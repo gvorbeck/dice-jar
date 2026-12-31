@@ -481,7 +481,9 @@ it('makes a missing game with a random ending', async () => {
 it('creates a game from an ID with capitals in the form that a link can hold', async () => {
   fake.info = null;
   show(tiny, undefined, 'OakHill2026');
+  fake.info = { locked: false, supporterUntil: null, stored: {} }; // the new game is there at once
   await press('Create game oakhill2026');
+  expect(await screen.findByRole('dialog', { name: 'Your Game ID' })).toBeTruthy();
   await waitFor(() => expect(where()).toMatch(/^\/g\/oakhill2026-[a-z0-9]{4}$/));
 });
 

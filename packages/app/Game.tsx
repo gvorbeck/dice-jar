@@ -10,6 +10,7 @@ import { useGameFile } from './context';
 import { app } from './firebase';
 import { Frame, Notice } from './Frame';
 import { GameTools, sellsPremium } from './GameTools';
+import { NewId } from './NewId';
 import { RecordList } from './RecordList';
 import { GameDocContext, RecordsContext, RollsContext, type Lists } from './records';
 import { RollLog } from './RollLog';
@@ -78,7 +79,7 @@ function Missing({ gameId, noun }: { gameId: string; noun: string }) {
     run(async () => {
       const id = withRandomEnding(slug);
       await createGame(game, id);
-      void nav(gameUrl(id), { replace: true });
+      void nav(gameUrl(id), { replace: true, state: { isNew: true } });
     });
   return (
     <Notice tab={gameId} title={`No such ${noun}`}>
@@ -132,6 +133,7 @@ function Found({ gameId, info, store, panels, cards, Title }: FoundProps) {
   useEffect(() => rememberId(game.recentKey, gameId), [game.recentKey, gameId]);
   return (
     <Frame page="game" title={gameId}>
+      <NewId gameId={gameId} word={word} />
       <GameDocContext value={info.stored}>
         <RecordsContext value={lists}>
           <RollsContext value={rolls.data}>

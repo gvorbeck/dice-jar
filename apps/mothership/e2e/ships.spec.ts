@@ -1,12 +1,12 @@
 // Ships: added from the crew page, kept on a Ship Manifest page, rolled into the crew log (Shipbreaker's Toolkit).
-import { freshPage, rename } from '@dice-jar/e2e-helpers';
+import { freshPage, rename, makeGame } from '@dice-jar/e2e-helpers';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { choose, command, counter, log, result } from './helpers';
 
 /** Makes a crew and adds a book Freighter (SBT p. 14); ends on its manifest. */
 async function addFreighter(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'CREATE CREW' }).click();
+  await makeGame(page, 'CREATE CREW');
   await expect(page.getByRole('heading', { name: 'CREW VITALS' })).toBeVisible();
   const gameUrl = new URL(page.url()).pathname;
   await page.getByRole('button', { name: 'NEW SHIP' }).click();

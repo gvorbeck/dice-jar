@@ -83,7 +83,7 @@ function Terminal({ commands, seed, exec }: { commands: Commands; seed: string; 
       <form className="terminal__prompt" onSubmit={handleSubmit}>
         <Field label="CREW@FLATLINE:~$" value={text} onChange={setText} autoCapitalize="none" autoComplete="off" spellCheck={false} />
       </form>
-      <Modal open={help} onClose={() => setHelp(false)} aria-labelledby={titleId} className="panel">
+      <Modal open={help} onClose={() => setHelp(false)} aria-labelledby={titleId}>
         <div className="commands">
           <h3 id={titleId}>Terminal commands</h3>
           <Button variant="link" onPress={() => setHelp(false)}>

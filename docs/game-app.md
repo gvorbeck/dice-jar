@@ -16,6 +16,7 @@ Codex Quest (`apps/bfrpg`) does not use the shared pages. Its README stands alon
 Any other address opens Home.
 
 - There are no accounts. A game has an ID such as `gravedigger-brewer-7f3k2a`. Anyone with the link can read and change the game, and delete its characters. The link is unlisted, not secret.
+- A new game shows its ID once, in a window with a copy button. Nothing else leads back to a game on another device.
 - A sheet saves as you type, and it shows a change from another device at once. Undo takes back one step at a time. A change from elsewhere ends the steps, so Undo never takes back what another person or the Discord bot did.
 - Each roll goes into the roll log of the game. The page has no way to edit or delete an entry.
 - A character that is left blank is deleted, so the game does not fill with empty cards. The delete first checks that no other tab has filled it in.

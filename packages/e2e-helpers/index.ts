@@ -18,6 +18,15 @@ export const rename = async (page: Page, what: string, name: string) => {
   await page.keyboard.press('Enter');
 };
 
+/** Presses the button that makes a game, and closes the window that shows the ID of the new game once. */
+export const makeGame = async (page: Page, button: string | RegExp) => {
+  await page.getByRole('button', { name: button }).click();
+  await page
+    .getByRole('dialog', { name: /^Your .+ ID$/ })
+    .getByRole('button', { name: 'Got it' })
+    .click();
+};
+
 /** Every game app's footer credits the Dice Jar (the landing page itself does not). */
 export const expectDiceJarCredit = (page: Page) =>
   expect(page.getByRole('link', { name: 'Dice Jar', exact: true })).toHaveAttribute('href', 'https://dicejar.games');

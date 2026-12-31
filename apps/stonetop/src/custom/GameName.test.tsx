@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import GameName from './GameName';
 
 const stored = vi.hoisted(() => ({ doc: {} as { name?: string } }));
@@ -70,26 +70,4 @@ it('says so when the save fails', async () => {
 it('gives a name to a game that has none, because the rules refuse its other saves', async () => {
   show({});
   await vi.waitFor(() => expect(nameMissingGame).toHaveBeenCalledExactlyOnceWith('long-winter'));
-});
-
-const State = () => <output>{JSON.stringify(useLocation().state)}</output>;
-
-it('shows the ID of a new game once, with a copy button', async () => {
-  render(
-    <MemoryRouter initialEntries={[{ pathname: '/g/long-winter', state: { isNew: true } }]}>
-      <Routes>
-        <Route path="/g/:gameId" element={<GameName premium={false} mark={null} />} />
-      </Routes>
-      <State />
-    </MemoryRouter>,
-  );
-  const ask = await screen.findByRole('dialog', { name: 'Your Game ID' });
-  expect(ask).toHaveTextContent('long-winter');
-  const user = userEvent.setup(); // it has a clipboard
-  await user.click(screen.getByRole('button', { name: 'Copy game ID' }));
-  expect(await navigator.clipboard.readText()).toBe('long-winter');
-  expect(await screen.findByRole('button', { name: 'Copied!' })).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Got it' }));
-  expect(screen.queryByRole('dialog')).toBeNull();
-  expect(screen.getByRole('status')).toHaveTextContent('null'); // Back to the page of the game does not ask again
 });

@@ -329,7 +329,8 @@ select {
   text-underline-offset: 4px;
 }
 /* A panel: a border, four corner brackets, an inverse title tab with a slanted edge, a hatch stripe and a blinking LED. */
-.panel {
+.panel,
+.modal__panel {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -337,8 +338,8 @@ select {
   background: var(--panel);
   border: var(--stroke) solid var(--rule);
 }
-.panel::before,
-.panel::after,
+:is(.panel, .modal__panel)::before,
+:is(.panel, .modal__panel)::after,
 .panel__body::before,
 .panel__body::after {
   content: '';
@@ -348,12 +349,12 @@ select {
   border: 0 solid var(--ink);
   pointer-events: none;
 }
-.panel::before {
+:is(.panel, .modal__panel)::before {
   top: calc(-1 * var(--bracket));
   left: calc(-1 * var(--bracket));
   border-width: var(--bracket) 0 0 var(--bracket);
 }
-.panel::after {
+:is(.panel, .modal__panel)::after {
   top: calc(-1 * var(--bracket));
   right: calc(-1 * var(--bracket));
   border-width: var(--bracket) var(--bracket) 0 0;
@@ -741,6 +742,20 @@ select {
 }
 .modal__dialog {
   outline: none;
+}
+.new-id {
+  margin-block: var(--gap);
+  padding: 8px 8px 8px 14px;
+  border: var(--stroke) solid var(--rule);
+  background: var(--ground);
+}
+.new-id b {
+  color: var(--live);
+  font-weight: 400;
+  font-size: 26px;
+}
+.note {
+  margin-bottom: var(--gap);
 }
 .dial {
   flex: 1 1 200px;

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { adminDb, seedSupporterGame } from '@dice-jar/admin';
 import { newGame } from '@dice-jar/firebase';
 import { expect, test, type Page } from '@playwright/test';
-import { answerCall, expectAccessible, expectDiceJarCredit, expectSkipLink, serveAlerts } from './index';
+import { answerCall, expectAccessible, expectDiceJarCredit, expectSkipLink, makeGame, serveAlerts } from './index';
 
 interface Facts {
   /** The demo project of the emulators: `demo-<app>`. */
@@ -30,7 +30,7 @@ export const gameSuite = ({ project, site, word, create, recentKey, credit, char
 
   test('Home makes a game, remembers it, and opens it by ID', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: create }).click();
+    await makeGame(page, create);
     await expect(page).toHaveURL(/\/g\/[a-z]+(-[a-z]+)+-[a-z0-9]{6}$/);
     const id = new URL(page.url()).pathname.split('/').pop()!;
     await expect(page.getByRole('heading', { name: heading(id), exact: true })).toBeVisible();
@@ -107,7 +107,7 @@ export const gameSuite = ({ project, site, word, create, recentKey, credit, char
   test('a game that does not exist is created with a random ending', async ({ page }) => {
     await page.goto('/g/brand-new-one');
     await expect(page.getByRole('heading', { name: `No such ${noun}` })).toBeVisible();
-    await page.getByRole('button', { name: `Create ${noun} brand-new-one` }).click();
+    await makeGame(page, `Create ${noun} brand-new-one`);
     await expect(page).toHaveURL(/\/g\/brand-new-one-[a-z0-9]{4}$/);
     await expect(page.getByRole('heading', { level: 1, name: new RegExp(`^${word} brand-new-one-[a-z0-9]{4}$`) })).toBeVisible();
   });

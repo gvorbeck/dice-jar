@@ -1,6 +1,6 @@
 // Every page, scanned with axe: the home page, each creation step, the sheet, the Commands dialog, the crew page and the phone sheet.
 import { expect, test } from '@playwright/test';
-import { expectAccessible, expectDiceJarCredit } from '@dice-jar/e2e-helpers';
+import { expectAccessible, expectDiceJarCredit, makeGame } from '@dice-jar/e2e-helpers';
 import { command, createCharacter, startCharacter } from './helpers';
 
 test('home, creation steps, sheet and crew page have no accessibility violations', async ({ page }) => {
@@ -40,7 +40,7 @@ test('the phone sheet has no accessibility violations', async ({ page }) => {
 
 test('the ship manifest and the crew page with a ship have no accessibility violations', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'CREATE CREW' }).click();
+  await makeGame(page, 'CREATE CREW');
   await page.getByRole('button', { name: 'NEW SHIP' }).click();
   await page.getByRole('combobox', { name: 'Start with' }).selectOption({ label: 'Corvette (Gauss FAC-Grendel)' });
   await page.getByRole('button', { name: 'CREATE SHIP' }).click();

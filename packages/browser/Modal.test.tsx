@@ -31,12 +31,12 @@ describe('Modal', () => {
     expect(screen.getByRole('alertdialog')).toBeTruthy();
   });
 
-  it('puts the BEM classes, the size and the caller className on its elements', () => {
-    render(<Dialog size="lg" className="mine" />);
+  it('puts the BEM classes, and the size on its elements', () => {
+    render(<Dialog size="lg" />);
     const dialog = screen.getByRole('dialog');
     const panel = dialog.parentElement!;
     expect(dialog.className).toBe('modal__dialog');
-    expect(panel.className).toBe('modal__panel mine');
+    expect(panel.className).toBe('modal__panel');
     expect(panel.getAttribute('data-size')).toBe('lg');
     expect(panel.parentElement!.className).toBe('modal');
   });

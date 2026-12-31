@@ -1,4 +1,4 @@
-import { serveAlerts } from '@dice-jar/e2e-helpers';
+import { serveAlerts, makeGame } from '@dice-jar/e2e-helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(({ context }) => serveAlerts(context));
@@ -13,7 +13,7 @@ export const hp = (page: Page) => page.getByRole('group', { name: 'HP', exact: t
 /** Makes a game and a new character, and goes through every creation step but the last; ends on Details, unnamed. `atStep` runs on each step's page. */
 export async function startCharacter(page: Page, atStep?: (page: Page) => Promise<void>) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New character' }).click();
   await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
   const [gameId, characterId] = new URL(page.url()).pathname.match(/^\/g\/([^/]+)\/c\/([^/]+)$/)!.slice(1) as [string, string];

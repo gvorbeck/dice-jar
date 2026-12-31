@@ -3,7 +3,7 @@ import { Button, Tooltip } from '@dice-jar/browser';
 import { Icon } from './Icon';
 
 type Props = {
-  icon: 'dice' | 'tombstone' | 'download' | 'upload' | 'copy' | 'check';
+  icon: 'dice' | 'tombstone' | 'download' | 'upload';
   label: string;
   side?: 'top' | 'right';
   className?: string;

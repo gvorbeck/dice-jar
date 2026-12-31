@@ -1233,12 +1233,31 @@ li:nth-child(even) > .steps__step {
   align-items: center;
   gap: var(--space-4);
 }
-.confirm__title {
+.confirm__title,
+.dialog__title {
   margin-top: 0;
   font-family: var(--font-gothic);
   font-weight: 900;
   font-size: 34px;
   line-height: 1;
+}
+
+.new-id {
+  margin-block: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  background: var(--slab);
+  color: var(--on-slab);
+  font-family: var(--font-shout);
+  font-size: 24px;
+}
+.new-id .btn {
+  --b-bg: transparent;
+  --b-fg: var(--on-slab);
+  border-color: var(--on-slab);
+  box-shadow: none;
+}
+.note {
+  margin-block: var(--space-5);
 }
 
 /* Toasts: an Undo after dropping an item */

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { adminDb } from '@dice-jar/admin';
-import { serveAlerts } from '@dice-jar/e2e-helpers';
+import { makeGame, serveAlerts } from '@dice-jar/e2e-helpers';
 import { migrateGame } from '../scripts/migrateCore.ts';
 
 test.beforeEach(({ context }) => serveAlerts(context));
@@ -11,9 +11,8 @@ export const createGame = async (page: Page) => {
   const focusWarnings: string[] = [];
   page.on('console', (m) => m.text().includes('<Focusable>') && focusWarnings.push(m.text()));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Create Game' }).click();
+  await makeGame(page, 'Create Game');
   await page.waitForURL(/\/g\/[^/]+$/);
-  await page.getByRole('button', { name: 'Got it' }).click(); // a new game shows its ID once
   await expect(page.getByRole('heading', { name: 'Characters' })).toBeVisible();
   expect(focusWarnings).toEqual([]);
   return new URL(page.url()).pathname.split('/').pop()!;

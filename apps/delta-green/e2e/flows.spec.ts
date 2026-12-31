@@ -2,7 +2,7 @@
 // Checks that need "did it reach the server?" use a second browser context: it has its own offline cache, so it can only see saved data.
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { expectAccessible, expectSkipLink, serveAlerts } from '@dice-jar/e2e-helpers';
+import { expectAccessible, expectSkipLink, serveAlerts, makeGame } from '@dice-jar/e2e-helpers';
 import { agentDoc, createAgent, freshPage, hp, next, savedHp, serverHp, startAgent } from './helpers';
 import { newCharacter } from '../src/model/character';
 import { encodeSheet, freshLive } from '../src/model/live';
@@ -157,7 +157,7 @@ test('initiative and conditions show DEX as played: permanent injury and tempora
 
 test('the GM screen opens to the rules boxes', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   const toggle = page.getByText('Show the quick rules');
   await expect(toggle).toBeVisible(); // so the hidden check below sees the screen, not an empty page
   const lethality = page.getByRole('region', { name: 'LETHALITY' });
@@ -218,7 +218,7 @@ test('the Discord panel connects a webhook and shows it connected', async ({ pag
     });
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.waitForURL(/\/g\//);
   await page.getByLabel('Webhook URL', { exact: true }).fill('  https://discord.com/api/webhooks/1/abc  ');
   await page.getByRole('button', { name: 'Connect' }).click();
@@ -246,7 +246,7 @@ test('importing an agent file in the editor replaces the agent, and a bad file s
 
 test('a Handler adjustment takes a typed skill like Foreign Language(Spanish)', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New agent' }).click();
   await page.waitForURL(/\/c\//);
   await next(page);
@@ -259,7 +259,7 @@ test('a Handler adjustment takes a typed skill like Foreign Language(Spanish)', 
 
 test('a removed Handler adjustment can be brought back with Undo', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New agent' }).click();
   await page.waitForURL(/\/c\//);
   await next(page);
@@ -282,7 +282,7 @@ test('a removed Handler adjustment can be brought back with Undo', async ({ page
 
 test('a game this browser cannot reach is not reported as missing', async ({ page, browser }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.waitForURL(/\/g\/[^/]+$/);
   const blocked = await browser.newContext();
   await serveAlerts(blocked);
@@ -297,7 +297,7 @@ test('a game this browser cannot reach is not reported as missing', async ({ pag
 test('a game ID nobody created says so online, and can be created from there', async ({ page }) => {
   await page.goto(`/g/never-made-${Date.now()}`);
   await expect(page.getByRole('heading', { name: 'NO SUCH GAME' })).toBeVisible();
-  await page.getByRole('button', { name: /^Create game/ }).click();
+  await makeGame(page, /^Create game/);
   await expect(page.getByRole('heading', { name: /^Game never-made-/ })).toBeVisible();
 });
 
@@ -347,7 +347,7 @@ test('a standalone sheet link can be added to a game, live play and all', async 
   const c = newCharacter();
   c.details.name = 'Solo';
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.waitForURL(/\/g\/[^/]+$/);
   await page.getByLabel('Sheet link').fill(`https://yourcodena.me/${encodeSheet(c, { ...freshLive(c), hp: 7 })}`);
   await page.getByRole('button', { name: 'Add sheet' }).click();
@@ -359,7 +359,7 @@ test('a standalone sheet link can be added to a game, live play and all', async 
 
 test('a backup from before the shared format opens, and the Handler part waits for an agent with a sheet', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await expect(page.getByText('No agents yet.')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Handler', exact: true })).toBeHidden();
   const c = newCharacter();
@@ -435,7 +435,7 @@ test('HP turns red at 2 or fewer, SAN only at the Breaking Point, and each roll 
 
 test('a bad file on the game page says so inside the backup box', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.waitForURL(/\/g\/[^/]+$/);
   await page.getByLabel('Backup file').setInputFiles({ name: 'nope.json', mimeType: 'application/json', buffer: Buffer.from('nope') });
   await expect(page.getByRole('region', { name: 'Backup' }).getByRole('alert')).toHaveText('That file is not one this app can read.');
@@ -468,7 +468,7 @@ test('an agent is deleted only after the dialog is confirmed', async ({ page }) 
 
 test('an agent left before anything is chosen or written leaves no card behind', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New agent' }).click();
   await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
   await page.getByRole('link', { name: /^Back to game/ }).click();
@@ -483,7 +483,7 @@ test('an agent left before anything is chosen or written leaves no card behind',
 
 test('leaving an agent that looks blank in this tab keeps what another tab saved', async ({ page, browser }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New agent' }).click();
   await page.waitForURL(/\/g\/[^/]+\/c\/[^/]+$/);
   const agentUrl = page.url();
@@ -565,7 +565,7 @@ test('a new profession, a bonus package and an imported agent can each be undone
 
 test('a game that does not exist is created with a random ending', async ({ page }) => {
   await page.goto('/g/brand-new-game');
-  await page.getByRole('button', { name: 'Create game brand-new-game' }).click();
+  await makeGame(page, 'Create game brand-new-game');
   await expect(page).toHaveURL(/\/g\/brand-new-game-[a-z0-9]{4}$/);
   await expect(page.getByRole('button', { name: 'New agent' })).toBeVisible();
 });
@@ -573,7 +573,7 @@ test('a game that does not exist is created with a random ending', async ({ page
 // Agent's Handbook p. 14: the player assigns the six scores to the stats as they like.
 test('two scores can trade places in one step', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New agent' }).click();
   await page.locator('label.choice', { hasText: 'Assignable set' }).first().click();
   await page.getByRole('button', { name: /Focused/ }).click();
@@ -596,7 +596,7 @@ test('two scores can trade places in one step', async ({ page }) => {
 // Agent's Handbook p. 38: an experienced Agent may carry more than one past experience.
 test('an agent can have two past experiences, and drop one', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Generate game' }).click();
+  await makeGame(page, 'Generate game');
   await page.getByRole('button', { name: 'New agent' }).click();
   await page.getByRole('button', { name: /Details/ }).click();
   const violence = page.locator('label.choice', { hasText: 'Extreme Violence' });

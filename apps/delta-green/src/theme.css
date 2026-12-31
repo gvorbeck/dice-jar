@@ -512,6 +512,10 @@ a.btn {
 .modal__dialog .confirm__actions {
   margin-top: 1rem;
 }
+.modal__dialog .new-id {
+  padding: 0.5rem 0.75rem;
+  border: var(--border-thin) solid var(--line);
+}
 .combo {
   flex: 1;
   min-width: 0;
