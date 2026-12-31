@@ -31,7 +31,7 @@ import {
   type DocumentSnapshot,
 } from 'firebase/firestore';
 import { REMOVED, at, diffPaths, setDelta, trackSaves, type Change, mergeRemote } from '@dice-jar/diff';
-import { MAX_DETAIL, MAX_LABEL } from './limits';
+import { MAX_DETAIL, MAX_LABEL } from './limits.ts';
 
 // Config field -> the Vite env var it reads (see the app's .env.example). Fail loud at startup rather than as opaque Firestore errors.
 const envVars = {
