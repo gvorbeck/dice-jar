@@ -9,8 +9,12 @@ const root = resolve(import.meta.dirname, '../apps');
 const sub = process.argv.includes('--sub');
 const { GCLOUD_PROJECT: _, ...env } = process.env; // the emulator names one project here, and each app seeds its own
 
+// Finder leaves a .DS_Store beside the apps.
+const apps = readdirSync(root)
+  .filter((name) => existsSync(join(root, name, 'package.json')))
+  .sort();
 const servers = [];
-for (const [i, name] of readdirSync(root).sort().entries()) {
+for (const [i, name] of apps.entries()) {
   const app = join(root, name);
   const rules = join(app, 'firestore.rules');
   // The emulator reads the rules of one app only.
